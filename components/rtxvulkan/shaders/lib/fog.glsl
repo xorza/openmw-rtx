@@ -362,18 +362,25 @@ float fogColumn(vec3 origin, vec3 direction, float span)
     return fogColumnOver(fogRayFrom(origin, direction), span);
 }
 
-/// Weighs every lamp reaching a stretch of a ray into `kept`, and returns what they scatter into it.
+/// Weighs every lamp reaching a stretch of a ray into `kept` and `eyeward`, and returns what they scatter into it.
 ///
 /// One walk of the light grid rather than one per step, which is the cost that made the air expensive in a
 /// room: a cell's list is the same over the stretch the ray spends in it, so it is asked once. The air's
 /// density and what is left of the ray are read at the lamp's closest approach, held inside the stretch.
 ///
-/// The sum and the reservoir are one estimator: every lamp is offered with the weight of its share of the
-/// sum, so the one held is drawn in proportion to its contribution and the sum times what the held lamp's ray let through carries the
-/// expectation of the whole sum shadowed lamp by lamp, exactly. What is left of the draw is which lamp the
-/// one ray goes to.
-vec3 lampsInAir(inout Reservoir kept, inout uint state, vec3 origin, vec3 direction, float entry, float exit,
-    out float phaseShare)
+/// The sum and each reservoir are one estimator: every lamp is offered with the weight of its share of the
+/// sum, so the one held is drawn in proportion to its contribution and the sum times what the held lamp's ray let
+/// through carries the expectation of the whole sum shadowed lamp by lamp, exactly. What is left of the draw is
+/// which lamp the one ray goes to.
+///
+/// **Two draws for the air's two readers**, each by what its own sum weighs: `kept` by a lamp's light, which a
+/// puff takes under an even phase, and `eyeward` by that light turned toward the eye by the lamp's own phase,
+/// which the eye takes. One draw cannot serve both: the fog's phase peaks some four thousand times over the even
+/// one, so a draw by light reweighed for the eye, or the reverse, holds samples of unequal weight, and their mean
+/// over the history's fixed window is biased by about one over how many times the rare lamp is drawn in it — a
+/// Balmora streetlight behind a stair's wall glowed through it so.
+vec3 lampsInAir(inout Reservoir kept, inout Reservoir eyeward, inout uint state, vec3 origin, vec3 direction,
+    float entry, float exit, out float phaseShare)
 {
     // **What the lamps send toward the eye, against what they leave the air with**: the medium's phase, as the sun
     // and the moons take it, evaluated per lamp at the middle of its stretch, as a share of the isotropic sum that
@@ -470,7 +477,6 @@ vec3 lampsInAir(inout Reservoir kept, inout uint state, vec3 origin, vec3 direct
 
             const vec3 share = held.mIntensity * (INV_FOUR_PI * crossed);
             scattered += share;
-            considerLamp(kept, state, airCandidate(share), row);
 
             // Seen from the middle of what the lamp reaches of the stretch: the angle the light turns there to
             // reach the eye, as `fogPhase` takes the sun's, and no nearer the lamp's line than its source's edge,
@@ -479,9 +485,13 @@ vec3 lampsInAir(inout Reservoir kept, inout uint state, vec3 origin, vec3 direct
             const float away = length(toLamp);
             const float limb = away / sqrt(away * away + held.mSourceRadius * held.mSourceRadius);
             const float cosine = away > 0.0 ? min(dot(toLamp, direction) / away, limb) : 0.0;
+            const float phase = fogPhase(cosine) / INV_FOUR_PI;
             const float weight = dot(share, LUMINANCE_WEIGHTS);
-            phased += weight * (fogPhase(cosine) / INV_FOUR_PI);
+            phased += weight * phase;
             lit += weight;
+
+            considerLamp(kept, state, airCandidate(share), row);
+            considerLamp(eyeward, state, airCandidate(share * phase), row);
         }
 
         if (leave >= exit)

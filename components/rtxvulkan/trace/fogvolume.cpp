@@ -71,6 +71,11 @@ namespace Rtx
         static_assert(!Shaders::mayRoundTowardNought(FOG_HISTORY_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
             "a history read back into its own blend is stored where a store may round toward nought");
 
+        /// The same for the eye's own lamp answer (`FogVolume::mEyeSeeing`).
+        constexpr VkFormat sEyeSeeingFormat = toVulkanFormat(FOG_EYE_SEEING_FORMAT);
+        static_assert(!Shaders::mayRoundTowardNought(FOG_EYE_SEEING_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
+            "a history read back into its own blend is stored where a store may round toward nought");
+
         /// `TRANSFER_DST` because the constructor empties every one of these, which is what a
         /// history read before anything has written it needs and what an image made over a departed
         /// cell's memory has no other way of getting.
@@ -100,6 +105,8 @@ namespace Rtx
             Scatter1,
             Sunward0,
             Sunward1,
+            EyeSeeing0,
+            EyeSeeing1,
             Lamps,
             Air,
             AirSunward,
@@ -134,6 +141,8 @@ namespace Rtx
             { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog scatter 1" },
             { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog sunward 0" },
             { sHistoryFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog sunward 1" },
+            { sEyeSeeingFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog eye seeing 0" },
+            { sEyeSeeingFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog eye seeing 1" },
             { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog lamps" },
             { sFormat, sUsage, Shaders::FOG_VOLUME_SLICES, "fog air" },
             { toVulkanFormat(FOG_SUNWARD_FORMAT), sUsage, Shaders::FOG_VOLUME_SLICES, "fog air sunward" },
@@ -196,7 +205,8 @@ namespace Rtx
         for (std::size_t at = 0; at < sFogImages.size(); ++at)
         {
             const auto image = static_cast<FogImage>(at);
-            if (past == TracePast::Dropped && (image == FogImage::Scatter1 || image == FogImage::Sunward1))
+            if (past == TracePast::Dropped
+                && (image == FogImage::Scatter1 || image == FogImage::Sunward1 || image == FogImage::EyeSeeing1))
                 continue;
             bytes += Image::bytesFor(device, descriptionOf(image, columnsFor(width), columnsFor(height)));
         }
@@ -218,6 +228,8 @@ namespace Rtx
             past == TracePast::Kept ? makeFogImage(device, FogImage::Scatter1, mColumns, mRows) : Image() }
         , mSunward{ makeFogImage(device, FogImage::Sunward0, mColumns, mRows),
             past == TracePast::Kept ? makeFogImage(device, FogImage::Sunward1, mColumns, mRows) : Image() }
+        , mEyeSeeing{ makeFogImage(device, FogImage::EyeSeeing0, mColumns, mRows),
+            past == TracePast::Kept ? makeFogImage(device, FogImage::EyeSeeing1, mColumns, mRows) : Image() }
         , mLamps(makeFogImage(device, FogImage::Lamps, mColumns, mRows))
         , mAir(makeFogImage(device, FogImage::Air, mColumns, mRows))
         , mAirSunward(makeFogImage(device, FogImage::AirSunward, mColumns, mRows))
@@ -240,8 +252,10 @@ namespace Rtx
             std::array<const Image*, sBindings> named{};
             named[Shaders::BIND_FOG_WAS_SCATTER] = &pointOf(mScatter, history);
             named[Shaders::BIND_FOG_WAS_SUNWARD] = &pointOf(mSunward, history);
+            named[Shaders::BIND_FOG_WAS_EYE_SEEING] = &pointOf(mEyeSeeing, history);
             named[Shaders::BIND_FOG_SCATTER] = &pointOf(mScatter, written);
             named[Shaders::BIND_FOG_SUNWARD] = &pointOf(mSunward, written);
+            named[Shaders::BIND_FOG_EYE_SEEING] = &pointOf(mEyeSeeing, written);
             named[Shaders::BIND_FOG_LAMPS] = &mLamps;
             named[Shaders::BIND_FOG_AIR] = &mAir;
             named[Shaders::BIND_FOG_AIR_SUNWARD] = &mAirSunward;
@@ -250,6 +264,7 @@ namespace Rtx
             named[Shaders::BIND_FOG_SEEING] = &mSeeing;
             named[Shaders::BIND_FOG_SCATTER_TARGET] = &pointOf(mScatter, written);
             named[Shaders::BIND_FOG_SUNWARD_TARGET] = &pointOf(mSunward, written);
+            named[Shaders::BIND_FOG_EYE_SEEING_TARGET] = &pointOf(mEyeSeeing, written);
             named[Shaders::BIND_FOG_LAMPS_TARGET] = &mLamps;
             named[Shaders::BIND_FOG_AIR_TARGET] = &mAir;
             named[Shaders::BIND_FOG_AIR_SUNWARD_TARGET] = &mAirSunward;
@@ -275,8 +290,9 @@ namespace Rtx
         device.getPool().submitAndWait([&](VkCommandBuffer commands) {
             constexpr VkClearColorValue nothing{ .float32 = { 0.0f, 0.0f, 0.0f, 0.0f } };
 
-            for (const Image* image : { mScatter.data(), &mScatter[1], mSunward.data(), &mSunward[1], &mLamps, &mAir,
-                     &mAirSunward, &mSlice, &mSliceSunward, &mSeeing, &mColumnDepth, &mColumnMoons })
+            for (const Image* image :
+                { mScatter.data(), &mScatter[1], mSunward.data(), &mSunward[1], mEyeSeeing.data(), &mEyeSeeing[1],
+                    &mLamps, &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing, &mColumnDepth, &mColumnMoons })
                 if (!image->isEmpty())
                     image->clear(commands, Use::sUndefined, nothing, Use::sAnyGeneral);
         });
@@ -292,7 +308,8 @@ namespace Rtx
         // `GENERAL`, and the head barrier made the write visible to every read after it.
         Barriers barriers(commands);
         const ImageUse point = mPast == TracePast::Kept ? Use::sTraceWrite : sTraceWriteAndSample;
-        for (const Image* image : { &pointOf(mScatter, written), &pointOf(mSunward, written) })
+        for (const Image* image :
+            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) })
             image->addTransition(barriers, Use::sUndefined, point);
         for (const Image* image : { &mLamps, &mColumnDepth, &mColumnMoons })
             image->addTransition(barriers, Use::sUndefined, Use::sTraceWrite);
@@ -320,7 +337,8 @@ namespace Rtx
         // else. Against the trace as well as the integrate pass, because a puff of smoke reads what
         // the lamps deliver at a point (`puffLight`).
         Barriers barriers(commands);
-        for (const Image* image : { &pointOf(mScatter, written), &pointOf(mSunward, written), &mLamps })
+        for (const Image* image :
+            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps })
             image->addTransition(barriers, Use::sTraceWrite, Use::sShaderSample);
 
         barriers.flush();

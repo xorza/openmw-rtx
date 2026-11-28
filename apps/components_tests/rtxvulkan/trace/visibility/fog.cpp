@@ -556,6 +556,69 @@ namespace Rtx::Testing
             EXPECT_GT(open, dark + 20) << "and there was a lamp in the air to take";
         }
 
+        /// **A lamp behind the wall the eye meets adds none of its light to the air before it, though it outshines
+        /// a lamp the air does see there**, the glow a Balmora streetlight cast through a stair's wall. Two faults
+        /// made it, and each alone does. One draw of a lamp served the eye and a puff alike, drawn by each lamp's
+        /// light, and the share of its rays that saw was charged at the mix's phase toward the eye: the hidden lamp
+        /// straight ahead holds the fog's forward peak, and a draw of the seen lamp beside it saw. And the seeing was
+        /// averaged over neighbours and then laid over this column's own lamps, so their seeing of the dim lamp
+        /// carried this column's bright one. The eye now draws by its own light, the lamps' turned toward it
+        /// (`lampsInAir`), and a froxel's lamps are shadowed by its own rays alone (`fogintegrate.comp`).
+        ///
+        /// **Within three, and not exact**: the eye's share of the seen lamp is the mean of a few draws in a hundred
+        /// over the history's window, a noisy estimate of the right mean, where the old estimators stood 68 over it.
+        /// **Beside the hidden lamp at full, only not over**: there the eye draws the seen lamp so seldom that most
+        /// windows hold none of it, and the air reads dimmer than the seen lamp alone — fifteen under — where the old
+        /// estimators glowed to the top of the range, 147 over it at least. **Nor beside a narrow wall alone**, which
+        /// the columns past its edge see around: their share seen of the hidden lamp is theirs, and laid over the
+        /// wall's columns' light it glowed 165 over the black.
+        TEST_F(RtxVisibilityTest, aLampBehindTheWallTheEyeMeetsAddsNothingToTheAirASeenLampLights)
+        {
+            SceneIdentities identities;
+            using Fixture = LampInTheAir;
+
+            constexpr std::uint32_t size = 33;
+            constexpr std::size_t centre = centreValueOf(size);
+
+            const auto look = [&](float hidden, bool seen, bool narrow = false) {
+                // Wider than every column the volume traces, so no column sees past it, or the one wall the frame's
+                // own edge stands just inside; black, so the pixel is the air's alone.
+                SceneDesc scene(identities);
+                addQuad(scene, narrow ? sWallQuad : wallAt(0.0f),
+                    scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(), .mTwoSided = true }));
+
+                // Beside the ray in front of the wall, lighting the froxels the hidden lamp reaches.
+                if (seen)
+                    scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, -300.0f, Fixture::sLamp.z()),
+                        .mIntensity = Fixture::sIntensity,
+                        .mReach = Fixture::sReach });
+
+                // Twenty behind the wall on the eye's axis: straight ahead, where the fog's phase peaks.
+                if (hidden > 0.0f)
+                    scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 20.0f, 0.0f),
+                        .mIntensity = Fixture::sIntensity * hidden,
+                        .mReach = Fixture::sReach });
+
+                Shaders::VisibilityConstants camera = Testing::makeCamera(osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f),
+                    osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+                litThroughFog(camera, Fixture::sExtinction);
+                camera.mFogUniform = sVolumeOverEvenAir;
+                camera.mFogColour = osg::Vec3f();
+                const Frame frame = shoot(scene, {}, camera, size, { .mFrames = 64 });
+                return std::int32_t{ frame.byte(centre) };
+            };
+
+            const std::int32_t dark = look(0.0f, false);
+            const std::int32_t seen = look(0.0f, true);
+            EXPECT_EQ(dark, 0) << "a black wall in black air";
+            EXPECT_GT(seen, 100) << "the seen lamp lights the air";
+            EXPECT_EQ(look(1.0f, false), dark) << "the hidden lamp alone";
+            EXPECT_EQ(look(1.0f, false, true), look(0.0f, false, true)) << "the hidden lamp alone behind a narrow wall";
+            EXPECT_NEAR(look(0.01f, true), seen, 3) << "the hidden lamp at a hundredth beside the seen one";
+            EXPECT_LE(look(1.0f, true), seen + 3)
+                << "the hidden lamp at full beside the seen one glows through nothing";
+        }
+
         /// The air under a lamp settles instead of flickering block by block.
         ///
         /// A froxel stands for a column's pixels squared, so an estimator that decides one thing for a stretch

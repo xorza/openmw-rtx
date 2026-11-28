@@ -121,6 +121,11 @@ namespace Rtx
         /// together because each is nought or one at an edge the grid cannot resolve.
         std::array<Image, sParities> mSunward;
 
+        /// What the ray to the lamp the eye's own draw held found, filtered as `mSunward`'s answers are: the lamp
+        /// ray `mSunward` holds is a puff's, drawn by each lamp's light, and this one is drawn by that light turned
+        /// toward the eye (`lampsInAir`).
+        std::array<Image, sParities> mEyeSeeing;
+
         /// One half of a point pair for a parity: the first alone where the past is dropped.
         const Image& pointOf(const std::array<Image, sParities>& pair, std::size_t parity) const
         {
@@ -142,8 +147,9 @@ namespace Rtx
         Image mSlice;
         Image mSliceSunward;
 
-        /// `mSunward`'s three answers with the neighbours across the screen averaged in, as the
-        /// integrate pass averages them for the air: what a puff of smoke is lit by (`puffLight`).
+        /// `mSunward`'s three answers as the integrate pass takes them for the air, the sun's and the
+        /// ambient's with the neighbours across the screen averaged in and the lamp's the froxel's own:
+        /// what a puff of smoke is lit by (`puffLight`).
         /// Written by that pass and not over `mSunward`, which is the next trace's history.
         Image mSeeing;
 

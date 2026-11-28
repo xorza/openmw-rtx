@@ -124,6 +124,10 @@ const uint MORE_BOUNCE_RAY_SEEDS = 5u;
 /// lamp list of (`lampListOf`).
 const uint SEED_LAMP_LIST_PICK = SEED_MORE_BOUNCE_RAYS + (MAX_BOUNCE_RAYS - 1u) * MORE_BOUNCE_RAY_SEEDS;
 
+/// The eye's own lamp seeing's rounding (`Rtx::FogVolume::mEyeSeeing`), one of the rounding block's but past the
+/// lamp list's pick, so no sequence before it moved.
+const uint SEED_FOG_EYE_SEEING_ROUNDING = SEED_LAMP_LIST_PICK + 1u;
+
 /// The sequences bounce ray `ray` of the eye's surface draws from, counting the first as nought, and
 /// its landing's: the first keeps the seeds the one bounce always had.
 struct BounceSeeds

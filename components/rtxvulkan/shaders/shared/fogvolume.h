@@ -18,7 +18,7 @@
 // game reaches is under nine, so a half has room to spare, but rounding the term every froxel of a night
 // reads would move the night's air for a megabyte at 1080p.
 //
-// **The scatter pass's two answers are a history, in halves rounded at random**: the next frame's scatter
+// **The scatter pass's answers are a history, in halves rounded at random**: the next frame's scatter
 // pass reads them back into its own blend (`FOG_VOLUME_HISTORY`), and a half store rounds toward nought on
 // this card (`RtxHalfStoreTest`), so as computed the blend fell a little at every store and settled about
 // 0.3% under the air it averages. `roundedToHalf` rounds each value up or down by a draw before the store,
@@ -28,6 +28,7 @@
 
 #define FOG_VOLUME_FORMAT STORAGE_RGBA16F
 #define FOG_HISTORY_FORMAT STORAGE_RGBA16F
+#define FOG_EYE_SEEING_FORMAT STORAGE_R16F
 #define FOG_SUNWARD_FORMAT STORAGE_R16F
 #define FOG_DEPTH_FORMAT STORAGE_RG32F
 #define FOG_MOONS_FORMAT STORAGE_RGBA32F
@@ -35,7 +36,7 @@
 // Which binding of `SET_VOLUME` each image is, for the shaders that declare them and the owner that
 // writes them.
 //
-// **Eleven images and nineteen bindings, eight of them named twice**, because Vulkan has no descriptor a
+// **Twenty-two bindings, nine images among them named twice**, because Vulkan has no descriptor a
 // shader may both sample and store through, and every one but a pair's history is written by one pass and
 // read by the next. The column depth is named once: both passes reach it through the one storage binding.
 //
@@ -56,40 +57,43 @@ namespace Rtx::Shaders
     /// frame averages against.
     const uint BIND_FOG_WAS_SCATTER = 0;
     const uint BIND_FOG_WAS_SUNWARD = 1;
+    const uint BIND_FOG_WAS_EYE_SEEING = 2;
 
-    /// The same two as this frame's scatter pass wrote them, which its integrate pass reads.
-    const uint BIND_FOG_SCATTER = 2;
-    const uint BIND_FOG_SUNWARD = 3;
+    /// The same three as this frame's scatter pass wrote them, which its integrate pass reads.
+    const uint BIND_FOG_SCATTER = 3;
+    const uint BIND_FOG_SUNWARD = 4;
+    const uint BIND_FOG_EYE_SEEING = 5;
 
     /// What every lamp puts into a froxel, per steradian and with nothing standing in the way.
-    const uint BIND_FOG_LAMPS = 4;
+    const uint BIND_FOG_LAMPS = 6;
 
     /// Both accumulated front to back, which is what a pixel reads.
-    const uint BIND_FOG_AIR = 5;
-    const uint BIND_FOG_AIR_SUNWARD = 6;
+    const uint BIND_FOG_AIR = 7;
+    const uint BIND_FOG_AIR_SUNWARD = 8;
 
     /// What each slice holds once everything that lights it is applied, which a pixel steps through
     /// from the last edge it passed to where its surface stands.
-    const uint BIND_FOG_SLICE = 7;
-    const uint BIND_FOG_SLICE_SUNWARD = 8;
+    const uint BIND_FOG_SLICE = 9;
+    const uint BIND_FOG_SLICE_SUNWARD = 10;
 
-    /// The three answers of `BIND_FOG_SUNWARD` with their neighbours across the screen averaged in,
-    /// as the integrate pass averaged them for the air: what a puff of smoke is lit by at a point.
-    const uint BIND_FOG_SEEING = 9;
+    /// The three answers of `BIND_FOG_SUNWARD` as the integrate pass took them for the air: what a
+    /// puff of smoke is lit by at a point.
+    const uint BIND_FOG_SEEING = 11;
 
-    /// The same eight, as the pass that fills each one writes it.
-    const uint BIND_FOG_SCATTER_TARGET = 10;
-    const uint BIND_FOG_SUNWARD_TARGET = 11;
-    const uint BIND_FOG_LAMPS_TARGET = 12;
-    const uint BIND_FOG_AIR_TARGET = 13;
-    const uint BIND_FOG_AIR_SUNWARD_TARGET = 14;
-    const uint BIND_FOG_SLICE_TARGET = 15;
-    const uint BIND_FOG_SLICE_SUNWARD_TARGET = 16;
-    const uint BIND_FOG_SEEING_TARGET = 17;
+    /// The same nine, as the pass that fills each one writes it.
+    const uint BIND_FOG_SCATTER_TARGET = 12;
+    const uint BIND_FOG_SUNWARD_TARGET = 13;
+    const uint BIND_FOG_EYE_SEEING_TARGET = 14;
+    const uint BIND_FOG_LAMPS_TARGET = 15;
+    const uint BIND_FOG_AIR_TARGET = 16;
+    const uint BIND_FOG_AIR_SUNWARD_TARGET = 17;
+    const uint BIND_FOG_SLICE_TARGET = 18;
+    const uint BIND_FOG_SLICE_SUNWARD_TARGET = 19;
+    const uint BIND_FOG_SEEING_TARGET = 20;
 
     /// How far each column's ray runs before it meets a surface, which every reader reaches through
     /// this one storage binding because none of them samples it.
-    const uint BIND_FOG_COLUMN_DEPTH = 18;
+    const uint BIND_FOG_COLUMN_DEPTH = 21;
 
     /// What each moon puts into the air along each column's ray, before its slant through the fog:
     /// one layer a moon, in `MoonDisc` order. `fogdepth.rgen` writes it once a column and the
@@ -98,7 +102,7 @@ namespace Rtx::Shaders
     ///
     /// **The sun is not one of them.** Its irradiance and its phase are functions of the direction alone, and
     /// `fogscatter.rgen` says why the trace puts both back at the pixel's own angle rather than the column's.
-    const uint BIND_FOG_COLUMN_MOONS = 19;
+    const uint BIND_FOG_COLUMN_MOONS = 22;
 
     /// Where the sampled bindings end and the storage ones begin, and how many the set declares.
     const uint FOG_SAMPLED_COUNT = BIND_FOG_SCATTER_TARGET;

@@ -43,11 +43,17 @@ ivec2 fogTentAt(ivec2 column, int i, ivec2 grid)
 /// by each column rather than through a shared tile: that cost the pass 16 to 29% more at scale 12, where the
 /// texture cache already served what the nine columns share. Across the screen and never along the ray.
 ///
-/// The lamps' delivery is an integral over the froxel with no draw, and the ray's answer is filtered over ten
-/// frames and nine neighbours; multiplying them here lets each be treated as what it is.
+/// **The lamps' seeing is the froxel's own**, averaged over its ten frames and none of its neighbours. A share seen
+/// is a share of the froxel's own lamps' light, and a neighbour's is no estimate of it where their lamps differ: the
+/// bright one hidden behind a wall that dominates this froxel's light is not the dim one a neighbour sees, and its
+/// share laid over this froxel's light glowed through the wall at the fog's forward peak — a Balmora streetlight
+/// behind a stair's wall. Weighed by the light each stands for (Heitz, Hill and McGuire 2018, section 3.5) a
+/// neighbour still carried it, as far as the two lights differed, and averaged as light the edge of a stretch an
+/// occluder cut short brightened the air beside it.
 FogSlice sliceAt(ivec2 column, uint slice, ivec2 grid, float surfaces[9], out vec4 averaged)
 {
     const float near = froxelNear(slice);
+    const ivec3 froxel = ivec3(column, int(slice));
 
     vec4 point = vec4(0.0);
     vec4 seeing = vec4(0.0);
@@ -67,22 +73,22 @@ FogSlice sliceAt(ivec2 column, uint slice, ivec2 grid, float surfaces[9], out ve
 
     if (!(total > 0.0))
     {
-        point = texelFetch(fogScatter, ivec3(column, int(slice)), 0);
-        seeing = texelFetch(fogSunward, ivec3(column, int(slice)), 0);
+        point = texelFetch(fogScatter, froxel, 0);
+        seeing = texelFetch(fogSunward, froxel, 0);
         total = 1.0;
     }
 
-    point /= total;
-    seeing /= total;
-    averaged = seeing;
+    FogSeeing seen = unpackFogSeeing(seeing / total);
+    seen.mLampsSeen = unpackFogSeeing(texelFetch(fogSunward, froxel, 0)).mLampsSeen;
+    averaged = packFogSeeing(seen);
 
-    // What the air holds of the lamps, turned toward the eye by the share their phase gives it (`lampsInAir`).
-    const vec4 lampsHeld = texelFetch(fogLamps, ivec3(column, int(slice)), 0);
-    const vec3 lamps = lampsHeld.xyz * lampsHeld.w;
-    const FogPoint held = unpackFogPoint(point, seeing);
+    // What the air holds of the lamps, turned toward the eye by the share their phase gives it (`lampsInAir`), and
+    // shadowed by what the eye's own rays found (`Rtx::FogVolume::mEyeSeeing`).
+    const vec4 lampsHeld = texelFetch(fogLamps, froxel, 0);
+    const vec3 lamps = lampsHeld.xyz * (lampsHeld.w * texelFetch(fogEyeSeeing, froxel, 0).x);
+    const FogPoint held = unpackFogPoint(point / total, averaged);
 
-    return FogSlice(held.mSource + lamps * (held.mSeeing.mLampsSeen * held.mDensity), held.mDensity,
-        held.mSeeing.mSunSource);
+    return FogSlice(held.mSource + lamps * held.mDensity, held.mDensity, held.mSeeing.mSunSource);
 }
 
 void main()
