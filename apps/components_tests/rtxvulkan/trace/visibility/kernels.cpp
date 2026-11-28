@@ -252,12 +252,14 @@ namespace Rtx
             // registers and 96 with a relief. The landing with 896 bytes of shared memory since a see-through surface's
             // glow is weighted as a blend in display values draws it: a spill held in shared memory, which no bench
             // showed
-            // (`docs/research/2026-11-14-nvidia-register-spills.md`).
+            // (`docs/research/2026-11-14-nvidia-register-spills.md`). With the maps at 1152 since a map reads the set
+            // and the transform of its own unit, on the first set too where its unit is apart from the diffuse's
+            // (`docs/research/2026-11-28-texture-coordinate-sets.md`).
             // `fog integrate` holds its column depths, floats a thread read at an index the tent's loop leaves
             // unrolled, which the compiler keeps in shared memory and not a lane's local memory. `lamp lists`
             // holds its tile's tables, three words a lamp a tile's rays can reach and the list,
             // `3 × 128 × 4 + 8 × 4` and the count.
-            constexpr std::array<Row, 12> sNvidia{ {
+            constexpr std::array<Row, 13> sNvidia{ {
                 { "visibility", {}, { 0, 96, 1152 } },
                 { "water", {}, { 0, 128, 640 } },
                 { "direct", {}, { 0, 128, 3456 } },
@@ -265,6 +267,7 @@ namespace Rtx
                 { "media", {}, { 0, 128, 5504 } },
                 { "panes", {}, { 80, 128, 6272 } },
                 { "landing", {}, { 0, 96, 896 } },
+                { "landing", { .mMaps = true }, { 0, 96, 1152 } },
                 { "bounce", { .mMaps = false }, { 0, 80, 0 } },
                 { "bounce", { .mMaps = true }, { 0, 96, 896 } },
                 { "bounce", { .mMaps = true, .mRelief = false }, { 0, 112, 0 } },
@@ -282,8 +285,10 @@ namespace Rtx
             // the maps in every tuple, since it reads no normal map and makes its lobe diffuse. The eye's stage at 96
             // and the water's at 144 in every tuple, since they store the solid they end on and resolve none of it,
             // which `direct` resolves and shades: 128 with the maps, and 144 with a relief, whose march's depth stands
-            // live through the rest of the resolve to be stored.
-            constexpr std::array<Row, 13> sRadv{ {
+            // live through the rest of the resolve to be stored. The landing with the maps at 112, a step over, since a
+            // map reads the set its unit names past the second, whose place in the address is the one value more it
+            // holds (`docs/research/2026-11-28-texture-coordinate-sets.md`).
+            constexpr std::array<Row, 14> sRadv{ {
                 { "visibility", {}, { 0, 96, 2048 } },
                 { "water", {}, { 0, 144, 2048 } },
                 { "water", { .mRelief = true }, { 0, 160, 2048 } },
@@ -296,6 +301,7 @@ namespace Rtx
                 { "bounce", { .mMaps = true }, { 0, 112, 2048 } },
                 { "bounce", { .mMaps = false }, { 0, 80, 2048 } },
                 { "landing", {}, { 0, 96, 2048 } },
+                { "landing", { .mMaps = true }, { 0, 112, 2048 } },
                 { "unbounced", {}, { 0, 80, 2048 } },
             } };
             const std::array sDrivers{

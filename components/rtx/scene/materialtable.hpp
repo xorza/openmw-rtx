@@ -176,7 +176,7 @@ namespace Rtx
 
         /// Calls `visit` with every texture slot `material` reads, the half log of what its texels and its transform
         /// lay on a unit of the mesh's coordinates, `0.5 log2(T w h)`, and the coarsest level any read of it takes:
-        /// its maps through the material's transform, a map read by direction at minus infinity, as one of no known
+        /// each map through its unit's transform, a map read by direction at minus infinity, as one of no known
         /// size is, and each layer through its own, never coarser than the level its chunk's bake reads it at
         /// (`groundLod`). Its own list beside `forEachTexture`'s, which holds what reads nothing too.
         template <class Visit>

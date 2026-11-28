@@ -21,6 +21,7 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/scene/surface.hpp>
+#include <components/rtx/shaders/scene.h>
 
 namespace osg
 {
@@ -187,6 +188,17 @@ namespace Rtx
         return blend == BlendKind::AddWhole ? mean.mWhole : mean.mColour;
     }
 
+    /// One texture unit's transform as `NifOsg::UVController` builds its matrix: scaled about the middle of the
+    /// texture, then offset. The resolved translation, because a `BSShaderProperty` and a `NiUVController` negate
+    /// different components of what they record.
+    struct UnitTransform
+    {
+        osg::Vec2f mScale{ 1.0f, 1.0f };
+        osg::Vec2f mOffset{ 0.0f, 0.0f };
+
+        bool operator==(const UnitTransform&) const = default;
+    };
+
     /// What a surface is, as the content said and before any renderer has an opinion. Read off the
     /// finished `osg::StateSet` by `describeStateSet`, because that is the one place whoever loaded
     /// the content kept the fact, whatever a controller has done to it since. A value, and cheap to
@@ -296,12 +308,10 @@ namespace Rtx
         /// `NiMaterialColorController` animates the colour and leaves this alone.
         float mEmissiveMult = 1.0f;
 
-        /// How texture coordinates are transformed before the surface is sampled: scaled about the
-        /// middle of the texture, then offset. The resolved translation, because a
-        /// `BSShaderProperty` and a `NiUVController` negate different components of what they
-        /// record. `NifOsg::UVController` rewrites this every frame it is applied.
-        osg::Vec2f mTextureScale{ 1.0f, 1.0f };
-        osg::Vec2f mTextureOffset{ 0.0f, 0.0f };
+        /// How each texture unit's coordinates are transformed before a map bound at it is sampled
+        /// (`texMat<unit>`), the identity where nothing states one. `NifOsg::UVController` rewrites the units that
+        /// read the set it animates every frame it is applied, and leaves the rest.
+        std::array<UnitTransform, Shaders::MATERIAL_UNITS> mUnitTransforms{};
 
         const osg::Image* getTexture(SurfaceMap map) const { return mTextures[static_cast<std::size_t>(map)].get(); }
 

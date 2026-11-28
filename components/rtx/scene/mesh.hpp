@@ -22,6 +22,13 @@
 
 namespace Rtx
 {
+    /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
+    /// after set (`MeshArrays::mExtraTexCoords`): nought for a mesh that carries none.
+    constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t vertices)
+    {
+        return vertices == 0 ? 0u : static_cast<std::uint32_t>(extra / vertices);
+    }
+
     /// One mesh's vertices and its triangles, as everything that hands a mesh over states them.
     /// The attribute arrays are parallel: each is either empty or exactly as long as `mPositions`,
     /// and one vertex id indexes all of them. `mIndices` is mesh-local and a whole number of
@@ -35,15 +42,17 @@ namespace Rtx
 
         std::span<const osg::Vec2f> mTexCoords{};
 
-        /// A second set of texture coordinates, empty for nearly every mesh. The vanilla dark maps
-        /// read one on fourteen of their thirty-six records, and a mesh that binds an array other
-        /// than unit nought's at any unit carries it here — `mUnitStreams` says which units.
-        std::span<const osg::Vec2f> mSecondTexCoords{};
+        /// The sets of texture coordinates past the first, laid set after set, as many as `extraSetsOf` says, up to
+        /// `Shaders::TEXCOORD_EXTRA_SETS_MOST`; empty for nearly every mesh. The vanilla dark maps read a second on
+        /// fourteen of their thirty-six records, and a replacer's window a third (`docs/research/
+        /// 2026-11-28-texture-coordinate-sets.md`): a mesh that binds an array other than unit nought's at any unit
+        /// carries it here, each distinct array once — `mUnitSets` says which units read which.
+        std::span<const osg::Vec2f> mExtraTexCoords{};
 
-        /// One bit per texture unit: set where that unit reads `mSecondTexCoords`, clear where it
-        /// reads `mTexCoords`. What the geometry bound at each unit, which a material sharing a
-        /// state set across geometries cannot know — `GpuMesh::mUnitStreams`.
-        std::uint32_t mUnitStreams = 0;
+        /// Which set each texture unit reads, `Shaders::UNIT_SET_BITS` a unit: nought for `mTexCoords`, `k` for the
+        /// `k`th of `mExtraTexCoords`. What the geometry bound at each unit, which a material sharing a state set
+        /// across geometries cannot know — `GpuMesh::mUnitSets`.
+        std::uint32_t mUnitSets = 0;
 
         /// The per-vertex colour, in linear light. Empty is white. Decoded where it is read and not
         /// where it is used, because a blend of display-encoded bytes is not the encoding of the
@@ -214,14 +223,14 @@ namespace Rtx
         /// the last mesh naming it goes. Nothing for a mesh whose run is its own.
         std::optional<MeshKey> mSharedIndexKey;
 
-        /// Where its second set of texture coordinates sits, in a buffer of its own that only the
-        /// meshes carrying one take from — a count of nought for every other mesh, which is nearly
-        /// all of them. The shared attribute buffers hold every vertex of the world, and a fourth
-        /// one that mirrored them would hold megabytes of a cell for twenty-two models.
-        Run mSecondTexCoords;
+        /// Where its sets of texture coordinates past the first sit, laid set after set, in a buffer of their own
+        /// that only the meshes carrying one take from — a count of nought for every other mesh, which is nearly all
+        /// of them. The shared attribute buffers hold every vertex of the world, and a fourth one that mirrored them
+        /// would hold megabytes of a cell for twenty-two models.
+        Run mExtraTexCoords;
 
-        /// Which units read the second set — `MeshArrays::mUnitStreams`.
-        std::uint32_t mUnitStreams = 0;
+        /// Which set each unit reads — `MeshArrays::mUnitSets`.
+        std::uint32_t mUnitSets = 0;
 
         /// Whether any of the mesh's vertices has a tangent — `MeshArrays::mTangents` — which is
         /// what a hit asks before it reads its triangle's three.

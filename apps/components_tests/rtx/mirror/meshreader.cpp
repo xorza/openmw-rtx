@@ -622,8 +622,12 @@ namespace Rtx::Testing
             EXPECT_EQ(std::vector<osg::Vec4f>(reading.mArrays.mTangents.begin(), reading.mArrays.mTangents.end()),
                 (std::vector<osg::Vec4f>{ written[0], osg::Vec4f(), osg::Vec4f(), written[3] }));
 
-            EXPECT_EQ(reading.mArrays.mSecondTexCoords.data(), second->asVector().data());
-            EXPECT_EQ(reading.mArrays.mUnitStreams, (1u << 2) | (1u << 3));
+            EXPECT_EQ(
+                std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
+                second->asVector())
+                << "one set past the first, as it stands";
+            // Two bits a unit: units two and three read the first set past the first.
+            EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6));
 
             // **A coordinate that is not a finite number is read as none**, nought, in either set;
             // and a unit holding a copy of a set with one is still that set, as its bits are.
@@ -635,11 +639,57 @@ namespace Rtx::Testing
                 MeshRead::Triangles);
             EXPECT_EQ(std::vector<osg::Vec2f>(reading.mArrays.mTexCoords.begin(), reading.mArrays.mTexCoords.end()),
                 (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(), osg::Vec2f() }));
-            EXPECT_EQ(std::vector<osg::Vec2f>(
-                          reading.mArrays.mSecondTexCoords.begin(), reading.mArrays.mSecondTexCoords.end()),
+            EXPECT_EQ(
+                std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
                 (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(0.5f, 0.0f), osg::Vec2f(), osg::Vec2f() }));
-            EXPECT_EQ(reading.mArrays.mUnitStreams, (1u << 2) | (1u << 3))
-                << "a copy holding a NaN was a set of its own";
+            EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6)) << "a copy holding a NaN was a set of its own";
+        }
+
+        /// **Every distinct set a unit binds is read, each once, laid set after set**, as a replacer's window binds
+        /// three: units two and four bind a second and a third set, unit three a copy of the second, and each unit
+        /// reads its own in two bits, `k` for the `k`th set past the first. A fourth set past the first is more than
+        /// the device names, and the mesh is refused by name rather than read off the wrong set.
+        TEST(RtxMeshReaderTest, everySetAUnitBindsIsReadOnceAndAFifthIsRefused)
+        {
+            osg::ref_ptr<osg::Geometry> quad = makeQuad();
+            const auto setOf = [](const float u) {
+                osg::ref_ptr<osg::Vec2Array> set = new osg::Vec2Array(4);
+                for (std::size_t vertex = 0; vertex < 4; ++vertex)
+                    (*set)[vertex] = osg::Vec2f(u, static_cast<float>(vertex));
+                return set;
+            };
+            quad->setTexCoordArray(0, setOf(0.0f));
+            quad->setTexCoordArray(2, setOf(2.0f));
+            quad->setTexCoordArray(3, setOf(2.0f));
+            quad->setTexCoordArray(4, setOf(4.0f));
+
+            ContentPreprocessor content;
+            MeshReader reader;
+            MeshReading reading;
+            ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+                MeshRead::Triangles);
+            std::vector<osg::Vec2f> laid;
+            for (const float u : { 2.0f, 4.0f })
+                for (std::size_t vertex = 0; vertex < 4; ++vertex)
+                    laid.push_back(osg::Vec2f(u, static_cast<float>(vertex)));
+            EXPECT_EQ(
+                std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
+                laid);
+            EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6) | (2u << 8))
+                << "units two and three on the first set past the first, unit four on the second";
+            EXPECT_EQ(extraSetsOf(reading.mArrays.mExtraTexCoords.size(), reading.mArrays.mPositions.size()), 2u);
+
+            quad->setTexCoordArray(5, setOf(5.0f));
+            ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+                MeshRead::Triangles)
+                << "three sets past the first, the most the device names";
+            EXPECT_EQ(reading.mArrays.mUnitSets >> 10, 3u);
+
+            quad->setTexCoordArray(6, setOf(6.0f));
+            const Result<MeshRead, std::string> refused
+                = reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading);
+            ASSERT_FALSE(refused.isOk());
+            EXPECT_EQ(refused.error(), "it binds more than 4 sets of texture coordinates");
         }
 
         /// The two halves land on one row: a mesh adopted from a reading is the mesh `resolve`

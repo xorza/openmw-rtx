@@ -73,11 +73,11 @@ namespace RtxTool
         template <class Texture, class Layers, class Value>
         void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers layers, Value value)
         {
-            const auto& [kind, diffuse, emissive, emissiveUnit, environment, environmentColour, dark, darkUnit, normal,
-                specular, detail, detailUnit, decal, decalUnit, bump, bumpUnit, bumpMatrix, bumpLuma, gloss, glossUnit,
-                relief, diffuseColour, ambientColour, emissiveColour, opacity, alphaTest, alphaMode, blend,
-                vertexColour, twoSided, lampLit, groundcover, textureTransform, run, flatten, layersMapped, animated,
-                neverSolid, diffuseMean] = material;
+            const auto& [kind, diffuse, diffuseUnit, emissive, emissiveUnit, environment, environmentColour, dark,
+                darkUnit, normal, specular, detail, detailUnit, decal, decalUnit, bump, bumpUnit, bumpMatrix, bumpLuma,
+                gloss, glossUnit, relief, diffuseColour, ambientColour, emissiveColour, opacity, alphaTest, alphaMode,
+                blend, vertexColour, twoSided, lampLit, groundcover, unitTransforms, run, flatten, layersMapped,
+                animated, neverSolid, diffuseMean] = material;
 
             texture(diffuse);
             texture(emissive);
@@ -156,7 +156,21 @@ namespace RtxTool
             value(blend);
             value(vertexColour);
             value(twoSided);
-            value(textureTransform);
+            value(material.getTextureTransform());
+
+            // The diffuse's unit and the other units' transforms only where they say anything, each behind its own
+            // tag, so a scene that reads every map through the diffuse's unit nought digests as on record.
+            if (diffuseUnit != 0)
+            {
+                value(std::uint8_t{ 14 });
+                value(diffuseUnit);
+            }
+            if (material.readsUnitTransforms())
+            {
+                value(std::uint8_t{ 15 });
+                for (const osg::Vec4f& transform : unitTransforms)
+                    value(transform);
+            }
             value(flatten);
             value(animated);
             value(neverSolid);
@@ -206,10 +220,10 @@ namespace RtxTool
         /// digested.
         auto fieldsOf(const Rtx::MeshRange& mesh)
         {
-            const auto& [vertices, indices, sharedIndexKey, secondTexCoords, unitStreams, tangents, shape, deformer,
+            const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformer,
                 bindOffset, poseOffset, posed, bounds, uvDensity, key, stands, rest] = mesh;
-            return std::tie(vertices, indices, secondTexCoords, unitStreams, shape, deformer, bindOffset, poseOffset,
-                posed, bounds, stands, rest.mResting);
+            return std::tie(vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset, posed,
+                bounds, stands, rest.mResting);
         }
 
         auto fieldsOf(const Rtx::MeshInstance& instance)

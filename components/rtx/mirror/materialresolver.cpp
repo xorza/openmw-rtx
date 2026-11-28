@@ -601,12 +601,16 @@ namespace Rtx
 
         // Scaled about the middle of the texture, then offset, which is what `NifOsg` builds its
         // texture matrix from — so `(uv - 0.5) * scale + 0.5 + offset`, resolved here into the
-        // `uv * xy + zw` the sampler takes. Doing the arithmetic once on the host keeps two
+        // `uv * xy + zw` the sampler takes, a unit at a time. Doing the arithmetic once on the host keeps two
         // multiplies and an add out of every texture fetch in the frame.
-        const osg::Vec2f scale = described->mTextureScale;
-        const osg::Vec2f offset = described->mTextureOffset;
-        material.mTextureTransform = osg::Vec4f(
-            scale.x(), scale.y(), 0.5f * (1.0f - scale.x()) + offset.x(), 0.5f * (1.0f - scale.y()) + offset.y());
+        material.mDiffuseUnit = described->getUnit(SurfaceMap::Diffuse);
+        for (std::size_t unit = 0; unit < material.mUnitTransforms.size(); ++unit)
+        {
+            const UnitTransform& stated = described->mUnitTransforms[unit];
+            material.mUnitTransforms[unit] = osg::Vec4f(stated.mScale.x(), stated.mScale.y(),
+                0.5f * (1.0f - stated.mScale.x()) + stated.mOffset.x(),
+                0.5f * (1.0f - stated.mScale.y()) + stated.mOffset.y());
+        }
 
         // Last, and only for the surfaces the answer separates: the walk over a texture's texels is worth nothing to a
         // material that is opaque, tested, or has no diffuse map to read. Whether a blend is a pane or a cut, and a

@@ -27,10 +27,10 @@ namespace Rtx
         std::span<const osg::Vec3f> mPositions;
         std::span<const std::uint32_t> mNormals{};
         std::span<const osg::Vec2f> mTexCoords{};
-        std::span<const osg::Vec2f> mSecondTexCoords{};
+        std::span<const osg::Vec2f> mExtraTexCoords{};
 
-        /// `MeshArrays::mUnitStreams`.
-        std::uint32_t mUnitStreams = 0;
+        /// `MeshArrays::mUnitSets`.
+        std::uint32_t mUnitSets = 0;
         std::span<const Shaders::GpuVertexColour> mColours{};
 
         /// Empty where every word packed to nought, which is no tangent.
@@ -48,8 +48,8 @@ namespace Rtx
         /// The least texture it lays on a unit of its surface (`UvDensity`).
         UvDensity mUvDensity{};
 
-        /// What a static mesh is filed under: every stream in order, each a step of its own, the units the second
-        /// coordinates stream to and the shape.
+        /// What a static mesh is filed under: every stream in order, each a step of its own, the set each unit reads
+        /// and the shape.
         MeshKey mKey;
     };
 
@@ -67,11 +67,11 @@ namespace Rtx
         Run mVertices;
         Run mNormals;
         Run mTexCoords;
-        Run mSecondTexCoords;
+        Run mExtraTexCoords;
         Run mColours;
         Run mTangents;
         Run mIndices;
-        std::uint32_t mUnitStreams = 0;
+        std::uint32_t mUnitSets = 0;
         bool mSharedIndices = false;
         FoldedShape mShape;
         osg::BoundingBoxf mBounds;
@@ -108,7 +108,7 @@ namespace Rtx
         std::vector<osg::Vec3f> mPositions;
         std::vector<std::uint32_t> mNormals;
         std::vector<osg::Vec2f> mTexCoords;
-        std::vector<osg::Vec2f> mSecondTexCoords;
+        std::vector<osg::Vec2f> mExtraTexCoords;
         std::vector<Shaders::GpuVertexColour> mColours;
         std::vector<std::uint32_t> mTangents;
         std::vector<std::uint32_t> mIndices;

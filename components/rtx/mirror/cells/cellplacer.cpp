@@ -682,14 +682,14 @@ namespace Rtx
         const auto meshes = mScene.meshes().getRows();
         held.mAsks.clear();
 
-        // `0.5 log2(density / scale²)`, the density of the sets the mesh brings at their least: a mesh with no second
-        // set reads every unit through its first (`MeshArrays::mUnitStreams`).
+        // `0.5 log2(density / scale²)`, the density of the sets the mesh brings at their least: a mesh with no set past
+        // the first reads every unit through its first (`MeshArrays::mUnitSets`).
         const auto ask = [&](const Stood& stood) {
             if (stood.mMaterial == sNoRow || stood.mMesh == sNoRow)
                 return;
             const MeshRange& mesh = meshes[stood.mMesh];
-            const float density = mesh.mSecondTexCoords.mCount > 0
-                ? std::min(mesh.mUvDensity.mFirst, mesh.mUvDensity.mSecond)
+            const float density = mesh.mExtraTexCoords.mCount > 0
+                ? std::min(mesh.mUvDensity.mFirst, mesh.mUvDensity.mExtra)
                 : mesh.mUvDensity.mFirst;
             held.mAsks.push_back(RingAsk{ .mMaterial = stood.mMaterial,
                 .mFootprint = 0.5f * std::log2(density) - std::log2(placedScale(stood.mTransform)) });

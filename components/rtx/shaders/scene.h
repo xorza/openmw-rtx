@@ -375,9 +375,9 @@ namespace Rtx::Shaders
     /// a lantern's glass has an opacity of one and its texture says how much glass.
     const uint MATERIAL_TRANSLUCENT = 0x40u;
 
-    /// The surface wears a mod's detail, decal, bump or gloss map — `Rtx::Material::wearsModMaps` — which a hit
-    /// reads its maps' row for, and no other hit: the row's reads stand behind this bit and not behind a
-    /// specialization constant.
+    /// The surface reads its maps' row — `Rtx::Material::readsMapsRow`: it wears a mod's detail, decal, bump or gloss
+    /// map, or a map of it is read through a row of transforms (`GpuMaterialMaps::mTransforms`). A hit reads the row
+    /// for it, and no other hit: the row's reads stand behind this bit and not behind a specialization constant.
     const uint MATERIAL_MOD_MAPS = 0x1000000u;
 
     /// The surface wears a normal or specular map, or its ground's layers a normal map —
@@ -394,11 +394,21 @@ namespace Rtx::Shaders
     /// through the normal turned round, which for an up normal under the sun takes no light at all.
     const uint MATERIAL_GROUNDCOVER = 0x4000000u;
 
+    /// The dark map's and the glow map's units are read through a transform apart from the diffuse's —
+    /// `Rtx::Material::getUnitsApart`, as `MAP_UNITS_APART_SHIFT` says of the maps' row: here, so a hit that reads no
+    /// set past the first decides on the diffuse's point without that row.
+    const uint MATERIAL_DARK_APART = 0x8000000u;
+    const uint MATERIAL_EMISSIVE_APART = 0x10000000u;
+
     /// Which texture unit the dark map and the glow map are bound at, each in these bits of
-    /// `mFlags` — `GpuMesh::mUnitStreams` says which stream that unit reads.
+    /// `mFlags` — `GpuMesh::mUnitSets` says which set that unit reads.
     const uint MATERIAL_DARK_UNIT_SHIFT = 8u;
     const uint MATERIAL_EMISSIVE_UNIT_SHIFT = 12u;
     const uint MATERIAL_UNIT_MASK = 0x0Fu;
+
+    /// The texture units a material can bind a map at, every one `MATERIAL_UNIT_MASK` names: what a row of the units'
+    /// transforms holds (`GpuUnitTransforms`).
+    const uint MATERIAL_UNITS = MATERIAL_UNIT_MASK + 1u;
 
     /// Which texture unit the detail, decal, bump and gloss maps are bound at, `MATERIAL_UNIT_MASK` bits each
     /// in these places of `GpuMaterialMaps::mUnits`.
@@ -406,6 +416,14 @@ namespace Rtx::Shaders
     const uint MAP_UNIT_DECAL_SHIFT = 4u;
     const uint MAP_UNIT_BUMP_SHIFT = 8u;
     const uint MAP_UNIT_GLOSS_SHIFT = 12u;
+
+    /// Where `GpuMaterialMaps::mUnits` holds a bit for each unit a map stands at that is read through its own transform
+    /// and not the diffuse's (`Rtx::Material::getUnitsApart`).
+    const uint MAP_UNITS_APART_SHIFT = 16u;
+
+    /// The row of the units' transforms that holds every unit untransformed, which a material whose maps read none
+    /// names (`GpuMaterialMaps::mTransforms`): a row and not a sentinel, so a read is one path.
+    const uint UNIT_TRANSFORMS_NONE = 0u;
 
     /// The linear light of the grey a detail map stores where it changes nothing, `0.5` decoded: `objects.frag`
     /// multiplies the colour by twice the map in display encoding, so the grey is one; decoded, the map is
@@ -463,6 +481,16 @@ namespace Rtx::Shaders
     /// mesh row it already holds: a vanilla scene has none, and every hit in it skips the fetch.
     const uint MESH_TANGENTS = 0x02u;
 
+    /// **The most sets of texture coordinates past the first a mesh carries**: three, the most any installed content
+    /// binds beside the first (`docs/research/2026-11-28-texture-coordinate-sets.md`), and what `GpuMesh::mUnitSets`
+    /// names in two bits a unit; a mesh that binds more is refused.
+    const uint TEXCOORD_EXTRA_SETS_MOST = 3u;
+
+    /// Which set of texture coordinates a texture unit reads, in `UNIT_SET_BITS` bits a unit of `GpuMesh::mUnitSets`:
+    /// nought for the first, `k` for the `k`th past it. Sixteen units, every one `MATERIAL_UNIT_MASK` can name.
+    const uint UNIT_SET_BITS = 2u;
+    const uint UNIT_SET_MASK = 0x3u;
+
     /// Where a mesh's vertices and indices begin in the shared buffers.
     ///
     /// Indices are mesh-local, so a triangle's vertex is `mVertexOffset` plus what the index says.
@@ -475,14 +503,19 @@ namespace Rtx::Shaders
         /// two words**: every ray that lands fetches this row.
         uint mShape;
 
-        /// Where this mesh's second set of texture coordinates begins in the blocks of their own, or
-        /// `NO_RUN` for a mesh that brought none (nearly every mesh). Mesh-local, as `mVertexOffset` is.
-        uint mSecondTexCoordOffset;
+        /// Where this mesh's sets of texture coordinates past the first begin in the blocks of their own, laid set
+        /// after set, or `NO_RUN` for a mesh that brought none (nearly every mesh); and how many vertices it has, which
+        /// is how far apart its sets stand there.
+        ///
+        /// **Set after set and not vertex by vertex**: the `k`th set's corners are then the first's moved by one
+        /// scalar, where a stride of the set count multiplied every corner, which took the mapped landing kernel a
+        /// register step over under RADV.
+        uint mExtraTexCoordOffset;
+        uint mVertexCount;
 
-        /// One bit per texture unit, set where that unit reads the second set
-        /// (`Rtx::MeshArrays::mUnitStreams`): a material is shared across geometries and the binding
-        /// is each geometry's own.
-        uint mUnitStreams;
+        /// Which set each texture unit reads, `UNIT_SET_BITS` a unit (`Rtx::MeshArrays::mUnitSets`): a material is
+        /// shared across geometries and the binding is each geometry's own.
+        uint mUnitSets;
 
         /// Where this mesh's posed vertices sit among the deforming meshes' (`Rtx::MeshRange::
         /// mBindOffset`), or `NO_RUN` for a mesh that stands: what lets a hit on a body read where its
@@ -496,8 +529,8 @@ namespace Rtx::Shaders
         uint mNormalShift;
     };
 
-    /// A run a mesh does not have: `GpuMesh::mSecondTexCoordOffset` for a mesh that brought no
-    /// second set of texture coordinates, and `GpuMesh::mBindOffset` for one that does not deform.
+    /// A run a mesh does not have: `GpuMesh::mExtraTexCoordOffset` for a mesh that brought no
+    /// set of texture coordinates past the first, and `GpuMesh::mBindOffset` for one that does not deform.
     const uint NO_RUN = 0xFFFFFFFFu;
 
     /// A vertex's tangent as one word: the direction folded onto the octahedron, each coordinate
@@ -776,9 +809,9 @@ namespace Rtx::Shaders
         /// (`committedHit`); a deforming mesh's are its pose's, `mPoseBlocks`.
         uint64 mPositionBlocks;
 
-        /// The second texture coordinates, in blocks of their own that only meshes carrying a second
-        /// set take from (`GpuMesh::mSecondTexCoordOffset`).
-        uint64 mSecondTexCoordBlocks;
+        /// The texture coordinates past the first set, in blocks of their own that only meshes carrying such a set
+        /// take from (`GpuMesh::mExtraTexCoordOffset`).
+        uint64 mExtraTexCoordBlocks;
 
         uint64 mMeshes;
         uint64 mInstances;
@@ -831,9 +864,12 @@ namespace Rtx::Shaders
         uint64 mLampLists;
         uint64 mLampListsOut;
 
-        /// Beside `mMaterials`, a row at each of its indices (`GpuMaterialMaps`). Last, so no address the frame
-        /// read before moved.
+        /// Beside `mMaterials`, a row at each of its indices (`GpuMaterialMaps`).
         uint64 mMaterialMaps;
+
+        /// The units' transforms of the materials whose maps read one (`GpuUnitTransforms`), each row named by its
+        /// material's maps' row. Last, so no address the frame read before moved.
+        uint64 mUnitTransforms;
     };
 
     /// A ground layer whose diffuse is an authored albedo with the perceptual roughness in its alpha
@@ -1157,11 +1193,22 @@ namespace Rtx::Shaders
         uint mBump;
         uint mGloss;
 
-        /// The units the four maps above are bound at (`MAP_UNIT_DETAIL_SHIFT`).
+        /// The units the four maps above are bound at (`MAP_UNIT_DETAIL_SHIFT`), and the units read apart from the
+        /// diffuse's transform (`MAP_UNITS_APART_SHIFT`).
         uint mUnits RTX_ZERO;
 
-        /// To 48 bytes, so every row starts on sixteen as the material row does.
-        uint mPadding RTX_ZERO;
+        /// The row of the units' transforms the material's maps are read through past the diffuse's point
+        /// (`GpuUnitTransforms`), or `UNIT_TRANSFORMS_NONE` where every such map is read untransformed
+        /// (`Rtx::Material::readsUnitTransforms`). Last, so the row keeps its 48 bytes.
+        uint mTransforms RTX_INIT(UNIT_TRANSFORMS_NONE);
+    };
+
+    /// **Each texture unit's transform, for the few materials whose maps past the diffuse read through one**
+    /// (`Rtx::Material::mUnitTransforms`), named from the maps' row (`GpuMaterialMaps::mTransforms`): a row of its own
+    /// for each, so the material row every hit reads keeps its 112 bytes and a scene with none holds none.
+    struct GpuUnitTransforms
+    {
+        vec4 mUnits[MATERIAL_UNITS];
     };
 
     // **The host's layout has to be the one the device reads**: this side writes these buffers, and a
@@ -1169,7 +1216,7 @@ namespace Rtx::Shaders
     // pinned separately, by the `--scalar-block-layout` the build hands the validator.
 #ifdef RTX_HOST
     static_assert(sizeof(GpuVertexColour) == 8, "GpuVertexColour must be scalar-packed on every side");
-    static_assert(sizeof(GpuMesh) == 28, "GpuMesh must be scalar-packed on every side");
+    static_assert(sizeof(GpuMesh) == 32, "GpuMesh must be scalar-packed on every side");
     static_assert(sizeof(GpuInstance) == 160, "GpuInstance must be scalar-packed on every side");
     static_assert(INSTANCE_LAMP_BODY > (MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM),
         "the lamp body's bit stands above every ray mask's");
@@ -1183,11 +1230,12 @@ namespace Rtx::Shaders
     static_assert(sizeof(GpuLayer) == 64, "GpuLayer must be scalar-packed on every side");
     static_assert(sizeof(GpuMaterial) == 112, "GpuMaterial must be scalar-packed on every side");
     static_assert(sizeof(GpuMaterialMaps) == 48, "GpuMaterialMaps must be scalar-packed on every side");
+    static_assert(sizeof(GpuUnitTransforms) == 256, "GpuUnitTransforms must be scalar-packed on every side");
     static_assert(sizeof(GpuSprite) == 56, "GpuSprite must be scalar-packed on every side");
     static_assert(sizeof(GpuEmitter) == 40, "GpuEmitter must be scalar-packed on every side");
     static_assert(sizeof(GpuEmitterFrame) == 16, "GpuEmitterFrame must be scalar-packed on every side");
     static_assert(sizeof(GpuPresence) == 24, "GpuPresence must be scalar-packed on every side");
-    static_assert(sizeof(GpuTables) == 224, "GpuTables must be scalar-packed on every side");
+    static_assert(sizeof(GpuTables) == 232, "GpuTables must be scalar-packed on every side");
     static_assert(LAMP_LIST_ROWS % 2u == 0u, "a lamp list's rows stand two to a word");
 
 #endif

@@ -1,12 +1,14 @@
 #include "materialtable.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include <components/crashcatcher/crash.hpp>
@@ -31,22 +33,47 @@ namespace Rtx
         }
 
         /// How much area a texture transform `uv * xy + zw` stretches the mesh's coordinates by, held to one at the
-        /// least: what the walk of a material's maps uses for every map, as only some read through the transform,
-        /// and a stretch of under one would read coarser.
+        /// least: a stretch of under one would read coarser.
         float stretchOf(const osg::Vec4f& transform)
         {
             return std::max(std::abs(transform.x() * transform.y()), 1.0f);
+        }
+
+        /// Each map `material` reads off the mesh's coordinates, with the unit whose transform it is read through: the
+        /// diffuse's own companions at its place.
+        template <class Visit>
+        void forEachPlacedMap(const Material& material, Visit visit)
+        {
+            visit(material.mDiffuse, material.mDiffuseUnit);
+            visit(material.mNormal, material.mDiffuseUnit);
+            visit(material.mSpecular, material.mDiffuseUnit);
+            visit(material.mEmissive, material.mEmissiveUnit);
+            visit(material.mDark, material.mDarkUnit);
+            visit(material.mDetail, material.mDetailUnit);
+            visit(material.mDecal, material.mDecalUnit);
+            visit(material.mBump, material.mBumpUnit);
+            visit(material.mGloss, material.mGlossUnit);
         }
     }
 
     bool MaterialTable::readsAlike(const Material& one, const Material& other)
     {
         // The layers are not compared: a rewrite keeps the run, which `set` asserts.
-        return one.mDiffuse == other.mDiffuse && one.mEmissive == other.mEmissive && one.mDark == other.mDark
-            && one.mNormal == other.mNormal && one.mSpecular == other.mSpecular && one.mDetail == other.mDetail
-            && one.mDecal == other.mDecal && one.mBump == other.mBump && one.mGloss == other.mGloss
-            && one.mEnvironment == other.mEnvironment
-            && stretchOf(one.mTextureTransform) == stretchOf(other.mTextureTransform);
+        if (one.mEnvironment != other.mEnvironment)
+            return false;
+
+        // Map by map in one order, so the two walks pair each map with the other's in its place.
+        std::array<std::pair<TextureIndex, float>, 9> reads;
+        std::size_t at = 0;
+        forEachPlacedMap(one, [&](const TextureIndex map, const std::uint8_t unit) {
+            reads[at++] = { map, stretchOf(one.mUnitTransforms[unit]) };
+        });
+        bool alike = true;
+        at = 0;
+        forEachPlacedMap(other, [&](const TextureIndex map, const std::uint8_t unit) {
+            alike = alike && reads[at++] == std::pair{ map, stretchOf(other.mUnitTransforms[unit]) };
+        });
+        return alike;
     }
 
     MaterialIndex MaterialTable::add(TextureTable& textures, const Material& material)
@@ -68,11 +95,10 @@ namespace Rtx
             return rows.holds(slot) ? rows[slot].mImage.get() : nullptr;
         };
 
-        const float stretch = stretchOf(material.mTextureTransform);
-        for (const TextureIndex map : { material.mDiffuse, material.mEmissive, material.mDark, material.mNormal,
-                 material.mSpecular, material.mDetail, material.mDecal, material.mBump, material.mGloss })
+        forEachPlacedMap(material, [&](const TextureIndex map, const std::uint8_t unit) {
             if (map != sNoRow)
-                visit(map, offsetOf(imageOf(map), stretch), sTextureLevels - 1);
+                visit(map, offsetOf(imageOf(map), stretchOf(material.mUnitTransforms[unit])), sTextureLevels - 1);
+        });
 
         if (material.mEnvironment != sNoRow)
             visit(material.mEnvironment, none, sTextureLevels - 1);

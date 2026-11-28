@@ -78,11 +78,11 @@ namespace Rtx
         hash.add(mesh.mPositions);
         hash.add(mesh.mNormals);
         hash.add(mesh.mTexCoords);
-        hash.add(mesh.mSecondTexCoords);
+        hash.add(mesh.mExtraTexCoords);
         hash.add(mesh.mColours);
         hash.add(mesh.mTangents);
         hash.add(mesh.mIndices);
-        hash.add(mesh.mUnitStreams);
+        hash.add(mesh.mUnitSets);
         hash.add(static_cast<std::uint8_t>(mesh.mShape.mSheet));
         hash.add(static_cast<std::uint8_t>(mesh.mShape.mFolded));
         hash.add(static_cast<std::uint8_t>(mesh.mShape.mPocketed));
@@ -115,9 +115,13 @@ namespace Rtx
         assert(!positions.empty());
         assert(arrays.mNormals.empty() || arrays.mNormals.size() == positions.size());
         assert(arrays.mTexCoords.empty() || arrays.mTexCoords.size() == positions.size());
-        assert(arrays.mSecondTexCoords.empty() || arrays.mSecondTexCoords.size() == positions.size());
-        assert((arrays.mUnitStreams == 0 || !arrays.mSecondTexCoords.empty())
-            && "a unit reads a second set the mesh did not bring");
+        [[maybe_unused]] const std::uint32_t extraSets = extraSetsOf(arrays.mExtraTexCoords.size(), positions.size());
+        assert(arrays.mExtraTexCoords.size() == std::size_t{ extraSets } * positions.size()
+            && "extra coordinates that are not whole sets");
+        assert(extraSets <= Shaders::TEXCOORD_EXTRA_SETS_MOST);
+        for (std::uint32_t unit = 0; unit < 32 / Shaders::UNIT_SET_BITS; ++unit)
+            assert(((arrays.mUnitSets >> (unit * Shaders::UNIT_SET_BITS)) & Shaders::UNIT_SET_MASK) <= extraSets
+                && "a unit reads a set the mesh did not bring");
         assert(arrays.mColours.empty() || arrays.mColours.size() == positions.size());
         assert(arrays.mTangents.empty() || arrays.mTangents.size() == positions.size());
         assert(std::ranges::all_of(positions, [](const osg::Vec3f& position) { return isFinite(position); })
@@ -130,8 +134,8 @@ namespace Rtx
             && "a tangent that is not finite, which the reader reads as none");
         assert(std::ranges::all_of(arrays.mTexCoords, [](const osg::Vec2f& coord) { return isFinite(coord); })
             && "a texture coordinate that is not finite, which the reader reads as none");
-        assert(std::ranges::all_of(arrays.mSecondTexCoords, [](const osg::Vec2f& coord) { return isFinite(coord); })
-            && "a texture coordinate that is not finite in the second set, which the reader reads as none");
+        assert(std::ranges::all_of(arrays.mExtraTexCoords, [](const osg::Vec2f& coord) { return isFinite(coord); })
+            && "a texture coordinate that is not finite in a set past the first, which the reader reads as none");
         assert(arrays.mIndices.size() % 3 == 0);
         assert(std::ranges::all_of(arrays.mIndices, [&](const std::uint32_t at) { return at < positions.size(); }));
 
@@ -140,15 +144,15 @@ namespace Rtx
             .mNormals = appendPacked(
                 mNormals, arrays.mNormals, [](const osg::Vec3f& normal) { return Shaders::packNormal(normal); }),
             .mTexCoords = appendRun(mTexCoords, arrays.mTexCoords),
-            .mSecondTexCoords = appendRun(mSecondTexCoords, arrays.mSecondTexCoords),
+            .mExtraTexCoords = appendRun(mExtraTexCoords, arrays.mExtraTexCoords),
             .mColours = appendPacked(mColours, arrays.mColours, packColour),
             .mTangents = appendPacked(mTangents, arrays.mTangents, packTangent),
             .mIndices = appendRun(mIndices, arrays.mIndices),
-            .mUnitStreams = arrays.mSecondTexCoords.empty() ? 0u : arrays.mUnitStreams,
+            .mUnitSets = arrays.mUnitSets,
             .mSharedIndices = arrays.mSharedIndices,
             .mShape = shape,
             .mBounds = {},
-            .mUvDensity = uvDensityOf(positions, arrays.mTexCoords, arrays.mSecondTexCoords, arrays.mIndices),
+            .mUvDensity = uvDensityOf(positions, arrays.mTexCoords, arrays.mExtraTexCoords, arrays.mIndices),
             .mKey = {},
         };
 
@@ -173,8 +177,8 @@ namespace Rtx
             .mPositions = runs.mVertices.in(std::span<const osg::Vec3f>(mPositions)),
             .mNormals = runs.mNormals.in(std::span<const std::uint32_t>(mNormals)),
             .mTexCoords = runs.mTexCoords.in(std::span<const osg::Vec2f>(mTexCoords)),
-            .mSecondTexCoords = runs.mSecondTexCoords.in(std::span<const osg::Vec2f>(mSecondTexCoords)),
-            .mUnitStreams = runs.mUnitStreams,
+            .mExtraTexCoords = runs.mExtraTexCoords.in(std::span<const osg::Vec2f>(mExtraTexCoords)),
+            .mUnitSets = runs.mUnitSets,
             .mColours = runs.mColours.in(std::span<const Shaders::GpuVertexColour>(mColours)),
             .mTangents = runs.mTangents.in(std::span<const std::uint32_t>(mTangents)),
             .mIndices = runs.mIndices.in(std::span<const std::uint32_t>(mIndices)),
@@ -191,7 +195,7 @@ namespace Rtx
         mPositions.clear();
         mNormals.clear();
         mTexCoords.clear();
-        mSecondTexCoords.clear();
+        mExtraTexCoords.clear();
         mColours.clear();
         mTangents.clear();
         mIndices.clear();
@@ -202,7 +206,7 @@ namespace Rtx
         Rtx::trimSlack(mPositions);
         Rtx::trimSlack(mNormals);
         Rtx::trimSlack(mTexCoords);
-        Rtx::trimSlack(mSecondTexCoords);
+        Rtx::trimSlack(mExtraTexCoords);
         Rtx::trimSlack(mColours);
         Rtx::trimSlack(mTangents);
         Rtx::trimSlack(mIndices);
@@ -215,13 +219,13 @@ namespace Rtx
 
     std::size_t PackedStreams::getRoomBytes() const
     {
-        return roomOf(mPositions) + roomOf(mNormals) + roomOf(mTexCoords) + roomOf(mSecondTexCoords) + roomOf(mColours)
+        return roomOf(mPositions) + roomOf(mNormals) + roomOf(mTexCoords) + roomOf(mExtraTexCoords) + roomOf(mColours)
             + roomOf(mTangents) + roomOf(mIndices);
     }
 
     std::size_t PackedStreams::getContentBytes() const
     {
-        return contentOf(mPositions) + contentOf(mNormals) + contentOf(mTexCoords) + contentOf(mSecondTexCoords)
+        return contentOf(mPositions) + contentOf(mNormals) + contentOf(mTexCoords) + contentOf(mExtraTexCoords)
             + contentOf(mColours) + contentOf(mTangents) + contentOf(mIndices);
     }
 }

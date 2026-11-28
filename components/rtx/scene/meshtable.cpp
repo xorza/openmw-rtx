@@ -24,20 +24,28 @@ namespace Rtx
         }
     }
 
-    Result<void, std::string> MeshTable::checkFits(const std::size_t vertices, const std::size_t indices)
+    Result<void, std::string> MeshTable::checkFits(const MeshArrays& arrays)
     {
+        const std::size_t vertices = arrays.mPositions.size();
+        const std::size_t indices = arrays.mIndices.size();
         if (vertices > sVertexBlock || indices > sIndexBlock)
             return Err{ "its " + std::to_string(vertices) + " vertices and " + std::to_string(indices)
                 + " indices are past the " + std::to_string(sVertexBlock) + " and " + std::to_string(sIndexBlock)
                 + " one block of the shared buffers holds" };
+
+        // **Every set past the first in one run**, laid set after set, which a block holds whole.
+        if (arrays.mExtraTexCoords.size() > sVertexBlock)
+            return Err{ "its " + std::to_string(arrays.mExtraTexCoords.size())
+                + " texture coordinates past its first set are past the " + std::to_string(sVertexBlock)
+                + " one block of their buffer holds" };
 
         return {};
     }
 
     MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh, DeformerIndex deformer)
     {
-        assert(checkFits(mesh.mPositions.size(), mesh.mIndices.size()).isOk()
-            && "a mesh past a block, which its reader was to refuse");
+        assert(mesh.mPositions.size() <= sVertexBlock && mesh.mIndices.size() <= sIndexBlock
+            && mesh.mExtraTexCoords.size() <= sVertexBlock && "a mesh past a block, which its reader was to refuse");
 
         const std::span<const osg::Vec3f> positions = mesh.mPositions;
         const std::span<const std::uint32_t> indices = mesh.mIndices;
@@ -46,7 +54,8 @@ namespace Rtx
         assert(!positions.empty());
         assert(mesh.mNormals.empty() || mesh.mNormals.size() == positions.size());
         assert(mesh.mTexCoords.empty() || mesh.mTexCoords.size() == positions.size());
-        assert(mesh.mSecondTexCoords.empty() || mesh.mSecondTexCoords.size() == positions.size());
+        assert(mesh.mExtraTexCoords.size()
+            == std::size_t{ extraSetsOf(mesh.mExtraTexCoords.size(), positions.size()) } * positions.size());
         assert(mesh.mColours.empty() || mesh.mColours.size() == positions.size());
         assert(mesh.mTangents.empty() || mesh.mTangents.size() == positions.size());
         assert(indices.size() % 3 == 0);
@@ -78,14 +87,14 @@ namespace Rtx
         }
         else
             elements = put(mIndexRuns, indices);
-        const Run second = mesh.mSecondTexCoords.empty() ? Run{} : put(mSecondRuns, mesh.mSecondTexCoords);
+        const Run extra = mesh.mExtraTexCoords.empty() ? Run{} : put(mExtraRuns, mesh.mExtraTexCoords);
 
         MeshRange range{
             .mVertices = vertices,
             .mIndices = elements,
             .mSharedIndexKey = sharedKey,
-            .mSecondTexCoords = second,
-            .mUnitStreams = mesh.mUnitStreams,
+            .mExtraTexCoords = extra,
+            .mUnitSets = mesh.mUnitSets,
             .mTangents = !mesh.mTangents.empty(),
             .mShape = mesh.mShape,
             .mDeformer = deformer,
@@ -118,7 +127,7 @@ namespace Rtx
         const MeshRange& range = rowAt(mesh);
         const MeshArrivals::Filling into = mArrivals.add(mesh,
             MeshArrivals::Lengths{ .mVertices = range.mVertices.mCount,
-                .mSecondTexCoords = range.mSecondTexCoords.mCount,
+                .mExtraTexCoords = range.mExtraTexCoords.mCount,
                 .mIndices = bringsIndices ? range.mIndices.mCount : 0u });
 
         // Filled where the mesh brought none, as the device's run still holds its last tenant's. A zero normal says
@@ -138,7 +147,7 @@ namespace Rtx
             Shaders::GpuVertexColour{
                 .mRedGreen = whiteHalf | (std::uint32_t{ whiteHalf } << 16), .mBlue = whiteHalf });
         fill(into.mTangents, packed.mTangents, 0u);
-        std::ranges::copy(packed.mSecondTexCoords, into.mSecondTexCoords.begin());
+        std::ranges::copy(packed.mExtraTexCoords, into.mExtraTexCoords.begin());
         if (bringsIndices)
             std::ranges::copy(packed.mIndices, into.mIndices.begin());
 
@@ -268,14 +277,14 @@ namespace Rtx
         }
         else
             mIndexRuns.release(range.mIndices);
-        mSecondRuns.release(range.mSecondTexCoords);
+        mExtraRuns.release(range.mExtraTexCoords);
         deformers.release(range);
         mTriangles -= range.getTriangleCount();
 
         range.mVertices.mCount = 0;
         range.mIndices.mCount = 0;
-        range.mSecondTexCoords.mCount = 0;
-        range.mUnitStreams = 0;
+        range.mExtraTexCoords.mCount = 0;
+        range.mUnitSets = 0;
         range.mTangents = false;
         range.mBounds = osg::BoundingBoxf();
         range.mUvDensity = UvDensity{};

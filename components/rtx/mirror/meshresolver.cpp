@@ -149,9 +149,7 @@ namespace Rtx
             return sNoRow;
         }
 
-        if (const Result<void, std::string> fits
-            = MeshTable::checkFits(reading.mArrays.mPositions.size(), reading.mArrays.mIndices.size());
-            !fits.isOk())
+        if (const Result<void, std::string> fits = MeshTable::checkFits(reading.mArrays); !fits.isOk())
             return refuse(drawable, model, fits.error());
 
         mPacked.clear();

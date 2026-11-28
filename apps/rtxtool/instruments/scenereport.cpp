@@ -42,7 +42,7 @@ namespace RtxTool
         const std::size_t colourBytes = vertices * sizeof(Rtx::Shaders::GpuVertexColour);
         const std::size_t geometryBytes
             = vertices * (sizeof(osg::Vec3f) + 2 * sizeof(std::uint32_t) + sizeof(osg::Vec2f)) + colourBytes
-            + std::size_t{ scene.meshes().getSecondRuns().getUsed() } * sizeof(osg::Vec2f)
+            + std::size_t{ scene.meshes().getExtraRuns().getUsed() } * sizeof(osg::Vec2f)
             + std::size_t{ scene.meshes().getIndexRuns().getUsed() } * sizeof(std::uint32_t);
 
         out

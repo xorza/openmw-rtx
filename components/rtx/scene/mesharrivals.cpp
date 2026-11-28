@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+#include "mesh.hpp"
+
 namespace Rtx
 {
     namespace
@@ -44,8 +46,8 @@ namespace Rtx
     MeshArrivals::Filling MeshArrivals::add(const MeshIndex mesh, const Lengths& lengths)
     {
         assert(lengths.mVertices > 0 && "an arrival with no vertices");
-        assert((lengths.mSecondTexCoords == 0 || lengths.mSecondTexCoords == lengths.mVertices)
-            && "a second set of coordinates not one a vertex");
+        assert(lengths.mExtraTexCoords == extraSetsOf(lengths.mExtraTexCoords, lengths.mVertices) * lengths.mVertices
+            && "coordinates past the first set that are not whole sets of one a vertex");
 
         mRecordOf.growTo(mesh, sNoRecord);
         if (mRecordOf[mesh] == sNoRecord)
@@ -54,7 +56,7 @@ namespace Rtx
 
         mRecords.push_back(Record{
             .mVertexStart = static_cast<std::uint32_t>(mPositions.size()),
-            .mSecondStart = static_cast<std::uint32_t>(mSecondTexCoords.size()),
+            .mExtraStart = static_cast<std::uint32_t>(mExtraTexCoords.size()),
             .mIndexStart = static_cast<std::uint32_t>(mIndices.size()),
             .mLengths = lengths,
         });
@@ -65,7 +67,7 @@ namespace Rtx
             .mTexCoords = grow(mTexCoords, lengths.mVertices),
             .mColours = grow(mColours, lengths.mVertices),
             .mTangents = grow(mTangents, lengths.mVertices),
-            .mSecondTexCoords = grow(mSecondTexCoords, lengths.mSecondTexCoords),
+            .mExtraTexCoords = grow(mExtraTexCoords, lengths.mExtraTexCoords),
             .mIndices = grow(mIndices, lengths.mIndices),
         };
     }
@@ -88,7 +90,7 @@ namespace Rtx
             .mTexCoords = runOf(mTexCoords, record.mVertexStart, lengths.mVertices),
             .mColours = runOf(mColours, record.mVertexStart, lengths.mVertices),
             .mTangents = runOf(mTangents, record.mVertexStart, lengths.mVertices),
-            .mSecondTexCoords = runOf(mSecondTexCoords, record.mSecondStart, lengths.mSecondTexCoords),
+            .mExtraTexCoords = runOf(mExtraTexCoords, record.mExtraStart, lengths.mExtraTexCoords),
             .mIndices = runOf(mIndices, record.mIndexStart, lengths.mIndices),
         };
     }
@@ -106,13 +108,13 @@ namespace Rtx
         empty(mTexCoords, giveBack);
         empty(mColours, giveBack);
         empty(mTangents, giveBack);
-        empty(mSecondTexCoords, giveBack);
+        empty(mExtraTexCoords, giveBack);
         empty(mIndices, giveBack);
     }
 
     std::size_t MeshArrivals::getBytes() const
     {
         return capacityBytes(mPositions) + capacityBytes(mNormals) + capacityBytes(mTexCoords) + capacityBytes(mColours)
-            + capacityBytes(mTangents) + capacityBytes(mSecondTexCoords) + capacityBytes(mIndices);
+            + capacityBytes(mTangents) + capacityBytes(mExtraTexCoords) + capacityBytes(mIndices);
     }
 }

@@ -5,7 +5,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 #include <osg/AlphaFunc>
@@ -26,6 +28,7 @@
 #include <osg/Vec4f>
 
 #include <components/rtx/scene/surface.hpp>
+#include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
@@ -352,30 +355,37 @@ namespace Rtx
             }
         }
 
-        void readTransform(
-            const osg::StateSet& stateSet, const std::uint32_t unit, SurfaceDescription& material, SurfaceLocks& locks)
+        /// Every texture unit's matrix `stateSet` states (`texMat<unit>`), each under its own lock: what
+        /// `NifOsg::UVController` writes for the units that read the set it animates.
+        void readTransforms(const osg::StateSet& stateSet, SurfaceDescription& material, SurfaceLocks& locks)
         {
             constexpr std::string_view prefix = "texMat";
-            std::array<char, prefix.size() + 10> name{};
-            prefix.copy(name.data(), prefix.size());
-            const char* const end = std::to_chars(name.data() + prefix.size(), name.data() + name.size(), unit).ptr;
+            const osg::StateSet::UniformList& uniforms = stateSet.getUniformList();
+            for (auto at = uniforms.lower_bound(std::string(prefix));
+                at != uniforms.end() && std::string_view(at->first).starts_with(prefix); ++at)
+            {
+                const std::string_view digits = std::string_view(at->first).substr(prefix.size());
+                std::uint32_t unit = 0;
+                const auto [past, failed] = std::from_chars(digits.data(), digits.data() + digits.size(), unit);
+                if (failed != std::errc() || past != digits.data() + digits.size() || unit >= Shaders::MATERIAL_UNITS
+                    || !SurfaceLocks::takes(locks.mTextureMatrices[unit], at->second.second))
+                    continue;
 
-            const osg::StateSet::RefUniformPair* uniform = findUniform(stateSet, std::string_view(name.data(), end));
-            if (uniform == nullptr || !SurfaceLocks::takes(locks.mTextureMatrix, uniform->second))
-                return;
+                osg::Matrixf transform;
+                if (!at->second.first->get(transform))
+                    continue;
 
-            osg::Matrixf transform;
-            if (!uniform->first->get(transform))
-                return;
-
-            // The matrix `NifOsg::UVController` builds: scaled about the middle of the texture and
-            // then offset, `(p - o) * s + o + t` with `o` at a half. Undone here to the two numbers
-            // it was built from, which are what a renderer that samples rather than binds wants.
-            const float scaleU = transform(0, 0);
-            const float scaleV = transform(1, 1);
-            material.mTextureScale = osg::Vec2f(scaleU, scaleV);
-            material.mTextureOffset
-                = osg::Vec2f(transform(3, 0) - 0.5f * (1.0f - scaleU), transform(3, 1) - 0.5f * (1.0f - scaleV));
+                // The matrix `NifOsg::UVController` builds: scaled about the middle of the texture and
+                // then offset, `(p - o) * s + o + t` with `o` at a half. Undone here to the two numbers
+                // it was built from, which are what a renderer that samples rather than binds wants.
+                const float scaleU = transform(0, 0);
+                const float scaleV = transform(1, 1);
+                material.mUnitTransforms[unit] = UnitTransform{
+                    .mScale = osg::Vec2f(scaleU, scaleV),
+                    .mOffset
+                    = osg::Vec2f(transform(3, 0) - 0.5f * (1.0f - scaleU), transform(3, 1) - 0.5f * (1.0f - scaleV)),
+                };
+            }
         }
     }
 
@@ -406,9 +416,11 @@ namespace Rtx
             said = true;
         }
 
-        std::optional<std::uint32_t> diffuseUnit;
+        // **No unit past the last a material names** (`Shaders::MATERIAL_UNITS`), whose map no row could say where to
+        // read: `NifOsg` binds the texturing property's maps and their companions from unit nought, and no installed
+        // shape binds more than six (`docs/research/2026-11-28-texture-coordinate-sets.md`).
         const osg::StateSet::TextureAttributeList& units = stateSet.getTextureAttributeList();
-        for (std::uint32_t unit = 0; unit < units.size(); ++unit)
+        for (std::uint32_t unit = 0; unit < units.size() && unit < Shaders::MATERIAL_UNITS; ++unit)
         {
             const osg::StateSet::RefAttributePair* pair
                 = stateSet.getTextureAttributePair(unit, osg::StateAttribute::TEXTURE);
@@ -435,8 +447,6 @@ namespace Rtx
 
             material.setTexture(map, texture);
             material.mUnits[static_cast<std::size_t>(map)] = static_cast<std::uint8_t>(unit);
-            if (map == SurfaceMap::Diffuse)
-                diffuseUnit = unit;
             if (map == SurfaceMap::Normal)
                 material.mNormalHeight = *role == TextureRole::NormalHeight && texture->getImage(0) != nullptr
                     && carriesHeight(*texture->getImage(0));
@@ -524,7 +534,7 @@ namespace Rtx
                     material.mAmbientOverride = stated(colour);
             }
 
-        readTransform(stateSet, diffuseUnit.value_or(0), material, locks);
+        readTransforms(stateSet, material, locks);
 
         // **Whatever else the state set states**, every attribute and mode, each carried, of the
         // raster pipeline, or unread.

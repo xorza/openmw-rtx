@@ -93,6 +93,7 @@ namespace Rtx
                 && at(tables.mInstances, Shaders::TABLE_ALIGN_ROWS)
                 && at(tables.mMaterials, Shaders::TABLE_ALIGN_MATERIALS)
                 && at(tables.mMaterialMaps, Shaders::TABLE_ALIGN_MATERIALS)
+                && at(tables.mUnitTransforms, Shaders::TABLE_ALIGN_MATERIALS)
                 && at(tables.mLayers, Shaders::TABLE_ALIGN_LAYERS) && at(tables.mMasks, Shaders::TABLE_ALIGN_ROWS)
                 && at(tables.mLights, Shaders::TABLE_ALIGN_ROWS) && at(tables.mLightCells, Shaders::TABLE_ALIGN_ROWS)
                 && at(tables.mLightList, Shaders::TABLE_ALIGN_ROWS) && at(tables.mBlueNoise, Shaders::TABLE_ALIGN_ROWS)

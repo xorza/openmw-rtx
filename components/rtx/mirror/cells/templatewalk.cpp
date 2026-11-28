@@ -166,9 +166,7 @@ namespace Rtx
             return;
 
         // Here on the reader's thread, and not at the adoption, which is inside the frame's walk.
-        if (const Result<void, std::string> fits
-            = MeshTable::checkFits(reading.mArrays.mPositions.size(), reading.mArrays.mIndices.size());
-            !fits.isOk())
+        if (const Result<void, std::string> fits = MeshTable::checkFits(reading.mArrays); !fits.isOk())
         {
             refuse(fits.error());
             return;

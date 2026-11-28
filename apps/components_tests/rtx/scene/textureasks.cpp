@@ -109,7 +109,7 @@ namespace Rtx
 
             // A transform that lays twice the texture each way stretches its area by 4: an offset of 11, level 13.
             Material stretched = scene.materials().getRows()[material];
-            stretched.mTextureTransform = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+            stretched.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
             scene.setMaterial(material, stretched);
             EXPECT_EQ(textures.getWant(first), 13u);
 

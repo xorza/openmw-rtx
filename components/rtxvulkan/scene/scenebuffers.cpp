@@ -71,6 +71,10 @@ namespace Rtx
             if (material.isSoftEdged())
                 assert(test.mReference == Shaders::ALPHA_BLEND_CUTOFF);
 
+            const std::uint16_t apart = material.getUnitsApart();
+            const auto apartAt = [&](const std::uint8_t unit, const std::uint32_t flag) {
+                return ((apart >> unit) & 1u) != 0u ? flag : 0u;
+            };
             return Shaders::GpuMaterial{
                 .mDiffuse = untextured ? Shaders::TEXTURE_NEUTRAL : material.mDiffuse.at(),
                 .mAlphaReference = material.isSoftEdged() ? material.getSoftEdgeFloor() : test.mReference,
@@ -91,16 +95,18 @@ namespace Rtx
                             : 0u)
                     | (material.mRelief.has_value() ? Shaders::MATERIAL_PARALLAX : 0u)
                     | vertexColourFlag(material.mVertexColour) | (material.mLampLit ? 0u : Shaders::MATERIAL_NO_LAMPS)
-                    | (material.wearsModMaps() ? Shaders::MATERIAL_MOD_MAPS : 0u)
+                    | (material.readsMapsRow() ? Shaders::MATERIAL_MOD_MAPS : 0u)
                     | (traversed.mMapped ? Shaders::MATERIAL_MAPPED : 0u)
                     | (traversed.mRelief ? Shaders::MATERIAL_RELIEF : 0u)
                     | (material.mGroundcover ? Shaders::MATERIAL_GROUNDCOVER : 0u)
+                    | apartAt(material.mDarkUnit, Shaders::MATERIAL_DARK_APART)
+                    | apartAt(material.mEmissiveUnit, Shaders::MATERIAL_EMISSIVE_APART)
                     | (material.isAdditive() && material.mBlend == BlendKind::AddWhole ? Shaders::MATERIAL_ADD_WHOLE
                                                                                        : 0u)
                     | ((material.mDarkUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MATERIAL_DARK_UNIT_SHIFT)
                     | ((material.mEmissiveUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MATERIAL_EMISSIVE_UNIT_SHIFT)
                     | (test.mPasses << Shaders::MATERIAL_ALPHA_PASSES_SHIFT),
-                .mTextureTransform = material.mTextureTransform,
+                .mTextureTransform = material.getTextureTransform(),
                 .mLayerOffset = material.mLayers.mOffset,
                 .mLayerCount = material.mLayers.mCount,
                 .mEmissive = material.mEmissive.at(),
@@ -119,8 +125,8 @@ namespace Rtx
         }
 
         /// The row beside a material's that holds the maps a mod's surfaces bind past the diffuse
-        /// (`Shaders::GpuMaterialMaps`).
-        Shaders::GpuMaterialMaps toGpuMaps(const Material& material)
+        /// (`Shaders::GpuMaterialMaps`), naming `transforms`, the row of its units' transforms, where it has one.
+        Shaders::GpuMaterialMaps toGpuMaps(const Material& material, const std::optional<UnitTransformIndex> transforms)
         {
             return Shaders::GpuMaterialMaps{
                 .mBumpMatrix = material.mBumpMatrix,
@@ -132,8 +138,18 @@ namespace Rtx
                 .mUnits = ((material.mDetailUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_DETAIL_SHIFT)
                     | ((material.mDecalUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_DECAL_SHIFT)
                     | ((material.mBumpUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_BUMP_SHIFT)
-                    | ((material.mGlossUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_GLOSS_SHIFT),
+                    | ((material.mGlossUnit & Shaders::MATERIAL_UNIT_MASK) << Shaders::MAP_UNIT_GLOSS_SHIFT)
+                    | (std::uint32_t{ material.getUnitsApart() } << Shaders::MAP_UNITS_APART_SHIFT),
+                .mTransforms = transforms.has_value() ? transforms->at() : Shaders::UNIT_TRANSFORMS_NONE,
             };
+        }
+
+        /// The row of `material`'s units' transforms (`Shaders::GpuUnitTransforms`).
+        Shaders::GpuUnitTransforms toGpuTransforms(const Material& material)
+        {
+            Shaders::GpuUnitTransforms row{};
+            std::ranges::copy(material.mUnitTransforms, std::begin(row.mUnits));
+            return row;
         }
 
         /// A drawable with no state set has no material, and `sNoRow` is not somewhere the shader
@@ -172,7 +188,7 @@ namespace Rtx
     {
         mTables.open(slots);
         mTexCoords.open(device, sTableUsage, "uvs");
-        mSecondTexCoords.open(device, sTableUsage, "second uvs");
+        mExtraTexCoords.open(device, sTableUsage, "extra uvs");
         mColours.open(device, sTableUsage, "vertex colours");
         mPositions.open(device, sBuildInputUsage, "positions");
         mInstanceTable.open(device, slots, sTableUsage, "instance rows");
@@ -183,6 +199,13 @@ namespace Rtx
         mMaterialTable.reserve(room.mMaterials);
         mMaterialMapTable.open(device, slots, sTableUsage, "material maps");
         mMaterialMapTable.reserve(room.mMaterials);
+        mUnitTransformTable.open(device, slots, sTableUsage, "unit transforms");
+
+        // **Every unit untransformed first** (`Shaders::UNIT_TRANSFORMS_NONE`), which every material whose maps read no
+        // transform names, and which no material takes.
+        mUnitTransformTable.grow(1);
+        Shaders::GpuUnitTransforms& none = mUnitTransformTable.write(UnitTransformIndex(Shaders::UNIT_TRANSFORMS_NONE));
+        std::ranges::fill(none.mUnits, osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
         mNormals.open(device, 1, sTableUsage, "normals");
         mTangents.open(device, 1, sTableUsage, "tangents");
 
@@ -224,7 +247,7 @@ namespace Rtx
         // what actually moved.
         const std::uint32_t vertices = scene.meshes().getVertexRuns().getEnd();
         mTexCoords.reserve(batch, vertices);
-        mSecondTexCoords.reserve(batch, scene.meshes().getSecondRuns().getEnd());
+        mExtraTexCoords.reserve(batch, scene.meshes().getExtraRuns().getEnd());
         mColours.reserve(batch, vertices);
         mPositions.reserve(batch, vertices);
         const std::uint32_t posed = scene.deformers().getBindVertexCount();
@@ -254,8 +277,8 @@ namespace Rtx
             mTexCoords.writeAt(batch, range.mVertices.mOffset, geometry.mTexCoords);
             mColours.writeAt(batch, range.mVertices.mOffset, geometry.mColours);
 
-            if (!range.mSecondTexCoords.empty())
-                mSecondTexCoords.writeAt(batch, range.mSecondTexCoords.mOffset, geometry.mSecondTexCoords);
+            if (!range.mExtraTexCoords.empty())
+                mExtraTexCoords.writeAt(batch, range.mExtraTexCoords.mOffset, geometry.mExtraTexCoords);
         }
 
         mMeshRows.resize(scene.meshes().getRows().size());
@@ -267,9 +290,9 @@ namespace Rtx
                 .mIndexOffset = mesh.mIndices.mOffset,
                 .mShape
                 = (mesh.mShape.mSheet ? Shaders::MESH_SHEET : 0u) | (mesh.mTangents ? Shaders::MESH_TANGENTS : 0u),
-                .mSecondTexCoordOffset
-                = mesh.mSecondTexCoords.empty() ? Shaders::NO_RUN : mesh.mSecondTexCoords.mOffset,
-                .mUnitStreams = mesh.mUnitStreams,
+                .mExtraTexCoordOffset = mesh.mExtraTexCoords.empty() ? Shaders::NO_RUN : mesh.mExtraTexCoords.mOffset,
+                .mVertexCount = mesh.mVertices.mCount,
+                .mUnitSets = mesh.mUnitSets,
                 .mBindOffset = mesh.deforms() ? mesh.mBindOffset : Shaders::NO_RUN,
                 .mNormalShift = mesh.deforms()
                     ? Shaders::POSED_FIRST_BLOCK * Shaders::VERTEX_BLOCK + mesh.mBindOffset - mesh.mVertices.mOffset
@@ -315,6 +338,34 @@ namespace Rtx
         };
     }
 
+    std::optional<UnitTransformIndex> SceneBuffers::transformsOf(
+        const MaterialRecordIndex material, const Material& written)
+    {
+        mTransformsOf.growTo(material, UnitTransformIndex());
+        UnitTransformIndex& held = mTransformsOf[material];
+        if (!written.readsUnitTransforms())
+        {
+            if (!held.isNone())
+                mFreeTransforms.free(held);
+            held = UnitTransformIndex();
+            return std::nullopt;
+        }
+
+        // The lowest free row, or one past the last: a row is the material's for as long as it reads one, and goes
+        // back when it stops or its slot holds another material that does not.
+        if (held.isNone())
+        {
+            held = mFreeTransforms.take();
+            if (held.isNone())
+            {
+                held = UnitTransformIndex(static_cast<std::uint32_t>(mUnitTransformTable.size()));
+                mUnitTransformTable.grow(mUnitTransformTable.size() + 1);
+            }
+        }
+        mUnitTransformTable.writeChanged(held, toGpuTransforms(written));
+        return held;
+    }
+
     void SceneBuffers::shade(const SceneDesc& scene, const FrameSlot slot, Uploads& uploads)
     {
         const auto materials = scene.materials().getRows();
@@ -326,15 +377,16 @@ namespace Rtx
         mMaterialTable.grow(materials.size() + Shaders::MATERIAL_ROW_FIRST);
         mMaterialMapTable.grow(materials.size() + Shaders::MATERIAL_ROW_FIRST);
 
-        // Both rows of a material at once, so the two tables never disagree about one.
+        // Every row of a material at once, so the tables never disagree about one.
         const auto write = [&](const MaterialRecordIndex row, const Material& material) {
             mMaterialTable.write(row) = toGpu(material);
-            mMaterialMapTable.write(row) = toGpuMaps(material);
+            mMaterialMapTable.write(row) = toGpuMaps(material, transformsOf(row, material));
         };
         if (made)
         {
             mMaterialTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED)) = sentinelMaterial();
-            mMaterialMapTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED)) = toGpuMaps(Material{});
+            mMaterialMapTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED))
+                = toGpuMaps(Material{}, std::nullopt);
             for (const MaterialIndex at : everyRow<MaterialIndex>(materials.size()))
                 write(materialRecordOf(at), materials[at]);
         }
@@ -344,6 +396,7 @@ namespace Rtx
 
         mMaterialTable.sync(slot, uploads);
         mMaterialMapTable.sync(slot, uploads);
+        mUnitTransformTable.sync(slot, uploads);
 
         assert(mStagedRuns == scene.materials().getRunRevision()
             && "layer or mask runs arrived without an extend to stage them");
@@ -513,6 +566,7 @@ namespace Rtx
         mInstanceTable.finishReads(slot);
         mMaterialTable.finishReads(slot);
         mMaterialMapTable.finishReads(slot);
+        mUnitTransformTable.finishReads(slot);
 
         const Tables& tables = mTables.at(slot);
         tables.mLights.get().waitIdle("a trace still reading a copy's lights");
@@ -536,11 +590,12 @@ namespace Rtx
         into.mTexCoordBlocks = mTexCoords.getTableAddress();
         into.mColourBlocks = mColours.getTableAddress();
         into.mPositionBlocks = mPositions.getTableAddress();
-        into.mSecondTexCoordBlocks = mSecondTexCoords.getTableAddress();
+        into.mExtraTexCoordBlocks = mExtraTexCoords.getTableAddress();
         into.mMeshes = mMeshTable.get().addressFor();
         into.mInstances = mInstanceTable.addressFor(slot);
         into.mMaterials = mMaterialTable.addressFor(slot);
         into.mMaterialMaps = mMaterialMapTable.addressFor(slot);
+        into.mUnitTransforms = mUnitTransformTable.addressFor(slot);
         into.mLayers = mLayers.get().addressFor();
         into.mMasks = mMasks.get().addressFor();
         into.mLights = tables.mLights.get().addressFor();
@@ -568,7 +623,8 @@ namespace Rtx
     VkDeviceSize SceneBuffers::getBytes() const
     {
         VkDeviceSize total = mMeshTable.get().getSize() + mLayers.get().getSize() + mMasks.get().getSize()
-            + mInstanceTable.getBytes() + mMaterialTable.getBytes() + mMaterialMapTable.getBytes();
+            + mInstanceTable.getBytes() + mMaterialTable.getBytes() + mMaterialMapTable.getBytes()
+            + mUnitTransformTable.getBytes();
         for (const Tables& tables : mTables.live())
             total += tables.getBytes();
 
@@ -579,7 +635,7 @@ namespace Rtx
     {
         // The indices are not counted here: they are the acceleration's, which counts them
         // (`SceneAcceleration::getIndexBytes`).
-        return mTexCoords.getBytes() + mSecondTexCoords.getBytes() + mColours.getBytes() + mPositions.getBytes()
+        return mTexCoords.getBytes() + mExtraTexCoords.getBytes() + mColours.getBytes() + mPositions.getBytes()
             + mNormals.getBytes() + mTangents.getBytes();
     }
 }

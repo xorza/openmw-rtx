@@ -1,6 +1,7 @@
 #include "meshreader.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +28,7 @@
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/creasesplit.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
+#include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/shader/automaps.hpp>
@@ -88,6 +90,32 @@ namespace Rtx
             scratch.reserve(given.size());
             for (const T& value : given)
                 scratch.push_back(finite(value) ? value : T());
+            return scratch;
+        }
+
+        /// `sets`' coordinates laid set after set, each every vertex's and then those of the split's copies of
+        /// `sources`, each one that is not finite read as none as `finiteOrNone` reads it:
+        /// `MeshArrays::mExtraTexCoords`.
+        std::span<const osg::Vec2f> laidSetAfterSet(std::span<const osg::Vec2Array* const> sets,
+            std::span<const std::uint32_t> sources, std::vector<osg::Vec2f>& scratch)
+        {
+            scratch.clear();
+            if (sets.empty())
+                return {};
+
+            const std::size_t vertices = sets.front()->size();
+            scratch.reserve((vertices + sources.size()) * sets.size());
+            for (const osg::Vec2Array* set : sets)
+            {
+                const auto take = [&](const std::size_t vertex) {
+                    const osg::Vec2f coord = (*set)[vertex];
+                    scratch.push_back(isFinite(coord) ? coord : osg::Vec2f());
+                };
+                for (std::size_t vertex = 0; vertex < vertices; ++vertex)
+                    take(vertex);
+                for (const std::uint32_t source : sources)
+                    take(source);
+            }
             return scratch;
         }
 
@@ -569,20 +597,24 @@ namespace Rtx
         if (!texCoords.isOk())
             return Err{ texCoords.error() };
 
-        // **A second set is the first coordinates bound at any unit that are not unit nought's**, and the units that
-        // bind it are noted for the material to look up its dark and glow maps' streams by. Told apart by what the
-        // arrays hold and not by which array they are: `NifOsg` gives every unit a fresh array, so the durzog's dark
-        // map, bound on the first set at unit one, is a second array holding the first set. No vanilla shape carries a
-        // third. Compared by their bits, because a copy is the same bits and a coordinate that is not a number equals
-        // nothing.
+        // **A set past the first is coordinates bound at a unit that are not unit nought's**, each distinct array once,
+        // and which set each unit reads is noted for the material to look its maps' coordinates up by. Told apart by
+        // what the arrays hold and not by which array they are: `NifOsg` gives every unit a fresh array, so the
+        // durzog's dark map, bound on the first set at unit one, is a second array holding the first set. A replacer's
+        // window binds three (`docs/research/2026-11-28-texture-coordinate-sets.md`), and a mesh that binds more than
+        // the device names is refused rather than read off the wrong set. Units past the sixteenth are left out, since
+        // no material can name one. Compared by their bits, because a copy is the same bits and a coordinate that is
+        // not a number equals nothing.
         const auto holdsSame = [](const osg::Vec2Array* left, const osg::Vec2Array* right) {
             return left == right
                 || (left != nullptr && right != nullptr && left->size() == right->size()
                     && std::memcmp(left->getDataPointer(), right->getDataPointer(), left->getTotalDataSize()) == 0);
         };
-        const osg::Vec2Array* second = nullptr;
-        std::uint32_t unitStreams = 0;
-        for (std::uint32_t unit = 1; unit < geometry.getNumTexCoordArrays() && unit < 32; ++unit)
+        std::array<const osg::Vec2Array*, Shaders::TEXCOORD_EXTRA_SETS_MOST> extras{};
+        std::uint32_t extraCount = 0;
+        std::uint32_t unitSets = 0;
+        for (std::uint32_t unit = 1; unit < geometry.getNumTexCoordArrays() && unit < 32 / Shaders::UNIT_SET_BITS;
+            ++unit)
         {
             if (unit == Shader::sTangentUnit)
                 continue;
@@ -592,10 +624,18 @@ namespace Rtx
                 return Err{ bound.error() };
             if (bound.value() == nullptr || holdsSame(bound.value(), texCoords.value()))
                 continue;
-            if (second == nullptr)
-                second = bound.value();
-            if (holdsSame(bound.value(), second))
-                unitStreams |= 1u << unit;
+
+            std::uint32_t set = 0;
+            while (set < extraCount && !holdsSame(bound.value(), extras[set]))
+                ++set;
+            if (set == extraCount)
+            {
+                if (extraCount == Shaders::TEXCOORD_EXTRA_SETS_MOST)
+                    return Err{ "it binds more than " + std::to_string(Shaders::TEXCOORD_EXTRA_SETS_MOST + 1)
+                        + " sets of texture coordinates" };
+                extras[extraCount++] = bound.value();
+            }
+            unitSets |= (set + 1) << (unit * Shaders::UNIT_SET_BITS);
         }
 
         // The source geometry's colours even for a morph, whose positions came from its base
@@ -675,11 +715,8 @@ namespace Rtx
                     ? finiteOrNone(texCoords.value()->asVector(), mReadTexCoordScratch)
                     : std::span<const osg::Vec2f>(),
                 sources, mTexCoordScratch),
-            .mSecondTexCoords
-            = withCopies(second != nullptr ? finiteOrNone(second->asVector(), mReadSecondTexCoordScratch)
-                                           : std::span<const osg::Vec2f>(),
-                sources, mSecondTexCoordScratch),
-            .mUnitStreams = unitStreams,
+            .mExtraTexCoords = laidSetAfterSet(std::span(extras).first(extraCount), sources, mExtraTexCoordScratch),
+            .mUnitSets = unitSets,
             .mColours = withCopies(colours.value(), sources, mCopiedColourScratch),
             .mTangents = withCopies(tangents.value(), sources, mTangentScratch),
             .mIndices = kept,

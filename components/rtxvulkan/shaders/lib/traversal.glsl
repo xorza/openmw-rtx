@@ -225,27 +225,39 @@ TexturePoint candidatePoint(
     return texturePoint(uv, bary, material.mTextureTransform, cone, coneWidth, detailed);
 }
 
-/// Where a map bound at `unit` reads the hit: at the diffuse's own `point`, or on the second set,
-/// untransformed, where the mesh says that unit reads it — `GpuMesh::mUnitStreams`.
-TexturePoint pointAtUnit(uint unit, TexturePoint point, GpuMesh mesh, uvec3 corner, vec2 bary, SurfaceCone cone,
-    float coneWidth, bool detailed)
+/// Where a map bound at `unit` reads the hit, as `objects.vert` reads each map's coordinates through its own unit's
+/// matrix: at the diffuse's own `point` where it reads the first set and its unit is not `apart` from the diffuse's
+/// (`MAP_UNITS_APART_SHIFT`), as nearly every map does; elsewhere on the set the mesh says that unit reads
+/// (`GpuMesh::mUnitSets`), through its unit's transform in the material's row of them (`GpuMaterialMaps::mTransforms`),
+/// off the material at `row` where `readsRow` says it has one (`MATERIAL_MOD_MAPS`).
+///
+/// **That row read past the choice of point, and the diffuse's transform never**: a material whose maps are read
+/// through it past the diffuse's point has a row that holds it. A value read ahead of the choice stays live across every
+/// map's read, which took the mapped stages a register step over on both vendors.
+TexturePoint pointAtUnit(uint unit, bool apart, bool readsRow, uint row, TexturePoint point, GpuMesh mesh,
+    uvec3 corner, vec2 bary, SurfaceCone cone, float coneWidth, bool detailed)
 {
-    if (!readsSecondUvs(mesh, unit))
+    const uint set = setOfUnit(mesh, unit);
+    if (set == 0u && !apart)
         return point;
 
-    vec2 second[3];
-    triangleSecondUvs(mesh, corner, second);
-    return texturePoint(second, bary, vec4(1.0, 1.0, 0.0, 0.0), cone, coneWidth, detailed);
+    const uint transforms = readsRow ? materialMapsAt(row).mTransforms : UNIT_TRANSFORMS_NONE;
+    vec2 uv[3];
+    triangleUvs(mesh, set, corner, uv);
+    return texturePoint(uv, bary, unitTransformAt(transforms, unit), cone, coneWidth, detailed);
 }
 
-/// What `map` paints where a ray crosses the hit, read at `unit` (`pointAtUnit`), or `absent` where it holds none:
-/// the value that changes nothing in the place it is laid in, so no surface asks twice.
-vec4 mapAt(uint map, uint unit, vec4 absent, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePoint point,
-    SurfaceCone cone, float coneWidth, bool detailed)
+/// What `map` paints where a ray crosses the hit, read at `unit` of the maps' row `maps` of the material at `row`
+/// (`pointAtUnit`), or `absent` where it holds none: the value that changes nothing in the place it is laid in, so no
+/// surface asks twice.
+vec4 mapAt(uint map, uint unit, GpuMaterialMaps maps, uint row, vec4 absent, GpuMesh mesh, uvec3 corner, vec2 bary,
+    TexturePoint point, SurfaceCone cone, float coneWidth, bool detailed)
 {
     if (!holdsTexture(map))
         return absent;
-    return sampleDiffuse(map, pointAtUnit(unit, point, mesh, corner, bary, cone, coneWidth, detailed));
+    const bool apart = ((maps.mUnits >> (MAP_UNITS_APART_SHIFT + unit)) & 1u) != 0u;
+    return sampleDiffuse(
+        map, pointAtUnit(unit, apart, true, row, point, mesh, corner, bary, cone, coneWidth, detailed));
 }
 
 /// The unit one of the four maps of `GpuMaterialMaps::mUnits` is bound at, by its `MAP_UNIT_*_SHIFT`.
@@ -257,14 +269,16 @@ uint mapUnitOf(GpuMaterialMaps maps, uint shift)
 /// What the dark map paints where a ray crosses `material`, at the unit the content bound it at, and white
 /// where it holds none: what the diffuse is multiplied by, colour and alpha, which is where `objects.frag`
 /// puts it.
-vec4 darkAt(GpuMaterial material, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePoint point, SurfaceCone cone,
-    float coneWidth, bool detailed)
+vec4 darkAt(GpuMaterial material, uint row, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePoint point,
+    SurfaceCone cone, float coneWidth, bool detailed)
 {
     if (!holdsTexture(material.mDark))
         return vec4(1.0);
 
     const uint unit = (material.mFlags >> MATERIAL_DARK_UNIT_SHIFT) & MATERIAL_UNIT_MASK;
-    return sampleDiffuse(material.mDark, pointAtUnit(unit, point, mesh, corner, bary, cone, coneWidth, detailed));
+    return sampleDiffuse(material.mDark,
+        pointAtUnit(unit, (material.mFlags & MATERIAL_DARK_APART) != 0u, (material.mFlags & MATERIAL_MOD_MAPS) != 0u,
+            row, point, mesh, corner, bary, cone, coneWidth, detailed));
 }
 
 /// What the detail and the decal maps lay into a surface's colour, in `objects.frag`'s order past the dark map:
@@ -287,11 +301,11 @@ LaidMaps laidMapsAt(uint row, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePoin
     SurfaceCone cone, float coneWidth, bool detailed)
 {
     const GpuMaterialMaps maps = materialMapsAt(row);
-    const vec3 detail = mapAt(maps.mDetail, mapUnitOf(maps, MAP_UNIT_DETAIL_SHIFT), vec4(DETAIL_GREY), mesh, corner,
-        bary, point, cone, coneWidth, detailed)
+    const vec3 detail = mapAt(maps.mDetail, mapUnitOf(maps, MAP_UNIT_DETAIL_SHIFT), maps, row, vec4(DETAIL_GREY), mesh,
+        corner, bary, point, cone, coneWidth, detailed)
                             .rgb;
-    const vec4 decal = mapAt(maps.mDecal, mapUnitOf(maps, MAP_UNIT_DECAL_SHIFT), vec4(0.0), mesh, corner, bary, point,
-        cone, coneWidth, detailed);
+    const vec4 decal = mapAt(maps.mDecal, mapUnitOf(maps, MAP_UNIT_DECAL_SHIFT), maps, row, vec4(0.0), mesh, corner,
+        bary, point, cone, coneWidth, detailed);
     // **The material's own alpha read again here and not handed in from the caller's row**, which a decal is laid
     // by as `objects.frag` lays it by `diffuseColor.a`: a use of the caller's field moved where the optimizer loads
     // the row's fields for every hit, a mod's maps or not, and so how the driver scheduled every other scene's
@@ -326,10 +340,10 @@ SheetMaps sheetMapsAt(uint row, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePo
     float coneWidth, bool detailed)
 {
     const GpuMaterialMaps maps = materialMapsAt(row);
-    const vec4 bump = mapAt(maps.mBump, mapUnitOf(maps, MAP_UNIT_BUMP_SHIFT), vec4(0.0), mesh, corner, bary, point,
-        cone, coneWidth, detailed);
-    const vec3 gloss = mapAt(maps.mGloss, mapUnitOf(maps, MAP_UNIT_GLOSS_SHIFT), vec4(1.0), mesh, corner, bary, point,
-        cone, coneWidth, detailed)
+    const vec4 bump = mapAt(maps.mBump, mapUnitOf(maps, MAP_UNIT_BUMP_SHIFT), maps, row, vec4(0.0), mesh, corner, bary,
+        point, cone, coneWidth, detailed);
+    const vec3 gloss = mapAt(maps.mGloss, mapUnitOf(maps, MAP_UNIT_GLOSS_SHIFT), maps, row, vec4(1.0), mesh, corner,
+        bary, point, cone, coneWidth, detailed)
                            .rgb;
     const vec2 shift = vec2(dot(bump.rg, maps.mBumpMatrix.xy), dot(bump.rg, maps.mBumpMatrix.zw));
     const float luma = holdsTexture(maps.mBump)
@@ -1774,7 +1788,8 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     // **The dark map multiplies the whole of it**, colour and alpha. At the unit the content bound
     // it at, on whichever set that unit reads: the Sixth House banners read their second set and
     // the durzog its first. White where there is none, so no surface asks twice.
-    const vec4 dark = darkAt(materialPast, meshPast, corner, hit.mBary, point, cone, surface.mFootprint, detailed);
+    const vec4 dark
+        = darkAt(materialPast, instance.mMaterial, meshPast, corner, hit.mBary, point, cone, surface.mFootprint, detailed);
     surface.mAlbedo *= dark.rgb;
     surface.mAmbientAlbedo *= dark.rgb;
 
@@ -1814,7 +1829,9 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     {
         const uint unit = (materialPast.mFlags >> MATERIAL_EMISSIVE_UNIT_SHIFT) & MATERIAL_UNIT_MASK;
         const vec3 glow = sampleDiffuse(materialPast.mEmissive,
-            pointAtUnit(unit, point, meshPast, corner, hit.mBary, cone, surface.mFootprint, detailed))
+            pointAtUnit(unit, (materialPast.mFlags & MATERIAL_EMISSIVE_APART) != 0u,
+                (materialPast.mFlags & MATERIAL_MOD_MAPS) != 0u, instance.mMaterial, point, meshPast, corner,
+                hit.mBary, cone, surface.mFootprint, detailed))
                               .rgb;
         surface.mEmitted = glowIntensity * glow * displayBlendShare(glow, surface.mOpacity);
     }
@@ -1869,7 +1886,7 @@ float layerOpacityOf(SceneAnswer met, SceneQuery asked)
     }
 
     return sampledOpacity(opacity, material, point)
-        * darkAt(material, mesh, hit.mCorner, hit.mBary, point, cone, hit.mFootprint, detailed).a;
+        * darkAt(material, instance.mMaterial, mesh, hit.mCorner, hit.mBary, point, cone, hit.mFootprint, detailed).a;
 }
 
 /// The ray that finds the surface a ray meets, to the reach, resolved (`resolveAsked`).

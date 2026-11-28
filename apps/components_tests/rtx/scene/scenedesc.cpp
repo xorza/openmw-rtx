@@ -256,7 +256,7 @@ namespace Rtx
                 osg::Vec2f(0.0f, 1.0f) };
             const MeshIndex laid = Testing::addMesh(
                 scene, MeshArrays{ .mPositions = raised, .mTexCoords = coords, .mIndices = Testing::sQuadIndices });
-            EXPECT_EQ(scene.meshes().getRows()[laid].mUvDensity, (UvDensity{ .mFirst = 2.0f, .mSecond = 0.0f }));
+            EXPECT_EQ(scene.meshes().getRows()[laid].mUvDensity, (UvDensity{ .mFirst = 2.0f, .mExtra = 0.0f }));
         }
 
         /// A mesh without normals or texture coordinates must still leave the attribute buffers as
@@ -561,6 +561,48 @@ namespace Rtx
             const Material untextured{ .mAlphaMode = AlphaMode::Blend };
             EXPECT_EQ(untextured.getAlphaTest().mReference, 0.5f);
             EXPECT_FALSE(untextured.isCutout());
+        }
+
+        /// **A material reads its own row of transforms only where a map it holds stands at a unit moved apart from the
+        /// diffuse's**, as a replacer's window scrolls its light on unit nought and stands its frame on unit two: the
+        /// diffuse's own transform is the diffuse's unit's, and a moved unit nothing reads asks for nothing.
+        TEST(RtxSceneDescTest, aMaterialReadsItsOwnTransformsOnlyAtTheUnitsAMapItHoldsIsMovedApartFromTheDiffuse)
+        {
+            const osg::Vec4f scrolled(1.0f, 1.0f, 0.0f, 0.25f);
+            Material window{ .mDiffuse = TextureIndex(1), .mDark = TextureIndex(2), .mDarkUnit = 2 };
+            EXPECT_EQ(window.getUnitsApart(), 0u);
+            EXPECT_FALSE(window.readsUnitTransforms());
+            EXPECT_FALSE(window.readsMapsRow());
+
+            window.mUnitTransforms[0] = scrolled;
+            EXPECT_EQ(window.getTextureTransform(), scrolled);
+            EXPECT_EQ(window.getUnitsApart(), 1u << 2) << "the frame stands while the light scrolls";
+            EXPECT_FALSE(window.readsUnitTransforms()) << "the frame read untransformed, as no row says otherwise";
+            EXPECT_FALSE(window.readsMapsRow()) << "the material's own row says the dark map's unit is apart";
+
+            window.mUnitTransforms[2] = scrolled;
+            EXPECT_EQ(window.getUnitsApart(), 0u) << "both scroll alike, through the diffuse's";
+            EXPECT_TRUE(window.readsUnitTransforms()) << "and on another set than the diffuse's, through its own row";
+            EXPECT_TRUE(window.readsMapsRow());
+
+            window.mUnitTransforms[3] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+            EXPECT_EQ(window.getUnitsApart(), 0u) << "a unit no map stands at";
+
+            // The diffuse's unit is whichever the content bound it at.
+            window.mDiffuseUnit = 3;
+            EXPECT_EQ(window.getTextureTransform(), osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f));
+            EXPECT_EQ(window.getUnitsApart(), 1u << 2);
+
+            // A unit a glow stands at as well, apart from the dark map's.
+            window.mEmissive = TextureIndex(3);
+            window.mEmissiveUnit = 5;
+            EXPECT_EQ(window.getUnitsApart(), (1u << 2) | (1u << 5));
+
+            // A mod's maps read the row whatever their transforms.
+            const Material decaled{ .mDiffuse = TextureIndex(1), .mDecal = TextureIndex(2), .mDecalUnit = 1 };
+            EXPECT_EQ(decaled.getUnitsApart(), 0u);
+            EXPECT_FALSE(decaled.readsUnitTransforms());
+            EXPECT_TRUE(decaled.readsMapsRow());
         }
 
         /// A leaf card and a pane of glass carry the same alpha mode; the material's own alpha or the
@@ -1526,7 +1568,7 @@ namespace Rtx
             // A material crossing opaque re-classes every placement wearing it; a texture scrolling
             // under it re-classes none.
             Material worn = scene.materials().getRows()[glass];
-            worn.mTextureTransform = osg::Vec4f(1.0f, 1.0f, 0.25f, 0.0f);
+            worn.mUnitTransforms[0] = osg::Vec4f(1.0f, 1.0f, 0.25f, 0.0f);
             scene.setMaterial(glass, worn);
             EXPECT_TRUE(scene.placements().getMoved().empty())
                 << "a texture scrolling reported the placements wearing it";
@@ -2395,7 +2437,7 @@ namespace Rtx
                     SceneDesc scene(identities);
                     Testing::addMesh(scene,
                         MeshArrays{ .mPositions = Testing::sUnitQuad,
-                            .mSecondTexCoords = coords,
+                            .mExtraTexCoords = coords,
                             .mIndices = Testing::sQuadIndices });
                 },
                 "a texture coordinate that is not finite");
@@ -2808,7 +2850,8 @@ namespace Rtx
             const std::vector<osg::Vec3f> tooMany(MeshTable::sVertexBlock + 1);
             const std::array<std::uint32_t, 3> triangle{ 0, 1, 2 };
 
-            const Result<void, std::string> pastABlock = MeshTable::checkFits(tooMany.size(), triangle.size());
+            const Result<void, std::string> pastABlock
+                = MeshTable::checkFits(MeshArrays{ .mPositions = tooMany, .mIndices = triangle });
             ASSERT_FALSE(pastABlock.isOk());
             EXPECT_EQ(pastABlock.error(),
                 "its " + std::to_string(MeshTable::sVertexBlock + 1) + " vertices and 3 indices are past the "
@@ -2818,7 +2861,22 @@ namespace Rtx
             // And exactly a block is not too many, so the refusal is a boundary and not a ban.
             const MeshArrays aBlock{ .mPositions = std::span(tooMany).first(MeshTable::sVertexBlock),
                 .mIndices = triangle };
-            EXPECT_TRUE(MeshTable::checkFits(aBlock.mPositions.size(), aBlock.mIndices.size()).isOk());
+            EXPECT_TRUE(MeshTable::checkFits(aBlock).isOk());
+
+            // **The sets past the first are one run too**: two over half a block of vertices are past it, two over
+            // half a block exactly are not.
+            const std::size_t half = MeshTable::sVertexBlock / 2;
+            const std::vector<osg::Vec2f> twoSets(2 * (half + 1));
+            const Result<void, std::string> setsPastABlock = MeshTable::checkFits(MeshArrays{
+                .mPositions = std::span(tooMany).first(half + 1), .mExtraTexCoords = twoSets, .mIndices = triangle });
+            ASSERT_FALSE(setsPastABlock.isOk());
+            EXPECT_EQ(setsPastABlock.error(),
+                "its " + std::to_string(2 * (half + 1)) + " texture coordinates past its first set are past the "
+                    + std::to_string(MeshTable::sVertexBlock) + " one block of their buffer holds");
+            EXPECT_TRUE(MeshTable::checkFits(MeshArrays{ .mPositions = std::span(tooMany).first(half),
+                                                 .mExtraTexCoords = std::span(twoSets).first(2 * half),
+                                                 .mIndices = triangle })
+                    .isOk());
             SceneDesc scene(identities);
             Testing::addMesh(scene, aBlock);
 

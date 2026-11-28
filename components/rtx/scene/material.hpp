@@ -1,9 +1,11 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <utility>
 
 #include <osg/Vec2f>
 #include <osg/Vec3f>
@@ -92,6 +94,10 @@ namespace Rtx
 
         TextureIndex mDiffuse = sNoRow;
 
+        /// The texture unit the diffuse is bound at, whose transform it is read through (`getTextureTransform`), on
+        /// the mesh's first set of coordinates, where `NifOsg` binds the base texture.
+        std::uint8_t mDiffuseUnit = 0;
+
         /// A map of what glows, read at the texture unit the content bound it at, as the dark map
         /// below is: the draugrs' eyes read the geometry's second set.
         TextureIndex mEmissive = sNoRow;
@@ -106,7 +112,7 @@ namespace Rtx
 
         /// A map the albedo is multiplied by, read at the texture unit the content bound it at,
         /// because half the vanilla dark maps read the geometry's second set of coordinates and
-        /// which set a unit reads is the mesh's to say — `GpuMesh::mUnitStreams`.
+        /// which set a unit reads is the mesh's to say — `GpuMesh::mUnitSets`.
         TextureIndex mDark = sNoRow;
         std::uint8_t mDarkUnit = 0;
 
@@ -202,11 +208,52 @@ namespace Rtx
         /// Whether this surface is groundcover's — `SurfaceDescription::mGroundcover`.
         bool mGroundcover = false;
 
-        /// Mesh texture coordinates to this material's, as `uv * xy + zw` — the same form the
-        /// terrain layers use. Morrowind moves lava, waterfalls, banners and smoke by rewriting a
-        /// texture matrix every frame — 432 surfaces in Vivec alone — so this is on the material,
-        /// which `setMaterial` rewrites, and not on the instance.
-        osg::Vec4f mTextureTransform{ 1.0f, 1.0f, 0.0f, 0.0f };
+        /// Each texture unit's mesh coordinates to this material's, as `uv * xy + zw` — the same form the terrain
+        /// layers use — the identity where nothing moves them. Morrowind moves lava, waterfalls, banners and smoke by
+        /// rewriting a texture matrix every frame — 432 surfaces in Vivec alone — so this is on the material, which
+        /// `setMaterial` rewrites, and not on the instance. **A unit's own**, as `NifOsg::UVController` writes the
+        /// matrix of the units reading the set it animates and no other (`texMat<unit>`), and a map reads its own
+        /// unit's: a replacer's window scrolls a mask over its first set and leaves the pane on its third still.
+        std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> mUnitTransforms = [] {
+            std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> identity;
+            identity.fill(osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
+            return identity;
+        }();
+
+        /// What the diffuse, and the companions read at its place, are read through.
+        const osg::Vec4f& getTextureTransform() const { return mUnitTransforms[mDiffuseUnit]; }
+
+        /// The units, a bit each, a map past the diffuse stands at whose transform is not the diffuse's, which the
+        /// device reads off the material's own row of them (`Shaders::GpuMaterialMaps::mTransforms`): none where every
+        /// map is read through the diffuse's.
+        std::uint16_t getUnitsApart() const
+        {
+            const osg::Vec4f& diffuse = getTextureTransform();
+            std::uint16_t apart = 0;
+            for (const auto& [map, unit] : getUnitMaps())
+            {
+                if (map != sNoRow && mUnitTransforms[unit] != diffuse)
+                    apart = static_cast<std::uint16_t>(apart | (1u << unit));
+            }
+            return apart;
+        }
+
+        /// Whether a map past the diffuse is read through a transform at all, which the device reads off the
+        /// material's own row of them: where none is, such a map reads its own set untransformed, and the diffuse's
+        /// point where it is the first set read through the diffuse's (`getUnitsApart`).
+        bool readsUnitTransforms() const
+        {
+            return std::ranges::any_of(getUnitMaps(), [&](const std::pair<TextureIndex, std::uint8_t>& map) {
+                return map.first != sNoRow && mUnitTransforms[map.second] != osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f);
+            });
+        }
+
+        /// The maps past the diffuse that stand at a unit of their own, each beside its unit.
+        std::array<std::pair<TextureIndex, std::uint8_t>, 6> getUnitMaps() const
+        {
+            return { { { mEmissive, mEmissiveUnit }, { mDark, mDarkUnit }, { mDetail, mDetailUnit },
+                { mDecal, mDecalUnit }, { mBump, mBumpUnit }, { mGloss, mGlossUnit } } };
+        }
 
         /// Where this material's terrain layers sit in the scene's layer table. Empty for everything
         /// that is not terrain, which is all but a handful of materials in a cell, so the layered
@@ -343,12 +390,16 @@ namespace Rtx
         /// opaque or cutout surface is all there, and what its alpha holds is not a coverage.
         bool isBlended() const { return mAlphaMode == AlphaMode::Blend; }
 
-        /// Whether it wears a detail, a decal, a bump or a gloss map, a mod's maps beside the diffuse
-        /// (`Shaders::MATERIAL_MOD_MAPS`).
+        /// Whether it wears a detail, a decal, a bump or a gloss map, a mod's maps beside the diffuse.
         bool wearsModMaps() const
         {
             return mDetail != sNoRow || mDecal != sNoRow || mBump != sNoRow || mGloss != sNoRow;
         }
+
+        /// Whether a hit on it reads its maps' row (`Shaders::MATERIAL_MOD_MAPS`): for a mod's maps, or for the row of
+        /// transforms its maps are read through (`readsUnitTransforms`). Not for a dark or a glow map's unit read apart
+        /// from the diffuse's point alone, which the material's own row says (`Shaders::MATERIAL_DARK_APART`).
+        bool readsMapsRow() const { return wearsModMaps() || readsUnitTransforms(); }
 
         /// Whether what is behind this surface is meant to show through it, by the rasterizer's own
         /// rule: a blend draws every texel at its alpha (`objects.frag`) and discards only where the

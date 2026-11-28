@@ -91,23 +91,30 @@ void triangleUvs(uvec3 corner, out vec2 uv[3])
     uv[2] = block.at[at.z];
 }
 
-/// The same off the mesh's second set, which sits in blocks of its own at the mesh's own offset —
-/// `GpuMesh::mSecondTexCoordOffset`. The caller has asked whether there is one.
-void triangleSecondUvs(GpuMesh mesh, uvec3 corner, out vec2 uv[3])
+/// Which set of texture coordinates `unit` reads off `mesh` — `GpuMesh::mUnitSets`: nought for the first, `k` for the
+/// `k`th past it. Nought for every unit of a mesh that carries no set past the first.
+uint setOfUnit(GpuMesh mesh, uint unit)
 {
-    const uvec3 second = corner - mesh.mVertexOffset + mesh.mSecondTexCoordOffset;
-    TexCoordBlock block = secondTexCoordBlockOf(second.x);
-    const uvec3 at = second % VERTEX_BLOCK;
+    return (mesh.mUnitSets >> (unit * UNIT_SET_BITS)) & UNIT_SET_MASK;
+}
+
+/// The same as `triangleUvs` off the mesh's set `set` (`setOfUnit`): the first, or the `set`th past it, which sits in
+/// blocks of its own at the mesh's own offset, laid set after set — `GpuMesh::mExtraTexCoordOffset`. A mesh's run of
+/// them stands in one block, so the first corner's block holds all three.
+///
+/// **Either set by one path**, its block and place chosen without a jump: a branch to the first set's read beside the
+/// others' took the mapped landing kernel from 96 registers to 114 on the desk's card.
+void triangleUvs(GpuMesh mesh, uint set, uvec3 corner, out vec2 uv[3])
+{
+    const bool extra = set != 0u;
+    const uint shift = extra ? mesh.mExtraTexCoordOffset + (set - 1u) * mesh.mVertexCount - mesh.mVertexOffset : 0u;
+    const uvec3 vertex = corner + shift;
+    TexCoordBlock block = texCoordBlockOf(vertex.x, extra);
+    const uvec3 at = vertex % VERTEX_BLOCK;
 
     uv[0] = block.at[at.x];
     uv[1] = block.at[at.y];
     uv[2] = block.at[at.z];
-}
-
-/// Whether `unit` reads the mesh's second set — `GpuMesh::mUnitStreams` — and there is one.
-bool readsSecondUvs(GpuMesh mesh, uint unit)
-{
-    return mesh.mSecondTexCoordOffset != NO_RUN && ((mesh.mUnitStreams >> unit) & 1u) != 0u;
 }
 
 /// The corners of the triangle `corner` names, in the mesh's own space: the numbers its structure was

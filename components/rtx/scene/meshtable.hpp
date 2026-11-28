@@ -59,17 +59,18 @@ namespace Rtx
             mResting.reserve(count);
         }
 
-        /// Whether a mesh of `vertices` and `indices` fits one block, and why not where it is longer: a run that
-        /// straddled two would be written across two allocations that are not next to each other. A vertex count comes
-        /// out of a content file, so whoever reads one asks this before `add`, which asserts it.
-        static Result<void, std::string> checkFits(std::size_t vertices, std::size_t indices);
+        /// Whether a mesh of `arrays` fits one block, its vertices, its indices and its coordinates past the first set
+        /// each, and why not where one is longer: a run that straddled two would be written across two allocations
+        /// that are not next to each other. A count comes out of a content file, so whoever reads one asks this before
+        /// `add`, which asserts it.
+        static Result<void, std::string> checkFits(const MeshArrays& arrays);
 
-        /// Where the vertex, the index and the second coordinates' runs are handed out: how far they reach against
+        /// Where the vertex, the index and the extra coordinates' runs are handed out: how far they reach against
         /// what stands in them, which is the room freed meshes left and nothing moves to close. How far a device's
         /// streams reach.
         const RunAllocator& getVertexRuns() const { return mVertexRuns; }
         const RunAllocator& getIndexRuns() const { return mIndexRuns; }
-        const RunAllocator& getSecondRuns() const { return mSecondRuns; }
+        const RunAllocator& getExtraRuns() const { return mExtraRuns; }
 
         /// `mesh`'s geometry in the device's form, which arrived since the last `clearArrivals`: what a hand-over
         /// writes, and nothing holds after it (`MeshArrivals`).
@@ -188,11 +189,11 @@ namespace Rtx
 
         /// Where a mesh's vertices and its indices live on the device — runs and not slots, because the geometry
         /// behind a row is as long as the model. One vertex run names the same elements of the five vertex streams;
-        /// the second texture coordinates are in runs of their own — `MeshRange::mSecondTexCoords`. In the device's
+        /// the coordinates past the first set are in runs of their own — `MeshRange::mExtraTexCoords`. In the device's
         /// blocks, which is what lets its buffers grow without moving any.
         RunAllocator mVertexRuns{ sVertexBlock };
         RunAllocator mIndexRuns{ sIndexBlock };
-        RunAllocator mSecondRuns{ sVertexBlock };
+        RunAllocator mExtraRuns{ sVertexBlock };
 
         /// The geometry of what arrived since the last hand-over, the host's one copy of it.
         MeshArrivals mArrivals;

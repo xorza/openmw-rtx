@@ -264,8 +264,9 @@ namespace Rtx
 
             Rtx::SurfaceDescription described;
             Rtx::describeStateSet(*state, described);
-            EXPECT_EQ(described.mTextureScale, osg::Vec2f(2.0f, 4.0f));
-            EXPECT_EQ(described.mTextureOffset, osg::Vec2f(-0.25f, 0.5f));
+            EXPECT_EQ(described.mUnitTransforms[0].mScale, osg::Vec2f(2.0f, 4.0f));
+            EXPECT_EQ(described.mUnitTransforms[0].mOffset, osg::Vec2f(-0.25f, 0.5f));
+            EXPECT_EQ(described.mUnitTransforms[1], Rtx::UnitTransform{}) << "a unit the controller does not drive";
         }
 
         /// Blending wins over testing, and the threshold survives for a renderer that would rather cut.

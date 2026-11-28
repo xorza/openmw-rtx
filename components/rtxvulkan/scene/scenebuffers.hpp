@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -10,6 +11,7 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/common/slots.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -28,6 +30,9 @@
 
 namespace Rtx
 {
+    /// A row of the device's table of the units' transforms (`Shaders::GpuUnitTransforms`).
+    using UnitTransformIndex = RowIndex<struct UnitTransformRows>;
+
     class Device;
     class GpuTimer;
     class SceneDesc;
@@ -162,12 +167,16 @@ namespace Rtx
         /// Writes the material rows `slot`'s copy owes.
         void shade(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);
 
+        /// The row of the units' transforms `written`, the material at `material`, is read through, taken, rewritten or
+        /// given back as it now reads one or not (`Material::readsUnitTransforms`): nothing where it reads none.
+        std::optional<UnitTransformIndex> transformsOf(MaterialRecordIndex material, const Material& written);
+
         // What the scene is made of, written on arrival and read by every frame: one copy, because
         // an arrival writes it on the queue, behind every frame in flight.
         BlockedBuffer mTexCoords{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f) };
 
-        /// The second set, in runs of their own: `Rtx::MeshRange::mSecondTexCoords`.
-        BlockedBuffer mSecondTexCoords{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f) };
+        /// The sets past the first, in runs of their own: `Rtx::MeshRange::mExtraTexCoords`.
+        BlockedBuffer mExtraTexCoords{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f) };
         BlockedBuffer mColours{ Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour) };
 
         /// The static meshes' positions, which the bottom levels were built over and a committed
@@ -218,6 +227,14 @@ namespace Rtx
         /// Beside each material's row, at its index, the maps a mod's surfaces bind past the diffuse
         /// (`Shaders::GpuMaterialMaps`).
         SlotTable<Shaders::GpuMaterialMaps, MaterialRecordIndex> mMaterialMapTable;
+
+        /// The units' transforms of the materials that read their own (`Shaders::GpuUnitTransforms`), a row each named
+        /// from its maps' row, the first row nobody's; which row each material's is, where it has one; and the rows
+        /// given back, which the next material to need one takes first (`transformsOf`). As many rows at the most as
+        /// the material table has.
+        SlotTable<Shaders::GpuUnitTransforms, UnitTransformIndex> mUnitTransformTable;
+        RowVector<UnitTransformIndex, MaterialRecordIndex> mTransformsOf;
+        SlotPool<UnitTransformIndex> mFreeTransforms;
 
         /// A standing mesh's normals in the shared blocks, by its vertex offset, and a deforming
         /// mesh's in the posed blocks, by its bind offset as its pose is (`MeshRange::mBindOffset`):

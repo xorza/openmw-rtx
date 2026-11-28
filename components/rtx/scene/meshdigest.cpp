@@ -95,8 +95,8 @@ namespace Rtx
 
         Misc::HashState texCoords;
         texCoords.add(geometry.mTexCoords);
-        if (!geometry.mSecondTexCoords.empty())
-            texCoords.add(geometry.mSecondTexCoords);
+        if (!geometry.mExtraTexCoords.empty())
+            texCoords.add(geometry.mExtraTexCoords);
 
         return MeshDigest{
             .mPositions = wordsOf(geometry.mPositions),

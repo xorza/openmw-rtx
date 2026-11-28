@@ -303,10 +303,12 @@ TexCoordBlock texCoordBlockOf(uint vertex)
     return TexCoordBlock(BlockTable(frame.mTables.mTexCoordBlocks).at[vertex / VERTEX_BLOCK]);
 }
 
-/// The block a mesh's second set lives in, by the global id in the second set's own blocks.
-TexCoordBlock secondTexCoordBlockOf(uint vertex)
+/// The block a mesh's sets past the first live in where `extra`, by the global id in those sets' own blocks, and the
+/// first set's (`texCoordBlockOf`) elsewhere: one table chosen without a jump, so a read of either set is one path.
+TexCoordBlock texCoordBlockOf(uint vertex, bool extra)
 {
-    return TexCoordBlock(BlockTable(frame.mTables.mSecondTexCoordBlocks).at[vertex / VERTEX_BLOCK]);
+    const uint64_t table = extra ? frame.mTables.mExtraTexCoordBlocks : frame.mTables.mTexCoordBlocks;
+    return TexCoordBlock(BlockTable(table).at[vertex / VERTEX_BLOCK]);
 }
 
 ColourBlock colourBlockOf(uint vertex)
@@ -408,6 +410,12 @@ GpuMaterial materialAt(uint index)
 GpuMaterialMaps materialMapsAt(uint index)
 {
     return MaterialMapTable(frame.mTables.mMaterialMaps).at[index];
+}
+
+/// Unit `unit`'s transform in the row of the units' transforms at `row` (`GpuUnitTransforms`).
+vec4 unitTransformAt(uint row, uint unit)
+{
+    return UnitTransformTable(frame.mTables.mUnitTransforms).at[row].mUnits[unit];
 }
 
 GpuLayer layerAt(uint index)

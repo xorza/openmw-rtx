@@ -1,10 +1,13 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string_view>
 
 #include <osg/StateAttribute>
 #include <osg/StateSet>
+
+#include <components/rtx/shaders/scene.h>
 
 #include "surfacedescription.hpp"
 
@@ -32,7 +35,8 @@ namespace Rtx
         bool mBlendFunction = false;
         bool mCull = false;
         bool mAlpha = false;
-        bool mTextureMatrix = false;
+        /// One a texture unit, as each unit's matrix is a uniform of its own (`texMat<unit>`).
+        std::array<bool, Shaders::MATERIAL_UNITS> mTextureMatrices{};
         bool mAmbientOverride = false;
         bool mEnvironmentColour = false;
         bool mBumpMatrix = false;

@@ -102,7 +102,7 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.materials().getRows().size(), 1u);
 
             // 0.5 * (1 - 2) + 0.25 = -0.25, and 0.5 * (1 - 4) - 0.5 = -2.
-            EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mTextureTransform,
+            EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(),
                 osg::Vec4f(2.0f, 4.0f, -0.25f, -2.0f));
         }
 
@@ -119,8 +119,8 @@ namespace Rtx::Testing
             walk(*root);
 
             ASSERT_EQ(mScene.materials().getRows().size(), 1u);
-            EXPECT_EQ(
-                mScene.materials().getRows()[MaterialIndex(0)].mTextureTransform, osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
+            EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].getTextureTransform(),
+                osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
         }
 
         /// The same controller as an update callback, which is how `NifOsg` hangs everything not marked

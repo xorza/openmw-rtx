@@ -190,7 +190,6 @@ namespace Rtx
         /// read from.
         std::vector<osg::Vec3f> mPositionScratch;
         std::vector<osg::Vec2f> mTexCoordScratch;
-        std::vector<osg::Vec2f> mSecondTexCoordScratch;
         std::vector<osg::Vec3f> mCopiedColourScratch;
         std::vector<osg::Vec4f> mTangentScratch;
 
@@ -199,7 +198,10 @@ namespace Rtx
         std::vector<osg::Vec3f> mReadNormalScratch;
         std::vector<osg::Vec4f> mReadTangentScratch;
         std::vector<osg::Vec2f> mReadTexCoordScratch;
-        std::vector<osg::Vec2f> mReadSecondTexCoordScratch;
+
+        /// The sets past the first, laid set after set, each with the split's copies after it (`MeshArrays::
+        /// mExtraTexCoords`).
+        std::vector<osg::Vec2f> mExtraTexCoordScratch;
 
         /// The model's shapes, and what stands beside the drawable read: the faces the split cuts
         /// across (`CreaseSplit::Beside`). Refilled per drawable read, like the rest.

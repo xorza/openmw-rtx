@@ -639,10 +639,16 @@ namespace Rtx
             state->setTextureAttribute(0, new SceneUtil::TextureType("diffuseMap"));
             SceneUtil::setupTexMatForStateSet(*state, 0, transform);
 
+            // And unit two's own, offset alone, as a controller of the third set writes it.
+            SceneUtil::setupTexMatForStateSet(*state, 2, osg::Matrixf::translate(0.0f, 0.75f, 0.0f));
+
             SurfaceDescription material;
             describeStateSet(*state, material);
-            EXPECT_EQ(material.mTextureScale, osg::Vec2f(2.0f, 4.0f));
-            EXPECT_EQ(material.mTextureOffset, osg::Vec2f(-0.25f, 0.5f));
+            EXPECT_EQ(material.mUnitTransforms[0].mScale, osg::Vec2f(2.0f, 4.0f));
+            EXPECT_EQ(material.mUnitTransforms[0].mOffset, osg::Vec2f(-0.25f, 0.5f));
+            EXPECT_EQ(material.mUnitTransforms[1], UnitTransform{}) << "a unit no matrix names";
+            EXPECT_EQ(material.mUnitTransforms[2].mScale, osg::Vec2f(1.0f, 1.0f));
+            EXPECT_EQ(material.mUnitTransforms[2].mOffset, osg::Vec2f(0.0f, 0.75f));
         }
 
         /// A surface emits by any one of the five things `litSurface` adds past the light it

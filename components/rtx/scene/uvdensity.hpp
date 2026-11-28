@@ -20,13 +20,16 @@ namespace Rtx
     struct UvDensity
     {
         float mFirst = 0.0f;
-        float mSecond = 0.0f;
+
+        /// The least of the sets past the first, which a unit reading any of them reads no finer than.
+        float mExtra = 0.0f;
 
         bool operator==(const UvDensity&) const = default;
     };
 
-    /// `positions`' triangles, `indices` three at a time, read through `first` and `second`, each empty where the mesh
-    /// brings none of it or as long as `positions`.
+    /// `positions`' triangles, `indices` three at a time, read through `first`, empty where the mesh brings none or as
+    /// long as `positions`, and through each of the sets past it `extra` lays set after set
+    /// (`MeshArrays::mExtraTexCoords`).
     UvDensity uvDensityOf(std::span<const osg::Vec3f> positions, std::span<const osg::Vec2f> first,
-        std::span<const osg::Vec2f> second, std::span<const std::uint32_t> indices);
+        std::span<const osg::Vec2f> extra, std::span<const std::uint32_t> indices);
 }
