@@ -107,7 +107,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         # The libraries are linked in, the LGPL's among them: the notes say where their source is.
         run: |
-          gh release create "$TAG" --draft --verify-tag --title "$TAG" dist/* --notes "Every third-party
-          library is linked into the programs, built by vcpkg from the registry commit, the tool and the overlay
-          ports this tag's vcpkg.json, vcpkg-configuration.json, vcpkg/ and tools/omw/pins.py name; their
-          licences ship in each archive's licenses folder."
+          gh release create "$TAG" --draft --verify-tag --title "$TAG" dist/* --notes-file - << 'NOTES'
+          Third-party libraries, some under the LGPL, are built into the programs. This tag's `vcpkg.json`,
+          `vcpkg-configuration.json`, `vcpkg/` folder and `tools/omw/pins.py` pin their exact versions and how they are built.
+          Each archive's `licenses` folder holds their licences.
+          NOTES
