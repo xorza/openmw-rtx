@@ -67,8 +67,8 @@ CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection()
 {
     sThis = nullptr;
 
-    for (auto& factory : mFactories)
-        delete factory.second;
+    for (auto& [_, factory] : mFactories)
+        delete factory;
 }
 
 void CSVWorld::CommandDelegateFactoryCollection::add(

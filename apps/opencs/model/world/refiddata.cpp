@@ -47,12 +47,12 @@ CSMWorld::RefIdData::RefIdData()
 
 CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int32_t index) const
 {
-    for (auto recordContainer : mRecordContainers)
+    for (const auto& [dataType, data] : mRecordContainers)
     {
-        if (index < recordContainer.second->getSize())
-            return LocalIndex(index, recordContainer.first);
+        if (index < data->getSize())
+            return LocalIndex(index, dataType);
 
-        index -= recordContainer.second->getSize();
+        index -= data->getSize();
     }
 
     throw std::runtime_error("RefIdData index out of range");
@@ -67,7 +67,7 @@ std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) co
 
     std::int32_t globalIndex = index.first;
 
-    for (auto iter(mRecordContainers.begin()); iter != end; ++iter)
+    for (auto iter(mRecordContainers.cbegin()); iter != end; ++iter)
         globalIndex += iter->second->getSize();
 
     return globalIndex;
@@ -203,11 +203,11 @@ std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const
 {
     std::int32_t index = 0;
 
-    for (auto recordContainer : mRecordContainers)
+    for (const auto& [dataType, data] : mRecordContainers)
     {
-        index += recordContainer.second->getSize();
+        index += data->getSize();
 
-        if (type == recordContainer.first)
+        if (type == dataType)
             break;
     }
 

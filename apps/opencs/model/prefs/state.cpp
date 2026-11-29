@@ -618,9 +618,9 @@ void CSMPrefs::State::resetCategory(const std::string& category)
 
 void CSMPrefs::State::resetAll()
 {
-    for (auto& category : mCategories)
+    for (auto& [categoryId, _] : mCategories)
     {
-        resetCategory(category.first);
+        resetCategory(categoryId);
     }
 }
 

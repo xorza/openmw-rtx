@@ -82,7 +82,7 @@ namespace CSVRender
 
         if (mActive != wasActive)
         {
-            for (auto shortcut : mShortcuts)
+            for (auto* shortcut : mShortcuts)
             {
                 shortcut->enable(mActive);
             }

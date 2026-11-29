@@ -11,7 +11,9 @@ conflict here resolves by keeping the seam:
 
 - `OMW::Engine` loses `createWindow`, its `osgViewer::Viewer`, `Stereo::Manager`, `Resource::Profiler`, the
   `StatsHandler` and `OPENMW_OSG_STATS_FILE`: the renderer owns the window and its frame, and takes the content to
-  prepare through `Renderer::prepareContent`.
+  prepare through `Renderer::prepareContent`. Upstream's `StartupScreen`, the logo the viewer draws while the archives
+  register, goes with the viewer, and its files with it (`files/logo/`, `compatibility/logo.vert` and `logo.frag`,
+  kept deleted).
 - `MWWorld::World::init`, `RenderingManager` and `MWGui::WindowManager` take the `Renderer`; `SDLUtil::InputWrapper`
   takes a `SDLUtil::GraphicsListener` (`MWInput::RendererKeys`), so a key whose request the renderer declines (F3, F4)
   is told to the player.

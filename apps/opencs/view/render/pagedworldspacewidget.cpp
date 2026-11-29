@@ -3,7 +3,6 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
-#include <ranges>
 #include <sstream>
 #include <string>
 
@@ -118,7 +117,7 @@ bool CSVRender::PagedWorldspaceWidget::adjustCells()
 
     if (modified)
     {
-        for (Cell* cell : mCells | std::views::values)
+        for (const auto& [_, cell] : mCells)
         {
             std::int32_t mask = 0;
 
@@ -270,12 +269,12 @@ void CSVRender::PagedWorldspaceWidget::referenceableAdded(
     CSMWorld::IdTable& referenceables = dynamic_cast<CSMWorld::IdTable&>(
         *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_Referenceables));
 
-    for (auto& cell : mCells)
+    for (auto& [_, cell] : mCells)
     {
         QModelIndex topLeft = referenceables.index(start, 0);
         QModelIndex bottomRight = referenceables.index(end, referenceables.columnCount());
 
-        if (cell.second->referenceableDataChanged(topLeft, bottomRight))
+        if (cell->referenceableDataChanged(topLeft, bottomRight))
             flagAsModified();
     }
 }
@@ -593,9 +592,9 @@ CSVRender::PagedWorldspaceWidget::PagedWorldspaceWidget(QWidget* parent, CSMDoc:
 
 CSVRender::PagedWorldspaceWidget::~PagedWorldspaceWidget()
 {
-    for (auto& cell : mCells)
+    for (auto& [_, cell] : mCells)
     {
-        delete cell.second;
+        delete cell;
     }
 }
 
@@ -751,8 +750,8 @@ std::uint32_t CSVRender::PagedWorldspaceWidget::getVisibilityMask() const
 
 void CSVRender::PagedWorldspaceWidget::clearSelection(std::int32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->setSelection(elementMask, Cell::Selection_Clear);
+    for (auto& [_, cell] : mCells)
+        cell->setSelection(elementMask, Cell::Selection_Clear);
 
     flagAsModified();
     mSelectionMarker->detachMarker();
@@ -760,24 +759,24 @@ void CSVRender::PagedWorldspaceWidget::clearSelection(std::int32_t elementMask)
 
 void CSVRender::PagedWorldspaceWidget::invertSelection(std::int32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->setSelection(elementMask, Cell::Selection_Invert);
+    for (auto& [_, cell] : mCells)
+        cell->setSelection(elementMask, Cell::Selection_Invert);
 
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::selectAll(std::int32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->setSelection(elementMask, Cell::Selection_All);
+    for (auto& [_, cell] : mCells)
+        cell->setSelection(elementMask, Cell::Selection_All);
 
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->selectAllWithSameParentId(elementMask);
+    for (auto& [_, cell] : mCells)
+        cell->selectAllWithSameParentId(elementMask);
 
     flagAsModified();
 }
@@ -873,9 +872,9 @@ std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::
 {
     std::vector<osg::ref_ptr<CSVRender::TagBase>> result;
 
-    for (auto cell : mCells)
+    for (const auto& [_, cell] : mCells)
     {
-        std::vector<osg::ref_ptr<CSVRender::TagBase>> cellResult = cell.second->getSelection(elementMask);
+        std::vector<osg::ref_ptr<CSVRender::TagBase>> cellResult = cell->getSelection(elementMask);
 
         result.insert(result.end(), cellResult.begin(), cellResult.end());
     }
@@ -900,9 +899,9 @@ std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::
 {
     std::vector<osg::ref_ptr<CSVRender::TagBase>> result;
 
-    for (auto cell : mCells)
+    for (const auto& [_, cell] : mCells)
     {
-        std::vector<osg::ref_ptr<CSVRender::TagBase>> cellResult = cell.second->getEdited(elementMask);
+        std::vector<osg::ref_ptr<CSVRender::TagBase>> cellResult = cell->getEdited(elementMask);
 
         result.insert(result.end(), cellResult.begin(), cellResult.end());
     }
@@ -912,15 +911,15 @@ std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::
 
 void CSVRender::PagedWorldspaceWidget::setSubMode(std::int32_t subMode, std::uint32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->setSubMode(subMode, elementMask);
+    for (const auto& [_, cell] : mCells)
+        cell->setSubMode(subMode, elementMask);
     mSelectionMarker->updateSelectionMarker();
 }
 
 void CSVRender::PagedWorldspaceWidget::reset(std::uint32_t elementMask)
 {
-    for (auto& cell : mCells)
-        cell.second->reset(elementMask);
+    for (const auto& [_, cell] : mCells)
+        cell->reset(elementMask);
 }
 
 CSVWidget::SceneToolToggle2* CSVRender::PagedWorldspaceWidget::makeControlVisibilitySelector(

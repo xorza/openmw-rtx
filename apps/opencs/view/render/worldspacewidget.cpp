@@ -176,9 +176,9 @@ void CSVRender::WorldspaceWidget::centerOrbitCameraOnSelection()
 {
     std::vector<osg::ref_ptr<TagBase>> selection = getSelection(Mask_Reference);
 
-    for (auto& entry : selection)
+    for (auto& selectedTag : selection)
     {
-        if (auto* objectTag = static_cast<CSVRender::ObjectTag*>(entry.get()))
+        if (auto* objectTag = static_cast<CSVRender::ObjectTag*>(selectedTag.get()))
         {
             mOrbitCamControl->setCenter(objectTag->mObject->getPosition().asVec3());
         }
@@ -295,7 +295,7 @@ CSVRender::WorldspaceWidget::DropType CSVRender::WorldspaceWidget::getDropType(
 {
     DropType output = Type_Other;
 
-    for (auto iter(data.begin()); iter != data.end(); ++iter)
+    for (auto iter(data.cbegin()); iter != data.end(); ++iter)
     {
         DropType type = Type_Other;
 
@@ -330,8 +330,8 @@ bool CSVRender::WorldspaceWidget::handleDrop(const std::vector<CSMWorld::Univers
     {
         if (mRun)
         {
-            for (const auto& entry : universalIdData)
-                mRun->addProfile(entry.getId());
+            for (const auto& universalId : universalIdData)
+                mRun->addProfile(universalId.getId());
         }
 
         return true;

@@ -406,6 +406,8 @@ namespace Nif
 
         void read(NIFStream* nif) override;
         void post(Reader& nif) override;
+
+        std::unique_ptr<btCollisionShape> getCollisionShape() const;
     };
 
     struct BSDynamicTriShape : BSTriShape
@@ -539,5 +541,36 @@ namespace Nif
 
         void read(NIFStream* nif) override;
     };
+
+    constexpr bool isTypeNiGeometry(std::int32_t type)
+    {
+        switch (type)
+        {
+            case RC_NiTriShape:
+            case RC_NiTriStrips:
+            case RC_NiLines:
+            case RC_BSLODTriShape:
+            case RC_BSSegmentedTriShape:
+                return true;
+            default:
+                break;
+        }
+        return false;
+    }
+
+    constexpr bool isTypeBSGeometry(std::int32_t type)
+    {
+        switch (type)
+        {
+            case RC_BSTriShape:
+            case RC_BSDynamicTriShape:
+            case RC_BSMeshLODTriShape:
+            case RC_BSSubIndexTriShape:
+                return true;
+            default:
+                break;
+        }
+        return false;
+    }
 
 }

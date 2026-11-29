@@ -165,14 +165,14 @@ void CSVWorld::TableSubView::createFilterRequest(std::vector<CSMWorld::Universal
         CSMWorld::TableMimeData::convertEnums(CSMWorld::UniversalId::Type_Referenceable));
     bool hasRefIdDisplay = !refIdColumns.empty();
 
-    for (auto& eachType : types)
+    for (auto& universalId : types)
     {
-        CSMWorld::UniversalId::Type type = eachType.getType();
+        CSMWorld::UniversalId::Type type = universalId.getType();
         std::vector<std::string> col = mTable->getColumnsWithDisplay(CSMWorld::TableMimeData::convertEnums(type));
         if (!col.empty())
         {
             CSVFilter::FilterData filterData;
-            filterData.searchData = eachType.getId();
+            filterData.searchData = universalId.getId();
             filterData.columns = std::move(col);
             sourceFilter.emplace_back(filterData);
         }
@@ -180,7 +180,7 @@ void CSVWorld::TableSubView::createFilterRequest(std::vector<CSMWorld::Universal
         if (hasRefIdDisplay && CSMWorld::TableMimeData::isReferencable(type))
         {
             CSVFilter::FilterData filterData;
-            filterData.searchData = eachType.getId();
+            filterData.searchData = universalId.getId();
             filterData.columns = refIdColumns;
             sourceFilter.emplace_back(filterData);
         }

@@ -684,7 +684,7 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
 
 CSMWorld::Data::~Data()
 {
-    for (auto& model : mModels)
+    for (auto* model : mModels)
         delete model;
 }
 

@@ -479,7 +479,7 @@ namespace
             MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
         }
 
-        void notifyTopicSelected(const std::string& topicIdString, std::int32_t id)
+        void notifyTopicSelected(const std::string& topicIdString)
         {
             ESM::RefId topic = ESM::RefId::stringRefId(topicIdString);
             const MWBase::Journal* journal = MWBase::Environment::get().getJournal();
@@ -488,7 +488,7 @@ namespace
                 notifyTopicClicked(it->second);
         }
 
-        void notifyQuestClicked(const std::string& name, std::int32_t id)
+        void notifyQuestClicked(const std::string& name)
         {
             auto typeset = [this, name = std::string(name)] { return createQuestBook(name); };
             if (mStates.size() > 1)
@@ -816,14 +816,14 @@ namespace
                     // Choose a quest
                     auto* list = getWidget<Gui::MWList>(QuestsList);
                     if (mSelectedQuest < list->getItemCount())
-                        notifyQuestClicked(list->getItemNameAt(mSelectedQuest), 0);
+                        notifyQuestClicked(list->getItemNameAt(mSelectedQuest));
                 }
                 else if (mTopicsMode)
                 {
                     // Choose a topic
                     auto* list = getWidget<Gui::MWList>(TopicsList);
                     if (mSelectedQuest < list->getItemCount())
-                        notifyTopicSelected(list->getItemNameAt(mSelectedQuest), 0);
+                        notifyTopicSelected(list->getItemNameAt(mSelectedQuest));
                 }
                 else
                 {

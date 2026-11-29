@@ -36,7 +36,7 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     mType = new QComboBox(this);
     mType->setMaxVisibleItems(20);
 
-    for (auto type : types)
+    for (const auto& type : types)
     {
         CSMWorld::UniversalId id2(type, "");
 

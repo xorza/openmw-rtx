@@ -323,10 +323,10 @@ void CSMWorld::RefCollection::insertRecord(
 
     if (index < size - 1)
     {
-        for (auto& entry : mRefIndex)
+        for (auto& [_, currentIndex] : mRefIndex)
         {
-            if (entry.second >= index)
-                ++(entry.second);
+            if (currentIndex >= index)
+                ++(currentIndex);
         }
     }
 

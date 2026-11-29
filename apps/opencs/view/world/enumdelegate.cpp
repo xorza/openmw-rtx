@@ -35,12 +35,12 @@ void CSVWorld::EnumDelegate::setModelDataImp(QWidget* editor, QAbstractItemModel
     {
         QString value = comboBox->currentText();
 
-        for (const auto& eachValue : mValues)
-            if (eachValue.second == value)
+        for (const auto& [id, name] : mValues)
+            if (name == value)
             {
                 // do nothing if the value has not changed
-                if (model->data(index).toInt() != eachValue.first)
-                    addCommands(model, index, eachValue.first);
+                if (model->data(index).toInt() != id)
+                    addCommands(model, index, id);
                 break;
             }
     }
@@ -72,8 +72,8 @@ QWidget* CSVWorld::EnumDelegate::createEditor(QWidget* parent, const QStyleOptio
 
     auto* comboBox = new QComboBox(parent);
 
-    for (const auto& value : mValues)
-        comboBox->addItem(value.second);
+    for (const auto& [_, name] : mValues)
+        comboBox->addItem(name);
 
     comboBox->setMaxVisibleItems(20);
 

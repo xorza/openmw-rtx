@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -35,15 +34,12 @@ void CSVDoc::ViewManager::updateIndices()
 {
     std::map<CSMDoc::Document*, std::pair<std::int32_t, std::int32_t>> documents;
 
-    for (auto view : mViews)
+    for (auto* view : mViews)
     {
         auto document = documents.find(view->getDocument());
 
         if (document == documents.end())
-            document
-                = documents
-                      .insert(std::make_pair(view->getDocument(), std::make_pair(0, countViews(view->getDocument()))))
-                      .first;
+            document = documents.emplace(view->getDocument(), std::make_pair(0, countViews(view->getDocument()))).first;
 
         view->setIndex(document->second.first++, document->second.second);
     }
@@ -69,9 +65,9 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     mDelegateFactories->add(CSMWorld::ColumnBase::Display_Colour, new CSVWorld::ColorDelegateFactory());
 
     std::vector<CSMWorld::ColumnBase::Display> idCompletionColumns = CSMWorld::IdCompletionManager::getDisplayTypes();
-    for (auto& idCompletionColumn : idCompletionColumns)
+    for (const auto& display : idCompletionColumns)
     {
-        mDelegateFactories->add(idCompletionColumn, new CSVWorld::IdCompletionDelegateFactory());
+        mDelegateFactories->add(display, new CSVWorld::IdCompletionDelegateFactory());
     }
 
     struct Mapping
@@ -137,7 +133,7 @@ CSVDoc::ViewManager::~ViewManager()
 {
     delete mDelegateFactories;
 
-    for (auto& view : mViews)
+    for (auto* view : mViews)
         delete view;
 }
 
@@ -185,7 +181,7 @@ std::int32_t CSVDoc::ViewManager::countViews(const CSMDoc::Document* document) c
 {
     std::int32_t count = 0;
 
-    for (auto view : mViews)
+    for (auto* view : mViews)
         if (view->getDocument() == document)
             ++count;
 
@@ -360,7 +356,7 @@ bool CSVDoc::ViewManager::showSaveInProgressMessageBox(CSVDoc::View* view)
 
 void CSVDoc::ViewManager::documentStateChanged(std::int32_t state, CSMDoc::Document* document)
 {
-    for (auto view : mViews)
+    for (auto* view : mViews)
         if (view->getDocument() == document)
             view->updateDocumentState();
 }
@@ -368,7 +364,7 @@ void CSVDoc::ViewManager::documentStateChanged(std::int32_t state, CSMDoc::Docum
 void CSVDoc::ViewManager::progress(
     std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document)
 {
-    for (auto view : mViews)
+    for (auto* view : mViews)
         if (view->getDocument() == document)
             view->updateProgress(current, max, type, threads);
 }

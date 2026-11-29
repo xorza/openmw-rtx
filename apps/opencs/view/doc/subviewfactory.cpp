@@ -8,8 +8,8 @@
 
 CSVDoc::SubViewFactoryManager::~SubViewFactoryManager()
 {
-    for (auto& subViewFactory : mSubViewFactories)
-        delete subViewFactory.second;
+    for (auto& [_, factory] : mSubViewFactories)
+        delete factory;
 }
 
 void CSVDoc::SubViewFactoryManager::add(const CSMWorld::UniversalId::Type& id, SubViewFactoryBase* factory)
