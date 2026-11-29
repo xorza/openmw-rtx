@@ -1,5 +1,5 @@
 # rgbcx, Rich Geldreich's BC1 to BC5 encoders and decoders, bc7enc, his BC7 encoder, and bc7decomp, his BC7 decoder,
-# which the tests and the benchmark alone read: bc7enc_rdo at b9438627eef73a1157e84201b6fa6eb2ffd6d9f0, rgbcx.h,
+# which reads a BC7 file's texels (`Rtx::decodeBc7`): bc7enc_rdo at b9438627eef73a1157e84201b6fa6eb2ffd6d9f0, rgbcx.h,
 # rgbcx.cpp, rgbcx_table4.h, bc7enc.h, bc7enc.cpp, bc7decomp.h and bc7decomp.cpp as the repository holds them, but for
 # each source's include of its header, spelled from the include directory, and for two encoders made to make the same
 # blocks sooner (`RtxChainBuildTest`, docs/research/2026-11-13-preparation-cpu-by-codec.md) with the vector

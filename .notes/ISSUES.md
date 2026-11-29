@@ -16,11 +16,6 @@
 - **A glow's shown brightness follows the exposure, where the rasterizer's is fixed to the display's white**
   (GitHub #80): a campfire's additive flame reads dim at noon, and a Bitter Coast mushroom's cap (emissive 0.5) reads
   blown out at night, where `objects.frag` clamps the lighting it sits in to one at every hour.
-- **A BC7 `.dds` file is refused**: OpenSceneGraph's DDS reader loads a DX10 file of BC7 as
-  `GL_COMPRESSED_RGBA_BPTC_UNORM` or `GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM`, which `readFormat`
-  (`components/rtx/image/textureformat.cpp`) lists no row for, so the texture is `Unnamed` and `checkFormat` refuses it
-  as a format "this renderer does not upload". The rasterizer draws the same file. `TextureFormat::Bc7Srgb`'s comment
-  says no reader names BC7.
 - **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.

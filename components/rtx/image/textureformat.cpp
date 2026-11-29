@@ -5,7 +5,7 @@
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Texture> // IWYU pragma: keep: the S3TC and RGTC formats, which Windows's gl.h lacks
+#include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 
 #include <components/sceneutil/util.hpp>
 
@@ -44,6 +44,10 @@ namespace Rtx
                 GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, sAnyType, TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc1RgbaUnorm },
             GlFormat{ GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, sAnyType, TextureFormat::Bc2Srgb, TextureFormat::Bc2Unorm },
             GlFormat{ GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, sAnyType, TextureFormat::Bc3Srgb, TextureFormat::Bc3Unorm },
+            // BC7 as OpenSceneGraph names a DX10 file of `DXGI_FORMAT_BC7_UNORM` and of its `_SRGB` twin, one format
+            // for both spellings again (`docs/architecture.md`, "A BC7 file is read as it is").
+            GlFormat{ GL_COMPRESSED_RGBA_BPTC_UNORM, sAnyType, TextureFormat::Bc7Srgb, TextureFormat::Bc7Unorm },
+            GlFormat{ GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, sAnyType, TextureFormat::Bc7Srgb, TextureFormat::Bc7Unorm },
             // One and two channels are no colour: MVR PBR ships three neck diffuse maps as BC5, with
             // their blue gone, and a colour slot refuses them by name rather than drawing them yellow.
             GlFormat{ GL_COMPRESSED_RED_GREEN_RGTC2_EXT, sAnyType, TextureFormat::Unnamed, TextureFormat::Bc5Unorm },

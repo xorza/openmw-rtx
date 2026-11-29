@@ -10,6 +10,7 @@
 
 #include <osg/Vec3f>
 
+#include "blockdecode.hpp"
 #include "colourblock.hpp"
 #include "texturedata.hpp"
 #include "textureformat.hpp"
@@ -59,9 +60,30 @@ namespace Rtx
             isBc1(texture.mFormat));
     }
 
+    /// The sixteen texels of the BC7 block at `column` and `band` of `level`, counted in blocks, decoded whole
+    /// (`decodeBc7`): RGBA8 along rows from the top left.
+    inline std::array<std::uint8_t, 64> bc7BlockAt(
+        const TextureData& texture, const MipLevel& level, const std::uint32_t column, const std::uint32_t band)
+    {
+        assert(isBc7(texture.mFormat) && "a block decoded as BC7 that is not");
+        std::array<std::uint8_t, 64> texels{};
+        decodeBc7(texture.mBytes.subspan(level.blockOffset(column, band, layoutOf(texture.mFormat).mBytes)).first<16>(),
+            texels);
+        return texels;
+    }
+
+    /// The three colours of texel `texel` of a decoded block, counting along rows from the top left, a byte each
+    /// over 255 as a loose texel's are (`looseColourAt`).
+    inline osg::Vec3f decodedColourAt(const std::array<std::uint8_t, 64>& texels, const std::size_t texel)
+    {
+        const auto channel
+            = [&](std::size_t offset) { return static_cast<float>(texels[texel * 4 + offset]) / 255.0f; };
+        return osg::Vec3f(channel(0), channel(1), channel(2));
+    }
+
     /// Whether `texelAt` and `readTexelBand` can read `texture`'s colour: a description that carries
-    /// its own bytes, in a BC1, BC2 or BC3 block or four loose bytes. A bake and a composite carry no
-    /// bytes, since the device makes them, and BC5 holds two data channels and no colour.
+    /// its own bytes, in a BC1, BC2, BC3 or BC7 block or four loose bytes (`ColourRead`). A bake and a composite
+    /// carry no bytes, since the device makes them, and BC5 holds two data channels and no colour.
     bool readsColour(const TextureData& texture);
 
     /// The colour of one texel of one level, as it is stored — display-encoded; `Rtx::toLinear`
@@ -81,9 +103,10 @@ namespace Rtx
     /// a time and what it made of each handed to `place(x, row, turned)` for each texel that holds the colour,
     /// `row` counted from the band's first. **The four are a block's palette, and not its sixteen texels**, so a
     /// turn that costs is paid a quarter as often, and one that works four colours together works a palette at
-    /// once; of a loose level they are four texels along a row, a row's last few beside colours of nought, whose
-    /// turns are placed nowhere. A block's texels are placed before the next block's. `texture` is one
-    /// `readsColour` answers yes for.
+    /// once; of a loose level they are four texels along a row, and of a BC7 block, which holds no palette, a row
+    /// of its texels decoded once a block, a row's last few beside colours of nought, whose turns are placed
+    /// nowhere. A block's texels are placed before the next block's. `texture` is one `readsColour` answers yes
+    /// for.
     ///
     /// @param turn `std::array<T, 4>(const std::array<osg::Vec3f, 4>&)`
     template <class Turn, class Place>
@@ -95,7 +118,8 @@ namespace Rtx
         const std::uint32_t width = level.mWidth;
 
         const TexelLayout layout = layoutOf(texture.mFormat);
-        if (!layout.isBlocked())
+        const ColourRead read = colourReadOf(texture.mFormat);
+        if (read == ColourRead::Texel)
         {
             for (std::uint32_t row = 0; row < rows; ++row)
                 for (std::uint32_t first = 0; first < width; first += 4)
@@ -112,6 +136,25 @@ namespace Rtx
         }
 
         const std::uint32_t columns = (width + 3) / 4;
+        if (read == ColourRead::Block)
+        {
+            for (std::uint32_t column = 0; column < columns; ++column)
+            {
+                const std::array<std::uint8_t, 64> texels = bc7BlockAt(texture, level, column, band);
+                const std::uint32_t across = std::min(width - column * 4, 4u);
+                for (std::uint32_t row = 0; row < rows; ++row)
+                {
+                    std::array<osg::Vec3f, 4> stored;
+                    for (std::uint32_t x = 0; x < across; ++x)
+                        stored[x] = decodedColourAt(texels, std::size_t{ row } * 4 + x);
+                    const auto turned = turn(stored);
+                    for (std::uint32_t x = 0; x < across; ++x)
+                        place(column * 4 + x, row, turned[x]);
+                }
+            }
+            return;
+        }
+
         for (std::uint32_t column = 0; column < columns; ++column)
         {
             const ColourBlock block = colourBlockAt(texture, level, layout, column, band);

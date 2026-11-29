@@ -3,11 +3,23 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <tuple>
 
+#include <rgbcx/bc7decomp.h>
 #include <rgbcx/rgbcx.h>
 
 namespace Rtx
 {
+    void decodeBc7(const std::span<const std::byte, 16> block, const std::span<std::uint8_t, 64> into)
+    {
+        // `color_rgba` is four bytes, red first, so sixteen of them are the RGBA8 row the caller holds; a block of the
+        // reserved mode comes back false and zeroed, which is the transparent black it decodes to.
+        std::array<bc7decomp::color_rgba, 16> texels;
+        static_assert(sizeof(texels) == 64);
+        std::ignore = bc7decomp::unpack_bc7(block.data(), texels.data());
+        std::memcpy(into.data(), texels.data(), into.size());
+    }
+
     namespace
     {
         using Block = std::array<std::uint8_t, 16 * 4>;
@@ -75,6 +87,11 @@ namespace Rtx
                         into[texel * 4 + 2] = 0;
                         into[texel * 4 + 3] = 255;
                     }
+                    return true;
+                case TextureFormat::Bc7Srgb:
+                case TextureFormat::Bc7Unorm:
+                    // The same sixteen bytes as the `std::byte` the decoder takes, which may alias any object.
+                    decodeBc7(std::span<const std::byte, 16>(reinterpret_cast<const std::byte*>(bits), 16), into);
                     return true;
                 default:
                     return false;

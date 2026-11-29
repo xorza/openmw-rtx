@@ -4,16 +4,18 @@
 #include <cstdint>
 #include <initializer_list>
 #include <span>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Texture> // IWYU pragma: keep: the S3TC and RGTC formats, which Windows's gl.h lacks
+#include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
+#include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
@@ -32,6 +34,17 @@ namespace Rtx
         {
             Testing::TestTexture texture;
             texture.mBytes.assign(bytes);
+            texture.mLevels.assign(1, MipLevel{ 0, 4, 4 });
+            texture.describe(4, 4, "one block", format);
+            return texture;
+        }
+
+        /// The same, of a block already in bytes.
+        Testing::TestTexture oneBlock(const TextureFormat format, std::span<const std::byte> bytes)
+        {
+            Testing::TestTexture texture;
+            for (const std::byte byte : bytes)
+                texture.mBytes.push_back(std::to_integer<std::uint8_t>(byte));
             texture.mLevels.assign(1, MipLevel{ 0, 4, 4 });
             texture.describe(4, 4, "one block", format);
             return texture;
@@ -116,6 +129,30 @@ namespace Rtx
             const AlphaImage stepped(ramp.mData);
             EXPECT_EQ(stepped.at(0, 0, 0), 73);
             EXPECT_EQ(stepped.at(0, 1, 0), 36);
+        }
+
+        /// BC7 states its alpha in the block it decodes whole: the shared mode 6 block (`Testing::sharedBc7Block`)
+        /// holds 254 in every texel but the sixth, 120, and the last, 1. A mode 5 block keeps its alpha on indices of
+        /// its own and can trade it with a colour: red 0 and 255 under alpha 10 and 250, rotation 1, so a texel of
+        /// colour index nought and alpha index nought has the red's nought as its alpha, and the second texel, colour
+        /// index 2 and alpha index 1, the red's `(43 × 255 + 32) >> 6 = 171`.
+        TEST(RtxAlphaImageTest, bc7StatesItsAlphaInTheBlockItDecodesWhole)
+        {
+            const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
+            const AlphaImage mode6(oneBlock(TextureFormat::Bc7Srgb, std::span(shared)).mData);
+            for (std::uint32_t texel = 0; texel < 16; ++texel)
+                EXPECT_EQ(mode6.at(0, texel % 4, texel / 4), texel == 5 ? 120 : (texel == 15 ? 1 : 254))
+                    << "texel " << texel;
+
+            std::array<std::uint32_t, 16> colourIndices{};
+            std::array<std::uint32_t, 16> alphaIndices{};
+            colourIndices[1] = 2;
+            alphaIndices[1] = 1;
+            const std::array<std::byte, 16> rotated
+                = Testing::bc7Mode5(1, { 0, 64, 0 }, { 127, 64, 0 }, 10, 250, colourIndices, alphaIndices);
+            const AlphaImage mode5(oneBlock(TextureFormat::Bc7Unorm, std::span(rotated)).mData);
+            EXPECT_EQ(mode5.at(0, 0, 0), 0) << "the red's nought, traded";
+            EXPECT_EQ(mode5.at(0, 1, 0), 171);
         }
 
         /// BC1 has no alpha channel at all — it has a fourth palette entry meaning "nothing here", and
@@ -320,6 +357,23 @@ namespace Rtx
                 static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, spelling, GL_UNSIGNED_BYTE, 1);
         }
 
+        /// One BC7 block in its sRGB spelling, `width` by `height` texels of it in the image, as `makeBlockImage` hands
+        /// one over.
+        osg::ref_ptr<osg::Image> makeBc7Image(
+            std::uint32_t width, std::uint32_t height, const std::array<std::byte, 16>& block)
+        {
+            auto* const data = new std::uint8_t[block.size()];
+            for (std::size_t at = 0; at < block.size(); ++at)
+                data[at] = std::to_integer<std::uint8_t>(block[at]);
+
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->setFileName("block.dds");
+            image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
+                static_cast<GLint>(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM), GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
+                GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
+            return image;
+        }
+
         /// One block of `spelling`, `width` by `height` texels of it in the image — fewer than four
         /// where the block pads past the picture's edge, which a BC file two texels wide does. The
         /// block is handed over whole, as the DDS loader hands over a file's: `allocateImage` counts
@@ -387,6 +441,20 @@ namespace Rtx
                         { 200, 0, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }))
                     .mReachesSolid)
                 << "descending from 200, index seven is a step of the ramp and nothing reaches 255";
+
+            // BC7, its blocks decoded whole: the shared block's alpha peaks at 254; a mode 6 block whose second
+            // endpoint's alpha is 127 and p-bit 1, 255, chosen by texel three alone, the first endpoint's 254 in
+            // every other texel.
+            EXPECT_FALSE(content.facts(*makeBc7Image(4, 4, Testing::sharedBc7Block())).mReachesSolid)
+                << "BC7 whose alpha peaks at 254";
+            std::array<std::uint32_t, 16> third{};
+            third[3] = 15;
+            const std::array<std::byte, 16> solidThird
+                = Testing::bc7Mode6({ 0, 0, 0, 127 }, { 0, 0, 0, 127 }, 0, 1, third);
+            EXPECT_TRUE(content.facts(*makeBc7Image(4, 4, solidThird)).mReachesSolid) << "BC7 whose texel three is 255";
+            const bool wholeBc7 = countedBytes(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 2, 2) == 16;
+            EXPECT_EQ(content.facts(*makeBc7Image(2, 2, solidThird)).mReachesSolid, !wholeBc7)
+                << "BC7's 255 in the padding";
         }
 
         /// **The heights a relief spans are its lowest and its highest texel, whatever spells them.**
@@ -426,6 +494,8 @@ namespace Rtx
                           GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF })),
                 (Range{ 0, 0 }))
                 << "a BC1 block all hole";
+            EXPECT_EQ(range(makeBc7Image(4, 4, Testing::sharedBc7Block())), (Range{ 1, 254 }))
+                << "BC7, the shared block's last texel and the rest";
 
             // Refused where OpenSceneGraph counts the level short of its block, and a refused image is
             // bounded by the whole byte range, which bounds whatever it holds.
@@ -453,6 +523,13 @@ namespace Rtx
 
             EXPECT_FALSE(answer) << "the last image's alpha came through";
             EXPECT_EQ(spent, 0u) << "a second reading reached the heap " << spent << " times";
+
+            // And a BC7 image, its blocks decoded in place, with the room the loose one of sixteen texels grew.
+            const osg::ref_ptr<osg::Image> bc7 = makeBc7Image(4, 4, Testing::sharedBc7Block());
+            std::ignore = content.facts(*bc7);
+            const std::size_t again = Testing::allocationsIn([&] { answer = content.facts(*bc7).mReachesSolid; });
+            EXPECT_FALSE(answer) << "the BC7 block's alpha peaks at 254";
+            EXPECT_EQ(again, 0u) << "a BC7 reading reached the heap " << again << " times";
         }
 
         /// An image in a format nothing in the game produces is one this cannot answer for.

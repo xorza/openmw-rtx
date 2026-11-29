@@ -186,7 +186,7 @@ namespace Rtx
         const MipLevel& finest = file.mLevels.front();
         const bool normalBc5 = format == TextureFormat::Bc5Unorm && file.mEncoding == TextureEncoding::Normal;
         return std::size_t{ finest.mWidth } * finest.mHeight > 1 && buildsAt(finest) && file.levelsFit()
-            && (isBc1(format) || isBc2(format) || isBc3(format) || isLoose(format) || normalBc5);
+            && (isBc1(format) || isBc2(format) || isBc3(format) || isBc7(format) || isLoose(format) || normalBc5);
     }
 
     bool ChainBuild::buildsAt(const MipLevel& finest)
@@ -576,14 +576,25 @@ namespace Rtx
     {
         assert(mLevels.size() >= file.mLevels.size() && "a chain encoded for a file it was not built of");
         assert(!isLoose(file.mFormat) && "a loose file's chain is made in BC7");
+        assert(from <= getLevelCount() && "levels encoded from past the chain");
+
+        // **A BC7 file's levels in BC7, as `encodeBc7` encodes a chain**: its format is the one its slot's encoding
+        // reads BC7 as (`readFormat`).
+        const TextureFormat format = file.mFormat;
+        if (isBc7(format))
+        {
+            assert(format == bc7FormatOf(file.mEncoding) && "a BC7 file read otherwise than its slot reads BC7");
+            encodeLevelsBc7(
+                file.mEncoding, std::span(mLevels).subspan(from),
+                [&](std::uint32_t at) { return getTexels(from + at); }, false, into);
+            return;
+        }
         initEncoders();
 
         // The room of every level encoded at once, for `encodeBc7`'s reason.
-        const TextureFormat format = file.mFormat;
-        const std::size_t blockBytes = isBc1(format) ? 8 : 16;
-        const auto levelBytes = [&](const MipLevel& level) {
-            return std::size_t{ (level.mWidth + 3) / 4 } * ((level.mHeight + 3) / 4) * blockBytes;
-        };
+        const TexelLayout layout = layoutOf(format);
+        const std::size_t blockBytes = layout.mBytes;
+        const auto levelBytes = [&](const MipLevel& level) { return layout.levelBytes(level.mWidth, level.mHeight); };
         std::size_t total = 0;
         for (std::uint32_t at = from; at < getLevelCount(); ++at)
             total += levelBytes(mLevels[at]);

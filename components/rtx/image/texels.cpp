@@ -16,7 +16,7 @@ namespace Rtx
 {
     bool readsColour(const TextureData& texture)
     {
-        return !texture.mBytes.empty() && !texture.mLevels.empty() && traitsOf(texture.mFormat).mColour;
+        return !texture.mBytes.empty() && !texture.mLevels.empty() && colourReadOf(texture.mFormat) != ColourRead::None;
     }
 
     osg::Vec3f texelAt(const TextureData& texture, const MipLevel& level, std::uint32_t x, std::uint32_t y)
@@ -26,8 +26,16 @@ namespace Rtx
         assert(x < level.mWidth && y < level.mHeight);
 
         const TexelLayout layout = layoutOf(texture.mFormat);
-        if (!layout.isBlocked())
-            return looseTexel(texture, level, layout, x, y);
+        switch (colourReadOf(texture.mFormat))
+        {
+            case ColourRead::Texel:
+                return looseTexel(texture, level, layout, x, y);
+            case ColourRead::Block:
+                return decodedColourAt(bc7BlockAt(texture, level, x / 4, y / 4), std::size_t{ y % 4 } * 4 + x % 4);
+            case ColourRead::Palette:
+            case ColourRead::None:
+                break;
+        }
 
         const ColourBlock block = colourBlockAt(texture, level, layout, x / 4, y / 4);
         return block.mPalette[block.indexAt(std::size_t{ y % 4 } * 4 + x % 4)];

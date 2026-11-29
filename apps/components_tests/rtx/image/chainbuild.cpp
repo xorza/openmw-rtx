@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -12,12 +13,13 @@
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Texture> // IWYU pragma: keep: the S3TC and RGTC formats, which Windows's gl.h lacks
+#include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/ref_ptr>
 #include <rgbcx/bc7enc.h>
 #include <rgbcx/rgbcx.h>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
+#include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -390,7 +392,10 @@ namespace Rtx
 
         /// **A block-compressed chain is encoded in the file's own format**: a BC3 map of data of one
         /// block whose sixteen texels are one value and one alpha decodes, made again, to that texel within
-        /// the encoder's step, and its second level is one block of sixteen bytes, as the file's was.
+        /// the encoder's step, and its second level is one block of sixteen bytes, as the file's was. **A BC7 file's
+        /// own format is BC7, each level as `encodeBc7` encodes it**: an 8-square colour of four shared blocks
+        /// (`Testing::sharedBc7Block`) and a block under them, built to its two levels, encodes its second as the
+        /// last block `encodeBc7` makes of the same build.
         TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat)
         {
             std::array<std::uint8_t, 64> solid{};
@@ -424,6 +429,28 @@ namespace Rtx
             rgbcx::unpack_bc3(built.data(), decoded.data());
             for (std::size_t channel = 0; channel < 4; ++channel)
                 EXPECT_NEAR(decoded[channel], solid[channel], 4) << "channel " << channel;
+
+            const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
+            std::vector<std::uint8_t> bc7Bytes;
+            for (std::size_t block = 0; block < 5; ++block)
+                for (const std::byte byte : shared)
+                    bc7Bytes.push_back(std::to_integer<std::uint8_t>(byte));
+            const osg::ref_ptr<osg::Image> bc7Image = makeChained(
+                GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 8, { 64, 16 }, bc7Bytes);
+            std::vector<MipLevel> bc7Levels;
+            std::vector<std::byte> bc7Texels;
+            const TextureData bc7File = describe(*bc7Image, TextureEncoding::Colour, bc7Levels, bc7Texels);
+            ASSERT_EQ(bc7File.mFormat, TextureFormat::Bc7Srgb);
+            ASSERT_TRUE(ChainBuild::rebuilds(bc7File));
+            chain.build(bc7File, 2);
+            Misc::ByteBuffer own;
+            chain.encode(bc7File, 1, own);
+            Misc::ByteBuffer whole;
+            chain.encodeBc7(TextureEncoding::Colour, whole);
+            ASSERT_EQ(whole.size(), 80u) << "four blocks and one";
+            ASSERT_EQ(own.size(), 16u);
+            EXPECT_EQ(own.capacity(), 16u) << "the chain's room taken once, and no more";
+            EXPECT_TRUE(std::equal(own.begin(), own.end(), whole.begin() + 64)) << "the second level as encodeBc7's";
         }
 
         /// A 64-square file of 256 BC1 blocks of every kind by turns, their endpoints and selectors off an

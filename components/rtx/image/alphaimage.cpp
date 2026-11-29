@@ -11,8 +11,10 @@
 
 #include <osg/Image>
 
+#include <components/crashcatcher/crash.hpp>
 #include <components/misc/result.hpp>
 
+#include "blockdecode.hpp"
 #include "colourblock.hpp"
 #include "imagedescription.hpp"
 #include "textureformat.hpp"
@@ -73,10 +75,10 @@ namespace Rtx
                 into[texel] = palette[(indices >> (texel * 3)) & 0x7u];
         }
 
-        /// One block's alpha, whichever format it is in. The palette is built once for the block
-        /// and not once for each of its sixteen texels, which is what a decode of every level of
-        /// every sprite pays for otherwise.
-        void decodeBlock(TextureFormat format, std::span<const std::byte, 8> bytes, BlockAlpha& into)
+        /// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
+        /// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
+        /// pays for otherwise.
+        void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAlpha& into)
         {
             switch (format)
             {
@@ -85,23 +87,75 @@ namespace Rtx
                 {
                     // BC1 has no alpha channel — it has a fourth palette entry that means
                     // "nothing here", and only when the endpoints are stored ascending.
-                    const ColourBlock read = ColourBlock::read(bytes, true);
+                    const ColourBlock read = ColourBlock::read(bytes.first<8>(), true);
                     for (std::size_t texel = 0; texel < into.size(); ++texel)
                         into[texel] = read.isTransparent(texel) ? 0 : 255;
-                    break;
+                    return;
                 }
+                // BC2 and BC3 put their eight bytes of alpha first.
                 case TextureFormat::Bc2Srgb:
                 case TextureFormat::Bc2Unorm:
-                    bc2Alpha(bytes, into);
-                    break;
+                    bc2Alpha(bytes.first<8>(), into);
+                    return;
                 case TextureFormat::Bc3Srgb:
                 case TextureFormat::Bc3Unorm:
-                    bc3Alpha(bytes, into);
-                    break;
-                default:
+                    bc3Alpha(bytes.first<8>(), into);
+                    return;
+                case TextureFormat::Bc7Srgb:
+                case TextureFormat::Bc7Unorm:
+                {
+                    std::array<std::uint8_t, 64> texels{};
+                    decodeBc7(bytes.first<16>(), texels);
+                    for (std::size_t texel = 0; texel < into.size(); ++texel)
+                        into[texel] = texels[texel * 4 + 3];
+                    return;
+                }
+
+                // One and two channels of data, whose alpha a sampler hands as one.
+                case TextureFormat::Bc4Unorm:
+                case TextureFormat::Bc5Unorm:
                     into.fill(255);
+                    return;
+
+                // Never a block: `forEachAlpha` reads a loose level itself, and `describeImage` widens or refuses the
+                // rest, so one arriving here is a contract broken and not a file.
+                case TextureFormat::Rgba8Unorm:
+                case TextureFormat::Rgba8Srgb:
+                case TextureFormat::Bgra8Srgb:
+                case TextureFormat::Bgra8Unorm:
+                case TextureFormat::Rgb565:
+                case TextureFormat::Argb1555:
+                case TextureFormat::Xrgb1555:
+                case TextureFormat::Argb4444:
+                case TextureFormat::Xrgb4444:
+                case TextureFormat::Rgb8:
+                case TextureFormat::Bgr8:
+                case TextureFormat::Xbgr8:
+                case TextureFormat::Xrgb8:
+                case TextureFormat::Luminance:
+                case TextureFormat::LuminanceAlpha:
+                case TextureFormat::Alpha8:
+                case TextureFormat::Red8:
+                case TextureFormat::Rg8:
+                case TextureFormat::Rgba16:
+                case TextureFormat::Luminance16:
+                case TextureFormat::LuminanceAlpha16:
+                case TextureFormat::Red16:
+                case TextureFormat::Rg16:
+                case TextureFormat::Red16f:
+                case TextureFormat::Rg16f:
+                case TextureFormat::Rgb16f:
+                case TextureFormat::Rgba16f:
+                case TextureFormat::Red32f:
+                case TextureFormat::Rg32f:
+                case TextureFormat::Rgb32f:
+                case TextureFormat::Rgba32f:
+                case TextureFormat::Unnamed:
                     break;
             }
+
+            // A format nothing above named: a new one that forgets a case lands here rather than reading as opaque.
+            Crash::fatal("an alpha read of a format no block reader decodes");
         }
 
         /// Hands `visit` every texel of one level with its alpha, in row order — a block at a time
@@ -139,8 +193,7 @@ namespace Rtx
                 for (std::uint32_t column = 0; column < blocksAcross; ++column)
                 {
                     const std::size_t block = level.blockOffset(column, row, layout.mBytes);
-                    // BC2 and BC3 put their eight bytes of alpha first; BC1's block is its colour.
-                    decodeBlock(format, bytes.subspan(block).first<8>(), alphas);
+                    decodeBlock(format, bytes.subspan(block, layout.mBytes), alphas);
 
                     // The texels inside the image alone: a block past its edge pads with texels
                     // nothing draws, and one of those must not answer for the texture.

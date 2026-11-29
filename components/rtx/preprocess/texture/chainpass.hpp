@@ -14,6 +14,7 @@
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madeimage.hpp>
 #include <components/rtx/image/textureencoding.hpp>
+#include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/filekeys.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
@@ -72,10 +73,11 @@ namespace Rtx
     /// would make loose (`docs/architecture.md`, "A loose chain is whole in BC7"): a block file of
     /// one level up to `sLargestBc7ChainSide`, which BC7's error moves less than BC1's would, and a
     /// BC1 file of one level with a cut, whose coverage BC1 cannot hold. **The whole chain in the file's
-    /// own format**, its finest as the file holds it, for every other block file, so a slot reads every level
-    /// it stands at from the store and none from the file (`docs/architecture.md`, "Every chain the store keeps
-    /// is whole"); **nothing made** for a format `ChainBuild` does not rebuild, a block colour that carried its
-    /// chain, and a BC1 file that carried a chain and has a cut.
+    /// own format**, its finest as the file holds it, for every other block file, a BC7 file of one level
+    /// among them, so a slot reads every level it stands at from the store and none from the file
+    /// (`docs/architecture.md`, "Every chain the store keeps is whole"); **nothing made** for a format
+    /// `ChainBuild` does not rebuild, a block colour that carried its chain, and a BC1 file that carried a chain
+    /// and has a cut.
     ///
     /// **The key is everything the run reads**: the file's (`FileKeys`) and the encoding. A header's key reads
     /// nothing, so a chain the store holds whole comes back with no read of its file; a run reads the file's texels
@@ -112,6 +114,12 @@ namespace Rtx
 
         void digest(const Input& input, ContentStore::Digest& digest);
         void run(const Input& input, Output& output);
+
+        /// **The one rule of the form a run makes** of a file of `format` read as `encoding`, which `run` and
+        /// `shapeOfFile` read: whether it carried one level (`chainless`), whether its largest side is within
+        /// `sLargestBc7ChainSide` (`small`), and whether its finest holds a cut (`ChainBuild::holdsCut`), which only
+        /// its texels tell. A format `ChainBuild` does not rebuild makes nothing, whatever this answers.
+        static ChainForm formOf(TextureFormat format, TextureEncoding encoding, bool chainless, bool small, bool cut);
 
         /// Where a chain of `form` made of `input`'s file lays its levels, read off the file's header
         /// alone; nothing for `ChainForm::Stands`, and for a form no run of `input` makes in that shape: own

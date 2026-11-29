@@ -48,7 +48,7 @@ namespace Rtx
         /// Gives every buffer's room back.
         void letGo();
 
-        /// Whether `file`'s chain can be built: a BC1, BC2 or BC3 file, four loose bytes a texel, or a
+        /// Whether `file`'s chain can be built: a BC1, BC2, BC3 or BC7 file, four loose bytes a texel, or a
         /// BC5 normal map, of more than a texel and built at its side (`buildsAt`). Not BC4, nor a BC5
         /// map of data, whose channels no reader here gives a meaning.
         static bool rebuilds(const TextureData& file);
@@ -72,7 +72,8 @@ namespace Rtx
         /// Appends the built levels `from` and down to `into`, encoded in `file`'s own block format and
         /// laid as a file lays its levels: from 1, so `file`'s finest level and these make a chain of
         /// `file`'s format, and from 0 for a whole chain in it. `build` of `file`, to its own level count
-        /// or, for a file of one level, to a texel. A loose file's chain is made in BC7 (`encodeBc7`).
+        /// or, for a file of one level, to a texel. A loose file's chain is made in BC7 (`encodeBc7`), and a BC7
+        /// file's own format is BC7, its levels encoded as `encodeBc7` encodes them.
         void encode(const TextureData& file, std::uint32_t from, Misc::ByteBuffer& into) const;
 
         /// Appends every built level, the finest first, to `into` in BC7 as `encoding` (`bc7FormatOf`),

@@ -2,9 +2,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 #include <memory>
 #include <random>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <vector>
@@ -13,20 +15,23 @@
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Texture> // IWYU pragma: keep: the S3TC and RGTC formats, which Windows's gl.h lacks
+#include <osg/Texture> // IWYU pragma: keep: the S3TC, RGTC and BPTC formats, which Windows's gl.h lacks
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
+#include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/ddsfile.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/key.hpp>
+#include <components/misc/result.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/rtx/image/colour.hpp>
+#include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
@@ -56,6 +61,20 @@ namespace Rtx
             return image;
         }
 
+        /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four file of DX10 BC7 in
+        /// `spelling`, as OpenSceneGraph hands one over.
+        osg::ref_ptr<osg::Image> makeBc7Sheet(GLenum spelling = GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM)
+        {
+            const std::array<std::byte, 16> block = Testing::sharedBc7Block();
+            auto* const data = new std::uint8_t[block.size()];
+            std::memcpy(data, block.data(), block.size());
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->setFileName("sheet.dds");
+            image->setImage(
+                4, 4, 1, static_cast<GLint>(spelling), spelling, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
+            return image;
+        }
+
         /// A loose texel is read in the order its format states the colours, in either encoding: a
         /// BGRA8 texel of bytes `(10, 20, 30, 255)` is red 30 and blue 10, linear or display-encoded.
         TEST(RtxTexelTest, aLooseTexelIsReadInItsFormatsOrderInEitherEncoding)
@@ -82,20 +101,22 @@ namespace Rtx
         /// band in light is each of them through `toLinear`, a palette turned once for its block. Every
         /// format a whole-level reader meets, at a size that leaves both a partial column and a
         /// partial band of blocks, and at a second level that does not start at nought: random bytes,
-        /// because a block's palette and its indices are any bytes at all. A walk of a band turns once a
-        /// block, or once every four loose texels of a row, and places every texel once: a level 10
-        /// wide is three turns a band of blocks and three a loose row, and one 5 wide two, the last of a
-        /// loose row's beside two colours of nought and three.
+        /// because a block's palette and its indices are any bytes at all, and any sixteen bytes a BC7 block of some
+        /// mode or of the reserved one. A walk of a band turns once a block of a palette, and once every four loose
+        /// texels of a row or every row of a BC7 block, and places every texel once: a level 10 wide is three turns
+        /// a band of palette blocks and three a loose row or a row of BC7 blocks, and one 5 wide two, the last group
+        /// of a row beside two colours of nought and three.
         TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder)
         {
             // The same sequence each run, on purpose.
             // NOLINTNEXTLINE(bugprone-random-generator-seed)
             std::mt19937 random(7);
-            for (const TextureFormat format :
-                { TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc1RgbaUnorm, TextureFormat::Bc2Srgb,
-                    TextureFormat::Bc3Srgb, TextureFormat::Rgba8Unorm, TextureFormat::Bgra8Srgb })
+            for (const TextureFormat format : { TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc1RgbaUnorm,
+                     TextureFormat::Bc2Srgb, TextureFormat::Bc3Srgb, TextureFormat::Bc7Srgb, TextureFormat::Bc7Unorm,
+                     TextureFormat::Rgba8Unorm, TextureFormat::Bgra8Srgb })
             {
                 const TexelLayout layout = layoutOf(format);
+                const ColourRead read = colourReadOf(format);
                 const std::size_t first = layout.levelBytes(10, 7);
                 const std::array levels{ MipLevel{ 0, 10, 7 }, MipLevel{ static_cast<std::uint32_t>(first), 5, 3 } };
 
@@ -120,12 +141,15 @@ namespace Rtx
 
                         std::size_t turns = 0;
                         std::vector<std::uint32_t> placed(band.size(), 0);
+                        const std::uint32_t groups = (level.mWidth + 3) / 4;
                         walkBand(
                             texture, level, firstRow / 4,
                             [&](const std::array<osg::Vec3f, 4>& stored) {
-                                const std::uint32_t groups = (level.mWidth + 3) / 4;
-                                if (!layout.isBlocked() && turns % groups == groups - 1)
-                                    for (std::size_t past = level.mWidth % 4; past < 4; ++past)
+                                // A loose row's groups come along the row, and a BC7 block's rows a block at a time.
+                                const bool lastGroup = read == ColourRead::Texel ? turns % groups == groups - 1
+                                                                                 : turns / rows == groups - 1;
+                                if (read != ColourRead::Palette && lastGroup)
+                                    for (std::size_t past = level.mWidth % 4; past < 4 && level.mWidth % 4 != 0; ++past)
                                         EXPECT_EQ(stored[past], osg::Vec3f()) << nameOf(format) << " past a row";
                                 ++turns;
                                 return stored;
@@ -133,7 +157,7 @@ namespace Rtx
                             [&](std::uint32_t x, std::uint32_t row, const osg::Vec3f&) {
                                 ++placed[std::size_t{ row } * level.mWidth + x];
                             });
-                        EXPECT_EQ(turns, std::size_t{ layout.isBlocked() ? 1u : rows } * ((level.mWidth + 3) / 4))
+                        EXPECT_EQ(turns, std::size_t{ read == ColourRead::Palette ? 1u : rows } * groups)
                             << nameOf(format) << ", a level " << level.mWidth << " wide";
                         EXPECT_EQ(std::ranges::count(placed, 1u), std::ssize(placed)) << nameOf(format);
                         for (std::uint32_t row = 0; row < rows; ++row)
@@ -175,6 +199,17 @@ namespace Rtx
 
             // And the cover beside it, out of the same four: `(1 + 128/255 + 0 + 1) / 4`.
             EXPECT_NEAR(mean.mAlpha, 0.62549f, 1e-5f);
+
+            // **A BC7 sheet is averaged through its decoded texels**, the shared block's: fourteen of `(32, 200, 0)` at
+            // an alpha of 254, one of `(143, 99, 135)` at 120 and one of `(241, 9, 255)` at 1. In light 32 is 0.014444,
+            // 143 0.274677 and 241 0.879622, so red is `(14 × 0.014444 × 254 + 0.274677 × 120 + 0.879622) / (255 ×
+            // 16) = 0.020883`; green, of 0.577580, 0.124772 and 0.002732, 0.507071; blue, of nought, 0.242281 and one,
+            // 0.007371; and the cover `(14 × 254 + 120 + 1) / (255 × 16) = 0.901225`.
+            const MeanTexel bc7 = ContentPreprocessor().facts(*makeBc7Sheet()).mMean;
+            EXPECT_NEAR(bc7.mColour.x(), 0.020883f, 1e-5f);
+            EXPECT_NEAR(bc7.mColour.y(), 0.507071f, 1e-5f);
+            EXPECT_NEAR(bc7.mColour.z(), 0.007371f, 1e-5f);
+            EXPECT_NEAR(bc7.mAlpha, 0.901225f, 1e-5f);
         }
 
         /// The curve is undone before the mean and not after it. **Mid grey is where the two answers part**: half
@@ -283,6 +318,47 @@ namespace Rtx
             }
         }
 
+        /// **A DX10 file of BC7 reads as BC7 in the encoding its slot reads**, through OpenSceneGraph's own DDS reader,
+        /// in both DXGI spellings, 98 and its `_SRGB` 99: an 8 by 8 file of four levels, each block the shared one
+        /// (`Testing::sharedBc7Block`). It is described in the four levels OpenSceneGraph counts, the coarser two a
+        /// block each that pads a level smaller than itself, and its texels are the block's at every level.
+        TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads)
+        {
+            const std::array<std::uint8_t, 64> expected = Testing::sharedBc7Texels();
+            for (const std::uint32_t dxgi : { 98u, 99u })
+            {
+                TestingOpenMW::VFSTestFile file(Testing::ddsBc7(8, 8, 4, dxgi, Testing::sharedBc7Block()));
+                constexpr VFS::Path::NormalizedView path("textures/tx_bc7.dds");
+                const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
+                Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
+                Resource::ImageManager images(vfs.get(), budget);
+                const osg::ref_ptr<osg::Image> image = images.getImage(path);
+                ASSERT_NE(image, nullptr);
+
+                EXPECT_EQ(readFormat(*image, TextureEncoding::Colour), TextureFormat::Bc7Srgb) << "DXGI " << dxgi;
+                EXPECT_EQ(readFormat(*image, TextureEncoding::Data), TextureFormat::Bc7Unorm) << "DXGI " << dxgi;
+                ASSERT_EQ(levelCountOf(*image), 4u) << "DXGI " << dxgi;
+
+                std::vector<MipLevel> levels;
+                std::vector<std::byte> laid;
+                const Result<TextureData, std::string> described
+                    = describeImage(*image, TextureEncoding::Colour, levels, laid);
+                ASSERT_TRUE(described.isOk()) << "DXGI " << dxgi << ": " << described.error();
+                const TextureData& texture = described.value();
+                ASSERT_EQ(texture.mLevels.size(), 4u) << "DXGI " << dxgi;
+                for (const MipLevel& level : texture.mLevels)
+                    for (std::uint32_t y = 0; y < level.mHeight; ++y)
+                        for (std::uint32_t x = 0; x < level.mWidth; ++x)
+                        {
+                            const std::size_t texel = std::size_t{ y % 4 } * 4 + x % 4;
+                            EXPECT_EQ(texelAt(texture, level, x, y),
+                                osg::Vec3f(expected[texel * 4] / 255.0f, expected[texel * 4 + 1] / 255.0f,
+                                    expected[texel * 4 + 2] / 255.0f))
+                                << "DXGI " << dxgi << ", a level " << level.mWidth << " wide, at " << x << ", " << y;
+                        }
+            }
+        }
+
         /// **A file that holds its own texels is read once for the process and found by its name after**: two images of
         /// one file, in two spellings of it, are one entry and one reference, every fact read at the first ask, and a
         /// second ask reads nothing and allocates nothing — the entry stands where it stood. Solid red, 2 by 2: its
@@ -343,6 +419,7 @@ namespace Rtx
             TextureEncoding mEncoding;
             TextureFormat mFormat;
             std::string_view mName;
+            ColourRead mRead;
             GLenum mType = GL_UNSIGNED_BYTE;
             GLint mInternal = 0;
         };
@@ -350,63 +427,85 @@ namespace Rtx
         /// Every spelling OpenSceneGraph hands over, the format it reads as under each encoding, and
         /// the name a report prints for it.
         ///
-        /// **Both DXT1 spellings are one format**, since a BC1 block carries its punch-through bit either way, and
-        /// a BC4 or BC5 file bound as a colour is no format a colour slot takes. **Every loose spelling the DDS
+        /// **Both DXT1 spellings are one format**, since a BC1 block carries its punch-through bit either way, **and
+        /// both BPTC spellings one BC7 in the encoding the slot reads**, and a BC4 or BC5 file bound as a colour is
+        /// no format a colour slot takes. **Every loose spelling the DDS
         /// loader makes is named**, signed and integer channels aside, **by its pixel format and data type
         /// together**: an A1R5G5B5 file is `GL_BGRA` of `GL_UNSIGNED_SHORT_1_5_5_5_REV`, two bytes a texel.
         TEST(RtxTextureFormatTest, everySpellingReadsAsItsFormatAndNamesItself)
         {
             using enum TextureEncoding;
             constexpr std::array sCases{ std::to_array<FormatCase>({
-                { GL_COMPRESSED_RGB_S3TC_DXT1_EXT, Colour, TextureFormat::Bc1RgbaSrgb, "BC1 (DXT1)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, Colour, TextureFormat::Bc1RgbaSrgb, "BC1 (DXT1)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, Colour, TextureFormat::Bc2Srgb, "BC2 (DXT3)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, Colour, TextureFormat::Bc3Srgb, "BC3 (DXT5)" },
-                { GL_COMPRESSED_RED_GREEN_RGTC2_EXT, Colour, TextureFormat::Unnamed, "an unnamed pixel format" },
-                { GL_COMPRESSED_RED_RGTC1_EXT, Colour, TextureFormat::Unnamed, "an unnamed pixel format" },
-                { GL_RGB, Colour, TextureFormat::Rgb8, "RGB8" },
-                { GL_BGR, Colour, TextureFormat::Bgr8, "BGR8" },
-                { GL_RGBA, Colour, TextureFormat::Rgba8Srgb, "RGBA8" },
-                { GL_BGRA, Colour, TextureFormat::Bgra8Srgb, "BGRA8" },
-                { GL_LUMINANCE, Colour, TextureFormat::Luminance, "L8" },
-                { GL_LUMINANCE_ALPHA, Colour, TextureFormat::LuminanceAlpha, "LA8" },
-                { GL_ALPHA, Colour, TextureFormat::Alpha8, "A8" },
-                { GL_RED, Colour, TextureFormat::Red8, "R8" },
-                { GL_RG, Data, TextureFormat::Rg8, "R8G8" },
-                { GL_COMPRESSED_RGB_S3TC_DXT1_EXT, Data, TextureFormat::Bc1RgbaUnorm, "BC1 (DXT1, linear)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, Data, TextureFormat::Bc1RgbaUnorm, "BC1 (DXT1, linear)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, Data, TextureFormat::Bc2Unorm, "BC2 (DXT3, linear)" },
-                { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, Data, TextureFormat::Bc3Unorm, "BC3 (DXT5, linear)" },
-                { GL_COMPRESSED_RED_GREEN_RGTC2_EXT, Data, TextureFormat::Bc5Unorm, "BC5 (ATI2, linear)" },
-                { GL_COMPRESSED_RED_RGTC1_EXT, Data, TextureFormat::Bc4Unorm, "BC4 (ATI1, linear)" },
-                { GL_RGBA, Data, TextureFormat::Rgba8Unorm, "RGBA8 (linear)" },
-                { GL_BGRA, Data, TextureFormat::Bgra8Unorm, "BGRA8 (linear)" },
-                { GL_RGB, Data, TextureFormat::Rgb8, "RGB8" },
-                { GL_RGB, Colour, TextureFormat::Rgb565, "R5G6B5", GL_UNSIGNED_SHORT_5_6_5 },
-                { GL_BGRA, Colour, TextureFormat::Argb1555, "A1R5G5B5", GL_UNSIGNED_SHORT_1_5_5_5_REV },
-                { GL_BGRA, Colour, TextureFormat::Xrgb1555, "X1R5G5B5", GL_UNSIGNED_SHORT_1_5_5_5_REV, GL_RGB },
-                { GL_BGRA, Data, TextureFormat::Argb4444, "A4R4G4B4", GL_UNSIGNED_SHORT_4_4_4_4_REV },
-                { GL_BGRA, Colour, TextureFormat::Xrgb4444, "X4R4G4B4", GL_UNSIGNED_SHORT_4_4_4_4_REV, GL_RGB },
-                { GL_BGRA, Colour, TextureFormat::Xrgb8, "X8R8G8B8", GL_UNSIGNED_BYTE, GL_RGB },
-                { GL_RGBA, Data, TextureFormat::Xbgr8, "X8B8G8R8", GL_UNSIGNED_BYTE, GL_RGB },
-                { GL_RGBA, Data, TextureFormat::Rgba16, "RGBA16", GL_UNSIGNED_SHORT },
-                { GL_LUMINANCE, Colour, TextureFormat::Luminance16, "L16", GL_UNSIGNED_SHORT },
-                { GL_LUMINANCE_ALPHA, Colour, TextureFormat::LuminanceAlpha16, "LA16", GL_UNSIGNED_SHORT },
-                { GL_RED, Data, TextureFormat::Red16, "R16", GL_UNSIGNED_SHORT },
-                { GL_RG, Data, TextureFormat::Rg16, "R16G16", GL_UNSIGNED_SHORT },
-                { GL_RED, Colour, TextureFormat::Red16f, "R16F", GL_HALF_FLOAT },
-                { GL_RG, Data, TextureFormat::Rg16f, "R16G16F", GL_HALF_FLOAT },
-                { GL_RGB, Colour, TextureFormat::Rgb16f, "RGB16F", GL_HALF_FLOAT },
-                { GL_RGBA, Colour, TextureFormat::Rgba16f, "RGBA16F", GL_HALF_FLOAT },
-                { GL_RED, Data, TextureFormat::Red32f, "R32F", GL_FLOAT },
-                { GL_RG, Data, TextureFormat::Rg32f, "R32G32F", GL_FLOAT },
-                { GL_RGB, Colour, TextureFormat::Rgb32f, "RGB32F", GL_FLOAT },
-                { GL_RGBA, Colour, TextureFormat::Rgba32f, "RGBA32F", GL_FLOAT },
-                { GL_RGBA, Colour, TextureFormat::Unnamed, "an unnamed pixel format", GL_UNSIGNED_SHORT_4_4_4_4 },
-                { GL_BGRA, Colour, TextureFormat::Unnamed, "an unnamed pixel format", GL_UNSIGNED_INT_2_10_10_10_REV },
-                { GL_RGBA, Data, TextureFormat::Unnamed, "an unnamed pixel format", GL_SHORT },
-                { GL_RG, Data, TextureFormat::Unnamed, "an unnamed pixel format", GL_UNSIGNED_INT },
-                { GL_RGB, Colour, TextureFormat::Unnamed, "an unnamed pixel format", GL_UNSIGNED_BYTE_3_3_2 },
+                { GL_COMPRESSED_RGB_S3TC_DXT1_EXT, Colour, TextureFormat::Bc1RgbaSrgb, "BC1 (DXT1)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, Colour, TextureFormat::Bc1RgbaSrgb, "BC1 (DXT1)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, Colour, TextureFormat::Bc2Srgb, "BC2 (DXT3)", ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, Colour, TextureFormat::Bc3Srgb, "BC3 (DXT5)", ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_BPTC_UNORM, Colour, TextureFormat::Bc7Srgb, "BC7", ColourRead::Block },
+                { GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Colour, TextureFormat::Bc7Srgb, "BC7", ColourRead::Block },
+                { GL_COMPRESSED_RED_GREEN_RGTC2_EXT, Colour, TextureFormat::Unnamed, "an unnamed pixel format",
+                    ColourRead::None },
+                { GL_COMPRESSED_RED_RGTC1_EXT, Colour, TextureFormat::Unnamed, "an unnamed pixel format",
+                    ColourRead::None },
+                { GL_RGB, Colour, TextureFormat::Rgb8, "RGB8", ColourRead::None },
+                { GL_BGR, Colour, TextureFormat::Bgr8, "BGR8", ColourRead::None },
+                { GL_RGBA, Colour, TextureFormat::Rgba8Srgb, "RGBA8", ColourRead::Texel },
+                { GL_BGRA, Colour, TextureFormat::Bgra8Srgb, "BGRA8", ColourRead::Texel },
+                { GL_LUMINANCE, Colour, TextureFormat::Luminance, "L8", ColourRead::None },
+                { GL_LUMINANCE_ALPHA, Colour, TextureFormat::LuminanceAlpha, "LA8", ColourRead::None },
+                { GL_ALPHA, Colour, TextureFormat::Alpha8, "A8", ColourRead::None },
+                { GL_RED, Colour, TextureFormat::Red8, "R8", ColourRead::None },
+                { GL_RG, Data, TextureFormat::Rg8, "R8G8", ColourRead::None },
+                { GL_COMPRESSED_RGB_S3TC_DXT1_EXT, Data, TextureFormat::Bc1RgbaUnorm, "BC1 (DXT1, linear)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, Data, TextureFormat::Bc1RgbaUnorm, "BC1 (DXT1, linear)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, Data, TextureFormat::Bc2Unorm, "BC2 (DXT3, linear)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, Data, TextureFormat::Bc3Unorm, "BC3 (DXT5, linear)",
+                    ColourRead::Palette },
+                { GL_COMPRESSED_RGBA_BPTC_UNORM, Data, TextureFormat::Bc7Unorm, "BC7 (linear)", ColourRead::Block },
+                { GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Data, TextureFormat::Bc7Unorm, "BC7 (linear)",
+                    ColourRead::Block },
+                { GL_COMPRESSED_RED_GREEN_RGTC2_EXT, Data, TextureFormat::Bc5Unorm, "BC5 (ATI2, linear)",
+                    ColourRead::None },
+                { GL_COMPRESSED_RED_RGTC1_EXT, Data, TextureFormat::Bc4Unorm, "BC4 (ATI1, linear)", ColourRead::None },
+                { GL_RGBA, Data, TextureFormat::Rgba8Unorm, "RGBA8 (linear)", ColourRead::Texel },
+                { GL_BGRA, Data, TextureFormat::Bgra8Unorm, "BGRA8 (linear)", ColourRead::Texel },
+                { GL_RGB, Data, TextureFormat::Rgb8, "RGB8", ColourRead::None },
+                { GL_RGB, Colour, TextureFormat::Rgb565, "R5G6B5", ColourRead::None, GL_UNSIGNED_SHORT_5_6_5 },
+                { GL_BGRA, Colour, TextureFormat::Argb1555, "A1R5G5B5", ColourRead::None,
+                    GL_UNSIGNED_SHORT_1_5_5_5_REV },
+                { GL_BGRA, Colour, TextureFormat::Xrgb1555, "X1R5G5B5", ColourRead::None, GL_UNSIGNED_SHORT_1_5_5_5_REV,
+                    GL_RGB },
+                { GL_BGRA, Data, TextureFormat::Argb4444, "A4R4G4B4", ColourRead::None, GL_UNSIGNED_SHORT_4_4_4_4_REV },
+                { GL_BGRA, Colour, TextureFormat::Xrgb4444, "X4R4G4B4", ColourRead::None, GL_UNSIGNED_SHORT_4_4_4_4_REV,
+                    GL_RGB },
+                { GL_BGRA, Colour, TextureFormat::Xrgb8, "X8R8G8B8", ColourRead::None, GL_UNSIGNED_BYTE, GL_RGB },
+                { GL_RGBA, Data, TextureFormat::Xbgr8, "X8B8G8R8", ColourRead::None, GL_UNSIGNED_BYTE, GL_RGB },
+                { GL_RGBA, Data, TextureFormat::Rgba16, "RGBA16", ColourRead::None, GL_UNSIGNED_SHORT },
+                { GL_LUMINANCE, Colour, TextureFormat::Luminance16, "L16", ColourRead::None, GL_UNSIGNED_SHORT },
+                { GL_LUMINANCE_ALPHA, Colour, TextureFormat::LuminanceAlpha16, "LA16", ColourRead::None,
+                    GL_UNSIGNED_SHORT },
+                { GL_RED, Data, TextureFormat::Red16, "R16", ColourRead::None, GL_UNSIGNED_SHORT },
+                { GL_RG, Data, TextureFormat::Rg16, "R16G16", ColourRead::None, GL_UNSIGNED_SHORT },
+                { GL_RED, Colour, TextureFormat::Red16f, "R16F", ColourRead::None, GL_HALF_FLOAT },
+                { GL_RG, Data, TextureFormat::Rg16f, "R16G16F", ColourRead::None, GL_HALF_FLOAT },
+                { GL_RGB, Colour, TextureFormat::Rgb16f, "RGB16F", ColourRead::None, GL_HALF_FLOAT },
+                { GL_RGBA, Colour, TextureFormat::Rgba16f, "RGBA16F", ColourRead::None, GL_HALF_FLOAT },
+                { GL_RED, Data, TextureFormat::Red32f, "R32F", ColourRead::None, GL_FLOAT },
+                { GL_RG, Data, TextureFormat::Rg32f, "R32G32F", ColourRead::None, GL_FLOAT },
+                { GL_RGB, Colour, TextureFormat::Rgb32f, "RGB32F", ColourRead::None, GL_FLOAT },
+                { GL_RGBA, Colour, TextureFormat::Rgba32f, "RGBA32F", ColourRead::None, GL_FLOAT },
+                { GL_RGBA, Colour, TextureFormat::Unnamed, "an unnamed pixel format", ColourRead::None,
+                    GL_UNSIGNED_SHORT_4_4_4_4 },
+                { GL_BGRA, Colour, TextureFormat::Unnamed, "an unnamed pixel format", ColourRead::None,
+                    GL_UNSIGNED_INT_2_10_10_10_REV },
+                { GL_RGBA, Data, TextureFormat::Unnamed, "an unnamed pixel format", ColourRead::None, GL_SHORT },
+                { GL_RG, Data, TextureFormat::Unnamed, "an unnamed pixel format", ColourRead::None, GL_UNSIGNED_INT },
+                { GL_RGB, Colour, TextureFormat::Unnamed, "an unnamed pixel format", ColourRead::None,
+                    GL_UNSIGNED_BYTE_3_3_2 },
             }) };
 
             std::array<bool, sTextureFormatCount> met{};
@@ -424,23 +523,16 @@ namespace Rtx
                     one.mSpelling == GL_COMPRESSED_RGB_S3TC_DXT1_EXT
                         || one.mSpelling == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT)
                     << one.mName;
+                EXPECT_EQ(isBc7(one.mFormat),
+                    one.mSpelling == GL_COMPRESSED_RGBA_BPTC_UNORM
+                        || one.mSpelling == GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM)
+                    << one.mName;
+                EXPECT_EQ(colourReadOf(one.mFormat), one.mRead) << one.mName;
                 met[static_cast<std::size_t>(one.mFormat)] = true;
             }
 
             // Read with no encoding named, a file is a colour: every caller but a companion map's.
             EXPECT_EQ(readFormat(*makeImage(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT)), TextureFormat::Bc3Srgb);
-
-            // **And the formats a backend encodes into, which no spelling reads as**: what the ground's
-            // composites are made in on the device, named, under the curve and as data.
-            for (const auto& [format, name, srgb] : { std::tuple{ TextureFormat::Bc7Srgb, "BC7", true },
-                     std::tuple{ TextureFormat::Bc7Unorm, "BC7 (linear)", false } })
-            {
-                EXPECT_EQ(nameOf(format), name);
-                EXPECT_EQ(isSrgb(format), srgb) << name;
-                EXPECT_TRUE(isUploadable(format)) << name;
-                EXPECT_FALSE(traitsOf(format).mColour) << name << ": the host has no decoder for its blocks";
-                met[static_cast<std::size_t>(format)] = true;
-            }
 
             // A format added to the enum and left out of the table above is a failure here rather
             // than a count nothing can name.

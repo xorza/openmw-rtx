@@ -467,6 +467,14 @@ filled on the loading screen (`research/2026-11-08-normal-map-chains.md`).
   700 MiB more over the desk's three profiles, a twentieth of the store. Refused: the coarser levels alone, under
   which every arrival read its file for the finest.
 - **A loose chain is whole in BC7**, by the user's decision.
+- **A BC7 file is read as it is, both BPTC spellings one format in the encoding its slot reads**, as BC1 to BC3's
+  spellings are: a colour a tool wrote as `BC7_UNORM` read as data would stand brighter than painted. Its blocks are
+  decoded whole through the readers that know every format, by bc7decomp (`research/2026-11-30-bc7-decode-cost.md`).
+  Refused: the file's `_SRGB` flag deciding; the finest decoded once into a loose buffer, a second route beside the
+  readers. BC6H stays refused, by the user's decision: no slot gives an HDR float file a meaning.
+- **A BC7 file's chain keeps its finest as the file holds it**, wherever a block file's chain is built, its coarser
+  levels encoded in BC7; a BC7 normal map alone is made whole, laid again as unit normals. Refused: the finest encoded
+  again, a second generation of BC7's loss.
 - **rgbcx and bc7enc are made faster where they stand, and make the same blocks**, by the user's decision
   (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: a painted block made with its file's own selectors,
   faster for worse blocks and every store made again.

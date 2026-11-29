@@ -1,6 +1,7 @@
 #include "chainpass.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <span>
 #include <string>
 
@@ -28,6 +29,13 @@ namespace Rtx
 
     namespace
     {
+        /// Whether a run builds the chain of a file read as `encoding`: every map's, and a colour's where it carried
+        /// none, a colour's own chain standing.
+        bool builds(const TextureEncoding encoding, const bool chainless)
+        {
+            return encoding != TextureEncoding::Colour || chainless;
+        }
+
         /// **What a run makes of a file's header**, the one derivation `run`, `madeLayout` and `scratchOf` read: a
         /// file with no chain is built to a texel and every other to its own count of levels, and a colour's own
         /// chain stands where it carries one, every other chain built.
@@ -49,7 +57,7 @@ namespace Rtx
                     .mFileLevels = fileLevels,
                     .mChainless = chainless,
                     .mLevels = chainless ? levelsTo1x1(width, height) : fileLevels,
-                    .mBuilt = encoding != TextureEncoding::Colour || chainless };
+                    .mBuilt = builds(encoding, chainless) };
             }
 
             /// The plan of a file as its header states it, at one level at least.
@@ -72,10 +80,7 @@ namespace Rtx
             const MipLevel& finest = file.mLevels.front();
             const ChainPlan plan = ChainPlan::of(
                 finest.mWidth, finest.mHeight, static_cast<std::uint32_t>(file.mLevels.size()), file.mEncoding);
-            const bool chainless = plan.mChainless;
             const bool built = plan.mBuilt;
-            const bool loose = !layoutOf(file.mFormat).isBlocked();
-            const bool normals = file.mEncoding == TextureEncoding::Normal;
 
             // A colour's own chain stands, and is encoded as it stands where it is loose; every other
             // chain is built.
@@ -84,27 +89,50 @@ namespace Rtx
 
             const bool cut = built && mChain.holdsCut(file);
             const bool small = std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide;
-            if (normals || loose || (chainless && small) || (cut && chainless))
+            output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, small, cut);
+            switch (output.mForm)
             {
-                output.mForm = ChainForm::Bc7;
-                if (built)
-                    mChain.encodeBc7(file.mEncoding, output.mBytes);
-                else
-                    ChainBuild::encodeOwnBc7(file, output.mBytes);
-            }
-            else if (built && !cut)
-            {
-                // The file's finest as it holds it, which a build of it leaves as it stands, above the levels built.
-                output.mForm = ChainForm::Own;
-                const std::span<const std::byte> held = file.bytesOf(0);
-                output.mBytes.assign(held.begin(), held.end());
-                mChain.encode(file, 1, output.mBytes);
+                case ChainForm::Bc7:
+                    if (built)
+                        mChain.encodeBc7(file.mEncoding, output.mBytes);
+                    else
+                        ChainBuild::encodeOwnBc7(file, output.mBytes);
+                    break;
+                case ChainForm::Own:
+                {
+                    // The file's finest as it holds it, which a build of it leaves as it stands, above the levels
+                    // built.
+                    assert(built && "a chain in the file's own format made of no build");
+                    const std::span<const std::byte> held = file.bytesOf(0);
+                    output.mBytes.assign(held.begin(), held.end());
+                    mChain.encode(file, 1, output.mBytes);
+                    break;
+                }
+                case ChainForm::Stands:
+                    break;
             }
         }
 
         if (input.mRead != nullptr)
             *input.mRead = mHeld;
         release();
+    }
+
+    ChainForm ChainPass::formOf(const TextureFormat format, const TextureEncoding encoding, const bool chainless,
+        const bool small, const bool cut)
+    {
+        const bool built = builds(encoding, chainless);
+        if (encoding == TextureEncoding::Normal || !layoutOf(format).isBlocked())
+            return ChainForm::Bc7;
+
+        // `docs/architecture.md`, "A BC7 file's chain keeps its finest as the file holds it". It holds no cut, BC1's
+        // alone.
+        if (isBc7(format))
+            return built ? ChainForm::Own : ChainForm::Stands;
+
+        if (chainless && (small || cut))
+            return ChainForm::Bc7;
+        return built && !cut ? ChainForm::Own : ChainForm::Stands;
     }
 
     bool fillsLayout(const std::optional<MadeLayout>& layout, const ChainForm form, const std::size_t bytes)

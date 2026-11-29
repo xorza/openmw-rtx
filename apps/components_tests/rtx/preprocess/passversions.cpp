@@ -8,10 +8,11 @@
 
 #include <osg/GL>
 #include <osg/Image>
-#include <osg/Texture> // IWYU pragma: keep: the S3TC formats, which Windows's gl.h lacks
+#include <osg/Texture> // IWYU pragma: keep: the S3TC and BPTC formats, which Windows's gl.h lacks
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -96,6 +97,19 @@ namespace Rtx
             return image;
         }
 
+        /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
+        osg::ref_ptr<osg::Image> makeBc7Image()
+        {
+            const std::array<std::byte, 16> block = Testing::sharedBc7Block();
+            auto* data = new std::uint8_t[block.size()];
+            std::memcpy(data, block.data(), block.size());
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->setImage(4, 4, 1, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
+                GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
+            image->setFileName("textures/tx_shared_bc7.dds");
+            return image;
+        }
+
         /// **Every stored pass's version is held to what it computes**: each runs over fixed inputs,
         /// and the digest of what its codec files is recorded beside its `sVersion`. An output that
         /// moves while the version stays fails here, so a forgotten bump cannot hand a store's old
@@ -134,6 +148,8 @@ namespace Rtx
                 content, ChainPass::Input{ .mImage = *makeBlockImage(), .mEncoding = TextureEncoding::Data });
             ASSERT_EQ(data.mForm, ChainForm::Own);
             const ImageFacts heightFacts = content.facts(*makeImage(heights));
+            const ImageFacts bc7Facts = content.facts(*makeBc7Image());
+            ASSERT_FALSE(bc7Facts.mReachesSolid) << "the shared BC7 block's alpha peaks at 254";
             const MadeChain converted = *Testing::chainOf(content,
                 ConversionPass::Input{ .mImage = *painted,
                     .mPartner = *makeImage(heights),
@@ -152,14 +168,16 @@ namespace Rtx
                 Recorded{ "chain in BC7", ChainPass::sVersion, digestOf(chain) },
                 Recorded{ "data chain", ChainPass::sVersion, digestOf(data) },
                 Recorded{ "heights' facts", FileFactsPass::sVersion, digestOf(heightFacts) },
+                Recorded{ "BC7 facts", FileFactsPass::sVersion, digestOf(bc7Facts) },
                 Recorded{ "conversion", ConversionPass::sVersion, digestOf(converted) },
             };
             const std::array recorded{
                 Recorded{ "shape", 4, 0xfe8b49f90aed1c6d },
-                Recorded{ "file facts", 2, 0x9a30665f65b8cade },
+                Recorded{ "file facts", 3, 0x9a30665f65b8cade },
                 Recorded{ "chain in BC7", 8, 0x49e28ea38c0ba847 },
                 Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
-                Recorded{ "heights' facts", 2, 0x1b363cb9a6c14cbe },
+                Recorded{ "heights' facts", 3, 0x1b363cb9a6c14cbe },
+                Recorded{ "BC7 facts", 3, 0xf2486462e25274f3 },
                 Recorded{ "conversion", 6, 0xed492221331d8e6e },
             };
             for (std::size_t at = 0; at < computed.size(); ++at)

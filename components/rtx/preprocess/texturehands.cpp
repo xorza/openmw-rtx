@@ -97,8 +97,7 @@ namespace Rtx
             const ChainPass::Input input{ .mImage = file, .mEncoding = encoding };
             const bool chainless = levelCountOf(file) <= 1;
             const bool small = std::max(stands.mWidth, stands.mHeight) <= sLargestBc7ChainSide;
-            const bool bc7 = encoding == TextureEncoding::Normal || !layoutOf(own).isBlocked() || (chainless && small);
-            made = ChainPass::madeLayout(input, bc7 ? ChainForm::Bc7 : ChainForm::Own);
+            made = ChainPass::madeLayout(input, ChainPass::formOf(own, encoding, chainless, small, false));
         }
         return made.has_value() ? shapeOfLayout(*made, encoding) : stands;
     }
