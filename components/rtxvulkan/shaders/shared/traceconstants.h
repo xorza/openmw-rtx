@@ -69,7 +69,8 @@ namespace Rtx::Shaders
     /// The most turns of a trace stage's loops a pixel's walk takes before it is cut short
     /// (`FrameCounts::mWalksCut`): four times the deepest walk counted by hand — water seen through
     /// a full peel, each layer's column marched and both of the water's legs under it — which
-    /// comes to about five hundred.
+    /// came to about five hundred while the peel stopped at `PEEL_LAYERS`. Peeling to `PEEL_DEPTH` adds
+    /// 28 turns, which leaves it some 3.9 times the walk.
     const uint WALK_TURNS = 2048u;
 #ifdef RTX_HOST
     static_assert(WALK_TURNS <= 0x1fffu,

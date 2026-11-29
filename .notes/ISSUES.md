@@ -7,3 +7,12 @@
   26.11.9 flight, none in the other three. Over legs 2-12 of every flight at either commit the content holds its cap
   (5088 MiB), 333-376 drains are given up and 174-203 meshes go missing, and the placing hand-over waits out its 10 s
   on some legs.
+
+- **A blend whose texture is translucent nearly everywhere is traced as a mask when a few texels reach solid**
+  (GitHub #80): `tx_crystal_03.dds` (`in_t_crystal_01`, `in_icesheet_01`) has 1.3% of its texels at 255 and 98.7% of
+  its painted texels between, and draws as a solid crystal with dithered holes where `objects.frag` blends it. Among
+  vanilla's Over-blended textures that reach solid, the same holds for `tx_gg_fence_01` (the force fields),
+  `tx_webbing00`, `tx_bc_moss_03`, `tx_bm_icelayer_01`, `tx_bm_lightbeam` and `tx_egg_kwama01alpha`.
+- **A glow's shown brightness follows the exposure, where the rasterizer's is fixed to the display's white**
+  (GitHub #80): a campfire's additive flame reads dim at noon, and a Bitter Coast mushroom's cap (emissive 0.5) reads
+  blown out at night, where `objects.frag` clamps the lighting it sits in to one at every hour.

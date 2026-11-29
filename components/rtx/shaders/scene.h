@@ -282,14 +282,22 @@ namespace Rtx::Shaders
         return rayMask & MASK_STATIC;
     }
 
-    /// How many see-through surfaces the eye peels off before it draws what is under them.
+    /// How many of the see-through surfaces the eye peels are lit by rays of their own; the layers past
+    /// them read what their rays would have found out of the froxel they stand in (`PEEL_DEPTH`).
     ///
     /// **A person is a stack and a window is not**: a cuirass over a skirt over a leg is three
     /// surfaces, so a faded actor peeled one layer deep shows its nearest layer faded and every layer
-    /// under it at full strength. **Four, a dressed person and what is behind them**; the surface
-    /// after the last is drawn as the solid it stands in for. Media are not peeled (`MASK_MEDIUM`).
-    /// Each layer costs a traversal only on the pixels that reach it.
+    /// under it at full strength. **Four, a dressed person and what is behind them.** Media are not
+    /// peeled (`MASK_MEDIUM`).
     const uint PEEL_LAYERS = 4u;
+
+    /// How many see-through surfaces the eye peels off before it draws what is under them: the surface
+    /// past the last is drawn as the solid it stands in for. Each layer costs a traversal only on the
+    /// pixels that reach it.
+    ///
+    /// **The layers past `PEEL_LAYERS` are peeled all the same, each resolved and stacked in its order, and
+    /// lit out of the froxels** (`seenInAirOf`): `docs/architecture.md`, "The eye peels `PEEL_DEPTH` layers".
+    const uint PEEL_DEPTH = 32u;
 
     /// A surface that is nowhere opaque, gathered as a depth along the ray rather than met.
     /// **Carried instead of the class bit**: only the shadow and ambient rays (`passageAsk`) and

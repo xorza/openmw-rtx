@@ -755,6 +755,14 @@ bounce (or `unbounced` in their place), then the composite. Every ray is a ray q
 - **A ray is asked at its turn, and what a traversal does not read is not held through it**: a gather keeps where its
   rays leave from and makes each ask at its turn, and a stage stores what it hands on ahead of its ray. A stage's
   registers are its waves (`research/2026-11-15-radv-wave-tiers.md`, `research/2026-11-15-fog-scatter-turns.md`).
+- **The eye peels `PEEL_DEPTH` layers, 32, the first `PEEL_LAYERS` lit by rays of their own and the rest out of the
+  froxels they stand in**, by the user's decision, as RTX Remix resolves 32 surfaces along a primary ray and lights
+  what its unordered pass resolves out of its volumetric radiance cache: Glow in the Dahrk's window shafts, three
+  copies of one two-sided fan whose texture's alpha peaks at 19, put a median of 12 layers and at most 18 on a side-on
+  eye ray, and the fifth drawn as a solid drew a white sheet (GitHub #80). Refused:
+  the layers past four gathered in one walk (hybrid transparency, Maule et al. 2013) by `gatherAlong`, whose colour
+  is a cloud's and not `resolve`'s, a pane's glow blended in linear light thirteen times that sheet's; a walk
+  resolving each candidate, a resolve held inside a ray query's loop; a deeper budget lit by rays, a ray set a layer.
 - **The eye's peel weighs a layer by its opacity alone and resolves what it ends on once, past its loop**
   (`layerOpacityOf`); the layers' stage asks a hit's opacity the same way. Refused: the hit stored ahead of its resolve
   and read back.

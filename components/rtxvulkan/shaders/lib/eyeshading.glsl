@@ -34,12 +34,12 @@
 /// Decided here, where the number is, and only here: the opacity is a texture read
 /// `layerOpacityOf` has just made, at full precision, and the kernel is handed the answer, `Answer::mPane`.
 ///
-/// The kernel peels `PEEL_LAYERS` of them and the one after that is a solid. Otherwise a shading would
+/// The kernel peels `PEEL_DEPTH` of them and the one after that is a solid. Otherwise a shading would
 /// find one more pane and shade it as a pane however deep the stack went, and a kernel out of layers would
 /// draw a hole through the world.
 bool peeled(float opacity, uint layer)
 {
-    return isSeenThrough(opacity) && layer < PEEL_LAYERS;
+    return isSeenThrough(opacity) && layer < PEEL_DEPTH;
 }
 
 /// How far `image` moves apart from `surfaceMotion` in a frame, `motionsApart`: where the image stood on

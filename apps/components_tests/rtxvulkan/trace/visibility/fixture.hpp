@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -707,13 +708,17 @@ namespace Rtx::Testing
         ///
         /// The eye stands at x = 100 and looks at the origin, so its ray runs at x = -y: each pane is centred
         /// there, ten units to a side, clear of the sun's path to the middle of the wall (along +Y at x = 0),
-        /// and ten units apart, nearest the eye first.
+        /// and `apart` units apart from y = -60, nearest the eye first.
         ///
         /// @param layers what each pane is made of, its own alpha included, from the eye inwards.
+        /// @param apart how far apart the panes stand along y: ten for a stack of six at most, and closer for a
+        ///        deeper one, which has to stand clear of the wall too.
         /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
         std::uint8_t litThroughStack(std::span<const osg::Vec4f> layers, const osg::Vec3f& irradiance,
-            std::source_location where = std::source_location::current())
+            float apart = 10.0f, std::source_location where = std::source_location::current())
         {
+            assert(layers.empty() || -60.0f + apart * static_cast<float>(layers.size() - 1) < 0.0f);
+
             const ::testing::ScopedTrace trace(
                 where.file_name(), static_cast<std::int32_t>(where.line()), "litThroughStack");
 
@@ -723,7 +728,7 @@ namespace Rtx::Testing
             SceneDesc scene = makeWall(identities);
             for (std::size_t at = 0; at < layers.size(); ++at)
             {
-                const float away = -60.0f + 10.0f * static_cast<float>(at);
+                const float away = -60.0f + apart * static_cast<float>(at);
 
                 std::array<osg::Vec3f, 4> pane = uprightQuadAt(10.0f, away);
                 for (osg::Vec3f& corner : pane)

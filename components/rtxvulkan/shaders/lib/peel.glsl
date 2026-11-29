@@ -224,7 +224,7 @@ struct Peel
     float mTmin;
 
     /// Which layer of the peel the next trace is for — one budget for the pixel, whichever eye
-    /// spends it. `PEEL_LAYERS` is the one past the last pane the kernel peels, and a surface found
+    /// spends it. `PEEL_DEPTH` is the one past the last pane the kernel peels, and a surface found
     /// there is drawn as the solid it stands in for whatever its own opacity says (`peeled`).
     uint mLayer;
 };

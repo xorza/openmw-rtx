@@ -59,6 +59,21 @@ PuffShape streakPuff(vec3 along)
     return PuffShape(CYLINDER_SHARE * length(cross(along, frame.mSun.mDirection)), 1.0, 0.0);
 }
 
+/// Where in the froxels the point `seen` along `pixel`'s ray stands: the column the pixel stands in and the
+/// depth the point stands at, as the sampler takes them. The level named for the reason `fogSliceAt` gives.
+vec3 froxelAlong(uvec2 pixel, float seen)
+{
+    return vec3(fogVolumeAcross(vec2(pixel) + 0.5, frame.mFogColumns), fogDepthInverse(seen));
+}
+
+/// What the froxel at `at` (`froxelAlong`) found of the sun, of the lamp it held and of the ambient,
+/// averaged over frames and neighbours: what a puff and a layer past the peel's rays (`PEEL_LAYERS`) read in
+/// place of rays of their own.
+FogSeeing fogSeeingAt(vec3 at)
+{
+    return unpackFogSeeing(textureLod(fogSeeing, at, 0.0));
+}
+
 /// What a puff of smoke is lit by, per unit of albedo, out of the froxel it stands in.
 ///
 /// **A puff is the same kind of thing the air is, in the same place, so it is lit by the same answers.**
@@ -89,11 +104,8 @@ PuffShape streakPuff(vec3 along)
 ///        `PuffShape`, whose fields say which is which.
 vec3 puffLight(uvec2 pixel, vec3 direction, float seen, PuffShape wrapped)
 {
-    // The column this pixel stands in and the depth the puff stands at. The level named for the
-    // reason `fogSliceAt` gives.
-    const vec3 at = vec3(fogVolumeAcross(vec2(pixel) + 0.5, frame.mFogColumns), fogDepthInverse(seen));
-
-    const FogSeeing seeing = unpackFogSeeing(textureLod(fogSeeing, at, 0.0));
+    const vec3 at = froxelAlong(pixel, seen);
+    const FogSeeing seeing = fogSeeingAt(at);
 
     // **The field holds the lamps' even share**: `lampsInAir` stores their mean irradiance under an isotropic
     // phase, `E / 4 pi`, in the air's own quantity because the field is half floats and a lamp's irradiance

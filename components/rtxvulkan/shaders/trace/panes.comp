@@ -22,6 +22,7 @@
 #include "lib/frame.glsl"
 #include "lib/peel.glsl"
 #include "lib/pixels.glsl"
+#include "lib/puff.glsl"
 #include "lib/shading.glsl"
 #include "lib/stage.glsl"
 #include "lib/traversal.glsl"
@@ -34,6 +35,26 @@ layout(push_constant, scalar) uniform Push
 {
     StageConstants stage;
 };
+
+/// What a layer past the peel's rays (`PEEL_LAYERS`) lets each of its lights through by, read out of the froxel
+/// it stands in (`fogSeeingAt`) in place of the rays `pathEndSeenOf` traces, as RTX Remix lights the surfaces its
+/// unordered pass resolves out of its volumetric radiance cache: the ambient's, the held lamp's for the layer's,
+/// and the sky's.
+///
+/// **The sun's shadow and not its beam**: the volume keeps the sun's transport with the fog's extinction along the
+/// beam in it (`sunInAir`), which no surface's light carries, so it is taken back off at the layer's own point.
+/// **A moon drawn sees what the ambient's ray saw**, the sky the volume's ray sampled: the volume keeps no moon's
+/// shadow apart from its light (`moonsInAir`).
+///
+/// @param position,distance where the layer stands, and how far along the eye's ray.
+PathEndSeen seenInAirOf(PathEndLight light, uvec2 pixel, vec3 position, float distance)
+{
+    const FogSeeing seeing = fogSeeingAt(froxelAlong(pixel, distance));
+    const float beam = exp(-fogBeamDepth(position, frame.mSun.mDirection));
+    const float sun = beam > 0.0 ? min(seeing.mTransport / beam, 1.0) : 0.0;
+    const bool sunDrawn = light.mRays.mGather.mSkyPicked == SKY_SOURCE_SUN;
+    return PathEndSeen(seeing.mAmbientSeen, sunDrawn ? sun : seeing.mAmbientSeen, seeing.mLampsSeen);
+}
 
 void main()
 {
@@ -62,9 +83,9 @@ void main()
     // like any other surface and the ray carries on from where it stood, so what is behind is a real hit.
     //
     // A stack and not one layer, because a person is a stack: peeling only the nearest left a cuirass faded and
-    // the skirt under it at full strength. `PEEL_LAYERS` is the budget (Red Mountain's deepest ray crossed eight
-    // translucent materials; a surface nowhere opaque is the medium's, gathered by `mediumAlong`), and a trace
-    // past it draws a solid, so a deeper stack ends in the surface standing there rather than in a hole.
+    // the skirt under it at full strength. `PEEL_DEPTH` is the budget (a surface nowhere opaque is the medium's,
+    // gathered by `mediumAlong`), and a trace past it draws a solid, so a deeper stack ends in the surface
+    // standing there rather than in a hole.
     //
     // The composite is back to front by construction: each layer keeps what every layer in front of it let
     // through, one multiply a layer and no sorting. Each layer is charged the medium in front of it (`ahead`),
@@ -123,9 +144,14 @@ void main()
         Surface surface = resolveAsked(met, eyeRay.mQuery);
 
         // **The layer lit as the end of a path** (`paneLightOf`), its rays traced before its answer is made
-        // (`paneAnswerOf`).
+        // (`paneAnswerOf`); **past `PEEL_LAYERS`, what its rays would let through read out of the air**
+        // (`seenInAirOf`). The branch is the decision `PEEL_DEPTH` records, the rays it saves on the
+        // pixels that reach so deep.
         const PathEndLight light = paneLightOf(surface, pixel, peel.mLayer);
-        const SeenPane pane = seenPaneOf(surface, light, pathEndSeenOf(light.mRays));
+        const PathEndSeen seen = peel.mLayer < PEEL_LAYERS
+            ? pathEndSeenOf(light.mRays)
+            : seenInAirOf(light, pixel, surface.mPosition, met.mDistance);
+        const SeenPane pane = seenPaneOf(surface, light, seen);
         const Answer layer = paneAnswerOf(surface, pane, motion, met.mDistance);
 
         // The water in front of a point and the air over the whole of it, put together, in front of a layer, and the
