@@ -52,8 +52,8 @@ class ActionsTest(unittest.TestCase):
         cage = dict(line.split("=", 1) for line in read_text(folder / "output").splitlines())
         settings = json.loads(cage["settings"])
         denied = ["Read(//proc/**)", "Read(~/.claude/**)", "Read(~/.claude.json)", "Read(./.git/**)", "Bash",
-                  "NotebookEdit", "Skill", "Edit(./.git/**)", "Edit(./.github/**)", "Edit(./.claude/**)",
-                  "Edit(./.mcp.json)", "WebFetch", "WebSearch"]
+                  "NotebookEdit", "Skill", "Agent", "Workflow", "Edit(./.git/**)", "Edit(./.github/**)",
+                  "Edit(./.claude/**)", "Edit(./.mcp.json)", "WebFetch", "WebSearch"]
         self.assertEqual(settings["permissions"], {"deny": denied})
         self.assertEqual(cage["tools"], "Read(./**),Grep,Glob,Edit(./**)")
         # No tool the cage allows is one it denies by its bare name.
