@@ -6,6 +6,11 @@
 #include "archive.hpp"
 #include "file.hpp"
 
+namespace Loading
+{
+    class Listener;
+}
+
 namespace VFS
 {
 
@@ -27,7 +32,8 @@ namespace VFS
     class FileSystemArchive : public Archive
     {
     public:
-        explicit FileSystemArchive(std::filesystem::path path);
+        /// @param listener Gets the progress for every file found.
+        explicit FileSystemArchive(std::filesystem::path path, Loading::Listener* listener = nullptr);
 
         void listResources(FileMap& out) override;
 

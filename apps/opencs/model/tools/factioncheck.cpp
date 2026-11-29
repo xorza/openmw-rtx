@@ -45,7 +45,7 @@ void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
 
     // test for invalid attributes
     std::map<ESM::RefId, std::int32_t> attributeCount;
-    for (auto attribute : faction.mData.mAttribute)
+    for (const ESM::RefId& attribute : faction.mData.mAttribute)
     {
         if (!attribute.empty())
         {

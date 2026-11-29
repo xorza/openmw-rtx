@@ -22,7 +22,7 @@ void CSVWidget::SceneToolToggle2::adjustToolTip()
 
     bool first = true;
 
-    for (const auto& [button, desc] : mButtons)
+    for (const auto& [button, description] : mButtons)
         if (button->isChecked())
         {
             if (!first)
@@ -30,7 +30,7 @@ void CSVWidget::SceneToolToggle2::adjustToolTip()
             else
                 first = false;
 
-            toolTip += desc.mName;
+            toolTip += description.mName;
         }
 
     if (first)
@@ -45,9 +45,9 @@ void CSVWidget::SceneToolToggle2::adjustIcon()
 {
     std::uint32_t buttonIds = 0;
 
-    for (const auto& [button, desc] : mButtons)
+    for (const auto& [button, description] : mButtons)
         if (button->isChecked())
-            buttonIds |= desc.mButtonId;
+            buttonIds |= description.mButtonId;
 
     std::ostringstream stream;
     stream << mCompositeIcon << buttonIds;
@@ -118,17 +118,17 @@ std::uint32_t CSVWidget::SceneToolToggle2::getSelectionMask() const
 {
     std::uint32_t selection = 0;
 
-    for (const auto& button : mButtons)
-        if (button.first->isChecked())
-            selection |= button.second.mMask;
+    for (const auto& [button, description] : mButtons)
+        if (button->isChecked())
+            selection |= description.mMask;
 
     return selection;
 }
 
 void CSVWidget::SceneToolToggle2::setSelectionMask(std::uint32_t selection)
 {
-    for (auto& button : mButtons)
-        button.first->setChecked(selection & button.second.mMask);
+    for (auto& [button, description] : mButtons)
+        button->setChecked(selection & description.mMask);
 
     adjustToolTip();
     adjustIcon();

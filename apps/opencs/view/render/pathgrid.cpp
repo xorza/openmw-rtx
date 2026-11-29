@@ -406,10 +406,10 @@ namespace CSVRender
             std::int32_t recordIndex = mPathgridCollection.getIndex(mId);
             std::int32_t parentColumn = mPathgridCollection.findColumnIndex(CSMWorld::Columns::ColumnId_PathgridPoints);
 
-            for (std::uint16_t& row : mSelected)
+            for (std::uint16_t pointIndex : mSelected)
             {
                 commands.push(new CSMWorld::DeleteNestedCommand(
-                    *model, mId.getRefIdString(), static_cast<std::int32_t>(row), parentColumn));
+                    *model, mId.getRefIdString(), static_cast<std::int32_t>(pointIndex), parentColumn));
             }
 
             // Fix/remove edges
@@ -550,11 +550,14 @@ namespace CSVRender
             {
                 temp = *source;
 
-                for (std::uint16_t& it : mSelected)
+                for (std::uint16_t pointIndex : mSelected)
                 {
-                    temp.mPoints[it].mX = static_cast<std::int32_t>(temp.mPoints[it].mX + mMoveOffset.x());
-                    temp.mPoints[it].mY = static_cast<std::int32_t>(temp.mPoints[it].mY + mMoveOffset.y());
-                    temp.mPoints[it].mZ = static_cast<std::int32_t>(temp.mPoints[it].mZ + mMoveOffset.z());
+                    temp.mPoints[pointIndex].mX
+                        = static_cast<std::int32_t>(temp.mPoints[pointIndex].mX + mMoveOffset.x());
+                    temp.mPoints[pointIndex].mY
+                        = static_cast<std::int32_t>(temp.mPoints[pointIndex].mY + mMoveOffset.y());
+                    temp.mPoints[pointIndex].mZ
+                        = static_cast<std::int32_t>(temp.mPoints[pointIndex].mZ + mMoveOffset.z());
                 }
 
                 source = &temp;

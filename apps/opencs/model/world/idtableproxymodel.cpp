@@ -40,9 +40,9 @@ void CSMWorld::IdTableProxyModel::updateColumnMap()
     if (mFilter)
     {
         std::vector<std::int32_t> columns = mFilter->getReferencedColumns();
-        for (std::int32_t column : columns)
+        for (const auto& columnId : columns)
             mColumnMap.insert(std::make_pair(
-                column, mSourceModel->searchColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(column))));
+                columnId, mSourceModel->searchColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId))));
     }
 }
 

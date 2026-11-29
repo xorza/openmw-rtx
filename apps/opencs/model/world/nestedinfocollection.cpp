@@ -15,9 +15,9 @@ namespace CSMWorld
 {
     NestedInfoCollection::~NestedInfoCollection()
     {
-        for (auto& adapter : mAdapters)
+        for (auto& [_, info] : mAdapters)
         {
-            delete adapter.second;
+            delete info;
         }
     }
 
