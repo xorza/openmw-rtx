@@ -53,11 +53,8 @@ namespace
         Recalculate,
         Grow,
     };
-}
 
-namespace CSVDoc
-{
-    static void updateSubViewSize(QMainWindow& view, QMainWindow& subViewsWindow, QScrollArea* scroll,
+    void updateSubViewSize(QMainWindow& view, QMainWindow& subViewsWindow, QScrollArea* scroll,
         std::string_view scrollbarMode, WidthUpdate update, const QRect& screen)
     {
         if (scrollbarMode == ScrollbarOnly)

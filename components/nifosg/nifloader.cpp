@@ -1927,16 +1927,14 @@ namespace NifOsg
 
                     if (bsTriShape->mSkin->mRecordType != Nif::RC_BSSkinInstance) // SSE
                     {
-                        const Nif::NiSkinInstance& skin
-                            = static_cast<const Nif::NiSkinInstance&>(*bsTriShape->mSkin.getPtr());
+                        const auto& skin = static_cast<const Nif::NiSkinInstance&>(*bsTriShape->mSkin.getPtr());
                         const Nif::NiSkinData& data = *skin.mData.getPtr();
                         handleRigBones(skin, data);
                         rig->setTransform(data.mTransform.toMatrix());
                     }
                     else // FO4
                     {
-                        const Nif::BSSkinInstance& skin
-                            = static_cast<const Nif::BSSkinInstance&>(*bsTriShape->mSkin.getPtr());
+                        const auto& skin = static_cast<const Nif::BSSkinInstance&>(*bsTriShape->mSkin.getPtr());
                         const Nif::BSSkinBoneData& data = *skin.mData.getPtr();
                         handleRigBones(skin, data);
                     }

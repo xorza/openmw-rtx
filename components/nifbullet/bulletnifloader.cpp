@@ -272,14 +272,14 @@ namespace NifBullet
         std::unique_ptr<btCollisionShape> childShape;
         if (Nif::isTypeNiGeometry(geometry.mRecordType))
         {
-            const Nif::NiGeometry& niGeometry = static_cast<const Nif::NiGeometry&>(geometry);
+            const auto& niGeometry = static_cast<const Nif::NiGeometry&>(geometry);
             if (!niGeometry.mSkin.empty())
                 args.mAnimated = false;
             childShape = niGeometry.getCollisionShape();
         }
         else if (Nif::isTypeBSGeometry(geometry.mRecordType))
         {
-            const Nif::BSTriShape& bsTriShape = static_cast<const Nif::BSTriShape&>(geometry);
+            const auto& bsTriShape = static_cast<const Nif::BSTriShape&>(geometry);
             if (!bsTriShape.mSkin.empty())
                 args.mAnimated = false;
             childShape = bsTriShape.getCollisionShape();
