@@ -91,15 +91,19 @@ runs:
         # `.mcp.json` are upstream's once a merge stands, and would load hooks and servers outside the sandbox.
         settings: ${{ steps.cage.outputs.settings }}
         prompt: ${{ inputs.prompt }}
+
+        # The whole transcript in the log, which the action hides by default for the secrets it might hold: the cage
+        # holds none, and a merge that stops short is read from it. Each message is printed as JSON, whose strings
+        # escape their newlines, so no line upstream wrote starts a log line and reads as a workflow command.
+        show_full_output: true
         claude_args: |
           --model opus
           --max-turns ${{ inputs.max-turns }}
           --setting-sources user
           --allowedTools "${{ steps.cage.outputs.tools }}"
 
-    # The action hides the transcript: how the run ended, its last message and every tool call the cage refused
-    # are what the log keeps. Workflow commands are stopped: the text is the agent's, written after reading
-    # upstream's.
+    # How the run ended, its last message and every tool call the cage refused, gathered after the transcript. Workflow
+    # commands are stopped: the text is the agent's, written after reading upstream's.
     - name: What the agent reported
       if: always() && steps.agent.outputs.execution_file != ''
       shell: bash
