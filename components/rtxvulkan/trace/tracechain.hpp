@@ -22,6 +22,11 @@
 #include "fogvolume.hpp"
 #include "spritebin.hpp"
 
+namespace Rtx::Testing
+{
+    class RendererProbe;
+}
+
 namespace Rtx
 {
     class Device;
@@ -124,6 +129,9 @@ namespace Rtx
         void dropSum() { mSum = Image(); }
 
     private:
+        /// What a test resets between tests and a game never does (`Testing::RendererProbe::forgetSpriteLists`).
+        friend class Testing::RendererProbe;
+
         const Device& mDevice;
         const TracePasses& mPasses;
 

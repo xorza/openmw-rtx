@@ -6,18 +6,23 @@
 #include <cstdint>
 #include <cstring>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
+#include <components/rtx/frame/spritelistsize.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/validation.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
+#include <components/rtxvulkan/trace/spritebin.hpp>
+#include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
 namespace Rtx::Testing
@@ -52,6 +57,17 @@ namespace Rtx::Testing
     const TraceChain& RendererProbe::getChain() const
     {
         return mRenderer.mFrame.getChain();
+    }
+
+    void RendererProbe::forgetSpriteLists()
+    {
+        // The host's own figures alone: a frame in flight reads the list it was recorded with, and the next bin
+        // grows it from here.
+        for (SpriteBin& bin : mRenderer.mFrame.getChain().mBins)
+        {
+            bin.mListSize = SpriteListSize{};
+            bin.mRecorded = false;
+        }
     }
 
     std::uint32_t RendererProbe::getTextureCount(const SceneSlot slot) const
@@ -91,35 +107,22 @@ namespace Rtx::Testing
     void RendererProbe::readLampLists(std::vector<std::uint32_t>& words)
     {
         assert(mRenderer.mFrame.getChain().isBuilt());
+        readWords(mRenderer.mFrame.getChain().getChannels().getLampListsOut(), "lamp lists read", words);
+    }
 
-        const Buffer& lists = mRenderer.mFrame.getChain().getChannels().getLampListsOut();
-        const Buffer landing
-            = Buffer::readBack(mRenderer.mDevice, lists.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "lamp lists read");
-        mRenderer.mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
-            handOver(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
-            lists.copyTo(commands, landing, lists.getSize());
-            landing.orderForHostRead(commands);
-        });
+    void RendererProbe::readSpriteTileList(std::vector<std::uint32_t>& words)
+    {
+        assert(mRenderer.mRing.getRecording() > 0 && "no frame has binned its sprites");
 
-        words.resize(lists.getSize() / sizeof(std::uint32_t));
-        std::memcpy(words.data(), landing.map(), words.size() * sizeof(std::uint32_t));
+        const std::uint64_t last = mRenderer.mRing.getRecording() - 1;
+        readWords(
+            mRenderer.mFrame.getChain().mBins.at(last % sFrameSlots).mTileList.get(), "sprite tile list read", words);
     }
 
     void RendererProbe::readStageTiles(std::vector<std::uint32_t>& words)
     {
         assert(mRenderer.mFrame.getChain().isBuilt());
-
-        const Buffer& tiles = mRenderer.mFrame.getChain().getChannels().getStageTiles();
-        const Buffer landing = Buffer::readBack(
-            mRenderer.mDevice, tiles.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "stage tiles read");
-        mRenderer.mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
-            handOver(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
-            tiles.copyTo(commands, landing, tiles.getSize());
-            landing.orderForHostRead(commands);
-        });
-
-        words.resize(tiles.getSize() / sizeof(std::uint32_t));
-        std::memcpy(words.data(), landing.map(), words.size() * sizeof(std::uint32_t));
+        readWords(mRenderer.mFrame.getChain().getChannels().getStageTiles(), "stage tiles read", words);
     }
 
     void RendererProbe::readComposite(std::vector<float>& values)
@@ -178,6 +181,20 @@ namespace Rtx::Testing
         const Shaders::VisibilityConstants& camera, const GuiTraceOptions& options)
     {
         return mRenderer.tracePicture(texture, scene, camera, options);
+    }
+
+    void RendererProbe::readWords(const Buffer& buffer, std::string_view name, std::vector<std::uint32_t>& words) const
+    {
+        const Buffer landing
+            = Buffer::readBack(mRenderer.mDevice, buffer.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
+        mRenderer.mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
+            handOver(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
+            buffer.copyTo(commands, landing, buffer.getSize());
+            landing.orderForHostRead(commands);
+        });
+
+        words.resize(buffer.getSize() / sizeof(std::uint32_t));
+        std::memcpy(words.data(), landing.map(), words.size() * sizeof(std::uint32_t));
     }
 
     void RendererProbe::readFramed(const Image& image, const bool fielded, std::vector<float>& values) const

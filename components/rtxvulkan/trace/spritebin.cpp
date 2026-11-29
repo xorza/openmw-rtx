@@ -17,6 +17,13 @@
 
 namespace Rtx
 {
+    namespace
+    {
+        /// What the tile list is made for: a table the device fills, and a copy's source, which costs no memory and
+        /// lets a test read back which tiles a bin left unbinned.
+        constexpr VkBufferUsageFlags sTileListUsage = sTableFilledUsage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    }
+
     SpriteBin::SpriteBin(const Device& device, const SpriteShadePass& shading, const SpriteBinPass& pass)
         : mDevice(device)
         , mShading(shading)
@@ -25,7 +32,7 @@ namespace Rtx
         , mEmitterFrames(device, BufferKind::DeviceLocal, sTableUsage, "emitter frames")
         , mOrder(device, BufferKind::DeviceLocal, sTableUsage, "sprite order")
         , mRects(device, BufferKind::DeviceLocal, sTableUsage, "sprite rects")
-        , mTileList(device, BufferKind::DeviceLocal, sTableFilledUsage, "sprite tile list")
+        , mTileList(device, BufferKind::DeviceLocal, sTileListUsage, "sprite tile list")
         , mPresence(device, BufferKind::DeviceLocal, sTableFilledUsage, "sprite presence")
         , mReport(Buffer::readBack(device, sizeof(std::uint32_t), sTableUsage, "sprite report"))
     {

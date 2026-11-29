@@ -12,6 +12,11 @@
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/scene/spritesource.hpp>
 
+namespace Rtx::Testing
+{
+    class RendererProbe;
+}
+
 namespace Rtx
 {
     class Device;
@@ -113,6 +118,9 @@ namespace Rtx
         }
 
     private:
+        /// What a test resets between tests and a game never does (`Testing::RendererProbe::forgetSpriteLists`).
+        friend class Testing::RendererProbe;
+
         const Device& mDevice;
         const SpriteShadePass& mShading;
         const SpriteBinPass& mPass;

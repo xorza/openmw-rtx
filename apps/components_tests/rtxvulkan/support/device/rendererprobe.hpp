@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
@@ -18,6 +19,7 @@
 
 namespace Rtx
 {
+    class Buffer;
     class Device;
     class Image;
     struct SeaState;
@@ -60,6 +62,12 @@ namespace Rtx::Testing
         /// The frame's chain, for a test of what a change of mode or size makes again.
         const TraceChain& getChain() const;
 
+        /// The frame's sprite bins sized from nothing, as the renderer was made: until a bin's first report lands,
+        /// its tile list has room for a share of the tiles alone, and a tile whose run is past it is walked unbinned
+        /// (`SpriteListSize`). The room grows to the most a frame asked and never shrinks, so which tiles a test's
+        /// frames walk unbinned was the tests' before it.
+        void forgetSpriteLists();
+
         /// How long `slot`'s texture array is, holes included: nought where the slot holds nothing.
         std::uint32_t getTextureCount(SceneSlot slot) const;
 
@@ -82,6 +90,10 @@ namespace Rtx::Testing
         /// The lamp lists the last frame wrote (`GpuTables::mLampListsOut`) into `words`, `LAMP_LIST_WORDS` a tile,
         /// row by row of tiles.
         void readLampLists(std::vector<std::uint32_t>& words);
+
+        /// The sprite tile list the last frame's bin wrote into `words`, every word: the head and each tile's end,
+        /// then the runs, as `spritelist.glsl` reads it.
+        void readSpriteTileList(std::vector<std::uint32_t>& words);
 
         /// The tile lists the last frame's stages wrote (`GBuffer::getStageTiles`) into `words`, every word: the
         /// heads (`STAGE_TILES_HEAD_WORDS`), then each list's tiles, `stageTileCount` a list, then the landings.
@@ -124,6 +136,9 @@ namespace Rtx::Testing
         /// `image`, a channel or the composed frame, read back in the frame's order at its width:
         /// each pixel from where its field keeps it where `fielded`, and from its own place otherwise.
         void readFramed(const Image& image, bool fielded, std::vector<float>& values) const;
+
+        /// The whole of `buffer`, which a compute pass wrote last, into `words`, through a staging copy named `name`.
+        void readWords(const Buffer& buffer, std::string_view name, std::vector<std::uint32_t>& words) const;
 
         VulkanRenderer& mRenderer;
     };

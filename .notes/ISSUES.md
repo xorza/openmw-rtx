@@ -1,1 +1,9 @@
 # Open issues
+
+- **The handheld's PBR tour outruns 18 cells**: `tour --every=1 --expected=pbr` at `0b78a2c8a4` (rtx-v26.11.9) on the
+  handheld reports 18 `outrun` faults, cells that never stood whole while the player was in their column: 12 first at
+  leg 11 (`land--26,15`, frame 1963) and 6 at leg 12 (`land-15,18`, frame 2004). The desk's PBR tour at the same
+  commit has none. Legs 1-12 flown with `--every=1` twice at 26.11.9 and twice at 26.11.7: 9 outruns at leg 3 in one
+  26.11.9 flight, none in the other three. Over legs 2-12 of every flight at either commit the content holds its cap
+  (5088 MiB), 333-376 drains are given up and 174-203 meshes go missing, and the placing hand-over waits out its 10 s
+  on some legs.

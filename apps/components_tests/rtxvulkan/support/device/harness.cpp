@@ -366,6 +366,10 @@ namespace Rtx::Testing
         mRenderer.setIndirectLighting(made.mReconstruction.mSampling.mIndirect);
         mRenderer.setBounceRays(made.mReconstruction.mSampling.mBounceRays);
         mProbe.setSea(SeaState{});
+
+        // And the sprite bins' lists sized from nothing, as the renderer was made, so which tiles a test's first frames
+        // walk unbinned is the test's own.
+        mProbe.forgetSpriteLists();
     }
 
     void RendererTest::TearDown()
