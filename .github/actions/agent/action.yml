@@ -37,7 +37,8 @@ runs:
 
     # `Bash` denied by its bare name leaves the agent no shell to ask for: allowed nowhere and denied nowhere, the
     # upstream review's agent asked for one in every run and was refused each time. Claude Code checks a `Write`
-    # against the `Edit` rules.
+    # against the `Edit` rules. `Agent` and `Workflow` denied too: a headless run ends with its agent's turn, and the
+    # helpers it left working end with it, as the merge of 2026-11-26 did with 42 of its 52 files still marked.
     - name: The cage
       id: cage
       shell: bash
@@ -47,7 +48,7 @@ runs:
           permissions: {
             deny: [
               "Read(//proc/**)", "Read(~/.claude/**)", "Read(~/.claude.json)", "Read(./.git/**)",
-              "Bash", "NotebookEdit", "Skill",
+              "Bash", "NotebookEdit", "Skill", "Agent", "Workflow",
               "Edit(./.git/**)", "Edit(./.github/**)", "Edit(./.claude/**)", "Edit(./.mcp.json)",
               "WebFetch", "WebSearch"
             ]
