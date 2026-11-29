@@ -105,9 +105,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-        # The libraries are linked in, the LGPL's among them: the notes say where their source is.
+        # How to install, for a player who has never run a program from a download, then the libraries linked in, the
+        # LGPL's among them: the notes say where their source is.
         run: |
           gh release create "$TAG" --draft --verify-tag --title "$TAG" dist/* --notes-file - << 'NOTES'
+          ## How to install
+
+          You need Morrowind, from Steam or GOG, and a graphics card that can ray trace: an NVIDIA RTX 20 series or newer,
+          or an AMD Radeon RX 6000 series or newer. The Steam Deck works too.
+
+          **Windows**
+
+          1. Under **Assets** below, download the file ending in `windows-x64.zip`.
+          2. Right-click the downloaded file and choose **Extract All**.
+          3. Open the extracted folder and double-click `openmw-launcher.exe`. If Windows says it protected your PC, click
+             **More info**, then **Run anyway**.
+
+          **Linux and Steam Deck**
+
+          1. Under **Assets** below, download the file ending in `linux-x86_64.AppImage`. On the Steam Deck, switch to
+             Desktop Mode first.
+          2. Right-click the downloaded file, open **Properties**, and allow it to run as a program.
+          3. Double-click it.
+
+          **The first time it starts**, it offers to run the installation wizard: click **Run Installation Wizard**,
+          choose **Existing Installation**, and point it at the folder you installed Morrowind in. Then click
+          **Launch OpenMW** to play.
+
+          The `tools` and `symbols` files are for modders and for reading crash reports; you don't need them to play.
+
           Third-party libraries, some under the LGPL, are built into the programs. This tag's `vcpkg.json`,
           `vcpkg-configuration.json`, `vcpkg/` folder and `tools/omw/pins.py` pin their exact versions and how they are built.
           Each archive's `licenses` folder holds their licences.
