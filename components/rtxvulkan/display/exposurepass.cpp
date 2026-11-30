@@ -36,12 +36,16 @@ namespace Rtx
         , mHistogram(Buffer::deviceLocal(device, Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "histogram"))
         // `TRANSFER_SRC` because the exposure is the whole of what this pass produces and so the
-        // only thing a reader can check it by, as `BloomPass` says of its levels.
+        // only thing a reader can check it by, as `BloomPass` says of its levels. Addressed, because the
+        // trace reads either as `GpuTables::mShownExposure`.
         , mExposure(Buffer::deviceLocal(device, sizeof(float),
-              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+                  | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
               "exposure"))
         , mPicture(Buffer::deviceLocal(device, sizeof(float),
-              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture exposure"))
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
+                  | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+              "picture exposure"))
     {
         // **A day's, before any frame**, which is where an eye with no past starts: the pyramid's
         // first halving reads what the frame before ended on (`BloomPass::record`), and the first
@@ -62,8 +66,8 @@ namespace Rtx
         // Four bytes, so an inline write into the command buffer rather than a staging copy —
         // ordered against the curve still reading the previous frame's exposure, because two
         // frames in flight share the one buffer, and against the reduction that reads it as well
-        // as writes it.
-        mExposure.updateInline(commands, Use::sBufferComputeReadWrite, std::as_bytes(std::span(&value, 1)));
+        // as writes it. Ahead of the trace, whose stages and launches read it too (`GpuTables::mShownExposure`).
+        mExposure.updateInline(commands, Use::sBufferShaderReadWrite, std::as_bytes(std::span(&value, 1)));
     }
 
     void ExposurePass::record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds,

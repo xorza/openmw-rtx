@@ -147,9 +147,14 @@ namespace Rtx
         /// The two counts the eye's launch adds to, `SunGlarePass::getCounts`.
         const Buffer& getGlareCounts() const { return mSunGlare.getCounts(); }
 
+        /// What the frame is shown at, ahead of the trace, where `exposure` fixes it (`ExposurePass::recordFixed`): the
+        /// trace shows its glows at the exposure the frame is shown at (`shownWhiteAt`), and a measured or held one is
+        /// the frame before's already.
+        void recordFixedExposure(VkCommandBuffer commands, const ExposureRule& exposure, GpuTimer* timer) const;
+
         /// What the frame before was shown at (`ExposurePass::getExposure`), which this frame's curve
-        /// writes over after the trace: what the denoiser holds a firefly's sample against. A picture's,
-        /// one, for a picture inside the interface.
+        /// writes over after the trace where it measures: what the denoiser holds a firefly's sample against,
+        /// and what the trace shows its glows at. A picture's, one, for a picture inside the interface.
         const Buffer& getFrameExposure() const { return mExposure.getExposure(); }
         const Buffer& getPictureExposure() const { return mExposure.getPictureExposure(); }
 

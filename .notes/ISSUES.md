@@ -8,9 +8,6 @@
   (5088 MiB), 333-376 drains are given up and 174-203 meshes go missing, and the placing hand-over waits out its 10 s
   on some legs.
 
-- **A glow's shown brightness follows the exposure, where the rasterizer's is fixed to the display's white**
-  (GitHub #80): a campfire's additive flame reads dim at noon, and a Bitter Coast mushroom's cap (emissive 0.5) reads
-  blown out at night, where `objects.frag` clamps the lighting it sits in to one at every hour.
 - **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.

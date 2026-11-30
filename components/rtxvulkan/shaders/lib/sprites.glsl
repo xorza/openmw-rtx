@@ -418,10 +418,9 @@ PuffLayer spritesAlong(uvec2 pixel, vec3 origin, vec3 direction, float limit, Co
             // path — so a puff seen down a slope kept a third more of itself than the air left it.
             const float reaching = exp(-fogColumnOver(air, crossing.mSeen) * measured.mBand);
 
-            // **No gain, deliberately.** The blend the file asks for says how much light the sprite adds;
-            // `SUNLIT_WHITE` only carries the original's scale, where a fully lit surface reached one, onto this
-            // renderer's. A flame comes out tens of times the mean of its room because that is what a flame is,
-            // and the exposure downstream decides where it lands.
+            // **No gain, deliberately.** The blend the file asks for says how much light the sprite adds, in the
+            // original's units, where a fully lit surface reached one; the eye sees it at `SHOWN_WHITE`'s
+            // (`shownWhite`), so a flame is shown at the one value at every hour, as the rasterizer adds it.
             //
             // **And it absorbs as much as it emits, per channel**, which makes the screen in the accumulator
             // exact for a stack: what one sprite adds is what it always added, and twenty saturate at the white
@@ -507,7 +506,7 @@ PuffLayer spritesAlong(uvec2 pixel, vec3 origin, vec3 direction, float limit, Co
         layer.mWeight = coverage;
     }
 
-    layer.mAdded = (1.0 - addedThrough) * SUNLIT_WHITE;
+    layer.mAdded = (1.0 - addedThrough) * shownWhite();
 
     return layer;
 }

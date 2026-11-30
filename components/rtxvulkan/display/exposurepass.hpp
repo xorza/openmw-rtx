@@ -38,7 +38,7 @@ namespace Rtx
 
         /// Holds the frame's exposure at `value` instead, measuring nothing — what a pixel test and
         /// a converged reference are built at. The frame's buffer either way, so the curve never
-        /// learns which it got.
+        /// learns which it got. Recorded ahead of the trace, which shows its glows at it.
         void recordFixed(VkCommandBuffer commands, float value, GpuTimer* timer) const;
 
         /// One float, written by whichever of the two calls above ran.

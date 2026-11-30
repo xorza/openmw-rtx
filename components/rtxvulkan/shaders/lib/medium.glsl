@@ -252,7 +252,7 @@ Gathered gatherAlong(vec3 origin, vec3 direction, float limit, Cone cone, Gather
                 * alpha;
             const bool lit = frame.mLitEnvironmentMaps != 0u;
             gathered.mSheet = addShare(gathered.mSheet, sharePart(lit ? vec3(0.0) : sheet));
-            gathered.mUnlit = addShare(gathered.mUnlit, sharePart(lit ? sheet / SUNLIT_WHITE : vec3(0.0)));
+            gathered.mUnlit = addShare(gathered.mUnlit, sharePart(lit ? sheet : vec3(0.0)));
         }
         gathered.mCoverage = addShare(gathered.mCoverage, sharePart(alpha));
         gathered.mCoveredAt = addShare(gathered.mCoveredAt, sharePart(at / limit * alpha));
@@ -326,10 +326,10 @@ PuffLayer mediumAlong(uvec2 pixel, vec3 origin, vec3 direction, float limit, Con
 
     const GatheredLight lit = gatheredLight(pixel, origin, direction, limit, gathered);
 
-    // The unit cancels in a ratio of two sums, so neither is scaled back. The glow is a layer's
-    // (`LAYER_GLOW_INTENSITY`), as a pane's is.
+    // The unit cancels in a ratio of two sums, so neither is scaled back. The glow as the eye sees it
+    // (`shownWhite`), as a pane's is.
     layer.mColour
-        = (vec3(gathered.mUnlit) * lit.mLight + vec3(gathered.mGlowed) * LAYER_GLOW_INTENSITY) / float(gathered.mCoverage)
+        = (vec3(gathered.mUnlit) * lit.mLight + vec3(gathered.mGlowed) * shownWhite()) / float(gathered.mCoverage)
         * lit.mReaching;
     layer.mCoveredAt = lit.mSeen;
     layer.mWeight = float(gathered.mCoverage) / SHARE_UNIT;
@@ -346,7 +346,7 @@ PuffLayer mediumAlong(uvec2 pixel, vec3 origin, vec3 direction, float limit, Con
 ///
 /// **Each crossing is what its material states, times its alpha**: the texture's colour under the tint the
 /// vertex colour or the material gives it, and the material's glow (where the game's white ambient for an
-/// effect landed, `Rtx::SurfaceDescription::mAmbientOverride`) in `EMISSIVE_INTENSITY`.
+/// effect landed, `Rtx::SurfaceDescription::mAmbientOverride`) and the sheet as the eye sees them (`shownWhite`).
 
 ///
 /// @param pixel the traced pixel, which names the froxel column the light is read from.
@@ -362,7 +362,7 @@ vec3 additiveAlong(uvec2 pixel, vec3 origin, vec3 direction, float limit, Cone c
     // `texel * alpha * (tint * light + glow)` summed over the crossings, which is the rasterizer's own
     // sum under the one light. The sheets are added past that, each by its own crossing's alpha, as
     // `objects.frag` adds `envMap` after its lighting.
-    return (vec3(gathered.mUnlit) * lit.mLight + vec3(gathered.mGlowed) * EMISSIVE_INTENSITY + vec3(gathered.mSheet))
+    return (vec3(gathered.mUnlit) * lit.mLight + (vec3(gathered.mGlowed) + vec3(gathered.mSheet)) * shownWhite())
         / SHARE_UNIT * lit.mReaching;
 }
 

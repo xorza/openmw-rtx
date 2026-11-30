@@ -90,6 +90,13 @@ namespace Rtx
         mSunGlare.begin(commands);
     }
 
+    void DisplayChain::recordFixedExposure(
+        const VkCommandBuffer commands, const ExposureRule& exposure, GpuTimer* const timer) const
+    {
+        if (const auto* fixed = std::get_if<FixedExposure>(&exposure); fixed != nullptr)
+            mExposure.recordFixed(commands, fixed->mScale, timer);
+    }
+
     const Image& DisplayChain::record(const VkCommandBuffer commands, const Display& what)
     {
         const VisibilityInputs& inputs = what.mTrace.mInputs;
@@ -153,20 +160,14 @@ namespace Rtx
         const Buffer* exposure = &mExposure.getPictureExposure();
         if (look != nullptr)
         {
-            if (const auto* fixed = std::get_if<FixedExposure>(&look->mExposure); fixed != nullptr)
-                mExposure.recordFixed(commands, fixed->mScale, timer);
-            else if (std::holds_alternative<HeldExposure>(look->mExposure))
+            if (const auto* measured = std::get_if<MeasuredExposure>(&look->mExposure); measured != nullptr)
             {
-                // Nothing recorded: the buffer holds what the last write left, and the head barrier
-                // `CommandPool::begin` records orders this frame's curve after it.
-            }
-            else
-            {
-                const auto& measured = std::get<MeasuredExposure>(look->mExposure);
                 mExposure.record(commands, shown, look->mSeconds,
-                    mExposureStale ? std::optional(measured.mStart) : std::nullopt, look->mExposureBias, timer);
+                    mExposureStale ? std::optional(measured->mStart) : std::nullopt, look->mExposureBias, timer);
                 mExposureStale = false;
             }
+            // A fixed one was written ahead of the trace (`recordFixedExposure`), and a held one is what the last
+            // write left, which the head barrier `CommandPool::begin` records orders this frame's curve after.
             exposure = &mExposure.getExposure();
         }
 

@@ -151,12 +151,13 @@ void main()
         // (`paneAnswerOf`); **past `PEEL_LAYERS`, or `PANE_RAY_LAYERS` for a pane by its material, what its rays
         // would let through read out of the air** (`seenInAirOf`). The branch is the decision `PEEL_DEPTH`
         // records, the rays it saves on the pixels that reach so deep.
+        const vec3 glow = seenGlowOf(surface);
         const PathEndLight light = paneLightOf(surface, pixel, peel.mLayer);
         const bool materialPane = isTranslucent(materialAt(instanceAt(met.mInstance).mMaterial));
         const PathEndSeen seen = peel.mLayer < (materialPane ? PANE_RAY_LAYERS : PEEL_LAYERS)
             ? pathEndSeenOf(light.mRays)
             : seenInAirOf(light, pixel, surface.mPosition, met.mDistance);
-        const SeenPane pane = seenPaneOf(surface, light, seen);
+        const SeenPane pane = seenPaneOf(surface, glow, light, seen);
         const Answer layer = paneAnswerOf(surface, pane, motion, met.mDistance);
 
         // The water in front of a point and the air over the whole of it, put together, in front of a layer, and the

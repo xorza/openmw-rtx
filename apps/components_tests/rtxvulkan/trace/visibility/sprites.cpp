@@ -1108,10 +1108,10 @@ namespace Rtx::Testing
         }
 
         /// Two flames in one place add less than twice one, because a flame absorbs what it emits. A texel of
-        /// alpha `128/255 = 0.50196` adds that share of `SUNLIT_WHITE` on its own; two of them screen,
-        /// `1 - 0.49804^2 = 0.75196` of it, where a sum would reach `1.00392`: the smooth form of the limit the
-        /// original's framebuffer clamped at one. Under `ONE, ONE` the same texel adds whole, its alpha unread,
-        /// as a surface that adds whole does: all of `SUNLIT_WHITE` the walk lets one sprite hide,
+        /// alpha `128/255 = 0.50196` adds that share of what the eye sees the original's one as (`shownWhite`) on its
+        /// own; two of them screen, `1 - 0.49804^2 = 0.75196` of it, where a sum would reach `1.00392`: the smooth
+        /// form of the limit the original's framebuffer clamped at one. Under `ONE, ONE` the same texel adds whole,
+        /// its alpha unread, as a surface that adds whole does: all of it the walk lets one sprite hide,
         /// `SPRITE_ALPHA_LIMIT` of it, where `SRC_ALPHA, ONE` adds half.
         TEST_F(RtxVisibilityTest, flamesSaturateWhereTheOriginalClamped)
         {
@@ -1144,10 +1144,10 @@ namespace Rtx::Testing
                 return frame.at(centre);
             };
 
-            EXPECT_NEAR(glowing(1), Shaders::SUNLIT_WHITE * sHalfAlpha, 0.01f) << "one adds what it painted";
-            EXPECT_NEAR(glowing(2), Shaders::SUNLIT_WHITE * (1.0f - (1.0f - sHalfAlpha) * (1.0f - sHalfAlpha)), 0.01f)
+            EXPECT_NEAR(glowing(1), shownWhite() * sHalfAlpha, 0.01f) << "one adds what it painted";
+            EXPECT_NEAR(glowing(2), shownWhite() * (1.0f - (1.0f - sHalfAlpha) * (1.0f - sHalfAlpha)), 0.01f)
                 << "two screen rather than sum";
-            EXPECT_NEAR(glowing(1, BlendKind::AddWhole), Shaders::SUNLIT_WHITE * Shaders::SPRITE_ALPHA_LIMIT, 1e-4f)
+            EXPECT_NEAR(glowing(1, BlendKind::AddWhole), shownWhite() * Shaders::SPRITE_ALPHA_LIMIT, 1e-4f)
                 << "a flame that adds whole read its texture's alpha";
         }
 

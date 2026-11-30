@@ -59,6 +59,9 @@ namespace Rtx
         /// Where the air in front of this camera is integrated, before the trace reads it. Sized to
         /// the camera, as the channels are, and so the chain's and not the pass's.
         const FogVolume& mFogVolume;
+
+        /// What the frame is shown at, one float (`TraceRecording::mExposure`): `GpuTables::mShownExposure`.
+        const Buffer& mExposure;
     };
 
     /// What a trace can be told at compile time, and so what keys a pipeline. Each is only ever

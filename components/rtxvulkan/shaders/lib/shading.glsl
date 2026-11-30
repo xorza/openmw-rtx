@@ -525,19 +525,24 @@ vec3 liftOf(Surface surface)
     return encodeSrgb(surface.mAmbientAlbedo);
 }
 
-/// What an ordinary lit surface sends back along the ray that found it. **One statement of what a diffuse
-/// surface does with light, used at every depth** — writing it twice is how two would come to disagree.
+/// What `surface` sends of its own along the ray that found it, whatever lights it: its glow, its emissive map's,
+/// and its sheet. **One statement, at the scale its reader takes the original's one at.**
 ///
-/// @param diffuse what reaches the diffuse half, per unit albedo: the lights `GatherRun` found and what
-///        arrives from everything that is not a light — `pathEnd` at the hit a hemisphere found — or
-///        whichever part of that the caller has not handed to a filter.
-/// @param specular what the lobe reflects toward the eye, whole.
-vec3 litSurface(Surface surface, vec3 diffuse, vec3 specular)
+/// @param white,sheetWhite the radiance the original's one is worth in the glows and in the sheet: the eye's
+///        (`shownWhite`) in both, and a bounce's (`landingLightOf`).
+vec3 glowOf(Surface surface, float white, float sheetWhite)
 {
     // The emissive colour joins the light rather than the albedo, which is where the original engine puts
     // it: it sums the term with the diffuse and ambient light and multiplies the whole by the texture
     // (`files/shaders/compatibility/objects.frag:232`).
-    return surface.mAlbedo * (diffuse + surface.mEmissiveColour * EMISSIVE_INTENSITY) + surface.mEmitted + specular;
+    return (surface.mAlbedo * surface.mEmissiveColour + surface.mEmitted) * white + surface.mSheetAdded * sheetWhite;
+}
+
+/// What the eye sees `surface` send of its own (`glowOf`), at `SHOWN_WHITE`'s whatever the exposure.
+vec3 seenGlowOf(Surface surface)
+{
+    const float white = shownWhite();
+    return glowOf(surface, white, white);
 }
 
 /// What a surface sends back, with the shadowed sources kept apart: `CHANNEL_SHADOWED`'s and
@@ -677,7 +682,7 @@ float ambientAnswered(AmbientRay ray, RayAnswer answered)
 /// What a see-through layer sends back, in the pieces the pane filter takes apart.
 struct SeenPane
 {
-    /// What it glows with, which nothing drew: `litSurface` with no light arriving.
+    /// What it glows with, which nothing drew: `seenGlowOf`.
     vec3 mGlow;
 
     /// What a path end drew for it, whole — `GatherRun`'s diffuse half by the albedo, and `pathEnd` under
@@ -869,10 +874,11 @@ PathEndLight paneLightOf(Surface surface, uvec2 pixel, uint layer)
     return light;
 }
 
-/// The layer `light` lit, once its rays let `seen` through.
-SeenPane seenPaneOf(Surface surface, PathEndLight light, PathEndSeen seen)
+/// The layer `light` lit, once its rays let `seen` through, and glowing with `glow` (`seenGlowOf`): taken ahead of
+/// its rays, so the layer's glow is three numbers held through them and not the glows it is made of.
+SeenPane seenPaneOf(Surface surface, vec3 glow, PathEndLight light, PathEndSeen seen)
 {
-    return SeenPane(litSurface(surface, vec3(0.0), vec3(0.0)),
+    return SeenPane(glow,
         surface.mAlbedo * (light.mSkyDiffuse * seen.mSky + light.mLampDiffuse * seen.mLamp)
             + light.mFill * seen.mAmbient,
         light.mSkySpecular * seen.mSky + light.mLampSpecular * seen.mLamp, responseOf(surface, vec3(1.0)));
@@ -1228,7 +1234,7 @@ SolidLight solidLightOf(Surface surface, uvec2 pixel, LampList list)
     light.mRays = gather.mRays;
     // **Split, every lamp's light as though its ray got through, and each stratum's held lamp's bit**: Heitz et
     // al. 2018's ratio estimator a stratum, the unshadowed light exact and only its visibility drawn.
-    light.mRest = litSurface(surface, vec3(0.0), vec3(0.0));
+    light.mRest = seenGlowOf(surface);
     light.mSky = surface.mAlbedo * gather.mSkyDiffuse + gather.mSkySpecular;
     const vec3 unshadowed = gather.mKept.mUnshadowed + gather.mListed.mUnshadowed;
     vec3 restLight;
@@ -1413,6 +1419,9 @@ struct LandingLight
 };
 
 /// @param landing the bounce's landing (`storedLandingOf`), its normal map unread.
+///
+/// **Its glow at the scene's own scale, whatever the exposure** (`SHOWN_WHITE` says why): `EMISSIVE_INTENSITY`, a
+/// pane's `LAYER_GLOW_INTENSITY`, and a sheet `SUNLIT_WHITE`.
 /// @param lobe whether the lobe drew the bounce (`BounceDraw::mSpecular`).
 /// @param weight what light arriving along the bounce is worth (`StoredBounce::mWeight`).
 /// @param seeds the sequences the landing draws from, its ray's (`bounceSeedsAt`).
@@ -1420,16 +1429,19 @@ LandingLight landingLightOf(Surface landing, bool lobe, uvec2 pixel, vec3 weight
 {
     const bool lampBody = (instanceAt(landing.mInstance).mClass & INSTANCE_LAMP_BODY) != 0u;
     const float keep = lampBody ? 0.0 : 1.0;
-    landing.mEmissiveColour *= keep;
-    landing.mEmitted *= keep;
 
     // **Its glow whole in what it emits, off its own albedo, and its light off its lobe made diffuse**
     // (`lobeAsDiffuse`): a landing is no picture, and its lobe held the landing's stage a tier of registers up
     // with a scene's maps on (`docs/research/2026-11-19-one-kernel-registers.md`). The glow taken here and not
     // past the light, which held it through the gather and took the landing's stage on a high-end NVIDIA laptop
     // GPU from 384 bytes of shared memory to 1408.
-    landing.mEmitted = litSurface(landing, vec3(0.0), vec3(0.0));
+    //
+    // **A pane glows at a layer's scale** (`LAYER_GLOW_INTENSITY`), by its material and not by a texel or a fade, so
+    // a glow does not jump where an actor starts to fade.
+    const bool pane = isTranslucent(materialAt(instanceAt(landing.mInstance).mMaterial));
+    landing.mEmitted = keep * glowOf(landing, pane ? LAYER_GLOW_INTENSITY : EMISSIVE_INTENSITY, SUNLIT_WHITE);
     landing.mEmissiveColour = vec3(0.0);
+    landing.mSheetAdded = vec3(0.0);
     landing = lobeAsDiffuse(landing);
 
     PathEndLight end

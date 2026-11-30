@@ -342,7 +342,7 @@ namespace Rtx
         void setTexture(SurfaceMap map, const osg::Texture* texture);
 
         /// Whether the surface gives light of its own, which the trace adds past the light it
-        /// receives (`litSurface`): an emissive colour, an emissive map, colours that are a glow,
+        /// receives (`glowOf`): an emissive colour, an emissive map, colours that are a glow,
         /// the ambient a magic effect overrides, or an additive blend.
         bool emits() const
         {

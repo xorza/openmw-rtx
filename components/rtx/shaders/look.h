@@ -350,21 +350,19 @@ namespace Rtx::Shaders
     /// constant, because one derivation: a flame and an enchanted item's caustic sheet are the same
     /// convention met on two kinds of geometry.
     ///
-    /// **This is not `EMISSIVE_INTENSITY` below**, which is a material's own glow, measured against
-    /// rendered frames rather than derived, and about three times this. Content carried at that scale
-    /// puts every texel past white at night, and a flame or a sheet reads as a cut-out that switches on.
+    /// **What the bounce carries of a sheet**; what the eye sees of one, and of a flame, is `SHOWN_WHITE`'s. This is
+    /// not `EMISSIVE_INTENSITY` below, a material's own glow, measured against rendered frames rather than derived.
     const float SUNLIT_WHITE = DAYLIGHT * INV_PI;
 
-    /// What an emissive of one is worth on screen.
+    /// What an emissive of one is worth to the light a bounce carries off it; the eye sees it at `SHOWN_WHITE`'s.
     ///
     /// **The original's scale is not this renderer's.** There a fully lit surface reached one and an
     /// emissive of one matched it; here the direct sun is `DAYLIGHT`, so the same number has to be
     /// carried across or a glow that read as bright becomes a rounding error.
     ///
-    /// **What sets it is what a night frame shows.** A night's exposure is metered off a dark scene,
-    /// so a surface held high enough washes to white and loses the pattern on it. About three times
-    /// `SUNLIT_WHITE`, chosen against rendered frames rather than derived, because a material's own
-    /// glow and painted content added past the lighting are two conventions and not one.
+    /// **Chosen against the frames of a night**, when the eye saw a glow at this scale too and a surface held
+    /// higher washed to white: about three times `SUNLIT_WHITE`, rather than derived. What it sets now is how
+    /// strongly a glow lights what is around it.
     ///
     /// **A glow has no lamp of its own, and lights only by the bounce that lands on it**
     /// (`landingLightOf`): a lamp for every glowing shape is hundreds of lights in the grid per
@@ -372,15 +370,35 @@ namespace Rtx::Shaders
     /// light even so**: its `LIGH` lamp already lights for it (`INSTANCE_LAMP_BODY`).
     const float EMISSIVE_INTENSITY = 8.0f;
 
-    /// What an emissive of one is worth on a layer the eye sees through, a pane's glow and a medium's:
-    /// one, the original's own number, and not `EMISSIVE_INTENSITY`.
+    /// What an emissive of one is worth on a layer a bounce lands on, a pane's glow: one, the original's own number,
+    /// and not `EMISSIVE_INTENSITY`. The eye sees it at `SHOWN_WHITE`'s.
     ///
     /// **A layer's glow is painted light the content composites by its alpha** — the halo a lantern's card
-    /// stands around its flame, the orbs on the Ghostfence — and the rasterizer drew it at one over rooms
-    /// its flat ambient lit. Here a room is as dark as its lamps leave it and the exposure lifts it, so at
-    /// `EMISSIVE_INTENSITY` the layer washes to white: the Ghostfence lost its orbs, and a Dunmer Lanterns
+    /// stands around its flame, the orbs on the Ghostfence — which the rasterizer drew at one. Seen at
+    /// `EMISSIVE_INTENSITY` in a room the exposure lifts, the Ghostfence lost its orbs, and a Dunmer Lanterns
     /// Replacer glow card stood out as a card where the mod's own pictures show a faint halo.
     const float LAYER_GLOW_INTENSITY = 1.0f;
+
+    /// What the original's one is shown as before the curve: what a white card under the full day shows at the day's
+    /// settled exposure, `DAYLIGHT_GAIN` times `SUNLIT_WHITE` at `EXPOSURE_DAY`.
+    ///
+    /// **A glow and an added texel are shown at the one value at every hour**, as the rasterizer draws them:
+    /// `objects.frag` sums the emissive into the lighting and clamps the sum to one, and adds a sheet and an
+    /// additive blend in the display's own values. Held at a scene radiance, a glow followed the exposure seven
+    /// stops from noon to a dark room, a flame dim by day and a Bitter Coast mushroom's cap blown out at night
+    /// (GitHub #80). Unity HDRP's emission at an exposure weight of nought, and Unreal's `EyeAdaptationInverse`.
+    ///
+    /// **What the eye sees of it and not what it lights**: the bounce carries a glow at `EMISSIVE_INTENSITY` and
+    /// `LAYER_GLOW_INTENSITY` and a sheet at `SUNLIT_WHITE`, whatever the exposure. A glow lit by the exposure it is
+    /// shown at would meter the frame it lights.
+    const float SHOWN_WHITE = SUNLIT_WHITE * DAYLIGHT_GAIN * EXPOSURE_DAY;
+
+    /// The radiance the original's one is worth to the eye in a frame shown at `exposure`: `SHOWN_WHITE` once the
+    /// exposure scales it.
+    RTX_SHADER float shownWhiteAt(float exposure)
+    {
+        return SHOWN_WHITE / exposure;
+    }
 
     /// What light on the far side of a leaf is worth to the side being looked at, against the same
     /// light on the near side.

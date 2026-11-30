@@ -293,10 +293,10 @@ namespace Rtx::Testing
         /// nothing. The test's textures are not display-encoded, so the glow is 145/255 = 0.569 in linear light,
         /// which the curve encodes to 0.780; at an alpha of two levels that is 0.0061, in the curve's straight
         /// foot, and the share is 0.780 / (12.92 × 0.569) = 0.106. Unlit, the pixel is the glow the pane draws
-        /// and nothing else: `LAYER_GLOW_INTENSITY × 2/255 × 0.569 × 0.106`, a layer's scale, where the linear
-        /// blend drew it at the share of one and at `EMISSIVE_INTENSITY`, and stood the card out against the dark.
-        /// The same glow on a surface that is all there keeps its whole, at a surface's scale, and on a pane past
-        /// the layers the peel lights by rays of their own keeps a layer's.
+        /// and nothing else: `shownWhite × 2/255 × 0.569 × 0.106`, as the eye sees a glow, where the linear blend
+        /// drew it at the share of one and stood the card out against the dark. The same glow on a surface that is
+        /// all there keeps its whole, and on a pane past the layers the peel lights by rays of their own keeps its
+        /// share.
         TEST_F(RtxVisibilityTest, aPaneGlowsByTheShareABlendInDisplayValuesDraws)
         {
             SceneIdentities identities;
@@ -349,9 +349,9 @@ namespace Rtx::Testing
             const float share = Shaders::displayBlendShare(texel, coverage);
             EXPECT_FLOAT_EQ(share, Shaders::encodeSrgb(texel) / (12.92f * texel)) << "the curve's straight foot";
             EXPECT_NEAR(share, 0.106f, 5.0e-4f);
-            const float layer = Shaders::LAYER_GLOW_INTENSITY * coverage * texel * share;
+            const float layer = shownWhite() * coverage * texel * share;
             EXPECT_NEAR(glowAt(AlphaMode::Blend), layer, 1.0e-3f * layer)
-                << "a pane glows at a layer's scale, by its alpha and the share";
+                << "a pane glows as the eye sees a glow, by its alpha and the share";
 
             // **And so does a pane past the layers lit by rays of their own** (`PEEL_LAYERS`): behind five
             // black half panes the card is the sixth layer, and draws the same glow at 2^-5 of it, where it
@@ -359,7 +359,7 @@ namespace Rtx::Testing
             const float behindFive = layer * 0.03125f;
             EXPECT_NEAR(glowAt(AlphaMode::Blend, 5), behindFive, 1.0e-3f * behindFive)
                 << "a pane past the rays glows as a pane, by what the layers in front let past";
-            const float whole = Shaders::EMISSIVE_INTENSITY * texel;
+            const float whole = shownWhite() * texel;
             EXPECT_NEAR(glowAt(AlphaMode::Opaque), whole, 1.0e-3f * whole) << "a surface all there glows whole";
         }
 
@@ -738,8 +738,8 @@ namespace Rtx::Testing
             constexpr std::uint32_t size = 33;
             constexpr std::size_t centre = centreValueOf(size);
 
-            // **Six of 255 on the map and a fortieth as the colour, so both land inside the display's
-            // range once `EMISSIVE_INTENSITY` has scaled them.** The bytes are derived from the
+            // **Six of 255 on the map and a glow taken to land at 0.4, so both stand inside the display's
+            // range once the eye's scale (`shownWhite`) has carried them.** The bytes are derived from the
             // scale below rather than pinned, because the scale is the renderer's to move; what is
             // pinned is that the two paths differ only in whether the albedo stands between.
             const std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
@@ -756,7 +756,8 @@ namespace Rtx::Testing
             const Shaders::VisibilityConstants camera = Testing::makeCamera(
                 osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
 
-            const auto render = [&](TextureIndex diffuse, TextureIndex emissiveMap, const osg::Vec3f& emissiveColour) {
+            const auto render = [&](TextureIndex diffuse, TextureIndex emissiveMap, const osg::Vec3f& emissiveColour,
+                                    float exposure = 1.0f) {
                 SceneDesc scene(identities);
                 const MeshIndex mesh = Testing::addMesh(
                     scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
@@ -771,7 +772,7 @@ namespace Rtx::Testing
                 });
                 scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
-                const Frame frame = shoot(scene, textures, camera, size);
+                const Frame frame = shoot(scene, textures, camera, size, Shot{ .mExposure = exposure });
                 EXPECT_EQ(frame.mHits, size * size);
                 return std::array<std::uint8_t, 3>{ frame.byte(centre), frame.byte(centre + 1),
                     frame.byte(centre + 2) };
@@ -781,12 +782,19 @@ namespace Rtx::Testing
             // is — which encodes to `1.055 * 0.4^(1/2.4) - 0.055 = 0.66514`, or 170. The scale
             // carries the original's "one is a fully lit surface" onto this renderer's, and what is
             // pinned here is the encoding and not the scale.
-            const float glow = 0.4f / Shaders::EMISSIVE_INTENSITY;
-            const std::uint8_t glowing = encodeSrgb(glow * Shaders::EMISSIVE_INTENSITY);
+            const float glow = 0.4f / shownWhite();
+            const std::uint8_t glowing = encodeSrgb(glow * shownWhite());
             EXPECT_EQ(glowing, 170) << "the glow was meant to sit inside the display's range";
 
             const osg::Vec3f chosen(glow, glow, glow);
             EXPECT_EQ(render(TextureIndex(0), sNoRow, chosen)[0], glowing) << "a glow on white";
+
+            // **Shown at the one value whatever the exposure** (`SHOWN_WHITE`): in a frame shown at four times the
+            // exposure the glow's radiance is a quarter, 0.1, so the curve is handed the same 0.4 of it. The byte
+            // is the curve over the radiance alone, 0.1, which encodes to 89.
+            EXPECT_EQ(render(TextureIndex(0), sNoRow, chosen, 4.0f)[0], encodeSrgb(0.1f))
+                << "a glow followed the exposure it is shown at";
+            EXPECT_EQ(encodeSrgb(0.1f), 89);
 
             // The same glow on a texture with no red in it keeps the texture's colour, because the
             // glow goes through the albedo. Added past it, the surface would come back white.
@@ -795,10 +803,10 @@ namespace Rtx::Testing
             EXPECT_EQ(onGreen[0], 0) << "and with none of the red the white one had";
 
             // The map is the other way round: red light off a green surface. Through the albedo it
-            // would be black, since green times red is nothing. Six of 255 is 0.023529, times eight
-            // is 0.188235, which encodes to 120 — reached without the texture's help.
-            const std::uint8_t mapGlow = encodeSrgb(6.0f / 255.0f * Shaders::EMISSIVE_INTENSITY);
-            EXPECT_EQ(mapGlow, 120);
+            // would be black, since green times red is nothing. Six of 255 is 0.023529, times the eye's
+            // 3.2020 is 0.075341, which encodes to 78 — reached without the texture's help.
+            const std::uint8_t mapGlow = encodeSrgb(6.0f / 255.0f * shownWhite());
+            EXPECT_EQ(mapGlow, 78);
 
             const std::array<std::uint8_t, 3> mapped = render(TextureIndex(1), TextureIndex(2), osg::Vec3f());
             EXPECT_EQ(mapped[0], mapGlow) << "the map's own red, undimmed by the green under it";
@@ -3376,7 +3384,8 @@ namespace Rtx::Testing
         /// nothing else, the sheet two-sided so the eye under it sees it. Its radiance is
         /// `1 * 0.125 * EMISSIVE_INTENSITY`, one, covering every direction the floor gathers from, so the
         /// floor comes to its albedo, a half, and to nothing where the sheet is a lamp's model. Looked at,
-        /// the sheet is one either way: its glow is the eye's, and the floor it would bounce off is dark.
+        /// the sheet is `0.125 * shownWhite` either way, as the eye sees a glow whatever it lights: its glow is
+        /// the eye's, and the floor it would bounce off is dark.
         TEST_F(RtxSettlingTest, aLampsOwnModelGlowsToTheEyeAndLightsNothingByTheBounce)
         {
             SceneIdentities identities;
@@ -3411,24 +3420,27 @@ namespace Rtx::Testing
                 return scene;
             };
 
-            const auto seen
-                = [&](const SceneDesc& scene, const osg::Vec3f& looking, std::span<const TextureData> textures = {}) {
-                      Shaders::VisibilityConstants camera
-                          = Testing::makeCamera(osg::Vec3f(0.0f, -1.0f, 50.0f), looking, 60.0f, size, size, 100000.0f);
-                      camera.mSkyHorizon = osg::Vec3f();
-                      camera.mSkyZenith = osg::Vec3f();
-                      camera.mSun.mIrradiance = osg::Vec3f();
-                      camera.mAmbient = osg::Vec3f();
-                      camera.mAmbientFromSky = 1.0f;
+            const auto seen = [&](const SceneDesc& scene, const osg::Vec3f& looking,
+                                  std::span<const TextureData> textures = {}, float exposure = 1.0f) {
+                Shaders::VisibilityConstants camera
+                    = Testing::makeCamera(osg::Vec3f(0.0f, -1.0f, 50.0f), looking, 60.0f, size, size, 100000.0f);
+                camera.mSkyHorizon = osg::Vec3f();
+                camera.mSkyZenith = osg::Vec3f();
+                camera.mSun.mIrradiance = osg::Vec3f();
+                camera.mAmbient = osg::Vec3f();
+                camera.mAmbientFromSky = 1.0f;
 
-                      return shoot(scene, textures, camera, size, { .mFrames = 64 }).mean();
-                  };
+                return shoot(scene, textures, camera, size, { .mFrames = 64, .mExposure = exposure }).mean();
+            };
 
             const osg::Vec3f down(0.0f, 0.0f, 0.0f);
             const osg::Vec3f up(0.0f, 0.0f, 100.0f);
             EXPECT_NEAR(seen(under(false), down), 0.5f, 0.01f) << "a glow lights by its bounce";
+            EXPECT_NEAR(seen(under(false), down, {}, 4.0f), 0.5f, 0.01f)
+                << "a glow lit by the exposure it is shown at, which is the eye's alone";
             EXPECT_LT(seen(under(true), down), 0.005f) << "a lamp's model lit what its lamp lights";
-            EXPECT_NEAR(seen(under(true), up), 1.0f, 0.01f) << "a lamp's model stopped glowing";
+            const float looked = 0.125f * shownWhite();
+            EXPECT_NEAR(seen(under(true), up), looked, 0.01f * looked) << "a lamp's model stopped glowing";
 
             // **And by the lobe, which `GatherRun` reached the lamp with already.** A white metal gives
             // a glow back whole, as it gives the sky back (`aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects`),

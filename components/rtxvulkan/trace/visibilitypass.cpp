@@ -104,7 +104,8 @@ namespace Rtx
                 && at(tables.mSpriteTileList, Shaders::TABLE_ALIGN_ROWS)
                 && at(tables.mSpritePresence, Shaders::TABLE_ALIGN_ROWS)
                 && at(tables.mLampLists, Shaders::TABLE_ALIGN_ROWS)
-                && at(tables.mLampListsOut, Shaders::TABLE_ALIGN_ROWS);
+                && at(tables.mLampListsOut, Shaders::TABLE_ALIGN_ROWS)
+                && at(tables.mShownExposure, Shaders::TABLE_ALIGN_ROWS);
         }
 
         /// Every stage on every binding, because one description of set zero serves the trace's
@@ -752,6 +753,9 @@ namespace Rtx
         described.mTables.mLampListsOut = channels.getLampListsOut().addressFor();
         described.mLampListsHeld
             = channels.holdsLampLists() && described.mPrevious.mForward != Shaders::vec3() ? 1u : 0u;
+
+        // And what the frame is shown at, which a glow is shown by (`shownWhiteAt`).
+        described.mTables.mShownExposure = inputs.mExposure.addressFor();
 
         // Nothing addressed here may be nothing, and every address must be what its reference
         // claims. A descriptor bound as a null handle cost this renderer a device with no message;

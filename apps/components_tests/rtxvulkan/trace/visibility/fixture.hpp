@@ -57,6 +57,13 @@
 
 namespace Rtx::Testing
 {
+    /// What the original's one is worth to the eye in a shot at the exposure every figure is derived at
+    /// (`Shot::mExposure`, one): `shownWhiteAt`. What a glow, a sheet and an additive blend are seen at.
+    inline float shownWhite()
+    {
+        return Shaders::shownWhiteAt(1.0f);
+    }
+
     /// A level sheet of water `extent` across at z = 0, with nothing under it.
     inline SceneDesc makeOpenWater(SceneIdentities& identities, float extent)
     {

@@ -100,3 +100,16 @@ stages hold. On the desk's NVIDIA driver the eye's stage keeps 2688 bytes of sha
 168 registers, from 128. Under RADV for the handheld's chip (Mesa's drm-shim), the eye's stage holds 112 VGPRs, 128
 with a relief, from 96, and `panes` 256 in every tuple, from 192 in three of them. The guild's 0.24 ms of the
 handheld's trace is that.
+
+## A glow shown at one value whatever the exposure
+
+`SHOWN_WHITE`, the original's one before the curve, is `SUNLIT_WHITE * DAYLIGHT_GAIN * EXPOSURE_DAY` = 3.2020: what a
+white card under the full day shows at the day's settled exposure. The exposure runs from `EXPOSURE_DAY` (0.1257) to
+`EXPOSURE_MAX` (20.8), 7.4 stops, which a glow held at a scene radiance followed.
+
+Shot with the upscaler off against the tree before it, at a fire by Seyda Neen's dock and a Bitter Coast mushroom, at
+noon and at midnight: the noon flame, a faint smear before, shows its flame; the midnight cap, white before, shows its
+texture as at noon. Across every view, the dark rooms' lamps, candles and flames come down from the white they were
+blown out to (the mages' guild's lanterns, the yurt's lantern, the Akulakhan chamber's brazier), and the local maps,
+shown at an exposure of one, move by up to 61 of 255 on their glows. A frame the meter reads its glows in moves whole
+with the exposure: Ald-ruhn's noon by up to 18 of 255 over a quarter of it, which shows no difference by eye.

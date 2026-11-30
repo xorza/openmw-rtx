@@ -688,6 +688,14 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   interface's pictures. The denoiser's images exist only where its filter runs, and a channel only where its reader is.
 - **`DisplayChain`**: bloom, exposure, glare, tone, debug lines. The glare fader and Night-Eye's lift come after the
   curve, as the rasterizer adds them, with `[Video] gamma`; the GUI draws after it.
+- **What the eye sees of a glow, a sheet and an additive blend is shown at one value whatever the exposure**
+  (`SHOWN_WHITE`), by the user's decision: Unity HDRP's emission at an exposure weight of nought and Unreal's
+  `EyeAdaptationInverse`, with the exposure the frame is shown at, the frame before's or the one a run fixed ahead of
+  the trace. The rasterizer clamps a glow into its lighting and adds a flame in display values, so they hold at every
+  hour; held at a scene radiance they followed the exposure seven stops, a flame dim at noon and a mushroom's cap blown
+  out at night (GitHub #80). What a glow lights by the bounce stays at the scene's scale: lit by the exposure, it would
+  meter the frame it lights. Refused: an exposure weight between nought and one, a number chosen by eye; BeamNG's
+  night roll-off of emissive exposure, which leaves the noon flame dim.
 - **`Upscaler` is FSR's passes from AMD's headers or DLSS Ray Reconstruction** through the driver's NGX and the player's
   library, chosen by `[RTX] upscaler` (`off`, `fsr` by default, `dlss`); a `dlss` refused fails the start. Refused:
   an `auto` that falls back, which would choose for the player what a setting states.

@@ -1423,7 +1423,7 @@ namespace Rtx::Testing
         /// not the exponential at its middle, so a puff of smoke and the wall behind it faded at two rates.
         ///
         /// An adding sprite, since what it puts into the pixel is the transmittance times a constant
-        /// (`spritesAlong` writes `mAdded` as `(1 - addedThrough) * SUNLIT_WHITE`, for one sprite its own
+        /// (`spritesAlong` writes `mAdded` as `(1 - addedThrough) * shownWhite()`, for one sprite its own
         /// `glow` times `reaching`); a covering sprite is lit by the froxel it stands in, which moves with the
         /// fog. The camera stands three scale heights up looking down at 45 degrees to a sprite on the base,
         /// so the ray runs `7800 * sqrt(2)` = 11030.87 units. The layer's mean falloff over it is

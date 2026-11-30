@@ -352,8 +352,8 @@ SheetMaps sheetMapsAt(uint row, GpuMesh mesh, uvec3 corner, vec2 bary, TexturePo
     return SheetMaps(shift, gloss * luma);
 }
 
-/// **A sphere-mapped sheet, added past the albedo and indexed by where the eye is**, in light, and nothing
-/// where `material` holds none.
+/// **A sphere-mapped sheet, added past the albedo and indexed by where the eye is**, in the original's units, where
+/// one is what a fully lit surface reached, and nothing where `material` holds none.
 ///
 /// @param span what the triangle's vertex normals spread over (`sheetSpanOf`), taken where the caller held
 ///        them and not fetched again here: a second fetch inside the surface's resolve held the bounce and
@@ -383,7 +383,7 @@ vec3 sheetAt(GpuMaterial material, SheetSpan span, vec3 shading, vec3 direction,
         sheet.mAt += maps.mShift;
         colour *= maps.mScale;
     }
-    return SUNLIT_WHITE * sampleDiffuse(material.mEnvironment, sheet).rgb * colour;
+    return sampleDiffuse(material.mEnvironment, sheet).rgb * colour;
 }
 
 /// A triangle a ray query met, before anything decides whether it stops the ray: which instance row
@@ -1353,11 +1353,16 @@ struct Surface
     /// diffuse half and `occludedLobe` to the lobe's.
     float mOcclusion;
 
-    /// The material's own glow, as a lighting term. See `GpuMaterial::mEmissiveColour`.
+    /// The material's own glow, as a lighting term, in the original's units: one is what a fully lit surface reached
+    /// there. See `GpuMaterial::mEmissiveColour`.
     vec3 mEmissiveColour;
 
-    /// What its emissive map adds past the albedo, already scaled.
+    /// What its emissive map adds past the albedo, in the original's units.
     vec3 mEmitted;
+
+    /// What its sphere-mapped sheet adds past the albedo where the frame does not light the sheets (`sheetAt`), in
+    /// the original's units.
+    vec3 mSheetAdded;
 
     float mDistance;
 
@@ -1432,6 +1437,7 @@ Surface noSurface(vec3 origin)
     surface.mOcclusion = 1.0;
     surface.mEmissiveColour = vec3(0.0);
     surface.mEmitted = vec3(0.0);
+    surface.mSheetAdded = vec3(0.0);
     surface.mDistance = frame.mReach;
     surface.mInstance = 0u;
     surface.mFootprint = 0.0;
@@ -1995,13 +2001,9 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     // **A see-through surface glows by the share a blend in display values draws** (`displayBlendShare`), as
     // every reader weighs a layer's light by its alpha after: a Dunmer Lanterns Replacer glow card, bright
     // everywhere and faded by its alpha alone, stood out as a card where the rasterizer draws it barely there.
-    // The colour's glow by the colour the albedo puts it at, and `litSurface` scales it by `EMISSIVE_INTENSITY`.
-    //
-    // **A pane glows at a layer's scale** (`LAYER_GLOW_INTENSITY`), by its material and not by a texel or a
-    // fade, so a glow does not jump where an actor starts to fade.
-    const float glowIntensity = isTranslucent(materialPast) ? LAYER_GLOW_INTENSITY : EMISSIVE_INTENSITY;
-    surface.mEmissiveColour *= displayBlendShare(surface.mAlbedo * surface.mEmissiveColour, surface.mOpacity)
-        * (glowIntensity / EMISSIVE_INTENSITY);
+    // The colour's glow by the colour the albedo puts it at. **In the original's units**, which the eye sees at
+    // `SHOWN_WHITE`'s (`seenGlowOf`) and a bounce carries at its own (`landingGlowOf`).
+    surface.mEmissiveColour *= displayBlendShare(surface.mAlbedo * surface.mEmissiveColour, surface.mOpacity);
 
     // At its own unit too: the draugrs' eye glow is bound on their second set.
     if (holdsTexture(materialPast.mEmissive))
@@ -2012,7 +2014,7 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
                 (materialPast.mFlags & MATERIAL_MOD_MAPS) != 0u, instance.mMaterial, point, meshPast, corner,
                 hit.mBary, cone, surface.mFootprint, detailed))
                               .rgb;
-        surface.mEmitted = glowIntensity * glow * displayBlendShare(glow, surface.mOpacity);
+        surface.mEmitted = glow * displayBlendShare(glow, surface.mOpacity);
     }
 
     // **Light of its own, or colour the light falls on**, as the player set the rasterizer's `preLightEnv`:
@@ -2026,10 +2028,9 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
             = sheetMapsAt(instance.mMaterial, meshPast, corner, hit.mBary, point, cone, surface.mFootprint, detailed);
     const vec3 sheet = sheetAt(materialPast, span, surface.mNormal, direction, cone, surface.mFootprint, sheetMaps);
     const bool lit = frame.mLitEnvironmentMaps != 0u;
-    surface.mEmitted += lit ? vec3(0.0) : sheet;
-    surface.mAlbedo = lit ? min(surface.mAlbedo + sheet / SUNLIT_WHITE, vec3(1.0)) : surface.mAlbedo;
-    surface.mAmbientAlbedo
-        = lit ? min(surface.mAmbientAlbedo + sheet / SUNLIT_WHITE, vec3(1.0)) : surface.mAmbientAlbedo;
+    surface.mSheetAdded = lit ? vec3(0.0) : sheet;
+    surface.mAlbedo = lit ? min(surface.mAlbedo + sheet, vec3(1.0)) : surface.mAlbedo;
+    surface.mAmbientAlbedo = lit ? min(surface.mAmbientAlbedo + sheet, vec3(1.0)) : surface.mAmbientAlbedo;
 
     return surface;
 }

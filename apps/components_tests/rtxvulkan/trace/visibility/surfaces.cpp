@@ -930,7 +930,7 @@ namespace Rtx::Testing
         /// The glow the mode names is the material's own glow said another way.
         ///
         /// **Two frames rather than a figure**, because what a glow is worth depends on the
-        /// ambient, the sky and `EMISSIVE_INTENSITY` — and none of that is what this is about. A
+        /// ambient, the sky and `shownWhite` — and none of that is what this is about. A
         /// material carrying the colour and a mesh carrying it are the same surface, so the two
         /// renders are the same frame.
         TEST_F(RtxVisibilityTest, aVertexGlowIsTheMaterialsOwnEmissiveColourSaidPerVertex)
@@ -990,8 +990,8 @@ namespace Rtx::Testing
         /// **The centre pixel is exact and the corners say which way the sheet is turned.** A ray
         /// straight down the axis reflects straight back, which lands on the middle of the sheet —
         /// the bilinear mean of all four quadrants, `(0.5, 0.5, 0.5)` — so what the sheet adds
-        /// there is `SUNLIT_WHITE * 0.5 * tint`, which under a tint of `(1, 0.5, 0.25)` is
-        /// `SUNLIT_WHITE * (0.5, 0.25, 0.125)`. A ray up and to the right of the axis reflects
+        /// there is `shownWhite * 0.5 * tint`, which under a tint of `(1, 0.5, 0.25)` is
+        /// `shownWhite * (0.5, 0.25, 0.125)`. A ray up and to the right of the axis reflects
         /// up and to the right, which lands past the middle in `u` and in `v`: more of the second
         /// column than a ray up and to the left reads, which is more green, and more of the second
         /// row than a ray down and to the left reads, which is more blue. Under the tint every
@@ -1046,9 +1046,9 @@ namespace Rtx::Testing
             };
 
             const osg::Vec3f middle = addedAt(centre / 4);
-            EXPECT_NEAR(middle.x(), Shaders::SUNLIT_WHITE * 0.5f, 1.0e-3f);
-            EXPECT_NEAR(middle.y(), Shaders::SUNLIT_WHITE * 0.25f, 1.0e-3f);
-            EXPECT_NEAR(middle.z(), Shaders::SUNLIT_WHITE * 0.125f, 1.0e-3f);
+            EXPECT_NEAR(middle.x(), shownWhite() * 0.5f, 1.0e-3f);
+            EXPECT_NEAR(middle.y(), shownWhite() * 0.25f, 1.0e-3f);
+            EXPECT_NEAR(middle.z(), shownWhite() * 0.125f, 1.0e-3f);
 
             const osg::Vec3f upRight = addedAt(std::size_t{ 3 } * size + 29);
             const osg::Vec3f upLeft = addedAt(std::size_t{ 3 } * size + 3);
@@ -1058,8 +1058,8 @@ namespace Rtx::Testing
 
             // **Lit, the sheet is colour the light falls on**, as `apply lighting to environment
             // maps` makes it under the rasterizer: the albedo is the wall's and the sheet's own
-            // colour, the light it added above over `SUNLIT_WHITE`, held at one; and it adds no
-            // light of its own.
+            // colour, the light it added above over what the eye sees the original's one as (`shownWhite`), held at
+            // one; and it adds no light of its own.
             std::vector<float> litAlbedo;
             std::vector<float> plainAlbedo;
             render(true, litAlbedo, true, SurfaceView::Albedo);
@@ -1067,7 +1067,7 @@ namespace Rtx::Testing
             for (const std::size_t pixel : { centre / 4, std::size_t{ 3 } * size + 29, std::size_t{ 29 } * size + 3 })
                 for (std::size_t channel = 0; channel < 3; ++channel)
                 {
-                    const float added = addedAt(pixel)[static_cast<std::int32_t>(channel)] / Shaders::SUNLIT_WHITE;
+                    const float added = addedAt(pixel)[static_cast<std::int32_t>(channel)] / shownWhite();
                     const float plain = plainAlbedo[pixel * 4 + channel];
                     EXPECT_NEAR(litAlbedo[pixel * 4 + channel], std::min(plain + added, 1.0f), 1e-5f)
                         << "pixel " << pixel << " channel " << channel;
@@ -1155,7 +1155,7 @@ namespace Rtx::Testing
                 const Frame frame = shoot(scene, std::span(&ladder.mData, 1), camera, size);
                 EXPECT_EQ(frame.mHits, 25u);
 
-                return ladderLevel(frame.at(centre) / Shaders::SUNLIT_WHITE);
+                return ladderLevel(frame.at(centre) / shownWhite());
             };
 
             const std::array<osg::Vec3f, 4> flat = fannedBy(0.0f);
@@ -1223,7 +1223,7 @@ namespace Rtx::Testing
                 scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
                 const Frame frame = shoot(scene, std::span(&ladder.mData, 1), camera, size);
-                return ladderLevel(frame.at(centre) / Shaders::EMISSIVE_INTENSITY);
+                return ladderLevel(frame.at(centre) / shownWhite());
             };
 
             const float headOn = std::log2(camera.mEyes.mWorld.mSpreadAngle * away);
@@ -1320,7 +1320,7 @@ namespace Rtx::Testing
                 << "at the diffuse's own unit, at its point";
 
             // **A glow map reads the set its own unit reads too**, as the draugrs' eyes do. With no
-            // light, what the wall shows is its glow alone, `EMISSIVE_INTENSITY` times the texel:
+            // light, what the wall shows is its glow alone, `shownWhite` times the texel:
             // the red quadrant whole on the second set, and the middle of all four on the first.
             Shaders::VisibilityConstants unlit = camera;
             unlit.mSkyHorizon = osg::Vec3f();
@@ -1349,12 +1349,12 @@ namespace Rtx::Testing
             };
 
             const osg::Vec3f onSecond = glowUnder(1, 1u << 2);
-            EXPECT_EQ(onSecond, osg::Vec3f(Shaders::EMISSIVE_INTENSITY, 0.0f, 0.0f)) << "the glow read the first set";
+            EXPECT_EQ(onSecond, osg::Vec3f(shownWhite(), 0.0f, 0.0f)) << "the glow read the first set";
 
             // The sampler weighs the four texels in fixed point, which moves the middle by parts in a
             // hundred thousand.
             const osg::Vec3f onFirst = glowUnder(1, 0);
-            const float middle = 0.5f * Shaders::EMISSIVE_INTENSITY;
+            const float middle = 0.5f * shownWhite();
             for (std::int32_t channel = 0; channel < 3; ++channel)
                 EXPECT_NEAR(onFirst[channel], middle, 1e-4f * middle) << "channel " << channel;
         }
@@ -1570,7 +1570,7 @@ namespace Rtx::Testing
         /// `objects.frag` reads both beside an environment map.
         ///
         /// **At the centre pixel the eye's reflection lands on the middle of the quadrant sheet** (the sheet test),
-        /// `(0.5, 0.5, 0.5)`, added as `SUNLIT_WHITE * 0.5 * tint`. A bump texel of red one and green nought moves
+        /// `(0.5, 0.5, 0.5)`, added as `shownWhite * 0.5 * tint`. A bump texel of red one and green nought moves
         /// that by the matrix's first column, `(m00, m10)`, as `rg * bumpMapMatrix` reads an `osg::Matrix2` handed
         /// over unchanged: `(0, 0.25)` lands on `v = 0.75`, the sheet's second row, half blue and half white,
         /// `(0.5, 0.5, 1)`. Its blue of one dims the sheet by `clamp(1 * -0.5 + 1)`, a half in display encoding,
@@ -1632,9 +1632,8 @@ namespace Rtx::Testing
                 const osg::Vec3f added = radianceUnder(sheeted) - bare;
                 for (std::int32_t channel = 0; channel < 3; ++channel)
                 {
-                    const float wanted = Shaders::SUNLIT_WHITE * read[channel] * tint[channel];
-                    EXPECT_NEAR(added[channel], wanted, 1e-4f * Shaders::SUNLIT_WHITE)
-                        << what << ", channel " << channel;
+                    const float wanted = shownWhite() * read[channel] * tint[channel];
+                    EXPECT_NEAR(added[channel], wanted, 1e-4f * shownWhite()) << what << ", channel " << channel;
                 }
             };
 
@@ -1661,7 +1660,7 @@ namespace Rtx::Testing
         /// read is one point at level nought. Repeated, the point is `(0.25, 0.25)`, the red texel's
         /// centre; clamped along `s`, it stops at the right column's centre and repeats along `t`, the
         /// green texel; clamped along `t` alone, the blue one; clamped along both, the white one. What
-        /// the eye sees glows, black under it, so the pixel holds the texel times `EMISSIVE_INTENSITY`.
+        /// the eye sees glows, black under it, so the pixel holds the texel times `shownWhite`.
         TEST_F(RtxVisibilityTest, aTextureIsReadPastItsEdgeAsItsFileWrapsIt)
         {
             SceneIdentities identities;
@@ -1687,8 +1686,7 @@ namespace Rtx::Testing
 
                 const Frame frame = shoot(scene, std::span(&sheet.mData, 1), camera, size);
                 EXPECT_EQ(frame.mHits, size * size);
-                return osg::Vec3f(frame.at(centre), frame.at(centre + 1), frame.at(centre + 2))
-                    / Shaders::EMISSIVE_INTENSITY;
+                return osg::Vec3f(frame.at(centre), frame.at(centre + 1), frame.at(centre + 2)) / shownWhite();
             };
 
             EXPECT_EQ(glowWrapped(TextureWrap::Repeat), osg::Vec3f(1.0f, 0.0f, 0.0f));
@@ -1843,7 +1841,7 @@ namespace Rtx::Testing
 
             // **A sheet wears its dark map and its sphere-mapped sheet**, as `objects.frag` draws a
             // shield spell's: the grey texel under a red dark map adds red alone, and a red sheet
-            // adds `SUNLIT_WHITE` times its alpha past the lit grey, with no light in it.
+            // adds `shownWhite` times its alpha past the lit grey, with no light in it.
             const auto sheetAdds = [&](const Material& worn) {
                 SceneDesc scene = build(std::nullopt);
                 const MeshIndex sheet = Testing::addMesh(
@@ -1869,7 +1867,7 @@ namespace Rtx::Testing
             EXPECT_EQ(dark.y(), wall.y()) << "the dark map was not read";
 
             const osg::Vec3f withSheet = sheetAdds(sheeted);
-            EXPECT_NEAR(withSheet.x() - plain.x(), 0.5f * Shaders::SUNLIT_WHITE, 1e-5f) << "the sheet was not added";
+            EXPECT_NEAR(withSheet.x() - plain.x(), 0.5f * shownWhite(), 1e-5f) << "the sheet was not added";
             EXPECT_EQ(withSheet.y(), plain.y()) << "and nothing but its red";
 
             // **And its bump and gloss maps, as a surface's sheet wears them** (`sheetMapsAt`): a green gloss map
@@ -1881,14 +1879,14 @@ namespace Rtx::Testing
             Material bumped = sheeted;
             bumped.mBump = TextureIndex(0);
             bumped.mBumpLuma = osg::Vec2f(0.0f, 0.5f);
-            EXPECT_NEAR(sheetAdds(bumped).x() - plain.x(), 0.5f * Shaders::SUNLIT_WHITE * Shaders::DETAIL_GREY, 1e-5f)
+            EXPECT_NEAR(sheetAdds(bumped).x() - plain.x(), 0.5f * shownWhite() * Shaders::DETAIL_GREY, 1e-5f)
                 << "the bump map's luma did not dim the sheet";
 
             // **Each sheet glows by its own texture**, as the rasterizer sums `texel * alpha * (light +
             // glow)` per crossing: a red sheet that glows white, laid on a grey one that does not,
             // adds what each adds alone. Laid on one plane, so both stand where the one light is
             // read. The red texel has no green, so the pair adds the grey sheet's green and no more;
-            // a mean glow over both spread `0.25 * EMISSIVE_INTENSITY` of green onto the grey.
+            // a mean glow over both spread `0.25 * shownWhite` of green onto the grey.
             const auto pairAdds = [&](const std::vector<Material>& worn) {
                 SceneDesc scene = build(std::nullopt);
                 const MeshIndex sheet = Testing::addMesh(
@@ -1905,7 +1903,7 @@ namespace Rtx::Testing
             const osg::Vec3f redAlone = pairAdds({ glowing });
             const osg::Vec3f greyAlone = pairAdds({ greySheet });
             const osg::Vec3f both = pairAdds({ glowing, greySheet });
-            ASSERT_GT(redAlone.x(), 0.5f * Shaders::EMISSIVE_INTENSITY * 0.99f) << "the red sheet did not glow";
+            ASSERT_GT(redAlone.x(), 0.5f * shownWhite() * 0.99f) << "the red sheet did not glow";
             EXPECT_NEAR(redAlone.y(), 0.0f, 1e-5f) << "a red texel glowed green";
             EXPECT_NEAR(both.y(), greyAlone.y(), 1e-4f) << "the red sheet's glow lit the grey one's texels";
             for (std::int32_t channel = 0; channel < 3; ++channel)

@@ -373,6 +373,12 @@ layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) read
     vec2 at[];
 };
 
+/// What the frame is shown at — `GpuTables::mShownExposure`.
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer ShownExposure
+{
+    float mScale;
+};
+
 GpuMesh meshAt(uint index)
 {
     return MeshTable(frame.mTables.mMeshes).at[index];
@@ -459,6 +465,13 @@ void storeLampListWord(uint tile, uint at, uint word)
 float blueNoiseAt(uint index)
 {
     return BlueNoiseTable(frame.mTables.mBlueNoise).at[index];
+}
+
+/// The radiance the original's one is worth to the eye in this frame (`shownWhiteAt`): what a glow, a sheet and an
+/// additive blend the eye sees are carried at.
+float shownWhite()
+{
+    return shownWhiteAt(ShownExposure(frame.mTables.mShownExposure).mScale);
 }
 
 /// The lobe's two integrals at one cell of the table, cell by cell along the cosine to the eye and

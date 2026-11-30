@@ -883,8 +883,13 @@ namespace Rtx::Shaders
         uint64 mMaterialMaps;
 
         /// The units' transforms of the materials whose maps read one (`GpuUnitTransforms`), each row named by its
-        /// material's maps' row. Last, so no address the frame read before moved.
+        /// material's maps' row.
         uint64 mUnitTransforms;
+
+        /// What the frame is shown at, one float: the exposure the frame before settled, or the one a run fixed
+        /// (`ExposurePass::getExposure`), or a picture's one. What a glow is shown by (`shownWhiteAt`). Last, so no
+        /// address the frame read before moved.
+        uint64 mShownExposure;
     };
 
     /// A ground layer whose diffuse is an authored albedo with the perceptual roughness in its alpha
@@ -1250,7 +1255,7 @@ namespace Rtx::Shaders
     static_assert(sizeof(GpuEmitter) == 40, "GpuEmitter must be scalar-packed on every side");
     static_assert(sizeof(GpuEmitterFrame) == 16, "GpuEmitterFrame must be scalar-packed on every side");
     static_assert(sizeof(GpuPresence) == 24, "GpuPresence must be scalar-packed on every side");
-    static_assert(sizeof(GpuTables) == 232, "GpuTables must be scalar-packed on every side");
+    static_assert(sizeof(GpuTables) == 240, "GpuTables must be scalar-packed on every side");
     static_assert(LAMP_LIST_ROWS % 2u == 0u, "a lamp list's rows stand two to a word");
 
 #endif

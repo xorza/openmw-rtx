@@ -651,7 +651,7 @@ namespace Rtx
             EXPECT_EQ(material.mUnitTransforms[2].mOffset, osg::Vec2f(0.0f, 0.75f));
         }
 
-        /// A surface emits by any one of the five things `litSurface` adds past the light it
+        /// A surface emits by any one of the five things `glowOf` adds past the light it
         /// receives, and by nothing else: a colour its multiplier leaves at nought is none, and an
         /// additive blend counts only where the surface blends at all.
         TEST(RtxStateReadingTest, aSurfaceEmitsByAnyOfTheFiveThingsTheTraceAddsOfItsOwn)

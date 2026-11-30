@@ -847,10 +847,10 @@ namespace Rtx::Testing
 
                 const Frame frame = shoot(scene, textures, camera, size, { .mSea = sea });
 
-                // Back out everything between the texture and the radiance: the emissive scale, the
+                // Back out everything between the texture and the radiance: what the eye sees a glow at, the
                 // water the glow crossed on its way up, and the two per cent the surface reflected.
-                const float carried = Shaders::EMISSIVE_INTENSITY * std::exp(-Shaders::WATER_EXTINCTION[1] * depth)
-                    * (1.0f - Shaders::WATER_F0);
+                const float carried
+                    = shownWhite() * std::exp(-Shaders::WATER_EXTINCTION[1] * depth) * (1.0f - Shaders::WATER_F0);
 
                 float total = 0.0f;
                 for (std::uint32_t y = size / 2 - across; y <= size / 2 + across; ++y)
