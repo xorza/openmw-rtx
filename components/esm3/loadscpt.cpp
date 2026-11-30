@@ -15,11 +15,14 @@
 
 namespace ESM
 {
+    // Found by argument-dependent lookup, which an unnamed namespace would hide.
+    // NOLINTBEGIN(misc-use-anonymous-namespace)
     template <Misc::SameAsWithoutCvref<Script::SCHD> T>
     static void decompose(T&& v, const auto& f)
     {
         f(v.mNumShorts, v.mNumLongs, v.mNumFloats, v.mScriptDataSize, v.mStringTableSize);
     }
+    // NOLINTEND(misc-use-anonymous-namespace)
 
     namespace
     {

@@ -1,15 +1,19 @@
 #include "door4.hpp"
 
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <utility>
+
 #include <MyGUI_TextIterator.h>
+#include <MyGUI_UString.h>
 
-#include "../mwbase/environment.hpp"
-#include "../mwbase/windowmanager.hpp"
-#include "../mwbase/world.hpp"
-
-#include "../mwgui/tooltips.hpp"
-
-#include "../mwworld/ptr.hpp"
-#include "../mwworld/worldmodel.hpp"
+#include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwbase/windowmanager.hpp>
+#include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwgui/tooltips.hpp>
+#include <apps/openmw/mwworld/ptr.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 
 namespace MWClass
 {
@@ -33,7 +37,7 @@ namespace MWClass
         return !getName(ptr).empty();
     }
 
-    MWGui::ToolTipInfo ESM4Door::getToolTipInfo(const MWWorld::ConstPtr& ptr, int count) const
+    MWGui::ToolTipInfo ESM4Door::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const
     {
         const MWWorld::LiveCellRef<ESM4::Door>* ref = ptr.get<ESM4::Door>();
 
