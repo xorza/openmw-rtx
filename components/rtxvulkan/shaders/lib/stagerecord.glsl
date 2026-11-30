@@ -42,11 +42,16 @@ const uint STAGE_MIRROR = 1u << 7u;
 /// (`StageRecord::mLayerClass`), two bits.
 const uint STAGE_LAYER_CLASS_SHIFT = 8u;
 
+/// And, past the class, whether the eye's solid wears the layer in front of it as its paint (`liesOn`), which the
+/// paint stage meets again and resolves (`paint.comp`): every stage after it that
+/// resolves the solid lays the paint over it (`storedSolidOf`), and the layers' stage stops at it.
+const uint STAGE_DECAL_LIES = 1u << 10u;
+
 /// What the trace hands its later stages of a pixel, `STAGE_RECORD`: which solid, through which eye and
 /// from where along the eye's last ray, which the media stage casts again (`eyeAsk`, `WaterRun`); whether
 /// the media stage marches a column of its path, whether a layer stands in front, and the detail the solid
-/// is resolved at (`storedSolidOf`), whether a water path's is the mirror's, and the class of the layers in front
-/// (`STAGE_CLASS_*`), which the layers' list the tile joins says; and the two halves of the pane mask the whole pixel's light divides —
+/// is resolved at (`storedSolidOf`), whether a water path's is the mirror's, whether the solid wears a decal, and the
+/// class of the layers in front (`STAGE_CLASS_*`), which the layers' list the tile joins says; and the two halves of the pane mask the whole pixel's light divides —
 /// the layers' own light and how far apart they move from the surface — beside the water's share, which the
 /// trace measured whole; and what the bounce's stage adds for its landing's.
 struct StageRecord
@@ -58,6 +63,7 @@ struct StageRecord
     bool mDetailed;
     bool mBounceLobe;
     bool mMirror;
+    bool mDecal;
     uint mLayerClass;
     float mTmin;
     float mPaneOwn;
@@ -73,7 +79,7 @@ uvec4 packStageRecord(StageRecord record)
     return uvec4(record.mKind | record.mArms << 2u | (record.mMedia ? STAGE_MEDIA : 0u)
             | (record.mLayered ? STAGE_LAYERED : 0u) | (record.mDetailed ? STAGE_DETAILED : 0u)
             | (record.mBounceLobe ? STAGE_BOUNCE_LOBE : 0u) | (record.mMirror ? STAGE_MIRROR : 0u)
-            | record.mLayerClass << STAGE_LAYER_CLASS_SHIFT,
+            | (record.mDecal ? STAGE_DECAL_LIES : 0u) | record.mLayerClass << STAGE_LAYER_CLASS_SHIFT,
         floatBitsToUint(record.mTmin), floatBitsToUint(record.mPaneOwn),
         packHalf2x16(vec2(record.mPaneApart, record.mWaterMisMoved)));
 }
@@ -83,7 +89,8 @@ StageRecord unpackStageRecord(uvec4 words)
     const vec2 shares = unpackHalf2x16(words.w);
     return StageRecord(words.x & 3u, (words.x >> 2u) & 1u, (words.x & STAGE_MEDIA) != 0u,
         (words.x & STAGE_LAYERED) != 0u, (words.x & STAGE_DETAILED) != 0u, (words.x & STAGE_BOUNCE_LOBE) != 0u,
-        (words.x & STAGE_MIRROR) != 0u, (words.x >> STAGE_LAYER_CLASS_SHIFT) & 3u, uintBitsToFloat(words.y), uintBitsToFloat(words.z), shares.x, shares.y);
+        (words.x & STAGE_MIRROR) != 0u, (words.x & STAGE_DECAL_LIES) != 0u, (words.x >> STAGE_LAYER_CLASS_SHIFT) & 3u,
+        uintBitsToFloat(words.y), uintBitsToFloat(words.z), shares.x, shares.y);
 }
 
 /// What the trace hands the water's stage for a pixel whose eye met the sea (`STAGE_WATER_PENDING`): which

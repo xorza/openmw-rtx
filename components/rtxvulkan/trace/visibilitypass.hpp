@@ -192,6 +192,7 @@ namespace Rtx
         {
             Visibility,
             Water,
+            Paint,
             Direct,
             Media,
             Panes,
@@ -261,7 +262,7 @@ namespace Rtx
         using TupleKernels = std::array<const ComputePipeline<Shaders::StageConstants>*, VisibilityVariant::sCount>;
 
         /// How many of `Kernel` are the trace's stages: `Visibility` to `Unbounced`.
-        static constexpr std::size_t sStageCount = 8;
+        static constexpr std::size_t sStageCount = 9;
 
         /// `stage`'s kernel for `variant`, which `variantFor` answered.
         static const ComputePipeline<Shaders::StageConstants>& kernelOf(

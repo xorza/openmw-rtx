@@ -56,14 +56,17 @@ namespace Rtx
             return count;
         }
 
-        /// The one fact of its diffuse texels a blended material keeps: the mean an additive sheet glows by, or whether
-        /// a blend over what is behind ever reaches solid.
+        /// The one fact of its diffuse texels a blended material keeps: the mean an additive sheet glows by, or what a
+        /// blend over what is behind's alpha is.
         void takeBlendFact(const ImageFacts& facts, Material& into)
         {
             if (into.isAdditive())
                 into.mDiffuseMean = meanUnder(facts.mMean, into.mBlend);
+            else if (!facts.mReachesSolid)
+                into.mDiffuseAlpha = DiffuseAlpha::NeverSolid;
             else
-                into.mDiffuseNeverSolid = !facts.mReachesSolid;
+                into.mDiffuseAlpha
+                    = facts.mCutMisstates >= sPaneCutMisstates ? DiffuseAlpha::Translucent : DiffuseAlpha::Mask;
         }
     }
 

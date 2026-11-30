@@ -194,7 +194,7 @@ namespace RtxTool
             for (const auto& [what, change] : std::initializer_list<std::pair<const char*, void (*)(Rtx::Material&)>>{
                      { "flatten", [](Rtx::Material& m) { m.mFlatten = Rtx::GroundFlattening::Every; } },
                      { "animated", [](Rtx::Material& m) { m.mAnimated = true; } },
-                     { "never solid", [](Rtx::Material& m) { m.mDiffuseNeverSolid = true; } },
+                     { "never solid", [](Rtx::Material& m) { m.mDiffuseAlpha = Rtx::DiffuseAlpha::NeverSolid; } },
                      { "relief", [](Rtx::Material& m) { m.mRelief = Rtx::AlphaRange{}; } },
                      { "detail", [](Rtx::Material& m) { m.mDetail = m.mDiffuse; } },
                      { "decal", [](Rtx::Material& m) { m.mDecal = m.mDiffuse; } },

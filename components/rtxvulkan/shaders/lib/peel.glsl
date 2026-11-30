@@ -227,6 +227,10 @@ struct Peel
     /// spends it. `PEEL_DEPTH` is the one past the last pane the kernel peels, and a surface found
     /// there is drawn as the solid it stands in for whatever its own opacity says (`peeled`).
     uint mLayer;
+
+    /// What the last traversal along the ray found past where the next one starts, which the peel answers its turns
+    /// out of before it casts again (`nextLayer`).
+    Layers mAhead;
 };
 
 /// The peel's next ray from the eye it is cast through, from the eye itself.
@@ -236,6 +240,7 @@ void peelFromEye(inout Peel peel, uvec2 pixel)
     peel.mOrigin = frame.mOrigin + ray.mOffset;
     peel.mDirection = ray.mDirection;
     peel.mTmin = 0.0;
+    peel.mAhead = noLayers();
 }
 
 /// The peel's first ray: the arms' where the frame has arms in it, and the world's where it has none.
@@ -265,13 +270,43 @@ bool peelPastArms(inout Peel peel, uvec2 pixel)
     return true;
 }
 
-/// Past a layer met at `distance`, to the next.
+/// The farthest a layer may stand off the solid behind it, in world units along the solid's normal, and lie on it
+/// (`liesOn`): past vanilla's chalk drawings, which stand within a unit and a half of their walls and floors, and
+/// past most of Tamriel Rebuilt's wall decals, laid by hand a unit to four off theirs, a few sixteen and more; short
+/// of every free-standing layer measured, the moss, the webs and the crystals, which stand sixteen and more off what
+/// is behind them but where they touch it (`docs/research/2026-11-30-blend-mask-statistics.md`).
+const float DECAL_GAP_MOST = 4.0;
+
+/// The least cosine between a layer's plane and the solid's for the layer to lie on it (`liesOn`): eight degrees
+/// apart, where vanilla's chalk drawings stood within two and a half and Tamriel Rebuilt's wall decals within it.
+const float DECAL_PLANES_AGREE = 0.99;
+
+/// Whether the layer the eye's ray met `distance` along, on the plane `layerPlane`, lies on the solid it met next,
+/// `solid`, along `direction`: the solid's paint, as a decal is, which every stage that resolves the solid lays over it
+/// (`storedSolidOf`) and the layers' stage leaves out, as RTX Remix blends a decal's material down onto the surface it
+/// sits on and the rasterizer lights a decal with the light of the wall it is drawn over.
 ///
-/// **Just past it along the same line** (`alongPast`), so a layer a unit behind it is met and the layer
-/// itself is not.
+/// **Near and parallel, and neither alone**: within `DECAL_GAP_MOST` of the solid along its plane, and the two planes
+/// within `DECAL_PLANES_AGREE`. A layer within a few units of a wall it leans away from is a crystal where it meets
+/// the cave, and one parallel to a wall far behind it is a web across a corner.
+bool liesOn(float distance, vec3 layerPlane, SceneAnswer solid, vec3 direction)
+{
+    const vec3 solidPlane = trianglePlaneOf(solid.mInstance, solid.mPrimitive);
+    return (solid.mDistance - distance) * abs(dot(direction, solidPlane)) <= DECAL_GAP_MOST
+        && abs(dot(layerPlane, solidPlane)) >= DECAL_PLANES_AGREE;
+}
+
+/// Where the peel's next ray starts past a layer met at `distance`: **just past it along the same line**
+/// (`alongPast`), so a layer a unit behind it is met and the layer itself is not.
+float peelStartPast(float distance)
+{
+    return min(alongPast(distance), frame.mFar);
+}
+
+/// Past a layer met at `distance`, to the next.
 void peelPastLayer(inout Peel peel, float distance)
 {
-    peel.mTmin = min(alongPast(distance), frame.mFar);
+    peel.mTmin = peelStartPast(distance);
     ++peel.mLayer;
 }
 

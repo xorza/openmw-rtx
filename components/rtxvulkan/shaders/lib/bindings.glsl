@@ -167,6 +167,10 @@ layout(set = SET_CHANNELS, binding = STAGE_SHAFTS, GBUFFER_STAGE_SHAFTS) uniform
 /// rows of the light table, or `LAMP_LIST_NONE`. What the lists' pass makes this frame's lists of.
 layout(set = SET_CHANNELS, binding = STAGE_LAMPS_SEEN, GBUFFER_STAGE_LAMPS_SEEN) uniform uimage2D stageLampsSeen;
 
+/// The paint of the layer that lies on the solid (`STAGE_PAINT`), where the record says one does (`STAGE_DECAL_LIES`):
+/// `storeStagePaint` says what it holds.
+layout(set = SET_CHANNELS, binding = STAGE_PAINT, GBUFFER_STAGE_PAINT) uniform uimage2D stagePaint;
+
 /// The tiles the later stages run over, which the trace appends, and the pixels the landing's stage runs
 /// over, which the bounce's appends (`STAGE_TILES`): each tile list's count in its indirect dispatch's `x`,
 /// which the frame's `GBuffer::begin` sets to nought, and each tile list `stageTileCapacity` long; each

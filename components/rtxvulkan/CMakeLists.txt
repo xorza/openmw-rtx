@@ -132,6 +132,7 @@ set(RTX_SHADERS
     shaders/trace/lamplists.comp
     shaders/trace/landing.comp
     shaders/trace/media.comp
+    shaders/trace/paint.comp
     shaders/trace/panes.comp
     shaders/trace/ripplecompose.comp
     shaders/trace/ripplestep.comp

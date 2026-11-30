@@ -142,7 +142,7 @@ namespace Rtx
             // And the two a walk along the eye's ray looks for, scaled and turned so a sphere about
             // the box is not the box's own: a cloud's shell and a magic effect's sheet.
             Material shell{ .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend };
-            shell.mDiffuseNeverSolid = true;
+            shell.mDiffuseAlpha = DiffuseAlpha::NeverSolid;
             Material sheet{ .mAlphaMode = AlphaMode::Blend };
             sheet.mBlend = BlendKind::Add;
             const PlacementIndex cloud

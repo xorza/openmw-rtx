@@ -59,10 +59,10 @@ namespace Rtx
     namespace
     {
         /// Every trace module a kernel of the pass runs, which its shader code reads once.
-        constexpr std::array<std::string_view, 12> sTraceModules{ "visibility.comp.spv", "direct.comp.spv",
-            "media.comp.spv", "panes.comp.spv", "bounce.comp.spv", "landing.comp.spv", "unbounced.comp.spv",
-            "fogscatter.rgen.spv", "fogdepth.rgen.spv", "spritecomposite.rgen.spv", "spriteshelter.rgen.spv",
-            "spriteemitters.rgen.spv" };
+        constexpr std::array<std::string_view, 13> sTraceModules{ "visibility.comp.spv", "paint.comp.spv",
+            "direct.comp.spv", "media.comp.spv", "panes.comp.spv", "bounce.comp.spv", "landing.comp.spv",
+            "unbounced.comp.spv", "fogscatter.rgen.spv", "fogdepth.rgen.spv", "spritecomposite.rgen.spv",
+            "spriteshelter.rgen.spv", "spriteemitters.rgen.spv" };
 
         /// One word per `constant_id` for `tuple`, with nothing counted and no stage named.
         constexpr std::array<std::uint32_t, Shaders::SPEC_COUNT> wordsOf(const VisibilityVariant& tuple)
@@ -221,12 +221,14 @@ namespace Rtx
         /// (`docs/architecture.md`, "A stage a kernel, in one fixed order"), every one a dispatch and not a launch,
         /// since every ray it casts is a ray query (`visibility.comp`). The trace over every pixel, which lists the
         /// tiles the shafts and layers stand in and those where the eye met the sea; the water's walk over those; the
-        /// solid's direct light; the sun's shafts through the water, where `hasMedia`; the layers laid over that light;
-        /// the bounce and its landing, once for each of the frame's bounce rays (`landingDispatch`); and in their
-        /// place, where no bounce is traced, the ambient's stage.
-        constexpr std::array<Stage, 8> sTraceStages{ {
+        /// paint of the solids a layer lies on, timed with the direct light it is lit by; the solid's direct light; the
+        /// sun's shafts through the water, where `hasMedia`; the layers laid over that light; the bounce and its
+        /// landing, once for each of the frame's bounce rays (`landingDispatch`); and in their place, where no bounce
+        /// is traced, the ambient's stage.
+        constexpr std::array<Stage, 9> sTraceStages{ {
             { "visibility.comp.spv", "visibility", FrameZone::Trace, Runs::Everywhere, 0 },
             { "visibility.comp.spv", "water", FrameZone::Water, Runs::List, Shaders::STAGE_LIST_WATER },
+            { "paint.comp.spv", "paint", FrameZone::Direct, Runs::List, Shaders::STAGE_LIST_PAINT },
             { "direct.comp.spv", "direct", FrameZone::Direct, Runs::ClassLists, Shaders::STAGE_LIST_SOLID },
             { "media.comp.spv", "media", FrameZone::Media, Runs::List, Shaders::STAGE_LIST_MEDIA },
             { "panes.comp.spv", "panes", FrameZone::Panes, Runs::ClassLists, Shaders::STAGE_LIST_PANES },
@@ -403,6 +405,7 @@ namespace Rtx
         {
             case Kernel::Visibility:
             case Kernel::Water:
+            case Kernel::Paint:
             case Kernel::Direct:
             case Kernel::Media:
             case Kernel::Panes:
@@ -605,6 +608,7 @@ namespace Rtx
         switch (stage)
         {
             case Kernel::Visibility:
+            case Kernel::Paint:
             case Kernel::Direct:
             case Kernel::Panes:
             case Kernel::Bounce:

@@ -387,7 +387,7 @@ namespace Rtx::Testing
                     const MaterialIndex shell = scene.addMaterial(Material{ .mDiffuse = texture,
                         .mOpacity = 0.5f,
                         .mAlphaMode = AlphaMode::Blend,
-                        .mDiffuseNeverSolid = true });
+                        .mDiffuseAlpha = DiffuseAlpha::NeverSolid });
                     addQuad(scene, uprightQuadAt(60.0f, 400.0f), shell);
                 }
 
@@ -466,7 +466,7 @@ namespace Rtx::Testing
                             .mDiffuseColour = osg::Vec3f(0.0f, 1.0f, 0.0f),
                             .mOpacity = 0.5f,
                             .mAlphaMode = AlphaMode::Blend,
-                            .mDiffuseNeverSolid = true }));
+                            .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
                 }
 
                 const Frame frame = shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut });
@@ -737,7 +737,7 @@ namespace Rtx::Testing
                     scene.addMaterial(Material{ .mDiffuse = texture,
                         .mOpacity = 0.5f,
                         .mAlphaMode = AlphaMode::Blend,
-                        .mDiffuseNeverSolid = true }));
+                        .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
 
                 return shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut }).at(centre);
             };
@@ -921,7 +921,7 @@ namespace Rtx::Testing
                         scene.addMaterial(Material{ .mDiffuse = cut,
                             .mOpacity = 0.5f,
                             .mAlphaMode = AlphaMode::Blend,
-                            .mDiffuseNeverSolid = true }));
+                            .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
                 }
                 else
                 {

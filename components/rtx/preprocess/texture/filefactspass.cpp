@@ -47,6 +47,7 @@ namespace Rtx
 
         const TextureData& texture = *finest;
         ImageFacts facts{ .mReachesSolid = reachesSolid(texture),
+            .mCutMisstates = cutMisstates(texture),
             .mMean = meanTexel(texture, scratch),
             .mAlphaRange = alphaRange(texture),
             .mSpecularLayout = SpecularLayout::MetalRoughness };

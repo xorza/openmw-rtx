@@ -625,7 +625,9 @@ namespace Rtx
 
             // A texture that never reaches solid on a material that is all there: the Imperial
             // lantern's glass, which peaks at 119.
-            const Material lantern{ .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mDiffuseNeverSolid = true };
+            const Material lantern{
+                .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mDiffuseAlpha = DiffuseAlpha::NeverSolid
+            };
             EXPECT_TRUE(lantern.isTranslucent()) << "no mask, so the blend draws it at its alpha";
             EXPECT_NE(lantern.isTranslucent(), leaf.isTranslucent()) << "the texture's alpha decides";
             EXPECT_FALSE(lantern.isMedium()) << "a pane at an opacity of one, and no cloud";
@@ -649,14 +651,14 @@ namespace Rtx
             const Material testedWisp{ .mDiffuse = texture,
                 .mAlphaTest = { .mReference = 0.3f },
                 .mAlphaMode = AlphaMode::Blend,
-                .mDiffuseNeverSolid = true };
+                .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
             EXPECT_TRUE(testedWisp.isTranslucent()) << "a pane under a test is a pane";
             EXPECT_EQ(testedWisp.getAlphaTest().mReference, 0.3f) << "cut at the test, which drops more";
 
             const Material glowCard{ .mDiffuse = texture,
                 .mAlphaTest = { .mReference = 0.0f, .mPasses = Shaders::ALPHA_PASSES_ABOVE },
                 .mAlphaMode = AlphaMode::Blend,
-                .mDiffuseNeverSolid = true };
+                .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
             EXPECT_TRUE(glowCard.isTranslucent()) << "a glow card under `GREATER` nought, which was a solid sheet";
             EXPECT_EQ(glowCard.getAlphaTest(),
                 (AlphaTest{ .mReference = Shaders::ALPHA_PANE_CUTOFF, .mPasses = Shaders::ALPHA_PASSES_ABOVE }))
@@ -690,7 +692,7 @@ namespace Rtx
             const Material addsWisp{ .mDiffuse = texture,
                 .mAlphaMode = AlphaMode::Blend,
                 .mBlend = BlendKind::Add,
-                .mDiffuseNeverSolid = true };
+                .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
             EXPECT_FALSE(addsWisp.isTranslucent()) << "an additive sheet covers nothing";
             EXPECT_FALSE((Material{ .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mBlend = BlendKind::Add }
                     .isSoftEdged()))
@@ -726,16 +728,19 @@ namespace Rtx
             constexpr TextureIndex texture(3);
             constexpr float faint = 0.3f;
 
-            const Material cloud{
-                .mDiffuse = texture, .mOpacity = faint, .mAlphaMode = AlphaMode::Blend, .mDiffuseNeverSolid = true
-            };
+            const Material cloud{ .mDiffuse = texture,
+                .mOpacity = faint,
+                .mAlphaMode = AlphaMode::Blend,
+                .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
             EXPECT_TRUE(cloud.isMedium());
             EXPECT_TRUE(cloud.getTraversed().mMedium) << "and the placements wearing it are told";
 
             const Material stained{ .mDiffuse = texture, .mOpacity = faint, .mAlphaMode = AlphaMode::Blend };
             EXPECT_FALSE(stained.isMedium()) << "paint that closes is something to stop on";
 
-            const Material lantern{ .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mDiffuseNeverSolid = true };
+            const Material lantern{
+                .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mDiffuseAlpha = DiffuseAlpha::NeverSolid
+            };
             EXPECT_FALSE(lantern.isMedium()) << "a material that is all there is a pane, whatever its paint does";
 
             const Material glass{ .mOpacity = faint, .mAlphaMode = AlphaMode::Blend };

@@ -90,7 +90,7 @@ namespace Rtx
     struct ContentCodec;
 
     /// Every fact of a file's texels: whether it reaches solid and what its channels mean, a byte each, nought or one;
-    /// its alpha's span, two bytes; its mean, seven floats.
+    /// its alpha's span, two bytes; its mean, seven floats; what a cut misstates of it, a float.
     template <>
     struct ContentCodec<ImageFacts>
     {
@@ -104,6 +104,7 @@ namespace Rtx
                 for (std::int32_t channel = 0; channel < 3; ++channel)
                     ContentBytes::put(into, colour[channel]);
             ContentBytes::put(into, facts.mMean.mAlpha);
+            ContentBytes::put(into, facts.mCutMisstates);
         }
 
         static bool decode(std::span<const std::byte> from, ImageFacts& facts)
@@ -121,7 +122,8 @@ namespace Rtx
                 for (std::int32_t channel = 0; channel < 3; ++channel)
                     if (!ContentBytes::take(from, (*colour)[channel]))
                         return false;
-            return ContentBytes::take(from, facts.mMean.mAlpha) && from.empty();
+            return ContentBytes::take(from, facts.mMean.mAlpha) && ContentBytes::take(from, facts.mCutMisstates)
+                && facts.mCutMisstates >= 0.0f && facts.mCutMisstates <= 1.0f && from.empty();
         }
     };
 

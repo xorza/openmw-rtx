@@ -346,14 +346,27 @@ namespace Rtx::Testing
             EXPECT_EQ(plain.mAlphaMode, AlphaMode::Opaque);
             EXPECT_FALSE(plain.isCutout());
 
-            osg::ref_ptr<osg::Image> leaves = imageOf({ 0, 255, 119, 0 });
+            // A cut at a half misstates `min(a, 255 − a)` of a texel's `a`: of the leaf's fringe of 240, 15 of the
+            // 495 painted, 0.030; of the crystal, solid at one texel and 119, 140 and 100 at the rest, `119 + 115 +
+            // 100 = 334` of 614, 0.544, past `sPaneCutMisstates`.
+            osg::ref_ptr<osg::Image> leaves = imageOf({ 0, 255, 240, 0 });
             const Rtx::Material leaf = extractOne(true, leaves);
+            EXPECT_EQ(leaf.mDiffuseAlpha, DiffuseAlpha::Mask);
             EXPECT_FALSE(leaf.isTranslucent()) << "a mask with a soft fringe is cut";
             EXPECT_TRUE(leaf.getTraversed().mCutout);
             EXPECT_EQ(leaf.getAlphaTest().mReference, Shaders::ALPHA_BLEND_CUTOFF);
 
+            osg::ref_ptr<osg::Image> crystal = imageOf({ 255, 119, 140, 100 });
+            const Rtx::Material translucent = extractOne(true, crystal);
+            EXPECT_EQ(translucent.mDiffuseAlpha, DiffuseAlpha::Translucent);
+            EXPECT_TRUE(translucent.isTranslucent()) << "solid somewhere, but a cut misstates most of it";
+            EXPECT_FALSE(translucent.isMedium()) << "all there, so a pane and no cloud";
+            EXPECT_FALSE(translucent.isSoftEdged());
+            EXPECT_EQ(translucent.getAlphaTest().mReference, Shaders::ALPHA_PANE_CUTOFF);
+
             osg::ref_ptr<osg::Image> glass = imageOf({ 119, 102, 119, 0 });
             const Rtx::Material pane = extractOne(true, glass);
+            EXPECT_EQ(pane.mDiffuseAlpha, DiffuseAlpha::NeverSolid);
             EXPECT_TRUE(pane.isTranslucent()) << "a texture that never closes is a pane";
             EXPECT_FALSE(pane.isMedium()) << "all there, so a pane and no cloud";
             EXPECT_EQ(pane.getAlphaTest().mReference, Shaders::ALPHA_PANE_CUTOFF);

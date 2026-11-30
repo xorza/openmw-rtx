@@ -176,7 +176,7 @@ namespace Rtx
 
             EXPECT_EQ(binding,
                 (std::vector<std::string>{ "bounce.comp.spv", "direct.comp.spv", "lamplists.comp.spv",
-                    "landing.comp.spv", "media.comp.spv", "panes.comp.spv", "unbounced.comp.spv",
+                    "landing.comp.spv", "media.comp.spv", "paint.comp.spv", "panes.comp.spv", "unbounced.comp.spv",
                     "visibility.comp.spv" }));
         }
 

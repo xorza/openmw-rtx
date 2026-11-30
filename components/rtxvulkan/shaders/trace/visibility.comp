@@ -56,6 +56,9 @@ struct TracedLists
     bool mPanes;
     uint mLayerClass;
 
+    /// The solid wears the layer in front of it as its paint (`STAGE_DECAL_LIES`), which the paint stage resolves.
+    bool mPaint;
+
     /// The eye met the sea, and the pixel is left to the water's stage.
     bool mWater;
 };
@@ -68,13 +71,23 @@ TracedLists tracePixel(uvec2 pixel)
     const uint swap = fieldSwapOf(frame.mFrame);
 
     // The eye's rays peeled down to the surface the pixel shows, in a loop that carries no answer: each turn
-    // asks one ray and keeps what a layer let through, and the surface is shaded after the loop, once. Carried
-    // around one loop with the shading, every record stood live across each traversal, which this kernel spilled
+    // takes one layer, off what the last traversal kept ahead or a new one (`nextLayer`), and keeps what it let
+    // through, and the surface is shaded after the loop, once. Carried around one loop with the shading, every
+    // record stood live across each traversal, which this kernel spilled
     // (`docs/architecture.md`, "A stage's phases are loops of their own"). Bounded, so a walk that never
     // ends is cut short and counted (`FrameCounts::mWalksCut`) and shaded as a ray that met nothing.
     Peel peel = peelOf(pixel);
     float panesThrough = 1.0;
     float armsThrough = 1.0;
+
+    // **The world's last layer, and what the layers let through short of it**, which the solid behind wears as its
+    // paint where it lies on it (`liesOn`). The world's rays follow the arms', so a layer of theirs met last stands
+    // straight in front of what they end on. **Its plane alone, packed as the surface channel packs a normal**: where
+    // it stood the peel's own start past it says (`peelStartPast`), and the paint stage meets it again from just short
+    // of there (`storedDecalOf`). Its hit carried through the loop held the trace a tier of registers up on RADV, and
+    // the layer met again here was a place more the module starts a ray query.
+    float lastLayerPlane = SURFACE_NO_NORMAL;
+    float panesShortOfLast = 1.0;
     bool peelCut = true;
     SceneAnswer met = unansweredScene();
     uint turns = 0u;
@@ -107,7 +120,7 @@ TracedLists tracePixel(uvec2 pixel)
         {
             ++turns;
             const RayAsk ask = peelAsk(peel, pixel);
-            const SceneAnswer answered = queryScene(ask.mQuery);
+            const SceneAnswer answered = nextLayer(peel.mAhead, ask.mQuery);
             if (answered.mCommitted == 0u)
             {
                 if (peelPastArms(peel, pixel))
@@ -116,13 +129,14 @@ TracedLists tracePixel(uvec2 pixel)
                 break;
             }
 
-            // **A layer weighed by its opacity alone, and read for it alone** (`layerOpacityOf`): the layers'
+            // **A layer weighed by its opacity alone, and read for it alone** (`layerWeightOf`): the layers'
             // stage shades it. What the peel ends on is resolved past the loop, once: a resolve inside it held
             // through every layer's reads what the loop carries from turn to turn, the traversal's own record of
             // its last hit among it, and this stage's registers peaked there
             // (`docs/research/2026-11-15-radv-wave-tiers.md`).
             const bool sea = answered.mKind == KIND_WATER && HAS_SEA;
-            const float opacity = sea ? 1.0 : layerOpacityOf(answered, ask.mQuery);
+            const LayerWeight weight = layerWeightOf(answered, ask.mQuery);
+            const float opacity = sea ? 1.0 : weight.mOpacity;
             if (sea || !peeled(opacity, peel.mLayer))
             {
                 met = answered;
@@ -133,7 +147,11 @@ TracedLists tracePixel(uvec2 pixel)
             if (peel.mArms)
                 armsThrough *= 1.0 - opacity;
             else
+            {
+                panesShortOfLast = panesThrough;
                 panesThrough *= 1.0 - opacity;
+                lastLayerPlane = packSurfaceNormal(weight.mPlane);
+            }
             layerClass = max(layerClass, stageClassOf(materialAt(instanceAt(answered.mInstance).mMaterial).mFlags));
             peelPastLayer(peel, answered.mDistance);
         }
@@ -142,6 +160,15 @@ TracedLists tracePixel(uvec2 pixel)
     // **What the peel ended on is stored and not resolved** (`storeStageSolid`): the direct stage resolves and
     // shades it, and a resolve here held the maps' registers through the whole trace
     // (`docs/research/2026-11-19-one-kernel-registers.md`).
+
+    // **A layer that lies on the solid is its paint and no layer** (`liesOn`), which the record names for the paint
+    // stage (`STAGE_DECAL_LIES`), and what it let through given back. The water's stage meets the sea, which wears
+    // none.
+    const bool decal = !WATER_STAGE && met.mCommitted != 0u && !(met.mKind == KIND_WATER && HAS_SEA) && !peel.mArms
+        && lastLayerPlane != SURFACE_NO_NORMAL
+        && liesOn(peel.mTmin, unpackSurfaceNormal(lastLayerPlane), met, peel.mDirection);
+    if (decal)
+        panesThrough = panesShortOfLast;
 
     // The ray the peel ended on, which the rest of the trace is the path of. Read again from the stage's
     // record by the water's stage once its walk ends, so the walk carries none of it (`WaterPending`).
@@ -204,7 +231,7 @@ TracedLists tracePixel(uvec2 pixel)
                 RTX_STORE_WORDS(stageRecord, stored,
                     packWaterPending(
                         WaterPending(uint(arms), layer, turns, layerClass, tmin, panesThrough, armsThrough)))
-                return TracedLists(false, false, layerClass, true);
+                return TracedLists(false, false, layerClass, false, true);
             }
             // **The walk carries no surface** (`PlacedHit`): it reads where the water stands and whether and
             // how far its rays went, and the surface its path found is stored once it ends, for the direct stage.
@@ -340,10 +367,14 @@ TracedLists tracePixel(uvec2 pixel)
     // water's light, which its shading measured against the surface, by its share of the pixel, the layers
     // in front of the water taking theirs off it; and the layers', which `panes.comp` fills in.
     const float waterMisMoved = answer.mMisMoved * panesThrough * armsThrough;
+
+    // **Layers stand in front where any is left once the decal is the solid's**, worked out here off the layer the
+    // water's stage read back, so nothing of it stands live through the walk.
+    const bool layered = layer > (decal ? 1u : 0u);
     RTX_STORE_WORDS(stageRecord, stored,
         packStageRecord(
-            StageRecord(solid, uint(arms), marches, layer > 0u, detailed, false, mirror, layerClass, tmin, 0.0, 0.0,
-                waterMisMoved)))
+            StageRecord(solid, uint(arms), marches, layered, detailed, false, mirror, decal, layerClass, tmin, 0.0,
+                0.0, waterMisMoved)))
 
     RTX_STORE_COUNTED(direct, channelAt(CHANNEL_DIRECT, at, width, swap), vec4(shaded, 1.0))
     RTX_STORE_COUNTED(albedo, channelAt(CHANNEL_ALBEDO, at, width, swap), vec4(answer.mResponse.mDiffuse, 1.0))
@@ -402,7 +433,7 @@ TracedLists tracePixel(uvec2 pixel)
     // stage stores the layers' own over the tiles where they stand.
     storePanes(at, width, swap, noPanes(), noPanes(), noNearestPane());
 
-    return TracedLists(marches, layer > 0u, layerClass, false);
+    return TracedLists(marches, layered, layerClass, decal, false);
 }
 
 void main()
@@ -414,6 +445,7 @@ void main()
 
     bool media = false;
     bool panes = false;
+    bool paint = false;
     bool water = false;
     uint layerClass = STAGE_CLASS_PLAIN;
     uint solidClass = STAGE_CLASS_PLAIN;
@@ -435,6 +467,7 @@ void main()
             water = lists.mWater;
             media = lists.mMedia;
             panes = lists.mPanes;
+            paint = lists.mPaint;
             layerClass = lists.mLayerClass;
         }
 
@@ -445,14 +478,18 @@ void main()
     // **The tile appended once a list, by one lane, after every lane's pixel**: a workgroup is a tile of
     // the stored layout, which a later stage runs as one of its own (`stagePixelIn`). **Under the most any of its
     // pixels asks**, the classes ordered so: a kernel that reads a relief reads the maps too. Every tile the
-    // water's stage does not take up stands in a solid list, whose stages run over every pixel.
+    // water's stage does not take up stands in a solid list, whose stages run over every pixel. **The paint's list the
+    // trace's alone, the water's tiles' too**: a pixel the water's stage takes up met the sea, which wears no decal.
     const bool tileWater = subgroupOr(water ? 1u : 0u) != 0u;
     const bool tileMedia = subgroupOr(media ? 1u : 0u) != 0u;
     const bool tilePanes = subgroupOr(panes ? 1u : 0u) != 0u;
+    const bool tilePaint = !WATER_STAGE && subgroupOr(paint ? 1u : 0u) != 0u;
     const uint tileLayerClass = subgroupMax(panes ? layerClass : STAGE_CLASS_PLAIN);
     const uint tileSolidClass = subgroupMax(solidClass);
     if (listed && subgroupElect())
     {
+        if (tilePaint)
+            appendTile(STAGE_LIST_PAINT, tile);
         if (tileWater)
             appendTile(STAGE_LIST_WATER, tile);
         else

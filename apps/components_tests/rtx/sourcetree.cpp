@@ -498,12 +498,13 @@ namespace Rtx
         /// ray-tracing launch. So this asks of every `.comp` and what it includes whether it reaches
         /// `rayQueryEXT`. **The trace's stages are dispatches all the same** (`docs/architecture.md`,
         /// "The shaders" and "Every stage is a compute dispatch"): what that costs in repeatability is
-        /// measured with `./omw repeat` and not ruled out here. Each of them traces.
+        /// measured with `./omw repeat` and not ruled out here. Each of them reaches the traversal, the paint's by the
+        /// resolve it shares, which starts no query.
         TEST_F(RtxSourceTreeTest, noComputeShaderTracesARay)
         {
             const std::filesystem::path shaders = sBackend / "shaders";
-            const std::set<std::string, std::less<>> stages{ "visibility.comp", "direct.comp", "media.comp",
-                "panes.comp", "bounce.comp", "landing.comp", "unbounced.comp" };
+            const std::set<std::string, std::less<>> stages{ "visibility.comp", "paint.comp", "direct.comp",
+                "media.comp", "panes.comp", "bounce.comp", "landing.comp", "unbounced.comp" };
 
             std::vector<std::string> found;
             std::set<std::string, std::less<>> traced;

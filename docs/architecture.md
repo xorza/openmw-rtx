@@ -372,6 +372,25 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 
 ### Materials
 
+- **A blend is a pane where a cut misstates much of its texture**, by the user's decision: a blend's texture is a mask,
+  cut at a half, where that cut misstates less than `sPaneCutMisstates` of its painted cover, and a pane drawn at its
+  alpha where it misstates more or the texture never reaches solid (`DiffuseAlpha`), measured once on its finest level
+  with its facts. As the OpenGL renderer draws every blend at its alpha, a pane draws it at no noise. Refused: a
+  texture reaching solid anywhere as a mask, which cut GitHub #80's crystal; the eye meeting every texel of a mask by
+  its alpha, as RTX Remix's primary rays meet a blended texel, whose noise over a crystal the user refused; a list of
+  textures, as Remix tags them. What it costs: no profile but vanilla shows a gap at the threshold, so a few decals and
+  chalk drawings fall to either side by little, and a pane that lies on nothing takes no bounce
+  (`research/2026-11-30-blend-mask-statistics.md`).
+- **A layer that lies on the solid behind it is that solid's paint** (`liesOn`), by the user's decision: within
+  `DECAL_GAP_MOST` of it along its normal and its plane within `DECAL_PLANES_AGREE` of the solid's, its albedos laid
+  over the solid's by its opacity and lit with the solid's light, bounce included, and the solid's rays leaving from
+  past it, as RTX Remix blends a decal's material down onto the surface it sits on and Unreal's and Unity's DBuffer
+  decals are laid into the material before the light; the rasterizer lights a decal with its wall's light. No mesh
+  marks itself a decal, so the rule is the geometry's, from the gaps measured. Refused: every layer lit by a bounce of
+  its own, at a bounce's rays a layer and its noise under the pane filter; a cache of the bounce in the froxels, as
+  Lumen lights translucency from a volume, coarser than the wall's own light under a decal and a feature of its own.
+  What it costs: a decal's own glow and lobe, contact shadows within the paint's step, a stage of its own over the
+  tiles a decal lies in, and sixteen bytes a pixel (`research/2026-11-30-blend-mask-statistics.md`).
 - **The surface is glTF 2.0's metal-roughness** (`shaders/brdf.h`); a vanilla surface is that model with no specular
   reflectance.
 - **A mapped normal's light fades by GGX's shadowing**, as Cycles fades it (Conty Estevez et al. 2019). Refused: Chiang
@@ -737,8 +756,9 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 ### The shaders
 
 The trace is compute stages in one fixed order: `visibility` peels the eye's rays to a pixel's surface, `water` walks
-the sea, `direct`, `media` and `panes` add the direct light, the shafts and the layers, `bounce` and `landing` the
-bounce (or `unbounced` in their place), then the composite. Every ray is a ray query.
+the sea, `paint` resolves the layer a solid wears as its paint, `direct`, `media` and `panes` add the direct light, the
+shafts and the layers, `bounce` and `landing` the bounce (or `unbounced` in their place), then the composite. Every ray
+is a ray query.
 
 - **Every stage is a compute dispatch on every device**: AMD's Windows driver drew a ray generation stage wrong from its
   second frame (`research/2026-10-19-amd-windows-driver-faults.md`). The fog's and the sprites' traces stay launches.
@@ -771,8 +791,19 @@ bounce (or `unbounced` in their place), then the composite. Every ray is a ray q
   the layers past four gathered in one walk (hybrid transparency, Maule et al. 2013) by `gatherAlong`, whose colour
   is a cloud's and not `resolve`'s, a pane's glow blended in linear light thirteen times that sheet's; a walk
   resolving each candidate, a resolve held inside a ray query's loop; a deeper budget lit by rays, a ray set a layer.
+- **A pane by its material is lit by rays of its own only as one of the first `PANE_RAY_LAYERS`, two**, by the user's
+  decision: a pane's near face and its far one, where a faded actor keeps `PEEL_LAYERS` for a dressed person. A
+  crystal's cluster, four to ten layers on a third of its pixels, gave back a fifth of what it cost the frame on the
+  desk and the handheld, and moved by 0.09 of 255 on average (`research/2026-11-30-panes-and-paint-bench.md`).
+  Refused: one, whose shards behind the near crystal the froxels lit brighter by up to 105 of 255; a shallower peel,
+  which draws the crystals behind as solids and the window shafts' sheet again.
+- **One traversal of the eye's peel keeps the `LAYERS_KEPT` nearest layers it meets, four**, Gribble et al.'s
+  multi-hit traversal (JCGT 2014) in a ray query's candidate loop: a ray a layer walked the tree from its root for each
+  and met every layer behind the one it answered again. Four gave a crystal's cluster back 7.1 ms of the handheld's
+  frame (`research/2026-11-30-panes-and-paint-bench.md`). Refused: two, a quarter of eight's gain; eight, which cost a
+  room of one layer a pixel 0.9 ms of the handheld's trace.
 - **The eye's peel weighs a layer by its opacity alone and resolves what it ends on once, past its loop**
-  (`layerOpacityOf`); the layers' stage asks a hit's opacity the same way. Refused: the hit stored ahead of its resolve
+  (`layerWeightOf`); the layers' stage asks a hit's opacity the same way. Refused: the hit stored ahead of its resolve
   and read back.
 - **A layer under the water takes its column's shafts from `media`**, the medium integrated once along the ray and read
   at each depth, as Frostbite's volumetrics light transparents (Hillaire 2015). Refused: a march a layer, which spilled;

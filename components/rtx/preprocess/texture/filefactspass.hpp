@@ -76,10 +76,11 @@ namespace Rtx
 
         static constexpr ContentPassId sPass = ContentPassId::FileFacts;
 
-        /// Three: its kind held `SolidReach`'s entries at one, which the store's sweep removes by their version, and a
-        /// source index record holds a file's facts beside its key, trusted by the file's stamp: a BC7 file refused at
-        /// two kept the key and the facts of a refusal (opaque, a mean of nought) until its stamp moved.
-        static constexpr std::uint32_t sVersion = 3;
+        /// Four: its kind held `SolidReach`'s entries at one, which the store's sweep removes by their version; a
+        /// source index record holds a file's facts beside its key, trusted by the file's stamp, so a BC7 file refused
+        /// at two kept the key and the facts of a refusal (opaque, a mean of nought) until its stamp moved; and at
+        /// three a file's facts held no `mCutMisstates`.
+        static constexpr std::uint32_t sVersion = 4;
 
         void digest(const Input& input, ContentStore::Digest& digest) { digest.add(input.mFile); }
 

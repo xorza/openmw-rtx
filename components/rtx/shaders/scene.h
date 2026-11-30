@@ -291,9 +291,16 @@ namespace Rtx::Shaders
     /// peeled (`MASK_MEDIUM`).
     const uint PEEL_LAYERS = 4u;
 
+    /// How many of them are lit by rays of their own where the layer is a pane by its material
+    /// (`MATERIAL_TRANSLUCENT`) and not a placement the game fades: **two, a pane's near face and its far
+    /// one**. A crystal's cluster put four to ten on a third of its pixels, whose rays cost a fifth of
+    /// what the crystal cost the frame, and lit out of the froxels past the second it moved by 0.09 of
+    /// 255 on average (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+    const uint PANE_RAY_LAYERS = 2u;
+
     /// How many see-through surfaces the eye peels off before it draws what is under them: the surface
-    /// past the last is drawn as the solid it stands in for. Each layer costs a traversal only on the
-    /// pixels that reach it.
+    /// past the last is drawn as the solid it stands in for. A traversal keeps `LAYERS_KEPT` of them ahead,
+    /// so a deep stack costs a traversal only every few layers.
     ///
     /// **The layers past `PEEL_LAYERS` are peeled all the same, each resolved and stacked in its order, and
     /// lit out of the froxels** (`seenInAirOf`): `docs/architecture.md`, "The eye peels `PEEL_DEPTH` layers".

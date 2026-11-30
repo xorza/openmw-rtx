@@ -32,7 +32,7 @@
 /// short of the peel's budget.
 ///
 /// Decided here, where the number is, and only here: the opacity is a texture read
-/// `layerOpacityOf` has just made, at full precision, and the kernel is handed the answer, `Answer::mPane`.
+/// `layerWeightOf` has just made, at full precision, and the kernel is handed the answer, `Answer::mPane`.
 ///
 /// The kernel peels `PEEL_DEPTH` of them and the one after that is a solid. Otherwise a shading would
 /// find one more pane and shade it as a pane however deep the stack went, and a kernel out of layers would

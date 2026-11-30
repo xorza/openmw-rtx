@@ -198,6 +198,7 @@ namespace Rtx
             { Shaders::STAGE_RELIEF, GBUFFER_STAGE_RELIEF, "stage relief" },
             { Shaders::STAGE_SHAFTS, GBUFFER_STAGE_SHAFTS, "stage shafts" },
             { Shaders::STAGE_LAMPS_SEEN, GBUFFER_STAGE_LAMPS_SEEN, "stage lamps seen" },
+            { Shaders::STAGE_PAINT, GBUFFER_STAGE_PAINT, "stage paint" },
         } };
 
         constexpr bool stagesInOrder()

@@ -1,0 +1,52 @@
+#version 460
+
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_shader_image_load_formatted : require
+
+// The paint of every solid a layer lies on (`liesOn`), a stage of its own after the trace and the water's, which
+// named it and resolved nothing: the layer met again and resolved here, and stored as the paint every stage after this one lays over the solid it resolves (`storedSolidOf`).
+//
+// A stage because a resolve of the layer beside the solid's put the stages that resolve one past their registers,
+// and one in the trace past its shared memory (`docs/architecture.md`, "A stage a kernel, in one fixed order").
+
+#include "shared/traceconstants.h"
+#include "camera.h"
+#include "scene.h"
+#include "visibility.h"
+
+#include "lib/bindings.glsl"
+#include "lib/frame.glsl"
+#include "lib/pixels.glsl"
+#include "lib/stage.glsl"
+#include "lib/traversal.glsl"
+#include "lib/variants.glsl"
+
+layout(local_size_x = TRACE_WORKGROUP_LANES) in;
+
+layout(push_constant, scalar) uniform Push
+{
+    StageConstants stage;
+};
+
+void main()
+{
+    // Over the tiles a decal lies in (`STAGE_LIST_PAINT`).
+    uvec2 tile;
+    uvec2 pixel;
+    if (!listedTileOf(stage.mList, tile) || !stagePixelIn(tile, pixel))
+        return;
+
+    const ivec2 stored = storedAt(ivec2(pixel), frame.mEyes.mWorld.mWidth, fieldSwapOf(frame.mFrame));
+    const StageRecord record = unpackStageRecord(imageLoad(stageRecord, stored));
+    if (!record.mDecal)
+        return;
+
+    // **The decal first, and the solid placed after it**, its hit and its plane alone, so no resolved surface is
+    // held through another's.
+    const Surface decal = storedDecalOf(record, stored, pixel);
+    const uvec4 hit = imageLoad(stageHit, stored);
+    const vec4 along = imageLoad(stageRayAlong, stored);
+    const Hit solid = committedHit(hit.x, hit.y, uintBitsToFloat(hit.zw), along.w, imageLoad(stageRayFrom, stored).w);
+    const vec3 plane = planeOf(solid.mEdges);
+    storeStagePaint(stored, decal, solid.mPosition, faceforward(plane, along.xyz, plane));
+}

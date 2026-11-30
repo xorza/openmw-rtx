@@ -478,6 +478,13 @@ namespace Rtx
             using Range = std::array<std::int32_t, 2>;
 
             EXPECT_EQ(range(makeAlphaImage({ 30, 90, 200, 120 })), (Range{ 30, 200 })) << "loose";
+
+            // **And what a cut at a half misstates of it**, `Σ min(a, 255 − a) / Σ a`: of `0, 255, 128, 64`, `127 + 64
+            // = 191` of 447, 0.427293; nothing of a mask whose texels are nought or solid; nothing where nothing is
+            // painted.
+            EXPECT_FLOAT_EQ(content.facts(*makeAlphaImage({ 0, 255, 128, 64 })).mCutMisstates, 191.0f / 447.0f);
+            EXPECT_EQ(content.facts(*makeAlphaImage({ 0, 255, 255, 0 })).mCutMisstates, 0.0f);
+            EXPECT_EQ(content.facts(*makeAlphaImage({ 0, 0, 0, 0 })).mCutMisstates, 0.0f);
             EXPECT_EQ(range(makeBlockImage(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4,
                           { 200, 40, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 })),
                 (Range{ 40, 200 }))

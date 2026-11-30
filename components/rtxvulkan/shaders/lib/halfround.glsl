@@ -83,6 +83,19 @@ float nearestHalf(float value)
     return abs(held) < HALF_LEAST ? (held < 0.0 ? -least : least) : rounded;
 }
 
+/// `value`, nought or more and no more than `HALF_LARGEST`, which the caller holds it to, as the least half at or
+/// above it: a step a ray must leave by, rounded out and never in.
+float halfAtLeast(float value)
+{
+    countNotFinite(value);
+    const uint bits = floatBitsToUint(value);
+    const uint dropped = (1u << droppedBits(bits)) - 1u;
+    const float rounded = uintBitsToFloat((bits + dropped) & ~dropped);
+
+    // Under 2^-24, up to it, and nought where it is nought.
+    return value < HALF_LEAST ? (value > 0.0 ? HALF_LEAST : 0.0) : rounded;
+}
+
 /// `value` as a half holds it, each channel rounded toward nought by clearing the thirteen bits a half
 /// drops: **only for a value between the least normal half, 2^-14, and `HALF_LARGEST`**, which the caller
 /// holds it to, since under 2^-14 a half drops more and past the largest it holds none.

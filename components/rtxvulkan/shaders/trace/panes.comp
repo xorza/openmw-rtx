@@ -101,7 +101,7 @@ void main()
     // pane mask holds the nearest layer's against.
     vec3 endMotion = vec3(0.0);
 
-    // **One eye ray a turn of the peel, and each layer's light in a loop of its own**, as the
+    // **One layer a turn of the peel, and each layer's light in a loop of its own**, as the
     // trace peels in straight code (`tracePixel`): one loop over every walk kept the union of their records
     // live through every turn, which this stage spilled (`docs/architecture.md`, "A stage's phases are
     // loops of their own").
@@ -112,7 +112,7 @@ void main()
     {
         ++turns;
         const RayAsk eyeRay = peelAsk(peel, pixel);
-        const SceneAnswer met = queryScene(eyeRay.mQuery);
+        const SceneAnswer met = nextLayer(peel.mAhead, eyeRay.mQuery);
         if (met.mCommitted == 0u)
         {
             if (peelPastArms(peel, pixel))
@@ -127,11 +127,15 @@ void main()
         // **The instance carries its material's kind as its shader-table offset**, which the query hands
         // back (`SceneAnswer::mKind`).
         //
-        // **Whether it is a layer asked of its opacity alone** (`layerOpacityOf`), as the trace's peel asks it,
+        // **Whether it is a layer asked of its opacity alone** (`layerWeightOf`), as the trace's peel asks it,
         // and only a layer resolved: what the walk ends on is the trace's to shade, and resolved here it was
         // read whole to learn that it is no layer.
+        //
+        // **And a layer the solid wears as its paint is the solid's** (`STAGE_DECAL_LIES`): the world's last, the one
+        // whose passing set where the trace's last ray started.
         const bool sea = met.mKind == KIND_WATER && HAS_SEA;
-        const float opacity = sea ? 1.0 : layerOpacityOf(met, eyeRay.mQuery);
+        const bool decal = written.mDecal && !peel.mArms && peelStartPast(met.mDistance) == written.mTmin;
+        const float opacity = sea || decal ? 1.0 : layerWeightOf(met, eyeRay.mQuery).mOpacity;
         const vec3 motion = motionOf(pixel, peel.mOrigin, peel.mDirection, met.mDistance, met.mInstance,
             met.mPrimitive, met.mBary, eyeSpread(uint(peel.mArms)));
         if (sea || !peeled(opacity, peel.mLayer))
@@ -144,11 +148,12 @@ void main()
         Surface surface = resolveAsked(met, eyeRay.mQuery);
 
         // **The layer lit as the end of a path** (`paneLightOf`), its rays traced before its answer is made
-        // (`paneAnswerOf`); **past `PEEL_LAYERS`, what its rays would let through read out of the air**
-        // (`seenInAirOf`). The branch is the decision `PEEL_DEPTH` records, the rays it saves on the
-        // pixels that reach so deep.
+        // (`paneAnswerOf`); **past `PEEL_LAYERS`, or `PANE_RAY_LAYERS` for a pane by its material, what its rays
+        // would let through read out of the air** (`seenInAirOf`). The branch is the decision `PEEL_DEPTH`
+        // records, the rays it saves on the pixels that reach so deep.
         const PathEndLight light = paneLightOf(surface, pixel, peel.mLayer);
-        const PathEndSeen seen = peel.mLayer < PEEL_LAYERS
+        const bool materialPane = isTranslucent(materialAt(instanceAt(met.mInstance).mMaterial));
+        const PathEndSeen seen = peel.mLayer < (materialPane ? PANE_RAY_LAYERS : PEEL_LAYERS)
             ? pathEndSeenOf(light.mRays)
             : seenInAirOf(light, pixel, surface.mPosition, met.mDistance);
         const SeenPane pane = seenPaneOf(surface, light, seen);

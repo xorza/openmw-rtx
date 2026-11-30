@@ -463,14 +463,16 @@ uint rayKeyOf(vec3 origin, vec3 direction)
 ///        surface it cuts is read along — `texturePoint`.
 /// @param dither the eye's draw for a soft edge (`cutAt`), and one for every other ray.
 /// @param rayKey the ray's own key, `rayKeyOf`, which `MEET_BY_CHANCE` draws from. Unread otherwise.
+/// @param seenThrough whether what is behind the candidate may show through it, `isSeenThrough`: a layer of the
+///        eye's peel where it stops a ray met as a solid (`queryLayers`).
 bool candidateStops(Candidate candidate, TriangleEdges edges, vec3 direction, float coneWidth, uint meet,
-    bool detailed, float dither, uint rayKey, inout uint blocked)
+    bool detailed, float dither, uint rayKey, inout uint blocked, out bool seenThrough)
 {
     const GpuInstance instance = instanceAt(candidate.mInstance);
     const GpuMaterial material = materialAt(instance.mMaterial);
 
     const float opacity = surfaceOpacity(instance, material);
-    const bool seenThrough = isSeenThrough(opacity, material);
+    seenThrough = isSeenThrough(opacity, material);
     const bool walkPast = meet == MEET_WALK_PAST && seenThrough;
     const bool byChance = meet == MEET_BY_CHANCE && seenThrough;
 
@@ -632,8 +634,9 @@ SceneAnswer queryScene(SceneQuery asked)
         if (coneWidth > 0.0)
             RTX_READ_CANDIDATE_EDGES(query, edges)
         const float dither = asked.mDithered != 0u ? softEdgeDither(asked.mDitherKey, candidate) : 1.0;
+        bool seenThrough;
         if (candidateStops(candidate, edges, asked.mAlong, coneWidth, asked.mMeet, asked.mDetailed != 0u, dither,
-                rayKey, blocked))
+                rayKey, blocked, seenThrough))
             rayQueryConfirmIntersectionEXT(query);
     }
 
@@ -648,6 +651,171 @@ SceneAnswer queryScene(SceneQuery asked)
         answer.mPrimitive = rayQueryGetIntersectionPrimitiveIndexEXT(query, true);
         answer.mBary = rayQueryGetIntersectionBarycentricsEXT(query, true);
         answer.mKind = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true);
+    }
+    return answer;
+}
+
+/// How many see-through layers one traversal of the eye's peel keeps ahead (`queryLayers`), the nearest first:
+/// **four**. At a crystal's cluster, four to ten layers on a third of its pixels, two gave the handheld back a quarter
+/// of what eight did and four four-fifths; eight cost a room of one layer a pixel 0.9 ms of the handheld's trace, and
+/// four 0.2 ms (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+const uint LAYERS_KEPT = 4u;
+
+/// Where a slot of `Layers` stands that holds no layer: past every distance a ray reaches.
+const float LAYER_NONE_AT = 3.40282347e38;
+
+/// The instance word of a layer kept, the instance's custom index under its kind (`SceneAnswer::mKind`): the
+/// custom index is 24 bits wide in every API.
+const uint LAYER_KIND_SHIFT = 24u;
+
+/// What one traversal found along the eye's ray from where the peel stands (`queryLayers`), nearest first: the
+/// see-through layers it kept and what it ended on, as many as `mCount` holds, which the peel takes one a turn
+/// (`nextLayer`).
+///
+/// **Gribble et al.'s multi-hit traversal** ("Multi-Hit Ray Traversal", JCGT 2014), in a ray query's candidate
+/// loop: a peel that cast a ray a layer walked the tree from its root for each, and met every layer behind the one
+/// it answered again.
+struct Layers
+{
+    /// Each layer's distance along the ray, and its hit: the instance's custom index under its kind
+    /// (`LAYER_KIND_SHIFT`), the triangle, and the barycentrics' bits.
+    float mAt[LAYERS_KEPT + 1u];
+    uvec4 mHit[LAYERS_KEPT + 1u];
+
+    uint mCount;
+
+    /// The ray meets nothing past the last of them, so the peel ends on a miss and casts no ray to learn so.
+    bool mMissesPast;
+};
+
+/// Nothing found yet: the next layer is a traversal's to find.
+Layers noLayers()
+{
+    Layers layers;
+    [[unroll]] for (uint slot = 0u; slot <= LAYERS_KEPT; ++slot)
+    {
+        layers.mAt[slot] = LAYER_NONE_AT;
+        layers.mHit[slot] = uvec4(0u);
+    }
+    layers.mCount = 0u;
+    layers.mMissesPast = false;
+    return layers;
+}
+
+/// The nearest layer off `layers`, the rest moved up a slot: shifted and not indexed, so the queue stays in
+/// registers.
+void dropNearestLayer(inout Layers layers)
+{
+    [[unroll]] for (uint slot = 0u; slot < LAYERS_KEPT; ++slot)
+    {
+        layers.mAt[slot] = layers.mAt[slot + 1u];
+        layers.mHit[slot] = layers.mHit[slot + 1u];
+    }
+    layers.mAt[LAYERS_KEPT] = LAYER_NONE_AT;
+    --layers.mCount;
+}
+
+/// **The eye's traversal of its peel**, `asked` met as a solid (`MEET_AS_SOLID`) as `queryScene` meets it, and
+/// answered with the `LAYERS_KEPT` nearest see-through layers it met in front of what it committed, and that.
+///
+/// **Kept sorted as they arrive, and the farthest of a full queue confirmed**, so the traversal culls what stands
+/// behind it as the any-hit of Gribble et al.'s multi-hit narrows the ray's interval; a solid is confirmed as
+/// `queryScene` confirms it. The farthest let go of a full queue was not the last confirmed where a nearer one came
+/// after it, so what was committed is answered only where nothing let go stood short of it: the peel casts again
+/// past the last layer answered where it did.
+///
+/// **Its own loop and not `queryScene`'s**: the queue's registers stay out of every other traversal, and the
+/// peel's site is still one.
+Layers queryLayers(SceneQuery asked)
+{
+    rayQueryEXT query;
+    rayQueryInitializeEXT(
+        query, sceneTop, asked.mFlags, asked.mMask, asked.mFrom, asked.mTmin, asked.mAlong, asked.mTmax);
+
+    Layers layers = noLayers();
+    float letGo = LAYER_NONE_AT;
+    uint blocked = 0u;
+    while (rayQueryProceedEXT(query))
+    {
+        if (rayQueryGetIntersectionTypeEXT(query, false) != gl_RayQueryCandidateIntersectionTriangleEXT)
+            continue;
+
+        RTX_READ_CANDIDATE(query, candidate)
+        const float coneWidth = asked.mConeWidth + asked.mConeSpread * candidate.mAt;
+        TriangleEdges edges = TriangleEdges(vec3(0.0), vec3(0.0));
+        if (coneWidth > 0.0)
+            RTX_READ_CANDIDATE_EDGES(query, edges)
+        const float dither = asked.mDithered != 0u ? softEdgeDither(asked.mDitherKey, candidate) : 1.0;
+        bool seenThrough;
+        if (!candidateStops(candidate, edges, asked.mAlong, coneWidth, MEET_AS_SOLID, asked.mDetailed != 0u, dither,
+                0u, blocked, seenThrough))
+            continue;
+        if (!seenThrough)
+        {
+            rayQueryConfirmIntersectionEXT(query);
+            continue;
+        }
+
+        const uint kind = rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, false);
+        const uvec4 hit = uvec4(
+            candidate.mInstance | kind << LAYER_KIND_SHIFT, candidate.mPrimitive, floatBitsToUint(candidate.mBary));
+        uint ahead = 0u;
+        [[unroll]] for (uint slot = 0u; slot < LAYERS_KEPT; ++slot)
+            ahead += layers.mAt[slot] <= candidate.mAt ? 1u : 0u;
+        letGo = min(letGo, ahead < LAYERS_KEPT ? layers.mAt[LAYERS_KEPT - 1u] : candidate.mAt);
+        [[unroll]] for (uint slot = LAYERS_KEPT - 1u; slot > 0u; --slot)
+        {
+            layers.mAt[slot] = slot > ahead ? layers.mAt[slot - 1u] : slot == ahead ? candidate.mAt : layers.mAt[slot];
+            layers.mHit[slot] = slot > ahead ? layers.mHit[slot - 1u] : slot == ahead ? hit : layers.mHit[slot];
+        }
+        layers.mAt[0] = ahead == 0u ? candidate.mAt : layers.mAt[0];
+        layers.mHit[0] = ahead == 0u ? hit : layers.mHit[0];
+        if (ahead == LAYERS_KEPT - 1u)
+            rayQueryConfirmIntersectionEXT(query);
+    }
+
+    const bool committed = rayQueryGetIntersectionTypeEXT(query, true) != gl_RayQueryCommittedIntersectionNoneEXT;
+    const float end = committed ? rayQueryGetIntersectionTEXT(query, true) : LAYER_NONE_AT;
+    [[unroll]] for (uint slot = 0u; slot < LAYERS_KEPT; ++slot)
+        layers.mCount += layers.mAt[slot] < end ? 1u : 0u;
+
+    if (committed && end <= letGo)
+    {
+        const uvec4 hit = uvec4(rayQueryGetIntersectionInstanceCustomIndexEXT(query, true)
+                | rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT(query, true) << LAYER_KIND_SHIFT,
+            rayQueryGetIntersectionPrimitiveIndexEXT(query, true),
+            floatBitsToUint(rayQueryGetIntersectionBarycentricsEXT(query, true)));
+        [[unroll]] for (uint slot = 0u; slot <= LAYERS_KEPT; ++slot)
+        {
+            layers.mAt[slot] = slot == layers.mCount ? end : layers.mAt[slot];
+            layers.mHit[slot] = slot == layers.mCount ? hit : layers.mHit[slot];
+        }
+        ++layers.mCount;
+    }
+    layers.mMissesPast = !committed && letGo == LAYER_NONE_AT;
+    return layers;
+}
+
+/// The next surface the eye's ray `asked` meets from its start on, off what `layers` kept of it, or off a new
+/// traversal (`queryLayers`) where they hold nothing from there on: the answer `queryScene` would make.
+///
+/// **A layer short of the start is passed**, as a ray from it does not meet it: the start is where the peel
+/// stepped past the last (`peelStartPast`), and a layer that close behind it is the same surface again.
+SceneAnswer nextLayer(inout Layers layers, SceneQuery asked)
+{
+    [[dont_unroll]] while (layers.mCount > 0u && layers.mAt[0] < asked.mTmin)
+        dropNearestLayer(layers);
+    if (layers.mCount == 0u && !layers.mMissesPast)
+        layers = queryLayers(asked);
+
+    SceneAnswer answer = unansweredScene();
+    answer.mDistance = asked.mTmax;
+    if (layers.mCount > 0u)
+    {
+        const uvec4 hit = layers.mHit[0];
+        answer = SceneAnswer(1u, layers.mAt[0], 0u, hit.x & ((1u << LAYER_KIND_SHIFT) - 1u), hit.y,
+            uintBitsToFloat(hit.zw), hit.x >> LAYER_KIND_SHIFT);
+        dropNearestLayer(layers);
     }
     return answer;
 }
@@ -1317,6 +1485,17 @@ vec3 planeOf(TriangleEdges edges)
     return dot(crossed, crossed) > 0.0 ? normalize(crossed) : vec3(0.0, 0.0, 1.0);
 }
 
+/// The plane of the triangle `primitive` of the instance in row `instance`, in the world, as `committedHit` takes
+/// its edges and `planeOf` its normal, with nothing else of the hit read.
+vec3 trianglePlaneOf(uint instance, uint primitive)
+{
+    const GpuInstance placement = instanceAt(instance);
+    const GpuMesh mesh = meshAt(placement.mMesh);
+    vec3 corners[3];
+    trianglePositions(mesh, triangleCorners(mesh, primitive), corners);
+    return planeOf(triangleEdges(corners, toWorldOf(placement)));
+}
+
 /// The normal a hit's vertices carry, unit, or its plane `plane` where they carry none.
 vec3 carriedNormalOf(Hit hit, vec3 plane)
 {
@@ -1370,7 +1549,7 @@ MapFrame mapFrameOf(Hit hit, vec3 normal)
 /// (`Hit::mRelief`), and shifted and not marched for a stored hit nothing marched (`NORMAL_MAP_STORED`).
 ///
 /// **One statement of the shift, for the resolve and for a peel that weighs a layer by its opacity alone**
-/// (`layerOpacityOf`): the two read one texel.
+/// (`layerWeightOf`): the two read one texel.
 ///
 /// @param eye the way to the eye in the relief's frame (`ReliefFrame`), and `bounds` the heights the march spans
 ///        (`reliefBoundsOf`).
@@ -1855,20 +2034,29 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     return surface;
 }
 
+/// What a peel weighs a layer by, and the plane it stands on, which tells whether it lies on the solid behind it
+/// (`liesOn`): its triangle's, as `committedHit` takes its edges and `planeOf` its normal.
+struct LayerWeight
+{
+    float mOpacity;
+    vec3 mPlane;
+};
+
 /// What a peel weighs the surface `asked` met (`met`) by where it is a layer, its opacity alone, as `resolve`
 /// reads it (`Surface::mOpacity`) and with none of the rest: one where the surface is all there. For a walk that
 /// passes its layers and resolves only what it ends on, past its loop (`visibility.comp`).
 ///
 /// **The same texel `resolve` reads**, on the material's own sheet where the hit's normal map shifts it
 /// (`shiftToRelief`), by the dark map's alpha.
-float layerOpacityOf(SceneAnswer met, SceneQuery asked)
+LayerWeight layerWeightOf(SceneAnswer met, SceneQuery asked)
 {
     const Hit hit = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
+    const vec3 plane = planeOf(hit.mEdges);
     const GpuInstance instance = instanceAt(hit.mInstance);
     const GpuMaterial material = materialAt(instance.mMaterial);
     const float opacity = surfaceOpacity(instance, material);
     if (!isSeenThrough(opacity, material))
-        return 1.0;
+        return LayerWeight(1.0, plane);
 
     const GpuMesh mesh = meshAt(hit.mMesh);
     const SurfaceCone cone = surfaceConeAt(hit.mEdges, asked.mAlong);
@@ -1878,15 +2066,15 @@ float layerOpacityOf(SceneAnswer met, SceneQuery asked)
     TexturePoint point = texturePoint(uv, hit.mBary, material.mTextureTransform, cone, hit.mFootprint, detailed);
     if (readsNormalMap(hit, material, detailed, NORMAL_MAP_MARCHES) && (material.mFlags & MATERIAL_PARALLAX) != 0u)
     {
-        const vec3 plane = planeOf(hit.mEdges);
         const ReliefFrame relief
             = reliefFrameOf(uv, material.mTextureTransform, cone, plane, carriedNormalOf(hit, plane));
         shiftToRelief(point, hit, material, onSheet(relief, -asked.mAlong), reliefBoundsOf(material.mRelief),
             NORMAL_MAP_MARCHES);
     }
 
-    return sampledOpacity(opacity, material, point)
-        * darkAt(material, instance.mMaterial, mesh, hit.mCorner, hit.mBary, point, cone, hit.mFootprint, detailed).a;
+    return LayerWeight(sampledOpacity(opacity, material, point)
+            * darkAt(material, instance.mMaterial, mesh, hit.mCorner, hit.mBary, point, cone, hit.mFootprint, detailed).a,
+        plane);
 }
 
 /// The ray that finds the surface a ray meets, to the reach, resolved (`resolveAsked`).

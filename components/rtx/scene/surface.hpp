@@ -22,6 +22,28 @@ namespace Rtx
         Blend,
     };
 
+    /// What a blend's diffuse alpha is, off its texels (`ImageFacts`): what tells a mask a blend may cut from a pane it
+    /// draws at its alpha, and a pane from a cloud.
+    enum class DiffuseAlpha : std::uint8_t
+    {
+        /// Solid wherever its paint is, as a leaf, a banner and a rope are: a cut at a half misstates little of it.
+        Mask,
+
+        /// Reaching solid somewhere, but translucent over so much of it that a cut misstates a share of its cover past
+        /// `sPaneCutMisstates`: GitHub #80's crystal, the webs and the Bitter Coast moss.
+        Translucent,
+
+        /// Never solid anywhere: the lantern's glass, which peaks at 119, and a cloud's shells.
+        NeverSolid,
+    };
+
+    /// The share of a blend's painted cover a cut at a half may misstate before its texture is a pane and no mask
+    /// (`ImageFacts::mCutMisstates`): the middle of vanilla's gap between the most a mask misstates, 0.245, and the
+    /// least a translucent texture does, 0.315 (`docs/research/2026-11-30-blend-mask-statistics.md`). **The other
+    /// profiles have no gap there**: within 0.02 of it stand nine of M[FR]'s, decals, a spider web and a skin, and
+    /// three of the PBR stack's, two chalk drawings and a banner, which fall to either side by little.
+    inline constexpr float sPaneCutMisstates = 0.28f;
+
     /// An alpha test as OpenGL states one: a reference, and the sides of it a texel passes on
     /// (`Shaders::ALPHA_PASSES_BELOW` and its two siblings). At least the reference until the content
     /// says otherwise, which is the cut a blend with no test of its own is traced with.

@@ -44,6 +44,7 @@ namespace Rtx
                     .mMipmaps = { 32, 40 } },
                 .mFacts = FileFacts{ .mFile = ContentStore::Key{ { stamp, stamp + 1 } },
                     .mFacts = ImageFacts{ .mReachesSolid = stamp % 2 == 0,
+                        .mCutMisstates = static_cast<float>(stamp % 7) / 8.0f,
                         .mMean = MeanTexel{},
                         .mAlphaRange = AlphaRange{ .mLow = 3, .mHigh = static_cast<std::uint8_t>(stamp) },
                         .mSpecularLayout = SpecularLayout::Classic } } };
@@ -56,6 +57,7 @@ namespace Rtx
             EXPECT_EQ(found->mShape, filed.mShape);
             EXPECT_EQ(found->mFacts.mFile, filed.mFacts.mFile);
             EXPECT_EQ(found->mFacts.mFacts.mReachesSolid, filed.mFacts.mFacts.mReachesSolid);
+            EXPECT_EQ(found->mFacts.mFacts.mCutMisstates, filed.mFacts.mFacts.mCutMisstates);
             EXPECT_EQ(found->mFacts.mFacts.mAlphaRange, filed.mFacts.mFacts.mAlphaRange);
             EXPECT_EQ(found->mFacts.mFacts.mSpecularLayout, filed.mFacts.mFacts.mSpecularLayout);
         }

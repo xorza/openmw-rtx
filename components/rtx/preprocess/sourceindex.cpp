@@ -89,8 +89,10 @@ namespace Rtx
             return true;
         }
 
-        /// The bytes `ContentCodec<ImageFacts>` writes, which a record holds as they stand.
-        constexpr std::size_t sFactsBytes = 32;
+        /// The bytes `ContentCodec<ImageFacts>` writes, which a record holds as they stand: a byte for whether it
+        /// reaches solid, one for its layout and two for its alpha's span, then eight floats, its mean's seven and what
+        /// a cut misstates.
+        constexpr std::size_t sFactsBytes = 36;
     }
 
     SourceIndex::SourceIndex(std::filesystem::path path)

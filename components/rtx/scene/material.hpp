@@ -279,11 +279,10 @@ namespace Rtx
         /// what it read last frame.
         bool mAnimated = false;
 
-        /// Whether the diffuse map's alpha never reaches solid anywhere on it — `ImageFacts` —
-        /// which is what makes a blend a pane rather than a mask (`isTranslucent`), and a pane a
-        /// cloud (`isMedium`). False for a material with no diffuse map at all, which is an
-        /// untextured pane.
-        bool mDiffuseNeverSolid = false;
+        /// What the diffuse map's alpha is — `ImageFacts` — which is what makes a blend a pane rather than a
+        /// mask (`isTranslucent`), and a pane a cloud (`isMedium`). A mask for a material with no diffuse map at
+        /// all, which its material alpha alone makes a pane.
+        DiffuseAlpha mDiffuseAlpha = DiffuseAlpha::Mask;
 
         /// What one texel of the diffuse map adds on average under this material's blend, in
         /// linear light: weighted by its own alpha where the blend reads one and whole where it
@@ -412,8 +411,10 @@ namespace Rtx
         /// mode. A mask is solid wherever its paint is, so a cut at a half differs from the blend
         /// along its fringe alone, and a cut is what traversal resolves cheaply. A texture that
         /// never reaches solid is no mask: the lantern's glass peaks at 119, and a cut drops all of
-        /// it. So a material alpha below one, or such a texture, is a pane. An additive surface is
-        /// neither: it covers nothing.
+        /// it; nor is one a cut misstates much of (`DiffuseAlpha::Translucent`), GitHub #80's crystal,
+        /// solid at 1.3% of its texels. So a material alpha below one, or such a texture, is a pane
+        /// (`docs/architecture.md`, "A blend is a pane where a cut misstates much of its texture"). An
+        /// additive surface is neither: it covers nothing.
         ///
         /// **A test of the content's own only takes texels away**: `objects.frag` discards what fails
         /// it and blends the rest at its alpha, so a pane or a mask stays one under it, and the test
@@ -427,12 +428,12 @@ namespace Rtx
         bool isTranslucent() const
         {
             return mAlphaMode == AlphaMode::Blend && mBlend == BlendKind::Over
-                && (mOpacity < 1.0f || mDiffuseNeverSolid);
+                && (mOpacity < 1.0f || mDiffuseAlpha != DiffuseAlpha::Mask);
         }
 
         /// Whether this is a blended mask: a blend over what is behind it with a material alpha of one,
-        /// whose texture reaches solid — every leaf card, banner, rope and sail the game ships, and a
-        /// cobweb or a crystal that is solid anywhere at all. Cut at `Shaders::ALPHA_BLEND_CUTOFF` for
+        /// whose texture is a mask (`DiffuseAlpha::Mask`) — every leaf card, banner, rope and sail the game
+        /// ships. Cut at `Shaders::ALPHA_BLEND_CUTOFF` for
         /// every ray but the eye's: **the eye meets a texel the cut drops with a chance of its alpha**
         /// (`Shaders::MATERIAL_SOFT_EDGE`), down to `getSoftEdgeFloor`, so the frames average to the
         /// blend the rasterizer draws; what it meets is the solid it is. A light ray keeps the cut,
@@ -441,7 +442,7 @@ namespace Rtx
         bool isSoftEdged() const
         {
             return mAlphaMode == AlphaMode::Blend && mBlend == BlendKind::Over && mOpacity >= 1.0f
-                && !mDiffuseNeverSolid && mDiffuse != sNoRow
+                && mDiffuseAlpha == DiffuseAlpha::Mask && mDiffuse != sNoRow
                 && (!mAlphaTest.cuts() || (foldsTest() && mAlphaTest.mReference < Shaders::ALPHA_BLEND_CUTOFF));
         }
 
@@ -450,7 +451,10 @@ namespace Rtx
         /// say and a lantern's glass does not either, and a texture whose paint never closes, which
         /// a pane's lead came does. Where both hold the layers are composited as depth along the
         /// ray — `mediumAlong`.
-        bool isMedium() const { return isTranslucent() && mOpacity < 1.0f && mDiffuseNeverSolid; }
+        bool isMedium() const
+        {
+            return isTranslucent() && mOpacity < 1.0f && mDiffuseAlpha == DiffuseAlpha::NeverSolid;
+        }
 
         /// What a placement keeps of the material it wears — what its row tells traversal, and what
         /// the scene's counts read — stated once because the record builder writes it into the row

@@ -15,6 +15,7 @@
 #include "census.glsl"
 #include "frame.glsl"
 #include "pixels.glsl"
+#include "halfround.glsl"
 #include "hash.glsl"
 #include "reproject.glsl"
 #include "sharedexponent.glsl"
@@ -242,8 +243,79 @@ uint storedSolidClassOf(ivec2 stored)
     return stageClassOf(materialAt(instanceAt(imageLoad(stageHit, stored).x).mMaterial).mFlags);
 }
 
+/// What a decal lays over the solid it lies on (`liesOn`): what it reflects, its albedo and its ambient albedo, and
+/// how much of it there is; and how far off its triangle the solid's rays leave from to start past it (`paintedWith`).
+///
+/// **Its albedos and its cover alone**: a decal's own glow and lobe are dropped, the solid's kept under it, which
+/// the paint's four words have no room for.
+struct Paint
+{
+    vec3 mAlbedo;
+    vec3 mAmbientAlbedo;
+    float mCover;
+    float mPast;
+};
+
+/// The layer that lies on the solid `record` names at the stored place `stored` of `pixel` (`STAGE_DECAL_LIES`), met
+/// again by the world's eye's ray along the solid's, from short of where the trace's last ray started
+/// (`StageRecord::mTmin`) by twice the step past it (`CONTINUATION_ULPS`), where the trace met that layer last, and
+/// resolved with its normal map unread, since the paint takes the solid's shape (`paintedWith`).
+Surface storedDecalOf(StageRecord record, ivec2 stored, uvec2 pixel)
+{
+    const vec4 from = imageLoad(stageRayFrom, stored);
+    const vec4 along = imageLoad(stageRayAlong, stored);
+    const float shortOf = uintBitsToFloat(floatBitsToUint(record.mTmin) - 2u * CONTINUATION_ULPS);
+    const SceneQuery asked = eyeAsk(from.xyz, along.xyz, shortOf, 0u, pixel).mQuery;
+    const SceneAnswer met = queryScene(asked);
+    const Hit decal = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
+    return resolve(decal, from.xyz, along.xyz, record.mDetailed, NORMAL_MAP_UNREAD);
+}
+
+/// Stores the paint the layer `decal` lays over the solid behind it at the stored place `stored` (`STAGE_PAINT`): the
+/// solid standing at `solid` on the plane `plane`, both turned to the eye's
+/// side as `decal` is; its albedos and its cover to the nearest half (`nearestHalf`), and the step past it rounded out
+/// (`halfAtLeast`), each a half exactly before it is packed, whose own rounding is the device's.
+///
+/// **The step puts the point on the far side of the decal's own plane, the decal's rounding past it**, along the
+/// solid's plane, whose cosine to the decal's `liesOn` holds at `DECAL_PLANES_AGREE` or more.
+void storeStagePaint(ivec2 stored, Surface decal, vec3 solid, vec3 plane)
+{
+    const float past = (dot(decal.mPosition - solid, decal.mGeometric) + decal.mRounding) / dot(plane, decal.mGeometric);
+    const vec4 albedo = nearestHalf(vec4(decal.mAlbedo, decal.mOpacity));
+    const vec4 ambient = nearestHalf(vec4(decal.mAmbientAlbedo, 0.0));
+    RTX_STORE_WORDS(stagePaint, stored,
+        uvec4(packHalf2x16(albedo.rg), packHalf2x16(albedo.ba), packHalf2x16(ambient.rg),
+            packHalf2x16(vec2(ambient.b, halfAtLeast(past)))))
+}
+
+/// The paint stored at the stored place `stored` (`storeStagePaint`).
+Paint storedPaintAt(ivec2 stored)
+{
+    const uvec4 words = imageLoad(stagePaint, stored);
+    const vec2 blueCover = unpackHalf2x16(words.y);
+    const vec2 ambientBluePast = unpackHalf2x16(words.w);
+    return Paint(vec3(unpackHalf2x16(words.x), blueCover.x), vec3(unpackHalf2x16(words.z), ambientBluePast.x),
+        blueCover.y, ambientBluePast.y);
+}
+
+/// `solid` wearing `paint` (`liesOn`), by its cover: its albedos the paint's over the solid's as the rasterizer
+/// blends a decal over a wall, and its shape the solid's, which the paint follows — its normals, its relief, its
+/// occlusion and its sides.
+///
+/// **Its rays leave from past the paint** (`Surface::mRounding`, `leaveSurface`), which stands off it and would
+/// otherwise shade the very light it is lit by, as no coat of paint shades its wall.
+Surface paintedWith(Surface solid, Paint paint)
+{
+    solid.mAlbedo = mix(solid.mAlbedo, paint.mAlbedo, paint.mCover);
+    solid.mAmbientAlbedo = mix(solid.mAmbientAlbedo, paint.mAmbientAlbedo, paint.mCover);
+    solid.mRounding = max(solid.mRounding, paint.mPast);
+    return solid;
+}
+
 /// The solid `record` names at the stored place `stored`, resolved off its stored hit as the trace resolved
-/// it (`storeStageSolid`), with no traversal; no surface for a pixel whose record names none.
+/// it (`storeStageSolid`), with no traversal, and wearing the paint of the layer that lies on it where the record
+/// says one does (`STAGE_DECAL_LIES`), which the paint stage resolved (`paint.comp`); no surface for a pixel whose
+/// record names none.
 ///
 /// **The hit stored and not the ray traced again**, as Falcor's visibility buffer keeps a hit for the
 /// passes after it (`docs/architecture.md`, "The surface a pixel is the hit the trace stored"): the
@@ -256,7 +328,8 @@ Surface storedSolidOf(StageRecord record, ivec2 stored, uint normalMap)
     if (record.mKind == STAGE_NO_SOLID)
         return noSurface(frame.mOrigin);
 
-    return storedHitOf(stored, record.mDetailed, normalMap);
+    const Surface solid = storedHitOf(stored, record.mDetailed, normalMap);
+    return record.mDecal ? paintedWith(solid, storedPaintAt(stored)) : solid;
 }
 
 /// Whether bounce ray `ray` stores its landing apart from the solid (`STAGE_LANDING_HIT`): every ray

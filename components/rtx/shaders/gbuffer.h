@@ -76,6 +76,11 @@
 #define GBUFFER_STAGE_HIT STORAGE_RGBA32UI
 #define GBUFFER_STAGE_RAY STORAGE_RGBA32F
 
+// **And the paint of the layer that lies on the solid** (`STAGE_PAINT`), which the paint stage resolves, four words of
+// two halves, the albedo channels' own width: what it reflects and covers, and how far past it the solid's rays leave
+// from.
+#define GBUFFER_STAGE_PAINT STORAGE_RGBA32UI
+
 // **And how far toward the eye the solid's relief showed its texture** (`Surface::mRelief`), and how much
 // deeper it stood (`Surface::mReliefDepth`), whole floats, so a stage resolves the surface the direct stage's
 // march found without marching again, and that stage reads the depth back past its rays.
@@ -302,7 +307,7 @@ namespace Rtx::Shaders
 
     /// And the lists the later stages run over (`StageTiles`): a storage buffer, its head each
     /// list's indirect dispatch, a `VkDispatchIndirectCommand` and a word beside it that counts what
-    /// the list holds, the media stage's, the water's, the layers' and the solid's (`STAGE_LIST_*`), and a
+    /// the list holds, the media stage's, the water's, the layers', the solid's and the paint's (`STAGE_LIST_*`), and a
     /// landing's for each bounce ray last (`STAGE_DISPATCH_LANDING` and the `MAX_BOUNCE_RAYS - 1`
     /// after it); after it the tile lists one after the other, a workgroup of the stored layout each
     /// as `x | y << 16`, and then the pixels whose bounce landed (`appendLandings`). **The landings
@@ -334,7 +339,10 @@ namespace Rtx::Shaders
     const uint STAGE_CLASS_RELIEF = 2u;
     const uint STAGE_LIST_PANES = 2u;
     const uint STAGE_LIST_SOLID = STAGE_LIST_PANES + STAGE_CLASSES;
-    const uint STAGE_LISTS = STAGE_LIST_SOLID + STAGE_CLASSES;
+
+    /// And the tiles a decal lies in (`STAGE_DECAL_LIES`), which the paint stage runs over.
+    const uint STAGE_LIST_PAINT = STAGE_LIST_SOLID + STAGE_CLASSES;
+    const uint STAGE_LISTS = STAGE_LIST_PAINT + 1u;
     const uint STAGE_DISPATCH_LANDING = STAGE_LISTS;
     const uint STAGE_DISPATCHES = STAGE_LISTS + MAX_BOUNCE_RAYS;
     const uint STAGE_TILES_HEAD_WORDS = 4u * STAGE_DISPATCHES + 2u * MAX_BOUNCE_RAYS;
@@ -353,9 +361,14 @@ namespace Rtx::Shaders
     /// (`GBUFFER_STAGE_LAMPS_SEEN`).
     const uint STAGE_LAMPS_SEEN = CHANNEL_COUNT + 13u;
 
+    /// The paint of the layer that lies on the solid, where the record says one does (`STAGE_DECAL_LIES`), which the
+    /// paint stage resolves (`storeStagePaint`) and every stage after it that resolves the solid lays over it
+    /// (`storedSolidOf`).
+    const uint STAGE_PAINT = CHANNEL_COUNT + 14u;
+
     /// How many bindings the set holds: the channels, the stage images, the tile lists, the relief, the
-    /// shafts and the lamps seen.
-    const uint CHANNEL_SET_BINDINGS = CHANNEL_COUNT + 14u;
+    /// shafts, the lamps seen and the paint.
+    const uint CHANNEL_SET_BINDINGS = CHANNEL_COUNT + 15u;
 
     /// Whether `binding` of the set is a stage image: every binding past the channels but the tile
     /// lists, which are a buffer.

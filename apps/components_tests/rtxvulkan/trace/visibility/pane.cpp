@@ -8,6 +8,7 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Math>
 #include <osg/Matrixf>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
@@ -17,6 +18,7 @@
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
@@ -541,6 +543,70 @@ namespace Rtx::Testing
                 EXPECT_LT(filteredError, rawError * 0.5f)
                     << "channel " << channel << ": raw " << rawError << ", filtered " << filteredError;
             }
+        }
+
+        /// **A layer that lies on the solid behind it is the solid's paint** (`liesOn`): the grey wall under a pane
+        /// of (0.125, 0.375, 0.875) at half its opacity a unit in front of it is lit as a wall of the mix, `0.5 · 0.5
+        /// + 0.5 · c` = (0.3125, 0.4375, 0.6875), to the float — every one of them a half, as the paint is stored —
+        /// its light and its bounce the wall's and no layer over it. Shown, the mix encodes to `1.055 x^(1/2.4) -
+        /// 0.055`: 0.59479, 0.69258 and 0.84750, bytes 152, 177 and 216.
+        ///
+        /// **And a layer in front of it stays a layer**: a grey pane at half its opacity thirty units off, over the
+        /// painted wall and over the wall of the mix, draws the same frame, so the layers' stage stops at the paint
+        /// and lays the pane over what is behind it.
+        ///
+        /// **Near and parallel, and neither alone**: the pane at 3.9 units folds and at 4.1 stands a layer, past
+        /// `DECAL_GAP_MOST`; a small one a unit off, turned five degrees about the vertical, folds at the centre,
+        /// `cos 5°` = 0.9962, and turned ten, 0.9848, under `DECAL_PLANES_AGREE`, stands a layer.
+        TEST_F(RtxVisibilityTest, aLayerLyingOnTheSolidBehindItIsTheSolidsPaint)
+        {
+            SceneIdentities identities;
+            const osg::Vec3f bright(2.0f, 2.0f, 2.0f);
+            const Shaders::VisibilityConstants camera = wallCamera(sSize, bright);
+            const osg::Vec4f paint(0.125f, 0.375f, 0.875f, 0.5f);
+            const auto painted = [&](float gap, float halfExtent = 200.0f, float turn = 0.0f) {
+                SceneDesc scene(identities);
+                addQuad(scene, sWallQuad);
+                std::array<osg::Vec3f, 4> decal = uprightQuadAt(halfExtent, 0.0f);
+                const osg::Matrixf placed
+                    = osg::Matrixf::rotate(osg::DegreesToRadians(turn), osg::Vec3f(0.0f, 0.0f, 1.0f))
+                    * osg::Matrixf::translate(0.0f, -gap, 0.0f);
+                for (osg::Vec3f& corner : decal)
+                    corner = corner * placed;
+                addPane(scene, decal, paint);
+                return scene;
+            };
+
+            SceneDesc mixed(identities);
+            addQuad(mixed, sWallQuad,
+                mixed.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.3125f, 0.4375f, 0.6875f) }));
+            EXPECT_EQ(shoot(painted(1.0f), {}, camera, sSize).mRadiance, shoot(mixed, {}, camera, sSize).mRadiance)
+                << "a decal lit as the wall it lies on, and no layer over it";
+
+            const std::array<osg::Vec3f, 4> front = uprightQuadAt(200.0f, -30.0f);
+            const osg::Vec4f glass(0.5f, 0.5f, 0.5f, 0.5f);
+            SceneDesc paintedBehind = painted(1.0f);
+            addPane(paintedBehind, front, glass);
+            addPane(mixed, front, glass);
+            const std::vector<float> overMixed = shoot(mixed, {}, camera, sSize).mRadiance;
+            EXPECT_EQ(shoot(paintedBehind, {}, camera, sSize).mRadiance, overMixed)
+                << "a pane over the paint drawn over the wall of the mix";
+            SceneDesc bareBehind(identities);
+            addQuad(bareBehind, sWallQuad);
+            addPane(bareBehind, front, glass);
+            EXPECT_NE(shoot(bareBehind, {}, camera, sSize).mRadiance, overMixed) << "and the paint is in it";
+
+            const Shot shown{ .mShow = SurfaceView::Albedo };
+            const auto centre = [&](const SceneDesc& scene) {
+                const Frame frame = shoot(scene, {}, camera, sSize, shown);
+                const std::size_t at = centreValueOf(sSize);
+                return std::array<std::uint8_t, 3>{ frame.byte(at), frame.byte(at + 1), frame.byte(at + 2) };
+            };
+            constexpr std::array<std::uint8_t, 3> folded{ 152, 177, 216 };
+            EXPECT_EQ(centre(painted(3.9f)), folded) << "within the gap";
+            EXPECT_NE(centre(painted(4.1f)), folded) << "past the gap a layer";
+            EXPECT_EQ(centre(painted(1.0f, 10.0f, 5.0f)), folded) << "turned five degrees";
+            EXPECT_NE(centre(painted(1.0f, 10.0f, 10.0f)), folded) << "turned ten degrees a layer";
         }
     }
 }

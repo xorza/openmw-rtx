@@ -693,9 +693,9 @@ namespace Rtx
         }
 
         /// **A stored payload its codec cannot read is a miss, and the output run again is filed in its
-        /// place**: a file's facts filed as three bytes, against the 32 their codec reads, run, and the
+        /// place**: a file's facts filed as three bytes, against the 36 their codec reads, run, and the
         /// run's output replaces the held payload, so the next ask finds it, and the file, so the next
-        /// session reads the 32.
+        /// session reads the 36.
         TEST(RtxContentPreprocessorTest, aPayloadItsCodecCannotReadIsRunAgainAndReplaced)
         {
             ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
@@ -728,7 +728,7 @@ namespace Rtx
             ContentStore::Store next(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
             ASSERT_TRUE(
                 next.read(digest.getKey(), storeKindOf(ContentPassId::FileFacts), FileFactsPass::sVersion, filed));
-            EXPECT_EQ(filed.size(), 32u) << "the broken file stood";
+            EXPECT_EQ(filed.size(), 36u) << "the broken file stood";
         }
 
         /// **A stored shape that reads whole and does not fit its input is run again and replaced**: the digest says

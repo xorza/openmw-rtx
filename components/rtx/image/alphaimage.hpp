@@ -93,6 +93,12 @@ namespace Rtx
     /// The finest level alone, because a mask's average stops reaching solid a level or two down.
     bool reachesSolid(const TextureData& finest);
 
+    /// The share of a finest level's painted cover a cut at a half misstates: `Σ min(a, 1 − a) / Σ a` over its texels,
+    /// what a blend draws and a cut does not, or a cut draws and a blend does not, of all the blend draws. Nought where
+    /// nothing is painted. Small for a mask, whose partial texels are its fringe; large for a texture translucent over
+    /// much of it (`DiffuseAlpha`).
+    float cutMisstates(const TextureData& finest);
+
     /// The lowest and the highest alpha of a finest level `describeFinest` gave: the heights a normal
     /// map's relief spans, which bound the march through it. Every texel, read off each block's palette
     /// and indices with nothing decoded into an image. The finest level alone, as for the facts above:

@@ -173,11 +173,11 @@ namespace Rtx
             };
             const std::array recorded{
                 Recorded{ "shape", 4, 0xfe8b49f90aed1c6d },
-                Recorded{ "file facts", 3, 0x9a30665f65b8cade },
+                Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
                 Recorded{ "chain in BC7", 8, 0x49e28ea38c0ba847 },
                 Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
-                Recorded{ "heights' facts", 3, 0x1b363cb9a6c14cbe },
-                Recorded{ "BC7 facts", 3, 0xf2486462e25274f3 },
+                Recorded{ "heights' facts", 4, 0xb0b083362a51583c },
+                Recorded{ "BC7 facts", 4, 0xc9d168acff85c765 },
                 Recorded{ "conversion", 6, 0xed492221331d8e6e },
             };
             for (std::size_t at = 0; at < computed.size(); ++at)

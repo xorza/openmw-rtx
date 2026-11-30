@@ -267,6 +267,23 @@ namespace Rtx
             [](std::uint32_t, std::uint32_t, std::uint8_t alpha) { return alpha == 255; });
     }
 
+    float cutMisstates(const TextureData& finest)
+    {
+        assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
+        const MipLevel& level = finest.mLevels.front();
+
+        // In bytes and exactly: the two sums are integers, so the share is one rounding of their quotient.
+        std::uint64_t misstated = 0;
+        std::uint64_t painted = 0;
+        forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+            [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
+                misstated += std::min<std::uint32_t>(alpha, 255u - alpha);
+                painted += alpha;
+                return false;
+            });
+        return painted == 0 ? 0.0f : static_cast<float>(static_cast<double>(misstated) / static_cast<double>(painted));
+    }
+
     AlphaRange alphaRange(const TextureData& finest)
     {
         assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
