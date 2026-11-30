@@ -35,6 +35,11 @@ namespace Rtx
     /// **A group whose faces are one plane keeps the normal the content wrote**: a normal bent off a
     /// flat card is bent on purpose.
     ///
+    /// **A face is taken as it is wound**, as Assimp's `GenVertexNormals` and Blender take one: the winding is
+    /// what the rasterizer culls by, so it is the side the face is seen from, and a normal the content wrote
+    /// behind it is the exporter's average across a fold. Turned to the side that normal stood on, a thin fin's
+    /// two faces were one plane, went uncut, and Vivec's entrances lit a wall from behind it (GitHub #83).
+    ///
     /// **Across the shapes of a model, and not only inside one.** A Morrowind model is one shape a
     /// texture, and its exporter smoothed the normals over the whole model, so a floor's corners along
     /// a wall carry the mean of the two across a right angle. So the faces the model holds beside the

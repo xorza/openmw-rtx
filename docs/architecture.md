@@ -395,6 +395,10 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   reflectance.
 - **A mapped normal's light fades by GGX's shadowing**, as Cycles fades it (Conty Estevez et al. 2019). Refused: Chiang
   et al. 2019, flat patches at a grazing sun; no term (`research/2026-11-07-bump-terminator.md`).
+- **The normals the content smoothed across a hard edge are split, each face taken as it is wound**
+  (`CreaseSplit`), as Assimp's `GenVertexNormals` and Blender take a face: the winding is what the rasterizer culls by.
+  Refused: a face turned to the side its authored normal stood on, which took a thin fin's two faces for one plane and
+  lit Vivec's entrances from behind their walls (GitHub #83).
 - **A shadow ray leaves from the surface the vertex normals describe only toward the facet's terminator**, the lift
   fading to nought where the facet meets the light at a cosine of a half, as Cycles weighs Hanika's offset, at a cutoff
   Morrowind's coarse rocks need. Refused: the lift on every ray, which took the sun past a ledge to the wall under it;

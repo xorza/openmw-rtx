@@ -321,6 +321,48 @@ namespace Rtx
             EXPECT_EQ(shaped.mNormals[6], wallNormal);
         }
 
+        /// **A face is taken as it is wound, whatever the normal the content wrote at its corners**, as Assimp's
+        /// `GenVertexNormals` and Blender take a face: the winding is what the rasterizer culls by, so it is the side
+        /// the face is seen from. A thin fin, Vivec's entrance's fold (GitHub #83): a wall facing +y and a sheet
+        /// facing `(0, -1, 0.2) / √1.04` back to back across their top edge, 168.7° apart, whose two corners there
+        /// carry one normal the exporter averaged with the sheet's side twice, `A + 2B` normalised, which points
+        /// behind the wall. Cut, the wall keeps its vertices with its own face's normal and the sheet takes a copy of
+        /// each with its own. Turned to the side that normal stands on, the wall was the sheet's plane, nothing was
+        /// cut, and the wall's top was lit from behind it.
+        TEST(RtxCreaseSplitTest, aFaceIsTakenAsItIsWoundAndAFoldIsCut)
+        {
+            const std::array<osg::Vec3f, 6> positions{
+                osg::Vec3f(0.0f, 0.0f, 0.0f),
+                osg::Vec3f(1.0f, 0.0f, 0.0f),
+                osg::Vec3f(1.0f, 0.0f, 1.0f),
+                osg::Vec3f(0.0f, 0.0f, 1.0f), // the wall, facing +y, and the fold along its top
+                osg::Vec3f(0.0f, -0.2f, 0.0f),
+                osg::Vec3f(1.0f, -0.2f, 0.0f), // the sheet's foot behind it
+            };
+            const std::array<std::uint32_t, 12> triangles{ 0, 2, 1, 0, 3, 2, 4, 5, 2, 4, 2, 3 };
+            const osg::Vec3f wall = faceOf(positions, triangles.data());
+            const osg::Vec3f sheet = faceOf(positions, triangles.data() + 6);
+            EXPECT_TRUE(sameDirection(wall, osg::Vec3f(0.0f, 1.0f, 0.0f)));
+            EXPECT_LT((sheet - osg::Vec3f(0.0f, -1.0f, 0.2f) / std::sqrt(1.04f)).length(), 1e-6f);
+
+            osg::Vec3f averaged = wall + sheet * 2.0f;
+            averaged.normalize();
+            EXPECT_LT(averaged * wall, 0.0f) << "the fold's normal was meant to stand behind the wall";
+            const std::array<osg::Vec3f, 6> normals{ wall, wall, averaged, averaged, sheet, sheet };
+
+            ContentPreprocessor content;
+            const Shaped shaped = shape(content, positions, normals, triangles);
+
+            ASSERT_EQ(shaped.mNormals.size(), 8u) << "the fold was not cut";
+            EXPECT_TRUE(sameDirection(shaped.mNormals[2], wall)) << "the wall's top was lit from behind it";
+            EXPECT_TRUE(sameDirection(shaped.mNormals[3], wall));
+            EXPECT_EQ(shaped.mSources, (std::vector<std::uint32_t>{ 2, 3 }));
+            EXPECT_TRUE(sameDirection(shaped.mNormals[6], sheet));
+            EXPECT_TRUE(sameDirection(shaped.mNormals[7], sheet));
+            EXPECT_EQ(shaped.mKept, (std::vector<std::uint32_t>{ 0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7 }))
+                << "the sheet's corners on the fold are the copies";
+        }
+
         /// **A crease between two shapes is cut, and only the mesh's own corners are written.** The same floor and
         /// wall as above as two shapes, as a Morrowind model is one shape a texture: the floor alone holds no hard
         /// edge, so its corners along the wall keep leaning forty-five degrees. With the wall beside it the right

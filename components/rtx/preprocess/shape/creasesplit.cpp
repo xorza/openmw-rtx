@@ -25,14 +25,6 @@ namespace Rtx
 
             return std::acos(std::clamp((a * b) / lengths, -1.0f, 1.0f));
         }
-
-        /// `face` turned to the side `normal` stands on. What a smoothing group averages is its
-        /// faces as its normal sees them, so a face wound against its neighbours is compared and
-        /// weighed the right way up.
-        osg::Vec3f facing(const osg::Vec3f& face, const osg::Vec3f& normal)
-        {
-            return face * normal < 0.0f ? -face : face;
-        }
     }
 
     void CreaseSplit::split(const std::span<const osg::Vec3f> positions, const std::span<const osg::Vec3f> normals,
@@ -214,8 +206,8 @@ namespace Rtx
                     if (triangleOf(j) == triangleOf(i))
                         continue;
 
-                    const osg::Vec3f a = facing(mFaces[triangleOf(i)], normalOf(i));
-                    const osg::Vec3f b = facing(mFaces[triangleOf(j)], normalOf(j));
+                    const osg::Vec3f& a = mFaces[triangleOf(i)];
+                    const osg::Vec3f& b = mFaces[triangleOf(j)];
                     if (!(a.length2() > 0.0f && b.length2() > 0.0f && a * b < sHardCosine))
                         mParent[pieceOf(i)] = pieceOf(j);
                 }
@@ -231,7 +223,7 @@ namespace Rtx
             if (mGroup[at] == sNoEntry)
                 continue;
 
-            const osg::Vec3f face = facing(mFaces[triangleOf(at)], normalOf(at));
+            const osg::Vec3f& face = mFaces[triangleOf(at)];
             if (!(face.length2() > 0.0f))
                 continue;
 
@@ -259,7 +251,7 @@ namespace Rtx
         mPieceNormal.assign(size, osg::Vec3f());
         for (std::uint32_t at = 0; at < size; ++at)
             if (bent(at))
-                mPieceNormal[pieceOf(at)] += facing(mFaces[triangleOf(at)], normalOf(at))
+                mPieceNormal[pieceOf(at)] += mFaces[triangleOf(at)]
                     * (cornerAngle(positions[vertexOf(at)], positions[neighbour(at, 1)], positions[neighbour(at, 2)])
                         * mTwiceAreas[triangleOf(at)]);
 

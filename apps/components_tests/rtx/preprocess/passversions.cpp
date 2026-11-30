@@ -172,7 +172,7 @@ namespace Rtx
                 Recorded{ "conversion", ConversionPass::sVersion, digestOf(converted) },
             };
             const std::array recorded{
-                Recorded{ "shape", 4, 0xfe8b49f90aed1c6d },
+                Recorded{ "shape", 5, 0xfe8b49f90aed1c6d },
                 Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
                 Recorded{ "chain in BC7", 8, 0x49e28ea38c0ba847 },
                 Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },

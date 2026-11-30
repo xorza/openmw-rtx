@@ -43,7 +43,7 @@ namespace Rtx
         /// files its manifest under (`ContentPreparation::signatureOf`): a walk that reads otherwise is every model
         /// walked again. Held by `RtxTemplateWalkTest.aWalksKeysAreItsVersions`, which a change to the keys a walk
         /// files fails until this moves.
-        static constexpr std::uint32_t sVersion = 1;
+        static constexpr std::uint32_t sVersion = 2;
 
         /// @param above the state set every reference of the world stands under (`CellWorld::mAbove`), or null for
         ///        none: the first link of every chain this reads, so a part is described and keyed as the frame's walk
