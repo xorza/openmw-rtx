@@ -14,5 +14,3 @@
 - **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.
-- **`EyeRun::mLayer` is written and never read** (`components/rtxvulkan/shaders/lib/eyeshading.glsl`): `eyeRunOf` takes
-  the peel's layer and stores it, and no shader reads the field.

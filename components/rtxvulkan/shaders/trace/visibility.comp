@@ -209,7 +209,7 @@ TracedLists tracePixel(uvec2 pixel)
         const vec3 motion = WATER_STAGE ? vec3(0.0)
                                         : motionOf(pixel, origin, direction, met.mDistance, met.mInstance,
                                             met.mPrimitive, met.mBary, eyeSpread(uint(arms)));
-        EyeRun eye = eyeRunOf(direction, uint(arms), layer, water, motion, met.mDistance);
+        EyeRun eye = eyeRunOf(direction, uint(arms), water, motion, met.mDistance);
 
         // **No layer's visit and no solid's light here**: the layers' stage lights the layers, and the
         // direct stage the solid (`panes.comp`, `direct.comp`).

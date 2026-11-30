@@ -73,11 +73,10 @@ struct EyeRun
     /// `RUN_IDLE` once `mAnswer` holds the answer.
     uint mStep;
 
-    /// The direction of the ray that found the surface, which eye cast it — one for the arms' and
-    /// nought for the world's — and which layer of the peel it is for.
+    /// The direction of the ray that found the surface, and which eye cast it — one for the arms' and
+    /// nought for the world's.
     vec3 mDirection;
     uint mArms;
-    uint mLayer;
 
     /// What the eye's ray met: whether it is shaded as water, where it stood last frame, and how far
     /// along the ray it is.
@@ -111,13 +110,12 @@ const uint EYE_WATER = 3u;
 /// @param motion where what the ray met stood last frame, `motionOf`: worked out where the eye's ray is
 ///        answered, so the walk carries three numbers across the shading and not the hit's transforms. A
 ///        solid's to its triangle, which the direct stage measures again to the texel its relief showed.
-EyeRun eyeRunOf(vec3 direction, uint arms, uint layer, bool water, vec3 motion, float distance)
+EyeRun eyeRunOf(vec3 direction, uint arms, bool water, vec3 motion, float distance)
 {
     EyeRun run;
     run.mStep = EYE_START;
     run.mDirection = direction;
     run.mArms = arms;
-    run.mLayer = layer;
     run.mWater = water;
     run.mMotion = motion;
     run.mDistance = distance;
