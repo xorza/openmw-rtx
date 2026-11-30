@@ -400,6 +400,9 @@ namespace MWBase
 
         virtual void asyncPrepareSaveMap() = 0;
 
+        /// Use the next drawn frame as the background of the in-game loading screen that follows it
+        virtual void copyNextFrameToLoadingScreen() = 0;
+
         virtual void inventoryUpdated(const MWWorld::Ptr& ptr) const = 0;
 
         /// Return the window that should receive controller events

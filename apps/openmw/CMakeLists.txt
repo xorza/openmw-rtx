@@ -57,6 +57,7 @@ target_sources(
         mwclass/creature.cpp
         mwclass/creaturelevlist.cpp
         mwclass/door.cpp
+        mwclass/door4.cpp
         mwclass/esm4base.cpp
         mwclass/esm4npc.cpp
         mwclass/ingredient.cpp
@@ -88,6 +89,7 @@ target_sources(
                 mwclass/creature.hpp
                 mwclass/creaturelevlist.hpp
                 mwclass/door.hpp
+                mwclass/door4.hpp
                 mwclass/esm4base.hpp
                 mwclass/esm4npc.hpp
                 mwclass/ingredient.hpp
