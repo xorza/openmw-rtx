@@ -1,5 +1,6 @@
 #include "glrenderer.hpp"
 
+#include <atomic>
 #include <cassert>
 #include <cerrno>
 #include <cmath>
@@ -7,6 +8,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <ios>
+#include <limits>
 #include <mutex>
 #include <stdexcept>
 #include <system_error>
@@ -19,6 +21,7 @@
 #include <osg/Camera>
 #include <osg/DisplaySettings>
 #include <osg/FrameBufferObject>
+#include <osg/FrameStamp>
 #include <osg/GL>
 #include <osg/GLExtensions>
 #include <osg/Geometry>
@@ -31,6 +34,7 @@
 #include <osg/Object>
 #include <osg/PrimitiveSet>
 #include <osg/Quat>
+#include <osg/State>
 #include <osg/StateAttribute>
 #include <osg/Stats>
 #include <osg/Texture2D>
@@ -496,17 +500,21 @@ namespace MWRender
         }
     }
 
+    /// Upstream's loading screen copy, which copies on the one frame asked for: the draw thread may still be
+    /// drawing an older frame when the copy is asked, so the request is a frame number.
     class CopyFramebufferToTextureCallback : public osg::Camera::DrawCallback
     {
     public:
         explicit CopyFramebufferToTextureCallback(osg::Texture2D* texture)
-            : mOneshot(true)
-            , mTexture(texture)
+            : mTexture(texture)
         {
         }
 
         void operator()(osg::RenderInfo& renderInfo) const override
         {
+            if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
+                return;
+
             const osg::Viewport* viewPort
                 = Crash::notNull(renderInfo.getCurrentCamera(), "a draw with no camera")->getViewport();
             auto w = static_cast<std::int32_t>(viewPort->width());
@@ -514,17 +522,16 @@ namespace MWRender
             readFrom(*renderInfo.getState(), mSource.get());
             mTexture->copyTexImage2D(*renderInfo.getState(), 0, 0, w, h);
             readFrom(*renderInfo.getState(), nullptr);
-
-            mOneshot = false;
         }
 
-        void reset() { mOneshot = true; }
+        /// Copies at the start of frame `frame`, before it draws: the frame drawn before it.
+        void request(std::uint32_t frame) { mFrame = frame; }
 
         /// What the frame was drawn into: the frame, or the window where null.
         void setSource(osg::ref_ptr<osg::FrameBufferObject> source) { mSource = std::move(source); }
 
     private:
-        mutable bool mOneshot;
+        std::atomic<std::uint32_t> mFrame = std::numeric_limits<std::uint32_t>::max();
         osg::ref_ptr<osg::Texture2D> mTexture;
         osg::ref_ptr<osg::FrameBufferObject> mSource;
     };
@@ -592,7 +599,8 @@ namespace MWRender
         mFreezeFrame->setSource(mFrameFbo);
         getCamera().removeInitialDrawCallback(mFreezeFrame);
         getCamera().addInitialDrawCallback(mFreezeFrame);
-        mFreezeFrame->reset();
+        // The frame is advanced after its traversals, so the stamp names the next frame drawn.
+        mFreezeFrame->request(mViewer->getFrameStamp()->getFrameNumber());
 
         return *mFrozenFrameTexture;
     }
