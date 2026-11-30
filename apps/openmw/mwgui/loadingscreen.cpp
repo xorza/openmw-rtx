@@ -280,6 +280,13 @@ namespace MWGui
         mSceneImage->setVisible(true);
     }
 
+    void LoadingScreen::copyNextFrame()
+    {
+        // Upstream arms a copy of the window here, which may hold any of its previous frames. The renderer's
+        // frozen frame is read from what it drew last when the screen comes up, so the screenshot frame a save
+        // draws right before its loading screen is already the one shown, and there is nothing to arm.
+    }
+
     void LoadingScreen::draw()
     {
         if (!needToDrawLoadingScreen())

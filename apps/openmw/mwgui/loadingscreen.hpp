@@ -48,6 +48,10 @@ namespace MWGui
 
         double getTargetFrameRate() const;
 
+        /// Upstream's request to keep the next frame as the background of the loading screen after it, which
+        /// `MWRender::Renderer::freezeFrame` already is: it reads the last frame drawn when the screen comes up.
+        void copyNextFrame();
+
     private:
         void findSplashScreens();
         bool needToDrawLoadingScreen();

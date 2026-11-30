@@ -8,7 +8,6 @@
 #include <components/esm4/loadclot.hpp>
 #include <components/esm4/loadcont.hpp>
 #include <components/esm4/loadcrea.hpp>
-#include <components/esm4/loaddoor.hpp>
 #include <components/esm4/loadflor.hpp>
 #include <components/esm4/loadfurn.hpp>
 #include <components/esm4/loadimod.hpp>
@@ -29,6 +28,7 @@
 #include "creature.hpp"
 #include "creaturelevlist.hpp"
 #include "door.hpp"
+#include "door4.hpp"
 #include "esm4base.hpp"
 #include "esm4npc.hpp"
 #include "ingredient.hpp"
@@ -77,7 +77,7 @@ namespace MWClass
         ESM4Named<ESM4::Clothing>::registerSelf();
         ESM4Named<ESM4::Creature>::registerSelf();
         ESM4Named<ESM4::Container>::registerSelf();
-        ESM4Named<ESM4::Door>::registerSelf();
+        ESM4Door::registerSelf();
         ESM4Named<ESM4::Flora>::registerSelf();
         ESM4Named<ESM4::Furniture>::registerSelf();
         ESM4Named<ESM4::Ingredient>::registerSelf();

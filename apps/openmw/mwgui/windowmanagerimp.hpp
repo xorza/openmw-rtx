@@ -409,6 +409,8 @@ namespace MWGui
 
         void asyncPrepareSaveMap() override;
 
+        void copyNextFrameToLoadingScreen() override;
+
         WindowBase* getActiveControllerWindow() override;
         std::int32_t getControllerMenuHeight() override;
         void cycleActiveControllerWindow(bool next) override;
