@@ -32,7 +32,7 @@ ONLY_ON_WINDOWS = {
 def _other_system(name: str, windows: bool) -> bool:
     stem = PurePosixPath(name).stem
     others = ("posix", "linux") if windows else ("win32", "none")
-    return stem.endswith((*others, "stdio")) or name in (NOT_ON_WINDOWS if windows else ONLY_ON_WINDOWS)
+    return stem.endswith(others) or name in (NOT_ON_WINDOWS if windows else ONLY_ON_WINDOWS)
 
 
 def unlisted(tracked: list[str], compiled: set[str], windows: bool) -> list[str]:

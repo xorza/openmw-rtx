@@ -38,9 +38,6 @@ namespace Rtx
         /// before the frame adopted it, or as its read ended.
         void giveUnadopted(PreparedCell& cell);
         void giveUnadopted(PreparedGrass& grass);
-
-        /// Appends everything `from` holds and empties it.
-        void take(CellReturns& from);
     };
 
     /// Cells read ahead of the eye, on a thread of its own: the thread, the reader it drives, and between them the
@@ -102,7 +99,8 @@ namespace Rtx
             return mReturning;
         }
 
-        /// Hands the thread everything `giveBack` collected. Nothing where there is none.
+        /// Hands the thread everything `giveBack` collected, where the thread has taken what was handed last; kept
+        /// for the next call where it has not. Nothing where there is none.
         void publish();
 
         /// What the reader kept of its models when it last finished a cell. Nought before the
@@ -141,7 +139,7 @@ namespace Rtx
 
         CellTable mTable;
 
-        /// What the frame has given back, for the thread to refill.
+        /// What the frame has given back, for the thread to refill: one publish's, swapped in and swapped out.
         CellReturns mReturned;
 
         /// `CellReader::measure` as the thread last finished a cell.

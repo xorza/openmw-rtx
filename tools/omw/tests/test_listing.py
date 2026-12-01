@@ -16,7 +16,6 @@ class UnlistedTest(unittest.TestCase):
             "components/platform/processwin32.cpp",
             "apps/openmw/countslinux.cpp",
             "apps/openmw/countsnone.cpp",
-            "components/platform/filestdio.cpp",
             "components/toutf8/geniconv.cpp",
             "apps/wizard/installationpage.cpp",
             "components/files/linuxpath.cpp",

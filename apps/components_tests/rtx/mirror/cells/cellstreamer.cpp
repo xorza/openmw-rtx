@@ -2749,6 +2749,97 @@ namespace Rtx::Testing
             mRing.follow(WorldAround{});
         }
 
+        /// **What the frame gives back reaches the reader by a swap into an empty hand, and waits where the hand is
+        /// full.** Two cells are read and adopted; the reader is then held inside a third. The first cell given back
+        /// is handed; the second, given back while the reader has not taken the first, stays the frame's until the
+        /// reader has, and no list is appended to under the lock. Nothing is lost by the wait: the two reads after
+        /// it are made in the two cells given back, and in no new one.
+        TEST(RtxCellSupplyTest, whatIsGivenBackWaitsForTheReaderToTakeTheLast)
+        {
+            ArmedLand land;
+            FewStatics storage;
+            FewContent content;
+            CellSupply supply;
+            supply.follow(CellWorld{
+                .mStorage = &storage,
+                .mGround = &land,
+                .mContent = &content,
+                .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
+                .mMask = ~0u,
+            });
+
+            // A band of the eye's cell alone, the eye `column` cells east.
+            CellsDropped dropped;
+            std::vector<PreparedCell*> read;
+            std::vector<PreparedGrass*> grass;
+            const auto ask = [&](const std::int32_t column) {
+                supply.retarget(
+                    CellTarget{ .mGrid = CellGrid(sCellSize),
+                        .mEye = osg::Vec3f((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
+                        .mBand = 0.25f * sCellSize,
+                        .mKept = 1.25f * sCellSize,
+                        .mGrassBand = 0.0f,
+                        .mGrassKept = 0.0f,
+                        .mPredicted = {},
+                        .mActiveGrid = {} },
+                    dropped);
+            };
+            const auto adopt = [&]() -> PreparedCell* {
+                if (!supply.awaitFiledFor(
+                        std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)))
+                    return nullptr;
+                read.clear();
+                supply.collectFiled(read, grass);
+                return supply.adoptCell();
+            };
+
+            ask(0);
+            PreparedCell* const first = adopt();
+            ask(10);
+            PreparedCell* const second = adopt();
+            ASSERT_NE(first, nullptr);
+            ASSERT_NE(second, nullptr);
+            ASSERT_NE(first, second);
+
+            land.mArmed = true;
+            ask(20);
+            ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+
+            supply.giveBack().mCells.push_back(first);
+            supply.publish();
+            EXPECT_TRUE(supply.giveBack().empty()) << "the first was not handed to an empty hand";
+            supply.giveBack().mCells.push_back(second);
+            supply.publish();
+            ASSERT_EQ(supply.giveBack().mCells.size(), 1u) << "handed over what the reader had not taken";
+            EXPECT_EQ(supply.giveBack().mCells[0], second);
+
+            land.mLetGo.release();
+            PreparedCell* const third = adopt();
+            ASSERT_NE(third, nullptr);
+            EXPECT_NE(third, first) << "read into a cell the reader had not been given back";
+            EXPECT_NE(third, second);
+            for (const Testing::WaitBound bound(Testing::sHandOverPatience);
+                !supply.giveBack().empty() && !bound.passed();)
+            {
+                supply.publish();
+                std::this_thread::yield();
+            }
+            ASSERT_TRUE(supply.giveBack().empty()) << "the second was never handed";
+
+            ask(30);
+            PreparedCell* const fourth = adopt();
+            ask(40);
+            PreparedCell* const fifth = adopt();
+            ASSERT_NE(fourth, nullptr);
+            ASSERT_NE(fifth, nullptr);
+            EXPECT_EQ((std::set<PreparedCell*>{ fourth, fifth }), (std::set<PreparedCell*>{ first, second }))
+                << "a cell given back was lost on its way";
+
+            for (PreparedCell* const lent : { third, fourth, fifth })
+                supply.giveBack().mCells.push_back(lent);
+            supply.publish();
+        }
+
         /// **A world made again names what moved**: nothing for one world, and each field that moved in its order,
         /// the worldspace and the mask here.
         TEST(RtxCellWorldTest, aChangeNamesWhatMoved)

@@ -83,8 +83,10 @@ conflict here resolves by keeping the seam:
   traversals or the incremental compile's per-frame limits it saved and restored.
 - `SceneUtil::LightSource`'s copy constructor copies the source radius and takes the copy's own controller out of its
   cloned callback chain.
-- `components/CMakeLists.txt` builds the platform's files for Windows and POSIX alone: upstream's
-  `components/platform/filestdio.cpp`, for any other system, stays in the tree unbuilt.
+- `components/CMakeLists.txt` builds the platform's files for Windows and POSIX alone, and upstream's
+  `components/platform/filestdio.cpp`, for any other system, is deleted: built by no target, it defined the `read`,
+  `seek` and `tell` that `file.hpp` declares no more, and no `readAt`. Cost: a conflict where upstream edits the
+  file, resolved by leaving it deleted.
 - The loading screen's preparation (`Rtx::ContentPreparation` in `Renderer::prepareContent`):
   `ESMTerrain::Storage::getLayerInfo` public and `Store<ESM::LandTexture>`'s `begin` and `end`
   (`MWRender::contentLayers`), the `PreparingContent` label in six languages, and a note above it

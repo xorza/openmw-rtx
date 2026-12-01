@@ -424,6 +424,9 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   fourth stream of returns for a hold the cache already keeps. What a reader keeps between cells is its own, the
   groundcover's collector as the storage's (`GroundcoverSource::makeCollector`), so a source the frame owns holds
   nothing of a read.
+- **What the frame gives back reaches the reader by a swap into a hand the reader emptied** (`CellSupply::publish`),
+  and waits in the frame's own list where it has not: nothing is copied or grown under the lock on either thread.
+  Refused: appending under the lock, where the shared list grew whenever the reader lagged a second publish.
 - **The reader runs at most `CellTable::sReadAheadMost` reads ahead of the frame**, a read nearer than every one waiting
   taken past it, so a settled walk's wait for its nearest cell is never a wait for room. Refused: a reader let read a whole band ahead of a frame that adopts one cell a frame.
 - **The world is whole before a frame shows it** (`Renderer::standWhole`), asked at the three places upstream's

@@ -12,9 +12,6 @@
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.
 
-- **`components/platform/filestdio.cpp` is built by no target**: it defines `Platform::File::read`, `seek` and
-  `tell`, which `file.hpp` no longer declares, and no `readAt`.
-
 - **A model's file hash is plumbing with nothing in it**: `Nif::NIFFile::mHash` is never written, so
   `Resource::BulletShape::mFileHash` of a NIF and its root's `fileHash` user value are empty, and
   `bulletobjecttool` and `navmeshtool` log an empty `fileHash=`. `Resource::load` in
@@ -25,7 +22,6 @@
   --distant-cells=30` fails `ground-stands` with 2,747 cells of ground standing against 2,949 in the reach; at the
   default ten, 357 of 357.
 
-- **What the frame gives back to the cell reader is appended under the supply's monitor, and the list grows there
-  when the reader lags**: `CellSupply::publish` appends the frame's `CellReturns` to `mReturned`, whose room is the
-  most the reader ever left untaken, so a reader stalled past a second publish makes the frame's thread allocate
-  inside the lock. Seen with the reader held by a debugger over a warm crossing, in `CellReturns::take`.
+- **`RtxGuiDrawTest.aPictureFromAViewpointIsThePictureOfTheBlockItsOptionsLayOverIt` asserted once in a gate**, in
+  `RowVector<SlotLedger::Block>::operator[]`, "a row the vector has not grown to", in the GPU binary's third shard
+  of four; twenty runs of that shard after it passed.

@@ -1,7 +1,9 @@
 #include "cellsupply.hpp"
 
+#include <cassert>
 #include <cstddef>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <components/crashcatcher/crashnote.hpp>
@@ -28,15 +30,6 @@ namespace Rtx
     {
         mModels.insert(mModels.end(), grass.mModels.begin(), grass.mModels.end());
         mGrass.push_back(&grass);
-    }
-
-    void CellReturns::take(CellReturns& from)
-    {
-        mCells.insert(mCells.end(), from.mCells.begin(), from.mCells.end());
-        mGrass.insert(mGrass.end(), from.mGrass.begin(), from.mGrass.end());
-        mModels.insert(mModels.end(), from.mModels.begin(), from.mModels.end());
-
-        from.clear();
     }
 
     CellSupply::CellSupply() = default;
@@ -148,8 +141,14 @@ namespace Rtx
         if (mReturning.empty())
             return;
 
+        // **Handed over by a swap, and only into a hand the reader emptied**: nothing is copied or grown under the
+        // lock on either thread. Where the reader has not yet taken the last, what the frame gives back waits in its
+        // own list for the next walk, which grows on the frame's thread alone, to no more than the frame was lent.
+        // Appended under the lock, the shared list grew there whenever a reader lagged a second publish.
         mMonitor.give([&] {
-            mReturned.take(mReturning);
+            if (!mReturned.empty())
+                return false;
+            std::swap(mReturned, mReturning);
             return true;
         });
     }
@@ -180,7 +179,8 @@ namespace Rtx
         mMonitor.serve(
             stop, [&] { return !mReturned.empty() || mTable.canPick(); },
             [&] {
-                mRecycling.take(mReturned);
+                assert(mRecycling.empty() && "a turn begun with the last turn's returns not put away");
+                std::swap(mRecycling, mReturned);
                 mPicked = mTable.pick();
             },
             [&](const std::stop_token& turn) {
