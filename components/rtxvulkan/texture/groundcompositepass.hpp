@@ -54,6 +54,7 @@ namespace Rtx
         void encode(VkCommandBuffer commands, const Image& canvas, const Buffer& blocks, const Image& target) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::GroundCompositeConstants> mPipeline;
         Bc7EncodePass mEncode;
         MipChainPass mMips;

@@ -19,7 +19,7 @@
 #include "look.h"
 #include "shared/historyclamp.h"
 #include "shared/sets.h"
-#include "shared/specular.h"
+#include "shared/temporallayer.h"
 
 #include "lib/census.glsl"
 #include "lib/halfround.glsl"
@@ -28,31 +28,31 @@
 #include "lib/sharedexponent.glsl"
 #include "lib/surfacematch.glsl"
 
-layout(local_size_x = SPECULAR_WORKGROUP, local_size_y = SPECULAR_WORKGROUP) in;
+layout(local_size_x = TEMPORAL_LAYER_WORKGROUP, local_size_y = TEMPORAL_LAYER_WORKGROUP) in;
 
 /// The lobe's light in `rgb` and its roughness in `a`, `SPECULAR_NO_LOBE` where there is none. No
 /// format, because it is as wide as the run keeps radiance.
-layout(set = SET_PASS, binding = SPECULAR_BIND_SPECULAR) uniform readonly image2D specular;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_SAMPLED) uniform readonly image2D specular;
 
-layout(set = SET_PASS, binding = SPECULAR_BIND_SURFACE, GBUFFER_SURFACE) uniform readonly image2D surfaceChannel;
-layout(set = SET_PASS, binding = SPECULAR_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D motion;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_SURFACE, GBUFFER_SURFACE) uniform readonly image2D surfaceChannel;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D motion;
 
 /// The surface this history belongs to: the frame before's `CHANNEL_SURFACE` (`GBuffer::getHeld`).
-layout(set = SET_PASS, binding = SPECULAR_BIND_HELD_SURFACE, GBUFFER_SURFACE) uniform readonly image2D heldSurface;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_HELD_SURFACE, GBUFFER_SURFACE) uniform readonly image2D heldSurface;
 
 /// The history as `RunningMean` stores it, nought frames where it holds no reflection: last frame's,
 /// and this frame's, whose `rgb` the composite adds.
-layout(set = SET_PASS, binding = SPECULAR_BIND_MEAN_BEFORE, SPECULAR_MEAN) uniform readonly image2D meanBefore;
-layout(set = SET_PASS, binding = SPECULAR_BIND_MEAN, SPECULAR_MEAN) uniform writeonly image2D mean;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MEAN_BEFORE, TEMPORAL_LAYER_MEAN) uniform readonly image2D meanBefore;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MEAN, TEMPORAL_LAYER_MEAN) uniform writeonly image2D mean;
 
 /// The fast mean (`HISTORY_CLAMP_FAST`): last frame's as the clamp left it, and this frame's blend,
 /// which the clamp reads at every pixel's neighbours.
-layout(set = SET_PASS, binding = SPECULAR_BIND_FAST_BEFORE, HISTORY_CLAMP_FAST) uniform readonly uimage2D fastBefore;
-layout(set = SET_PASS, binding = SPECULAR_BIND_FAST_BLENDED, HISTORY_CLAMP_FAST) uniform writeonly uimage2D fastBlended;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_FAST_BEFORE, HISTORY_CLAMP_FAST) uniform readonly uimage2D fastBefore;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_FAST_BLENDED, HISTORY_CLAMP_FAST) uniform writeonly uimage2D fastBlended;
 
 layout(push_constant, scalar) uniform Push
 {
-    HistoryConstants frame;
+    TemporalLayerConstants layer;
 };
 
 /// How far the direction a surface is seen from may turn, in radians, before the reflection its history
@@ -62,7 +62,7 @@ layout(push_constant, scalar) uniform Push
 float turnAllowed(float roughness, float facing)
 {
     const float lobe = atan(roughness * roughness * SPECULAR_LOBE_VOLUME / (1.0 - SPECULAR_LOBE_VOLUME));
-    return max(lobe * facing, frame.mEyes.mWorld.mSpreadAngle);
+    return max(lobe * facing, layer.mHistory.mEyes.mWorld.mSpreadAngle);
 }
 
 /// How much of the history is still the reflection the eye sees: ReLAX's `GetEncodingAwareNormalWeight(V,
@@ -78,15 +78,19 @@ float reflectionKept(vec3 toEye, vec3 toEyeBefore, float allowed)
 
 /// The most frames a history of a lobe this rough keeps: `SPECULAR_RESPONSIVE_ROUGHNESS` says the
 /// rule and why.
-float framesKept(float roughness)
+///
+/// @param longest the longest history the filter keeps this frame (`TemporalLayerConstants::mHistoryFrames`).
+float framesKept(float roughness, float longest)
 {
     const float responsive = smoothstep(0.0, 1.0, max(roughness, 1e-3) / SPECULAR_RESPONSIVE_ROUGHNESS);
-    const float curve = (1.0 - exp2(-200.0 * roughness * roughness)) * pow(clamp(roughness, 0.0, 1.0), 0.25);
-    return max(ACCUMULATE_FRAMES * mix(curve, 1.0, responsive), SPECULAR_RESPONSIVE_FRAMES);
+    // The fourth root by two square roots, which a device rounds where it only bounds a `pow`.
+    const float curve = (1.0 - exp2(-200.0 * roughness * roughness)) * sqrt(sqrt(clamp(roughness, 0.0, 1.0)));
+    return max(longest * mix(curve, 1.0, responsive), SPECULAR_RESPONSIVE_FRAMES);
 }
 
 void main()
 {
+    const HistoryConstants frame = layer.mHistory;
     const ivec2 at = ivec2(gl_GlobalInvocationID.xy);
     if (outsideOf(uvec2(at), uvec2(frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight)))
         return;
@@ -98,7 +102,7 @@ void main()
 
     // A pixel with no surface reflects nothing, and a surface with no lobe has nothing to average.
     // Both write their sample, which is nought, and a history of no frames.
-    const bool reflects = dot(normal, normal) > 0.0 && sampled.a >= 0.0;
+    const bool reflects = seen.x != SURFACE_NO_NORMAL && sampled.a >= 0.0;
 
     // A parallel projection has no direction a surface is seen from to compare; where there was no
     // previous eye, the plane refuses every texel itself.
@@ -117,18 +121,14 @@ void main()
 
         // A texel that reflected nothing holds no history, and would pull the mean toward nought.
         const HistoryFields fields = historyFieldsOf(at, motionHere, frame.mFrame, frame.mPreviousFrame);
-        RTX_HISTORY_SHARES(shares, footprint, uvec2(frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight), fields,
-            heldSurface, imageLoad(meanBefore, historyStored).a > 0.0, plane)
+        const uvec2 extent = uvec2(frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight);
+        RTX_HISTORY_MATCH(matched, footprint, extent, fields, heldSurface, plane)
         vec4 held = vec4(0.0);
         vec3 heldFast = vec3(0.0);
-        for (int i = 0; i < 4; ++i)
-            if (shares[i] > 0.0)
-            {
-                const ivec2 tap = heldStoredAt(historyTap(footprint, i), frame.mEyes.mWorld.mWidth, fields);
-                held += imageLoad(meanBefore, tap) * shares[i];
-                heldFast += unpackRgb9e5(imageLoad(fastBefore, tap).x) * shares[i];
-            }
-        const float weight = historyCovered(shares);
+        RTX_HISTORY_GATHER(weight, footprint, extent, fields, matched,
+            const vec4 mean = imageLoad(meanBefore, historyStored), mean.a > 0.0,
+            held += mean * historyBilinear;
+            heldFast += unpackRgb9e5(imageLoad(fastBefore, historyStored).x) * historyBilinear)
         if (weight > 0.0)
         {
             const vec3 toEye = -rayAt(eyeOfPixel(seen.y, frame.mEyes), vec2(at)).mDirection;
@@ -138,8 +138,8 @@ void main()
             const vec3 toEyeBefore = -normalize(plane.mAnchor);
             const float kept = reflectionKept(toEye, toEyeBefore, turnAllowed(sampled.a, facing));
             RunningMean history = runningMeanOf(held, weight);
-            history.mFrames = min(history.mFrames, framesKept(sampled.a) - 1.0);
-            blended = blendedMean(sampled.rgb, history, kept);
+            history.mFrames = min(history.mFrames, framesKept(sampled.a, layer.mHistoryFrames) - 1.0);
+            blended = blendedMean(sampled.rgb, history, kept, layer.mHistoryFrames);
             const float fastAlpha = max(1.0 - kept, 1.0 / min(history.mFrames + 1.0, ACCUMULATE_FAST_FRAMES));
             blendedFast = mix(heldFast / weight, sampled.rgb, fastAlpha);
         }

@@ -144,36 +144,32 @@ void main()
         const ivec2 pixel = origin - OUTER + ivec2(square);
         const ivec2 inside = clamp(pixel, ivec2(0), last);
         const ivec2 insideStored = storedAt(inside, frame.mEyes.mWorld.mWidth, fieldSwapOf(frame.mFrame));
-        const bool held = pixel == inside && imageLoad(surfaceChannel, insideStored).r != SURFACE_NO_NORMAL;
+        const vec2 surface = imageLoad(surfaceChannel, insideStored).rg;
+        const bool held = pixel == inside && surface.x != SURFACE_NO_NORMAL;
         const vec3 there = unpackRgb9e5(imageLoad(fast, insideStored).x);
         gFastLit[square.y][square.x] = held ? dot(there, LUMINANCE_WEIGHTS) : -1.0;
+
+        // **The clamp's square in the ring's loop**, of the surface the ring's flag was read off: a loop of its
+        // own behind a barrier read the flag back and loaded the surface again.
         const uvec2 inner = square - uint(INSET);
-        if (all(lessThan(inner, uvec2(SPAN))))
-            gFast[inner.y][inner.x] = held ? ycocgOf(there) : vec3(-1.0);
-    }
-    barrier();
-    for (uint i = gl_LocalInvocationIndex; i < SPAN * SPAN; i += threads)
-    {
-        const uvec2 square = uvec2(i % SPAN, i / SPAN);
-        const ivec2 pixel = origin - REACH + ivec2(square);
-        const ivec2 inside = clamp(pixel, ivec2(0), last);
-        const ivec2 insideStored = storedAt(inside, frame.mEyes.mWorld.mWidth, fieldSwapOf(frame.mFrame));
-        const bool held = gFastLit[square.y + INSET][square.x + INSET] >= 0.0;
+        if (!all(lessThan(inner, uvec2(SPAN))))
+            continue;
+
+        gFast[inner.y][inner.x] = held ? ycocgOf(there) : vec3(-1.0);
         // **The samples as the accumulator blended them**, each held under the exposure's ceiling where it held
         // them, so the push goes toward the means the slow and the fast ones are of: one firefly in the square
         // otherwise set the push's direction for the whole of it.
         const vec3 traced = imageLoad(sampled, insideStored).rgb;
         const float kept = ACCUMULATE_RING ? heldSampleShare(dot(traced, LUMINANCE_WEIGHTS), exposure) : 1.0;
-        gSampled[square.y][square.x] = held ? traced * kept : vec3(0.0);
+        gSampled[inner.y][inner.x] = held ? traced * kept : vec3(0.0);
         if (ACCUMULATE_HOLDS_FILL)
-            gSampledFill[square.y][square.x] = held ? imageLoad(sampledFill, insideStored).rgb * kept : vec3(0.0);
+            gSampledFill[inner.y][inner.x] = held ? imageLoad(sampledFill, insideStored).rgb * kept : vec3(0.0);
         const vec2 luminance = imageLoad(moments, insideStored).rg;
-        gMoments[square.y][square.x] = held ? vec2(luminance.x, secondMoment(luminance.x, luminance.y)) : vec2(0.0);
+        gMoments[inner.y][inner.x] = held ? vec2(luminance.x, secondMoment(luminance.x, luminance.y)) : vec2(0.0);
         // No surface is `SURFACE_NO_NORMAL`, whose normal of nought weighs nought in the variance.
-        const vec2 seen = held ? imageLoad(surfaceChannel, insideStored).rg : vec2(SURFACE_NO_NORMAL, 0.0);
-        gNormals[square.y][square.x] = unpackSurfaceNormal(seen.x);
-        gPositions[square.y][square.x]
-            = positionAlong(eyeOfPixel(seen.y, frame.mEyes), pixel, surfaceDistance(seen.y));
+        const vec2 seen = held ? surface : vec2(SURFACE_NO_NORMAL, 0.0);
+        gNormals[inner.y][inner.x] = unpackSurfaceNormal(seen.x);
+        gPositions[inner.y][inner.x] = positionAlong(eyeOfPixel(seen.y, frame.mEyes), pixel, surfaceDistance(seen.y));
     }
     barrier();
 

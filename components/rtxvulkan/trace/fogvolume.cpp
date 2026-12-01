@@ -9,18 +9,26 @@
 #include <string_view>
 #include <vector>
 
+#include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/storageformat.h>
+#include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
+#include <components/rtxvulkan/pipeline/tracepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/fogvolume.h>
+#include <components/rtxvulkan/shaders/shared/traceconstants.h>
+
+#include "tracekernels.hpp"
 
 namespace Rtx
 {
@@ -298,58 +306,79 @@ namespace Rtx
         });
     }
 
-    void FogVolume::begin(VkCommandBuffer commands) const
+    void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) const
     {
+        if ((passes.mAir & (Shaders::AIR_SCATTERS | Shaders::AIR_LIGHTS)) == 0)
+            return;
+
         const std::size_t written = mNow;
+        const VkExtent2D traced = tracedFor(passes.mPixels);
 
-        // Discarded, because every texel of it is written before any is read; the other half of the pair is this
-        // frame's history and survives. The last frame's readers, and the launch that wrote the history, are behind the
-        // head barrier `CommandPool::begin` recorded, which is why the history takes no barrier of its own: it rests in
-        // `GENERAL`, and the head barrier made the write visible to every read after it.
-        Barriers barriers(commands);
-        const ImageUse point = mPast == TracePast::Kept ? Use::sTraceWrite : sTraceWriteAndSample;
-        for (const Image* image :
-            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) })
-            image->addTransition(barriers, Use::sUndefined, point);
-        for (const Image* image : { &mLamps, &mColumnDepth, &mColumnMoons })
-            image->addTransition(barriers, Use::sUndefined, Use::sTraceWrite);
-        for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
-            image->addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
+        {
+            // Discarded, because every texel of it is written before any is read; the other half of the pair is
+            // this frame's history and survives. The last frame's readers, and the launch that wrote the history,
+            // are behind the head barrier `CommandPool::begin` recorded, which is why the history takes no barrier
+            // of its own: it rests in `GENERAL`, and the head barrier made the write visible to every read after it.
+            Barriers barriers(commands);
+            const ImageUse point = mPast == TracePast::Kept ? Use::sTraceWrite : sTraceWriteAndSample;
+            for (const Image* image :
+                { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) })
+                image->addTransition(barriers, Use::sUndefined, point);
+            for (const Image* image : { &mLamps, &mColumnDepth, &mColumnMoons })
+                image->addTransition(barriers, Use::sUndefined, Use::sTraceWrite);
+            for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
+                image->addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
+            barriers.flush();
+        }
 
-        barriers.flush();
-    }
+        // Each zone ends before the barrier after it, so a barrier's wait is no zone's time.
+        {
+            const GpuZone timed(passes.mTimer, commands, FrameZone::Air);
 
-    void FogVolume::depthTaken(VkCommandBuffer commands) const
-    {
-        // The depth is loaded by the scatter launch, by the integrate dispatch and by the trace,
-        // so the one hand-over names both stages; the moons by the scatter launch alone.
-        Barriers barriers(commands);
-        mColumnDepth.addTransition(barriers, Use::sTraceWrite, Use::sShaderStorageRead);
-        mColumnMoons.addTransition(barriers, Use::sTraceWrite, Use::sTraceRead);
-        barriers.flush();
-    }
+            // Where each column's ray stops, before anything is drawn along it. One ray a column, and the froxels
+            // of the column keep their draws short of the answer.
+            const TracePipeline<NoConstants>& depth = passes.mKernels.launch(Launch::FogDepth, passes.mTuple);
+            bind(commands, depth);
+            depth.traceRays(commands, traced.width, traced.height);
 
-    void FogVolume::scattered(VkCommandBuffer commands) const
-    {
-        const std::size_t written = mNow;
+            {
+                // The depth is loaded by the scatter launch, by the integrate dispatch and by the trace,
+                // so the one hand-over names both stages; the moons by the scatter launch alone.
+                Barriers barriers(commands);
+                mColumnDepth.addTransition(barriers, Use::sTraceWrite, Use::sShaderStorageRead);
+                mColumnMoons.addTransition(barriers, Use::sTraceWrite, Use::sTraceRead);
+                barriers.flush();
+            }
 
-        // `GENERAL` to `GENERAL`, so what this orders is the writes against the reads and nothing
-        // else. Against the trace as well as the integrate pass, because a puff of smoke reads what
-        // the lamps deliver at a point (`puffLight`).
-        Barriers barriers(commands);
-        for (const Image* image :
-            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps })
-            image->addTransition(barriers, Use::sTraceWrite, Use::sShaderSample);
+            const TracePipeline<NoConstants>& scatter = passes.mKernels.launch(Launch::FogScatter, passes.mTuple);
+            bind(commands, scatter);
+            scatter.traceRays(commands, traced.width, traced.height, Shaders::FOG_VOLUME_SLICES);
+        }
 
-        barriers.flush();
-    }
+        {
+            // `GENERAL` to `GENERAL`, so what this orders is the writes against the reads and nothing
+            // else. Against the trace as well as the integrate pass, because a puff of smoke reads what
+            // the lamps deliver at a point (`puffLight`).
+            Barriers barriers(commands);
+            for (const Image* image :
+                { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps })
+                image->addTransition(barriers, Use::sTraceWrite, Use::sShaderSample);
+            barriers.flush();
+        }
 
-    void FogVolume::handOver(VkCommandBuffer commands) const
-    {
+        {
+            const GpuZone timed(passes.mTimer, commands, FrameZone::Column);
+
+            const ComputePipeline<Shaders::StageConstants>& integrate = passes.mKernels.fogIntegrate();
+            bind(commands, integrate);
+            vkCmdDispatch(commands, groupsFor(traced.width, Shaders::FOG_COLUMN_WORKGROUP),
+                groupsFor(traced.height, Shaders::FOG_COLUMN_WORKGROUP), 1);
+        }
+
+        // The dispatch that wrote the accumulation, the slices and the averaged seeing, against the trace.
         Barriers barriers(commands);
         for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
             image->addTransition(barriers, Use::sComputeWrite, Use::sShaderSample);
-
         barriers.flush();
     }
 }

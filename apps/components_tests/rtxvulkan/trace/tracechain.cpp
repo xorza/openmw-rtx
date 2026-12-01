@@ -7,6 +7,7 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
@@ -18,7 +19,9 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
+#include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
+#include <components/rtxvulkan/frametracer.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/trace/tracepasses.hpp>
@@ -35,11 +38,21 @@ namespace Rtx
         constexpr UpscaleMasks sMasks = UpscaleMasks::Written;
 
         /// The arena a chain at this extent takes its shared images from, as a picture's keeps one.
-        ImageArena arenaFor(const Device& device, const std::uint32_t width, const std::uint32_t height,
-            const RadianceWidth radiance, const RendererFilter filter = RendererFilter::Runs)
+        /// A picture's chain's shape, which every chain below is but for what its test names.
+        ChainShape shapeAt(const std::uint32_t width, const std::uint32_t height, const RadianceWidth radiance,
+            const RendererFilter filter = RendererFilter::Runs)
+        {
+            return ChainShape{ .mExtent = VkExtent2D{ width, height },
+                .mRadiance = radiance,
+                .mPast = TracePast::Dropped,
+                .mFilter = filter,
+                .mMasks = UpscaleMasks::Written };
+        }
+
+        ImageArena arenaFor(const Device& device, const ChainShape& shape)
         {
             std::vector<ArenaImage> declared;
-            TraceChain::declareShared(width, height, radiance, 1, filter, declared);
+            TraceChain::declareShared(shape, 1, declared);
             return ImageArena(device, declared);
         }
 
@@ -57,30 +70,30 @@ namespace Rtx
             for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown })
             {
                 const Device& device = mProbe.getDevice();
-                TraceChain chain(device, mProbe.getTracePasses(), 1, radiance, TracePast::Dropped);
+                TraceChain chain(device, mProbe.getTracePasses(), 1);
 
-                const ImageArena wide = arenaFor(device, 64, 32, radiance);
-                chain.resize(64, 32, RendererFilter::Runs, everyOf(wide));
+                const ImageArena wide = arenaFor(device, shapeAt(64, 32, radiance));
+                chain.resize(shapeAt(64, 32, radiance), everyOf(wide));
                 const VkImage built = chain.getChannels().get(Channel::Surface).getHandle();
                 EXPECT_EQ(chain.getColour().getFormat(), radianceFormat(radiance));
-                chain.resize(64, 32, RendererFilter::Runs, everyOf(wide));
+                chain.resize(shapeAt(64, 32, radiance), everyOf(wide));
                 EXPECT_EQ(chain.getChannels().get(Channel::Surface).getHandle(), built)
                     << "the same extent made the channels anew";
 
                 chain.release();
-                const ImageArena low = arenaFor(device, 48, 16, radiance);
-                chain.resize(48, 16, RendererFilter::Runs, everyOf(low));
-                EXPECT_EQ(chain.getWidth(), 48u);
-                EXPECT_EQ(chain.getHeight(), 16u);
+                const ImageArena low = arenaFor(device, shapeAt(48, 16, radiance));
+                chain.resize(shapeAt(48, 16, radiance), everyOf(low));
+                EXPECT_EQ(chain.getShape().mExtent.width, 48u);
+                EXPECT_EQ(chain.getShape().mExtent.height, 16u);
                 EXPECT_EQ(chain.getColour().getFormat(), radianceFormat(radiance)) << "a resize changed the width";
 
                 // **The same extent with the filter gone is a new chain**: `native` and `off` trace at
                 // one size, and under an upscaler that filters the light itself only the second
                 // keeps a filter. Its histories go with it, and come back with it.
                 chain.release();
-                const ImageArena bare = arenaFor(device, 48, 16, radiance, RendererFilter::Absent);
-                chain.resize(48, 16, RendererFilter::Absent, everyOf(bare));
-                EXPECT_EQ(chain.getFilter(), RendererFilter::Absent);
+                const ImageArena bare = arenaFor(device, shapeAt(48, 16, radiance, RendererFilter::Absent));
+                chain.resize(shapeAt(48, 16, radiance, RendererFilter::Absent), everyOf(bare));
+                EXPECT_EQ(chain.getShape().mFilter, RendererFilter::Absent);
                 for (const Channel channel : { Channel::PaneSurface, Channel::PaneMotion })
                 {
                     EXPECT_FALSE(chain.getChannels().keepsWhole(channel)) << channelName(channel);
@@ -96,12 +109,12 @@ namespace Rtx
                     EXPECT_EQ(image, nullptr) << "a chain with no filter named an image of one";
 
                 const VkImage unfiltered = chain.getChannels().get(Channel::Surface).getHandle();
-                chain.resize(48, 16, RendererFilter::Absent, everyOf(bare));
+                chain.resize(shapeAt(48, 16, radiance, RendererFilter::Absent), everyOf(bare));
                 EXPECT_EQ(chain.getChannels().get(Channel::Surface).getHandle(), unfiltered)
                     << "the same extent and filter made the channels anew";
                 chain.release();
-                chain.resize(48, 16, RendererFilter::Runs, everyOf(low));
-                EXPECT_EQ(chain.getFilter(), RendererFilter::Runs);
+                chain.resize(shapeAt(48, 16, radiance), everyOf(low));
+                EXPECT_EQ(chain.getShape().mFilter, RendererFilter::Runs);
                 EXPECT_EQ(
                     chain.getChannels().get(Channel::PaneSurface).getWidth(), channelWidth(Channel::PaneSurface, 48))
                     << "the pane filter's tracks whole again";
@@ -109,6 +122,21 @@ namespace Rtx
 
             EXPECT_NE(radianceFormat(RadianceWidth::Summed), radianceFormat(RadianceWidth::Shown))
                 << "the two widths store alike, so the format says nothing of which the chain took";
+        }
+
+        /// **A G-buffer answers the frame's extent and not a stored channel's**: at fifteen pixels across, the
+        /// channels stored in fields are sixteen wide, two fields of eight, and the frame is fifteen.
+        TEST_F(RtxTraceChainTest, aGBufferOfAnOddWidthAnswersTheFramesExtent)
+        {
+            const Device& device = mProbe.getDevice();
+            std::vector<ArenaImage> declared;
+            GBuffer::declareStages(15, 8, 1, declared);
+            const ImageArena stages(device, declared);
+            const GBuffer channels(device, mProbe.getTracePasses().mChannels, 15, 8, RadianceWidth::Shown,
+                ChannelKeeping{}, everyOf(stages));
+            ASSERT_EQ(channels.get(Channel::Direct).getWidth(), 16u) << "a channel in fields, as stored";
+            EXPECT_EQ(channels.getWidth(), 15u);
+            EXPECT_EQ(channels.getHeight(), 8u);
         }
 
         /// **A frame holds its histories to the surfaces the frame before wrote**: the trace writes one
@@ -128,6 +156,7 @@ namespace Rtx
                     ChannelKeeping{ .mPast = past }, everyOf(stages));
                 const auto turn = [&] {
                     Batch batch(device.getPool());
+                    channels.turn(16, 8);
                     channels.begin(batch.getCommands(), ChannelWrites{});
                     channels.handOver(batch.getCommands());
                     batch.flush();
@@ -160,15 +189,51 @@ namespace Rtx
             device.collectIdle();
         }
 
+        /// **What a move to a shape moved is one answer, of a frame nothing was built for as of any other**
+        /// (`FrameTracer::movesTo`): both extents against none, no chain to make again and an upscaler only where
+        /// one stands, and the arena wherever anything is declared. A frame after such a move has no past.
+        TEST_F(RtxTraceChainTest, aFirstMoveMovesBothExtentsAndMakesNoChainAgain)
+        {
+            const Device& device = mProbe.getDevice();
+            const FrameTracer frame(device, mProbe.getTracePasses());
+            const Upscaler& upscaler = mProbe.getUpscaler();
+            RenderProfile profile = mRenderer.getProfile();
+            profile.mUpscale = Upscale::Off;
+            const FrameTracer::Shape shape
+                = FrameTracer::shapeOf(VkExtent2D{ 48, 32 }, VkExtent2D{ 48, 32 }, profile, upscaler);
+            EXPECT_EQ(shape.mChain.mExtent.width, 48u);
+            EXPECT_EQ(shape.mChain.mExtent.height, 32u);
+            EXPECT_EQ(shape.mChain.mPast, TracePast::Kept) << "the world's chain keeps its past";
+            EXPECT_EQ(shape.mChain.mFilter, RendererFilter::Runs) << "nothing upscales, so the renderer filters";
+            EXPECT_EQ(shape.mChain.mRadiance, profile.mRadianceWidth);
+            EXPECT_EQ(shape.mBounceRays, profile.mReconstruction.mSampling.mBounceRays);
+
+            std::vector<ArenaImage> declared;
+            FrameTracer::declare(shape, upscaler, declared);
+            ASSERT_EQ(declared.size(), TraceChain::getSharedCount(RendererFilter::Runs));
+
+            const FrameTracer::Moves moves = frame.movesTo(shape, declared, upscaler);
+            EXPECT_TRUE(moves.mRenderExtent);
+            EXPECT_TRUE(moves.mOutputExtent);
+            EXPECT_FALSE(moves.mTrace) << "a chain nothing built was made again";
+            EXPECT_EQ(moves.mUpscaler, upscaler.isBuilt()) << "a mode that upscales nothing lets a built upscaler go";
+            EXPECT_TRUE(moves.mArena);
+            EXPECT_TRUE(moves.losesPast());
+            EXPECT_EQ(frame.releases(moves), moves.mUpscaler) << "nothing of the frame's own stands to let go of";
+
+            const FrameTracer::Moves bare = frame.movesTo(shape, {}, upscaler);
+            EXPECT_FALSE(bare.mArena) << "no declaration, against none";
+        }
+
         /// **The filter's scratch is declared only where it runs**: the stage images and the canvas
         /// either way, and `DenoiseHistory`'s scratch between them under `Runs` alone, which is the
         /// whole difference in count.
         TEST_F(RtxTraceChainTest, theFiltersScratchIsDeclaredOnlyWhereItRuns)
         {
             std::vector<ArenaImage> runs;
-            TraceChain::declareShared(64, 32, RadianceWidth::Shown, 1, RendererFilter::Runs, runs);
+            TraceChain::declareShared(shapeAt(64, 32, RadianceWidth::Shown), 1, runs);
             std::vector<ArenaImage> absent;
-            TraceChain::declareShared(64, 32, RadianceWidth::Shown, 1, RendererFilter::Absent, absent);
+            TraceChain::declareShared(shapeAt(64, 32, RadianceWidth::Shown, RendererFilter::Absent), 1, absent);
 
             EXPECT_EQ(runs.size(), TraceChain::getSharedCount(RendererFilter::Runs));
             EXPECT_EQ(absent.size(), TraceChain::getSharedCount(RendererFilter::Absent));
@@ -213,14 +278,19 @@ namespace Rtx
                         const VkDeviceSize frame = memory.getHeld(heap, MemoryUse::Frame);
                         const VkDeviceSize essential = memory.getHeld(heap, MemoryUse::Essential);
 
-                        TraceChain chain(device, mProbe.getTracePasses(), 1, radiance, past);
+                        TraceChain chain(device, mProbe.getTracePasses(), 1);
                         const VkDeviceSize bins = memory.getHeld(heap, MemoryUse::Essential) - essential;
                         const VkDeviceSize arenaHeld = memory.getHeld(heap, MemoryUse::Frame);
-                        const ImageArena arena = arenaFor(device, 64, 32, radiance, filter);
+                        const ChainShape shape{ .mExtent = VkExtent2D{ 64, 32 },
+                            .mRadiance = radiance,
+                            .mPast = past,
+                            .mFilter = filter,
+                            .mMasks = sMasks };
+                        const ImageArena arena = arenaFor(device, shape);
                         const VkDeviceSize shared = memory.getHeld(heap, MemoryUse::Frame) - arenaHeld;
-                        chain.resize(64, 32, filter, everyOf(arena));
+                        chain.resize(shape, everyOf(arena));
                         EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame) - frame - shared,
-                            TraceChain::bytesAt(device, 64, 32, radiance, past, filter, sMasks));
+                            TraceChain::bytesAt(device, shape));
                         EXPECT_EQ(memory.getHeld(heap, MemoryUse::Essential) - essential, bins)
                             << "a frame target was counted as essential memory";
 
@@ -232,12 +302,20 @@ namespace Rtx
                     }
 
             constexpr RendererFilter sRuns = RendererFilter::Runs;
-            EXPECT_GT(TraceChain::bytesAt(device, 64, 32, RadianceWidth::Summed, TracePast::Kept, sRuns, sMasks),
-                TraceChain::bytesAt(device, 48, 32, RadianceWidth::Summed, TracePast::Kept, sRuns, sMasks));
-            EXPECT_GT(TraceChain::bytesAt(device, 64, 32, RadianceWidth::Summed, TracePast::Kept, sRuns, sMasks),
-                TraceChain::bytesAt(device, 64, 32, RadianceWidth::Shown, TracePast::Kept, sRuns, sMasks));
-            EXPECT_GT(TraceChain::bytesAt(device, 64, 32, RadianceWidth::Shown, TracePast::Kept, sRuns, sMasks),
-                TraceChain::bytesAt(device, 64, 32, RadianceWidth::Shown, TracePast::Dropped, sRuns, sMasks));
+            const auto bytesOf = [&](const std::uint32_t width, const RadianceWidth radiance, const TracePast past) {
+                return TraceChain::bytesAt(device,
+                    ChainShape{ .mExtent = VkExtent2D{ width, 32 },
+                        .mRadiance = radiance,
+                        .mPast = past,
+                        .mFilter = sRuns,
+                        .mMasks = sMasks });
+            };
+            EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept),
+                bytesOf(48, RadianceWidth::Summed, TracePast::Kept));
+            EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept),
+                bytesOf(64, RadianceWidth::Shown, TracePast::Kept));
+            EXPECT_GT(bytesOf(64, RadianceWidth::Shown, TracePast::Kept),
+                bytesOf(64, RadianceWidth::Shown, TracePast::Dropped));
 
             // **The filter's absence is its histories, the frame before's surfaces and the pane filter's
             // tracks, exactly**: `DenoiseHistory` at the stored width, the G-buffer's held pair where the
@@ -254,7 +332,12 @@ namespace Rtx
             EXPECT_GT(heldPair, 0u);
             EXPECT_GT(tracks, 0u);
             const auto chainAt = [&](const TracePast past, const RendererFilter filter) {
-                return TraceChain::bytesAt(device, 64, 32, RadianceWidth::Shown, past, filter, sMasks);
+                return TraceChain::bytesAt(device,
+                    ChainShape{ .mExtent = VkExtent2D{ 64, 32 },
+                        .mRadiance = RadianceWidth::Shown,
+                        .mPast = past,
+                        .mFilter = filter,
+                        .mMasks = sMasks });
             };
             EXPECT_EQ(chainAt(TracePast::Kept, sRuns) - chainAt(TracePast::Kept, RendererFilter::Absent),
                 DenoiseHistory::bytesAt(device, Shaders::storedWidth(64), 32, TracePast::Kept) + heldPair + tracks);

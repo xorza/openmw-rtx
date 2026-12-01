@@ -25,8 +25,8 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/scenedesc.hpp>

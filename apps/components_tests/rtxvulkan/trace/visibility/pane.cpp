@@ -28,7 +28,11 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sprite.hpp>
+#include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/rtx/shaders/look.h>
+#include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/vfs/pathutil.hpp>
 
@@ -607,6 +611,63 @@ namespace Rtx::Testing
             EXPECT_NE(centre(painted(4.1f)), folded) << "past the gap a layer";
             EXPECT_EQ(centre(painted(1.0f, 10.0f, 5.0f)), folded) << "turned five degrees";
             EXPECT_NE(centre(painted(1.0f, 10.0f, 10.0f)), folded) << "turned ten degrees a layer";
+        }
+
+        /// A layer past the layers' own rays takes the fill by what the air sees of it (`seenInAirOf`), in a scene
+        /// with no puff as in one with: the air casts its ambient ray wherever a see-through instance is placed, a
+        /// lit puff or none (`Shaders::AIR_LIGHTS`). Six white half panes five units apart stand in front of an
+        /// eye in a box, under a room's fill of one and nothing else, so the four past `PANE_RAY_LAYERS` are lit
+        /// out of the froxels. The same box with a lit sprite a unit across behind the eye, which no ray meets
+        /// and no pixel shows, draws the same frame: cast for a lit puff alone, the ray left the layers of the
+        /// scene with none the whole fill.
+        ///
+        /// **And the ray is what shades them**: in a box thirty-five to a side every ray of the fill meets a wall
+        /// inside its reach (the box's diagonal, `70 sqrt(3)` = 121.2, under `ROOM_FILL_REACH`), and in one four
+        /// hundred to a side the walls stand past it from every pane, so the centre pixel is the brighter there.
+        TEST_F(RtxVisibilityTest, aLayerPastItsOwnRaysTakesTheFillTheAirSeesWithNoPuffInTheScene)
+        {
+            ASSERT_EQ(Shaders::ROOM_FILL_REACH, 140.0f) << "the boxes below are sized against a reach of 140";
+            ASSERT_EQ(Shaders::PANE_RAY_LAYERS, 2u) << "six panes put four past the layers lit by rays";
+
+            SceneIdentities identities;
+            constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
+            const std::array<TextureData, 1> textures{ describeTexel(white) };
+            Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
+            camera.mAmbientFromSky = 0.0f;
+            camera.mAmbient = osg::Vec3f(1.0f, 1.0f, 1.0f);
+
+            const auto boxed = [&](float half, bool puff) {
+                SceneDesc scene(identities);
+                const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
+                for (const float side : { -half, half })
+                {
+                    addQuad(scene, uprightQuadAt(half, side));
+                    addQuad(scene, sheetAt(half, side));
+                    const std::array<osg::Vec3f, 4> wall{ osg::Vec3f(side, -half, -half), osg::Vec3f(side, half, -half),
+                        osg::Vec3f(side, half, half), osg::Vec3f(side, -half, half) };
+                    addQuad(scene, wall);
+                }
+                for (const float away : { 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f })
+                    addPane(scene, uprightQuadAt(20.0f, away), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f), 1.0f, true);
+                if (puff)
+                {
+                    const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, -20.0f, 0.0f),
+                        .mRadius = 0.5f,
+                        .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                        .mAlpha = 1.0f } };
+                    scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
+                }
+                return shoot(scene, textures, camera, sSize);
+            };
+
+            const Frame close = boxed(35.0f, false);
+            EXPECT_EQ(close.mRadiance, boxed(35.0f, true).mRadiance)
+                << "a lit puff out of sight changed the layers' light";
+
+            const std::size_t centre = centreValueOf(sSize);
+            const Frame open = boxed(400.0f, false);
+            ASSERT_GT(open.at(centre), 0.01f) << "the fill did not reach the panes at all";
+            EXPECT_LT(close.at(centre), open.at(centre)) << "walls inside the fill's reach took none of it";
         }
     }
 }

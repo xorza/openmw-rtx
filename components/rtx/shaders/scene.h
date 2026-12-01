@@ -680,14 +680,19 @@ namespace Rtx::Shaders
         return max(source, 1.0f);
     }
 
-    /// How much of a light `distance` away arrives, per unit intensity.
-    RTX_SHADER float falloff(float distance, float reach, float source)
+    /// How much of a light arrives a squared distance `squared` from its centre, per unit intensity: the
+    /// inverse square, softened (`lampSoftening`), under Karis's window, `saturate(1 - (d / r)^4)^2` ("Real
+    /// Shading in Unreal Engine 4", 2013, eq. 9).
+    ///
+    /// **Of the square, which every asker holds** and the window and the inverse square both read: taken of
+    /// the distance, its root was squared again.
+    RTX_SHADER float falloffAt(float squared, float reach, float source)
     {
-        const float ratio = distance / reach;
-        const float window = clamp(1.0f - ratio * ratio * ratio * ratio, 0.0f, 1.0f);
+        const float ratio = squared / (reach * reach);
+        const float window = clamp(1.0f - ratio * ratio, 0.0f, 1.0f);
         const float held = lampSoftening(source);
 
-        return window * window / (distance * distance + held * held);
+        return window * window / (squared + held * held);
     }
 
     /// How many lamp changes one frame tells the accumulator of (`Rtx::LampChanges`): past it the nearest the
@@ -720,10 +725,10 @@ namespace Rtx::Shaders
         return sphere.mReach > 0.0f ? 1.0f / (squared + held * held) : 0.0f;
     }
 
-    /// The same with its window: `falloff`. Nought where there is no lamp.
+    /// The same with its window: `falloffAt`. Nought where there is no lamp.
     RTX_SHADER float lampWindowed(GpuLampSphere sphere, float squared)
     {
-        return sphere.mReach > 0.0f ? falloff(sqrt(squared), sphere.mReach, sphere.mSource) : 0.0f;
+        return sphere.mReach > 0.0f ? falloffAt(squared, sphere.mReach, sphere.mSource) : 0.0f;
     }
 
     /// How much of the light `change`'s lamp casts at `at`, relative to the eye, changed, as a share of
@@ -757,6 +762,9 @@ namespace Rtx::Shaders
         vec3 mOrigin;
         float mInverseCell;
         uvec3 mSize;
+
+        /// A cell's side, one over `mInverseCell`, which the host divides once and not a ray of the air.
+        float mCell;
     };
 
     /// One cell of the light grid: its two runs in the light list, the lamps that light it and then
@@ -1245,7 +1253,7 @@ namespace Rtx::Shaders
     static_assert(sizeof(GpuLight) == 40, "GpuLight must be scalar-packed on every side");
     static_assert(sizeof(GpuLampSphere) == 20, "GpuLampSphere must be scalar-packed on every side");
     static_assert(sizeof(GpuLampChange) == 40, "GpuLampChange must be scalar-packed on every side");
-    static_assert(sizeof(GpuLightGrid) == 28, "GpuLightGrid must be scalar-packed on every side");
+    static_assert(sizeof(GpuLightGrid) == 32, "GpuLightGrid must be scalar-packed on every side");
     static_assert(sizeof(GpuLightCell) == 16, "GpuLightCell must be scalar-packed on every side");
     static_assert(sizeof(GpuLayer) == 64, "GpuLayer must be scalar-packed on every side");
     static_assert(sizeof(GpuMaterial) == 112, "GpuMaterial must be scalar-packed on every side");

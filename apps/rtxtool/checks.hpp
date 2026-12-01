@@ -7,6 +7,7 @@
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/weather.hpp>
 

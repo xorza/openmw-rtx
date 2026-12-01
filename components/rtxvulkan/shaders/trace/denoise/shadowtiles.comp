@@ -30,12 +30,7 @@ layout(local_size_x = SHADOW_WORKGROUP, local_size_y = SHADOW_WORKGROUP) in;
 /// Whether the field's value at a pixel is its share (`share`) and not its rays' bit (`mask`).
 layout(constant_id = SHADOW_TILES_SPEC_FRACTION) const bool SHADOW_FRACTION = false;
 
-layout(set = SET_PASS, binding = SHADOW_TILES_BIND_SURFACE, GBUFFER_SURFACE) uniform readonly image2D surfaceChannel;
 layout(set = SET_PASS, binding = SHADOW_TILES_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D motion;
-
-/// The surface this history belongs to: the frame before's `CHANNEL_SURFACE` (`GBuffer::getHeld`).
-layout(set = SET_PASS, binding = SHADOW_TILES_BIND_HELD_SURFACE, GBUFFER_SURFACE)
-    uniform readonly image2D heldSurface;
 
 /// Last frame's first filter level: the mean the SDK carries forward, as SVGF carries the wavelet's.
 layout(set = SET_PASS, binding = SHADOW_TILES_BIND_HISTORY, SHADOW_REPROJECTED) uniform readonly uimage2D history;
@@ -61,8 +56,8 @@ layout(set = SET_PASS, binding = SHADOW_TILES_BIND_PENUMBRA_TILES, SHADOW_PENUMB
     uniform readonly image2D penumbraTiles;
 
 /// Which of the pixel's history taps are its surface, as the accumulator matched them this frame
-/// (`ACCUMULATE_MATCH`): a fresh accumulator is a fresh field, which gathers nothing
-/// (`DenoisePasses::record`).
+/// (`ACCUMULATE_MATCH`), by the plane of the pixel's surface and the surfaces the frame before held: a fresh
+/// accumulator is a fresh field, which gathers nothing (`DenoisePasses::record`).
 layout(set = SET_PASS, binding = SHADOW_TILES_BIND_MATCH, ACCUMULATE_MATCH) uniform readonly uimage2D historyMatch;
 
 /// How much of the lamps' light got through at each pixel, `CHANNEL_LAMPED_SHARE`: the field's value where it is a
@@ -139,8 +134,8 @@ vec3 horizontalNeighbourhood(uint row, uint column)
 
 void main()
 {
-    const HistoryConstants frame = temporal.mHistory;
-    const uvec2 extent = uvec2(frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight);
+    const ShadowTilesConstants frame = temporal;
+    const uvec2 extent = uvec2(frame.mWidth, frame.mHeight);
     const uvec2 local = gl_LocalInvocationID.xy;
     const ivec2 at = ivec2(gl_GlobalInvocationID.xy);
     const bool inFrame = !outsideOf(uvec2(at), extent);
@@ -149,7 +144,7 @@ void main()
 
     // The draws every store of this pass rounds by, one stream a field.
     uint rounding = seededKey(
-        pixelKey(uvec2(at)) + (temporal.mField == SHADOW_FIELD_SKY ? SEED_SKY_SHADOW_ROUNDING : SEED_LAMP_SHADOW_ROUNDING),
+        pixelKey(uvec2(at)) + (SHADOW_FRACTION ? SEED_LAMP_SHADOW_ROUNDING : SEED_SKY_SHADOW_ROUNDING),
         frame.mFrame);
 
     if (gl_LocalInvocationIndex == 0u)
@@ -308,20 +303,19 @@ void main()
         const float neighbourhood = kernel.x / kernel.y;
         const float current = valueAt(square.y, square.x);
 
-        const vec2 seen = imageLoad(surfaceChannel, stored).rg;
         const vec4 motionHere = imageLoad(motion, stored);
-        const vec3 moved = motionHere.xyz;
-        const HistoryFootprint before = historyFootprint(at, moved);
-        const HistoryPlane plane = historyPlane(frame, at, seen, moved);
+        const HistoryFootprint footprint = historyFootprint(at, motionHere.xyz);
         const HistoryFields fields = historyFieldsOf(at, motionHere, frame.mFrame, frame.mPreviousFrame);
 
-        // The moments at the nearest texel, as the SDK fetches them, and none where that texel is
-        // another surface: the SDK's disocclusion.
-        const ivec2 nearest = before.mLow + ivec2(greaterThanEqual(before.mAcross, vec2(0.5)));
-        const ivec2 nearestStored = heldStoredAt(nearest, extent.x, fields);
-        const ivec2 nearestPixel = heldPixelAt(nearestStored, extent.x, fields);
-        const bool held = frame.mReset == 0u && !outsideOf(nearest, extent) && !outsideOf(nearestPixel, extent)
-            && heldSurfaceMatches(imageLoad(heldSurface, nearestStored).rg, nearestPixel, plane);
+        // Which of the footprint's taps are this surface, and none in a field with no history.
+        const uint matched = frame.mReset == 0u ? imageLoad(historyMatch, stored).r : 0u;
+
+        // The moments at the nearest texel, as the SDK fetches them, and none where that texel is another
+        // surface: the SDK's disocclusion, **by the tap's own bit of the match**, since the nearest texel is one
+        // of the footprint's four and always weighs in its bilinear fetch.
+        const ivec2 nearer = ivec2(greaterThanEqual(footprint.mAcross, vec2(0.5)));
+        const ivec2 nearestStored = heldStoredAt(footprint.mLow + nearer, extent.x, fields);
+        const bool held = historyMatched(matched, nearer.x + 2 * nearer.y);
         const ShadowMoments updated = updatedShadowMoments(
             held ? unpackShadowMoments(imageLoad(momentsBefore, nearestStored).rg) : vec3(0.0), current);
         variance = updated.mVariance;
@@ -334,24 +328,13 @@ void main()
         const float low = neighbourhood - 0.5 * deviation;
         const float high = neighbourhood + 0.5 * deviation;
 
-        // The history bilinear over the taps that are this surface and received, as the accumulator takes
-        // its own; the frame's own bit where none is, which is a history of one sample.
-        vec4 shares = vec4(0.0);
-        if (frame.mReset == 0u)
-        {
-            const uint matched = imageLoad(historyMatch, stored).r;
-            RTX_MATCHED_SHARES(gathered, before, extent, fields, matched,
-                unpackShadowWord(imageLoad(history, historyStored).r).y != SHADOW_NO_RECEIVER)
-            shares = gathered;
-        }
-
+        // The history bilinear over the taps that are this surface, by the accumulator's match of the same
+        // footprint, and received; the frame's own bit where none is, which is a history of one sample.
         float previous = current;
         float sum = 0.0;
-        for (int i = 0; i < 4; ++i)
-            if (shares[i] > 0.0)
-                sum += unpackShadowWord(imageLoad(history, heldStoredAt(historyTap(before, i), extent.x, fields)).r).x
-                    * shares[i];
-        const float weight = historyCovered(shares);
+        RTX_HISTORY_GATHER(weight, footprint, extent, fields, matched,
+            const vec2 before = unpackShadowWord(imageLoad(history, historyStored).r),
+            before.y != SHADOW_NO_RECEIVER, sum += before.x * historyBilinear)
         if (weight > 0.0)
             previous = sum / weight;
 

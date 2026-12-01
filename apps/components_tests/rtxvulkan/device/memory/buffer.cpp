@@ -103,9 +103,16 @@ namespace Rtx
             std::array<std::uint32_t, sWords> landed{};
             std::memcpy(landed.data(), read.map(), sizeof(landed));
             EXPECT_EQ(landed, (std::array<std::uint32_t, sWords>{ 1, 2, 0, 3, 4, 0, 10, 11, 0, 0, 13, 0 }));
+        }
 
-            // A run reaching past its source, the source's last word and one beyond it, is refused
-            // before a byte is read.
+        /// **A run reaching past its source is refused before a byte is read**: the source's last word and one
+        /// beyond it. A test of its own, as the one after it is: a death is half a second of a process made again.
+        TEST_F(RtxBufferTest, aRunPastItsSourceIsRefused)
+        {
+            CommandPool& pool = getPool();
+            const Buffer written = Buffer::hostWritten(*mHarness.mDevice, 12 * sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            constexpr std::array<std::uint32_t, 4> source{ 10, 11, 12, 13 };
             Testing::expectAssertDies(
                 [&] {
                     Batch past(pool);
@@ -114,7 +121,15 @@ namespace Rtx
                     uploads.writeRuns(written, std::as_bytes(std::span(source)), beyond);
                 },
                 "a run past the end of what it is written from");
+        }
 
+        /// **Staged writes nobody ordered ahead of what reads them are refused** where their batch ends.
+        TEST_F(RtxBufferTest, stagedWritesNobodyOrderedAreRefused)
+        {
+            CommandPool& pool = getPool();
+            const Buffer written = Buffer::hostWritten(*mHarness.mDevice, 12 * sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            constexpr std::array<std::uint32_t, 2> first{ 1, 2 };
             Testing::expectAssertDies(
                 [&] {
                     Batch unordered(pool);

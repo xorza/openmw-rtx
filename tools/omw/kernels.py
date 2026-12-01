@@ -4,7 +4,9 @@ every tuple (`domains`), optimized, stripped and digested by `openmw-rtx-build d
 are (`Rtx::digestProgram`); with `--against`, the tuples that moved are named and the status says whether any did.
 
 **The spec-constant operations are folded before `-O`**, which holds no pass that folds `!HAS_MAPS`. Float
-arithmetic marked `NoContraction` stays unfolded, which can only make a tuple move that did not."""
+arithmetic marked `NoContraction` stays unfolded, which can only make a tuple move that did not.
+
+`omw kernels --liveness=<dir>` reads a driver's own code and builds nothing: `liveness.py`."""
 
 import itertools
 import re
@@ -17,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
 
+from omw import liveness
 from omw.build import Build
 from omw.system import EXE, ROOT, Refusal, Switches, jobs, read_text
 
@@ -185,7 +188,16 @@ def map_cancelling(function: Callable[[T], R], items: list[T], workers: int) -> 
 def kernels(build: Build, args: list[str]) -> int:
     switches = Switches("kernels", "one digest per shader and tuple of its constants")
     switches.add_argument("--against", type=Path, help="a listing this wrote before: name the tuples that moved")
-    against: Path | None = switches.parse_args(args).against
+    switches.add_argument("--liveness", type=Path, metavar="DIR",
+                          help="the listings a run's --pipeline-code=DIR wrote under Mesa's AMD driver: each "
+                               "kernel's peak of vector registers and what rides its loops untouched, and no digest")
+    switches.add_argument("--kernel", help="with --liveness, one kernel whole: where its peak stands, and each loop")
+    asked = switches.parse_args(args)
+    if asked.liveness is not None:
+        return liveness.report(asked.liveness, asked.kernel)
+    if asked.kernel is not None:
+        raise Refusal("kernels: --kernel names one of the listings --liveness reads")
+    against: Path | None = asked.against
 
     # The build's own lines on stderr, because the listing is what a caller keeps.
     build.build(["openmw-rtx-vulkan-shaders", "openmw-rtx-build"], stdout=sys.stderr)

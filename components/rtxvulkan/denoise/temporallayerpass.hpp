@@ -7,7 +7,7 @@
 
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
-#include <components/rtxvulkan/shaders/shared/accumulate.h>
+#include <components/rtxvulkan/shaders/shared/temporallayer.h>
 
 #include "denoiseframe.hpp"
 #include "denoisehistory.hpp"
@@ -58,6 +58,7 @@ namespace Rtx
 
     private:
         const TemporalLayerRow& mRow;
-        ComputePipeline<Shaders::HistoryConstants> mPipeline;
+        PipelineLayout mLayout;
+        ComputePipeline<Shaders::TemporalLayerConstants> mPipeline;
     };
 }

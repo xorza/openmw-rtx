@@ -211,8 +211,9 @@ namespace Rtx
         TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit)
         {
             const Device& device = getDevice();
+            const PipelineLayout layout = computeLayout<Shaders::PinningConstants>(device, sBindings);
             const ComputePipeline<Shaders::PinningConstants> pipeline(
-                device, sBindings, {}, "pinning.comp.spv", "pinning");
+                device, { .mLayout = layout, .mModule = "pinning.comp.spv", .mName = "pinning" });
             CommandPool& pool = getPool();
 
             const std::vector<Shaders::PinningCase> cases = makeCases();

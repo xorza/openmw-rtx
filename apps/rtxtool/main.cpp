@@ -42,9 +42,11 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/settings.hpp>
@@ -607,7 +609,7 @@ namespace RtxTool
 
             // **Before any verb makes a device, because the driver reads where its cache is once.**
             // A cache of the shaders this run reads and of nothing else (`DriverCache`).
-            const HarnessShaders shaders(*chosen, read.mShaderSource);
+            const HarnessShaders shaders(*chosen, read.mShaderSource, read.mShaders);
             const DriverCache driverCache(harnessDirectory(), shaders.getName(), shaders.getSet().mDigest);
             driverCache.applyToDriver();
             driverCache.sweep();

@@ -9,7 +9,7 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/platform/gpu.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/gputimer.hpp>
@@ -43,13 +43,16 @@ namespace Rtx
             }
         };
 
-        /// The hold is the time asked on every frame, the first included, whatever the card's clock: the loop's
-        /// own clock reads what was asked and at most one tick (ten microseconds, NVIDIA's real-time clock step)
-        /// more, and the zone is no shorter than the loop.
+        /// The hold is the time asked on every frame, the first included, whatever the card's clock: the loop
+        /// states what it is known to have run for, its count less a step of its clock, which is what was asked
+        /// and at most ten microseconds more.
         ///
         /// A cold card idles at a few hundred megahertz and steps its clock over the first frames, which is where
         /// a hold set by a count missed by a third; a clock switch stalls the card for a millisecond or so, which
-        /// the zone shows and the loop's clock runs through, so the zone is only asked to be no shorter.
+        /// the zone shows and the loop's clock runs through. **No frame's zone is held to its loop**: a timestamp is
+        /// ordered after the commands before it and not ahead of those after it, so a zone's start may trail the
+        /// loop's, and AMD's Windows driver read one 40 ns under its hold in a loaded frame
+        /// (`docs/research/2026-12-01-hold-zone-clocks.md`).
         ///
         /// The extension does not promise the two counters run at one rate, so from the shortest frame of the 4 ms
         /// hold to that of the 24 ms one the zone must grow by what the loop does, within 15%. A difference, since
@@ -93,7 +96,6 @@ namespace Rtx
                     const std::uint32_t held = static_cast<const Shaders::FrameCounts*>(counts.map())->mHeldTicks;
                     EXPECT_GE(held, hold->getTicks()) << "frame " << frame;
                     EXPECT_LE(held, hold->getTicks() + tenMicroseconds) << "frame " << frame;
-                    EXPECT_GE(zoneMs, card.timestampMs(held)) << "frame " << frame;
                     if (zoneMs < shortestZoneMs[which])
                     {
                         shortestZoneMs[which] = zoneMs;

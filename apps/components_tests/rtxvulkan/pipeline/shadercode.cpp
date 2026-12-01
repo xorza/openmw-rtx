@@ -19,6 +19,7 @@
 #include <components/rtxvulkan/device/driverprofile.hpp>
 #include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/pipeline/pipelinelayout.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>

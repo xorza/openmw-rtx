@@ -11,7 +11,8 @@
 #include "scene.h"
 #include "basis.glsl"
 #include "bindings.glsl"
-#include "traversal.glsl"
+#include "surface.glsl"
+#include "turns.glsl"
 #include "variants.glsl"
 
 /// The lobe's two integrals at a cosine to the eye and a perceptual roughness: the table's four
@@ -93,18 +94,21 @@ Gloss glossOf(Surface surface)
     return gloss;
 }
 
-/// `surface` with its lobe made diffuse, for a hit that shades no lobe of its own: the directional albedo the lobe
-/// reflects toward the eye, compensated (`Gloss::mAlbedo`), added to the diffuse albedo, and no reflectance left,
+/// `surface` with its lobe made diffuse, for a hit that shades no lobe of its own: the directional albedo `E` the
+/// lobe reflects toward the eye, compensated (`Gloss::mAlbedo`), in the diffuse albedo, and no reflectance left,
 /// so `glossOf` answers no lobe in one test and a caller that folds every surface it shades compiles none.
 ///
 /// **What the lobe sent back under light from every side alike, in the diffuse half**, its direction lost: as
 /// Unreal's surface cache takes every hit as diffuse with a metal's reflectance added to its diffuse colour
-/// (`EnvBRDFApproxFullyRough`), but at the hit's own roughness and cosine, off the lobe's own table. The diffuse
-/// half keeps the whole of its share, where the lobe took the Fresnel term off it per light: a few hundredths of
-/// a dielectric's albedo. The ambient albedo is left as it is, since no lobe takes the fill.
+/// (`EnvBRDFApproxFullyRough`), but at the hit's own roughness and cosine, off the lobe's own table.
+///
+/// **The diffuse half keeps what the lobe did not reflect**, `albedo * (1 - E) + E`, so no surface sends back
+/// more than it met (`docs/architecture.md`, "A landing's diffuse half keeps what its lobe did not reflect"). The
+/// ambient albedo is left as it is, since no lobe takes the fill.
 Surface lobeAsDiffuse(Surface surface)
 {
-    surface.mAlbedo += glossOf(surface).mAlbedo;
+    const vec3 lobe = glossOf(surface).mAlbedo;
+    surface.mAlbedo = surface.mAlbedo * (1.0 - lobe) + lobe;
     surface.mSpecular = vec3(0.0);
     return surface;
 }
@@ -190,8 +194,7 @@ LobeSample lobeSample(Gloss gloss, vec2 draw)
     // **Bounded** (`boundedCap`): no draw is spent on a facet that reflects the eye under the
     // horizon, and each weighs the bounded density's share of the whole cap's.
     const float bound = boundedCap(eye, gloss.mAlpha);
-    const float turn = TAU * draw.y;
-    const vec3 facet = visibleNormal(eye, gloss.mAlpha, draw.x, vec2(cos(turn), sin(turn)), bound);
+    const vec3 facet = visibleNormal(eye, gloss.mAlpha, draw.x, phasorAt(draw.y), bound);
     const vec3 halfway = tangent * facet.x + bitangent * facet.y + gloss.mNormal * facet.z;
 
     LobeSample sampled;

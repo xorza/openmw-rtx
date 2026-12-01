@@ -40,7 +40,7 @@ void main()
     const uint first = lane * per;
     const uint last = min(first + per, tiles);
 
-    SpriteTileList list = SpriteTileList(bin.mList);
+    SpriteTileBins list = SpriteTileBins(bin.mList);
 
     uint own = 0u;
     for (uint tile = first; tile < last; ++tile)

@@ -42,6 +42,7 @@ namespace Rtx
             Shaders::CompositeConstants constants, const Image& composed, GpuTimer* timer) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::CompositeConstants> mPipeline;
 
         /// What the sum's binding points at when nothing is being summed. The shader touches the

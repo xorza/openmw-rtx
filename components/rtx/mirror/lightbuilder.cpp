@@ -55,7 +55,7 @@ namespace Rtx
         ///
         /// **Derived is the shape and by eye is the level**, like `sIntensity`: nothing in the derivation says how a
         /// burst stands to the lamps of a room, which were set by eye too. At one and four radii a burst was judged too
-        /// dim and too short, and at four and eight still too short: `falloff` windows a lamp to nought at its reach,
+        /// dim and too short, and at four and eight still too short: `falloffAt` windows a lamp to nought at its reach,
         /// so a reach is where the pool is cut and not where it fades, and sixteen radii puts the cut where an inverse
         /// square at four times the intensity has fallen to a quarter of the level the four-radius pool was cut at: `4
         /// / 16^2` against `1 / 4^2`.

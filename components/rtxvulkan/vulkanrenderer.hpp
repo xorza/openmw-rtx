@@ -16,12 +16,16 @@
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/lampchanges.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -89,7 +93,7 @@ namespace Rtx
         void awaitBlocks() override;
         void standScene(SceneSlot slot, const SceneDesc& scene) override;
         SceneHeld describeHeld(SceneSlot slot) const override;
-        const SceneStats& getSceneStats() const override { return mStats; }
+        SceneStats getSceneStats() const override;
         MemoryReport getMemoryReport() const override;
         MemoryPrices priceMemory() const override;
         std::vector<CopyRate> measureCopies() override;
@@ -257,8 +261,6 @@ namespace Rtx
         /// renderer's own events cost the next traced frame — a new extent, a new world, the first
         /// frame of all — and the camera the last frame was traced with.
         FrameDescriber mDescriber;
-
-        SceneStats mStats;
 
         /// Everything between a finished trace and a target, for the frame and for every picture
         /// inside the interface.

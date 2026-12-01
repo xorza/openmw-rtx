@@ -44,9 +44,8 @@ void main()
     // **The decal first, and the solid placed after it**, its hit and its plane alone, so no resolved surface is
     // held through another's.
     const Surface decal = storedDecalOf(record, stored, pixel);
-    const uvec4 hit = imageLoad(stageHit, stored);
-    const vec4 along = imageLoad(stageRayAlong, stored);
-    const Hit solid = committedHit(hit.x, hit.y, uintBitsToFloat(hit.zw), along.w, imageLoad(stageRayFrom, stored).w);
+    const StoredHit hit = solidHitAt(stored);
+    const Hit solid = committedHit(hit);
     const vec3 plane = planeOf(solid.mEdges);
-    storeStagePaint(stored, decal, solid.mPosition, faceforward(plane, along.xyz, plane));
+    storeStagePaint(stored, decal, solid.mPosition, faceforward(plane, hit.mAlong, plane));
 }

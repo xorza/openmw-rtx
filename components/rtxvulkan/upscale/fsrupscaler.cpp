@@ -270,21 +270,27 @@ namespace Rtx
         }
         static_assert(everyPassHasAModule(), "a pass `Pass` names and `sPassSpecs` leaves out");
 
-        ComputePipeline<NoConstants> makePass(const Device& device, const PassSpec& pass)
+        PipelineLayout makeLayout(const Device& device, const PassSpec& pass)
         {
             std::array<VkDescriptorSetLayoutBinding, sMostBindings> bindings{};
             for (std::size_t at = 0; at < pass.mBinds.size(); ++at)
                 bindings[at] = computeBinding(pass.mBinds[at].mBinding, typeOf(pass.mBinds[at].mAccess));
 
-            return ComputePipeline<NoConstants>(
-                device, std::span(bindings.data(), pass.mBinds.size()), {}, pass.mModule, pass.mName);
+            return computeLayout<NoConstants>(device, std::span(bindings.data(), pass.mBinds.size()));
         }
 
         template <std::size_t... At>
-        std::array<ComputePipeline<NoConstants>, FsrUpscaler::sPasses> makePasses(
-            const Device& device, std::index_sequence<At...>)
+        std::array<PipelineLayout, FsrUpscaler::sPasses> makeLayouts(const Device& device, std::index_sequence<At...>)
         {
-            return { makePass(device, sPassSpecs[At])... };
+            return { makeLayout(device, sPassSpecs[At])... };
+        }
+
+        template <std::size_t... At>
+        std::array<ComputePipeline<NoConstants>, FsrUpscaler::sPasses> makePasses(const Device& device,
+            const std::array<PipelineLayout, FsrUpscaler::sPasses>& layouts, std::index_sequence<At...>)
+        {
+            return { ComputePipeline<NoConstants>(device,
+                { .mLayout = layouts[At], .mModule = sPassSpecs[At].mModule, .mName = sPassSpecs[At].mName })... };
         }
 
         /// What every image the upscaler keeps is made for: written and read by its passes, sampled
@@ -472,7 +478,8 @@ namespace Rtx
 
     FsrUpscaler::FsrUpscaler(const Device& device)
         : mDevice(device)
-        , mPipelines(makePasses(device, std::make_index_sequence<sPasses>{}))
+        , mLayouts(makeLayouts(device, std::make_index_sequence<sPasses>{}))
+        , mPipelines(makePasses(device, mLayouts, std::make_index_sequence<sPasses>{}))
         , mSampler(makeTargetSampler(device, "fsr linear clamp"))
         , mBlocks(Buffer::deviceLocal(device, Shaders::FSR_BLOCKS_BYTES,
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "fsr constants"))

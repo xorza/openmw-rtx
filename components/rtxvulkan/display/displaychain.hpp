@@ -7,6 +7,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/sunglare.hpp>
@@ -27,7 +28,8 @@ namespace Rtx
     class GpuTimer;
     class Image;
     class Uploads;
-    class VisibilityPass;
+    class TraceInputs;
+    class TraceKernels;
     struct TraceResult;
 
     /// What a frame asks of the display chain beyond what a picture inside the interface does:
@@ -125,7 +127,8 @@ namespace Rtx
         /// @param puffs the trace's own pass, which composites the sprites over what was traced.
         /// @param textureLayout the scene's bindless textures, which the curve samples the star
         ///        sheet out of.
-        DisplayChain(const Device& device, const VisibilityPass& puffs, const SetLayout& textureLayout);
+        DisplayChain(const Device& device, const TraceKernels& kernels, const TraceInputs& inputs,
+            const SetLayout& textureLayout);
 
         /// The lens over `width` by `height`, which is what the frame is by the time the curve
         /// maps it: the upscaler's output where one runs and the trace's own extent where none
@@ -174,7 +177,8 @@ namespace Rtx
         /// which is nearly every frame.
         void recordDebugLines(VkCommandBuffer commands, const Display& what, const FrameLook& look);
 
-        const VisibilityPass& mPuffs;
+        const TraceKernels& mKernels;
+        const TraceInputs& mInputs;
 
         BloomPass mBloom;
         ExposurePass mExposure;

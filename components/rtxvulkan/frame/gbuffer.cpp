@@ -10,6 +10,7 @@
 #include <tuple>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/bindingtable.hpp>
@@ -21,6 +22,7 @@
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
 #include "framestep.hpp"
+#include "rendererfilter.hpp"
 
 namespace Rtx
 {
@@ -111,14 +113,15 @@ namespace Rtx
 
             // What `GBuffer::begin` clears a channel a trace may leave out through, read off the one
             // rule that says which those are.
-            if (!ChannelWrites{ .mPuffs = false, .mFill = false }.writes(channel))
+            if (!ChannelWrites{ .mPuffs = false, .mFill = false, .mLobe = false }.writes(channel))
                 described.mUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 
             return described;
         }
 
         /// What a trace writes into a channel `ChannelWrites` may leave out, where it has nothing to
-        /// say: no puff, nought colour wholly let through, and no fill, nought.
+        /// say: no puff, nought colour wholly let through; no fill, nought; and no lobe, nought at
+        /// `SPECULAR_NO_LOBE` under an albedo of one.
         VkClearColorValue nothingOf(const Channel channel)
         {
             switch (channel)
@@ -126,6 +129,10 @@ namespace Rtx
                 case Channel::Puffs:
                 case Channel::Fill:
                     return VkClearColorValue{ .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } };
+                case Channel::Specular:
+                    return VkClearColorValue{ .float32 = { 0.0f, 0.0f, 0.0f, Shaders::SPECULAR_NO_LOBE } };
+                case Channel::SpecularAlbedo:
+                    return VkClearColorValue{ .float32 = { 1.0f, 1.0f, 1.0f, 1.0f } };
                 default:
                     break;
             }
@@ -403,6 +410,9 @@ namespace Rtx
                 return mPuffs;
             case Channel::Fill:
                 return mFill;
+            case Channel::Specular:
+            case Channel::SpecularAlbedo:
+                return mLobe;
             default:
                 return true;
         }
@@ -410,32 +420,29 @@ namespace Rtx
 
     void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes)
     {
-        // The frame before's surfaces become what this one holds them to, and the images it read
-        // as those are this frame's to write.
-        const bool keeps = !mOthers.front().isEmpty();
-        if (keeps)
-            mNow ^= 1u;
-
-        // From undefined, because every pixel is written before any is read. One set of channels
-        // serves every frame and two are in flight, and the head barrier `CommandPool::begin`
-        // recorded is what orders this buffer after the last frame's readers.
+        // **A channel is laid out once and rests in `GENERAL`**: every pixel a trace writes is written before
+        // any is read, so a frame carries nothing of a channel into the next but its layout, and a barrier a
+        // channel a frame changed none. One set of channels serves every frame and two are in flight, and the
+        // head barrier `CommandPool::begin` recorded is what orders this buffer after the last frame's readers.
+        // The frame before's with them, where no frame wrote it yet: a history that fresh reads none of it, and
+        // a binding states it all the same.
         Barriers barriers(commands);
+        if (!mLaidOut)
+        {
+            for (const Channel channel : sEveryChannel)
+                get(channel).addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
+            if (!mOthers.front().isEmpty())
+                for (const Channel channel : sHeldChannels)
+                    getHeld(channel).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
+            mLaidOut = true;
+        }
         for (const Channel channel : sEveryChannel)
             if (writes.writes(channel))
-            {
-                get(channel).addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
                 mHoldsNothing[indexOf(channel)] = false;
-            }
+
+        // The stage images are an arena's, discarded each frame from where another image left their memory.
         for (std::size_t at = 0; at < mStages.size(); ++at)
             mStages[at].addTransition(barriers, mStages.firstUseOf(at), Use::sComputeWrite);
-
-        // **The frame before's laid out where no frame wrote it**, the first: a history that fresh
-        // reads none of it, and a binding states it all the same.
-        if (keeps && !mHeldLaidOut)
-            for (const Channel channel : sHeldChannels)
-                getHeld(channel).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
-        mHeldLaidOut = true;
-
         barriers.flush();
 
         // **The lists start empty**: each list's dispatch at no group across, no row down and one
@@ -459,10 +466,15 @@ namespace Rtx
             }
     }
 
-    void GBuffer::turnLampLists(const std::uint32_t width, const std::uint32_t height)
+    void GBuffer::turn(const std::uint32_t width, const std::uint32_t height)
     {
-        assert(width <= getWidth() && "lamp lists for a frame past the G-buffer's extent");
-        assert(height <= getHeight() && "lamp lists for a frame past the G-buffer's extent");
+        assert(width <= getWidth() && "a trace of a frame past the G-buffer's extent");
+        assert(height <= getHeight() && "a trace of a frame past the G-buffer's extent");
+
+        // The frame before's surfaces become what this one holds them to, and the images it read
+        // as those are this frame's to write: one image a pair where the past is dropped.
+        if (!mOthers.front().isEmpty())
+            mNow ^= 1u;
         mLampListsNow ^= 1u;
         mLampListsHeld = mLampListsExtent.width == width && mLampListsExtent.height == height;
         mLampListsExtent = VkExtent2D{ width, height };
@@ -470,30 +482,27 @@ namespace Rtx
 
     void GBuffer::handToStage(VkCommandBuffer commands)
     {
-        Barriers barriers(commands);
-        barriers.add(VkMemoryBarrier2{
-            .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER_2,
-            .pNext = nullptr,
-            .srcStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-            .srcAccessMask = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
-            .dstStageMask = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
-            .dstAccessMask = VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
-                | VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT,
-        });
-        barriers.flush();
+        Rtx::handOver(commands, Use::sBufferComputeWrite,
+            BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
+                VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
+                    | VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT });
+    }
+
+    void GBuffer::dispatchOver(const VkCommandBuffer commands, const std::uint32_t list) const
+    {
+        mStageTiles.nameForNext();
+        vkCmdDispatchIndirect(commands, mStageTiles.getHandle(), VkDeviceSize{ 4 } * list * sizeof(std::uint32_t));
     }
 
     void GBuffer::handOver(VkCommandBuffer commands) const
     {
         // A read after a write, and nothing more: every channel is read-only from here to the end
         // of the frame but the upscaler's masks, which the composing pass writes and orders for
-        // itself. Sampled as well as loaded, because an upscaler samples what it is handed.
-        Barriers barriers(commands);
-        for (const Channel channel : sEveryChannel)
-            get(channel).addTransition(barriers, Use::sComputeWrite, Use::sAnyShaderRead);
-        getStageRecord().addTransition(barriers, Use::sComputeWrite, Use::sComputeRead);
-
-        barriers.flush();
+        // itself. Sampled as well as loaded, because an upscaler samples what it is handed. **One
+        // dependency over all of them**, the stage's record among them: each rests in `GENERAL`, so a
+        // barrier an image stated the one order some twenty times.
+        Rtx::handOver(
+            commands, Use::sBufferComputeWrite, BufferUse{ Use::sAnyShaderRead.mStage, Use::sAnyShaderRead.mAccess });
     }
 
     SetLayout GBuffer::describeLayout(const Device& device)

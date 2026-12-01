@@ -359,15 +359,24 @@ namespace Rtx::Shaders
     /// lobe takes it as the diffuse half does, where Cycles softens the diffuse half alone.
     ///
     /// **Held to one**: a cosine so small that its square underflows has a root of nought, and would read two.
-    /// @param baseToLight the cosine between the light and the normal under the map.
+    ///
+    /// **In two halves, the surface's and a light's**: `a` is the two normals' alone, so a surface makes it once
+    /// (`bumpTerminator`) and each of its lights takes it (`bumpShadowingAt`), where one function made it again a
+    /// light.
     /// @param baseToMapped the cosine between the two normals.
-    RTX_SHADER float bumpShadowing(float baseToLight, float baseToMapped)
+    RTX_SHADER float bumpTerminator(float baseToMapped)
+    {
+        const float leaning = baseToMapped * baseToMapped;
+        return leaning > 1.0f / 9.0f ? max(0.125f * (1.0f / leaning - 1.0f), 0.0f) : 1.0f;
+    }
+
+    /// @param baseToLight the cosine between the light and the normal under the map.
+    /// @param terminator the surface's `a` (`bumpTerminator`).
+    RTX_SHADER float bumpShadowingAt(float baseToLight, float terminator)
     {
         const float cosine = min(baseToLight, 1.0f);
         const float squared = cosine * cosine;
-        const float leaning = baseToMapped * baseToMapped;
-        const float a = leaning > 1.0f / 9.0f ? max(0.125f * (1.0f / leaning - 1.0f), 0.0f) : 1.0f;
-        const float root = sqrt(squared + a * (1.0f - squared));
+        const float root = sqrt(squared + terminator * (1.0f - squared));
         return baseToLight > 0.0f ? min(2.0f * cosine / (cosine + root), 1.0f) : 0.0f;
     }
 

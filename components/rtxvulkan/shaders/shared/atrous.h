@@ -63,7 +63,12 @@ namespace Rtx::Shaders
     const uint ATROUS_COMPOSE_BIND_STAGE_RECORD = 18;
     const uint ATROUS_COMPOSE_BIND_UPSCALE_MASKS = 19;
     const uint ATROUS_COMPOSE_BIND_LAMPED_SHARE = 20;
-    const uint ATROUS_COMPOSE_BINDINGS = 21;
+
+    /// And where the composing level keeps the light it composed, where each pixel's field keeps it, in a
+    /// frame whose water splits pixels (`AtrousConstants::mSplits`): what the split blend reads of a split
+    /// pixel's neighbours once the frame is composed (`splitblend.comp`).
+    const uint ATROUS_COMPOSE_BIND_SPLIT_LIGHT = 21;
+    const uint ATROUS_COMPOSE_BINDINGS = 22;
 
     /// Where `atrous.comp`'s specialization constant sits: `ATROUS_WIDE`, true for the first level
     /// and false for every level after it.
@@ -110,12 +115,17 @@ namespace Rtx::Shaders
         /// what no other level reads.
         uint mShadowed RTX_ZERO;
         uint mLobed RTX_ZERO;
+
+        /// Non-zero where the frame's water splits pixels that a pass behind the composing level blends
+        /// (`SplitBlendPass`), so that level keeps the light it composed for it
+        /// (`ATROUS_COMPOSE_BIND_SPLIT_LIGHT`). What no other level reads.
+        uint mSplits RTX_ZERO;
     };
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
 #ifdef RTX_HOST
-    static_assert(sizeof(AtrousConstants) == 172, "AtrousConstants must be scalar-packed on every side");
+    static_assert(sizeof(AtrousConstants) == 176, "AtrousConstants must be scalar-packed on every side");
 #endif
 
 #ifdef RTX_HOST

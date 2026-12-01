@@ -19,8 +19,8 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/channel.hpp>
@@ -375,12 +375,12 @@ namespace Rtx::Testing
             EXPECT_TRUE(upscaler.isAt({ 64, 64 }, { 64, 64 }));
 
             mRenderer.setUpscale(Upscale::Quality);
-            EXPECT_EQ(mProbe.getChain().getWidth(), 42u);
-            EXPECT_EQ(mProbe.getChain().getHeight(), 42u);
+            EXPECT_EQ(mProbe.getChain().getShape().mExtent.width, 42u);
+            EXPECT_EQ(mProbe.getChain().getShape().mExtent.height, 42u);
             EXPECT_TRUE(upscaler.isAt({ 42, 42 }, { 64, 64 }));
 
             mRenderer.setUpscale(Upscale::Native);
-            EXPECT_EQ(mProbe.getChain().getWidth(), 64u);
+            EXPECT_EQ(mProbe.getChain().getShape().mExtent.width, 64u);
             EXPECT_TRUE(upscaler.isAt({ 64, 64 }, { 64, 64 }));
         }
 

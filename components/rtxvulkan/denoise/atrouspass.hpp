@@ -39,8 +39,9 @@ namespace Rtx
         /// What the last level composes the frame from where it composes (`atrouscompose.comp`),
         /// beside the channels and its own answer: the other filters' answers — the lobe's, the
         /// layers', and each shadow field's, or null where the field did not run — and whether a
-        /// surface can have a lobe (`CompositeConstants::mLobed`); and where the frame goes, in its
-        /// own order, writable by compute.
+        /// surface can have a lobe (`CompositeConstants::mLobed`); where the frame goes, in its
+        /// own order, writable by compute; and whether its water splits pixels, whose blend reads the
+        /// composed light out of the narrow scratch (`AtrousConstants::mSplits`).
         struct Composing
         {
             const Image& mComposed;
@@ -49,6 +50,7 @@ namespace Rtx
             const Image* mSkyShadow;
             const Image* mLampShadow;
             bool mLobed;
+            bool mSplits;
         };
 
         /// Runs every level, or the first alone where no bounce is traced, and returns the images the
@@ -76,6 +78,10 @@ namespace Rtx
         /// nothing composed.
         std::optional<Filtered> recordLevels(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
             const GBuffer& buffer, const DenoiseFrame& frame, const Composing* composing, GpuTimer* timer) const;
+
+        /// A level's layout, and a composing level's, which binds the composite's channels beside it.
+        PipelineLayout mLayout;
+        PipelineLayout mComposingLayout;
 
         /// The first level, wide, and every level after it, narrow (`ATROUS_WIDE`).
         ComputePipeline<Shaders::AtrousConstants> mWide;

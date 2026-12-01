@@ -19,7 +19,7 @@
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/files/conversion.hpp>
-#include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>

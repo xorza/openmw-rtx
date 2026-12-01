@@ -142,27 +142,22 @@ struct Held
     float mWeight;
 };
 
-/// Adds the four texels `before` spans to `held`, each by its matched share, where `fields` reads them.
-void gatherHistory(inout Held held, HistoryFootprint before, vec4 shares, HistoryFields fields)
+/// Adds to `held` the texels of `footprint` that `matched` marks (`RTX_HISTORY_MATCH`), each by its bilinear
+/// share, where `fields` reads them: every one, since the accumulator keeps a history of every surface.
+void gatherHistory(inout Held held, HistoryFootprint footprint, uint matched, HistoryFields fields)
 {
-    for (int i = 0; i < 4; ++i)
-    {
-        const float bilinear = cornerOf(shares, i);
-        const ivec2 tap = heldStoredAt(historyTap(before, i), frame.mHistory.mEyes.mWorld.mWidth, fields);
-        if (!(bilinear > 0.0))
-            continue;
-
-        const vec2 heldMoments = imageLoad(historyMoments, tap).rg;
-        const vec4 heldFill = imageLoad(historyFill, tap);
-        held.mMean += imageLoad(historyColour, tap).rgb * bilinear;
-        held.mMeanFill += heldFill.rgb * bilinear;
-        const uvec2 heldFast = imageLoad(historyFast, tap).xy;
-        held.mFast += unpackRgb9e5(heldFast.x) * bilinear;
-        held.mFastFill += unpackRgb9e5(heldFast.y) * bilinear;
-        held.mMoments += vec2(heldMoments.x, secondMoment(heldMoments.x, heldMoments.y)) * bilinear;
-        held.mFrames += heldFill.a * bilinear;
-        held.mWeight += bilinear;
-    }
+    const uvec2 extent = uvec2(frame.mHistory.mEyes.mWorld.mWidth, frame.mHistory.mEyes.mWorld.mHeight);
+    RTX_HISTORY_GATHER(weight, footprint, extent, fields, matched,
+        const vec4 heldFill = imageLoad(historyFill, historyStored), true,
+        const vec2 heldMoments = imageLoad(historyMoments, historyStored).rg;
+        held.mMean += imageLoad(historyColour, historyStored).rgb * historyBilinear;
+        held.mMeanFill += heldFill.rgb * historyBilinear;
+        const uvec2 heldFast = imageLoad(historyFast, historyStored).xy;
+        held.mFast += unpackRgb9e5(heldFast.x) * historyBilinear;
+        held.mFastFill += unpackRgb9e5(heldFast.y) * historyBilinear;
+        held.mMoments += vec2(heldMoments.x, secondMoment(heldMoments.x, heldMoments.y)) * historyBilinear;
+        held.mFrames += heldFill.a * historyBilinear)
+    held.mWeight += weight;
 }
 
 /// Whether the pixel at `tap` holds a surface nearer the eye than `away` by more than `tolerance`,
@@ -229,13 +224,12 @@ void main()
     const vec3 sampled = traced * kept;
     const vec3 sampledFill = ACCUMULATE_HOLDS_FILL ? imageLoad(fill, stored).rgb * kept : vec3(0.0);
     const vec2 seen = imageLoad(surfaceChannel, stored).xy;
-    const vec3 normal = unpackSurfaceNormal(seen.x);
     const float away = surfaceDistance(seen.y);
 
     // A pixel with no surface under it has nothing to accumulate and nothing to hand on. The sky is
     // resolved into `direct` by the trace and never reaches here as light.
     uint rounding = seededKey(pixelKey(uvec2(at)) + SEED_BOUNCE_ROUNDING, frame.mHistory.mFrame);
-    if (dot(normal, normal) <= 0.0)
+    if (seen.x == SURFACE_NO_NORMAL)
     {
         // **The sky writes its sample on too, and it has to.** The cascade copies a pixel with no surface
         // straight through, so one this never wrote would arrive there as whatever the allocation held —
@@ -269,9 +263,9 @@ void main()
         const uvec2 extent = uvec2(frame.mHistory.mEyes.mWorld.mWidth, frame.mHistory.mEyes.mWorld.mHeight);
         const HistoryFields fields
             = historyFieldsOf(at, motionHere, frame.mHistory.mFrame, frame.mHistory.mPreviousFrame);
-        RTX_HISTORY_SHARES(shares, before, extent, fields, historySurface, true, plane)
-        gatherHistory(held, before, shares, fields);
-        matched = historyMatchOf(shares);
+        RTX_HISTORY_MATCH(surfaces, before, extent, fields, historySurface, plane)
+        gatherHistory(held, before, surfaces, fields);
+        matched = surfaces;
 
         // **Where the surface was hidden and not off the screen**, the history along the occluder's motion
         // (`occluderMotion`).
@@ -285,8 +279,8 @@ void main()
             if (dual.z > 0.0)
             {
                 const HistoryFootprint along = historyFootprint(at, vec3(dual.xy, moved.z));
-                RTX_HISTORY_SHARES(alongShares, along, extent, fields, historySurface, true, plane)
-                gatherHistory(held, along, alongShares, fields);
+                RTX_HISTORY_MATCH(alongSurfaces, along, extent, fields, historySurface, plane)
+                gatherHistory(held, along, alongSurfaces, fields);
             }
         }
     }

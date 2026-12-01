@@ -1,12 +1,14 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include <osg/Vec3f>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/spritelistsize.hpp>
 #include <components/rtx/shaders/camera.h>
+#include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
@@ -37,8 +39,9 @@ namespace Rtx
         /// The classes the camera draws, `VisibilityConstants::mRayMask`.
         std::uint32_t mRayMask = 0;
 
-        /// Toward the sun, which the shade lights every sprite by.
-        osg::Vec3f mToSun;
+        /// Toward the sun, which the shade lights every sprite by, and nothing where it lights nothing: a
+        /// night's frame and a room's, shaded by the sky alone.
+        std::optional<osg::Vec3f> mToSun;
 
         /// The four of `asked`, the frame block a caller asked for.
         static BinCamera of(const Shaders::VisibilityConstants& asked)
@@ -46,7 +49,7 @@ namespace Rtx
             return BinCamera{ .mOrigin = asked.mOrigin,
                 .mCamera = asked.mEyes.mWorld,
                 .mRayMask = asked.mRayMask,
-                .mToSun = asked.mSun.mDirection };
+                .mToSun = Shaders::lights(asked.mSun) ? std::optional(asked.mSun.mDirection) : std::nullopt };
         }
     };
 
@@ -64,9 +67,9 @@ namespace Rtx
         /// Whether the bin took anything a puff is drawn as: a sprite, or a placement in the presence table.
         bool mPuffs = false;
 
-        /// Whether any of that is lit as a puff is (`puffLight`), which the air then lights by the frame's ambient
-        /// for: a sprite of an emitter that is not additive, or a placement in the presence table —
-        /// `Shaders::PUFFS_LIT`. A frame of flames alone casts no ambient ray from its air.
+        /// Whether any of that is lit as a puff is (`puffLight`), which reads what the air sees of the lights: a
+        /// sprite of an emitter that is not additive, or a placement in the presence table — one of
+        /// `Shaders::AIR_LIGHTS`' two readers. A frame of flames alone asks the air nothing.
         bool mLitPuffs = false;
     };
 
@@ -99,7 +102,7 @@ namespace Rtx
         /// bin's own, on the queue, left where a launch or a dispatch may read and write them. First, and apart from
         /// `record`, because the frame block carries `getTables`' addresses and the shelter launch that zeroes the
         /// sheltered sprites reads the block before the shade reads the sprites.
-        void take(const SpriteSource& source, const Shaders::Camera& camera, VkCommandBuffer commands);
+        void take(VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera);
 
         /// Shades the sprites `take` copied against the sun in place, and records the bin of them
         /// into the camera's screen tiles — ahead of the trace that reads the tiles, in the same
@@ -129,7 +132,7 @@ namespace Rtx
         /// writes over what it reads.
         GrowableBuffer mSprites;
 
-        /// One `Shaders::GpuEmitterFrame` an emitter, written by `VisibilityPass::recordSpriteEmitters`
+        /// One `Shaders::GpuEmitterFrame` an emitter, written by `recordSpriteEmitters`
         /// for this trace's camera.
         GrowableBuffer mEmitterFrames;
 

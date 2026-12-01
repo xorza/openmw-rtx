@@ -182,7 +182,9 @@ namespace Rtx
             };
             const Buffer block = Buffer::staging(device, sizeof(constants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "test");
 
-            const ComputePipeline<NoConstants> guides(device, sBindings, {}, "rrguides.comp.spv", "test-rr-guides");
+            const PipelineLayout layout = computeLayout<NoConstants>(device, sBindings);
+            const ComputePipeline<NoConstants> guides(
+                device, { .mLayout = layout, .mModule = "rrguides.comp.spv", .mName = "test-rr-guides" });
             const auto dispatchGuides = [&] {
                 block.writeAt(0, std::span<const Shaders::RrGuideConstants>(&constants, 1));
                 pool.submitAndWait([&](VkCommandBuffer commands) {

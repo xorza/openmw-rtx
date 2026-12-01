@@ -33,36 +33,48 @@ namespace Rtx
 
         /// The level's module over the fields `fields`' bits name, `SHADOW_SPEC_FIELDS`.
         ComputePipeline<Shaders::ShadowFilterConstants> makeFilter(
-            const Device& device, const std::uint32_t level, const std::uint32_t fields)
+            const Device& device, const PipelineLayout& layout, const std::uint32_t level, const std::uint32_t fields)
         {
             std::array<std::uint32_t, Shaders::SHADOW_SPEC_COUNT> specialization{};
             specialization[Shaders::SHADOW_SPEC_LEVEL] = level;
             specialization[Shaders::SHADOW_SPEC_FIELDS] = fields;
-            return ComputePipeline<Shaders::ShadowFilterConstants>(
-                device, sFilterBindings, {}, "shadowfilter.comp.spv", sFilterNames[level][fields - 1], specialization);
+            return ComputePipeline<Shaders::ShadowFilterConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "shadowfilter.comp.spv",
+                    .mName = sFilterNames[level][fields - 1],
+                    .mSpecialization = specialization });
         }
 
         /// The temporal pass, over a field of fractions where `fraction`.
-        ComputePipeline<Shaders::ShadowTilesConstants> makeTiles(const Device& device, const bool fraction)
+        ComputePipeline<Shaders::ShadowTilesConstants> makeTiles(
+            const Device& device, const PipelineLayout& layout, const bool fraction)
         {
             std::array<std::uint32_t, Shaders::SHADOW_TILES_SPEC_COUNT> specialization{};
             specialization[Shaders::SHADOW_TILES_SPEC_FRACTION] = fraction ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::ShadowTilesConstants>(device, sTilesBindings, {}, "shadowtiles.comp.spv",
-                fraction ? "shadow-tiles-fraction" : "shadow-tiles", specialization);
+            return ComputePipeline<Shaders::ShadowTilesConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "shadowtiles.comp.spv",
+                    .mName = fraction ? "shadow-tiles-fraction" : "shadow-tiles",
+                    .mSpecialization = specialization });
         }
 
         std::array<ComputePipeline<Shaders::ShadowFilterConstants>, (1u << Shaders::SHADOW_FIELD_COUNT) - 1u>
-        makeFilters(const Device& device, const std::uint32_t level)
+        makeFilters(const Device& device, const PipelineLayout& layout, const std::uint32_t level)
         {
-            return { makeFilter(device, level, 1u), makeFilter(device, level, 2u), makeFilter(device, level, 3u) };
+            return { makeFilter(device, layout, level, 1u), makeFilter(device, layout, level, 2u),
+                makeFilter(device, layout, level, 3u) };
         }
     }
 
     ShadowPass::ShadowPass(const Device& device)
-        : mMask(device, sMaskBindings, {}, "shadowmask.comp.spv", "shadow-mask")
-        , mTiles(makeTiles(device, false))
-        , mFractionTiles(makeTiles(device, true))
-        , mFilters{ makeFilters(device, 0), makeFilters(device, 1), makeFilters(device, 2) }
+        : mMaskLayout(computeLayout<Shaders::ShadowMaskConstants>(device, sMaskBindings))
+        , mTilesLayout(computeLayout<Shaders::ShadowTilesConstants>(device, sTilesBindings))
+        , mFilterLayout(computeLayout<Shaders::ShadowFilterConstants>(device, sFilterBindings))
+        , mMask(device, { .mLayout = mMaskLayout, .mModule = "shadowmask.comp.spv", .mName = "shadow-mask" })
+        , mTiles(makeTiles(device, mTilesLayout, false))
+        , mFractionTiles(makeTiles(device, mTilesLayout, true))
+        , mFilters{ makeFilters(device, mFilterLayout, 0), makeFilters(device, mFilterLayout, 1),
+            makeFilters(device, mFilterLayout, 2) }
     {
     }
 
@@ -102,9 +114,7 @@ namespace Rtx
         const ComputePipeline<Shaders::ShadowTilesConstants>& tiles
             = images.mField == ShadowField::Sky ? mTiles : mFractionTiles;
         DescriptorWrites writes(tiles);
-        writes.image(Shaders::SHADOW_TILES_BIND_SURFACE, buffer.get(Channel::Surface).describeStorage());
         writes.image(Shaders::SHADOW_TILES_BIND_MOTION, buffer.get(Channel::Motion).describeStorage());
-        writes.image(Shaders::SHADOW_TILES_BIND_HELD_SURFACE, buffer.getHeld(Channel::Surface).describeStorage());
         writes.image(Shaders::SHADOW_TILES_BIND_HISTORY, images.mHistory.describeStorage());
         writes.image(Shaders::SHADOW_TILES_BIND_MOMENTS_BEFORE, images.mMomentsBefore.describeStorage());
         writes.image(Shaders::SHADOW_TILES_BIND_MOMENTS, images.mMoments.describeStorage());
@@ -116,8 +126,11 @@ namespace Rtx
         writes.image(Shaders::SHADOW_TILES_BIND_SHARE, buffer.get(Channel::LampedShare).describeStorage());
 
         const Shaders::ShadowTilesConstants constants{
-            .mHistory = frame.history(images.mFresh),
-            .mField = static_cast<std::uint32_t>(images.mField),
+            .mWidth = camera.mWidth,
+            .mHeight = camera.mHeight,
+            .mFrame = frame.mSampled.mFrame,
+            .mPreviousFrame = frame.mWrittenBefore,
+            .mReset = images.mFresh ? 1u : 0u,
         };
 
         dispatch(commands, tiles, writes, constants,

@@ -7,17 +7,14 @@
 // What kind of frame this is, told to the compiler rather than to the branch predictor.
 //
 // **The trace is occupancy-bound, so a path nothing takes still costs the pixels that take another.** One
-// kernel serving an interior with no sun, no moons and no sea spends the registers the moons need on every
-// pixel of that room.
-//
-// **What the tuples are worth, measured** (`bench --views=all --variants=false` against the default, five
-// legs each way interleaved on a hot card, 2026-09-20, the trace zone's median): three per cent in a daytime
-// exterior (`one-cell-walk` 1.58 against 1.63 ms, `seyda-neen-shore` 2.58 against 2.66), where the full
-// tuple carries the moons' code the day never runs; nothing measurable in a room.
+// kernel serving a room with no sea and no mapped surface spends the registers the sea's and the maps' code
+// need on every pixel of that room.
 //
 // **Each of these stands in front of the runtime test it replaces and never in place of it.** True leaves the
 // shader exactly as it was; false is set only where the test behind it already answers no, so what the
-// compiler removes is dead code and not an answer.
+// compiler removes is dead code and not an answer. `HAS_RELIEF` is the one a run may also name false
+// (`--relief=false`), the A/B of its march: a run of the full tuple's kernels alone, which march it, refuses
+// that.
 //
 // **The sun, the moons and a mod's maps are no constants**: their tests (`sunUp`, `moonsUp`, `MATERIAL_MOD_MAPS`)
 // stand alone, as a kernel compiled with them in holds no more registers on RADV than one without, in every stage,

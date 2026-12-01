@@ -15,9 +15,10 @@
 namespace Rtx
 {
     SpriteBinPass::SpriteBinPass(const Device& device)
-        : mRects(device, {}, {}, "spriterects.comp.spv", "sprite rects")
-        , mStarts(device, {}, {}, "spritestarts.comp.spv", "sprite starts")
-        , mRuns(device, {}, {}, "spriteruns.comp.spv", "sprite runs")
+        : mLayout(computeLayout<Shaders::SpriteBinConstants>(device, {}))
+        , mRects(device, { .mLayout = mLayout, .mModule = "spriterects.comp.spv", .mName = "sprite rects" })
+        , mStarts(device, { .mLayout = mLayout, .mModule = "spritestarts.comp.spv", .mName = "sprite starts" })
+        , mRuns(device, { .mLayout = mLayout, .mModule = "spriteruns.comp.spv", .mName = "sprite runs" })
     {
     }
 
@@ -88,7 +89,8 @@ namespace Rtx
     }
 
     SpriteShadePass::SpriteShadePass(const Device& device)
-        : mShade(device, {}, {}, "spriteshade.comp.spv", "sprite shade")
+        : mShadeLayout(computeLayout<Shaders::SpriteShadeConstants>(device, {}))
+        , mShade(device, { .mLayout = mShadeLayout, .mModule = "spriteshade.comp.spv", .mName = "sprite shade" })
     {
     }
 
@@ -97,6 +99,8 @@ namespace Rtx
     {
         assert(shade.mSprites != 0 && shade.mEmitters != 0 && shade.mOrder != 0
             && "a shading over a table addressed as nothing");
+        assert(shade.mLights >= 1 && "a shading by no light");
+        assert(shade.mLights <= Shaders::SPRITE_SHADE_LIGHTS && "a shading by a light the kernel has none of");
 
         // A frame with no emitters has nothing to shade, and the sprites it has none of carry the
         // nought they were built with.
@@ -105,10 +109,11 @@ namespace Rtx
 
         const GpuZone timed(timer, commands, FrameZone::Shade);
 
-        // One workgroup per emitter per light, and the ones with nothing to do exit at once: the count is tens, so that
-        // is cheaper than a host pass that worked out which to launch. Whatever the queue last did to this copy is
-        // behind the head barrier `CommandPool::begin` recorded; the host's write of the emitters is behind the submit.
-        dispatch(commands, mShade, shade, Groups{ .mX = shade.mEmitterCount * Shaders::SPRITE_SHADE_LIGHTS });
+        // One workgroup per emitter per light the frame has, and the ones with nothing to do exit at once: the count is
+        // tens, so that is cheaper than a host pass that worked out which to launch. Whatever the queue last did to
+        // this copy is behind the head barrier `CommandPool::begin` recorded; the host's write of the emitters is
+        // behind the submit.
+        dispatch(commands, mShade, shade, Groups{ .mX = shade.mEmitterCount * shade.mLights });
 
         // The bin reads the sprites next and the trace reads them after that.
         handOver(commands, Use::sBufferComputeWrite, Use::sBufferShaderRead);

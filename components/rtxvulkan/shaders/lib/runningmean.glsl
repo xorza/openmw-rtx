@@ -18,11 +18,14 @@ struct RunningMean
 };
 
 /// The weight this frame takes in a running mean of `frames` frames: an exact mean while the
-/// history is short, an exponential one once it reaches `ACCUMULATE_FRAMES`. **One for the glossy filter's
-/// and the pane filter's running means**; the accumulator's keeps its span in seconds (`ACCUMULATE_SECONDS`).
-float historyAlpha(float frames)
+/// history is short, an exponential one once it reaches `longest`. **One for the glossy filter's
+/// and the pane filter's running means.**
+///
+/// @param longest the longest history the filter keeps this frame, in frames
+///        (`TemporalLayerConstants::mHistoryFrames`).
+float historyAlpha(float frames, float longest)
 {
-    return 1.0 / min(frames + 1.0, ACCUMULATE_FRAMES);
+    return 1.0 / min(frames + 1.0, longest);
 }
 
 /// The history a texel holds, or the bilinear sum of several over the `weight` they sum to.
@@ -49,9 +52,10 @@ RunningMean startedMean(vec3 sampled)
 ///
 /// @param kept from nought to one: the glossy filter's share of a reflection the view still sees,
 ///        and one wherever the light does not turn with the view.
-RunningMean blendedMean(vec3 sampled, RunningMean held, float kept)
+/// @param longest as `historyAlpha` takes it.
+RunningMean blendedMean(vec3 sampled, RunningMean held, float kept, float longest)
 {
-    const float alpha = max(1.0 - kept, historyAlpha(held.mFrames));
+    const float alpha = max(1.0 - kept, historyAlpha(held.mFrames, longest));
     return RunningMean(mix(held.mMean, sampled, alpha), 1.0 / alpha);
 }
 

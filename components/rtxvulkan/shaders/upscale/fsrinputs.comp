@@ -20,12 +20,39 @@
 #define FSR3UPSCALER_BIND_CB_FSR3UPSCALER FSR_INPUTS_BIND_CONSTANTS
 
 #include "upscale/fsrcallbacks.glsl"
-#include "fsr3upscaler/ffx_fsr3upscaler_common.h"
-#include "fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h"
 
 layout(local_size_x = FSR_WORKGROUP, local_size_y = FSR_WORKGROUP) in;
 
+/// The workgroup's depths and the ring of pixels round it, which the SDK's nearest depth reads nine of a pixel
+/// (`FindNearestDepth`): **made once a pixel of the square and not once a read**, since a depth is a ray rebuilt
+/// through the eye that saw its surface (`upscaleDepth`), and nine a pixel were nine rays.
+const uint DEPTH_SPAN = FSR_WORKGROUP + 2u;
+shared FfxFloat32 gDepths[DEPTH_SPAN][DEPTH_SPAN];
+
+/// The square's corner, a pixel before the workgroup's own.
+FfxInt32x2 DepthCorner()
+{
+    return FfxInt32x2(gl_WorkGroupID.xy * FSR_WORKGROUP) - 1;
+}
+
+FfxFloat32 LoadInputDepth(FfxInt32x2 iPxPos)
+{
+    const FfxInt32x2 square = iPxPos - DepthCorner();
+    return gDepths[square.y][square.x];
+}
+
+#include "fsr3upscaler/ffx_fsr3upscaler_common.h"
+#include "fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h"
+
 void main()
 {
+    for (uint i = gl_LocalInvocationIndex; i < DEPTH_SPAN * DEPTH_SPAN; i += FSR_WORKGROUP * FSR_WORKGROUP)
+    {
+        const FfxInt32x2 square = FfxInt32x2(i % DEPTH_SPAN, i / DEPTH_SPAN);
+        gDepths[square.y][square.x] = InputDepthAt(DepthCorner() + square);
+    }
+
+    barrier();
+
     PrepareInputs(FfxInt32x2(gl_GlobalInvocationID.xy));
 }

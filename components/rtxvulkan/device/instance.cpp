@@ -13,7 +13,7 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 #include "requirements.hpp"
 #include "result.hpp"

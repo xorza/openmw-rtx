@@ -117,6 +117,8 @@ namespace Rtx
 
         const Device& mDevice;
 
+        /// A layout a pass, each of its own bindings.
+        std::array<PipelineLayout, sPasses> mLayouts;
         std::array<ComputePipeline<NoConstants>, sPasses> mPipelines;
         Sampler mSampler;
 

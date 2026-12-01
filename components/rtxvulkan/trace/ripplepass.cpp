@@ -61,8 +61,11 @@ namespace Rtx
 
     RipplePass::RipplePass(const Device& device)
         : mDevice(device)
-        , mStepPipeline(device, sStepBindings, {}, "ripplestep.comp.spv", "ripple step")
-        , mComposePipeline(device, sComposeBindings, {}, "ripplecompose.comp.spv", "ripple compose")
+        , mStepLayout(computeLayout<Shaders::RippleStepConstants>(device, sStepBindings))
+        , mStepPipeline(device, { .mLayout = mStepLayout, .mModule = "ripplestep.comp.spv", .mName = "ripple step" })
+        , mComposeLayout(computeLayout<NoConstants>(device, sComposeBindings))
+        , mComposePipeline(
+              device, { .mLayout = mComposeLayout, .mModule = "ripplecompose.comp.spv", .mName = "ripple compose" })
         , mMips(device)
         , mSampler(makeBorderSampler(device, "ripples"))
         , mImpulses([&](const FrameSlot) {
@@ -128,10 +131,15 @@ namespace Rtx
         mOrigin = originOf(window);
     }
 
-    void RipplePass::record(const VkCommandBuffer commands, Uploads& uploads, const FrameSlot slot,
-        const std::span<const RippleImpulse> impulses, const osg::Vec2f& eye, const double waterSeconds,
-        GpuTimer* const timer)
+    void RipplePass::record(const VkCommandBuffer commands, const Frame& frame)
     {
+        Uploads& uploads = frame.mUploads;
+        const FrameSlot slot = frame.mSlot;
+        const std::span<const RippleImpulse> impulses = frame.mImpulses;
+        const osg::Vec2f& eye = frame.mEye;
+        const double waterSeconds = frame.mWaterSeconds;
+        GpuTimer* const timer = frame.mTimer;
+
         ++mFrames;
 
         // What the slot's last frame reported, once its submit is done: nought there, with nothing

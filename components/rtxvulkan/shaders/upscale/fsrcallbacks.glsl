@@ -116,8 +116,9 @@ layout (set = SET_PASS, binding = FSR_INPUTS_BIND_INPUTS, scalar) uniform cbInpu
     UpscaleInputConstants cbInputs;
 };
 
-/// The depth every upscaler is handed (`upscaleDepth`), and nought off the frame.
-FfxFloat32 LoadInputDepth(FfxInt32x2 iPxPos)
+/// The depth every upscaler is handed (`upscaleDepth`), and nought off the frame: what the module that binds
+/// the surface answers `LoadInputDepth` with, off a tile it fills once (`fsrinputs.comp`).
+FfxFloat32 InputDepthAt(FfxInt32x2 iPxPos)
 {
     const InputPixel at = InputPixelOf(iPxPos);
     const ivec2 stored = channelAt(CHANNEL_SURFACE, at.mStored, uint(RenderSize().x), fieldSwapOf(cbInputs.mFrame));

@@ -32,7 +32,7 @@ LIBRARIES = "remote-lib"
 
 # The harness's switches that name what a run writes, and what it reads.
 OUTPUTS = ("json", "frame-times", "out", "pipeline-code")
-INPUTS = ("against", "keys")
+INPUTS = ("against", "keys", "shaders")
 
 # A switch that names what the other machine cannot reach: perf's fifo.
 LOCAL = ("perf-control",)

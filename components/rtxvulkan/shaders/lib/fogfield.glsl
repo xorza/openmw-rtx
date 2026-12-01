@@ -22,12 +22,12 @@ const mat2 FOG_TURN[FOG_SCALES] = mat2[FOG_SCALES](mat2(1.0, 0.0, 0.0, 1.0),
 /// is the field averaged over twice the texels of the one under it, so the level a step reaches is the one
 /// whose texel is the step's own width.
 ///
-/// @param spacing how far apart the march is sampling here.
+/// @param spacingLevel the logarithm of how far apart the march is sampling here, which a scale's level is
+///        less its texel's: one logarithm a point for its three scales, where each divided and took its own.
 /// @param scale which of `VisibilityConstants::mFogOffsets` the read is moved by.
-vec2 fogFieldAt(vec3 position, float tile, float spacing, uint scale)
+vec2 fogFieldAt(vec3 position, float tile, float spacingLevel, uint scale)
 {
-    const float texel = tile / float(FOG_FIELD_SIZE);
-    const float level = clamp(log2(max(spacing / texel, 1.0)), 0.0, FOG_FIELD_COARSEST);
+    const float level = clamp(spacingLevel - log2(tile / float(FOG_FIELD_SIZE)), 0.0, FOG_FIELD_COARSEST);
 
     return textureLod(fogField, position / tile + frame.mFogOffsets[scale], level).xy;
 }
@@ -42,7 +42,8 @@ float fogShape(vec3 position, float spacing)
     // **The coarsest scale is read undisplaced.** What a warp is for is breaking the regularity of
     // the structure inside a bank, and at this scale a bank is the whole shape rather than a lattice
     // with something laid on it.
-    const vec2 coarse = fogFieldAt(position, FOG_TILE, spacing, 0u);
+    const float spacingLevel = log2(spacing);
+    const vec2 coarse = fogFieldAt(position, FOG_TILE, spacingLevel, 0u);
 
     // Two channels of a fetch already taken, so a vector out of a scalar field costs nothing. Horizontal, and
     // the volume does not change that: the vertical shape is the height falloff, which dragging the domain
@@ -60,7 +61,7 @@ float fogShape(vec3 position, float spacing)
         tile /= FOG_LACUNARITY;
 
         const vec3 turned = vec3(FOG_TURN[scale] * warped.xy, warped.z);
-        total += amplitude * (fogFieldAt(turned, tile, spacing, scale).x - 0.5);
+        total += amplitude * (fogFieldAt(turned, tile, spacingLevel, scale).x - 0.5);
         squares += amplitude * amplitude;
     }
 

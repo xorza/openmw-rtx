@@ -9,6 +9,9 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
+#include "framereport.hpp"
+#include "rendereroptions.hpp"
+
 namespace Rtx
 {
     NullRenderer::NullRenderer(const RendererOptions& options)

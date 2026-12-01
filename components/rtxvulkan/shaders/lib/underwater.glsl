@@ -4,7 +4,7 @@
 // What a column of water does to the light crossing it.
 //
 // **Apart from `water.glsl`, so what lights a surface below the waterline does not take the water surface
-// with it.** `shading.glsl`, `sprites.glsl` and the direct, landing and panes kernels ask what is left of a
+// with it.** `gather.glsl`, `sprites.glsl` and the direct, landing and panes kernels ask what is left of a
 // light after a column; only the kernels that meet the surface itself shade it, through `water.glsl`, which
 // reads its column from here.
 
@@ -120,7 +120,10 @@ struct SkyPassageRun
     /// `RUN_IDLE` once `mPassage` holds the answer.
     uint mStep;
 
-    SkySource mSky;
+    /// Which of the sky's sources it is asked of (`skySourceAt`), **by its id and not as the source**, whose
+    /// direction, irradiance and limb are a read of the frame's block at the turn that takes them and seven
+    /// numbers held through every traversal of the walk otherwise.
+    uint mSource;
     vec3 mPosition;
 
     /// The step off the triangle `mPosition` stands on (`stepOf`), or nought for a point in the
@@ -144,11 +147,11 @@ const uint SKY_PASSAGE_ALONE = 2u;
 const uint SKY_PASSAGE_UNDER = 3u;
 const uint SKY_PASSAGE_OVER = 4u;
 
-SkyPassageRun skyPassageRunOf(SkySource sky, vec3 position, vec3 off, BentPath bent, vec2 draw, bool nearest)
+SkyPassageRun skyPassageRunOf(uint source, vec3 position, vec3 off, BentPath bent, vec2 draw, bool nearest)
 {
     SkyPassageRun run;
     run.mStep = SKY_PASSAGE_START;
-    run.mSky = sky;
+    run.mSource = source;
     run.mPosition = position;
     run.mOff = off;
     run.mBent = bent;
@@ -170,7 +173,8 @@ bool skyPassageBent(SkyPassageRun run)
 /// leg over the surface leaves from where this one comes up.
 vec3 drawnUnder(SkyPassageRun run)
 {
-    return coneDirection(-run.mBent.mTravelling, waterLimb(run.mSky.mLimb, run.mBent.mPath), run.mDraw);
+    return coneDirection(
+        -run.mBent.mTravelling, waterLimb(skySourceAt(run.mSource).mLimb, run.mBent.mPath), run.mDraw);
 }
 
 /// How far up the line `up` the point's depth of water reaches the surface.
@@ -191,7 +195,7 @@ RayAsk skyPassageFirstAsk(SkyPassageRun run)
         return noRay();
 
     if (!skyPassageBent(run))
-        return skyAsk(run.mSky, run.mPosition, run.mOff, run.mDraw, run.mNearest);
+        return skyAsk(skySourceAt(run.mSource), run.mPosition, run.mOff, run.mDraw, run.mNearest);
 
     const vec3 up = drawnUnder(run);
     return skyLightAsk(leaveSurface(run.mPosition, run.mOff, up), up, toSurface(run, up), run.mNearest);
@@ -208,7 +212,7 @@ RayAsk skyPassageOverAsk(SkyPassageRun run)
     const vec3 up = drawnUnder(run);
     const vec2 surfaced = run.mPosition.xy + up.xy * toSurface(run, up);
     return skyPassageBent(run)
-        ? skyAsk(run.mSky, vec3(surfaced, frame.mWaterLevel), vec3(0.0), run.mDraw, run.mNearest)
+        ? skyAsk(skySourceAt(run.mSource), vec3(surfaced, frame.mWaterLevel), vec3(0.0), run.mDraw, run.mNearest)
         : noRay();
 }
 
@@ -259,7 +263,8 @@ void stepSkyPassage(inout SkyPassageRun run, RayAnswer answered, inout RayAsk as
         return;
     }
 
-    run.mPassage = joinedPassage(run.mUnder, passageAnswered(answered), run.mBent.mPath, run.mSky.mLimb);
+    run.mPassage
+        = joinedPassage(run.mUnder, passageAnswered(answered), run.mBent.mPath, skySourceAt(run.mSource).mLimb);
     run.mStep = RUN_IDLE;
 }
 
@@ -456,7 +461,7 @@ void startShaftStep(inout ColumnRun run, inout SkyPassageRun skyPassage)
     // as on from it, so a hull or a rock under the water shadows the water in front of it as it shadows the
     // bed.
     const vec2 draw = fract(run.mAimed + float(run.mShaft) * R2_STEPS);
-    skyPassage = skyPassageRunOf(skySourceAt(SKY_SOURCE_SUN), at, vec3(0.0), bent, draw, false);
+    skyPassage = skyPassageRunOf(SKY_SOURCE_SUN, at, vec3(0.0), bent, draw, false);
 
     run.mLensed = weight * mix(1.0, caustic(bent.mMet, bent.mDepth, run.mFootprint), run.mShow);
     run.mPlain += weight;

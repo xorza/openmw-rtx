@@ -45,10 +45,13 @@ shared uint movingHere;
 /// over the `mPress` sixtieths its frame stood for, what that many presses keep. Upstream presses once a step
 /// for every frame since the last, so a wake presses deeper the higher the frame rate; pressed for its frame's
 /// time, a wading actor presses as deep at any.
+///
+/// **Past twice the radius a texel is untouched, selected and not worked out**: all of it is kept there, and a
+/// power of one is one only as nearly as a device's `pow` says, which left to it would stir still water a step.
 vec2 pressed(vec2 heights, GpuRippleImpulse impulse, vec2 texel)
 {
     const float away = length(impulse.mAt - texel) / max(impulse.mRadius, 1.0e-3);
-    const float kept = pow(clamp(0.2 * abs(away - 1.0) + 0.8, 0.0, 1.0), impulse.mPress);
+    const float kept = away < 2.0 ? pow(clamp(0.2 * abs(away - 1.0) + 0.8, 0.0, 1.0), impulse.mPress) : 1.0;
 
     return mix(vec2(RIPPLE_PRESS_DEPTH), heights, kept);
 }

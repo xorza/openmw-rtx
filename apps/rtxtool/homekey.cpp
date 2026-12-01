@@ -23,7 +23,7 @@
 #include <components/misc/result.hpp>
 #include <components/platform/appendfile.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 
 namespace RtxTool
 {

@@ -5,7 +5,6 @@
 #include <cstdint>
 
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/pipelinereport.hpp>
 #include <components/rtxvulkan/device/result.hpp>
@@ -15,18 +14,19 @@
 
 namespace Rtx
 {
-    Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(const Device& device, const PipelineLayout& layout,
-        const GraphicsPipelineOptions& options, const ShaderCode& code)
+    Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
+        const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec)
     {
-        PipelineCreation creation(device, options.mName, VK_PIPELINE_BIND_POINT_GRAPHICS);
-        const Specialization vertexConstants(device, options.mVertexModule, options.mSpecialization);
-        const Specialization fragmentConstants(device, options.mFragmentModule, options.mSpecialization);
+        const PipelineLayout& layout = spec.mLayout;
+        PipelineCreation creation(device, spec.mName, VK_PIPELINE_BIND_POINT_GRAPHICS);
+        const Specialization vertexConstants(device, spec.mVertexModule, spec.mSpecialization);
+        const Specialization fragmentConstants(device, spec.mFragmentModule, spec.mSpecialization);
 
         const std::array<VkPipelineShaderStageCreateInfo, 2> stages{
             VkPipelineShaderStageCreateInfo{
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                .pNext = code.stage(options.mVertexModule, VK_SHADER_STAGE_VERTEX_BIT, layout.getSetTables(),
-                    layout.getPushRange(), options.mSpecialization),
+                .pNext = code.stage(spec.mVertexModule, VK_SHADER_STAGE_VERTEX_BIT, layout.getSetTables(),
+                    layout.getPushRange(), spec.mSpecialization),
                 .flags = 0,
                 .stage = VK_SHADER_STAGE_VERTEX_BIT,
                 .module = VK_NULL_HANDLE,
@@ -35,8 +35,8 @@ namespace Rtx
             },
             VkPipelineShaderStageCreateInfo{
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-                .pNext = code.stage(options.mFragmentModule, VK_SHADER_STAGE_FRAGMENT_BIT, layout.getSetTables(),
-                    layout.getPushRange(), options.mSpecialization),
+                .pNext = code.stage(spec.mFragmentModule, VK_SHADER_STAGE_FRAGMENT_BIT, layout.getSetTables(),
+                    layout.getPushRange(), spec.mSpecialization),
                 .flags = 0,
                 .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
                 .module = VK_NULL_HANDLE,
@@ -45,23 +45,23 @@ namespace Rtx
             },
         };
 
-        code.feed(options.mVertexModule, options.mVertexAttributes);
+        code.feed(spec.mVertexModule, spec.mVertexAttributes);
 
         const VkPipelineVertexInputStateCreateInfo vertexInput{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
             .pNext = nullptr,
             .flags = 0,
-            .vertexBindingDescriptionCount = static_cast<std::uint32_t>(options.mVertexBindings.size()),
-            .pVertexBindingDescriptions = options.mVertexBindings.data(),
-            .vertexAttributeDescriptionCount = static_cast<std::uint32_t>(options.mVertexAttributes.size()),
-            .pVertexAttributeDescriptions = options.mVertexAttributes.data(),
+            .vertexBindingDescriptionCount = static_cast<std::uint32_t>(spec.mVertexBindings.size()),
+            .pVertexBindingDescriptions = spec.mVertexBindings.data(),
+            .vertexAttributeDescriptionCount = static_cast<std::uint32_t>(spec.mVertexAttributes.size()),
+            .pVertexAttributeDescriptions = spec.mVertexAttributes.data(),
         };
 
         const VkPipelineInputAssemblyStateCreateInfo assembly{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
             .pNext = nullptr,
             .flags = 0,
-            .topology = options.mTopology,
+            .topology = spec.mTopology,
             .primitiveRestartEnable = VK_FALSE,
         };
 
@@ -109,12 +109,12 @@ namespace Rtx
         // Additive keeps what is under it whole and adds to it; `Over` takes that much of it
         // away first. The two differ in this one factor and nothing else.
         const VkBlendFactor destination
-            = options.mBlend == Blend::Additive ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            = spec.mBlend == Blend::Additive ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
 
         const VkPipelineColorBlendAttachmentState attachment{
-            .blendEnable = options.mBlend != Blend::None ? VK_TRUE : VK_FALSE,
+            .blendEnable = spec.mBlend != Blend::None ? VK_TRUE : VK_FALSE,
             .srcColorBlendFactor
-            = options.mSource == AlphaForm::Premultiplied ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA,
+            = spec.mSource == AlphaForm::Premultiplied ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA,
             .dstColorBlendFactor = destination,
             .colorBlendOp = VK_BLEND_OP_ADD,
             .srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE,
@@ -151,7 +151,7 @@ namespace Rtx
             .pNext = nullptr,
             .viewMask = 0,
             .colorAttachmentCount = 1,
-            .pColorAttachmentFormats = &options.mColourFormat,
+            .pColorAttachmentFormats = &spec.mColourFormat,
             .depthAttachmentFormat = VK_FORMAT_UNDEFINED,
             .stencilAttachmentFormat = VK_FORMAT_UNDEFINED,
         };

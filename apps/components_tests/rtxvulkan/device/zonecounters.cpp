@@ -5,6 +5,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/zonecounters.hpp>
 
 namespace Rtx

@@ -3,6 +3,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 

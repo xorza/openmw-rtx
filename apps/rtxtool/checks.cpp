@@ -270,23 +270,22 @@ namespace RtxTool
                         return false;
                     }
 
-                    // Every frame held for at least as long as asked, by both clocks: the loop's own, which leaves at
-                    // its first tick past the time and so cannot read shorter unless the loop is wrong, and the timer's
-                    // zone around it, which says the queue was occupied for all of it. No bound above, because
-                    // everything past the tick is the card's (a clock switch, a compositor's slice) and a hold that ran
-                    // long is a queue held longer, which weakens nothing the hold is for. The longest reading is
-                    // printed so a stall can be seen, and the zone beside the loop so its excess is known to be the
-                    // launch and the drain. Each in full: a tick is a hundred thousandth of a millisecond on RDNA's
-                    // clock.
+                    // Every frame held for as long as asked by the loop's own clock, which states what it is known to
+                    // have run for (`stress.comp`), and every frame's zone ran. No bound above, because everything
+                    // past the tick is the card's (a clock switch, a compositor's slice) and a hold that ran long is
+                    // a queue held longer, which weakens nothing the hold is for.
+                    //
+                    // **The zone around the loop is printed and held to no time**: a timestamp is ordered after the
+                    // commands before it and not ahead of those after it, so a zone's start may trail the loop's
+                    // (`docs/architecture.md`, "The hold is held to its own clock, and the zone around it is read and
+                    // not asserted"). Each in full: a tick is a hundred thousandth of a millisecond on RDNA's clock.
                     const HoldTimes& hold = facts.mHold;
-                    const double zoneShortest = zone->mTimes.mBest;
                     found = std::format(
                         "{} ms held by the loop at the shortest frame of {} asked, {} at the "
                         "longest, {} timed around it at the shortest, on {} of {} frames",
-                        hold.mShortestMs, facts.mHoldAskedMs, hold.mLongestMs, zoneShortest, zone->mFrames,
+                        hold.mShortestMs, facts.mHoldAskedMs, hold.mLongestMs, zone->mTimes.mBest, zone->mFrames,
                         zone->mOfFrames);
-                    return zone->mFrames == zone->mOfFrames && hold.mFrames == zone->mOfFrames
-                        && hold.mShortestMs >= facts.mHoldAskedMs && zoneShortest >= facts.mHoldAskedMs;
+                    return zone->mFrames == zone->mOfFrames && hold.heldEvery(facts.mHoldAskedMs, zone->mOfFrames);
                 }
 
                 case Check::SkyNamed:

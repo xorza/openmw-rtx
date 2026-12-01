@@ -39,8 +39,8 @@ void main()
         return;
 
     // The ray stops at the first surface and sees through none.
-    const SceneAnswer met = queryScene(SceneQuery(sprite.mPosition, 0.0, UP, limit, gl_RayFlagsTerminateOnFirstHitEXT,
-        shelterMask(frame.mRayMask), MEET_AS_SOLID, 0u, 0.0, 0.0, 0u, 0u));
+    const SceneAnswer met = queryScene(SceneQuery(WorldRay(sprite.mPosition, UP), 0.0, limit,
+        gl_RayFlagsTerminateOnFirstHitEXT, shelterMask(frame.mRayMask), MEET_AS_SOLID, Cone(0.0, 0.0), false, false, 0u));
     if (met.mCommitted == 0u)
         return;
 

@@ -3,6 +3,7 @@
 #include <components/rtx/shaders/visibility.h>
 
 #include "reconstruction.hpp"
+#include "renderprofile.hpp"
 
 namespace Rtx
 {

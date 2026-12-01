@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
 #include "benchrun.hpp"

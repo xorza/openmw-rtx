@@ -42,8 +42,16 @@ layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) read
     GpuPresence at[];
 };
 
-/// One word of `PRESENCE_` bits a tile, `GpuTables::mSpritePresence`.
-layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) buffer SpritePresence
+/// One word of `PRESENCE_` bits a tile, `GpuTables::mSpritePresence`, as a frame reads it, and as the binning
+/// writes it (`spriterects.comp`). **Two references to one table**, as the lamp lists have: a reader's loads
+/// through a reference that may be written are loads no compiler may join, and a pixel asks its tile's three
+/// times.
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer SpritePresence
+{
+    uint at[];
+};
+
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) buffer SpritePresenceBins
 {
     uint at[];
 };
@@ -56,7 +64,14 @@ layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_BLOCKS) bu
 
 /// The tiles' list: entry nought is the head, then where each tile's run starts, counted from the
 /// front, then the runs. `SPRITE_TILE_UNBINNED` says what a tile past the room holds.
-layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) buffer SpriteTileList
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer SpriteTileList
+{
+    uint at[];
+};
+
+/// The same list as the binning counts into it, scans it and fills its runs (`spriterects.comp`,
+/// `spritestarts.comp`, `spriteruns.comp`).
+layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) buffer SpriteTileBins
 {
     uint at[];
 };

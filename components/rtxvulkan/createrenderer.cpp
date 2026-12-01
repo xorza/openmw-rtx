@@ -1,5 +1,6 @@
 #include "createrenderer.hpp"
 
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 
 #include "vulkanrenderer.hpp"

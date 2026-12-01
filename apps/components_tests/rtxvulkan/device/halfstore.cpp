@@ -61,8 +61,9 @@ namespace Rtx
             Converted convert(std::span<const float> values)
             {
                 const Device& device = getDevice();
+                const PipelineLayout layout = computeLayout<Shaders::HalfStoreConstants>(device, sBindings);
                 const ComputePipeline<Shaders::HalfStoreConstants> pipeline(
-                    device, sBindings, {}, "halfstore.comp.spv", "half store");
+                    device, { .mLayout = layout, .mModule = "halfstore.comp.spv", .mName = "half store" });
                 const auto count = static_cast<std::uint32_t>(values.size());
 
                 const Buffer source = Testing::hostWritten(getPool(), values, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
@@ -269,8 +270,9 @@ namespace Rtx
             constexpr std::array<VkDescriptorSetLayoutBinding, 1> bindings{ VkDescriptorSetLayoutBinding{
                 Shaders::HALF_MEAN_BIND_HISTORY, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT,
                 nullptr } };
+            const PipelineLayout layout = computeLayout<Shaders::HalfMeanConstants>(device, bindings);
             const ComputePipeline<Shaders::HalfMeanConstants> pipeline(
-                device, bindings, {}, "halfmean.comp.spv", "half mean");
+                device, { .mLayout = layout, .mModule = "halfmean.comp.spv", .mName = "half mean" });
 
             const auto meanOf = [&](bool rounded) {
                 const Image history(MemoryUse::Essential, device,

@@ -12,8 +12,8 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>

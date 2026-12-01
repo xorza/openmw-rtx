@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <initializer_list>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -1012,6 +1013,86 @@ namespace Rtx::Testing
                 EXPECT_EQ(paneLift[(row + 7) * values], paneLift[(row + 3) * values])
                     << "the pane's last column's lift";
                 EXPECT_EQ(paneLift[(row + 8) * values], 0.0f) << "the first column past the pane holds no lift";
+            }
+
+            // **Where the cascade composes the frame, the blend is a pass of its own behind it**
+            // (`splitblend.comp`), over the water's tiles: the frame with the interleave against the frame without
+            // it, whose every pixel stands on its own path. A split pixel is half its own light and half the mean
+            // of its neighbours across that split, read back as the halves the composing level kept, so within a
+            // half's step or two; a pixel of the glowing land over the frame's last four columns splits nothing
+            // and is the same to the bit, and the water beside it blends with its three neighbours over water.
+            {
+                constexpr std::uint32_t land = 12;
+                SceneIdentities identities;
+                SceneDesc scene = makeOpenWater(identities, extent);
+                addQuad(scene, sheetAt(extent, -depth),
+                    scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f) }));
+                addQuad(scene,
+                    std::array{ osg::Vec3f(-extent, -extent, 10.0f), osg::Vec3f(0.0f, -extent, 10.0f),
+                        osg::Vec3f(0.0f, extent, 10.0f), osg::Vec3f(-extent, extent, 10.0f) },
+                    scene.addMaterial(Material{
+                        .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                        .mOpacity = 0.5f,
+                        .mAlphaMode = AlphaMode::Blend,
+                    }));
+                // x from 25, which is the frame's last four columns of 6.25 units each. White under its glow, which a
+                // glow is shown through.
+                addQuad(scene,
+                    std::array{ osg::Vec3f(25.0f, -extent, 20.0f), osg::Vec3f(extent, -extent, 20.0f),
+                        osg::Vec3f(extent, extent, 20.0f), osg::Vec3f(25.0f, extent, 20.0f) },
+                    scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.5f, 0.5f, 0.5f) }));
+
+                Shot filtered = calm;
+                filtered.mFilter = true;
+                const Frame blended = shoot(scene, {}, camera, size, filtered);
+                filtered.mWaterInterleave = false;
+                const Frame apart = shoot(scene, {}, camera, size, filtered);
+                const auto at = [&](const Frame& frame, std::uint32_t x, std::uint32_t y) {
+                    return frame.at((std::size_t{ y } * size + x) * 4);
+                };
+
+                ASSERT_GT(at(apart, 3, 8), 0.01f) << "the pane is not in the frame";
+                ASSERT_GT(at(apart, land, 8), 0.01f) << "the land is not in the frame";
+                ASSERT_EQ(at(apart, land - 1, 8), 0.0f) << "the water beside the land holds light of its own";
+                ASSERT_EQ(at(apart, 8, 8), 0.0f) << "the water past the pane holds light of its own";
+                EXPECT_GT(at(blended, 8, 8), 0.01f) << "the first column past the pane took nothing of the pane's";
+
+                for (std::uint32_t y = 0; y < size; ++y)
+                    for (std::uint32_t x = 0; x < size; ++x)
+                    {
+                        SCOPED_TRACE("pixel " + std::to_string(x) + ", " + std::to_string(y));
+                        if (x >= land)
+                        {
+                            EXPECT_EQ(at(blended, x, y), at(apart, x, y)) << "a pixel that splits nothing moved";
+                            continue;
+                        }
+
+                        float others = 0.0f;
+                        float taken = 0.0f;
+                        if (x > 0)
+                        {
+                            others += at(apart, x - 1, y);
+                            taken += 1.0f;
+                        }
+                        if (x + 1 < land)
+                        {
+                            others += at(apart, x + 1, y);
+                            taken += 1.0f;
+                        }
+                        if (y > 0)
+                        {
+                            others += at(apart, x, y - 1);
+                            taken += 1.0f;
+                        }
+                        if (y + 1 < size)
+                        {
+                            others += at(apart, x, y + 1);
+                            taken += 1.0f;
+                        }
+                        const float expected = 0.5f * at(apart, x, y) + 0.5f * others / taken;
+                        EXPECT_NEAR(at(blended, x, y), expected, expected * 0x1p-9f)
+                            << "a split pixel is not half its neighbours across";
+                    }
             }
 
             SceneIdentities identities;

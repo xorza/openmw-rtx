@@ -34,6 +34,7 @@ namespace Rtx
         void record(VkCommandBuffer commands, const Packing& what) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::TopLevelPackConstants> mPipeline;
     };
 }

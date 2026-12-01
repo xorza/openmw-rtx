@@ -36,7 +36,7 @@
 #include "lib/lights.glsl"
 #include "lib/random.glsl"
 #include "lib/reproject.glsl"
-#include "lib/shading.glsl"
+#include "lib/pathend.glsl"
 #include "lib/traversal.glsl"
 #include "lib/variants.glsl"
 
@@ -46,9 +46,12 @@
 const uvec2 FOG_SLICE_TURN = uvec2(13u, 7u);
 
 /// Where a point `fromEye` in front of this eye stood in the previous frame's grid, or a coordinate
-/// outside it where there is no answer.
+/// outside it where there is no answer: none in a volume the frame before did not trace (`AIR_HISTORY`).
 vec3 fogVolumeWas(vec3 fromEye)
 {
+    if ((frame.mAir & AIR_HISTORY) == 0u)
+        return vec3(-1.0);
+
     const vec3 was = fromEye + frame.mCameraMotion;
 
     const PreviousScreen screen = previousScreen(was);
@@ -208,8 +211,12 @@ void main()
     // would cost a flag, a second history channel and a second way of forming the beam, for little.
     //
     // The ambient's, which the air never asked and a puff does: the air scatters the fog colour unshadowed, a
-    // puff is lit by the frame's ambient as a surface is, over the whole sphere (`ambientRayOf`). Only in a
-    // frame a puff is lit in, `PUFFS_LIT`.
+    // puff is lit by the frame's ambient as a surface is, over the whole sphere (`ambientRayOf`), and so is a
+    // layer past the layers' own rays (`seenInAirOf`). Only in a frame something reads it in, `AIR_LIGHTS`.
+    //
+    // The eye's lamp's and the moon's only where the air scatters (`AIR_SCATTERS`): each feeds the eye's column
+    // alone. The held lamp's in every frame, though a puff or a layer alone reads it: its history starts from a
+    // lamp unseen, and cast only once a reader came it left that reader dark while the history filled.
     const uint lampRow = lamps.mWeight > 0.0 ? lamps.mLamp : LAMP_LIST_NONE;
     const uint eyeLampRow = eyeLamps.mWeight > 0.0 ? eyeLamps.mLamp : LAMP_LIST_NONE;
     float lampsSeen = 0.0;
@@ -220,7 +227,7 @@ void main()
     [[dont_unroll]] for (uint turn = 0u; turn < FOG_RAYS; ++turn)
     {
         RayAsk ask = noRay();
-        AmbientRay ambientRay = AmbientRay(noRay(), false, 1.0, false);
+        AmbientRay ambientRay = noAmbientRay();
         if (turn == FOG_RAY_LAMP)
         {
             if (lampRow != LAMP_LIST_NONE)
@@ -229,7 +236,7 @@ void main()
         }
         else if (turn == FOG_RAY_EYE_LAMP)
         {
-            if (eyeLampRow != LAMP_LIST_NONE)
+            if (eyeLampRow != LAMP_LIST_NONE && (frame.mAir & AIR_SCATTERS) != 0u)
                 ask = lampRowAsk(
                     eyeLampRow, position, vec3(0.0), vec2(randomNext(lampState), randomNext(lampState)), false);
         }
@@ -241,10 +248,10 @@ void main()
         else if (turn == FOG_RAY_MOON)
         {
             const FogSources sources = froxelSources(column, key);
-            if (sources.mMoonlit)
+            if (sources.mMoonlit && (frame.mAir & AIR_SCATTERS) != 0u)
                 ask = skyAsk(sources.mDrawnSky, position, vec3(0.0), fogSkyDraws(key).mMoon, false);
         }
-        else if ((frame.mPuffsInFrame & PUFFS_LIT) != 0u)
+        else if ((frame.mAir & AIR_LIGHTS) != 0u)
         {
             ambientRay = ambientRayOf(position, vec3(0.0), vec3(0.0), 0.0, 0.0, key + SEED_AMBIENT_FOG);
             ask = ambientRay.mRay;
@@ -259,7 +266,7 @@ void main()
             visible = throughAnswered(answered);
         else if (turn == FOG_RAY_MOON)
             lunar = throughAnswered(answered);
-        else if ((frame.mPuffsInFrame & PUFFS_LIT) != 0u)
+        else if ((frame.mAir & AIR_LIGHTS) != 0u)
             ambientSeen = ambientAnswered(ambientRay, answered);
     }
 

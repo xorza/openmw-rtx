@@ -16,10 +16,13 @@ namespace Rtx
     /// A dispatch that holds the queue for a stated time and touches nothing a frame reads —
     /// `RenderProfile::mStressOverlapMs`. Appended to every frame's trace, it keeps the device that far behind the
     /// host, so every frame is recorded over a frame still running: a hazard that needs the overlap shows on the first
-    /// frame of every run rather than one run in four. It is timed as `FrameZone::Stress`.
+    /// frame of every run rather than one run in four. It is timed as `FrameZone::Stress`, a reading and no bound
+    /// on the hold: a timestamp is ordered after the commands before it and not ahead of those after it, so the
+    /// zone's start may trail the loop's.
     ///
     /// The time is measured in the loop off the device's real-time clock (`stress.comp` says why a count is not a
-    /// time); what the loop's clock came to is left in `Shaders::FrameCounts::mHeldTicks`, which the ring reads back as
+    /// time), until its count stands a step of that clock over the time asked; what the loop is then known to have
+    /// run for, its count less the step, is left in `Shaders::FrameCounts::mHeldTicks`, which the ring reads back as
     /// `FrameResult::mHeldMs`. The clock's tick is the queue's timestamp period, read as `PhysicalDevice::timestampMs`
     /// reads the timer's zones, because `GL_EXT_shader_realtime_clock` names no unit: a hold asked in nanoseconds would
     /// run ten times as long on RDNA. NVIDIA's `%globaltimer` counts nanoseconds; RDNA's `s_memrealtime` is the 100 MHz
@@ -43,6 +46,7 @@ namespace Rtx
         void record(VkCommandBuffer commands, const Buffer& counts, GpuTimer* timer);
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::StressConstants> mPipeline;
 
         std::uint32_t mTicks = 0;

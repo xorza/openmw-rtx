@@ -72,6 +72,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>

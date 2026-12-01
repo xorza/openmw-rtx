@@ -371,6 +371,20 @@ namespace Rtx
             return profile;
         }
 
+        const VkPhysicalDeviceLimits& limits = properties.mProperties2.properties.limits;
+        const std::uint32_t lanes = std::min(limits.maxComputeWorkGroupInvocations, limits.maxComputeWorkGroupSize[0]);
+        if (lanes < sWorkgroupLanesFloor)
+        {
+            profile.mObstacle = std::format("compute workgroups of {} lanes, under {}", lanes, sWorkgroupLanesFloor);
+            return profile;
+        }
+        if (limits.maxComputeSharedMemorySize < sSharedMemoryFloor)
+        {
+            profile.mObstacle = std::format("{} bytes of a compute workgroup's shared memory, under {}",
+                limits.maxComputeSharedMemorySize, sSharedMemoryFloor);
+            return profile;
+        }
+
         // **The texture set's arrays, which a device is asked for and not assumed to hold**: its array
         // of sampled images, two a slot, and its samplers, bound after use (`TextureArray`), in one set and
         // in each stage that reads them. A device short of either failed to make the set's layout, a

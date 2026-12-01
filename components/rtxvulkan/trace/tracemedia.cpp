@@ -6,7 +6,6 @@
 #include <cstddef>
 
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/bindings.h>
@@ -20,22 +19,6 @@ namespace Rtx
         , mRipples(device)
         , mFog(device, fog)
     {
-    }
-
-    TraceSubject TraceMedia::describe(const DeviceScene& held, const Shaders::VisibilityConstants& camera,
-        const SamplingSwitches& sampling, const Buffer& counts, const Buffer& sunGlare) const
-    {
-        return TraceSubject{
-            .mScene = &held,
-            .mMedia = this,
-            .mCounts = &counts,
-            .mDrawsSprites = (camera.mRayMask & Shaders::MASK_PARTICLE) != 0,
-            .mSunGlare = &sunGlare,
-            .mSea = held.getCounts().mWater > 0 || !std::isinf(camera.mWaterLevel),
-            .mMapped = held.getCounts().mMapped > 0,
-            .mRelief = sampling.mRelief && held.getCounts().mRelief > 0,
-            .mLamps = held.getBuffers().getLightGrid().getLightCount() > 0,
-        };
     }
 
     void TraceMedia::bindInto(DescriptorWrites& writes) const
@@ -63,7 +46,7 @@ namespace Rtx
         for (std::size_t cascade = 0; cascade < Shaders::WAVE_CASCADES; ++cascade)
         {
             described.mWaveExtent[cascade] = mWaves.getExtent(cascade);
-            described.mWaveTexel[cascade] = mWaves.getTexel(cascade);
+            described.mWaveTexelLevel[cascade] = std::log2(mWaves.getTexel(cascade));
         }
 
         described.mWaveSlope = mWaves.getSlope();
@@ -81,7 +64,13 @@ namespace Rtx
     void TraceMedia::stepRipples(const VkCommandBuffer commands, Uploads& uploads, const FrameSlot slot,
         const osg::Vec2f& eye, const double waterSeconds, GpuTimer* const timer)
     {
-        mRipples.record(commands, uploads, slot, mImpulses, eye, waterSeconds, timer);
+        mRipples.record(commands,
+            RipplePass::Frame{ .mUploads = uploads,
+                .mSlot = slot,
+                .mImpulses = mImpulses,
+                .mEye = eye,
+                .mWaterSeconds = waterSeconds,
+                .mTimer = timer });
 
         // Spent: what a placement kept is pressed once. A second trace of the same placement would
         // otherwise hand the pass the same footfalls again.

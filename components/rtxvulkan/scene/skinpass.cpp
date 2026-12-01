@@ -49,8 +49,10 @@ namespace Rtx
     }
 
     SkinPass::SkinPass(const Device& device)
-        : mSkin(device, {}, {}, "skin.comp.spv", "skin")
-        , mMorph(device, {}, {}, "morph.comp.spv", "morph")
+        : mSkinLayout(computeLayout<Shaders::SkinConstants>(device, {}))
+        , mSkin(device, { .mLayout = mSkinLayout, .mModule = "skin.comp.spv", .mName = "skin" })
+        , mMorphLayout(computeLayout<Shaders::MorphConstants>(device, {}))
+        , mMorph(device, { .mLayout = mMorphLayout, .mModule = "morph.comp.spv", .mName = "morph" })
     {
     }
 

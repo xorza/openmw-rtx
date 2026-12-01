@@ -16,8 +16,8 @@
 #include <apps/rtxtool/model/findingkind.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
 #include <apps/rtxtool/model/tourwatch.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/scenedesc.hpp>

@@ -11,15 +11,16 @@
 
 namespace Rtx
 {
-    void pushDescriptors(const VkCommandBuffer commands, const Pipeline& pipeline, const DescriptorWrites& writes)
+    void pushDescriptors(const VkCommandBuffer commands, const BindTarget& target, const DescriptorWrites& writes)
     {
-        assert(writes.against(pipeline.getBindings()) && "writes made against another layout than the one pushed to");
+        const PipelineLayout& layout = target.mLayout;
+        assert(writes.against(layout.getBindings()) && "writes made against another layout than the one pushed to");
 
         const std::span<const VkWriteDescriptorSet> own = writes.get();
-        const NotFiniteCensus* const census = pipeline.getCensus();
+        const NotFiniteCensus* const census = layout.getCensus();
         if (census == nullptr)
         {
-            vkCmdPushDescriptorSet(commands, pipeline.getBindPoint(), pipeline.getLayout(), Shaders::SET_PASS,
+            vkCmdPushDescriptorSet(commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS,
                 static_cast<std::uint32_t>(own.size()), own.data());
             return;
         }
@@ -39,7 +40,7 @@ namespace Rtx
             .pBufferInfo = &counted,
             .pTexelBufferView = nullptr,
         };
-        vkCmdPushDescriptorSet(commands, pipeline.getBindPoint(), pipeline.getLayout(), Shaders::SET_PASS,
+        vkCmdPushDescriptorSet(commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS,
             static_cast<std::uint32_t>(own.size() + 1), all.data());
     }
 }

@@ -45,19 +45,20 @@ namespace Rtx
                 Shaders::LINE_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(DebugVertex, mColour) }
         };
 
-        GraphicsPipelineOptions describePipeline(VkFormat targetFormat, VkPrimitiveTopology topology)
+        /// The pipeline that draws `topology` over the shown frame.
+        GraphicsPipelineSpec describePipeline(const PipelineLayout& layout, VkPrimitiveTopology topology)
         {
-            GraphicsPipelineOptions options;
-            options.mBindings = sBindings;
-            options.mVertexBindings = sVertexBindings;
-            options.mVertexAttributes = sVertexAttributes;
-            options.mColourFormat = targetFormat;
-            options.mBlend = Blend::Over;
-            options.mTopology = topology;
-            options.mVertexModule = sModules[0];
-            options.mFragmentModule = sModules[1];
-            options.mName = topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST ? "debug lines" : "debug triangles";
-            return options;
+            return GraphicsPipelineSpec{
+                .mLayout = layout,
+                .mVertexBindings = sVertexBindings,
+                .mVertexAttributes = sVertexAttributes,
+                .mColourFormat = PresentTarget::sShownFormat,
+                .mBlend = Blend::Over,
+                .mTopology = topology,
+                .mVertexModule = sModules[0],
+                .mFragmentModule = sModules[1],
+                .mName = topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST ? "debug lines" : "debug triangles",
+            };
         }
     }
 
@@ -67,8 +68,9 @@ namespace Rtx
     }
 
     LinePass::LinePass(const Device& device, ShaderCode&& code)
-        : mLines(device, describePipeline(PresentTarget::sShownFormat, VK_PRIMITIVE_TOPOLOGY_LINE_LIST), code)
-        , mTriangles(device, describePipeline(PresentTarget::sShownFormat, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST), code)
+        : mLayout(graphicsLayout<Shaders::LineConstants>(device, sBindings))
+        , mLines(device, code, describePipeline(mLayout, VK_PRIMITIVE_TOPOLOGY_LINE_LIST))
+        , mTriangles(device, code, describePipeline(mLayout, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST))
     {
     }
 

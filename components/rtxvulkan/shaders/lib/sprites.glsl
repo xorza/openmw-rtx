@@ -200,12 +200,11 @@ struct PuffLayers
     KeptPuff mSecond;
     KeptPuff mThird;
     KeptPuff mFarthest;
-    KeptPuff mIncoming;
 };
 
 PuffLayers noPuffLayers()
 {
-    return PuffLayers(noPuff(), noPuff(), noPuff(), noPuff(), noPuff());
+    return PuffLayers(noPuff(), noPuff(), noPuff(), noPuff());
 }
 
 /// `front` and `back` in order of depth, the nearer first: selects and not a branch.
@@ -224,22 +223,21 @@ void orderPuffs(inout KeptPuff front, inout KeptPuff back)
 /// would draw them, at the depth their shares of the light weigh.
 void addPuff(inout PuffLayers layers, vec3 light, float alpha, float at)
 {
-    layers.mIncoming = KeptPuff(vec4(light, alpha), at);
-    orderPuffs(layers.mFarthest, layers.mIncoming);
+    KeptPuff incoming = KeptPuff(vec4(light, alpha), at);
+    orderPuffs(layers.mFarthest, incoming);
     orderPuffs(layers.mThird, layers.mFarthest);
     orderPuffs(layers.mSecond, layers.mThird);
     orderPuffs(layers.mNearest, layers.mSecond);
 
     const vec4 front = layers.mFarthest.mLight;
-    const vec4 back = layers.mIncoming.mLight;
+    const vec4 back = incoming.mLight;
     const float frontShare = front.a;
     const float backShare = (1.0 - front.a) * back.a;
     const float shares = frontShare + backShare;
     layers.mFarthest.mAt = shares > 0.0
-        ? (layers.mFarthest.mAt * frontShare + layers.mIncoming.mAt * backShare) / shares
+        ? (layers.mFarthest.mAt * frontShare + incoming.mAt * backShare) / shares
         : layers.mFarthest.mAt;
     layers.mFarthest.mLight = vec4(front.rgb + (1.0 - front.a) * back.rgb, front.a + (1.0 - front.a) * back.a);
-    layers.mIncoming = noPuff();
 }
 
 /// The kept puffs composited front to back as far as one: the light in order under what the ones

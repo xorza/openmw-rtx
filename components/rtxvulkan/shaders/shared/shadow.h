@@ -7,8 +7,6 @@
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
-#include "accumulate.h"
-
 // What the shadow denoiser needs: a port of AMD's FidelityFX Shadow Denoiser (SDK v1.1.4), over the
 // one bit a field's channel holds per pixel, `CHANNEL_SHADOWED`'s or `CHANNEL_LAMPED`'s. Included verbatim by both
 // sides, for the reason `visibility.h` is. `shadowtiles.comp` and `shadowfilter.comp` each say what their half of the
@@ -105,19 +103,17 @@ namespace Rtx::Shaders
     const uint SHADOW_SPEC_COUNT = 2u;
 
     /// Where `shadowtiles.comp` binds what it reads and writes in set 0, and how many there are.
-    const uint SHADOW_TILES_BIND_SURFACE = 0;
-    const uint SHADOW_TILES_BIND_MOTION = 1;
-    const uint SHADOW_TILES_BIND_HELD_SURFACE = 2;
-    const uint SHADOW_TILES_BIND_HISTORY = 3;
-    const uint SHADOW_TILES_BIND_MOMENTS_BEFORE = 4;
-    const uint SHADOW_TILES_BIND_MOMENTS = 5;
-    const uint SHADOW_TILES_BIND_REPROJECTED = 6;
-    const uint SHADOW_TILES_BIND_TILES = 7;
-    const uint SHADOW_TILES_BIND_MASK = 8;
-    const uint SHADOW_TILES_BIND_PENUMBRA_TILES = 9;
-    const uint SHADOW_TILES_BIND_MATCH = 10;
-    const uint SHADOW_TILES_BIND_SHARE = 11;
-    const uint SHADOW_TILES_BINDINGS = 12;
+    const uint SHADOW_TILES_BIND_MOTION = 0;
+    const uint SHADOW_TILES_BIND_HISTORY = 1;
+    const uint SHADOW_TILES_BIND_MOMENTS_BEFORE = 2;
+    const uint SHADOW_TILES_BIND_MOMENTS = 3;
+    const uint SHADOW_TILES_BIND_REPROJECTED = 4;
+    const uint SHADOW_TILES_BIND_TILES = 5;
+    const uint SHADOW_TILES_BIND_MASK = 6;
+    const uint SHADOW_TILES_BIND_PENUMBRA_TILES = 7;
+    const uint SHADOW_TILES_BIND_MATCH = 8;
+    const uint SHADOW_TILES_BIND_SHARE = 9;
+    const uint SHADOW_TILES_BINDINGS = 10;
 
     /// The temporal module's specialization constant, by `constant_id`: whether its field's value at a pixel
     /// is a fraction (`CHANNEL_LAMPED_SHARE`, the lamps') and not its rays' bit (the sky's), which the
@@ -161,12 +157,19 @@ namespace Rtx::Shaders
     const uint SHADOW_FIELD_LAMPS = 1u;
     const uint SHADOW_FIELD_COUNT = 2u;
 
-    /// What the temporal pass reads that is not an image: the accumulator's record, whose reset is
-    /// the SDK's `IsFirstFrame`, and the field, `SHADOW_FIELD_SKY` or `SHADOW_FIELD_LAMPS`.
+    /// What the temporal pass reads that is not an image: the frame's extent; its number and the number of the
+    /// frame the histories were written in, which say how each's fields lie (`HistoryConstants::mFrame`,
+    /// `mPreviousFrame`); and one where the field has no history to reuse, the SDK's `IsFirstFrame`. **No eye**:
+    /// which of a pixel's history taps are its surface is the accumulator's match (`ACCUMULATE_MATCH`), and this
+    /// pass rebuilds no plane to ask it again. **And no field**: the module is the field's
+    /// (`SHADOW_TILES_SPEC_FRACTION`), the sky's or the lamps'.
     struct ShadowTilesConstants
     {
-        HistoryConstants mHistory;
-        uint mField;
+        uint mWidth;
+        uint mHeight;
+        uint mFrame;
+        uint mPreviousFrame;
+        uint mReset;
     };
 
     /// What a filter level reads that is not an image: the two eyes a pixel's ray can have left, so
@@ -236,7 +239,7 @@ namespace Rtx::Shaders
     // reads them are different compilers.
 #ifdef RTX_HOST
     static_assert(sizeof(ShadowMaskConstants) == 16, "ShadowMaskConstants must be scalar-packed on every side");
-    static_assert(sizeof(ShadowTilesConstants) == 228, "ShadowTilesConstants must be scalar-packed on every side");
+    static_assert(sizeof(ShadowTilesConstants) == 20, "ShadowTilesConstants must be scalar-packed on every side");
     static_assert(sizeof(ShadowFilterConstants) == 156, "ShadowFilterConstants must be scalar-packed on every side");
 #endif
 

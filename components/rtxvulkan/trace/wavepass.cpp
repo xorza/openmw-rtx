@@ -75,8 +75,11 @@ namespace Rtx
 
     WavePass::WavePass(const Device& device)
         : mDevice(device)
-        , mRowsPipeline(device, sRowsBindings, {}, "waverows.comp.spv", "wave rows")
-        , mColumnsPipeline(device, sColumnsBindings, {}, "wavecolumns.comp.spv", "wave columns")
+        , mRowsLayout(computeLayout<Shaders::WaveRowsConstants>(device, sRowsBindings))
+        , mRowsPipeline(device, { .mLayout = mRowsLayout, .mModule = "waverows.comp.spv", .mName = "wave rows" })
+        , mColumnsLayout(computeLayout<Shaders::WaveColumnsConstants>(device, sColumnsBindings))
+        , mColumnsPipeline(
+              device, { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "wave columns" })
         , mMips(device)
         , mSampler(makeContentSampler(device, "wave"))
         , mTwiddles(uploadTwiddles(device))
@@ -130,12 +133,12 @@ namespace Rtx
         mSynthesised.reset();
     }
 
-    void WavePass::handOver(VkCommandBuffer commands) const
+    void WavePass::orderForReaders(VkCommandBuffer commands) const
     {
         // The synthesis is a dispatch and the trace that samples what it left is a launch. Written
         // as well as read, because the transform runs in place and a dependency naming only the
         // read leaves the two writes unordered.
-        Rtx::handOver(commands, Use::sBufferComputeWrite,
+        handOver(commands, Use::sBufferComputeWrite,
             BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
                 VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT });
     }
@@ -188,7 +191,7 @@ namespace Rtx
             };
             dispatch(commands, mRowsPipeline, rows, shaped, Groups{ .mX = grid });
         }
-        handOver(commands);
+        orderForReaders(commands);
 
         for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index)
         {

@@ -17,6 +17,7 @@ namespace Rtx
         return InstanceCounts{
             .mPlaced = 1,
             .mCutout = traversed.mCutout ? 1u : 0u,
+            .mSeenThrough = traversed.mTranslucent && !traversed.mMedium ? 1u : 0u,
             .mWater = worn.mKind == MaterialKind::Water ? 1u : 0u,
             .mMedium = traversed.mMedium ? 1u : 0u,
             .mAdditive = traversed.mAdditive ? 1u : 0u,
@@ -32,6 +33,7 @@ namespace Rtx
         const InstanceCounts share = shareOf(mRows.at(slot));
         mCounts.mPlaced += share.mPlaced;
         mCounts.mCutout += share.mCutout;
+        mCounts.mSeenThrough += share.mSeenThrough;
         mCounts.mWater += share.mWater;
         mCounts.mMedium += share.mMedium;
         mCounts.mAdditive += share.mAdditive;
@@ -49,6 +51,7 @@ namespace Rtx
         const InstanceCounts share = shareOf(mRows.at(slot));
         mCounts.mPlaced -= share.mPlaced;
         mCounts.mCutout -= share.mCutout;
+        mCounts.mSeenThrough -= share.mSeenThrough;
         mCounts.mWater -= share.mWater;
         mCounts.mMedium -= share.mMedium;
         mCounts.mAdditive -= share.mAdditive;

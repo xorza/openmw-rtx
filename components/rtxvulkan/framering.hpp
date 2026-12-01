@@ -11,7 +11,9 @@
 #include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -245,10 +247,12 @@ namespace Rtx
         std::uint64_t mFrame = 0;
         std::uint64_t mFinished = 0;
 
-        /// What frames have come to and nothing has asked for yet, oldest first. Never longer than
-        /// `sFrameSlots`: a caller that stopped asking is not a reason to grow, and the oldest is
-        /// the one furthest from what it asks about next, so `finishOldest` drops it.
-        std::vector<FrameResult> mReports;
+        /// What frames have come to and nothing has asked for yet: a ring of `sFrameSlots`, the oldest at
+        /// `mReportsFirst` and `mReportCount` of them held. A caller that stopped asking is not a reason to
+        /// grow, and the oldest is the one furthest from what it asks about next, so `finishOldest` drops it.
+        std::array<FrameResult, sFrameSlots> mReports{};
+        std::uint32_t mReportsFirst = 0;
+        std::uint32_t mReportCount = 0;
 
         /// The stores not finite of the reports dropped since the ring last made one, which the
         /// next report it makes carries: each is a logic error, and a caller that stopped asking

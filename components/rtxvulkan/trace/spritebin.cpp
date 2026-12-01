@@ -43,7 +43,7 @@ namespace Rtx
         mReport.writable<std::uint32_t>(0, 1).front() = 0;
     }
 
-    void SpriteBin::take(const SpriteSource& source, const Shaders::Camera& camera, const VkCommandBuffer commands)
+    void SpriteBin::take(const VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera)
     {
         const Timeline& timeline = mDevice.getTimeline();
         const std::uint32_t count = source.mSpriteCount;
@@ -53,7 +53,7 @@ namespace Rtx
         // few sprites a frame, and a table sized to each count would be made again on every one.
         mSprites.outgrow(bytes);
         mOrder.outgrow(VkDeviceSize{ count } * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t));
-        mRects.outgrow(VkDeviceSize{ count } * sizeof(std::uint64_t));
+        mRects.outgrow(VkDeviceSize{ count } * sizeof(Shaders::uvec2));
         mEmitterFrames.outgrow(VkDeviceSize{ source.mEmitterCount } * sizeof(Shaders::GpuEmitterFrame));
         mPresence.outgrow(
             VkDeviceSize{ Shaders::spriteTilesIn(camera.mWidth, camera.mHeight) } * sizeof(std::uint32_t));
@@ -89,7 +89,7 @@ namespace Rtx
         const SpriteSource& source = what.mSource;
         const osg::Vec3f& origin = what.mSeen.mOrigin;
         const Shaders::Camera& camera = what.mSeen.mCamera;
-        const osg::Vec3f& toSun = what.mSeen.mToSun;
+        const std::optional<osg::Vec3f>& toSun = what.mSeen.mToSun;
         const std::uint32_t rayMask = what.mSeen.mRayMask;
         GpuTimer* const timer = what.mTimer;
 
@@ -102,9 +102,10 @@ namespace Rtx
                 .mSprites = mSprites.get().addressFor(),
                 .mEmitters = source.mEmitters,
                 .mOrder = mOrder.get().addressFor(),
-                .mToSun = toSun,
+                .mToSun = toSun.value_or(osg::Vec3f()),
                 .mEmitterCount = source.mEmitterCount,
                 .mCount = count,
+                .mLights = toSun.has_value() ? Shaders::SPRITE_SHADE_LIGHTS : 1u,
             },
             timer);
 

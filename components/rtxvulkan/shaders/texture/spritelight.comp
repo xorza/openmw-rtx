@@ -13,9 +13,9 @@
 // let through and not what it lets through itself. The channels are light from `+u`, `-u`, `+v` and `-v` in
 // the texture's own coordinates, as `sprites.glsl` reads.
 //
-// **A running product along each line, one channel a stage**: a lane walks its row or its column from the
-// edge the light comes from, writing each texel the product so far before multiplying its own in, so a
-// level costs a `pow` and a multiply a texel a channel.
+// **A running product along each line, a line's two channels a stage**: a lane walks its row or its column
+// from each edge the light comes from, writing each texel the product so far before multiplying its own in,
+// so a level costs a `pow` and a multiply a texel a channel.
 
 #include "scene.h"
 #include "shared/sets.h"
@@ -48,32 +48,37 @@ float alphaAt(uint x, uint y)
     return texelFetch(source, ivec2(x, y), int(level.mLevel)).a;
 }
 
-/// Writes `light` into the channel this stage owns at `at`, beside what the stages before wrote.
-void keep(ivec2 at, float light)
+/// One walk of this lane's `line`, `length` texels long, from the edge the light of `channel` comes from
+/// (`SPRITE_LIGHT_FROM_*`): each texel keeps what a walk before left it, read back where `kept`, beside the light
+/// that reached it.
+void walk(uint line, uint length, bool rows, uint channel, bool kept)
 {
-    vec4 kept = level.mStage == SPRITE_LIGHT_FROM_RIGHT ? vec4(0.0) : imageLoad(bake, at);
-    kept[level.mStage] = light;
-    RTX_STORE_COUNTED(bake, at, kept)
-}
-
-void main()
-{
-    const uint line = gl_GlobalInvocationID.x;
-    const bool rows = level.mStage < SPRITE_LIGHT_FROM_BELOW;
-    if (line >= (rows ? level.mHeight : level.mWidth))
-        return;
-
-    // From the edge the light comes from: right to left for light from `+u`, left to right for
-    // light from `-u`, and so up and down a column.
-    const uint length = rows ? level.mWidth : level.mHeight;
-    const bool backward = level.mStage == SPRITE_LIGHT_FROM_RIGHT || level.mStage == SPRITE_LIGHT_FROM_BELOW;
+    const bool backward = channel == SPRITE_LIGHT_FROM_RIGHT || channel == SPRITE_LIGHT_FROM_BELOW;
 
     float light = 1.0;
     for (uint step = 0u; step < length; ++step)
     {
         const uint along = backward ? length - 1u - step : step;
         const uvec2 at = rows ? uvec2(along, line) : uvec2(line, along);
-        keep(ivec2(at), light);
+        vec4 texel = kept ? imageLoad(bake, ivec2(at)) : vec4(0.0);
+        texel[channel] = light;
+        RTX_STORE_COUNTED(bake, ivec2(at), texel)
         light *= across(alphaAt(at.x, at.y), length);
     }
+}
+
+void main()
+{
+    const uint line = gl_GlobalInvocationID.x;
+    const bool rows = level.mStage == SPRITE_LIGHT_ROWS;
+    if (line >= (rows ? level.mHeight : level.mWidth))
+        return;
+
+    // **Both of a line's lights in the one dispatch**, against the light and then with it: a lane owns its line,
+    // so the second walk reads back what the first wrote with no other lane between them, where a dispatch a
+    // channel was four passes over a level and a barrier between each. The rows' first walk writes the texel
+    // whole; every walk after it keeps what stands there.
+    const uint length = rows ? level.mWidth : level.mHeight;
+    walk(line, length, rows, rows ? SPRITE_LIGHT_FROM_RIGHT : SPRITE_LIGHT_FROM_BELOW, !rows);
+    walk(line, length, rows, rows ? SPRITE_LIGHT_FROM_LEFT : SPRITE_LIGHT_FROM_ABOVE, true);
 }

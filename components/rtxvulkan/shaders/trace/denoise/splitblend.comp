@@ -1,0 +1,96 @@
+#version 460
+
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_shader_image_load_formatted : require
+
+// A split water pixel's light blended half with its split neighbours', over the frame the cascade composed
+// (`docs/architecture.md`, "A frame with a sea composes in the cascade, and its split pixels are blended
+// after it"): Quake II RTX's interleave (`checkerboard_interleave.comp`), each path having carried twice its
+// share.
+//
+// Over the tiles the trace listed for the water's stage alone (`STAGE_LIST_WATER`), a workgroup a tile by an
+// indirect dispatch, so a frame that sees no water runs none. Read from the composing level's own copy of the
+// light and written to the frame: a split pixel's neighbours split too, and a blend in place would read what it
+// writes.
+
+#include "shared/atrous.h"
+#include "shared/sets.h"
+#include "shared/splitblend.h"
+#include "shared/traceconstants.h"
+#include "gbuffer.h"
+
+#include "lib/census.glsl"
+#include "lib/pixels.glsl"
+
+/// Whether the frame's upscaler reads the masks this writes: FSR's does, and DLSS has no input for them.
+layout(constant_id = SPLIT_BLEND_SPEC_UPSCALE_MASKS) const bool UPSCALE_MASKS = true;
+
+layout(local_size_x = TRACE_WORKGROUP_LANES) in;
+
+/// Every pixel's composed light where its field keeps it, as the cascade's composing level stored it beside
+/// the frame (`ATROUS_COMPOSE_BIND_SPLIT_LIGHT`), and the frame in its own order, written at the split pixels
+/// alone.
+layout(set = SET_PASS, binding = SPLIT_BLEND_BIND_LIGHT, ATROUS_CHANNEL) uniform readonly image2D light;
+layout(set = SET_PASS, binding = SPLIT_BLEND_BIND_COMPOSED) uniform writeonly image2D composed;
+
+/// Each pixel's `CHANNEL_MOTION`, whose fourth says which pixels split (`splitIn`).
+layout(set = SET_PASS, binding = SPLIT_BLEND_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D motion;
+
+/// What the trace handed its stages of each pixel (`STAGE_RECORD`), and the masks written again of the
+/// blended light (`storeUpscaleMasks`).
+layout(set = SET_PASS, binding = SPLIT_BLEND_BIND_STAGE_RECORD, GBUFFER_STAGE_RECORD) uniform readonly uimage2D
+    stageRecord;
+layout(set = SET_PASS, binding = SPLIT_BLEND_BIND_UPSCALE_MASKS, GBUFFER_UPSCALE_MASKS) uniform writeonly image2D
+    upscaleMasks;
+
+layout(push_constant, scalar) uniform Push
+{
+    SplitBlendConstants blend;
+};
+
+#define STAGE_TILES_AT set = SET_PASS, binding = SPLIT_BLEND_BIND_TILES
+#include "lib/stagelist.glsl"
+#include "lib/upscalemasks.glsl"
+
+/// Where the frame's fields keep `pixel`.
+ivec2 storedOfFrame(ivec2 pixel)
+{
+    return storedAt(pixel, blend.mWidth, fieldSwapOf(blend.mFrame));
+}
+
+void main()
+{
+    uvec2 tile;
+    uvec2 pixel;
+    if (!listedTileOf(STAGE_LIST_WATER, stageTileCount(blend.mWidth, blend.mHeight), tile)
+        || !stagePixelIn(tile, blend.mWidth, blend.mHeight, blend.mFrame, pixel))
+        return;
+
+    const ivec2 at = ivec2(pixel);
+    const ivec2 stored = storedOfFrame(at);
+    if (!splitIn(imageLoad(motion, stored)))
+        return;
+
+    vec3 other = vec3(0.0);
+    float taken = 0.0;
+    for (int side = 0; side < 4; ++side)
+    {
+        const ivec2 near = acrossOf(at, side);
+        const ivec2 nearStored = storedOfFrame(near);
+        const bool joins
+            = !outsideOf(near, uvec2(blend.mWidth, blend.mHeight)) && splitIn(imageLoad(motion, nearStored));
+        other += joins ? imageLoad(light, nearStored).rgb : vec3(0.0);
+        taken += joins ? 1.0 : 0.0;
+    }
+
+    // A split pixel none of whose neighbours splits stands as the cascade composed it.
+    if (taken == 0.0)
+        return;
+
+    const vec3 blended = 0.5 * imageLoad(light, stored).rgb + 0.5 * (other / taken);
+    if (UPSCALE_MASKS)
+        storeUpscaleMasks(at, stored, blended);
+
+    // The alpha is the puffs' composite's to write, and the curve's to read only where it did.
+    RTX_STORE_COUNTED(composed, at, vec4(blended, 1.0))
+}

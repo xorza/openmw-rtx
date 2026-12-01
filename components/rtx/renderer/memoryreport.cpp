@@ -2,7 +2,7 @@
 
 #include <format>
 
-#include "renderer.hpp"
+#include "scenestats.hpp"
 
 namespace Rtx
 {

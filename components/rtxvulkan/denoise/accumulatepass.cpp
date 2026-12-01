@@ -47,24 +47,35 @@ namespace Rtx
             return bindings;
         }();
 
+        /// The accumulator of place `at` in its pass's array: its fill in the low bit.
         ComputePipeline<Shaders::AccumulateConstants> makeAccumulate(
-            const Device& device, const bool fill, const std::string_view name)
+            const Device& device, const PipelineLayout& layout, const std::size_t at)
         {
+            constexpr std::array<std::string_view, 2> names{ "accumulate-no-fill", "accumulate" };
             std::array<std::uint32_t, Shaders::ACCUMULATE_SPEC_COUNT> specialization{};
-            specialization[Shaders::ACCUMULATE_SPEC_FILL] = fill ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::AccumulateConstants>(
-                device, sBindings, {}, "accumulate.comp.spv", name, specialization);
+            specialization[Shaders::ACCUMULATE_SPEC_FILL] = (at & 1u) != 0 ? VK_TRUE : VK_FALSE;
+            return ComputePipeline<Shaders::AccumulateConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "accumulate.comp.spv",
+                    .mName = names[at],
+                    .mSpecialization = specialization });
         }
 
-        /// The clamp with the ring's ceiling or without it (`ACCUMULATE_CLAMP_SPEC_RING`).
+        /// The clamp of place `at` in its pass's array: its fill in the low bit, and the ring's ceiling in the
+        /// next (`ACCUMULATE_CLAMP_SPEC_RING`).
         ComputePipeline<Shaders::AccumulateClampConstants> makeClamp(
-            const Device& device, const bool ring, const bool fill, const std::string_view name)
+            const Device& device, const PipelineLayout& layout, const std::size_t at)
         {
+            constexpr std::array<std::string_view, 4> names{ "accumulate-clamp-no-fill", "accumulate-clamp",
+                "accumulate-clamp-ring-no-fill", "accumulate-clamp-ring" };
             std::array<std::uint32_t, Shaders::ACCUMULATE_CLAMP_SPEC_COUNT> specialization{};
-            specialization[Shaders::ACCUMULATE_CLAMP_SPEC_RING] = ring ? VK_TRUE : VK_FALSE;
-            specialization[Shaders::ACCUMULATE_CLAMP_SPEC_FILL] = fill ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::AccumulateClampConstants>(
-                device, sClampBindings, {}, "accumulateclamp.comp.spv", name, specialization);
+            specialization[Shaders::ACCUMULATE_CLAMP_SPEC_RING] = (at & 2u) != 0 ? VK_TRUE : VK_FALSE;
+            specialization[Shaders::ACCUMULATE_CLAMP_SPEC_FILL] = (at & 1u) != 0 ? VK_TRUE : VK_FALSE;
+            return ComputePipeline<Shaders::AccumulateClampConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "accumulateclamp.comp.spv",
+                    .mName = names[at],
+                    .mSpecialization = specialization });
         }
     }
 
@@ -78,11 +89,11 @@ namespace Rtx
     }
 
     AccumulatePass::AccumulatePass(const Device& device)
-        : mPipelines{ makeAccumulate(device, false, "accumulate-no-fill"), makeAccumulate(device, true, "accumulate") }
-        , mClamps{ makeClamp(device, false, false, "accumulate-clamp-no-fill"),
-            makeClamp(device, false, true, "accumulate-clamp"),
-            makeClamp(device, true, false, "accumulate-clamp-ring-no-fill"),
-            makeClamp(device, true, true, "accumulate-clamp-ring") }
+        : mLayout(computeLayout<Shaders::AccumulateConstants>(device, sBindings))
+        , mClampLayout(computeLayout<Shaders::AccumulateClampConstants>(device, sClampBindings))
+        , mPipelines{ makeAccumulate(device, mLayout, 0), makeAccumulate(device, mLayout, 1) }
+        , mClamps{ makeClamp(device, mClampLayout, 0), makeClamp(device, mClampLayout, 1),
+            makeClamp(device, mClampLayout, 2), makeClamp(device, mClampLayout, 3) }
         , mLampChanges(Buffer::deviceLocal(device, sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "lamp changes"))
     {

@@ -11,6 +11,7 @@
 #include <vector>
 
 #include <components/rtx/frame/spritelistsize.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -207,8 +208,8 @@ namespace Rtx::Testing
         const std::optional<std::uint32_t> tracedAt = mRenderer.mDescriber.getTracedFrame();
         assert(tracedAt.has_value() && "a channel read back before any frame was traced");
         const std::uint32_t swap = Shaders::fieldSwapOf(*tracedAt);
-        const std::uint32_t width = mRenderer.mFrame.getChain().getWidth();
-        const std::uint32_t height = mRenderer.mFrame.getChain().getHeight();
+        const std::uint32_t width = mRenderer.mFrame.getChain().getShape().mExtent.width;
+        const std::uint32_t height = mRenderer.mFrame.getChain().getShape().mExtent.height;
         const std::size_t texels = std::size_t{ image.getWidth() } * image.getHeight();
         assert(stored.size() % texels == 0);
         const std::size_t components = stored.size() / texels;

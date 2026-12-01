@@ -12,6 +12,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/clock.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
+#include <components/rtx/renderer/framereport.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -210,10 +212,11 @@ namespace Rtx
                             & ((1u << Shaders::WALK_STEP_BITS) - 1u));
         }
 
-        if (mReports.size() >= sFrameSlots)
+        if (mReportCount == mReports.size())
         {
-            mDropped.add(mReports.front().mNotFinite);
-            mReports.erase(mReports.begin());
+            mDropped.add(mReports[mReportsFirst].mNotFinite);
+            mReportsFirst = (mReportsFirst + 1) % sFrameSlots;
+            --mReportCount;
         }
 
         // Handed out as a span over the ring's own memory, which `pictureOf` says how long stands.
@@ -233,7 +236,7 @@ namespace Rtx
             census->readInto(frame.mNotFinite, mCounted);
         }
 
-        FrameResult& report = mReports.emplace_back(FrameResult{
+        FrameResult& report = mReports[(mReportsFirst + mReportCount) % sFrameSlots] = FrameResult{
             .mHits = frame.mCountedRays - counted.mMisses,
             .mNotFinite = notFinite,
             .mWalksCut = counted.mWalksCut,
@@ -244,7 +247,8 @@ namespace Rtx
             .mFrame = mFinished,
             .mPixels = pixels,
             .mDigest = frame.mDigest,
-        });
+        };
+        ++mReportCount;
         ++mFinished;
         frame.mTimer.resolve(report.mGpu);
     }
@@ -253,7 +257,7 @@ namespace Rtx
     {
         // A frame the ring drained to make room has its report here already; waiting again would
         // wait the frame after it and hand back a report a frame ahead of the one asked about.
-        while (mReports.empty() && mFinished < mFrame)
+        while (mReportCount == 0 && mFinished < mFrame)
             finishOldest();
 
         return takeReport();
@@ -267,11 +271,12 @@ namespace Rtx
 
     std::optional<FrameResult> FrameRing::takeReport()
     {
-        if (mReports.empty())
+        if (mReportCount == 0)
             return std::nullopt;
 
-        const FrameResult report = mReports.front();
-        mReports.erase(mReports.begin());
+        const FrameResult report = mReports[mReportsFirst];
+        mReportsFirst = (mReportsFirst + 1) % sFrameSlots;
+        --mReportCount;
         return report;
     }
 
@@ -283,15 +288,15 @@ namespace Rtx
 
     void FrameRing::dropReports()
     {
-        for (const FrameResult& report : mReports)
-            mDropped.add(report.mNotFinite);
-        mReports.clear();
+        for (std::uint32_t at = 0; at < mReportCount; ++at)
+            mDropped.add(mReports[(mReportsFirst + at) % sFrameSlots].mNotFinite);
+        mReportCount = 0;
     }
 
     NotFinite FrameRing::takeCountedStores()
     {
         finishAll();
-        mReports.clear();
+        mReportCount = 0;
         mDropped = NotFinite{};
         return std::exchange(mCounted, NotFinite{});
     }

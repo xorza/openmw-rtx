@@ -116,6 +116,7 @@ set(RTX_SHADERS
     shaders/trace/denoise/shadowmask.comp
     shaders/trace/denoise/shadowtiles.comp
     shaders/trace/denoise/specular.comp
+    shaders/trace/denoise/splitblend.comp
     shaders/upscale/rrguides.comp
     shaders/upscale/fsraccumulate.comp
     shaders/upscale/fsrchange.comp
@@ -286,7 +287,6 @@ endforeach()
 
 # The shaders' includes, named so an IDE lists them; glslc's depfile is what rebuilds on an edit.
 set(RTX_SHADER_LIB
-    shaders/lib/answer.glsl
     shaders/lib/basis.glsl
     shaders/lib/bindings.glsl
     shaders/lib/blocklevel.glsl
@@ -294,24 +294,25 @@ set(RTX_SHADER_LIB
     shaders/lib/bluenoise.glsl
     shaders/lib/bounced.glsl
     shaders/lib/census.glsl
-    shaders/lib/eyeshading.glsl
-    shaders/lib/compose.glsl
     shaders/lib/counts.glsl
     shaders/lib/finite.glsl
     shaders/lib/fog.glsl
     shaders/lib/fogfield.glsl
-    shaders/lib/footprint.glsl
     shaders/lib/frame.glsl
     shaders/lib/froxel.glsl
+    shaders/lib/gather.glsl
     shaders/lib/geometry.glsl
     shaders/lib/gloss.glsl
     shaders/lib/ground.glsl
     shaders/lib/halfround.glsl
     shaders/lib/hash.glsl
     shaders/lib/historyclamp.glsl
+    shaders/lib/landing.glsl
     shaders/lib/lights.glsl
+    shaders/lib/material.glsl
     shaders/lib/medium.glsl
     shaders/lib/normaldecode.glsl
+    shaders/lib/pathend.glsl
     shaders/lib/peel.glsl
     shaders/lib/pixels.glsl
     shaders/lib/puff.glsl
@@ -319,20 +320,24 @@ set(RTX_SHADER_LIB
     shaders/lib/records.glsl
     shaders/lib/reproject.glsl
     shaders/lib/resolve.glsl
+    shaders/lib/response.glsl
     shaders/lib/runningmean.glsl
     shaders/lib/runs.glsl
-    shaders/lib/sharedexponent.glsl
     shaders/lib/sea.glsl
-    shaders/lib/shading.glsl
-    shaders/lib/share.glsl
     shaders/lib/shadowed.glsl
     shaders/lib/shadowword.glsl
+    shaders/lib/share.glsl
+    shaders/lib/sharedexponent.glsl
     shaders/lib/sky.glsl
+    shaders/lib/solid.glsl
     shaders/lib/spritelist.glsl
     shaders/lib/sprites.glsl
     shaders/lib/stage.glsl
+    shaders/lib/stagelist.glsl
     shaders/lib/stagerecord.glsl
+    shaders/lib/stagetiles.glsl
     shaders/lib/starfield.glsl
+    shaders/lib/surface.glsl
     shaders/lib/surfacematch.glsl
     shaders/lib/texturearray.glsl
     shaders/lib/texturing.glsl
@@ -340,6 +345,7 @@ set(RTX_SHADER_LIB
     shaders/lib/turns.glsl
     shaders/lib/underwater.glsl
     shaders/lib/upscaledepth.glsl
+    shaders/lib/upscalemasks.glsl
     shaders/lib/variants.glsl
     shaders/lib/water.glsl
     shaders/lib/wavelines.glsl
@@ -448,6 +454,7 @@ target_sources(
         pipeline/dispatch.cpp
         pipeline/graphicspipeline.cpp
         pipeline/pipeline.cpp
+        pipeline/pipelinelayout.cpp
         pipeline/shadercode.cpp
         pipeline/tracepipeline.cpp
         present/presentfence.cpp
@@ -480,6 +487,7 @@ target_sources(
         denoise/denoisepasses.cpp
         denoise/historyclamppass.cpp
         denoise/shadowpass.cpp
+        denoise/splitblendpass.cpp
         denoise/temporallayerpass.cpp
         trace/fogvolume.cpp
         frame/gbuffer.cpp
@@ -487,11 +495,15 @@ target_sources(
         trace/spritebin.cpp
         trace/spritepasses.cpp
         trace/stresspass.cpp
+        trace/spritetraces.cpp
+        trace/stages.cpp
         trace/tracechain.cpp
+        trace/traceinputs.cpp
+        trace/tracekernels.cpp
+        trace/tracesubject.cpp
+        trace/tracetuple.cpp
         trace/tracemedia.cpp
         trace/tracepasses.cpp
-        trace/tuplequeue.cpp
-        trace/visibilitypass.cpp
         trace/wavepass.cpp
         upscale/fsrframe.cpp
         upscale/fsrupscaler.cpp
@@ -573,6 +585,7 @@ target_sources(
                 pipeline/dispatch.hpp
                 pipeline/graphicspipeline.hpp
                 pipeline/pipeline.hpp
+                pipeline/pipelinelayout.hpp
                 pipeline/shadercode.hpp
                 pipeline/tracepipeline.hpp
                 present/presentfence.hpp
@@ -617,7 +630,6 @@ target_sources(
                 shaders/shared/mipchain.h
                 shaders/shared/normalspread.h
                 shaders/shared/notfinitekeep.h
-                shaders/shared/pane.h
                 shaders/shared/pinning.h
                 shaders/shared/probe.h
                 shaders/shared/ripple.h
@@ -627,12 +639,13 @@ target_sources(
                 shaders/shared/share.h
                 shaders/shared/sharedexponent.h
                 shaders/shared/skin.h
-                shaders/shared/specular.h
+                shaders/shared/splitblend.h
                 shaders/shared/spritebin.h
                 shaders/shared/spritelight.h
                 shaders/shared/spriteshade.h
                 shaders/shared/stress.h
                 shaders/shared/tables.h
+                shaders/shared/temporallayer.h
                 shaders/shared/tone.h
                 shaders/shared/toplevelpack.h
                 shaders/shared/traceconstants.h
@@ -660,6 +673,7 @@ target_sources(
                 denoise/denoisepasses.hpp
                 denoise/historyclamppass.hpp
                 denoise/shadowpass.hpp
+                denoise/splitblendpass.hpp
                 denoise/temporallayerpass.hpp
                 denoise/temporalturns.hpp
                 trace/fogvolume.hpp
@@ -669,14 +683,20 @@ target_sources(
                 trace/spritebin.hpp
                 trace/spritepasses.hpp
                 trace/stresspass.hpp
+                trace/chainshape.hpp
+                trace/spritetraces.hpp
+                trace/stage.hpp
+                trace/stages.hpp
                 trace/tracechain.hpp
+                trace/traceinputs.hpp
+                trace/tracekernels.hpp
+                trace/tracetuple.hpp
                 trace/tracemedia.hpp
                 trace/tracepasses.hpp
+                frame/rendererfilter.hpp
                 frame/tracepast.hpp
                 trace/tracerecording.hpp
                 trace/tracesubject.hpp
-                trace/tuplequeue.hpp
-                trace/visibilitypass.hpp
                 trace/wavepass.hpp
                 upscale/dlssupscaler.hpp
                 upscale/featurebytes.hpp

@@ -566,10 +566,10 @@ namespace Rtx
                                        << joined(found);
         }
 
-        /// **Every temporal filter weighs its taps by the one gather** (`RTX_HISTORY_SHARES` in
-        /// `surfacematch.glsl`): a kernel that calls `historyShare` itself has written the gather
-        /// again, and the five copies the reviews found had drifted apart — one lost its "no history"
-        /// test. A kernel still reads its own payload at each tap (`historyTap`).
+        /// **Every temporal filter weighs its taps by the one gather** (`RTX_HISTORY_MATCH` and
+        /// `RTX_HISTORY_GATHER` in `surfacematch.glsl`): a kernel that calls `historyShare` itself has written
+        /// the gather again, and the five copies the reviews found had drifted apart — one lost its "no history"
+        /// test. A kernel still reads its own payload at each tap, in the statements it hands the gather.
         TEST_F(RtxSourceTreeTest, everyHistoryIsWeighedByTheOneGather)
         {
             const std::filesystem::path shaders = sBackend / "shaders";
@@ -592,7 +592,7 @@ namespace Rtx
             }
 
             EXPECT_TRUE(gathered) << "the gather calls no `historyShare`, so this matches nothing";
-            EXPECT_TRUE(found.empty()) << "a history weighed outside RTX_HISTORY_SHARES:\n" << joined(found);
+            EXPECT_TRUE(found.empty()) << "a history weighed outside RTX_HISTORY_GATHER:\n" << joined(found);
         }
 
         /// **The census has a word for every module the build compiles**, the probes among them,

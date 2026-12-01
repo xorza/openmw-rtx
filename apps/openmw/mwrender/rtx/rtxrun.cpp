@@ -8,9 +8,12 @@
 #include <optional>
 #include <string>
 
+#include <components/rtx/frame/exposurerule.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 #include "rtxbackend.hpp"
 #include "rtxsettings.hpp"

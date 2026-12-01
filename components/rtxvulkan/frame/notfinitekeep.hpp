@@ -5,6 +5,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -39,6 +40,9 @@ namespace Rtx
         std::optional<NotFiniteFrame> take();
 
     private:
+        /// The gate's layout, and the one the find and the keep share.
+        PipelineLayout mGateLayout;
+        PipelineLayout mRunLayout;
         ComputePipeline<Shaders::NotFiniteGateConstants> mGate;
         ComputePipeline<Shaders::NotFiniteKeepConstants> mFind;
         ComputePipeline<Shaders::NotFiniteKeepConstants> mKeep;

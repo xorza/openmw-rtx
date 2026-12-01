@@ -34,7 +34,9 @@ namespace Rtx::Testing
         for (const ProbeBuffer& buffer : buffers)
             bindings.push_back(VkDescriptorSetLayoutBinding{
                 buffer.mBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr });
-        const ComputePipeline<Constants> pipeline(pool.getDevice(), bindings, {}, module, module);
+        const PipelineLayout layout = computeLayout<Constants>(pool.getDevice(), bindings);
+        const ComputePipeline<Constants> pipeline(
+            pool.getDevice(), { .mLayout = layout, .mModule = module, .mName = module });
 
         DescriptorWrites writes(pipeline);
         for (const ProbeBuffer& buffer : buffers)

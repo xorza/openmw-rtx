@@ -37,7 +37,7 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/renderer/channel.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -3072,6 +3072,10 @@ namespace Rtx::Testing
             std::optional<AlphaRange> mRelief;
             SurfaceView mView = SurfaceView::Albedo;
             osg::Vec3f mToSun = osg::Vec3f(0.0f, -1.0f, 0.0f);
+
+            /// A lamp that lights the wall in the sun's place, where it stands.
+            std::optional<osg::Vec3f> mLamp = std::nullopt;
+
             osg::Vec4f mTangent = osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f);
             osg::Vec3f mNormal = osg::Vec3f(0.0f, -1.0f, 0.0f);
         };
@@ -3108,10 +3112,17 @@ namespace Rtx::Testing
                     VFS::Path::NormalizedView("plateau_nh.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
                 material.mRelief = shot.mRelief;
                 scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = scene.addMaterial(material) });
+                if (shot.mLamp)
+                    scene.addLight(Light{
+                        .mPosition = *shot.mLamp,
+                        .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                        .mReach = 500.0f,
+                    });
 
                 Shaders::VisibilityConstants camera
                     = Testing::makeCamera(shot.mEye, osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
-                camera.mSun = Shaders::sunSource(shot.mToSun, osg::Vec3f(2.0f, 2.0f, 2.0f));
+                const float sun = shot.mLamp ? 0.0f : 2.0f;
+                camera.mSun = Shaders::sunSource(shot.mToSun, osg::Vec3f(sun, sun, sun));
                 camera.mSkyHorizon = osg::Vec3f();
                 camera.mSkyZenith = osg::Vec3f();
                 const Frame frame
@@ -3364,6 +3375,18 @@ namespace Rtx::Testing
             EXPECT_EQ(lit(spanned, fromPlateau), 0.0f) << "the plateau stands between the foot and the sun";
             EXPECT_EQ(lit(spanned, fromFoot), lit(std::nullopt, fromFoot)) << "the sun over flat ground";
             EXPECT_EQ(lit(spanned, fromFront), lit(std::nullopt, fromFront)) << "the sun square to the wall";
+
+            // **And from a lamp, by the same march**: one where the sun stood, a hundred units up each way, whose
+            // disc is narrower than a texel there as the sun's is.
+            const auto lamplit = [&](std::optional<AlphaRange> relief, const osg::Vec3f& toLamp) {
+                return plateauShown({ .mEye = square,
+                    .mRelief = relief,
+                    .mView = SurfaceView::Shaded,
+                    .mLamp = toLamp * (100.0f / rootHalf) });
+            };
+            ASSERT_GT(lamplit(std::nullopt, fromPlateau), 0.0f) << "the lamp lights the wall with no relief";
+            EXPECT_EQ(lamplit(spanned, fromPlateau), 0.0f) << "the plateau stands between the foot and the lamp";
+            EXPECT_EQ(lamplit(spanned, fromFoot), lamplit(std::nullopt, fromFoot)) << "the lamp over flat ground";
         }
 
         /// **A ground stack's relief is marched through the heights its layers show, summed by their shares**,

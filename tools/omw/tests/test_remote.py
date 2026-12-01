@@ -102,6 +102,11 @@ class RemoteLineTest(unittest.TestCase):
         self.assertEqual(remote_line(["--keys=../keys.txt"], "film", Path("/desk/tree/sub")).inputs,
                          [Path("/desk/tree/keys.txt")])
 
+    def test_a_folder_of_shaders_is_carried_as_what_the_run_reads(self):
+        line = remote_line(["--shaders", "cand/shaders"], "bench", Path("/desk/tree"))
+        self.assertEqual(line.inputs, [Path("/desk/tree/cand/shaders")])
+        self.assertEqual(line.args, ["--shaders=/desk/tree/cand/shaders", "--window=false"])
+
     def test_a_switch_that_names_no_path_or_a_path_only_this_machine_has_is_refused(self):
         for line in (["--json"], ["--perf-control=/tmp/fifo"]):
             with self.subTest(line=line), self.assertRaises(Refusal):

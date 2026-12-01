@@ -10,7 +10,7 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 
 #include "faultreport.hpp"
 #include "physicaldevice.hpp"
@@ -86,9 +86,11 @@ namespace Rtx
         mOpen = 0;
         mFrame = frame;
 
-        // **From the host, because a command buffer that begins a performance query may not also
-        // reset it**, as the timestamps are reset at each open. The slot's last frame was waited for
-        // before this one began, so no query here is still the device's.
+        // **Reset from the host, once a frame, and not by a command a zone**: the slot's last frame was waited
+        // for before this one began, so no query here is still the device's, and a command buffer that begins a
+        // performance query may not also reset it.
+        if (mTimes)
+            vkResetQueryPool(mDevice.getHandle(), mHandle.get(), 0, 2 * sMaxGpuZones);
         if (mCounters != nullptr)
             vkResetQueryPool(mDevice.getHandle(), mCounterQueries.get(), 0, sMaxGpuZones);
     }
@@ -118,10 +120,6 @@ namespace Rtx
         if (!mTimes)
             return;
 
-        // Reset here rather than once per command buffer: the zones of one frame are spread over three
-        // submits and this class is not told where the boundaries are, so resetting the pair about to be
-        // written, in the buffer about to write it, is correct wherever it lands.
-        vkCmdResetQueryPool(commands, mHandle.get(), first, 2);
         vkCmdWriteTimestamp2(commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, mHandle.get(), first);
         if (mCounters != nullptr)
             vkCmdBeginQuery(commands, mCounterQueries.get(), first / 2, 0);

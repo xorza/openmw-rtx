@@ -29,7 +29,7 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/values.hpp>
 #include <components/testing/util.hpp>

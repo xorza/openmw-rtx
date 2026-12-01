@@ -40,6 +40,7 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>

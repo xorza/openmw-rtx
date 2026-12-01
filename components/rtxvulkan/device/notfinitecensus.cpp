@@ -7,7 +7,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
 namespace Rtx

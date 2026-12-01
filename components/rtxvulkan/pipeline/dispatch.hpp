@@ -98,9 +98,15 @@ namespace Rtx
         /// The most image infos one push or update carries: the fog volume's twenty images.
         static constexpr std::size_t sMostImages = BindingTable::sMost;
 
+        /// For a push of `layout`'s own set.
+        explicit DescriptorWrites(const PipelineLayout& layout)
+            : mTable(layout.getBindings())
+        {
+        }
+
         /// For a push against `pipeline`'s own set.
         explicit DescriptorWrites(const Pipeline& pipeline)
-            : mTable(pipeline.getBindings())
+            : DescriptorWrites(pipeline.getPipelineLayout())
         {
         }
 
@@ -166,8 +172,7 @@ namespace Rtx
             return std::span<const VkWriteDescriptorSet>(mWrites.data(), mCount);
         }
 
-        /// Whether these were made against `table`: a push is only defined against the layout in
-        /// force, however alike two layouts are.
+        /// Whether these were made against `table`, the table of the layout a push is stated against.
         bool against(const BindingTable& table) const { return &mTable == &table; }
 
     private:
@@ -209,10 +214,15 @@ namespace Rtx
         std::size_t mCount = 0;
     };
 
-    /// Pushes `SET_PASS`, which every pipeline here declares as a push descriptor set, from writes
-    /// made against that pipeline's own table, and the census after them where the device counts
-    /// (`PipelineLayout`).
-    void pushDescriptors(VkCommandBuffer commands, const Pipeline& pipeline, const DescriptorWrites& writes);
+    /// Pushes `SET_PASS`, which every layout here declares as a push descriptor set, from writes made against
+    /// that layout's own table, and the census after them where the device counts (`PipelineLayout`).
+    void pushDescriptors(VkCommandBuffer commands, const BindTarget& target, const DescriptorWrites& writes);
+
+    /// The same where `pipeline` reads its set.
+    inline void pushDescriptors(VkCommandBuffer commands, const Pipeline& pipeline, const DescriptorWrites& writes)
+    {
+        pushDescriptors(commands, BindTarget::of(pipeline), writes);
+    }
 
     /// Pushes the census alone, for a pipeline that binds nothing of its own; nothing where the
     /// device does not count, because a push of nought writes is not a push Vulkan takes.

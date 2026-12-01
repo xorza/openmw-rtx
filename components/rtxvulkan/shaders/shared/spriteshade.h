@@ -78,16 +78,20 @@ namespace Rtx::Shaders
         /// Unit, toward the sun. The sky is straight up and is not carried.
         vec3 mToSun;
 
-        /// How many emitters there are. The dispatch is this times `SPRITE_SHADE_LIGHTS`.
+        /// How many emitters there are. The dispatch is this times `mLights`.
         uint mEmitterCount;
 
         /// How many sprites there are, which is the stride between the two lights in `mOrder`.
         uint mCount;
+
+        /// How many of `SPRITE_SHADE_LIGHTS` the frame shades by: the sky's alone, the first, where the sun
+        /// lights nothing, a night's frame and a room's, whose puffs take no sun to thin (`puffLight`).
+        uint mLights;
     };
 
 #ifdef RTX_HOST
 
-    static_assert(offsetof(SpriteShadeConstants, mCount) + sizeof(uint) == 44,
+    static_assert(offsetof(SpriteShadeConstants, mLights) + sizeof(uint) == 48,
         "SpriteShadeConstants must be scalar-packed on every side");
 }
 

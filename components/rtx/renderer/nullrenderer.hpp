@@ -14,18 +14,22 @@
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
 #include "framedescriber.hpp"
+#include "framereport.hpp"
 #include "framesinflight.hpp"
 #include "guirenderer.hpp"
 #include "memoryreport.hpp"
 #include "nulldevice.hpp"
 #include "picturerenderer.hpp"
 #include "renderer.hpp"
+#include "rendereroptions.hpp"
 #include "sceneholder.hpp"
+#include "scenestats.hpp"
 #include "slot.hpp"
 #include "verticalsync.hpp"
 
@@ -106,7 +110,7 @@ namespace Rtx
         std::vector<CopyRate> measureCopies() override { return {}; }
         std::optional<std::uint64_t> getSystemHeld() const override { return std::nullopt; }
         void setSystemBound(std::optional<std::uint64_t>) override {}
-        const SceneStats& getSceneStats() const override { return mStats; }
+        SceneStats getSceneStats() const override { return mStats; }
         void readPixels(std::vector<std::uint8_t>& pixels) override;
         void readDeepPixels(std::vector<std::uint16_t>& samples) override;
         std::optional<NotFiniteFrame> takeNotFiniteFrame() override { return std::nullopt; }

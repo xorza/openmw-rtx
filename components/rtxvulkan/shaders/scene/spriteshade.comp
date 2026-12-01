@@ -27,9 +27,9 @@ const uint SPRITE_SHADE_WORKGROUP = SPRITE_SHADE_CELLS * SPRITE_SHADE_CELLS;
 /// hundred cells whatever the emitter is.
 const float SPRITE_SHADE_LARGEST_IN_CELLS = 8.0;
 
-/// Which of `SPRITE_SHADE_LIGHTS` a workgroup has. The sun's own direction is carried, and the
-/// other one is straight up.
-const uint SPRITE_SHADE_SUN = 0u;
+/// Which of `SPRITE_SHADE_LIGHTS` a workgroup has. The sun's own direction is carried, and the other one,
+/// the first, is straight up: a frame of one light is the sky's (`SpriteShadeConstants::mLights`).
+const uint SPRITE_SHADE_SUN = 1u;
 
 layout(local_size_x = SPRITE_SHADE_WORKGROUP) in;
 
@@ -192,8 +192,8 @@ void sortRun(Order run, uint first, uint count)
 
 void main()
 {
-    const uint emitter = gl_WorkGroupID.x / SPRITE_SHADE_LIGHTS;
-    const uint light = gl_WorkGroupID.x % SPRITE_SHADE_LIGHTS;
+    const uint emitter = gl_WorkGroupID.x / shade.mLights;
+    const uint light = gl_WorkGroupID.x % shade.mLights;
     if (emitter >= shade.mEmitterCount)
         return;
 

@@ -44,7 +44,8 @@ namespace Rtx
     }
 
     DigestPass::DigestPass(const Device& device)
-        : mPipeline(device, sBindings, {}, "digest.comp.spv", "digest")
+        : mLayout(computeLayout<Shaders::DigestConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "digest.comp.spv", .mName = "digest" })
         , mLanes(Buffer::deviceLocal(device, sBytes,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
               "digest lanes"))

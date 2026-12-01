@@ -193,9 +193,10 @@ namespace Rtx
         /// `sqrt(3)`: `sqrt(4.5) / 2047`, about `1.0363e-3`, which is 0.059 degrees. The `1e-6` over
         /// it is the float arithmetic's.
         ///
-        /// **The largest code** is both coordinates at their top step, `4094 + 4094 * 4095 =
-        /// 16,769,024`, under the 2^24 past which a float skips integers: straight down, which the
-        /// fold puts on the square's far corner.
+        /// **The largest code** is both coordinates at their top step, twelve bits each, `4094 + 4094 * 4096 =
+        /// 16,773,118`, under the 2^24 past which a float skips integers: straight down, which the
+        /// fold puts on the square's far corner. Straight up is the square's middle, `2047 + 2047 * 4096 =
+        /// 8,386,559`.
         TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps)
         {
             using Shaders::packSurfaceNormal;
@@ -211,8 +212,11 @@ namespace Rtx
             EXPECT_EQ(unpackSurfaceNormal(Shaders::SURFACE_NO_NORMAL), osg::Vec3f());
 
             // Straight down folds onto the square's far corner, `(1, 1)`, which is the largest code.
-            EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, -1.0f)), 16769024.0f);
-            EXPECT_LT(16769024u, 1u << 24);
+            EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, -1.0f)), 16773118.0f);
+            EXPECT_LT(16773118u, 1u << 24);
+            EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)), 8386559.0f);
+            static_assert(2u * Shaders::SURFACE_NORMAL_STEPS <= Shaders::SURFACE_NORMAL_AXIS_MASK,
+                "an axis's top step past its field");
 
             const float bound = std::sqrt(4.5f) / 2047.0f + 1e-6f;
             for (std::int32_t x = -3; x <= 3; ++x)

@@ -7,7 +7,8 @@
 namespace Rtx
 {
     TopLevelPackPass::TopLevelPackPass(const Device& device)
-        : mPipeline(device, {}, {}, "toplevelpack.comp.spv", "top level pack")
+        : mLayout(computeLayout<Shaders::TopLevelPackConstants>(device, {}))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "toplevelpack.comp.spv", .mName = "top level pack" })
     {
     }
 

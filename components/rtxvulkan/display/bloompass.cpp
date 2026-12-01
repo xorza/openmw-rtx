@@ -32,21 +32,27 @@ namespace Rtx
             computeBinding(Shaders::BLOOM_BIND_EXPOSURE, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER),
         };
 
-        ComputePipeline<Shaders::BloomConstants> makeHalving(const Device& device, const bool karis)
+        ComputePipeline<Shaders::BloomConstants> makeHalving(
+            const Device& device, const PipelineLayout& layout, const bool karis)
         {
             std::array<std::uint32_t, Shaders::BLOOM_SPEC_COUNT> specialization{};
             specialization[Shaders::BLOOM_SPEC_KARIS] = karis ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::BloomConstants>(device, sBindings, {}, "bloomdown.comp.spv",
-                karis ? "bloom halve frame" : "bloom halve", specialization);
+            return ComputePipeline<Shaders::BloomConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "bloomdown.comp.spv",
+                    .mName = karis ? "bloom halve frame" : "bloom halve",
+                    .mSpecialization = specialization });
         }
     }
 
     BloomPass::BloomPass(const Device& device)
         : mDevice(device)
-        , mFramePipeline(makeHalving(device, true))
-        , mHalvePipeline(makeHalving(device, false))
-        , mSpreadPipeline(device, std::span(sBindings).first<Shaders::BLOOM_SPREAD_BINDINGS>(), {}, "bloomup.comp.spv",
-              "bloom spread")
+        , mHalveLayout(computeLayout<Shaders::BloomConstants>(device, sBindings))
+        , mSpreadLayout(computeLayout<Shaders::BloomConstants>(
+              device, std::span(sBindings).first<Shaders::BLOOM_SPREAD_BINDINGS>()))
+        , mFramePipeline(makeHalving(device, mHalveLayout, true))
+        , mHalvePipeline(makeHalving(device, mHalveLayout, false))
+        , mSpreadPipeline(device, { .mLayout = mSpreadLayout, .mModule = "bloomup.comp.spv", .mName = "bloom spread" })
         , mSampler(makeTargetSampler(device, "bloom"))
     {
     }

@@ -21,7 +21,8 @@ namespace Rtx
     }
 
     SunGlarePass::SunGlarePass(const Device& device)
-        : mPipeline(device, sBindings, {}, "sunglare.comp.spv", "sun glare")
+        : mLayout(computeLayout<Shaders::SunGlareConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "sunglare.comp.spv", .mName = "sun glare" })
         , mCounts(Buffer::deviceLocal(device, sizeof(Shaders::SunGlareCount),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "sun glare counts"))
         , mShare(Buffer::deviceLocal(device, sizeof(float),

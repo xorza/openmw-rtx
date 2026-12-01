@@ -6,7 +6,8 @@
 #include <components/rtxvulkan/device/handles.hpp>
 
 #include "spritepasses.hpp"
-#include "visibilitypass.hpp"
+#include "traceinputs.hpp"
+#include "tracekernels.hpp"
 
 namespace Rtx
 {
@@ -25,7 +26,8 @@ namespace Rtx
         TracePasses(
             const Device& device, const SetLayout& textureLayout, bool counting, bool specialize, UpscaleMasks masks);
 
-        /// Pinned: the visibility pass keeps the channel and volume layouts beside it by reference.
+        /// Pinned: the trace's inputs keep the channel and volume layouts beside them by reference, and the
+        /// kernels the inputs' layouts.
         TracePasses(const TracePasses&) = delete;
         TracePasses& operator=(const TracePasses&) = delete;
         ~TracePasses() = default;
@@ -37,10 +39,13 @@ namespace Rtx
         SetLayout mChannels;
         SetLayout mFog;
 
+        /// Set 0 of every kernel of the trace, and the layouts they are made against.
+        TraceInputs mInputs;
+
         /// Every kernel the trace can ever need is compiled here, on threads of its own — ten
         /// seconds on a cold cache, measured — and waited for ahead of every trace, because a frame
         /// that stopped for one was a device reset.
-        VisibilityPass mVisibility;
+        TraceKernels mKernels;
         CompositePass mComposite;
 
         /// One bin for everything binned: what differs per scene is the tables, and the camera

@@ -413,9 +413,12 @@ namespace Rtx::Shaders
     const float PANE_ALBEDO_FLOOR = 1.0f / 255.0f;
 
     /// How many steps either side of nought the surface channel holds an octahedral axis at: twelve
-    /// bits an axis, so a code is under 2^24 and a float holds it exactly.
+    /// bits an axis, the second over the first, so a code is under 2^24 and a float holds it exactly. **Fields
+    /// and not base 4095**, which every decode of every tap took apart by a divide and a modulo: a field leaves
+    /// one value of its 4096 unused.
     const uint SURFACE_NORMAL_STEPS = 2047u;
-    const uint SURFACE_NORMAL_SPAN = 2u * SURFACE_NORMAL_STEPS + 1u;
+    const uint SURFACE_NORMAL_AXIS_BITS = 12u;
+    const uint SURFACE_NORMAL_AXIS_MASK = (1u << SURFACE_NORMAL_AXIS_BITS) - 1u;
     const float SURFACE_NORMAL_STEP = 1.0f / float(SURFACE_NORMAL_STEPS);
 
     /// The code of a pixel with no surface: below every code a normal packs to, and so apart from
@@ -430,7 +433,7 @@ namespace Rtx::Shaders
             return SURFACE_NO_NORMAL;
 
         const uvec2 code = octahedralCode(normal, SURFACE_NORMAL_STEPS);
-        return float(code[0] + code[1] * SURFACE_NORMAL_SPAN);
+        return float(code[0] | code[1] << SURFACE_NORMAL_AXIS_BITS);
     }
 
     /// The unit normal a code stands for, or nought for `SURFACE_NO_NORMAL`. Selected and not
@@ -438,8 +441,8 @@ namespace Rtx::Shaders
     RTX_SHADER vec3 unpackSurfaceNormal(float packed)
     {
         const uint code = uint(max(packed, 0.0f));
-        const vec3 unit = octahedralFromCode(
-            code % SURFACE_NORMAL_SPAN, code / SURFACE_NORMAL_SPAN, SURFACE_NORMAL_STEPS, SURFACE_NORMAL_STEP);
+        const vec3 unit = octahedralFromCode(code & SURFACE_NORMAL_AXIS_MASK, code >> SURFACE_NORMAL_AXIS_BITS,
+            SURFACE_NORMAL_STEPS, SURFACE_NORMAL_STEP);
         return packed >= 0.0f ? unit : vec3(0.0f, 0.0f, 0.0f);
     }
 
@@ -495,10 +498,22 @@ bool shadowOpen(float alpha)
 /// world's everywhere else. Asked by every pass that rebuilds a pixel's ray, so no two of them can
 /// rebuild it through different eyes.
 ///
+/// **The world's eye with the arms' plane and pixel's angle selected into it**, the seven numbers the two eyes
+/// differ by (`Rtx::cameraAtFieldOfView`), and not one of two cameras whole: a filter rebuilds a ray a tap, and a
+/// camera selected whole was nineteen selects a tap and both cameras live through its taps, a tier of registers
+/// on AMD's drivers for the accumulator, the wavelet's narrow levels and the layers' filters
+/// (`docs/research/2026-12-01-history-gathers.md`). The trace selects its eye whole (`eyeOf`): its eye changes
+/// along a pixel's walk, and what no longer depended on which eye was hoisted over the walk and held through it.
+///
 /// @param packed the pixel's distance as the surface channel holds it.
 Camera eyeOfPixel(float packed, Eyes eyes)
 {
-    return surfaceOnArms(packed) ? eyes.mArms : eyes.mWorld;
+    const bool arms = surfaceOnArms(packed);
+    Camera eye = eyes.mWorld;
+    eye.mBasis.mRight = arms ? eyes.mArms.mBasis.mRight : eye.mBasis.mRight;
+    eye.mBasis.mUp = arms ? eyes.mArms.mBasis.mUp : eye.mBasis.mUp;
+    eye.mSpreadAngle = arms ? eyes.mArms.mSpreadAngle : eye.mSpreadAngle;
+    return eye;
 }
 
 #endif

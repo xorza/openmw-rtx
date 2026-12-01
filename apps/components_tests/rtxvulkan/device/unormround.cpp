@@ -173,8 +173,9 @@ namespace Rtx
                 constexpr std::array<VkDescriptorSetLayoutBinding, 1> bindings{ VkDescriptorSetLayoutBinding{
                     Shaders::UNORM_MEAN_BIND_HISTORY, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT,
                     nullptr } };
+                const PipelineLayout layout = computeLayout<Shaders::UnormMeanConstants>(device, bindings);
                 const ComputePipeline<Shaders::UnormMeanConstants> pipeline(
-                    device, bindings, {}, "unormmean.comp.spv", "unorm mean");
+                    device, { .mLayout = layout, .mModule = "unormmean.comp.spv", .mName = "unorm mean" });
 
                 const Image history(MemoryUse::Essential, device,
                     ImageDescription{ .mWidth = count,

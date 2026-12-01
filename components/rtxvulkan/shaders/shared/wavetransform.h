@@ -35,8 +35,8 @@ namespace Rtx::Shaders
     /// Threads in a transform workgroup, one per butterfly.
     ///
     /// A radix-2 pass over `n` points is `n / 2` butterflies, so the largest grid wants half its own
-    /// width. Vulkan promises a thousand and twenty-four threads to a workgroup and thirty-two
-    /// kibibytes of shared memory, against the twelve its three lines hold.
+    /// width: 256 threads, which Vulkan 1.4 promises a workgroup, and twelve kibibytes of shared memory for
+    /// its three lines, under the sixteen it promises.
     const uint WAVE_WORKGROUP = WAVE_GRID / 2u;
 
     /// What the row pass, which forms the spectra and transforms them along the rows, is told.

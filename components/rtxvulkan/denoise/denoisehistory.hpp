@@ -110,9 +110,13 @@ namespace Rtx
         /// Says every history is worthless, until each filter next runs.
         void reset() { mTurns.reset(); }
 
-        /// How many frames the accumulator's history keeps this frame, a span of `seconds` at the frame time
-        /// `sinceLast` moves the smoothed one by (`Rtx::HistoryLength`).
-        float historyFrames(float sinceLast, float seconds) { return mLength.advance(sinceLast, seconds); }
+        /// Takes the frame's time since the one before into the smoothed frame time the histories' spans are
+        /// counted in frames by, and answers it (`Rtx::HistoryLength`).
+        const HistoryLength& advanceLength(float sinceLast)
+        {
+            mLength.advance(sinceLast);
+            return mLength;
+        }
 
         /// Turns to the other half of every pair for the frame being recorded, number `frame`, on
         /// which `runs` run: which halves each filter reads and writes, which have nothing to read,

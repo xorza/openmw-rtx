@@ -30,8 +30,9 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 
@@ -119,6 +120,7 @@ namespace RtxTool
                 { "antifirefly", "false" },
                 { "lamp-motion", "false" },
                 { "history-seconds", "0.5" },
+                { "layer-history-seconds", "0.1" },
             } };
             const Rtx::ReconstructionRequest plain = lineOf(options, {}, Verb::Noise).mFrame.mReconstruction;
             EXPECT_EQ(plain, Rtx::ReconstructionRequest{});
@@ -132,7 +134,8 @@ namespace RtxTool
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "gamma=2.2"); }),
                 "--versus=gamma=2.2 names no switch of the reconstruction, which are filter, jitter, noise, "
                 "level-epsilon, shadow-floor, lamp-candidates, indirect, bounce-rays, relief, soft-edge-dither, "
-                "water-interleave, antilag, history-fix, dual-motion, antifirefly, lamp-motion, history-seconds");
+                "water-interleave, antilag, history-fix, dual-motion, antifirefly, lamp-motion, history-seconds, "
+                "layer-history-seconds");
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "noise=sideways"); }),
                 "\"sideways\" is not a noise source: blue-noise or white-hash");
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "antifirefly=maybe"); }),
@@ -169,6 +172,24 @@ namespace RtxTool
             EXPECT_EQ(span({ "--seconds=5" }).mSeconds, 5.0f);
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { span({ "--frames=300", "--seconds=5" }); }),
                 "--frames and --seconds each say how long a stop runs, so only one can be named");
+        }
+
+        /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
+        /// named together are refused, on the line and as the side `--versus` names, and each alone is read.
+        TEST(RtxToolOptionsTest, aReliefLeftOutOfTheFullTuplesKernelsIsRefused)
+        {
+            const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
+            const std::string refusal
+                = "--relief=false takes the march out of a tuple's kernels, and "
+                  "--variants=false runs the full tuple's alone, which march it: name one";
+            EXPECT_EQ(refusalOf(options, { "--relief=false", "--variants=false" }, Verb::Bench), refusal);
+            EXPECT_EQ(refusalOf(options, { "--versus=relief=false", "--variants=false" }, Verb::Noise), refusal);
+            EXPECT_FALSE(lineOf(options, { "--relief=false" }, Verb::Bench).mFrame.mReconstruction.mSampling.mRelief);
+            EXPECT_FALSE(lineOf(options, { "--variants=false" }, Verb::Bench).mFrame.mVariants);
+            const std::optional<Rtx::ReconstructionRequest> other
+                = lineOf(options, { "--versus=relief=false" }, Verb::Noise).mNoise.mVersus;
+            ASSERT_TRUE(other.has_value());
+            EXPECT_FALSE(other->mSampling.mRelief);
         }
 
         TEST(RtxToolOptionsTest, anUpscalerCanBeSelectedWithoutChangingTheQualityMode)

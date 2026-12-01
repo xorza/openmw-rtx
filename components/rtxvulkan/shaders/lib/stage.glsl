@@ -19,33 +19,15 @@
 #include "hash.glsl"
 #include "reproject.glsl"
 #include "sharedexponent.glsl"
+#include "stagelist.glsl"
 #include "stagerecord.glsl"
 #include "traversal.glsl"
 
-/// The pixel this invocation of a stage stands for in the workgroup `tile` of the stored layout, or false
-/// where it stands for none.
-///
-/// **Over the stored image, a workgroup inside one field** (`fieldGroupsAcross`): the first half of the
-/// groups across covers the first field's half and the rest the second's, each in whole groups, so the last
-/// column and row of them run past it, and a frame of an odd width leaves a slot a row that holds no pixel.
+/// The pixel this invocation of a stage stands for in the workgroup `tile` of the frame's stored layout, or
+/// false where it stands for none.
 bool stagePixelIn(uvec2 tile, out uvec2 pixel)
 {
-    const uint width = frame.mEyes.mWorld.mWidth;
-    const uint halfColumns = fieldColumns(width);
-    const uint halfGroups = fieldGroupsAcross(width, TRACE_WORKGROUP_WIDTH);
-    const uint side = tile.x >= halfGroups ? 1u : 0u;
-    const uvec2 local
-        = uvec2(gl_LocalInvocationIndex % TRACE_WORKGROUP_WIDTH, gl_LocalInvocationIndex / TRACE_WORKGROUP_WIDTH);
-    const uint across = (tile.x - side * halfGroups) * TRACE_WORKGROUP_WIDTH + local.x;
-    const uint down = tile.y * TRACE_WORKGROUP_HEIGHT + local.y;
-    pixel = pixelOf(uvec2(side * halfColumns + across, down), fieldSwapOf(frame.mFrame), width);
-    return across < halfColumns && down < frame.mEyes.mWorld.mHeight && pixel.x < width;
-}
-
-/// `stagePixelIn` the workgroup this invocation is in, for a stage dispatched over every tile.
-bool stagePixelOf(out uvec2 pixel)
-{
-    return stagePixelIn(gl_WorkGroupID.xy, pixel);
+    return stagePixelIn(tile, frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight, frame.mFrame, pixel);
 }
 
 /// Which of a stage's kernels a surface of a material whose flags are `flags` asks (`STAGE_CLASS_*`): a relief's
@@ -74,21 +56,11 @@ void growDispatch(uint dispatch, uint before, uint added)
         (after + STAGE_DISPATCH_ROW - 1u) / STAGE_DISPATCH_ROW - (before + STAGE_DISPATCH_ROW - 1u) / STAGE_DISPATCH_ROW);
 }
 
-/// Which workgroup of a dispatch over a list this is, counted along its rows (`growDispatch`).
-uint listedGroup()
-{
-    return gl_WorkGroupID.y * STAGE_DISPATCH_ROW + gl_WorkGroupID.x;
-}
-
 /// The tile of `list` (`STAGE_LIST_*`) this workgroup of a stage dispatched over the list runs, or
 /// false past the list's end, where the last row runs out.
 bool listedTileOf(uint list, out uvec2 tile)
 {
-    const uint slot = listedGroup();
-    const bool listed = slot < stageTiles.mDispatches[list].w;
-    const uint word = listed ? stageTiles.mTiles[list * stageTileCapacity() + slot] : 0u;
-    tile = uvec2(word & 0xffffu, word >> 16u);
-    return listed;
+    return listedTileOf(list, stageTileCapacity(), tile);
 }
 
 /// Appends `tile` to `list`, once a tile.
@@ -167,22 +139,59 @@ bool landingPixelOf(out uvec2 pixel, uint ray)
 /// **A see-through surface met as a solid** (`MEET_AS_SOLID`), so the peel composites the layers itself,
 /// which a ray that walked past them could not hand it; and a soft edge cut at the pixel's draw a frame
 /// (`softEdgeDither`).
-RayAsk eyeAsk(vec3 origin, vec3 direction, float tmin, uint arms, uvec2 pixel)
+RayAsk eyeAsk(vec3 origin, vec3 direction, float tmin, bool arms, uvec2 pixel)
 {
-    const uint mask = arms != 0u ? frame.mRayMask & MASK_FIRST_PERSON : worldMask(frame.mRayMask);
+    const uint mask = arms ? frame.mRayMask & MASK_FIRST_PERSON : worldMask(frame.mRayMask);
     const Cone cone = coneAt(eyeOf(arms));
-    return rayOf(SceneQuery(origin, tmin, direction, frame.mFar, facingFor(true), mask, MEET_AS_SOLID, 1u,
-        cone.mWidth, cone.mSpread, 1u, pixelKey(pixel) + SEED_SOFT_EDGE));
+    return rayOf(SceneQuery(WorldRay(origin, direction), tmin, frame.mFar, facingFor(true), mask, MEET_AS_SOLID, cone,
+        true, true, pixelKey(pixel) + SEED_SOFT_EDGE));
 }
 
-/// Stores the solid `asked` met (`met`) at the stored place `stored`: the instance's slot, the triangle and
-/// the barycentrics' bits (`STAGE_HIT`); the ray's start with its cone's width where it landed
-/// (`STAGE_RAY_FROM`); and the ray's direction with the distance (`STAGE_RAY_ALONG`).
-void storeStageSolid(ivec2 stored, SceneAnswer met, SceneQuery asked)
+/// A hit as a stage stores it and a later stage reads it back: the instance's slot, the triangle and the
+/// barycentrics, as their bits (`STAGE_HIT`); the ray's start with its cone's width where it landed
+/// (`STAGE_RAY_FROM`); and the ray's direction with the distance (`STAGE_RAY_ALONG`). The solid's, and a bounce
+/// ray's landing's where it is stored apart (`landingApart`).
+struct StoredHit
+{
+    uint mInstance;
+    uint mPrimitive;
+    vec2 mBary;
+    vec3 mFrom;
+    float mFootprint;
+    vec3 mAlong;
+    float mDistance;
+};
+
+/// Stores the solid `asked` met (`met`) at the stored place `stored`, as `StoredHit` lays it out.
+void storeSolidHit(ivec2 stored, SceneAnswer met, SceneQuery asked)
 {
     RTX_STORE_WORDS(stageHit, stored, uvec4(met.mInstance, met.mPrimitive, floatBitsToUint(met.mBary)))
-    RTX_STORE_COUNTED(stageRayFrom, stored, vec4(asked.mFrom, footprintOf(asked, met)))
-    RTX_STORE_COUNTED(stageRayAlong, stored, vec4(asked.mAlong, met.mDistance))
+    RTX_STORE_COUNTED(stageRayFrom, stored, vec4(asked.mRay.mFrom, footprintOf(asked, met)))
+    RTX_STORE_COUNTED(stageRayAlong, stored, vec4(asked.mRay.mAlong, met.mDistance))
+}
+
+/// The solid's hit at the stored place `stored` (`storeSolidHit`).
+StoredHit solidHitAt(ivec2 stored)
+{
+    const uvec4 hit = imageLoad(stageHit, stored);
+    const vec4 from = imageLoad(stageRayFrom, stored);
+    const vec4 along = imageLoad(stageRayAlong, stored);
+    return StoredHit(hit.x, hit.y, uintBitsToFloat(hit.zw), from.xyz, from.w, along.xyz, along.w);
+}
+
+/// The landing's hit at the stored place `stored`, of a bounce ray stored apart (`storeLandingHit`).
+StoredHit landingHitAt(ivec2 stored)
+{
+    const uvec4 hit = imageLoad(landingHit, stored);
+    const vec4 from = imageLoad(landingRayFrom, stored);
+    const vec4 along = imageLoad(landingRayAlong, stored);
+    return StoredHit(hit.x, hit.y, uintBitsToFloat(hit.zw), from.xyz, from.w, along.xyz, along.w);
+}
+
+/// A stored hit committed again, with no traversal.
+Hit committedHit(StoredHit hit)
+{
+    return committedHit(hit.mInstance, hit.mPrimitive, hit.mBary, hit.mDistance, hit.mFootprint);
 }
 
 /// Stores how far toward the eye the solid `surface`'s relief showed its texture (`Surface::mRelief`) and how much
@@ -195,41 +204,38 @@ void storeStageRelief(ivec2 stored, Surface surface)
         RTX_STORE_COUNTED(stageRelief, stored, vec4(surface.mRelief, surface.mReliefMarched, 0.0, 0.0))
 }
 
-/// Where the eye's own solid at the stored place `stored` (`storeStageSolid`), resolved at `detailed`, stood last
+/// Where the eye's own solid at the stored place `stored` (`storeSolidHit`), resolved at `detailed`, stood last
 /// frame (`motionOf`), through the eye `arms`, **measured to the texel its relief showed**, `marched` deeper in the
 /// units of the sheet its march read (`Surface::mReliefMarched`), which moves with its own parallax: a history
 /// fetched off the triangle's motion is another texel's. And in `w` how far along the eye's ray it stands so: the
 /// pixel's guides' distance. The hit placed again and its sheet read again, for `reliefDepthOf`.
-vec4 storedMotionOf(uvec2 pixel, ivec2 stored, uint arms, bool detailed, float marched)
+vec4 storedMotionOf(uvec2 pixel, ivec2 stored, bool arms, bool detailed, float marched)
 {
-    const uvec4 hit = imageLoad(stageHit, stored);
-    const vec4 from = imageLoad(stageRayFrom, stored);
-    const vec4 along = imageLoad(stageRayAlong, stored);
-    const Hit placed = committedHit(hit.x, hit.y, uintBitsToFloat(hit.zw), along.w, from.w);
+    const StoredHit hit = solidHitAt(stored);
+    const Hit placed = committedHit(hit);
     const GpuMaterial material = materialAt(instanceAt(placed.mInstance).mMaterial);
     vec2 uv[3];
     triangleUvs(placed.mCorner, uv);
     const vec4 sheet
         = readsStack(material, detailed) ? layerAt(material.mLayerOffset).mDiffuseTransform : material.mTextureTransform;
-    const float seen = along.w + reliefDepthOf(uv, sheet, surfaceConeAt(placed.mEdges, along.xyz), marched);
-    return vec4(
-        motionOf(pixel, from.xyz, along.xyz, seen, hit.x, hit.y, uintBitsToFloat(hit.zw), eyeSpread(arms)), seen);
+    const float seen = hit.mDistance
+        + reliefDepthOf(uv, sheet, length(cross(placed.mEdges.mFirst, placed.mEdges.mSecond)), marched);
+    return vec4(motionOf(pixel, hit.mFrom, hit.mAlong, seen, hit.mInstance, hit.mPrimitive, hit.mBary, eyeSpread(arms)),
+        seen);
 }
 
-/// The hit stored at the stored place `stored` (`storeStageSolid`), resolved at the detail `detailed`
+/// The hit stored at the stored place `stored` (`storeSolidHit`), resolved at the detail `detailed`
 /// with no traversal: its relief marched (`NORMAL_MAP_MARCHES`), the direct stage's; at the relief that
 /// stage marched to (`NORMAL_MAP_STORED`, `storeStageRelief`); or with no normal map (`NORMAL_MAP_UNREAD`), a
 /// landing's (`storedLandingOf`).
 Surface storedHitOf(ivec2 stored, bool detailed, uint normalMap)
 {
-    const uvec4 hit = imageLoad(stageHit, stored);
-    const vec4 from = imageLoad(stageRayFrom, stored);
-    const vec4 along = imageLoad(stageRayAlong, stored);
-    Hit committed = committedHit(hit.x, hit.y, uintBitsToFloat(hit.zw), along.w, from.w);
+    const StoredHit hit = solidHitAt(stored);
+    Hit committed = committedHit(hit);
     // The call's constant first, as `readsNormalMaps` asks it.
     if (normalMap == NORMAL_MAP_STORED && HAS_RELIEF)
         committed.mRelief = imageLoad(stageRelief, stored).r;
-    return resolve(committed, from.xyz, along.xyz, detailed, normalMap);
+    return resolve(committed, hit.mFrom, hit.mAlong, detailed, normalMap);
 }
 
 /// The class of the solid at the stored place `stored` (`stageClassOf`), off its stored hit's material row alone,
@@ -262,13 +268,12 @@ struct Paint
 /// resolved with its normal map unread, since the paint takes the solid's shape (`paintedWith`).
 Surface storedDecalOf(StageRecord record, ivec2 stored, uvec2 pixel)
 {
-    const vec4 from = imageLoad(stageRayFrom, stored);
-    const vec4 along = imageLoad(stageRayAlong, stored);
+    const StoredHit solid = solidHitAt(stored);
     const float shortOf = uintBitsToFloat(floatBitsToUint(record.mTmin) - 2u * CONTINUATION_ULPS);
-    const SceneQuery asked = eyeAsk(from.xyz, along.xyz, shortOf, 0u, pixel).mQuery;
+    const SceneQuery asked = eyeAsk(solid.mFrom, solid.mAlong, shortOf, false, pixel).mQuery;
     const SceneAnswer met = queryScene(asked);
     const Hit decal = committedHit(met.mInstance, met.mPrimitive, met.mBary, met.mDistance, footprintOf(asked, met));
-    return resolve(decal, from.xyz, along.xyz, record.mDetailed, NORMAL_MAP_UNREAD);
+    return resolve(decal, solid.mFrom, solid.mAlong, record.mDetailed, NORMAL_MAP_UNREAD);
 }
 
 /// Stores the paint the layer `decal` lays over the solid behind it at the stored place `stored` (`STAGE_PAINT`): the
@@ -313,7 +318,7 @@ Surface paintedWith(Surface solid, Paint paint)
 }
 
 /// The solid `record` names at the stored place `stored`, resolved off its stored hit as the trace resolved
-/// it (`storeStageSolid`), with no traversal, and wearing the paint of the layer that lies on it where the record
+/// it (`storeSolidHit`), with no traversal, and wearing the paint of the layer that lies on it where the record
 /// says one does (`STAGE_DECAL_LIES`), which the paint stage resolved (`paint.comp`); no surface for a pixel whose
 /// record names none.
 ///
@@ -341,19 +346,19 @@ bool landingApart(uint ray)
 }
 
 /// Stores what bounce ray `ray`'s query `asked` met (`met`) at the stored place `stored`: apart from
-/// the solid, laid out as `storeStageSolid` lays out the solid's, where a ray after it leaves the
+/// the solid, laid out as `storeSolidHit` lays out the solid's, where a ray after it leaves the
 /// solid again (`landingApart`), and in the solid's place where none does.
 void storeLandingHit(ivec2 stored, SceneAnswer met, SceneQuery asked, uint ray)
 {
     if (!landingApart(ray))
     {
-        storeStageSolid(stored, met, asked);
+        storeSolidHit(stored, met, asked);
         return;
     }
 
     RTX_STORE_WORDS(landingHit, stored, uvec4(met.mInstance, met.mPrimitive, floatBitsToUint(met.mBary)))
-    RTX_STORE_COUNTED(landingRayFrom, stored, vec4(asked.mFrom, footprintOf(asked, met)))
-    RTX_STORE_COUNTED(landingRayAlong, stored, vec4(asked.mAlong, met.mDistance))
+    RTX_STORE_COUNTED(landingRayFrom, stored, vec4(asked.mRay.mFrom, footprintOf(asked, met)))
+    RTX_STORE_COUNTED(landingRayAlong, stored, vec4(asked.mRay.mAlong, met.mDistance))
 }
 
 /// Bounce ray `ray`'s landing at the stored place `stored` (`storeLandingHit`), resolved as the walk
@@ -364,11 +369,8 @@ Surface storedLandingOf(StageRecord record, ivec2 stored, uint ray)
     if (!landingApart(ray))
         return storedHitOf(stored, record.mBounceLobe, NORMAL_MAP_UNREAD);
 
-    const uvec4 hit = imageLoad(landingHit, stored);
-    const vec4 from = imageLoad(landingRayFrom, stored);
-    const vec4 along = imageLoad(landingRayAlong, stored);
-    const Hit landing = committedHit(hit.x, hit.y, uintBitsToFloat(hit.zw), along.w, from.w);
-    return resolve(landing, from.xyz, along.xyz, record.mBounceLobe, NORMAL_MAP_UNREAD);
+    const StoredHit hit = landingHitAt(stored);
+    return resolve(committedHit(hit), hit.mFrom, hit.mAlong, record.mBounceLobe, NORMAL_MAP_UNREAD);
 }
 
 /// What the bounce hands its landing at the stored place `stored`, `STAGE_BOUNCE`: what light along

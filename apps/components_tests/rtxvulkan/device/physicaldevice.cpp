@@ -93,6 +93,9 @@ namespace Rtx
                 mProperties.mVulkan13.maxSubgroupSize = 32;
                 mProperties.mVulkan13.requiredSubgroupSizeStages = VK_SHADER_STAGE_COMPUTE_BIT;
                 mProperties.mProperties2.properties.limits.maxPushConstantsSize = sPushConstantsFloor;
+                mProperties.mProperties2.properties.limits.maxComputeWorkGroupInvocations = 1024;
+                mProperties.mProperties2.properties.limits.maxComputeWorkGroupSize[0] = 1024;
+                mProperties.mProperties2.properties.limits.maxComputeSharedMemorySize = 32768;
                 mProperties.mVulkan12.shaderSignedZeroInfNanPreserveFloat32 = VK_TRUE;
 
                 // The arrays bound after use, at the million NVIDIA's drivers state.
@@ -367,6 +370,22 @@ namespace Rtx
                 Card cramped(&describeTuring);
                 cramped.mProperties.mProperties2.properties.limits.maxPushConstantsSize = 128;
                 EXPECT_EQ(cramped.profile().mObstacle, "push constants of 128 bytes, under 256");
+            }
+            {
+                // Vulkan 1.4's own 256 lanes and 16384 bytes, under the sprites' kernels' 1024 and 28672: the
+                // invocations and the first side each bound a workgroup of one row.
+                Card narrow(&describeTuring);
+                narrow.mProperties.mProperties2.properties.limits.maxComputeWorkGroupInvocations = 256;
+                EXPECT_EQ(narrow.profile().mObstacle, "compute workgroups of 256 lanes, under 1024");
+                narrow.mProperties.mProperties2.properties.limits.maxComputeWorkGroupInvocations = 1024;
+                narrow.mProperties.mProperties2.properties.limits.maxComputeWorkGroupSize[0] = 1023;
+                EXPECT_EQ(narrow.profile().mObstacle, "compute workgroups of 1023 lanes, under 1024");
+                narrow.mProperties.mProperties2.properties.limits.maxComputeWorkGroupSize[0] = 1024;
+                narrow.mProperties.mProperties2.properties.limits.maxComputeSharedMemorySize = 16384;
+                EXPECT_EQ(
+                    narrow.profile().mObstacle, "16384 bytes of a compute workgroup's shared memory, under 28672");
+                narrow.mProperties.mProperties2.properties.limits.maxComputeSharedMemorySize = 28672;
+                EXPECT_EQ(narrow.profile().mObstacle, "");
             }
             {
                 // **The texture set's arrays**, two images for each of 65536 slots, 131072, and eight samplers,

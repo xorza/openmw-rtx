@@ -250,7 +250,9 @@ openmw_rtx_layer(
         frame/framesampling.hpp
         frame/historylength.hpp
         frame/lampchanges.hpp
+        frame/exposurerule.hpp
         frame/reconstruction.hpp
+        frame/renderprofile.hpp
         frame/specularalbedo.hpp
         frame/spritelistsize.hpp
         frame/surfaceview.hpp
@@ -317,7 +319,10 @@ openmw_rtx_layer(
         renderer/structuretightness.hpp
         renderer/nullrenderer.hpp
         renderer/picturerenderer.hpp
+        renderer/framereport.hpp
         renderer/renderer.hpp
+        renderer/rendereroptions.hpp
+        renderer/scenestats.hpp
         renderer/sceneholder.hpp
         renderer/sceneuploader.hpp
         renderer/shaderset.hpp

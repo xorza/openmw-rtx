@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include <components/rtx/renderer/framereport.hpp>
+
 namespace RtxTool
 {
     /// What a tour met. A fault fails the run; a cost is reported and ranked, and fails it only where the line asks

@@ -39,12 +39,13 @@ namespace Rtx
         static_assert(pushRangeOf<float>(VK_SHADER_STAGE_COMPUTE_BIT).offset == 0);
         static_assert(pushRangeOf<float>(VK_SHADER_STAGE_RAYGEN_BIT_KHR).stageFlags == VK_SHADER_STAGE_RAYGEN_BIT_KHR);
 
-        /// A pipeline whose shader cannot be opened gives back everything it had already made.
+        /// A pipeline whose shader cannot be opened leaves nothing behind, and its layout is its maker's to give
+        /// back.
         ///
-        /// **The failure comes third.** The set layout and the pipeline layout are live by the time the module is
-        /// looked for, and a constructor that throws gets no destructor, so without the unwind inside
-        /// `ComputePipeline` both outlive the device. What proves they did not is the device closing with the layers
-        /// watching and saying nothing: a live child is what `vkDestroyDevice` reports.
+        /// The set layout and the pipeline layout are live by the time the module is looked for, in a layout the
+        /// pass owns ahead of its pipelines, so a build that throws leaves them to the pass's unwind. What proves
+        /// nothing outlived the device is the device closing with the layers watching and saying nothing: a live
+        /// child is what `vkDestroyDevice` reports.
         ///
         /// A device of its own, closed inside the test, because the suite's is closed after the last test has run.
         /// **On the suite's instance, and with no pipeline cache**: a second instance loads the layers again for an
@@ -61,8 +62,13 @@ namespace Rtx
 
             constexpr std::array<VkDescriptorSetLayoutBinding, 1> bindings{ VkDescriptorSetLayoutBinding{
                 0, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr } };
-            // Pushed a float, so the layout the unwind has to give back holds a push range too.
-            EXPECT_THROW(ComputePipeline<float>(*device, bindings, {}, "no-such.comp.spv", "scratch"), InputError);
+            {
+                // Pushed a float, so the layout holds a push range too.
+                const PipelineLayout layout = computeLayout<float>(*device, bindings);
+                EXPECT_THROW(ComputePipeline<float>(
+                                 *device, { .mLayout = layout, .mModule = "no-such.comp.spv", .mName = "scratch" }),
+                    InputError);
+            }
 
             // What the failed build raised, taken away, so what is left to read is the teardown's.
             std::vector<std::string> raised;

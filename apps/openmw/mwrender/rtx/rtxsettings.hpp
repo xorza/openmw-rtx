@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 
 #include "mirrorknobs.hpp"

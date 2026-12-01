@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 #include <vulkan/vulkan_core.h>
 
@@ -12,8 +13,13 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
+#include "tracetuple.hpp"
+
 namespace Rtx
 {
+    class GpuTimer;
+    class TraceKernels;
+
     class Device;
 
     /// The fog's fractal field, on the device, drawn once for the run: what the weather, the hour
@@ -76,28 +82,46 @@ namespace Rtx
         /// Turns to the other half of the point pair, for the trace about to be recorded: the half
         /// the last trace wrote becomes this one's history. Once a trace and never once a frame,
         /// because a frame the ring closes untraced wrote no air, and a turn for it left the next
-        /// trace reading the air of the trace before last.
-        void turn() { mNow = 1 - mNow; }
+        /// trace reading the air of the trace before last. Answers whether that half is the trace
+        /// before's (`Shaders::AIR_HISTORY`): not at a volume's first trace, nor after one that rested.
+        bool turn()
+        {
+            mNow = 1 - mNow;
+            return std::exchange(mTraced, true) && mPast == TracePast::Kept;
+        }
+
+        /// A trace nothing reads the air of (`Shaders::AIR_SCATTERS`, `AIR_LIGHTS`): no pass runs into the
+        /// volume, which rests as it is, and the trace after it has no history.
+        void rest() { mTraced = false; }
 
         /// The set every pass binds for the trace being recorded: the point pair as it stood at the
         /// last trace, the same pair and the lamps to write this one, and the integrated pair.
         VkDescriptorSet getSet() const { return mSets.get(mNow); }
 
-        /// Discards every image the trace ahead writes whole before it reads it. The history rests
-        /// where the last trace left it, behind the head barrier the command buffer opened with.
-        void begin(VkCommandBuffer commands) const;
+        /// What the air's passes of one trace are recorded with.
+        struct Passes
+        {
+            const TraceKernels& mKernels;
 
-        /// Orders the pass that finds each column's surface against every pass that loads it: the
-        /// one that fills the froxels, the one that integrates the columns, and the trace.
-        void depthTaken(VkCommandBuffer commands) const;
+            /// The tuple the frame runs (`TraceKernels::tupleFor`).
+            TraceTuple mTuple;
 
-        /// Orders the pass that fills the froxels against the pass that integrates the columns, and
-        /// against the trace, which reads what the lamps deliver to a puff of smoke (`puffLight`).
-        void scattered(VkCommandBuffer commands) const;
+            /// The frame's extent, in pixels, which says how much of the grid the trace fills (`tracedFor`).
+            VkExtent2D mPixels{};
 
-        /// Orders the dispatch that wrote the accumulation, the slices and the averaged seeing against
-        /// the trace.
-        void handOver(VkCommandBuffer commands) const;
+            /// Who reads the air this trace, `Shaders::AIR_*` (`VisibilityInputs::mAir`).
+            std::uint32_t mAir = 0;
+
+            /// Null where the run is not being timed.
+            GpuTimer* mTimer = nullptr;
+        };
+
+        /// Records the air's three passes into this volume, with the barriers between them: where each column's
+        /// ray stops, a launch; what fills the froxels short of it, a launch; and the columns integrated, a
+        /// dispatch. **Nothing where nothing reads the air** (`Shaders::AIR_SCATTERS`, `AIR_LIGHTS`): a picture
+        /// inside the interface and a cell of no fog with no instance seen through trace none, and the volume rests
+        /// as it is (`rest`). Set 0 stands pushed against the launches' layout and the stages' (`TraceInputs::push`).
+        void record(VkCommandBuffer commands, const Passes& passes) const;
 
     private:
         /// The point pair, and so the sets: one wired each way round. Two whatever the frames in
@@ -107,6 +131,7 @@ namespace Rtx
         /// Which of the pair the trace being recorded writes, the other being its history —
         /// `turn`.
         std::uint32_t mNow = 0;
+        bool mTraced = false;
 
         std::uint32_t mColumns = 0;
         std::uint32_t mRows = 0;
@@ -118,7 +143,8 @@ namespace Rtx
 
         /// The sun's transport to that point with the phase divided out in `r`, what the lamp ray
         /// found in `g`, what the ambient's found in `b`: three answers of one ray each, filtered
-        /// together because each is nought or one at an edge the grid cannot resolve.
+        /// together because each is nought or one at an edge the grid cannot resolve; and in `a` the sun's
+        /// source there, its transport by the air's density.
         std::array<Image, sParities> mSunward;
 
         /// What the ray to the lamp the eye's own draw held found, filtered as `mSunward`'s answers are: the lamp
@@ -147,7 +173,7 @@ namespace Rtx
         Image mSlice;
         Image mSliceSunward;
 
-        /// `mSunward`'s three answers as the integrate pass takes them for the air, the sun's and the
+        /// `mSunward`'s answers as the integrate pass takes them for the air, the sun's and the
         /// ambient's with the neighbours across the screen averaged in and the lamp's the froxel's own:
         /// what a puff of smoke is lit by (`puffLight`).
         /// Written by that pass and not over `mSunward`, which is the next trace's history.

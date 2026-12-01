@@ -58,27 +58,49 @@ namespace Rtx
             return bindings;
         }();
 
+        /// How wide a level's kernel is, `ATROUS_SPEC_WIDE`: the first level's, and every level's after it.
+        enum class Reach : std::uint8_t
+        {
+            Wide,
+            Narrow,
+        };
+
+        /// Whether a level keeps a fill apart from its light, `ATROUS_SPEC_FILL`.
+        enum class Fill : std::uint8_t
+        {
+            Apart,
+            None,
+        };
+
         ComputePipeline<Shaders::AtrousConstants> makeLevel(
-            const Device& device, bool wide, bool fill, std::string_view name)
+            const Device& device, const PipelineLayout& layout, const Reach reach, const Fill fill)
         {
             // The masks are the composing level's alone, so every other level is made with them off.
             std::array<std::uint32_t, Shaders::ATROUS_SPEC_COUNT> specialization{};
-            specialization[Shaders::ATROUS_SPEC_WIDE] = wide ? VK_TRUE : VK_FALSE;
-            specialization[Shaders::ATROUS_SPEC_FILL] = fill ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::AtrousConstants>(
-                device, sBindings, {}, "atrous.comp.spv", name, specialization);
+            specialization[Shaders::ATROUS_SPEC_WIDE] = reach == Reach::Wide ? VK_TRUE : VK_FALSE;
+            specialization[Shaders::ATROUS_SPEC_FILL] = fill == Fill::Apart ? VK_TRUE : VK_FALSE;
+            return ComputePipeline<Shaders::AtrousConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "atrous.comp.spv",
+                    .mName = reach == Reach::Narrow ? "atrous-narrow"
+                        : fill == Fill::Apart       ? "atrous"
+                                                    : "atrous-no-fill",
+                    .mSpecialization = specialization });
         }
 
         ComputePipeline<Shaders::AtrousConstants> makeComposing(
-            const Device& device, bool wide, const UpscaleMasks masks, std::string_view name)
+            const Device& device, const PipelineLayout& layout, const Reach reach, const UpscaleMasks masks)
         {
             std::array<std::uint32_t, Shaders::ATROUS_SPEC_COUNT> specialization{};
-            specialization[Shaders::ATROUS_SPEC_WIDE] = wide ? VK_TRUE : VK_FALSE;
+            specialization[Shaders::ATROUS_SPEC_WIDE] = reach == Reach::Wide ? VK_TRUE : VK_FALSE;
             // A wide level composes only as the one level of a frame with no bounce, which keeps no fill.
-            specialization[Shaders::ATROUS_SPEC_FILL] = wide ? VK_FALSE : VK_TRUE;
+            specialization[Shaders::ATROUS_SPEC_FILL] = reach == Reach::Wide ? VK_FALSE : VK_TRUE;
             specialization[Shaders::ATROUS_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::AtrousConstants>(
-                device, sComposingBindings, {}, "atrouscompose.comp.spv", name, specialization);
+            return ComputePipeline<Shaders::AtrousConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "atrouscompose.comp.spv",
+                    .mName = reach == Reach::Wide ? "atrous-wide-compose" : "atrous-compose",
+                    .mSpecialization = specialization });
         }
 
         /// **One fetch of eight bytes a tap for the surface** (the normal's code and the distance) where a
@@ -90,11 +112,13 @@ namespace Rtx
     }
 
     AtrousPass::AtrousPass(const Device& device, const UpscaleMasks masks)
-        : mWide(makeLevel(device, true, true, "atrous"))
-        , mNarrow(makeLevel(device, false, true, "atrous-narrow"))
-        , mWideNoFill(makeLevel(device, true, false, "atrous-no-fill"))
-        , mComposing(makeComposing(device, false, masks, "atrous-compose"))
-        , mWideComposing(makeComposing(device, true, masks, "atrous-wide-compose"))
+        : mLayout(computeLayout<Shaders::AtrousConstants>(device, sBindings))
+        , mComposingLayout(computeLayout<Shaders::AtrousConstants>(device, sComposingBindings))
+        , mWide(makeLevel(device, mLayout, Reach::Wide, Fill::Apart))
+        , mNarrow(makeLevel(device, mLayout, Reach::Narrow, Fill::Apart))
+        , mWideNoFill(makeLevel(device, mLayout, Reach::Wide, Fill::None))
+        , mComposing(makeComposing(device, mComposingLayout, Reach::Narrow, masks))
+        , mWideComposing(makeComposing(device, mComposingLayout, Reach::Wide, masks))
         , mNoShadow(makeStandIn(device, toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
     {
     }
@@ -138,6 +162,7 @@ namespace Rtx
             level.mShadowed = (composing->mSkyShadow != nullptr ? Shaders::COMPOSITE_SHADOWED_SKY : 0u)
                 | (composing->mLampShadow != nullptr ? Shaders::COMPOSITE_SHADOWED_LAMPS : 0u);
             level.mLobed = composing->mLobed ? 1u : 0u;
+            level.mSplits = composing->mSplits ? 1u : 0u;
         }
 
         // The first level reads the blend and writes the mean the accumulator reads next frame —
@@ -214,6 +239,15 @@ namespace Rtx
                     Shaders::ATROUS_COMPOSE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage());
                 writes.image(
                     Shaders::ATROUS_COMPOSE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
+
+                // The narrow scratch, which the composing level reads nothing of and writes no level into: the
+                // last of four has it for a target it leaves unwritten, and the one level of a frame with no
+                // bounce runs from the blend into the history.
+                assert(
+                    bounce[source] != &images.mNarrow && "the composing level reads the scratch it keeps its light in");
+                assert((pass > 0 || bounce[target] != &images.mNarrow)
+                    && "the wide level writes its history over the scratch it keeps its light in");
+                writes.image(Shaders::ATROUS_COMPOSE_BIND_SPLIT_LIGHT, images.mNarrow.describeStorage());
             }
 
             level.mStep = 1u << pass;

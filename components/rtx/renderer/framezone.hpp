@@ -36,7 +36,7 @@ namespace Rtx
         Air,
         Column,
 
-        /// The trace's stages, a zone each (`VisibilityPass::record`): the visibility stage's eye and
+        /// The trace's stages, a zone each (`sStages`): the visibility stage's eye and
         /// peel, the water's walk, then the solid's direct light, the shafts in the water, the
         /// layers, the bounce and its landing.
         Trace,

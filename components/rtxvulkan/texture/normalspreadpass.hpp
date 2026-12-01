@@ -41,6 +41,7 @@ namespace Rtx
         static std::uint32_t meansTexels(const Image& spread);
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::NormalSpreadConstants> mPipeline;
 
         /// Where a range of a storage buffer may start, which each dispatch's own range of the means

@@ -201,7 +201,7 @@ target_sources(
         rtxvulkan/spirv/spirvinterface.cpp
         rtxvulkan/spirv/spirvpin.cpp
         rtxvulkan/texture/meansgrownto.cpp
-        rtxvulkan/trace/tuplequeue.cpp
+        rtxvulkan/trace/tracetuple.cpp
         rtxvulkan/upscale/featurebytes.cpp
         rtxvulkan/upscale/fsrframe.cpp
         rtxvulkan/upscale/upscaler.cpp

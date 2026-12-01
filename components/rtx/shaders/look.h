@@ -920,19 +920,6 @@ namespace Rtx::Shaders
     /// divide by less, which puts the peak straight back.
     const float WATER_CAUSTIC_STRENGTH = 0.4f;
 
-    /// How fast the pattern fades past the focus, as a power of the depth.
-    ///
-    /// **A half is what the sea was measured at.** Snyder and Dera's law is that the amplitude of the
-    /// fluctuation and its dominant frequency both fall as the inverse square root of the depth, and
-    /// that is what a measurement of the ocean says. One is twice that exponent, so the pattern is gone
-    /// by twenty metres where the water still has light in it — chosen for the look and not found in
-    /// the sea, which is worth saying out loud beside a file full of numbers that were.
-    ///
-    /// **Blending toward one rather than scaling is what keeps the light wherever this is set**, so the
-    /// exponent is free to be turned and the mean does not follow it. Measured at two, six and twenty
-    /// metres: 0.213, 0.064 and 0.014 of contrast, where a half leaves the deep end four times bolder.
-    const float WATER_CAUSTIC_FADE = 1.0f;
-
     /// How far toward its own fold the pattern is run at the focus, as a share of the way there.
     ///
     /// **Past one, which is past where a lens has one answer.** At one the determinant first reaches
@@ -1075,11 +1062,17 @@ namespace Rtx::Shaders
     /// curvature has taken over from its slant.
     const float MEDIUM_GRAZE_LIMIT = 4.0f;
 
-    /// The longest history the glossy and the pane filters keep, in frames: their running means'
-    /// (`runningmean.glsl`), which the bounce's accumulator, kept in seconds (`ACCUMULATE_SECONDS`), is
-    /// not. Thirty-two, half a second at sixty frames; the longest history any filter keeps, which a
-    /// picture warms up over four times (`RtxTool::sHistoryFrames`).
+    /// The most frames the glossy and the pane filters' histories keep, their running means'
+    /// (`runningmean.glsl`): the longest history any filter keeps, which a picture warms up over four times
+    /// (`RtxTool::sHistoryFrames`).
     const float ACCUMULATE_FRAMES = 32.0f;
+
+    /// The longest history the glossy and the pane filters keep, **in seconds, and at most
+    /// `ACCUMULATE_FRAMES`**, as the bounce's is kept in seconds (`ACCUMULATE_SECONDS`): thirty-two frames at
+    /// sixty a second, which was their length at any rate, so nothing moves at sixty or faster and a slow
+    /// frame's trail is bounded (`docs/architecture.md`, "The glossy and the pane histories span half a second
+    /// and at most 32 frames").
+    const float LAYER_HISTORY_SECONDS = 32.0f / 60.0f;
 
     /// The longest history the accumulator keeps of the bounce, **in seconds and not in frames**, as NVIDIA's
     /// denoisers keep theirs (NRD's `GetMaxAccumulatedFrameNum`, "always accumulate in seconds"): a history of

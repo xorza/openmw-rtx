@@ -9,6 +9,7 @@
 #include "bindings.glsl"
 #include "bluenoise.glsl"
 #include "hash.glsl"
+#include "turns.glsl"
 
 /// The bounce's pair on its own, for a march that carries one draw along its own steps rather
 /// than through the frames: each step turns by the same two irrationals the frames turn by.
@@ -93,10 +94,10 @@ vec3 coneDirection(vec3 axis, float sine, vec2 u)
 
     const float drop = u.x * versine;
     const float radius = sqrt(drop * (2.0 - drop));
-    const float turn = TAU * u.y;
+    const vec2 turn = phasorAt(u.y);
 
     const TangentFrame around = frameAbout(axis);
-    return around.mTangent * (radius * cos(turn)) + around.mBitangent * (radius * sin(turn)) + axis * (1.0 - drop);
+    return around.mTangent * (radius * turn.x) + around.mBitangent * (radius * turn.y) + axis * (1.0 - drop);
 }
 
 /// A direction anywhere on the sphere, drawn evenly over it.
@@ -107,9 +108,7 @@ vec3 sphereDirection(vec2 u)
 {
     const float height = 1.0 - 2.0 * u.x;
     const float radius = sqrt(max(1.0 - height * height, 0.0));
-    const float turn = TAU * u.y;
-
-    return vec3(radius * cos(turn), radius * sin(turn), height);
+    return vec3(radius * phasorAt(u.y), height);
 }
 
 /// A direction about `normal`, drawn with probability proportional to its cosine.
@@ -119,12 +118,30 @@ vec3 sphereDirection(vec2 u)
 vec3 cosineDirection(vec3 normal, vec2 u)
 {
     const float radius = sqrt(u.x);
-    const float angle = TAU * u.y;
+    const vec2 turn = phasorAt(u.y);
 
     const TangentFrame around = frameAbout(normal);
 
-    return around.mTangent * (radius * cos(angle)) + around.mBitangent * (radius * sin(angle))
+    return around.mTangent * (radius * turn.x) + around.mBitangent * (radius * turn.y)
         + normal * sqrt(max(1.0 - u.x, 0.0));
+}
+
+/// Which face of a surface a diffuse sample leaves by, and what the sample is then worth.
+///
+/// **A sheet has two hemispheres and one ray.** Its diffuse response is the near hemisphere whole and the far
+/// one at `transmission`, so the far side is taken with probability `transmission / (1 + transmission)` and
+/// either sample is weighed by `1 + transmission`: the two integrals' sum, in one ray. A solid never draws: its
+/// weight is one and its near face is its own.
+///
+/// **A sign rather than an axis, because a face is two vectors**: the hemisphere is drawn about the shading
+/// normal and bounded by the triangle's plane, and the far face is the far side of both, so the caller needs
+/// the turn to apply to each.
+///
+/// @param draw one number in `[0, 1)`, read only where there is a far side to choose.
+float sampledFace(float transmission, float draw, out float weight)
+{
+    weight = 1.0 + transmission;
+    return transmission > 0.0 && draw * weight > 1.0 ? -1.0 : 1.0;
 }
 
 #endif

@@ -46,13 +46,18 @@ namespace Rtx
         {
             Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
                 // The first record stands the window, at a clock that steps nothing.
-                ripples.record(commands, uploads, FrameSlot{ 0 }, {}, osg::Vec2f(0.0f, 0.0f), 0.0, nullptr);
+                ripples.record(
+                    commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = osg::Vec2f(0.0f, 0.0f) });
                 double clock = 0.0;
                 for (std::size_t at = 0; at < frames.size(); ++at)
                 {
                     clock += frames[at] / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
-                    ripples.record(commands, uploads, FrameSlot{ 0 },
-                        at == 0 ? impulses : std::span<const RippleImpulse>(), osg::Vec2f(0.0f, 0.0f), clock, nullptr);
+                    ripples.record(commands,
+                        { .mUploads = uploads,
+                            .mSlot = FrameSlot{ 0 },
+                            .mImpulses = at == 0 ? impulses : std::span<const RippleImpulse>(),
+                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mWaterSeconds = clock });
                 }
             });
         }
@@ -299,10 +304,20 @@ namespace Rtx
             RipplePass ripples(getDevice());
             const double half = 0.5 / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
             Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
-                ripples.record(commands, uploads, FrameSlot{ 0 }, {}, osg::Vec2f(0.0f, 0.0f), 0.0, nullptr);
-                ripples.record(commands, uploads, FrameSlot{ 0 }, footfall, osg::Vec2f(0.0f, 0.0f), half, nullptr);
                 ripples.record(
-                    commands, uploads, FrameSlot{ 0 }, footfall, osg::Vec2f(0.0f, 0.0f), 2.0 * half, nullptr);
+                    commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = osg::Vec2f(0.0f, 0.0f) });
+                ripples.record(commands,
+                    { .mUploads = uploads,
+                        .mSlot = FrameSlot{ 0 },
+                        .mImpulses = footfall,
+                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mWaterSeconds = half });
+                ripples.record(commands,
+                    { .mUploads = uploads,
+                        .mSlot = FrameSlot{ 0 },
+                        .mImpulses = footfall,
+                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mWaterSeconds = 2.0 * half });
             });
             const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
             EXPECT_NEAR(surface[texelOf(centre + 4, centre) + 3], 0.04f, 2.0e-3f * 0.04f) << "two frames of a half";
@@ -321,8 +336,11 @@ namespace Rtx
             const double sixtieth = 1.0 / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
             const float walked = 100.0f * Shaders::RIPPLE_TEXEL;
             Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
-                ripples.record(
-                    commands, uploads, FrameSlot{ 0 }, {}, osg::Vec2f(walked, 0.0f), 31.0 * sixtieth, nullptr);
+                ripples.record(commands,
+                    { .mUploads = uploads,
+                        .mSlot = FrameSlot{ 0 },
+                        .mEye = osg::Vec2f(walked, 0.0f),
+                        .mWaterSeconds = 31.0 * sixtieth });
             });
             const std::vector<float> after = Testing::readHalves(ripples.getSurface(), 0);
 
@@ -403,14 +421,22 @@ namespace Rtx
                 for (std::uint32_t frame = 0; frame < 1000 / substeps; ++frame)
                 {
                     clock += substeps * sixtieth;
-                    ripples.record(commands, uploads, FrameSlot{ 0 }, {}, osg::Vec2f(0.0f, 0.0f), clock, nullptr);
+                    ripples.record(commands,
+                        { .mUploads = uploads,
+                            .mSlot = FrameSlot{ 0 },
+                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mWaterSeconds = clock });
                 }
             });
             EXPECT_FALSE(ripples.isStill()) << "the report of a frame was read before its submit was done";
 
             Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
                 clock += sixtieth;
-                ripples.record(commands, uploads, FrameSlot{ 0 }, {}, osg::Vec2f(0.0f, 0.0f), clock, nullptr);
+                ripples.record(commands,
+                    { .mUploads = uploads,
+                        .mSlot = FrameSlot{ 0 },
+                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mWaterSeconds = clock });
             });
             ASSERT_TRUE(ripples.isStill()) << "a thousand sixtieths left the field moving";
 
@@ -418,9 +444,13 @@ namespace Rtx
                 for (std::int32_t step = 1; step <= 30; ++step)
                 {
                     clock += sixtieth;
-                    ripples.record(commands, uploads, FrameSlot{ 0 },
-                        step == 1 ? std::span<const RippleImpulse>(footfall) : std::span<const RippleImpulse>(),
-                        osg::Vec2f(0.0f, 0.0f), clock, nullptr);
+                    ripples.record(commands,
+                        { .mUploads = uploads,
+                            .mSlot = FrameSlot{ 0 },
+                            .mImpulses
+                            = step == 1 ? std::span<const RippleImpulse>(footfall) : std::span<const RippleImpulse>(),
+                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mWaterSeconds = clock });
                 }
             });
             EXPECT_FALSE(ripples.isStill());

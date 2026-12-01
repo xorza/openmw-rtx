@@ -18,7 +18,8 @@
 #include "lib/census.glsl"
 #include "lib/frame.glsl"
 #include "lib/pixels.glsl"
-#include "lib/shading.glsl"
+#include "lib/pathend.glsl"
+#include "lib/response.glsl"
 #include "lib/stage.glsl"
 #include "lib/traversal.glsl"
 #include "lib/variants.glsl"
@@ -44,7 +45,7 @@ void main()
     const ivec2 stored = storedAt(at, width, swap);
     const StageRecord record = unpackStageRecord(imageLoad(stageRecord, stored));
 
-    AmbientRay unbounced = AmbientRay(noRay(), false, 1.0, false);
+    AmbientRay unbounced = noAmbientRay();
     vec3 daylight = vec3(0.0);
     const Surface surface = storedSolidOf(record, stored, NORMAL_MAP_STORED);
     if (surface.mHit)

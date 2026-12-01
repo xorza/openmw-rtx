@@ -31,8 +31,9 @@ namespace Rtx
     }
 
     GroundCompositePass::GroundCompositePass(const Device& device, const SetLayout& textures)
-        : mPipeline(device, sBindings, SharedSetLayouts{ .mTextures = &textures }, "groundcomposite.comp.spv",
-              "ground composite")
+        : mLayout(computeLayout<Shaders::GroundCompositeConstants>(
+              device, sBindings, SharedSetLayouts{ .mTextures = &textures }))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "groundcomposite.comp.spv", .mName = "ground composite" })
         , mEncode(device)
         , mMips(device)
         , mNoTarget(makeStandIn(

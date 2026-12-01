@@ -21,8 +21,12 @@
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/common/jobprogress.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>

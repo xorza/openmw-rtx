@@ -380,7 +380,8 @@ namespace Rtx
                                                     .mDualMotion = false,
                                                     .mAntiFirefly = false,
                                                     .mLampMotion = false,
-                                                    .mHistorySeconds = 0.5f } };
+                                                    .mHistorySeconds = 0.5f,
+                                                    .mLayerHistorySeconds = 0.1f } };
             EXPECT_FALSE(turned.unfiltered().mDenoise);
             EXPECT_EQ(turned.unfiltered(), ReconstructionRequest{}.unfiltered());
             for (const ReconstructionRequest& traced :

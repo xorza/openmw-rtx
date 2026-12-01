@@ -128,16 +128,23 @@ layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_STAGE_RECORD, GBUFFER_STAGE
     stageRecord;
 layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_UPSCALE_MASKS, GBUFFER_UPSCALE_MASKS) uniform writeonly image2D
     upscaleMasks;
+/// The light this level composed, where each pixel's field keeps it, for the split blend behind it: a scratch
+/// level this level neither reads nor writes as its own.
+layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_SPLIT_LIGHT) uniform writeonly image2D splitLight;
 
 #include "lib/resolve.glsl"
 
 /// Writes the frame at `at` composed of the cascade's answer and its fill's, and the upscaler's masks
-/// against it (`storeUpscaleMasks`).
+/// against it (`storeUpscaleMasks`). **And the light again where its field keeps it, in a frame whose water
+/// splits pixels** (`AtrousConstants::mSplits`): a split pixel is blended with its neighbours behind this level
+/// (`splitblend.comp`), which holds no pixel's light but its own.
 void storeComposed(ivec2 at, ivec2 stored, vec3 bounce, vec3 fillShare)
 {
     const vec3 light
         = resolvedLight(stored, imageLoad(direct, stored).rgb, bounce, fillShare, level.mShadowed, level.mLobed);
     RTX_STORE_COUNTED(composed, at, vec4(light, 1.0))
+    if (level.mSplits != 0u)
+        RTX_STORE_COUNTED(splitLight, stored, vec4(light, 1.0))
     if (ATROUS_UPSCALE_MASKS)
         storeUpscaleMasks(at, stored, light);
 }
@@ -156,12 +163,20 @@ const uint TILE = ATROUS_WIDE ? ATROUS_WORKGROUP + 2u * uint(TILE_REACH) : 1u;
 /// (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
 const uint FILL_TILE = ATROUS_HOLDS_FILL ? TILE : 1u;
 
-/// Each texel of the tile: the light and its deviation, the fill, the decoded normal, and the point
-/// in `xyz` with one in `w` where a surface stands there in the frame and nought where none does.
+/// Each texel of the tile: the light and its deviation, the fill, the decoded normal and the point. **Whether
+/// a surface stands there in the frame is the deviation's sign**, which is never below nought where one does
+/// and minus one where none does (`tileHolds`), as the clamp's ring marks a pixel with no mean
+/// (`accumulateclamp.comp`): a float of its own a texel was 576 bytes of the tile.
 shared vec4 gLight[TILE][TILE];
 shared vec3 gFill[FILL_TILE][FILL_TILE];
 shared vec3 gNormal[TILE][TILE];
-shared vec4 gPosition[TILE][TILE];
+shared vec3 gPosition[TILE][TILE];
+
+/// Whether the tile's texel at `local` holds a surface.
+bool tileHolds(ivec2 local)
+{
+    return gLight[local.y][local.x].a >= 0.0;
+}
 
 /// The B3 spline the wavelet is built from, as its 1D row: 1, 4, 6, 4, 1 over sixteen.
 ///
@@ -196,7 +211,7 @@ float varianceAround(ivec2 local)
         for (int x = -1; x <= 1; ++x)
         {
             const ivec2 tap = local + ivec2(x, y);
-            if (!(gPosition[tap.y][tap.x].w > 0.0))
+            if (!tileHolds(tap))
                 continue;
 
             const float w = tentWeight(ivec2(x, y));
@@ -245,8 +260,7 @@ Tapped fetchedTap(ivec2 tap)
 
 Tapped tiledTap(ivec2 local)
 {
-    const vec4 position = gPosition[local.y][local.x];
-    return Tapped(position.w > 0.0, gNormal[local.y][local.x], position.xyz, gLight[local.y][local.x],
+    return Tapped(tileHolds(local), gNormal[local.y][local.x], gPosition[local.y][local.x], gLight[local.y][local.x],
         ATROUS_HOLDS_FILL ? gFill[local.y][local.x] : vec3(0.0));
 }
 
@@ -265,11 +279,12 @@ void loadTile(ivec2 origin)
         const ivec2 insideStored = storedAt(inside, level.mEyes.mWorld.mWidth, fieldSwapOf(level.mFrame));
         const vec2 there = texelFetch(surfaceChannel, insideStored, 0).rg;
         const bool surface = pixel == inside && there.x != SURFACE_NO_NORMAL;
-        gLight[square.y][square.x] = texelFetch(source, insideStored, 0);
+        const vec4 light = texelFetch(source, insideStored, 0);
+        gLight[square.y][square.x] = vec4(light.rgb, surface ? light.a : -1.0);
         if (ATROUS_HOLDS_FILL)
             gFill[square.y][square.x] = texelFetch(fillSource, insideStored, 0).rgb;
         gNormal[square.y][square.x] = surface ? unpackSurfaceNormal(there.x) : vec3(0.0);
-        gPosition[square.y][square.x] = vec4(positionAt(inside, there.y), surface ? 1.0 : 0.0);
+        gPosition[square.y][square.x] = positionAt(inside, there.y);
     }
     barrier();
 }
@@ -309,7 +324,7 @@ void main()
     const ivec2 local = ivec2(gl_LocalInvocationID.xy) + TILE_REACH;
     const vec3 normal = ATROUS_WIDE ? gNormal[local.y][local.x] : unpackSurfaceNormal(seen.x);
     const float away = surfaceDistance(seen.y);
-    const vec3 position = ATROUS_WIDE ? gPosition[local.y][local.x].xyz : positionAt(at, seen.y);
+    const vec3 position = ATROUS_WIDE ? gPosition[local.y][local.x] : positionAt(at, seen.y);
 
     // What one pixel covers where this surface is, which is the scale every plane offset below is measured
     // against.

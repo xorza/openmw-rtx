@@ -51,6 +51,10 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                two runs of one binary walk one place and must agree
   kernels [--against=<file>]   one digest per shader and tuple of its constants; against an earlier
                                listing, which tuples moved
+  kernels --liveness=<dir> [--kernel=<name>]
+                               over the listings a run's --pipeline-code=<dir> wrote under Mesa's AMD
+                               driver: each kernel's peak of vector registers and the loop that carries
+                               the most untouched, or one kernel whole
   tidy [--fix] [--changed] [file...]
                                the set's clang-tidy under `.clang-tidy` over the sources of apps/ and
                                components/ the build compiles, those the working tree changed and their

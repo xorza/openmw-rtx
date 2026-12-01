@@ -6,6 +6,7 @@
 #include <osg/Vec2f>
 
 #include "debuglines.hpp"
+#include "exposurerule.hpp"
 #include "framepast.hpp"
 #include "reconstruction.hpp"
 #include "surfaceview.hpp"

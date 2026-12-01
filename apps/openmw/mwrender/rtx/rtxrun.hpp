@@ -9,9 +9,11 @@
 #include <osg/Vec2i>
 
 #include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtx/world/frameworld.hpp>
 

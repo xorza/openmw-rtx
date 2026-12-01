@@ -13,10 +13,11 @@
 
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/rtxvulkan/device/bindingtable.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/shaders/shared/sets.h>
+
+#include "pipelinelayout.hpp"
 
 namespace Rtx
 {
@@ -37,6 +38,25 @@ namespace Rtx
         return VkPushConstantRange{ .stageFlags = stages,
             .offset = 0,
             .size = std::is_same_v<Constants, NoConstants> ? 0u : static_cast<std::uint32_t>(sizeof(Constants)) };
+    }
+
+    /// The stages a pipeline bound at `point` is pushed its constants in: the one stage of a compute pipeline
+    /// and of a launch's, and both of a raster one.
+    constexpr VkShaderStageFlags pushStagesOf(const VkPipelineBindPoint point)
+    {
+        return point == VK_PIPELINE_BIND_POINT_COMPUTE ? VkShaderStageFlags{ VK_SHADER_STAGE_COMPUTE_BIT }
+            : point == VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR
+            ? VkShaderStageFlags{ VK_SHADER_STAGE_RAYGEN_BIT_KHR }
+            : VkShaderStageFlags{ VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT };
+    }
+
+    /// The layout of a pipeline bound at `point` and pushed a `Constants`: `bindings` its own set, `shared`
+    /// every other it reads.
+    template <class Constants>
+    PipelineLayout layoutAt(const Device& device, const VkPipelineBindPoint point,
+        const std::span<const VkDescriptorSetLayoutBinding> bindings, const SharedSetLayouts& shared)
+    {
+        return PipelineLayout(device, bindings, pushRangeOf<Constants>(pushStagesOf(point)), shared);
     }
 
     /// The map entries a stage's specialization words need, and the `VkSpecializationInfo` over
@@ -96,13 +116,15 @@ namespace Rtx
     };
 
     /// What the three kinds of pipeline share: the handle, the layout descriptors are pushed
-    /// against and push constants written through, and the bind point the two are addressed at.
-    /// One object with its layout because they fail as one: a handle that cannot be made leaves the
-    /// layout to the unwind rather than behind for `vkDestroyDevice` to find.
+    /// against and push constants written through, which the pipeline borrows of the pass that made it
+    /// (`PipelineLayout`), and the bind point the two are addressed at.
     class Pipeline
     {
     public:
         VkPipeline getHandle() const { return mHandle.get(); }
+
+        /// The layout the pipeline was made against, which the pass that made it owns.
+        const PipelineLayout& getPipelineLayout() const { return mLayout; }
         VkPipelineLayout getLayout() const { return mLayout.getHandle(); }
         VkPipelineBindPoint getBindPoint() const { return mBindPoint; }
         const VkPushConstantRange& getPushRange() const { return mLayout.getPushRange(); }
@@ -111,23 +133,22 @@ namespace Rtx
         const NotFiniteCensus* getCensus() const { return mLayout.getCensus(); }
 
     protected:
-        /// @param make makes the handle against the layout, handed the member, which `layout`
-        ///        was moved into first.
-        template <class Make>
-        Pipeline(PipelineLayout&& layout, Make&& make, VkPipelineBindPoint bindPoint)
-            : mLayout(std::move(layout))
-            , mHandle(std::forward<Make>(make)(std::as_const(mLayout)))
+        /// @param layout what `handle` was made against, which outlives the pipeline.
+        Pipeline(
+            const PipelineLayout& layout, Owned<VkPipeline, vkDestroyPipeline>&& handle, VkPipelineBindPoint bindPoint)
+            : mLayout(layout)
+            , mHandle(std::move(handle))
             , mBindPoint(bindPoint)
         {
         }
 
     private:
-        PipelineLayout mLayout;
+        const PipelineLayout& mLayout;
         Owned<VkPipeline, vkDestroyPipeline> mHandle;
         VkPipelineBindPoint mBindPoint;
     };
 
-    /// A pipeline pushed a `Constants` and nothing else: the push range is the type's size, so a
+    /// A pipeline pushed a `Constants` and nothing else: its layout's push range is the type's, so a
     /// pass cannot push another struct, whatever its size. What the three kinds share once their
     /// constants are known.
     template <class Constants>
@@ -144,10 +165,15 @@ namespace Rtx
         }
 
     protected:
-        template <class Make>
-        TypedPipeline(PipelineLayout&& layout, Make&& make, VkPipelineBindPoint bindPoint)
-            : Pipeline(std::move(layout), std::forward<Make>(make), bindPoint)
+        TypedPipeline(
+            const PipelineLayout& layout, Owned<VkPipeline, vkDestroyPipeline>&& handle, VkPipelineBindPoint bindPoint)
+            : Pipeline(layout, std::move(handle), bindPoint)
         {
+            assert(layout.getPushRange().size == pushRangeOf<Constants>(pushStagesOf(bindPoint)).size
+                && "a pipeline made against a layout of another push block");
+            if (layout.getPushRange().size > 0)
+                assert(layout.getPushRange().stageFlags == pushStagesOf(bindPoint)
+                    && "a layout whose push range names other stages");
         }
     };
 
@@ -156,18 +182,38 @@ namespace Rtx
         vkCmdBindPipeline(commands, pipeline.getBindPoint(), pipeline.getHandle());
     }
 
+    /// Where a set is pushed or bound: a bind point, and the layout it is stated against. Every pipeline of that
+    /// bind point made against the layout reads what stands bound there.
+    struct BindTarget
+    {
+        VkPipelineBindPoint mPoint;
+        const PipelineLayout& mLayout;
+
+        /// Where `pipeline` reads its sets.
+        static BindTarget of(const Pipeline& pipeline)
+        {
+            return BindTarget{ .mPoint = pipeline.getBindPoint(), .mLayout = pipeline.getPipelineLayout() };
+        }
+    };
+
     /// Binds every shared set the layout names, each at its own number: a layout is handed exactly
     /// the sets it was made with, and a bind short of one is a validation error at best.
-    inline void bindSets(VkCommandBuffer commands, const Pipeline& pipeline, const SharedSetBinds& shared)
+    inline void bindSets(VkCommandBuffer commands, const BindTarget& target, const SharedSetBinds& shared)
     {
         constexpr std::uint32_t first = Shaders::SET_PASS + 1;
         const std::array<VkDescriptorSet, Shaders::SET_COUNT> sets = shared.byNumber();
-        const std::uint32_t count = pipeline.getSetCount();
+        const std::uint32_t count = target.mLayout.getSetCount();
         assert(count > first && "a bind for a pipeline that reads no shared set");
         for (std::uint32_t set = first; set < Shaders::SET_COUNT; ++set)
             assert((sets[set] != VK_NULL_HANDLE) == (set < count) && "a bind of other sets than the layout names");
 
-        vkCmdBindDescriptorSets(commands, pipeline.getBindPoint(), pipeline.getLayout(), first, count - first,
-            sets.data() + first, 0, nullptr);
+        vkCmdBindDescriptorSets(
+            commands, target.mPoint, target.mLayout.getHandle(), first, count - first, sets.data() + first, 0, nullptr);
+    }
+
+    /// The same where `pipeline` reads them.
+    inline void bindSets(VkCommandBuffer commands, const Pipeline& pipeline, const SharedSetBinds& shared)
+    {
+        bindSets(commands, BindTarget::of(pipeline), shared);
     }
 }

@@ -19,10 +19,12 @@
 #include <apps/rtxtool/model/tour.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/multidircollection.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
@@ -257,6 +259,9 @@ namespace RtxTool
         };
 
         bool mShaderSource = false;
+
+        /// `--shaders`: a folder whose set the run reads in place of the build's own, or none.
+        std::filesystem::path mShaders;
         bool mFolders = false;
 
         /// `info --prices`: what the device charges for what content stands in, after the device's report.

@@ -15,6 +15,7 @@
 #include "denoised.hpp"
 #include "historyclamppass.hpp"
 #include "shadowpass.hpp"
+#include "splitblendpass.hpp"
 #include "temporallayerpass.hpp"
 
 namespace Rtx
@@ -53,6 +54,9 @@ namespace Rtx
             /// `TraceSubject::mLamps`: whether the scene holds a lamp.
             bool mLamps{};
 
+            /// `TraceSubject::mSea`: whether the world stands in a sea, whose water may split a pixel.
+            bool mSea{};
+
             /// What puts the frame back together, of which this reads the accumulator's and the
             /// wavelet's switches.
             const Reconstruction& mReconstruction;
@@ -68,8 +72,7 @@ namespace Rtx
         };
 
         /// Records every pass over `buffer`, which must have been handed over, and hands back where
-        /// the light ended up, which the composite composes: a frame that sums, or one where water may
-        /// split a pixel.
+        /// the light ended up, which the composite composes: a frame that sums.
         ///
         /// @param timer null where the run is not being timed, which a picture is not.
         Denoised record(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
@@ -77,8 +80,9 @@ namespace Rtx
 
         /// `record`, composing the frame into `composed` in the wavelet's last level, from
         /// `CHANNEL_DIRECT` and the filters' answers: the composite's work, done where the cascade
-        /// ends, for a frame nothing sums. `composed`, writable by compute, is then left as
-        /// `Use::sComputeWrite`, for the caller to order for what reads it next.
+        /// ends, for a frame nothing sums, and a split water pixel blended with its neighbours behind it
+        /// (`SplitBlendPass`). `composed`, writable by compute, is then left as `Use::sComputeWrite`, for
+        /// the caller to order for what reads it next.
         void recordComposing(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
             const Request& request, const Image& composed, GpuTimer* timer) const;
 
@@ -99,5 +103,6 @@ namespace Rtx
         TemporalLayerPass mSpecular;
         TemporalLayerPass mPane;
         AtrousPass mFilter;
+        SplitBlendPass mSplitBlend;
     };
 }

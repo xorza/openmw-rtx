@@ -25,7 +25,6 @@
 #include "lib/census.glsl"
 #include "lib/frame.glsl"
 #include "lib/pixels.glsl"
-#include "lib/shading.glsl"
 #include "lib/stage.glsl"
 #include "lib/traversal.glsl"
 #include "lib/variants.glsl"

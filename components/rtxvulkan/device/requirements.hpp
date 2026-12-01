@@ -245,6 +245,14 @@ namespace Rtx
     /// compile time (`pushRangeOf`) and a device that reports less is refused for.
     inline constexpr std::uint32_t sPushConstantsFloor = 256;
 
+    /// The widest workgroup a kernel declares and the most shared memory one holds, each past what Vulkan 1.4
+    /// guarantees a device (256 invocations and 16384 bytes): the sprites' scan and their shade run 1024 lanes a
+    /// workgroup, and the shade keeps 28 bytes a lane beside them (`spriteshade.comp`). A device that reports
+    /// less is refused for it, where it would fail at the kernel's pipeline. Held to every module the build
+    /// ships (`RtxSpirvInterfaceTest`).
+    inline constexpr std::uint32_t sWorkgroupLanesFloor = 1024;
+    inline constexpr std::uint32_t sSharedMemoryFloor = 28672;
+
     /// Every option, in the order of `DeviceOption`. Reported by `openmw-rtxtool info`, so it is
     /// visible which a device offers; `Device`'s constructor takes each it can and keeps what the
     /// frame asks of them (`Device::hasPresentFences`).

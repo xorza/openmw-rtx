@@ -375,22 +375,29 @@ namespace Rtx
         /// - a base turned from the light or square to it keeps nothing.
         TEST(RtxBrdfTest, aMappedNormalsLightFadesWithTheCosineOfTheSurfaceUnderIt)
         {
+            // The surface's half made once, as a surface makes it, and a light's taken of it.
+            const auto shadowing = [](const float baseToLight, const float baseToMapped) {
+                return Shaders::bumpShadowingAt(baseToLight, Shaders::bumpTerminator(baseToMapped));
+            };
             for (const float cosine : { 1e-30f, 0.001f, 0.1f, 0.5f, 1.0f })
-                EXPECT_EQ(Shaders::bumpShadowing(cosine, 1.0f), 1.0f) << cosine;
+                EXPECT_EQ(shadowing(cosine, 1.0f), 1.0f) << cosine;
+            EXPECT_EQ(Shaders::bumpTerminator(1.0f), 0.0f) << "no lean, no fade";
+            EXPECT_FLOAT_EQ(Shaders::bumpTerminator(0.8f), 0.0703125f) << "(1 / 0.64 - 1) / 8";
+            EXPECT_EQ(Shaders::bumpTerminator(0.2f), 1.0f) << "past `cos^2 d = 1/9`, held to one";
 
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, 0.8f), 0.952188f, 1e-6f);
-            EXPECT_NEAR(Shaders::bumpShadowing(0.1f, 0.8f), 0.523353f, 1e-6f);
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, 0.5f), 0.813756f, 1e-6f);
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, 1.0f / 3.0f), 2.0f / 3.0f, 1e-6f) << "where `a` reaches one";
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, 0.2f), 2.0f / 3.0f, 1e-6f);
-            EXPECT_EQ(Shaders::bumpShadowing(1.0f, 0.2f), 1.0f);
-            EXPECT_EQ(Shaders::bumpShadowing(1.2f, 0.8f), 1.0f) << "a cosine a rounding past one";
+            EXPECT_NEAR(shadowing(0.5f, 0.8f), 0.952188f, 1e-6f);
+            EXPECT_NEAR(shadowing(0.1f, 0.8f), 0.523353f, 1e-6f);
+            EXPECT_NEAR(shadowing(0.5f, 0.5f), 0.813756f, 1e-6f);
+            EXPECT_NEAR(shadowing(0.5f, 1.0f / 3.0f), 2.0f / 3.0f, 1e-6f) << "where `a` reaches one";
+            EXPECT_NEAR(shadowing(0.5f, 0.2f), 2.0f / 3.0f, 1e-6f);
+            EXPECT_EQ(shadowing(1.0f, 0.2f), 1.0f);
+            EXPECT_EQ(shadowing(1.2f, 0.8f), 1.0f) << "a cosine a rounding past one";
 
-            EXPECT_EQ(Shaders::bumpShadowing(-0.1f, 0.8f), 0.0f) << "a base turned from the light";
-            EXPECT_EQ(Shaders::bumpShadowing(0.0f, 0.8f), 0.0f) << "a base square to the light";
-            EXPECT_EQ(Shaders::bumpShadowing(0.0f, 1.0f), 0.0f) << "and with no map, which divides nought by nought";
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, 0.0f), 2.0f / 3.0f, 1e-6f) << "normals square";
-            EXPECT_NEAR(Shaders::bumpShadowing(0.5f, -0.1f), 2.0f / 3.0f, 1e-6f) << "normals past square";
+            EXPECT_EQ(shadowing(-0.1f, 0.8f), 0.0f) << "a base turned from the light";
+            EXPECT_EQ(shadowing(0.0f, 0.8f), 0.0f) << "a base square to the light";
+            EXPECT_EQ(shadowing(0.0f, 1.0f), 0.0f) << "and with no map, which divides nought by nought";
+            EXPECT_NEAR(shadowing(0.5f, 0.0f), 2.0f / 3.0f, 1e-6f) << "normals square";
+            EXPECT_NEAR(shadowing(0.5f, -0.1f), 2.0f / 3.0f, 1e-6f) << "normals past square";
         }
     }
 }

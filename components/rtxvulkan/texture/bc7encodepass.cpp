@@ -11,7 +11,8 @@
 namespace Rtx
 {
     Bc7EncodePass::Bc7EncodePass(const Device& device)
-        : mPipeline(device, sBlockEncodeBindings, {}, "bc7encode.comp.spv", "bc7 encode")
+        : mLayout(computeLayout<Shaders::Bc7Constants>(device, sBlockEncodeBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "bc7encode.comp.spv", .mName = "bc7 encode" })
         , mMostGroupsAcross(mostGroupsAcross(device))
     {
     }

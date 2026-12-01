@@ -253,7 +253,7 @@ void markPresence(GpuPresence held, uint lane, uint across)
         const uint x = rect.mFrom.x + cell % wide;
         const uint y = rect.mFrom.y + cell / wide;
 
-        atomicOr(SpritePresence(bin.mPresence).at[y * across + x], kinds);
+        atomicOr(SpritePresenceBins(bin.mPresence).at[y * across + x], kinds);
     }
 }
 
@@ -275,8 +275,8 @@ void main()
     const GpuSprite held = SpriteTable(bin.mSprites).at[sprite];
     const GpuEmitter emitter = EmitterTable(bin.mEmitters).at[held.mEmitter];
 
-    // Every lane of the sprite works its rectangle out for itself: a dozen operations against a
-    // shared-memory exchange and the barrier that would order it.
+    // Every lane of the sprite works its rectangle out for itself: a capsule's dozen arctangents, arcsines and
+    // tangents against a shared-memory exchange and the barrier that would order it.
     const TileRect rect = capsuleTiles(boundOf(held, emitter), bin.mFrame);
 
     if (lane == 0u)
@@ -293,6 +293,6 @@ void main()
         const uint x = rect.mFrom.x + cell % wide;
         const uint y = rect.mFrom.y + cell / wide;
 
-        atomicAdd(SpriteTileList(bin.mList).at[spriteCountSlot(y * across + x)], 1u);
+        atomicAdd(SpriteTileBins(bin.mList).at[spriteCountSlot(y * across + x)], 1u);
     }
 }

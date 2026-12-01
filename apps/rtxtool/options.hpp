@@ -13,6 +13,7 @@
 
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 #include "toolline.hpp"
 #include "verbs.hpp"
@@ -66,7 +67,8 @@ namespace RtxTool
 
     /// The reconstruction's switches, by their names on the line: the ones `--versus` may name, since
     /// nothing else reads them.
-    inline constexpr std::array sReconstructionSwitches = std::to_array<std::string_view>({ "filter", "jitter", "noise",
-        "level-epsilon", "shadow-floor", "lamp-candidates", "indirect", "bounce-rays", "relief", "soft-edge-dither",
-        "water-interleave", "antilag", "history-fix", "dual-motion", "antifirefly", "lamp-motion", "history-seconds" });
+    inline constexpr std::array sReconstructionSwitches
+        = std::to_array<std::string_view>({ "filter", "jitter", "noise", "level-epsilon", "shadow-floor",
+            "lamp-candidates", "indirect", "bounce-rays", "relief", "soft-edge-dither", "water-interleave", "antilag",
+            "history-fix", "dual-motion", "antifirefly", "lamp-motion", "history-seconds", "layer-history-seconds" });
 }

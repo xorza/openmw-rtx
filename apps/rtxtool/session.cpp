@@ -34,6 +34,7 @@
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 
 namespace RtxTool
 {

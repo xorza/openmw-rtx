@@ -35,6 +35,7 @@ namespace Rtx
         void record(VkCommandBuffer commands, std::span<const Image* const> images) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::MipChainConstants> mPipeline;
 
         /// One word a chain of a record, `MIPCHAIN_COUNTER_STRIDE` apart, which its workgroups count themselves done

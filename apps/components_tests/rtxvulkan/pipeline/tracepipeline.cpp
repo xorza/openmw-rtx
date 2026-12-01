@@ -65,8 +65,9 @@ namespace Rtx
 
             constexpr std::array<std::string_view, 1> modules{ "traceprobe.rgen.spv" };
             const ShaderCode code(device, modules);
+            const PipelineLayout layout = traceLayout<NoConstants>(device, sBindings);
             const TracePipeline<NoConstants> pipeline(
-                device, sBindings, {}, code, "traceprobe.rgen.spv", "trace probe");
+                device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" });
             EXPECT_EQ(pipeline.getPushRange().size, 0u) << "a pipeline pushed nothing declared a range";
 
             constexpr std::uint32_t sCount = sWidth * sHeight;
@@ -123,8 +124,9 @@ namespace Rtx
 
             constexpr std::array<std::string_view, 1> modules{ "traceprobe.rgen.spv" };
             const ShaderCode code(device, modules);
-            EXPECT_NO_THROW(
-                (TracePipeline<NoConstants>(device, sBindings, {}, code, "traceprobe.rgen.spv", "trace probe")));
+            const PipelineLayout layout = traceLayout<NoConstants>(device, sBindings);
+            EXPECT_NO_THROW((TracePipeline<NoConstants>(
+                device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" })));
 
             for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder))
             {

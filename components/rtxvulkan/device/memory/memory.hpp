@@ -189,7 +189,7 @@ namespace Rtx
     /// Allocator behind a face of this fork's own, so that a buffer and an image ask for room the same way
     /// and a report reads one set of figures. Every allocation carries the device-address flag, because
     /// every buffer here may be addressed; a host-visible range is mapped as it is made. Thread-safe,
-    /// because `VisibilityPass::compileEvery` reaches `take` from a thread per core.
+    /// because the kernels' compile reaches `take` from a thread per core (`TraceKernels`).
     class MemoryAllocator
     {
     public:

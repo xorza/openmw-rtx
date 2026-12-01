@@ -23,17 +23,22 @@ namespace Rtx
         constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::COMPOSITE_BINDINGS> sBindings
             = computeBindings<Shaders::COMPOSITE_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
 
-        ComputePipeline<Shaders::CompositeConstants> makeComposite(const Device& device, const UpscaleMasks masks)
+        ComputePipeline<Shaders::CompositeConstants> makeComposite(
+            const Device& device, const PipelineLayout& layout, const UpscaleMasks masks)
         {
             std::array<std::uint32_t, Shaders::COMPOSITE_SPEC_COUNT> specialization{};
             specialization[Shaders::COMPOSITE_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
-            return ComputePipeline<Shaders::CompositeConstants>(
-                device, sBindings, {}, "composite.comp.spv", "composite", specialization);
+            return ComputePipeline<Shaders::CompositeConstants>(device,
+                { .mLayout = layout,
+                    .mModule = "composite.comp.spv",
+                    .mName = "composite",
+                    .mSpecialization = specialization });
         }
     }
 
     CompositePass::CompositePass(const Device& device, const UpscaleMasks masks)
-        : mPipeline(makeComposite(device, masks))
+        : mLayout(computeLayout<Shaders::CompositeConstants>(device, sBindings))
+        , mPipeline(makeComposite(device, mLayout, masks))
         , mNoSum(makeStandIn(device, toVulkanFormat(COMPOSITE_SUM_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no-sum"))
         , mNoShadow(makeStandIn(device, toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
     {

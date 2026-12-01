@@ -9,7 +9,6 @@
 #include "scene.h"
 #include "visibility.h"
 
-#include "answer.glsl"
 #include "bindings.glsl"
 #include "census.glsl"
 #include "counts.glsl"
@@ -17,6 +16,7 @@
 #include "frame.glsl"
 #include "halfround.glsl"
 #include "pixels.glsl"
+#include "records.glsl"
 #include "reproject.glsl"
 #include "sky.glsl"
 #include "stage.glsl"
@@ -63,8 +63,13 @@ MediumAhead mediumAheadOf(uvec2 pixel, WorldRay ray, float air, float water, vec
     return mediumOverColumn(ray, under, water, air, columnOf(start, shafts));
 }
 
-/// The see-through layers peeled off one ray, composited as they are met: what they sent, what they
-/// let through, and what the medium in front of the last of them scattered.
+/// The see-through layers peeled off a pixel's rays, the arms' and then the world's, composited as they are
+/// met: what they sent, what they let through, and what the medium in front of the last of them scattered.
+///
+/// **One stack for both eyes**, since the arms' layers are all met ahead of the world's and `over` is
+/// associative: the world's path stands in the arms' stack as the rest of its own ray would. A stack an eye
+/// held nineteen more values through every layer's resolve and rays, a tier of the stage's registers on both
+/// AMD drivers.
 struct PaneStack
 {
     vec3 mRadiance;
@@ -92,14 +97,28 @@ PaneStack noPanes()
     return PaneStack(vec3(0.0), 1.0, vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
 }
 
+/// One see-through layer as the stack takes it (`stackLayer`): how much of it there is; what it glows with
+/// and its lobe's light, which the kernel composes as they stand; what its path end drew for it, whole
+/// (`SeenPane::mDrawn`), which the pane filter takes; what Night-Eye's lift adds to it, per unit of lift; and the
+/// albedo that puts the drawn light back.
+struct PaneLayer
+{
+    float mOpacity;
+    vec3 mRadiance;
+    vec3 mSpecular;
+    vec3 mBounced;
+    vec3 mLift;
+    vec3 mAlbedo;
+};
+
 /// One more layer, behind every one already in `stack`: the stretch of medium since the layer in
 /// front of it, and then the layer over everything short of it — both behind whatever the layers in
 /// front of it left.
-void stackLayer(inout PaneStack stack, MediumAhead ahead, Answer layer)
+void stackLayer(inout PaneStack stack, MediumAhead ahead, PaneLayer layer)
 {
     const vec3 reaching = stack.mThrough * ahead.mThrough * layer.mOpacity;
     stack.mDrawn += reaching * layer.mBounced;
-    stack.mAlbedo += reaching * layer.mResponse.mDiffuse;
+    stack.mAlbedo += reaching * layer.mAlbedo;
     stack.mGlow += reaching * (layer.mRadiance + layer.mSpecular);
     stack.mLift += reaching * layer.mLift;
 
@@ -128,23 +147,22 @@ NearestPane noNearestPane()
     return NearestPane(SURFACE_NO_NORMAL, 0.0, vec3(0.0));
 }
 
-NearestPane nearestPaneOf(Answer layer, bool arms)
+/// @param normal the layer's normal as the surface channel's code (`SurfaceResponse::mNormal`), `distance` how
+///        far along the eye's ray it stands, and `motion` its own, where it stood last frame.
+NearestPane nearestPaneOf(float normal, float distance, vec3 motion, bool arms)
 {
-    return NearestPane(layer.mResponse.mNormal, packSurfaceDistance(layer.mDistance, arms), layer.mMotion);
+    return NearestPane(normal, packSurfaceDistance(distance, arms), motion);
 }
 
-/// Stores what the layers in front of `at` leave in the pane channels: their drawn light, the world's
-/// behind the arms' as their pictures meet, per unit of the albedo that puts it back, that albedo, and the
-/// nearest layer's surface and motion.
+/// Stores what the layers in front of `at` leave in the pane channels: their drawn light per unit of the
+/// albedo that puts it back, that albedo, and the nearest layer's surface and motion.
 ///
 /// **Divided by what puts it back**, so the pane filter averages light and not the texture it lands on.
-vec3 storePanes(ivec2 at, uint width, uint swap, PaneStack armsStack, PaneStack panes, NearestPane nearest)
+void storePanes(ivec2 at, uint width, uint swap, PaneStack panes, NearestPane nearest)
 {
-    const vec3 paneDrawn = armsStack.mDrawn + armsStack.mThrough * panes.mDrawn;
-    const vec3 paneAlbedoSum = armsStack.mAlbedo + armsStack.mThrough * panes.mAlbedo;
     const vec3 paneModulation
-        = truncatedToNormalHalf(clamp(paneAlbedoSum, vec3(PANE_ALBEDO_FLOOR), vec3(HALF_LARGEST)));
-    RTX_STORE_COUNTED(pane, channelAt(CHANNEL_PANE, at, width, swap), vec4(paneDrawn / paneModulation, 1.0))
+        = truncatedToNormalHalf(clamp(panes.mAlbedo, vec3(PANE_ALBEDO_FLOOR), vec3(HALF_LARGEST)));
+    RTX_STORE_COUNTED(pane, channelAt(CHANNEL_PANE, at, width, swap), vec4(panes.mDrawn / paneModulation, 1.0))
     RTX_STORE_COUNTED(paneAlbedo, channelAt(CHANNEL_PANE_ALBEDO, at, width, swap), vec4(paneModulation, 1.0))
     // **Only where the pane filter can read them** (`VisibilityConstants::mPaneTracks`): under an upscaler that
     // filters the light itself the chain holds the two a texel wide.
@@ -154,7 +172,6 @@ vec3 storePanes(ivec2 at, uint width, uint swap, PaneStack armsStack, PaneStack 
             vec4(nearest.mNormal, nearest.mDistance, 0.0, 0.0))
         RTX_STORE_COUNTED(paneMotion, channelAt(CHANNEL_PANE_MOTION, at, width, swap), vec4(nearest.mMotion, 0.0))
     }
-    return paneDrawn;
 }
 
 /// `stack` over `behind`, the whole path it stands part of the way along — the identity the kernel
@@ -163,6 +180,52 @@ vec3 storePanes(ivec2 at, uint width, uint swap, PaneStack armsStack, PaneStack 
 vec3 stackOver(PaneStack stack, vec3 behind)
 {
     return stack.mRadiance + stack.mThrough * max(behind - stack.mScattered, vec3(0.0));
+}
+
+/// What the eye's ray ended in, as the trace composes it with no surface resolved: the sky's light where it met
+/// nothing (`missedAlong`), the water's where its path found nothing, and for a solid, which the direct stage
+/// lights (`direct.comp`), only where it stands and how it moved.
+struct EyeAnswer
+{
+    /// What arrives along the ray, before the layers, the water column, the air and the sprites the kernel
+    /// composites in front of it: the sky's, or a water path's own light. Nought for a solid.
+    vec3 mRadiance;
+
+    /// What Night-Eye's lift adds to what was shaded, per unit of lift. Nought for the sky and for a solid,
+    /// whose own the direct stage writes.
+    vec3 mLift;
+
+    /// What the shading model made of the surface, for the filter and the composite: the water's, where its
+    /// path found nothing. `noResponse` otherwise.
+    SurfaceResponse mResponse;
+
+    /// What `CHANNEL_MOTION` holds for what the pixel shows: `motionOf` for a surface, and `skyMotionOf` for
+    /// the sky, whose distance does not change.
+    vec3 mMotion;
+
+    /// The miss only: how much of the backdrop the pixel shows through what the sky drew — the star
+    /// field behind a sky, and the interface, whole, behind a picture that has none.
+    float mBackdropShown;
+
+    /// The water only: what share of what was shaded moves apart from `mMotion`, each share times how
+    /// far apart, the images its two rays show, which the waves bend. What `CHANNEL_UPSCALE_MASKS` takes, in `g`.
+    float mMisMoved;
+
+    /// Whether what the ray met is water, which the glare's query counts as nothing that writes depth.
+    bool mWater;
+
+    /// Whether the ray met a surface, and how far along it: the hit's distance, or the ray's own
+    /// end where it met nothing.
+    bool mHit;
+    float mDistance;
+};
+
+/// Everything the kernel reads, at what a ray that answered nothing leaves it: the kernel reads every field
+/// whichever path answered, and one a path skipped would otherwise carry whatever the last pixel through
+/// that lane put there.
+EyeAnswer noEyeAnswer()
+{
+    return EyeAnswer(vec3(0.0), vec3(0.0), noResponse(), vec3(0.0), 0.0, 0.0, false, false, 0.0);
 }
 
 /// What a ray that met nothing answers: the sky, for the world's eye.
@@ -175,9 +238,9 @@ vec3 stackOver(PaneStack stack, vec3 behind)
 /// the sky's layers left, which the display pass cannot work out (`backdrop` in `bindings.glsl` says why).
 ///
 /// **Packed and unpacked as every answer is**, so a miss keeps the rounding the channels' halves give a hit.
-Answer missedAlong(uvec2 pixel, vec3 origin, vec3 direction, bool shaded)
+EyeAnswer missedAlong(uvec2 pixel, vec3 origin, vec3 direction, bool shaded)
 {
-    Answer answer = noAnswer();
+    EyeAnswer answer = noEyeAnswer();
     if (shaded)
     {
         // Whatever the answer below: a ray that found water from under it, or a picture's
@@ -236,7 +299,7 @@ struct Peel
 /// The peel's next ray from the eye it is cast through, from the eye itself.
 void peelFromEye(inout Peel peel, uvec2 pixel)
 {
-    const Ray ray = rayAt(eyeOf(uint(peel.mArms)), vec2(pixel));
+    const Ray ray = rayAt(eyeOf(peel.mArms), vec2(pixel));
     peel.mOrigin = frame.mOrigin + ray.mOffset;
     peel.mDirection = ray.mDirection;
     peel.mTmin = 0.0;
@@ -255,7 +318,7 @@ Peel peelOf(uvec2 pixel)
 
 RayAsk peelAsk(Peel peel, uvec2 pixel)
 {
-    return eyeAsk(peel.mOrigin, peel.mDirection, peel.mTmin, uint(peel.mArms), pixel);
+    return eyeAsk(peel.mOrigin, peel.mDirection, peel.mTmin, peel.mArms, pixel);
 }
 
 /// After a ray that met nothing: whether the peel goes on, as the world's own ray from its own eye
@@ -308,6 +371,20 @@ void peelPastLayer(inout Peel peel, float distance)
 {
     peel.mTmin = peelStartPast(distance);
     ++peel.mLayer;
+}
+
+/// Whether the kernel has still to peel what the ray found: a surface whose opacity is under one, on a layer
+/// short of the peel's budget.
+///
+/// Decided here, where the number is, and only here: the opacity is a texture read
+/// `layerWeightOf` has just made, at full precision, and the kernel is handed the answer.
+///
+/// The kernel peels `PEEL_DEPTH` of them and the one after that is a solid. Otherwise a shading would
+/// find one more pane and shade it as a pane however deep the stack went, and a kernel out of layers would
+/// draw a hole through the world.
+bool peeled(float opacity, uint layer)
+{
+    return isSeenThrough(opacity) && layer < PEEL_DEPTH;
 }
 
 #endif

@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -23,8 +24,8 @@
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/image/textureencoding.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -168,12 +169,20 @@ namespace Rtx
             EXPECT_FALSE(reports(draw(mRenderer, flooded, moment).mGpu.spans(), FrameZone::Waves))
                 << "a second frame at the same moment synthesised the same sea again";
 
+            // Each zone a duration, and a real one where it works every pixel: a stage dispatched over a list nothing
+            // stands in is two timestamps with no work between them, as the layers' and the landing's are in a scene
+            // of one wall under an open sky.
+            std::array<double, sFrameZoneCount> spent{};
             for (const GpuSpan& span : drawn.mGpu.spans())
             {
-                EXPECT_GT(span.mMs, 0.0) << sFrameZoneNames.name(span.mZone) << " took no time at all";
+                EXPECT_GE(span.mMs, 0.0) << sFrameZoneNames.name(span.mZone) << " ended before it began";
                 EXPECT_LT(span.mMs, 1000.0)
                     << sFrameZoneNames.name(span.mZone) << " took a second, which is a clock read wrong";
+                spent[static_cast<std::size_t>(span.mZone)] += span.mMs;
             }
+            for (const FrameZone pass : { FrameZone::Trace, FrameZone::Direct, FrameZone::Exposure, FrameZone::Tone })
+                EXPECT_GT(spent[static_cast<std::size_t>(pass)], 0.0)
+                    << sFrameZoneNames.name(pass) << " took no time at all";
 
             // **The containment check, which is what makes these numbers rather than noise.** Every
             // zone was recorded inside the submit `draw` waited out, and the zones do not overlap —

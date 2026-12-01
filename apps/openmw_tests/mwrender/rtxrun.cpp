@@ -8,7 +8,9 @@
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <components/platform/process.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 namespace MWRender
 {

@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <vector>
 
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/batch.hpp>
@@ -229,18 +230,17 @@ namespace Rtx
         };
     }
 
-    void DeviceScene::readStats(SceneStats& stats) const
+    SceneStats DeviceScene::getStats() const
     {
+        SceneStats stats;
         stats.mInstances = mCounts;
         stats.mInstanceSlots = mAcceleration.getInstanceSlots();
         stats.mTableBytes = mBuffers.getBytes() + mSkinTables.getBytes();
         stats.mGeometryBytes = mBuffers.getGeometryBytes() + mAcceleration.getIndexBytes();
         stats.mWorkBytes = mAcceleration.getWorkBytes();
 
-        // Read every placement and not with the rest of the report, because a placement is
-        // where the answer lands: the queries a build wrote are read some placements later, so a
-        // pair read at the build would be the nought that stands between the question and its
-        // answer. `BottomLevelStore::getCompactableBytes` says why it is not asked for sooner.
+        // As the placements so far left it: the queries a build wrote are read some placements later
+        // (`BottomLevelStore::getCompactableBytes`).
         stats.mCompactableBytes = mAcceleration.getCompactableBytes();
         stats.mCompactableNowBytes = mAcceleration.getCompactableNowBytes();
         stats.mTightness = mAcceleration.getTightness();
@@ -254,5 +254,6 @@ namespace Rtx
         stats.mTextureBytes = textures.mBytes + textures.mCanvasBytes;
         stats.mTextureBytesBySource = textures.mBySource;
         stats.mTextureBytesBySource.mGroundComposites += textures.mCanvasBytes;
+        return stats;
     }
 }

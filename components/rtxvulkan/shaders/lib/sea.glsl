@@ -15,9 +15,18 @@
 #include "shared/ripple.h"
 #include "wave.h"
 #include "bindings.glsl"
-#include "footprint.glsl"
 #include "hash.glsl"
 #include "turns.glsl"
+
+/// How much of something `wavelength` long a sampler `footprint` wide can still tell apart, from none of it to
+/// all: a field finer than the sampler looking at it is not detail, it is noise dressed as detail.
+///
+/// **Only for a field with no mip chain to climb**, `rainSlope`'s rings: `waveLevel` and `fogFieldAt` make this
+/// argument in the sampler by picking the level whose texels are as wide as the cone (`coneAt`).
+float resolved(float wavelength, float footprint)
+{
+    return 1.0 - smoothstep(0.25 * wavelength, 0.75 * wavelength, footprint);
+}
 
 /// How far refraction deflects a ray, per unit of surface slope.
 const float WATER_REFRACTION_BEND = 1.0 - 1.0 / WATER_IOR;
@@ -153,7 +162,7 @@ float resolvedShare(uint cascade, float level)
 /// finest level: a cone narrower than a texel has nothing further to be shown.
 float waveLevel(uint cascade, float footprint)
 {
-    return max(log2(footprint / frame.mWaveTexel[cascade]) + frame.mLevelBias, 0.0);
+    return max(log2(footprint) - frame.mWaveTexelLevel[cascade] + frame.mLevelBias, 0.0);
 }
 
 /// Where `at` lands on the ripple field, in its texture's coordinates, or nothing where the field is nought
@@ -174,7 +183,7 @@ bool rippleCoordinate(vec2 at, out vec2 uv)
 /// Which level of the ripple field's chain a cone this wide can still tell apart.
 float rippleLevel(float footprint)
 {
-    return max(log2(footprint / RIPPLE_TEXEL) + frame.mLevelBias, 0.0);
+    return max(log2(footprint) - log2(RIPPLE_TEXEL) + frame.mLevelBias, 0.0);
 }
 
 /// What walked through the water: the ripple field's slope at `at`, and what the cone averaged
@@ -335,10 +344,18 @@ float caustic(vec2 at, float depth, float footprint)
 
     // **Snyder and Dera's law, and the whole of why deep water has none of this.** Past the focus a point on
     // the bed is reached by several patches of surface at once and this draws one, the rest averaging to the
-    // mean, so the pattern fades as a power of the depth, which the sea measures at a half and
-    // `WATER_CAUSTIC_FADE` sets to one for the reason it gives.
-
-    const float shown = WATER_CAUSTIC_STRENGTH * pow(max(depth / WATER_CAUSTIC_FOCUS, 1.0), -WATER_CAUSTIC_FADE);
+    // mean, so the pattern fades as a power of the depth.
+    //
+    // **By the depth itself, where the sea was measured at its root.** Snyder and Dera's law is that the
+    // amplitude of the fluctuation and its dominant frequency both fall as the inverse square root of the
+    // depth, and that is what a measurement of the ocean says. One is twice that exponent, so the pattern is
+    // gone by twenty metres where the water still has light in it — chosen for the look and not found in the
+    // sea. Measured at two, six and twenty metres: 0.213, 0.064 and 0.014 of contrast, where a half leaves the
+    // deep end four times bolder. **A quotient**, which a device rounds where it only bounds a `pow`.
+    //
+    // **Blending toward one rather than scaling is what keeps the light wherever the fade is set**, so the
+    // exponent is free to be turned and the mean does not follow it.
+    const float shown = WATER_CAUSTIC_STRENGTH / max(depth / WATER_CAUSTIC_FOCUS, 1.0);
 
     return 1.0 + (gathered - 1.0) * shown;
 }

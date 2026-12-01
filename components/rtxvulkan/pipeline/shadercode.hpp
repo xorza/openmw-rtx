@@ -10,8 +10,9 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
+
+#include "pipelinelayout.hpp"
 
 namespace Rtx
 {

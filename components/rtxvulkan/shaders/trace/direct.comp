@@ -5,10 +5,10 @@
 
 // The solid of every pixel, a stage of its own after the trace (`visibility.comp`), which stored its hit and
 // resolved nothing: the solid resolved here, its relief marched and stored for every stage after this one, what
-// it is in the filter's terms and where it stood last frame written to the eye's channels, and its direct light,
-// the sun's and the moons' passages, the lamps and its own glow (`SolidLight`), added to the direct channel by
-// what the media in front and a water path let through, and the shadowed sources and the lobe's light written by
-// what the layers let through as well.
+// it is in the filter's terms and where it stood last frame written to the eye's channels, its own glow added to
+// the direct channel by what the media in front and a water path let through, and its direct light, the sun's and
+// the moons' passages and the lamps (`SolidLight`), the shadowed sources and the lobe's light written by what the
+// layers let through as well.
 //
 // Runs before the layers' stage (`panes.comp`), so the solid's light stands behind them; what the layers let
 // through is the throughput's fourth, which this stage leaves off but for the lift.
@@ -23,7 +23,8 @@
 #include "lib/census.glsl"
 #include "lib/frame.glsl"
 #include "lib/pixels.glsl"
-#include "lib/shading.glsl"
+#include "lib/response.glsl"
+#include "lib/solid.glsl"
 #include "lib/shadowed.glsl"
 #include "lib/stage.glsl"
 #include "lib/traversal.glsl"
@@ -77,7 +78,8 @@ void main()
         const bool eyes = record.mKind == STAGE_EYE_SOLID;
         const bool shown = eyes && frame.mShow != SHOW_SHADED;
         const vec4 through = imageLoad(stageThroughput, stored);
-        const SolidLook look = solidLookOf(solid, glossOf(solid));
+        const Gloss gloss = glossOf(solid);
+        const SolidLook look = solidLookOf(solid, gloss);
         SurfaceResponse response = shown ? responseOf(solid, vec3(1.0)) : look.mResponse;
         if (record.mMirror)
         {
@@ -115,16 +117,19 @@ void main()
         }
         else
         {
+            // **The solid's glow, which no ray answers, under the layers**, by what the media and the path let
+            // through, as the trace took the water's own light down (`visibility.comp`): written ahead of the
+            // gather, as the landing and the layers take theirs (`landingLightOf`, `panes.comp`), so neither the
+            // gather nor a ray carries what it reads. Taken past the gather it held `direct` with a relief a tier
+            // of registers up on both AMD drivers.
+            const ivec2 directAt = channelAt(CHANNEL_DIRECT, at, width, swap);
+            RTX_STORE_COUNTED(
+                direct, directAt, vec4(imageLoad(direct, directAt).rgb + seenGlowOf(solid) * through.rgb, 1.0))
+
             // **Its light worked out whole but for what its rays answer** (`solidLightOf`): its lamps in two strata,
             // by the list of the tile it stood in on the frame before (`lampListOf`).
-            const SolidLight light = solidLightOf(solid, pixel, lampListOf(pixel, imageLoad(motion, stored).xy));
-
-            // **The solid's light no ray answers under the layers**, by what the media and the path let through, as
-            // the trace took the water's own light down (`visibility.comp`): written ahead of the rays, which then
-            // carry none of it.
-            const ivec2 directAt = channelAt(CHANNEL_DIRECT, at, width, swap);
-            RTX_STORE_COUNTED(direct, directAt,
-                vec4(imageLoad(direct, directAt).rgb + light.mRest * imageLoad(stageThroughput, stored).rgb, 1.0))
+            const SolidLight light
+                = solidLightOf(solid, gloss, pixel, lampListOf(pixel, imageLoad(motion, stored).xy));
 
             // **The sky's legs joined at the turn of the second** (`skyLegsJoined`), so one passage of the sky's stands
             // through the lamps' traversals and not its two legs.
@@ -137,10 +142,9 @@ void main()
                 // tile's draw read again, and none held through the traversals before it: two asks of a whole
                 // query each spilled the stage past its registers.
                 RayAsk ask;
-                if (turn == DIRECT_SKY)
-                    ask = skyLegAsk(light.mRays, skyLeaving(light.mRays), unitPair(pixel, STREAM_SUN_DISC), false);
-                else if (turn == DIRECT_SKY_OVER)
-                    ask = skyLegAsk(light.mRays, skyLeaving(light.mRays), unitPair(pixel, STREAM_SUN_DISC), true);
+                if (turn == DIRECT_SKY || turn == DIRECT_SKY_OVER)
+                    ask = skyLegAsk(light.mRays, skyLeaving(light.mRays), unitPair(pixel, STREAM_SUN_DISC),
+                        turn == DIRECT_SKY_OVER);
                 else if (turn == DIRECT_LAMP)
                     ask = heldLampRay(light.mRestLamps, light.mRays, unitPair(pixel, STREAM_LAMP_DISC));
                 else
@@ -157,16 +161,16 @@ void main()
                     listedPassage = passage;
             }
 
-            const SeenSolid seen = seenSolidOf(light, pixel, skyPassage, lampPassage, listedPassage);
+            const SeenSolid seen = seenSolidOf(light, solid.mFootprint, pixel, skyPassage, lampPassage, listedPassage);
 
             // **Its shadowed sources and its lobe by the layers' share as well**, which no stage lays over them: what
             // the path let through read again here, and not held through the rays.
             const vec4 passed = imageLoad(stageThroughput, stored);
             const vec3 transmittance = passed.rgb * passed.a;
 
-            sky = dimmed(seen.mLight.mSky, transmittance);
-            lamps = dimmed(seen.mLight.mLamps, transmittance);
-            lobe = vec4(seen.mSpecular * transmittance, seen.mRoughness);
+            sky = dimmed(seen.mSky, transmittance);
+            lamps = dimmed(seen.mLamps, transmittance);
+            lobe = vec4(seen.mSpecular * transmittance, look.mRoughness);
             seenLamps = uvec2(seenLampOf(light.mRestLamps, lampPassage), seenLampOf(light.mListedLamps, listedPassage));
         }
     }
@@ -196,7 +200,7 @@ void main()
             const vec4 eye = storedMotionOf(pixel, stored, record.mArms, record.mDetailed, marched);
             RTX_STORE_COUNTED(motion, channelAt(CHANNEL_MOTION, ivec2(pixel), width, swap), vec4(eye.xyz, 0.0))
             RTX_STORE_COUNTED(surfaceChannel, surfaceAt,
-                vec4(imageLoad(surfaceChannel, surfaceAt).x, packSurfaceDistance(eye.w, record.mArms != 0u), 0.0,
+                vec4(imageLoad(surfaceChannel, surfaceAt).x, packSurfaceDistance(eye.w, record.mArms), 0.0,
                     0.0))
         }
     }

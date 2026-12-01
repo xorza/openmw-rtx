@@ -40,7 +40,8 @@ namespace Rtx
     }
 
     StressPass::StressPass(const Device& device, const double milliseconds)
-        : mPipeline(device, sBindings, {}, "stress.comp.spv", "stress")
+        : mLayout(computeLayout<Shaders::StressConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "stress.comp.spv", .mName = "stress" })
         , mTicks(ticksFor(device.getPhysicalDevice(), milliseconds))
     {
     }

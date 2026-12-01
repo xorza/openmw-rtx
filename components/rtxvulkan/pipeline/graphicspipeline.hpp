@@ -7,7 +7,6 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 
 #include "pipeline.hpp"
@@ -45,14 +44,12 @@ namespace Rtx
         Premultiplied,
     };
 
-    /// What a raster pipeline is made of that a compute one has no equivalent for. No span
-    /// outlives the call: every one is read into Vulkan's own copies inside the constructor, so a
-    /// caller may pass the address of one of its own locals.
-    struct GraphicsPipelineOptions
+    /// What a raster pipeline is made of. No span outlives the call: every one is read into Vulkan's
+    /// own copies inside the constructor, so a caller may pass the address of one of its own locals.
+    /// The layout does, which the pipeline borrows for its own length.
+    struct GraphicsPipelineSpec
     {
-        /// Set zero, which is always a push descriptor set: nothing in this renderer wants a
-        /// descriptor pool on the frame path.
-        std::span<const VkDescriptorSetLayoutBinding> mBindings;
+        const PipelineLayout& mLayout;
 
         std::span<const VkVertexInputBindingDescription> mVertexBindings;
         std::span<const VkVertexInputAttributeDescription> mVertexAttributes;
@@ -68,7 +65,7 @@ namespace Rtx
 
         /// One word per specialization constant, as `ComputePipeline` takes them, given to both
         /// stages.
-        std::span<const std::uint32_t> mSpecialization;
+        std::span<const std::uint32_t> mSpecialization = {};
 
         /// What the vertices make: triangles, which the interface is, or lines, which the debug
         /// modes are.
@@ -82,26 +79,31 @@ namespace Rtx
         std::string_view mName;
     };
 
-    /// A graphics pipeline's handle against `layout`: the part of `GraphicsPipeline` its constants
-    /// do not decide.
-    Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(const Device& device, const PipelineLayout& layout,
-        const GraphicsPipelineOptions& options, const ShaderCode& code);
+    /// A graphics pipeline's handle: the part of `GraphicsPipeline` its constants do not decide.
+    ///
+    /// @param code where the stages' files are read.
+    Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
+        const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec);
 
-    /// A graphics pipeline and its layout, pushed a `Constants` to both stages. The one thing in
-    /// this backend that is not compute, because there is nothing to be gained by tracing a font
-    /// atlas.
+    /// The layout of a raster pipeline pushed a `Constants` in both stages: `bindings` its own set, the one
+    /// set a raster pass reads.
+    template <class Constants>
+    PipelineLayout graphicsLayout(const Device& device, const std::span<const VkDescriptorSetLayoutBinding> bindings)
+    {
+        return layoutAt<Constants>(device, VK_PIPELINE_BIND_POINT_GRAPHICS, bindings, {});
+    }
+
+    /// A graphics pipeline, pushed a `Constants` to both stages. The one thing in this backend that is
+    /// not compute, because there is nothing to be gained by tracing a font atlas.
     template <class Constants>
     class GraphicsPipeline : public TypedPipeline<Constants>
     {
     public:
         /// @param code where the stages' files are read, shared by the pipelines a pass makes of
         ///        one pair of modules.
-        GraphicsPipeline(const Device& device, const GraphicsPipelineOptions& options, const ShaderCode& code)
+        GraphicsPipeline(const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec)
             : TypedPipeline<Constants>(
-                  PipelineLayout(device, options.mBindings,
-                      pushRangeOf<Constants>(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT), {}),
-                  [&](const PipelineLayout& layout) { return makeGraphicsPipeline(device, layout, options, code); },
-                  VK_PIPELINE_BIND_POINT_GRAPHICS)
+                  spec.mLayout, makeGraphicsPipeline(device, code, spec), VK_PIPELINE_BIND_POINT_GRAPHICS)
         {
         }
     };

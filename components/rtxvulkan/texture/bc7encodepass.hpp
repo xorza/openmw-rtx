@@ -31,6 +31,7 @@ namespace Rtx
             bool weighsAlpha) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::Bc7Constants> mPipeline;
         std::uint32_t mMostGroupsAcross = 0;
     };

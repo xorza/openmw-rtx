@@ -16,8 +16,8 @@
 
 /// What the hit's own triangle contributes to a mip level, before any texture is named.
 ///
-/// **One statement of the half of `coneBase` that every point on a hit's triangle shares.** A terrain chunk
-/// builds four or five points there, one a layer, each needing the same square root, divide and dot against
+/// **One statement of the half of `coneBase` that every point on a hit's triangle shares.** A hit builds
+/// several points there, one a map's own coordinates, each needing the same square root, divide and dot against
 /// the ray; the triangle and the ray are one pair per hit, so this is worked out once and handed over.
 struct SurfaceCone
 {
@@ -34,15 +34,17 @@ struct SurfaceCone
     vec3 mToSecond;
     vec3 mToThird;
 
-    /// The ellipse a cone one unit wide makes on the surface: its short axis across the ray, one unit long,
-    /// and its long axis along the ray's shadow on the plane, `1 / mFacing` long.
+    /// The ellipse a cone one unit wide makes on the surface, carried onto the second and the third corner's
+    /// weights: its short axis across the ray, one unit long, in `x`, and its long axis along the ray's shadow
+    /// on the plane, `1 / mFacing` long, in `y`. The dot products of the axes with `mToSecond` and `mToThird`,
+    /// which is all a point or `slopesUnder` reads of the axes.
     ///
     /// **What `mFacing` folds into one level, kept apart.** An isotropic read takes the long axis for both, so
     /// a surface seen at a grazing angle (most of the ground in most exterior frames) is blurred across the ray
     /// by the stretch along it; a read along both axes keeps the short one sharp (Akenine-Möller et al.,
     /// *Improved Shader and Texture Level of Detail Using Ray Cones*, JCGT 10(1) 2021).
-    vec3 mAcross;
-    vec3 mAlong;
+    vec2 mSecondSpread;
+    vec2 mThirdSpread;
 };
 
 /// @param edges the triangle's two edges in the world. Their cross product's length is twice its
@@ -52,7 +54,7 @@ SurfaceCone surfaceConeAt(TriangleEdges edges, vec3 direction)
     const vec3 crossed = cross(edges.mFirst, edges.mSecond);
     const float area = length(crossed);
     if (!(area > 0.0))
-        return SurfaceCone(0.0, 1.0, vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
+        return SurfaceCone(0.0, 1.0, vec3(0.0), vec3(0.0), vec2(0.0), vec2(0.0));
 
     const vec3 normal = crossed / area;
     const float facing = max(abs(dot(normal, direction)), 1e-3);
@@ -64,19 +66,24 @@ SurfaceCone surfaceConeAt(TriangleEdges edges, vec3 direction)
     const vec3 along = shadowLength > 1e-6 ? shadow / shadowLength : tangentTo(normal);
 
     const float squared = area * area;
-    return SurfaceCone(area, facing, cross(edges.mSecond, crossed) / squared, cross(crossed, edges.mFirst) / squared,
-        cross(normal, along), along / facing);
+    const vec3 toSecond = cross(edges.mSecond, crossed) / squared;
+    const vec3 toThird = cross(crossed, edges.mFirst) / squared;
+    const vec3 coneAcross = cross(normal, along);
+    const vec3 coneAlong = along / facing;
+    return SurfaceCone(area, facing, toSecond, toThird, vec2(dot(coneAcross, toSecond), dot(coneAlong, toSecond)),
+        vec2(dot(coneAcross, toThird), dot(coneAlong, toThird)));
 }
 
 /// The world's length of one unit of the sheet `transform` lays on a triangle whose corners stand at `uv` on its
-/// texture and whose cone is `cone`: the square root of its area in the world over its area on the sheet, so a
-/// texture stretched unevenly takes the mean of its two stretches. Nought where the sheet has no area.
-float worldPerSheetOf(vec2 uv[3], vec4 transform, SurfaceCone cone)
+/// texture and whose edges span `area` in the world (`SurfaceCone::mArea`): the square root of its area in the
+/// world over its area on the sheet, so a texture stretched unevenly takes the mean of its two stretches. Nought
+/// where the sheet has no area.
+float worldPerSheetOf(vec2 uv[3], vec4 transform, float area)
 {
     const vec2 across = (uv[1] - uv[0]) * transform.xy;
     const vec2 down = (uv[2] - uv[0]) * transform.xy;
     const float sheetArea = abs(across.x * down.y - down.x * across.y);
-    return sheetArea > 0.0 ? sqrt(cone.mArea / sheetArea) : 0.0;
+    return sheetArea > 0.0 ? sqrt(area / sheetArea) : 0.0;
 }
 
 /// What carries a way in the world into the relief a triangle's sheet is marched through (`reliefToward`): how
@@ -112,7 +119,7 @@ ReliefFrame reliefFrameOf(vec2 uv[3], vec4 transform, SurfaceCone cone, vec3 pla
     const vec2 down = (uv[2] - uv[0]) * transform.xy;
     const vec3 alongAcross = cone.mToSecond * across.x + cone.mToThird * down.x;
     const vec3 alongDown = cone.mToSecond * across.y + cone.mToThird * down.y;
-    const float stretch = worldPerSheetOf(uv, transform, cone);
+    const float stretch = worldPerSheetOf(uv, transform, cone.mArea);
     const vec3 lifted = dot(plane, normal) < 0.0 ? -plane : plane;
     const vec3 up = lifted / max(dot(normal, lifted), 1e-3);
     return ReliefFrame((alongAcross - up * dot(normal, alongAcross)) * stretch,
@@ -139,9 +146,8 @@ float slopesUnder(SurfaceCone cone, vec3 secondTurn, vec3 thirdTurn, vec3 interp
     // Floored and not tested: a mesh with no normals has no differences either, and bends nothing.
     const float squared = max(dot(interpolated, interpolated), 1e-20);
     const vec3 normal = interpolated * inversesqrt(squared);
-    const vec3 across
-        = secondTurn * dot(cone.mToSecond, cone.mAcross) + thirdTurn * dot(cone.mToThird, cone.mAcross);
-    const vec3 along = secondTurn * dot(cone.mToSecond, cone.mAlong) + thirdTurn * dot(cone.mToThird, cone.mAlong);
+    const vec3 across = secondTurn * cone.mSecondSpread.x + thirdTurn * cone.mThirdSpread.x;
+    const vec3 along = secondTurn * cone.mSecondSpread.y + thirdTurn * cone.mThirdSpread.y;
     const vec3 bentAcross = across - normal * dot(normal, across);
     const vec3 bentAlong = along - normal * dot(normal, along);
 
@@ -243,8 +249,8 @@ TexturePoint texturePoint(vec2 uv[3], vec2 bary, vec4 transform, SurfaceCone con
         const vec2 third = corner2 - corner0;
         const float width = coneWidth * exp2(frame.mLevelBias);
 
-        point.mAcross = (second * dot(cone.mAcross, cone.mToSecond) + third * dot(cone.mAcross, cone.mToThird)) * width;
-        point.mAlong = (second * dot(cone.mAlong, cone.mToSecond) + third * dot(cone.mAlong, cone.mToThird)) * width;
+        point.mAcross = (second * cone.mSecondSpread.x + third * cone.mThirdSpread.x) * width;
+        point.mAlong = (second * cone.mSecondSpread.y + third * cone.mThirdSpread.y) * width;
 
         // **What the filter averages is the long axis by the level it reads at**: up to `mAnisotropy` taps
         // along the long axis, each as wide as the long axis over the taps or the short axis, whichever is
@@ -319,7 +325,8 @@ TexturePoint spherePoint(SheetSpan span, vec3 shading, vec3 direction, SurfaceCo
     return TexturePoint(at, base, vec2(0.0), vec2(0.0), false, base);
 }
 
-/// Which mip one texture on that sheet should be read from.
+/// The mip of texture `slot` a read whose cone comes to `base` on its sheet resolves (`TexturePoint::mBase`,
+/// `mResolved`): the one formula for a map's read, a normal map's lost slopes and a relief's march.
 ///
 /// **The texture's own term is a load and not a header read**: the texel count is one word per slot for the
 /// life of the slot, written by the array's owner beside the descriptor (`GpuTables::mTextureTexels`), where
@@ -329,12 +336,18 @@ TexturePoint spherePoint(SheetSpan span, vec3 shading, vec3 direction, SurfaceCo
 /// **The early answer is a read and not an arithmetic saving**: `passageAsk` says why a shadow ray takes level
 /// zero, and what it saves is the load this makes; on a shadow ray the width is a literal nought and the test
 /// folds.
-float coneLod(uint slot, TexturePoint point)
+float levelOf(uint slot, float base)
 {
-    if (point.mBase <= TEXTURE_FINEST_BASE)
+    if (base <= TEXTURE_FINEST_BASE)
         return 0.0;
 
-    return point.mBase + 0.5 * log2(float(textureTexelsAt(slot)));
+    return base + 0.5 * log2(float(textureTexelsAt(slot)));
+}
+
+/// Which mip one texture on that sheet should be read from.
+float coneLod(uint slot, TexturePoint point)
+{
+    return levelOf(slot, point.mBase);
 }
 
 /// How far a normal map's `height` shifts a texture point toward the eye, `eye` being the way to the eye in the
@@ -347,8 +360,9 @@ vec2 parallaxShift(vec3 eye, float height)
     return eye.xy * (height * PARALLAX_SCALE + PARALLAX_BIAS);
 }
 
-/// The diffuse texel a hit landed on, read at the level its cone can resolve.
-vec4 sampleDiffuse(uint slot, TexturePoint point)
+/// The texel of texture `slot` a hit landed on, read at the level its cone can resolve: a diffuse map's, and
+/// every map's read on its sheet.
+vec4 sampleAt(uint slot, TexturePoint point)
 {
     if (point.mAnisotropic)
         return textureGrad(TEXTURE_ALONG(sceneTexels(), slot), point.mAt, point.mAcross, point.mAlong);
@@ -360,7 +374,7 @@ vec4 sampleDiffuse(uint slot, TexturePoint point)
 /// `decodeNormal` says, not unit — the frame it is carried through is normalised after.
 vec3 sampleNormalMap(uint slot, TexturePoint point)
 {
-    return decodeNormal(sampleDiffuse(slot, point).rgb);
+    return decodeNormal(sampleAt(slot, point).rgb);
 }
 
 /// The slope variance a normal map's level has lost under the cone that reads it: its spread
@@ -368,9 +382,7 @@ vec3 sampleNormalMap(uint slot, TexturePoint point)
 /// is what `widenedRoughness` takes.
 float normalMapSlopes(uint slot, TexturePoint point)
 {
-    const float level = point.mResolved <= TEXTURE_FINEST_BASE
-        ? 0.0
-        : point.mResolved + 0.5 * log2(float(textureTexelsAt(slot)));
+    const float level = levelOf(slot, point.mResolved);
     const float lost = textureLod(COMPANION(sceneTexels(), slot), point.mAt, max(level - 1.0, 0.0)).r;
     const float roughness = lost * clamp(level, 0.0, 1.0);
 
@@ -395,9 +407,40 @@ vec2 reliefBoundsOf(uint packed)
 /// its relief counts its texels at (`reliefToward`, `reliefLit`).
 float reliefLevelOf(uint slot, TexturePoint point)
 {
-    return point.mResolved <= TEXTURE_FINEST_BASE
-        ? 0.0
-        : max(point.mResolved + 0.5 * log2(float(textureTexelsAt(slot))), 0.0);
+    return max(levelOf(slot, point.mResolved), 0.0);
+}
+
+/// A march through a relief's heights along a way that leans off its sheet, set up: how far the way leans and
+/// rises, how many texels it crosses sideways inside the heights' span at the level its reads resolve (under one,
+/// there is nothing to march), and the walk that makes of it: its steps, the level they read, the step along the
+/// sheet a unit of height and the height a step.
+///
+/// **One set-up for the eye's march and a light's** (`reliefToward`, `reliefLit`), which follow one rule: as many
+/// steps as the texels the way crosses, up to `RELIEF_STEPS`, and past it a coarser level, so a step stays one
+/// texel of the level it reads.
+struct ReliefMarch
+{
+    float mLean;
+    float mRise;
+    float mCrossed;
+    float mSteps;
+    float mRead;
+    vec2 mAlong;
+    float mStep;
+};
+
+/// @param way the way marched, in the relief's frame, its `z` over nought.
+/// @param depth the heights' span, over nought.
+/// @param side the map's texels along a side, the root of its count.
+/// @param level the level the hit's reads resolve (`reliefLevelOf`).
+ReliefMarch marchOf(vec3 way, float depth, float side, float level)
+{
+    const float lean = length(way.xy);
+    const float rise = max(way.z, lean * depth);
+    const float crossed = lean / rise * depth * side * exp2(-level);
+    const float steps = min(ceil(crossed), RELIEF_STEPS);
+    return ReliefMarch(
+        lean, rise, crossed, steps, level + max(log2(crossed / RELIEF_STEPS), 0.0), way.xy / rise, depth / steps);
 }
 
 /// The most normal maps a march sums the heights of (`ReliefMaps`): the layers of a ground stack that show
@@ -485,48 +528,41 @@ vec2 reliefToward(ReliefMaps maps, vec2 bounds, TexturePoint point, vec3 eye, fl
     if (!(eye.z > 0.0) || !(depth > 0.0))
         return vec2(shift, 0.0);
 
-    const float lean = length(eye.xy);
-    const float rise = max(eye.z, lean * depth);
-    const float texels = float(textureTexelsAt(slot));
-    const float level = reliefLevelOf(slot, point);
-    const float crossed = lean / rise * depth * sqrt(texels) * exp2(-level);
-    if (!(crossed > 1.0))
+    const ReliefMarch march
+        = marchOf(eye, depth, sqrt(float(textureTexelsAt(slot))), reliefLevelOf(slot, point));
+    if (!(march.mCrossed > 1.0))
         return vec2(shift, 0.0);
-
-    const float steps = min(ceil(crossed), RELIEF_STEPS);
-    const float read = level + max(log2(crossed / RELIEF_STEPS), 0.0);
-    const vec2 along = eye.xy / rise;
-    const float step = depth / steps;
 
     // **What a step stands under, in float**: the first that is under the height ends the walk, and the
     // one before it was over, by `over`. A walk that ends under none stands on the lowest height.
     float met = bottom;
     float over = 0.0;
-    const uint count = uint(steps);
+    const uint count = uint(march.mSteps);
     for (uint at = 0u; at <= count; ++at)
     {
-        const float elevation = top - float(at) * step;
-        const float stands = reliefHeightAt(maps, point.mAt + along * elevation, read) * PARALLAX_SCALE + PARALLAX_BIAS;
+        const float elevation = top - float(at) * march.mStep;
+        const float stands
+            = reliefHeightAt(maps, point.mAt + march.mAlong * elevation, march.mRead) * PARALLAX_SCALE + PARALLAX_BIAS;
         const float gap = elevation - stands;
         if (!(gap > 0.0))
         {
-            met = at == 0u ? elevation : elevation - step * gap / (over - gap);
+            met = at == 0u ? elevation : elevation - march.mStep * gap / (over - gap);
             break;
         }
         over = gap;
     }
 
-    const float marched = clamp(crossed - 1.0, 0.0, 1.0);
-    return vec2(mix(shift, met / rise, marched), marched * (met / rise));
+    const float marched = clamp(march.mCrossed - 1.0, 0.0, 1.0);
+    return vec2(mix(shift, met / march.mRise, marched), marched * (met / march.mRise));
 }
 
 /// How much farther along the ray than the triangle a march's texel stands, in the world (`storedMotionOf`):
 /// `marched`, the march's own share (`reliefToward`'s `y`) in the units of the sheet `transform` lays, carried by
 /// the sheet's world length of one (`worldPerSheetOf`), which the relief's frame is measured in, so the point
 /// stands where the march found its texel (`ReliefFrame`).
-float reliefDepthOf(vec2 uv[3], vec4 transform, SurfaceCone cone, float marched)
+float reliefDepthOf(vec2 uv[3], vec4 transform, float area, float marched)
 {
-    return -marched * worldPerSheetOf(uv, transform, cone);
+    return -marched * worldPerSheetOf(uv, transform, area);
 }
 
 /// Where a hit's relief showed the eye its texel, for a march from there toward a light (`reliefLit`): the
@@ -548,8 +584,8 @@ ReliefSite noReliefSite()
         NO_TEXTURE, vec2(0.0), vec2(0.0), ReliefFrame(vec3(0.0), vec3(0.0), vec3(0.0, 0.0, 1.0)), 0.0);
 }
 
-/// How much of a light `toLight` lights the texel `site` showed the eye, past the relief between: a march
-/// from the height that texel stands at up along the light, through the map's heights to its highest.
+/// How much of each of three lights lights the texel `site` showed the eye, past the relief between: a march
+/// a light from the height that texel stands at up along the light, through the map's heights to its highest.
 ///
 /// **Soft, by the light's own size** (Tatarchuk 2006's approximate soft shadow, with the light's width): at
 /// each step a height over the light's ray is weighed against how wide the light's cone has opened there
@@ -562,46 +598,55 @@ ReliefSite noReliefSite()
 /// **The march's own rules, the eye's level among them**: as many steps as the texels the light's ray crosses
 /// sideways, up to `RELIEF_STEPS`, and none where it crosses under one, which lights the texel whole; so does
 /// a light under the map's plane, where the cosine already takes the light away.
-
 ///
-/// @param toLight unit, toward the light.
-/// @param spread the sine of half the angle the light subtends: the sky source's limb, a lamp's radius over
-///        its distance.
-float reliefLit(ReliefSite site, vec3 toLight, float spread)
+/// **A surface's three lights by one march's code, and the texel's own height read once**: the direct stage
+/// asks its sky's source and each stratum's held lamp (`solidLightOf`), and a march written a light stood in
+/// the kernel three times over with the height it starts from fetched in each.
+///
+/// @param towards a light a column, unit, toward it, or nought for a light not asked, which is lit whole.
+/// @param spreads the sine of half the angle each subtends: the sky source's limb, a lamp's radius over its
+///        distance.
+vec3 reliefLit(ReliefSite site, mat3 towards, vec3 spreads)
 {
-    const vec3 light = onSheet(site.mFrame, toLight);
     const float top = site.mBounds.y * PARALLAX_SCALE + PARALLAX_BIAS;
     const float start = textureLod(TEXTURE(sceneTexels(), site.mMap), site.mAt, site.mLevel).a * PARALLAX_SCALE
         + PARALLAX_BIAS;
     const float depth = top - start;
-    if (!(light.z > 0.0) || !(depth > 0.0))
-        return 1.0;
-
-    const float lean = length(light.xy);
-    const float rise = max(light.z, lean * depth);
     const float side = sqrt(float(textureTexelsAt(site.mMap)));
-    const float crossed = lean / rise * depth * side * exp2(-site.mLevel);
-    if (!(crossed > 1.0))
-        return 1.0;
 
-    const float steps = min(ceil(crossed), RELIEF_STEPS);
-    const float read = site.mLevel + max(log2(crossed / RELIEF_STEPS), 0.0);
-    const vec2 along = light.xy / rise;
-    const float step = depth / steps;
-    const float span = sqrt(lean * lean + rise * rise);
-    const float texel = exp2(read) / side;
-
-    float lit = 1.0;
-    const uint count = uint(steps);
-    for (uint at = 1u; at <= count; ++at)
+    vec3 lit = vec3(1.0);
+    [[dont_unroll]] for (uint which = 0u; which < 3u; ++which)
     {
-        const float risen = float(at) * step;
-        const float stands = textureLod(TEXTURE(sceneTexels(), site.mMap), site.mAt + along * risen, read).a
-                * PARALLAX_SCALE
-            + PARALLAX_BIAS;
-        const float over = (stands - (start + risen)) * lean / span;
-        const float width = max(risen * span / rise * spread, texel);
-        lit = min(lit, clamp(1.0 - over / (2.0 * width), 0.0, 1.0));
+        const vec3 light = onSheet(site.mFrame, towards[which]);
+        if (!(light.z > 0.0) || !(depth > 0.0))
+            continue;
+
+        const ReliefMarch march = marchOf(light, depth, side, site.mLevel);
+        if (!(march.mCrossed > 1.0))
+            continue;
+
+        const float span = sqrt(march.mLean * march.mLean + march.mRise * march.mRise);
+        const float texel = exp2(march.mRead) / side;
+
+        // What a height over the ray is across it, and how fast the light's cone opens up the ray: a
+        // march's, and so divided once and not a step.
+        const float across = march.mLean / span;
+        const float opening = span / march.mRise * spreads[which];
+
+        float least = 1.0;
+        const uint count = uint(march.mSteps);
+        for (uint at = 1u; at <= count; ++at)
+        {
+            const float risen = float(at) * march.mStep;
+            const float stands
+                = textureLod(TEXTURE(sceneTexels(), site.mMap), site.mAt + march.mAlong * risen, march.mRead).a
+                    * PARALLAX_SCALE
+                + PARALLAX_BIAS;
+            const float over = (stands - (start + risen)) * across;
+            const float width = max(risen * opening, texel);
+            least = min(least, clamp(1.0 - over / (2.0 * width), 0.0, 1.0));
+        }
+        lit[which] = least;
     }
 
     return lit;

@@ -18,18 +18,27 @@
 
 #include "lib/bindings.glsl"
 #include "lib/census.glsl"
-#include "lib/eyeshading.glsl"
 #include "lib/frame.glsl"
 #include "lib/peel.glsl"
 #include "lib/pixels.glsl"
 #include "lib/puff.glsl"
-#include "lib/shading.glsl"
+#include "lib/reproject.glsl"
+#include "lib/pathend.glsl"
+#include "lib/response.glsl"
 #include "lib/stage.glsl"
 #include "lib/traversal.glsl"
 #include "lib/underwater.glsl"
 #include "lib/variants.glsl"
 
 layout(local_size_x = TRACE_WORKGROUP_LANES) in;
+
+/// The layer `surface` as the stack takes it, lit as the end of a path (`pane`, `seenPaneOf`): what was drawn
+/// for it as its bounce, its lobe's light and its glow as they stand, and its own albedo.
+PaneLayer paneLayerOf(Surface surface, SeenPane pane)
+{
+    return PaneLayer(
+        surface.mOpacity, pane.mGlow, pane.mSpecular, pane.mDrawn, liftOf(surface), pane.mResponse.mDiffuse);
+}
 
 layout(push_constant, scalar) uniform Push
 {
@@ -74,10 +83,9 @@ void main()
 
     // See-through arms are a picture of their own over the world's, never a way into it: the rasterizer blends
     // a faded arm over what the world's own projection drew, and carried on along the arms' ray the world behind
-    // the hand would be drawn at the arms' field of view. The two meet by the same identity the world's own stack
-    // uses, with the world's whole path in place of the rest of the arms' ray.
-    PaneStack armsStack = noPanes();
-
+    // the hand would be drawn at the arms' field of view. Their layers stand in the one stack ahead of the
+    // world's, whose whole path takes the place of the rest of the arms' ray (`PaneStack`).
+    //
     // The surfaces the eye is looking through, peeled off nearest first and kept: a pane of glass, or an actor
     // the game is fading (Invisibility, Chameleon, the distance fade at `actors processing range`). Each is lit
     // like any other surface and the ray carries on from where it stood, so what is behind is a real hit.
@@ -94,7 +102,7 @@ void main()
     // stack approaches opaque.
     PaneStack panes = noPanes();
 
-    // The layer met first, whichever eye's stack it stands in: the peel's budget counts from it.
+    // The layer met first, whichever eye met it: the peel's budget counts from it.
     NearestPane nearest = noNearestPane();
 
     // **Where the peel ended**: how the surface behind the layers moves, or the sky's, which the
@@ -137,7 +145,7 @@ void main()
         const bool decal = written.mDecal && !peel.mArms && peelStartPast(met.mDistance) == written.mTmin;
         const float opacity = sea || decal ? 1.0 : layerWeightOf(met, eyeRay.mQuery).mOpacity;
         const vec3 motion = motionOf(pixel, peel.mOrigin, peel.mDirection, met.mDistance, met.mInstance,
-            met.mPrimitive, met.mBary, eyeSpread(uint(peel.mArms)));
+            met.mPrimitive, met.mBary, eyeSpread(peel.mArms));
         if (sea || !peeled(opacity, peel.mLayer))
         {
             endMotion = motion;
@@ -148,7 +156,7 @@ void main()
         Surface surface = resolveAsked(met, eyeRay.mQuery);
 
         // **The layer lit as the end of a path** (`paneLightOf`), its rays traced before its answer is made
-        // (`paneAnswerOf`); **past `PEEL_LAYERS`, or `PANE_RAY_LAYERS` for a pane by its material, what its rays
+        // (`paneLayerOf`); **past `PEEL_LAYERS`, or `PANE_RAY_LAYERS` for a pane by its material, what its rays
         // would let through read out of the air** (`seenInAirOf`). The branch is the decision `PEEL_DEPTH`
         // records, the rays it saves on the pixels that reach so deep.
         const vec3 glow = seenGlowOf(surface);
@@ -158,7 +166,7 @@ void main()
             ? pathEndSeenOf(light.mRays)
             : seenInAirOf(light, pixel, surface.mPosition, met.mDistance);
         const SeenPane pane = seenPaneOf(surface, glow, light, seen);
-        const Answer layer = paneAnswerOf(surface, pane, motion, met.mDistance);
+        const PaneLayer layer = paneLayerOf(surface, pane);
 
         // The water in front of a point and the air over the whole of it, put together, in front of a layer, and the
         // stretch of it under the water: one composition for the whole path and for every layer peeled off it, the
@@ -168,19 +176,16 @@ void main()
         //
         // **The water's column in its closed form, its beam scaled by what the media stage's march found the
         // shafts make of the eye's whole column** (`storeStageShafts`), and one where that stage did not run.
-        const float air = layer.mDistance;
+        const float air = met.mDistance;
         const WorldRay ray = WorldRay(peel.mOrigin, peel.mDirection);
         const vec3 shafts = written.mMedia ? stageShaftsAt(storedAt(ivec2(pixel), width, swap)) : vec3(1.0);
         bool marches;
         const MediumAhead ahead = mediumAheadOf(pixel, ray, air, air, shafts, marches);
 
         if (peel.mLayer == 0u)
-            nearest = nearestPaneOf(layer, peel.mArms);
-        if (peel.mArms)
-            stackLayer(armsStack, ahead, layer);
-        else
-            stackLayer(panes, ahead, layer);
-        peelPastLayer(peel, layer.mDistance);
+            nearest = nearestPaneOf(pane.mResponse.mNormal, met.mDistance, motion, peel.mArms);
+        stackLayer(panes, ahead, layer);
+        peelPastLayer(peel, met.mDistance);
     }
 
     if (cut)
@@ -189,30 +194,29 @@ void main()
     const ivec2 at = ivec2(pixel);
     const ivec2 stored = storedAt(at, width, swap);
 
-    // **The stacks over what the trace left behind them**, the surface's light over the medium in front of
-    // it.
+    // **The stack over what the trace left behind it**, the surface's light over the medium in front of it.
     if (peel.mLayer > 0u)
     {
         const ivec2 directAt = channelAt(CHANNEL_DIRECT, at, width, swap);
         const vec3 behind = imageLoad(direct, directAt).rgb;
-        RTX_STORE_COUNTED(direct, directAt, vec4(stackOver(armsStack, stackOver(panes, behind)), 1.0))
+        RTX_STORE_COUNTED(direct, directAt, vec4(stackOver(panes, behind), 1.0))
     }
 
-    const vec3 paneDrawn = storePanes(at, width, swap, armsStack, panes, nearest);
+    storePanes(at, width, swap, panes, nearest);
 
-    // **The layers' lift, the world's behind the arms', and the surface's behind both**, by the
-    // share of the pixel each is, as the rasterizer blends a lit layer over a lit wall: the surface's
-    // as the trace held it, by what the path let through it, so the bytes are rounded once.
+    // **The layers' lift, and the surface's behind them**, by the share of the pixel each is, as the rasterizer
+    // blends a lit layer over a lit wall: the surface's as the trace held it, by what the path let through it, so
+    // the bytes are rounded once.
     const bool split = splitIn(imageLoad(motion, channelAt(CHANNEL_MOTION, at, width, swap)));
     RTX_STORE_COUNTED(lift, channelAt(CHANNEL_LIFT, at, width, swap),
-        vec4(armsStack.mLift + armsStack.mThrough * panes.mLift + shownSurfaceLift(at, width, swap, split), 1.0))
+        vec4(panes.mLift + shownSurfaceLift(at, width, swap, split), 1.0))
 
     // **The layers' half of the pane mask**, which the bounce's stages weigh against the whole
     // pixel's light: their own light, and how far apart they move from the surface behind them.
     StageRecord record = written;
     if (UPSCALE_MASKS)
     {
-        const vec3 paneOwn = armsStack.mGlow + armsStack.mThrough * panes.mGlow + paneDrawn;
+        const vec3 paneOwn = panes.mGlow + panes.mDrawn;
         record.mPaneOwn = dot(paneOwn, LUMINANCE_WEIGHTS);
         record.mPaneApart = motionsApart(nearest.mMotion.xy, endMotion.xy);
     }

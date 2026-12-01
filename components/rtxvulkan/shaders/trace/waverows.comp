@@ -68,7 +68,10 @@ void main()
         // conjugate of `H(k)`, which the sum below gives for every pair — and along the edge the grid
         // holds, where `-k` would fall outside it, the index maps to itself and the sum is twice a real
         // part, which is the same statement.
-        const uint mirror = ((count - row) % count) * count + (count - column) % count;
+        //
+        // **By a mask, and not a remainder**: the grid is a power of two along a side, as its transform's
+        // stages count (`findMSB`), and a remainder by a number the kernel is pushed is a division a point.
+        const uint mirror = ((count - row) & (count - 1u)) * count + ((count - column) & (count - 1u));
 
         const vec2 wavevector = step * vec2(int(column) - middle, int(row) - middle);
 

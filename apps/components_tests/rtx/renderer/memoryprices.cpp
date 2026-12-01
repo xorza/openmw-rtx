@@ -7,6 +7,7 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 namespace Rtx
 {

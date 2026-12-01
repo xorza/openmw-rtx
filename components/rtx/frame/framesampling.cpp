@@ -12,6 +12,7 @@
 
 #include "camera.hpp"
 #include "frameoptions.hpp"
+#include "renderprofile.hpp"
 
 namespace Rtx
 {
@@ -58,6 +59,7 @@ namespace Rtx
             && reconstruction.mSampling.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
             && "a count of bounce rays its asker should have held from one to `MAX_BOUNCE_RAYS`");
         sampled.mBounceRays = reconstruction.mSampling.mIndirect ? reconstruction.mSampling.mBounceRays : 0u;
+        sampled.mBounceShare = sampled.mBounceRays > 0 ? 1.0f / static_cast<float>(sampled.mBounceRays) : 0.0f;
 
         // The sampler takes the setting as it is: the settings clamp it to sixteen, and a device
         // with anisotropic filtering, which the backends require, takes at least sixteen.

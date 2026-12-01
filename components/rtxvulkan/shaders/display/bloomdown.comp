@@ -44,5 +44,5 @@ void main()
 
     const vec2 uv = (2.0 * vec2(pixel) + 1.0) * frame.mTexel;
 
-    RTX_STORE_COUNTED(level, ivec2(pixel), vec4(bloomHalved(source, uv, frame.mTexel, KARIS ? exposure : 0.0), 1.0))
+    RTX_STORE_COUNTED(level, ivec2(pixel), vec4(bloomHalved(source, uv, frame.mTexel, KARIS, exposure), 1.0))
 }

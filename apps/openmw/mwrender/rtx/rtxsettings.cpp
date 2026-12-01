@@ -8,6 +8,7 @@
 
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/settings/values.hpp>

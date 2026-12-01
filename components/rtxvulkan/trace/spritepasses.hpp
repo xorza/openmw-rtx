@@ -35,6 +35,8 @@ namespace Rtx
         static Shaders::SpriteBinFrame frameOf(const Shaders::Camera& camera);
 
     private:
+        /// The three kernels' one layout: each is pushed the bin's constants and binds nothing of its own.
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::SpriteBinConstants> mRects;
         ComputePipeline<Shaders::SpriteBinConstants> mStarts;
         ComputePipeline<Shaders::SpriteBinConstants> mRuns;
@@ -54,6 +56,7 @@ namespace Rtx
         void record(VkCommandBuffer commands, const Shaders::SpriteShadeConstants& shade, GpuTimer* timer) const;
 
     private:
+        PipelineLayout mShadeLayout;
         ComputePipeline<Shaders::SpriteShadeConstants> mShade;
     };
 }

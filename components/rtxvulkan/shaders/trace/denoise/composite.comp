@@ -8,8 +8,7 @@
 //
 // A separate stage because a filter needs every pixel before any is finished: the trace writes indirect light
 // with the albedo divided out, and multiplying it back after the blur returns the texture detail the blur
-// would smear. Runs on every frame the cascade does not compose, filtered or not, and in place: each
-// invocation reads and writes only its own pixel.
+// would smear. Runs on every frame the cascade does not compose: one nothing filtered, and a sum.
 
 #include "shared/composite.h"
 #include "gbuffer.h"

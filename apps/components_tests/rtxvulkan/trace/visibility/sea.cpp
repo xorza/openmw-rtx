@@ -357,7 +357,7 @@ namespace Rtx::Testing
             // The pattern peaks in shallow water and fades as the inverse square root of the depth past it,
             // which is Snyder and Dera's 1970 measurement of the sea. Measured here 0.216, 0.065 and 0.014 at
             // two, six and twenty metres. It falls faster than the law by the fade's choice:
-            // `WATER_CAUSTIC_FADE` is one, twice the law's half, for the look (`look.h`). From two metres to
+            // the fade's exponent is one, twice the law's half, for the look (`caustic`). From two metres to
             // six (140 units to 400) the fade alone keeps (400 / 140)^-1 = 0.35 of the contrast where the law
             // keeps 0.58, and the blur and grain growing with depth take it to the 0.30 measured; from six to
             // twenty (400 to 1400) the fade keeps 0.286 and the whole 0.215. Within 0.02, the contrast's tolerance.

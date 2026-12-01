@@ -28,9 +28,22 @@ namespace Rtx::Shaders
     const uint SHOW_ROUGHNESS = 3u;
     const uint SHOW_SPECULAR = 4u;
 
-    /// `VisibilityConstants::mPuffsInFrame`'s bits.
+    /// `VisibilityConstants::mPuffsInFrame`'s bit.
     const uint PUFFS_DRAWN = 0x1u;
-    const uint PUFFS_LIT = 0x2u;
+
+    /// `VisibilityConstants::mAir`'s bits: who reads the froxels this frame, and whether they hold the frame
+    /// before's.
+    ///
+    /// **The air scatters** where the fog's extinction is over nought: the eye's column, which nothing else
+    /// feeds. **The air lights** where anything reads what a froxel sees of the lights (`FogSeeing`): a puff lit
+    /// as one (`puffLight`), or a see-through layer past the layers' own rays (`seenInAirOf`), which a scene
+    /// that places a see-through instance can hold. With neither, the air's passes do not run.
+    ///
+    /// **The air's history stands** where the passes ran on the frame before into this volume, which a frame
+    /// with no reader breaks: a froxel traced again after it blends with nothing.
+    const uint AIR_SCATTERS = 0x1u;
+    const uint AIR_LIGHTS = 0x2u;
+    const uint AIR_HISTORY = 0x4u;
 
     /// What the frame is: where the eye stands, how it turns a pixel into a ray, and everything about
     /// the world that a ray needs to be answered. **The ray generator is `Camera` and is separate**,
@@ -188,11 +201,12 @@ namespace Rtx::Shaders
         /// than a shader constant**, so what the shader divides by is what `WavePass` built.
         float mWaveExtent[WAVE_CASCADES];
 
-        /// How wide one texel of each of those tiles is, in world units, in the same order. **Handed
-        /// over rather than asked of the driver**: `waveLevel` divides a footprint by this, and
-        /// `textureSize` is a header fetch for a number `sWaveTiles` states at compile time, six times
-        /// over in an underwater pixel. It is the extent above one division further on.
-        float mWaveTexel[WAVE_CASCADES];
+        /// How wide one texel of each of those tiles is, in world units, as its logarithm to base two, in the
+        /// same order: the level a footprint of one unit reads, which `waveLevel` takes off a footprint's own
+        /// logarithm. **Handed over rather than asked of the driver**, since `textureSize` is a header fetch
+        /// for a number `sWaveTiles` states at compile time, six times over in an underwater pixel; and as a
+        /// logarithm, so a read takes one of its footprint and divides by nothing.
+        float mWaveTexelLevel[WAVE_CASCADES];
 
         /// Where the ripple field's window begins, in world units, and how wide it is: nought
         /// wide where no field is stood, which is every picture inside the interface and every
@@ -314,11 +328,19 @@ namespace Rtx::Shaders
         /// inside the interface — pays no second trace.
         uint mArmsInFrame;
 
-        /// What the trace's sprite bin took, `PUFFS_*`: `PUFFS_DRAWN` where it took a sprite, or a medium or
-        /// additive placement, which the trace draws into the puffs' channel; and `PUFFS_LIT` where any of it is
-        /// lit as a puff is (`puffLight`), an additive emitter's glow left out. The air's ambient ray is cast for
-        /// nothing else, and a frame of flames alone pays none — a fifth of what the air costs.
+        /// What the trace's sprite bin took: `PUFFS_DRAWN` where it took a sprite, or a medium or additive
+        /// placement, which the trace draws into the puffs' channel.
         uint mPuffsInFrame;
+
+        /// Who reads the air this frame, `AIR_*`. The air's lamp and ambient rays are cast for `AIR_LIGHTS`
+        /// alone, a fifth of what the air costs each, and a frame of flames alone in a scene of no see-through
+        /// instance pays neither.
+        uint mAir;
+
+        /// Non-zero where the scene places a material that wears a map (`TraceSubject::mMapped`), the only way a
+        /// surface comes to have a lobe: the trace stores the lobe's two channels in such a frame alone
+        /// (`ChannelWrites::mLobe`).
+        uint mLobed;
 
         /// Which classes of instance this camera draws — the rasterizer's cull mask, in the bits
         /// `scene.h` names. The eye's rays cast with it whole and every other ray with
@@ -391,8 +413,10 @@ namespace Rtx::Shaders
         /// How many bounce rays the eye's surface traces, nought where `[RTX] indirect lighting` is off and otherwise
         /// up to `MAX_BOUNCE_RAYS` — `Rtx::SamplingSwitches::mBounceRays`: the player's `[RTX] bounce rays` in the
         /// world's frame, and one in a picture's and a frame built by hand. The bounce's and the landing's stages run
-        /// once a ray, each worth one over their count (`startBounce`).
+        /// once a ray, each worth one over their count (`startBounce`): `mBounceShare`, nought where none is traced,
+        /// which the host divides once and not a ray a pixel (`Rtx::sampleFrame`).
         uint mBounceRays;
+        float mBounceShare;
 
         /// Where inside its pixel the previous frame sampled — its world eye's jitter — or this
         /// frame's where it has none: the one source of it for every history and for the
@@ -439,11 +463,11 @@ namespace Rtx::Shaders
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that reads
     // them are different compilers.
-    static_assert(offsetof(VisibilityConstants, mTables) == 1464, "GpuTables must land eight-aligned and last");
+    static_assert(offsetof(VisibilityConstants, mTables) == 1480, "GpuTables must land eight-aligned and last");
     static_assert(offsetof(VisibilityConstants, mTables)
             == offsetof(VisibilityConstants, mPreviousJitter) + sizeof(VisibilityConstants::mPreviousJitter),
         "no implicit pad before GpuTables: name one, so a copy carries it and a comparison reads it");
-    static_assert(sizeof(VisibilityConstants) == 1704, "VisibilityConstants must be scalar-packed on every side");
+    static_assert(sizeof(VisibilityConstants) == 1720, "VisibilityConstants must be scalar-packed on every side");
     static_assert(sizeof(PuffConstants) == 152, "PuffConstants must be scalar-packed on every side");
 #endif
 

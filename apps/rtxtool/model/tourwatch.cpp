@@ -12,8 +12,8 @@
 #include <vector>
 
 #include <components/misc/constants.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 

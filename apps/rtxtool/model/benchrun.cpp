@@ -16,6 +16,8 @@
 #include <components/rtx/common/namedenum.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 
 #include "blockfile.hpp"
 

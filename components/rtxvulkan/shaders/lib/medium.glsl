@@ -79,7 +79,7 @@ Crossing crossingOf(Candidate candidate, TriangleEdges edges, vec3 direction, fl
 
     // One path: an untextured shell names `TEXTURE_NEUTRAL`, whose one texel is white, and a shell
     // with a dark map and no base map shows its dark map, as the rockslide's dust does.
-    crossing.mTexel = sampleDiffuse(crossing.mMaterial.mDiffuse, point)
+    crossing.mTexel = sampleAt(crossing.mMaterial.mDiffuse, point)
         * darkAt(crossing.mMaterial, crossing.mInstance.mMaterial, mesh, crossing.mCorner, candidate.mBary, point,
             crossing.mCone, coneWidth, false);
 

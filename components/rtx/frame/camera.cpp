@@ -53,6 +53,7 @@ namespace Rtx
 
             // One bounce ray, until a reconstruction says how many (`sampleFrame`).
             constants.mBounceRays = 1;
+            constants.mBounceShare = 1.0f;
 
             // Not zero, which would be sea level: a world with no water has to answer "how deep
             // is this point" with never, and only an infinity does that without a second

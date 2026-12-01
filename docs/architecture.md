@@ -562,6 +562,24 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 - **The device holds the queue, the command pool, the `Timeline` and the `Graveyard`.** The timeline is the one clock,
   never read by the host on the frame path; the graveyard keeps what a submit may still read until the timeline passes
   it. A missing required feature refuses the device; an optional extension is taken whole or not at all.
+- **A device is held to the widest workgroup and the most shared memory a kernel declares**
+  (`sWorkgroupLanesFloor`, `sSharedMemoryFloor`): the sprites' scan and shade run 1024 lanes and the shade keeps
+  28672 bytes, past the 256 and 16384 Vulkan 1.4 guarantees
+  ([Required Limits](https://docs.vulkan.org/spec/latest/chapters/limits.html#limits-minmax)), so a device under
+  them is refused by name where it failed at the kernel's pipeline. A test reads both off every shipped module.
+  Refused: the kernels narrowed to the guarantee, a grid of sixteen cells a side for a chimney's column.
+- **A pipeline borrows its layout of the pass that made it** (`PipelineLayout`), and the pipelines of one push
+  block and one set share one: a set pushed or bound for one stands for the next, Vulkan's
+  [layout compatibility](https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html#descriptorsets-compatibility)
+  in its strongest form. A pipeline is stated by a spec (`ComputePipelineSpec`, `TracePipelineSpec`,
+  `GraphicsPipelineSpec`). Refused: a layout a pipeline, sixty layouts of one statement for the trace's kernels and
+  five for the wavelet's.
+- **A channel is laid out once and rests in `GENERAL`, and a frame hands its channels over by one dependency**:
+  every pixel a trace writes is written before it is read, so a frame carries nothing of a channel into the next
+  but its layout, and a barrier an image stated one order forty times a frame (`GBuffer::begin`, `handOver`). An
+  arena's image still discards each frame from where another left its memory.
+- **A frame's timestamps are reset from the host as it begins** (`GpuTimer::beginFrame`), behind the wait for the
+  slot's last frame, and not by a command a zone.
 - **A call without a device to lose is spelled so** (`checkVkWithoutDevice`), confined to making the instance and the
   device. Refused: one overload with an optional device, which a caller could leave out.
 - **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`). Refused: a checkpoint a
@@ -726,16 +744,30 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 - **One bounce, no deeper path**, by the user's choice: a wall's albedo made a second bounce a tenth of the first,
   measured while vanilla colours were delit (`research/2026-11-05-room-ambient.md`).
 - **Indirect lighting can be turned off** (`[RTX] indirect lighting`): off, a kernel apart (`unbounced.comp`) stands the
-  ambient under one occlusion ray, so the bounce's registers are not paid for.
+  ambient under one occlusion ray, so the bounce's registers are not paid for. Both sides' kernels are in the set a
+  start draws with, since the setting changes at run time and a side made behind the start is a frame that waits
+  for a kernel: one kernel of a cold start and none of a warm one.
 - **A room's record is not its light where a bounce is traced**: a landing and an unbounced surface take fixed shares of
   the ambient, by the user's choice (`research/2026-11-05-room-ambient.md`).
 - **`bounce` and `landing` dispatch a ray in turn**, so one ray holds the memory one bounce did.
 - **A bounce's landing reads no normal map and takes its lobe as diffuse** (`lobeAsDiffuse`), a reflection's as well:
-  the lobe's directional albedo at the landing's cosine and roughness added to its diffuse, as Unreal's surface cache
+  the lobe's directional albedo at the landing's cosine and roughness in its diffuse, as Unreal's surface cache
   takes every hit as diffuse with a metal's reflectance added in (`EnvBRDFApproxFullyRough`) and its ray-traced path
   drops a material's normal map (the Ray Tracing Quality Switch). Its lobe held the landing a register tier up with a
   scene's maps (`research/2026-11-19-one-kernel-registers.md`). Refused: the lobe dropped, a metal black in the
   bounce; the normal map alone, which saved no register.
+- **A landing's diffuse half keeps what its lobe did not reflect**, by the user's decision (2026-11-30):
+  `albedo * (1 - E) + E` with the compensated directional albedo the code already holds, as Fdez-Agüera splits a
+  surface's response between its lobe and its diffuse
+  ([JCGT 8(1), 2019](https://jcgt.org/published/0008/01/03/)), so no surface returns more than it met. Mapped
+  content's rooms are 0.05 to 0.16% darker for it (`research/2026-12-01-shading-once-a-surface.md`). Refused: the
+  sum, which hands a bright rough dielectric up to a sixth of its albedo more at a cosine of a tenth; Unreal's flat
+  `0.45 × SpecularColor`, which drops the landing's own roughness and angle and still takes nothing off.
+- **A draw's azimuth goes through `phasorAt`**, as the waves' turns do: Vulkan bounds `sin` and `cos` to an absolute
+  error of 2^-11 inside `[-π, π]` alone
+  ([Precision of GLSL.std.450 Instructions](https://docs.vulkan.org/spec/latest/appendices/spirvenv.html)), and
+  `TAU` times a draw reaches `2π`. Refused: `TAU * (u - 0.5)`, one subtraction, which turns every draw half round
+  and so every picture's noise; a comment saying the draws need no bound.
 - **A frame's rays take the next steps of the golden-ratio turn**, a stratified sample over time (Wolfe et al. 2022).
   Refused: a hash a ray.
 
@@ -758,7 +790,41 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   and Omniverse's firefly filter hold it; a glow no lamp stands for lights only through the rays that find it. Refused:
   ReBLUR's ring on every history, which doubled the bias; the excess spread back (Zirr et al. 2018)
   (`research/2026-11-13-a-bright-emitter-in-the-mages-guild.md`).
-- **A history store selects each non-finite component to nought**, after the census counts it.
+- **A denoised frame nothing sums is composed in the wavelet's last level**, with no level written for a composite
+  pass to read back; the composite stays for a frame nothing filtered, and a sum.
+- **A frame with a sea composes in the cascade, and its split pixels are blended after it**, by the user's decision:
+  as Quake II RTX interleaves its fields over one composed colour image
+  ([`checkerboard_interleave.comp`](https://github.com/NVIDIA/Q2RTX/blob/master/src/refresh/vkpt/shader/checkerboard_interleave.comp)),
+  here over the water's tiles alone (`SplitBlendPass`). Read from the composing level's own copy of its light and
+  written to the frame, since a split pixel's neighbours split too and a blend in place would read what it writes.
+  What it costs: a split pixel's terms are read back as halves, a store a pixel in the last level of a frame with a
+  sea, a kernel and a pass. Refused: the composite pass on every frame of a cell with water
+  (`research/2026-12-01-air-readers-and-split-blend.md`); the cascade composing only where the interleave is off,
+  which no played frame is.
+- **The glossy and the pane histories span half a second and at most 32 frames**, by the user's decision
+  (2026-11-30): `LAYER_HISTORY_SECONDS`, their 32 frames at 60 frames a second, through the bounce's own
+  `Rtx::HistoryLength`, so nothing moves at 60 or faster and a slow frame's trail is bounded, as NRD sizes every
+  history ("maxAccumulatedFrameNum = accumulationPeriodInSeconds * FPS",
+  [NRD's README](https://github.com/NVIDIA-RTX/NRD/blob/master/README.md)). What it costs: 6 to 10 frames of
+  history at the handheld's frame (`research/2026-12-01-history-gathers.md`). The shadow's filter keeps its SDK's
+  blend. Refused: the bounce's quarter second for all, 15 frames at 60, which the bounce measured clean only under
+  its antilag; 32 frames at any rate, a trail of 1.8 to 3.2 s on the handheld.
+- **A temporal filter matches its history's taps first and gathers them after** (`RTX_HISTORY_MATCH`,
+  `RTX_HISTORY_GATHER`), each tap loaded once, and the shadow denoiser reads the accumulator's match for its
+  nearest tap as for its four. Refused: one loop that matches and sums, a tier of registers on AMD's drivers for
+  the accumulator and the glossy filter (`research/2026-12-01-history-gathers.md`); a loop a kernel, which five
+  copies once wrote five ways (`RtxSourceTreeTest`).
+- **A filter takes the arms' eye as the seven numbers it differs from the world's by** (`eyeOfPixel`), and the
+  trace selects its eye whole (`eyeOf`): a camera selected whole a tap held both cameras through a filter's taps,
+  and the seven selected in the trace were hoisted over its walk and held through it
+  (`research/2026-12-01-history-gathers.md`). Refused: one shape for both, which costs one side a tier of
+  registers whichever it is.
+- **A history store selects each non-finite component to nought**, after the census counts it. The wavelet's wide
+  level and the accumulator's feedback store without it: what they read is already made finite, their spreads are
+  floored and `roundedToHalf` holds an infinity, so no test can be made to fail for want of it.
+- **The shadow's levels and the wavelet's are recorded apart, each filter's in a run**: a zone is one stretch of
+  commands, and a stage holding a level of each would be one zone, where every A/B of either reads `shadow`
+  against `filterN`. Refused: the two as one loop of four stages, three drains of a frame's fewer.
 - **A pass declares no shared tile it does not read**: what a workgroup declares is what lets another run beside it
   (`research/2026-11-13-amd-integrated-register-tiers.md`). The shadow filter walks its taps once for both fields.
 - **The denoised frame is not bit-exact on every card**: on a high-end NVIDIA laptop GPU under a busy queue, the first
@@ -787,9 +853,19 @@ is a ray query.
   Refused: statistics only in a harness run, which left a spill on a player's card unseen.
 - **A stage a kernel, in one fixed order**, the channels between them, as Quake II RTX traces its stages as passes: one
   kernel carrying every walk's record spilled (`research/2026-10-21-amd-integrated-stage-times.md`). Refused: a
-  wavefront with queues; every point's light stored.
+  wavefront with queues; every point's light stored. The order is one table (`sStages`), which the record, the
+  compile and the kernels' listing walk: how a row's dispatch is sized and which frames record it are the row's, so
+  no stage is named where the stages are recorded.
+- **Set 0 is pushed twice a trace**, for the launches and for the stages (`TraceInputs::push`), where it was pushed
+  and three sets bound a dispatch, twelve to thirty times a frame with the same contents: every kernel of a bind
+  point is made against the one layout.
 - **A stage's phases are loops of their own**, so only one walk's records stay live across a traversal
-  (`research/2026-10-30-amd-handheld-stage-times.md`).
+  (`research/2026-10-30-amd-handheld-stage-times.md`). Refused: `media`'s two marches as one loop, 2085
+  instructions fewer and a tier of registers more on RADV, past its ceiling
+  (`research/2026-12-01-media-water-sprites.md`).
+- **`resolve` is one function, its phases in the order the registers were measured to allow**: they share a dozen
+  locals, the material's and the mesh's rows read twice on purpose among them. Refused: a function a phase, eight
+  or more parameters each and no place for why a row is read again past the stack.
 - **A stage whose rays wait on no other's answer works out its light before the first one**, as NVIDIA's best
   practices ask.
 - **A ray is asked at its turn, and what a traversal does not read is not held through it**: a gather keeps where its
@@ -814,6 +890,34 @@ is a ray query.
   and met every layer behind the one it answered again. Four gave a crystal's cluster back 7.1 ms of the handheld's
   frame (`research/2026-11-30-panes-and-paint-bench.md`). Refused: two, a quarter of eight's gain; eight, which cost a
   room of one layer a pixel 0.9 ms of the handheld's trace.
+- **A stage takes what no ray answers ahead of its gather**: the solid's glow, the landing's and a layer's are
+  stored or weighed before the lamps are walked, so the gather carries none of what it reads. Taken past it the glow
+  held `direct` with a relief a tier of registers up on both AMD drivers
+  (`research/2026-11-30-stage-records-and-stores.md`).
+- **One stack of layers for both eyes** (`PaneStack`): the arms' layers are all met ahead of the world's and `over`
+  is associative (Porter and Duff 1984), so the world's path stands in the arms' stack as the rest of its own ray
+  would. Refused: a stack an eye, nineteen values more through every layer's resolve and rays, a wave of `panes` on
+  both AMD drivers; the peel's queue in workgroup shared memory, which caps RADV's waves by its bytes and gained
+  the handheld nothing over the one stack (`research/2026-11-30-stage-records-and-stores.md`). What it costs: on
+  NVIDIA's driver `panes` steps down to 128 registers with more of a lane's local memory, under a hundredth of a
+  millisecond of the desk's frame.
+- **The trace stores only what no later stage stores for that pixel**: a solid's albedos and lift are `direct`'s,
+  which resolves it, and stored by both they were four stores of nearly every pixel, 1 to 6% of the trace on the
+  handheld. A branch on the record's kind, uniform across a tile of solids, and measured.
+- **A frame's air is traced for its readers** (`VisibilityConstants::mAir`): `AIR_SCATTERS` where the fog has an
+  extinction, `AIR_LIGHTS` where a lit puff or a surface seen through (`InstanceCounts::mSeenThrough`) takes its
+  light from the froxels, and with neither the fog's three passes are not recorded and `fogVolumeAlong` answers
+  clear air. The ambient's ray is cast for any reader, by the user's decision: cast for a lit puff alone, a layer
+  past the layers' own rays took whatever fill the volume last held. A volume's history stands only behind a
+  trace of its own (`AIR_HISTORY`), and the held lamp's ray is cast in every frame the passes run, since a
+  history begun at its first reader left that reader dark while it filled. Refused, by the user's decision: a
+  froxel's rays gated by what reads that froxel; the froxels past every surface of their tent left untraced, a
+  third to a half of the grid outdoors by a reading, which a pixel looking through a gap narrower than a column
+  reads, and which Unreal keeps experimental
+  ([`r.VolumetricFog.ConservativeDepth`](https://indxzero.github.io/ue544cvarwiki/articles/r.volumetricfog.conservativedepth)).
+- **The lobe's two channels are stored by a frame whose scene places a mapped material**
+  (`ChannelWrites::mLobe`), and cleared once to no lobe where none does, as the puffs' channel is: every pixel of a
+  vanilla frame stored two texels nothing read.
 - **The eye's peel weighs a layer by its opacity alone and resolves what it ends on once, past its loop**
   (`layerWeightOf`); the layers' stage asks a hit's opacity the same way. Refused: the hit stored ahead of its resolve
   and read back.
@@ -849,6 +953,10 @@ is a ray query.
 - **A chain under a written image is one dispatch**: AMD's single-pass downsampler. Refused: a blit a level, whose
   drains raised the p99 (`research/2026-11-13-mip-chains-in-one-pass.md`).
 - **Exact numbers over smaller ones**: no f16 arithmetic, no snorm16 normals.
+- **A surface's normal is a code of two twelve-bit fields** (`packSurfaceNormal`): an octahedral axis steps 0 to
+  4094, the code stays under 2^24 and exact as a float. Refused: base 4095, which every tap of every filter took
+  apart by a divide and a modulo for the one value an axis leaves unused, 3 to 6% of the shadow's and the wavelet's
+  zones on the handheld (`research/2026-11-30-stage-records-and-stores.md`).
 - **No reuse of direct light**: only the held lamps' visibility is noisy, which the shadow denoiser filters. What the
   frame before decides is which lamps each ray is drawn among, never the light.
 - **The lamps' draw is two strata, their visibility one fraction**: the lamps the tile's rays reached most often the
@@ -859,7 +967,17 @@ is a ray query.
 - **8x4 invocations at 32 lanes**, AMD's advice for ray queries on RDNA.
 - **Every driver draws its first frames on the full kernels**; the frame's own tuple compiles behind them and takes
   over, as Godot's ubershaders and Dolphin's hybrid mode do. Refused: every tuple ahead of the first frame, minutes and
-  gigabytes at a first start.
+  gigabytes at a first start. A tuple is a sea or none by the most a tile asks (`TraceTuple`), six and dense: a
+  relief without the maps has no spelling.
+- **A stage's tuples that its module reads alike are one kernel, known before a hand compiles**: which constants a
+  module reads is its SPIR-V's to say, so the map from a tuple to the tuple that stands for it is made from the
+  modules alone, and a hand makes each such kernel once (`TraceKernels`). Refused: the map found at run time, a
+  hand waiting on the hand that claimed the same kernel.
+- **A trace waits for its kernels once, where it asks its tuple** (`TraceKernels::tupleFor`), ahead of its first
+  launch; every read of a kernel after that waits on nothing.
+- **No class for what holds no state**: the stages' record and the sprites' launches are functions over
+  `TraceKernels`, and the air's three passes are `FogVolume::record`, whose barriers already stand between them.
+  Refused: a class of one method for each.
 - **Specialization constants, not branches, remove what a frame or a tile cannot use** (`lib/variants.glsl`), only
   where the code they remove holds registers: the sea for the frame, and the maps and a relief for each class of tile
   past the trace ("A kernel a class of tile, not a frame"); the trace and the water's stage read the maps in every
@@ -1000,6 +1118,18 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   file names and reports each entry nothing met, as web-platform-tests' and Chromium's expectation files. Refused:
   refusals as costs, which a limit met every run would still fail; every refusal a fault, under which no mod list's
   tour could pass.
+- **The hold is held to its own clock, and the zone around it is read and not asserted** (`queue-held`): Vulkan
+  orders a timestamp after the commands before it ("the first synchronization scope includes all commands that
+  occur earlier in submission order", "the second synchronization scope includes only the timestamp write
+  operation") and lets it be written "at any stage that is logically later"
+  ([Timestamp Queries](https://docs.vulkan.org/spec/latest/chapters/queries.html#queries-timestamps)), so a zone's
+  start may trail the start of the work after it, and a zone no shorter than its loop is no promise of the API's.
+  The loop leaves a step of its clock past the time asked and states its count less the step, since a reading
+  stands up to a step under its time, and that the two clocks run at one rate is `RtxStressPassTest`'s, over two
+  holds. Refused, by the user's decision: the zone held to the time
+  asked, which AMD's Windows driver read 40 ns under once in five runs; a step read off the timer's readings to
+  allow one of, which comes to that driver's tick of 10 ns by every reading of it; a fixed allowance, and one of
+  15% as the rates' (`research/2026-12-01-hold-zone-clocks.md`).
 - **Qt's painting pool is off under ThreadSanitizer**, since Qt is built without the sanitizer. Refused: a suppressions
   file, which hides a race rather than the pool.
 

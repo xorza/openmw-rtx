@@ -4,6 +4,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
@@ -50,7 +51,9 @@ namespace Rtx
         const Buffer& getPictureExposure() const { return mPicture; }
 
     private:
+        PipelineLayout mHistogramLayout;
         ComputePipeline<Shaders::HistogramConstants> mHistogramPipeline;
+        PipelineLayout mReduceLayout;
         ComputePipeline<Shaders::ExposureConstants> mReducePipeline;
 
         /// One `uint` per bin, cleared at the start of every measurement — a shader that cleared it

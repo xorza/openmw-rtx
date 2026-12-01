@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 
 #include "reportfile.hpp"

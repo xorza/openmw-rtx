@@ -124,7 +124,7 @@ namespace RtxTool
             {
                 for (const bool source : { false, true })
                 {
-                    const HarnessShaders shaders(verb, source);
+                    const HarnessShaders shaders(verb, source, {});
                     const Rtx::ShaderSet& set = shaders.getSet();
                     EXPECT_FALSE(set.mModules.empty()) << shaders.getName();
                     EXPECT_EQ(set.mCensus, census) << verbName(verb);
@@ -147,10 +147,28 @@ namespace RtxTool
                     EXPECT_NE(findView(views, name), nullptr)
                         << "suite \"" << suite.mName << "\" names \"" << name << "\", which views.cfg has not got";
 
-            // And what each mod list's tour names as known (`--expected`), read whole: the repack's four, the PBR
-            // profile's three.
+            // And what each mod list's tour names as known (`--expected`), read whole: the repack's four, and
+            // none the PBR profile's, whose file its tour's task still names.
             EXPECT_EQ(Expectations::load(expectationsFile("mfr")).getEntries().size(), 4u);
-            EXPECT_EQ(Expectations::load(expectationsFile("pbr")).getEntries().size(), 3u);
+            EXPECT_TRUE(Expectations::load(expectationsFile("pbr")).getEntries().empty());
+        }
+
+        /// **A run reads its shaders from a folder it names** (`--shaders`), a set another tree's build wrote, with
+        /// no build of this binary: named after its folder, which its driver cache is named after, and counting
+        /// nothing. Not beside the build's own set with its source, and not for a verb that counts what its
+        /// shaders store, whose modules a plain set's are not.
+        TEST(RtxHarnessFolderTest, aRunReadsItsShadersFromTheFolderItNames)
+        {
+            const std::filesystem::path folder(OPENMW_RTX_SHADER_DIR);
+            const HarnessShaders named(Verb::Bench, false, folder);
+            EXPECT_EQ(named.getName(), Files::pathToUnicodeString(folder.filename()));
+            EXPECT_FALSE(named.getSet().mModules.empty());
+            EXPECT_FALSE(named.getSet().mCensus);
+
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { const HarnessShaders both(Verb::Bench, true, folder); }),
+                "--shaders names a set, and --shader-source the build's own with its source");
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { const HarnessShaders counted(Verb::Shot, false, folder); }),
+                "--shaders names a set that counts nothing, and this verb reads the census's modules");
         }
     }
 

@@ -227,6 +227,11 @@ FogSlice fogSliceAt(vec2 across, float depth)
 /// the moons do not.
 vec4 fogVolumeAlong(uvec2 pixel, vec3 direction, float distance)
 {
+    // **Clear air where the fog's extinction is nought** (`AIR_SCATTERS`), which is what the volume comes to
+    // there, and in a frame nothing reads the air of the volume was not traced at all.
+    if ((frame.mAir & AIR_SCATTERS) == 0u)
+        return vec4(0.0, 0.0, 0.0, 1.0);
+
     const vec2 across = fogVolumeAcross(vec2(pixel) + 0.5, frame.mFogColumns);
 
     const float slices = float(FOG_VOLUME_SLICES);
@@ -250,24 +255,21 @@ vec4 fogVolumeAlong(uvec2 pixel, vec3 direction, float distance)
     // A straight piece's mean is its own middle, which is what each read is taken at.
     const float behind = froxelNear(slice);
     const float middle = froxelMiddle(slice);
-    if (through <= 0.5)
-    {
-        air = fogThrough(air,
-            fogSliceAt(across, (float(slice) + 0.5 * through) / slices), reach - behind, frame.mFogExtinction);
-    }
-    else
-    {
-        air = fogThrough(air,
-            fogSliceAt(across, (float(slice) + 0.25) / slices), middle - behind, frame.mFogExtinction);
+    // **Both halves at every pixel, the far one over no length where the surface stands in the near one**, which
+    // changes nothing of the column there: a branch that skipped the far half's read for those pixels measured
+    // no faster on the handheld, the trace within 0.08% either way and the layers' stage within its noise
+    // (`docs/research/2026-12-01-media-water-sprites.md`).
+    const bool far = through > 0.5;
+    air = fogThrough(air, fogSliceAt(across, (float(slice) + (far ? 0.25 : 0.5 * through)) / slices),
+        (far ? middle : reach) - behind, frame.mFogExtinction);
 
-        // **Flat where the next slice starts past the column's own surface**, which is the rule the
-        // integrate pass carried the same half by: that slice holds none of this column's air, and a line
-        // bent toward it thinned the air in the last quarter of every slice a surface stood in.
-        const float surface = imageLoad(fogColumnDepth, ivec2(pixel / FOG_VOLUME_SCALE)).x;
-        const float onward = froxelNear(slice + 1u) < surface ? 0.25 + 0.5 * through : 0.5;
-        air = fogThrough(air,
-            fogSliceAt(across, (float(slice) + onward) / slices), reach - middle, frame.mFogExtinction);
-    }
+    // **Flat where the next slice starts past the column's own surface**, which is the rule the integrate pass
+    // carried the same half by: that slice holds none of this column's air, and a line bent toward it thinned
+    // the air in the last quarter of every slice a surface stood in.
+    const float surface = imageLoad(fogColumnDepth, ivec2(pixel / FOG_VOLUME_SCALE)).x;
+    const float onward = froxelNear(slice + 1u) < surface ? 0.25 + 0.5 * through : 0.5;
+    air = fogThrough(air, fogSliceAt(across, (float(slice) + onward) / slices), far ? reach - middle : 0.0,
+        frame.mFogExtinction);
 
     const vec3 sun
         = sunUp() ? frame.mSun.mIrradiance * (air.mSunward * fogPhase(dot(direction, frame.mSun.mDirection))) : vec3(0.0);
@@ -394,7 +396,7 @@ vec3 lampsInAir(inout Reservoir kept, inout Reservoir eyeward, inout uint state,
     if (frame.mNoLamps != 0u)
         return vec3(0.0);
 
-    const float side = 1.0 / frame.mLightGrid.mInverseCell;
+    const float side = frame.mLightGrid.mCell;
     const vec3 beyond = frame.mLightGrid.mOrigin + vec3(frame.mLightGrid.mSize) * side;
 
     vec3 scattered = vec3(0.0);

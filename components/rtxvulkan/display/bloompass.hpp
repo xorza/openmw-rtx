@@ -69,6 +69,9 @@ namespace Rtx
         const Device& mDevice;
 
         /// The frame's own halving, which takes the Karis average, and every halving after it.
+        /// The two halvings' layout, and the spread's, which binds no exposure.
+        PipelineLayout mHalveLayout;
+        PipelineLayout mSpreadLayout;
         ComputePipeline<Shaders::BloomConstants> mFramePipeline;
         ComputePipeline<Shaders::BloomConstants> mHalvePipeline;
         ComputePipeline<Shaders::BloomConstants> mSpreadPipeline;

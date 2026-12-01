@@ -38,7 +38,8 @@ namespace Rtx
     }
 
     NormalSpreadPass::NormalSpreadPass(const Device& device)
-        : mPipeline(device, sBindings, {}, "normalspread.comp.spv", "normal spread")
+        : mLayout(computeLayout<Shaders::NormalSpreadConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "normalspread.comp.spv", .mName = "normal spread" })
         , mAlignment(
               device.getPhysicalDevice().getProperties().mProperties2.properties.limits.minStorageBufferOffsetAlignment)
     {

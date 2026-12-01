@@ -11,6 +11,7 @@
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/refusal.hpp>
@@ -113,9 +114,8 @@ namespace Rtx
         /// `BottomLevelStore::readAnswers`, as `slot`'s.
         void readAnswers(const SceneSlot slot, std::vector<TightSize>& into) { mAcceleration.readAnswers(slot, into); }
 
-        /// Reads all of `stats`: at every placement, a build and an extension. Every figure is a
-        /// total kept as it changes, so a placement on the frame path reads them all.
-        void readStats(SceneStats& stats) const;
+        /// What the scene is made of. Every figure is a total kept as it changes, so asking costs a read of each.
+        SceneStats getStats() const;
 
         /// What the copy the last placement wrote counts as, as the scene counted it then: the
         /// trace of that copy reads this, and the scene may have moved on since.

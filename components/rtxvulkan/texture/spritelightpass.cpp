@@ -20,7 +20,8 @@ namespace Rtx
     }
 
     SpriteLightPass::SpriteLightPass(const Device& device)
-        : mPipeline(device, sBindings, {}, "spritelight.comp.spv", "sprite light")
+        : mLayout(computeLayout<Shaders::SpriteLightConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "spritelight.comp.spv", .mName = "sprite light" })
     {
     }
 
@@ -43,7 +44,7 @@ namespace Rtx
         };
 
         // A lane a line: the rows for the stages across, the columns for the stages down.
-        const std::uint32_t lines = stage < Shaders::SPRITE_LIGHT_FROM_BELOW ? constants.mHeight : constants.mWidth;
+        const std::uint32_t lines = stage == Shaders::SPRITE_LIGHT_ROWS ? constants.mHeight : constants.mWidth;
         dispatch(commands, mPipeline, writes, constants, Groups::along(lines, Shaders::SPRITE_LIGHT_WORKGROUP));
     }
 }

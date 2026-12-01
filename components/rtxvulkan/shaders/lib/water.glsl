@@ -109,7 +109,6 @@ struct WaterRun
     float mRounding;
     float mFootprint;
     float mBefore;
-    bool mFromBelow;
     vec3 mNormal;
     float mLobe;
     float mFresnel;
@@ -129,7 +128,6 @@ struct WaterRun
     bool mMirror;
     bool mSplit;
     WorldRay mPath;
-    bool mUnderwater;
     float mPathLobe;
 
     /// What the path found and how far, the weight the light at its end arrives by — twice the
@@ -148,6 +146,23 @@ struct WaterRun
     vec3 mShafts;
 };
 
+/// Whether the walk's ray met the water from under it. **A question about the plane, not about a wave**: at a
+/// glancing angle a facet can tilt far enough to face away from the ray, and reading that as "the camera is
+/// underwater" sends the reflection into the seabed and turns the far water white. Water's sides have absolute
+/// names (a horizontal plane), so a ray travelling upward into it came from underneath, whatever the quad's
+/// winding says. **Asked of the incident ray and not kept**, as `waterLegUnder` is of the path: a flag the walk
+/// held was a register through each of its traversals.
+bool waterFromBelow(WaterRun run)
+{
+    return run.mIncident.z > 0.0;
+}
+
+/// Whether the path's leg crosses the water: the reflection from under it, or the refraction from over it.
+bool waterLegUnder(WaterRun run)
+{
+    return run.mMirror == waterFromBelow(run);
+}
+
 const uint WATER_START = 1u;
 const uint WATER_SHORE = 2u;
 const uint WATER_PATH = 3u;
@@ -164,7 +179,6 @@ WaterRun waterRunOf(vec3 incident, Cone cone, uint field)
     run.mRounding = 0.0;
     run.mFootprint = 0.0;
     run.mBefore = 0.0;
-    run.mFromBelow = false;
     run.mNormal = vec3(0.0, 0.0, 1.0);
     run.mLobe = 0.0;
     run.mFresnel = 0.0;
@@ -174,7 +188,6 @@ WaterRun waterRunOf(vec3 incident, Cone cone, uint field)
     run.mMirror = true;
     run.mSplit = false;
     run.mPath = WorldRay(vec3(0.0), vec3(0.0, 0.0, 1.0));
-    run.mUnderwater = false;
     run.mPathLobe = 0.0;
     run.mFound = false;
     run.mDistance = 0.0;
@@ -225,12 +238,7 @@ void stepWater(
 
     if (run.mStep == WATER_START)
     {
-        // **Which side of the water a ray is on is a question about the plane, not about a wave.** At a
-        // glancing angle a facet can tilt far enough to face away from the ray, and reading that as "the camera
-        // is underwater" sends the reflection into the seabed and turns the far water white. Water's sides have
-        // absolute names (a horizontal plane), so a ray travelling upward into it came from underneath,
-        // whatever the quad's winding says.
-        const bool fromBelow = incident.z > 0.0;
+        const bool fromBelow = waterFromBelow(run);
         const vec3 plane = fromBelow ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 0.0, 1.0);
 
         // Keyed off world position rather than anything interpolated, so one cell's surface continues
@@ -262,7 +270,6 @@ void stepWater(
         countNotFinite(normal);
         run.mResponse = SurfaceResponse(packSurfaceNormal(normal), vec3(0.0), vec3(0.0), vec3(1.0));
 
-        run.mFromBelow = fromBelow;
         run.mNormal = normal;
         run.mLobe = lobe;
         run.mPosition = at.mPosition;
@@ -298,7 +305,7 @@ void stepWater(
         return;
     }
 
-    const bool fromBelow = run.mFromBelow;
+    const bool fromBelow = waterFromBelow(run);
     if (run.mStep == WATER_SHORE)
     {
         if (!fromBelow)
@@ -322,7 +329,6 @@ void stepWater(
         const vec3 along = run.mMirror ? reflect(incident, run.mNormal) : normalize(mix(incident, bent, run.mShore));
         const vec3 plane = fromBelow ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 0.0, 1.0);
         run.mPath = WorldRay(leaveSurface(run.mPosition, plane * run.mRounding, along), along);
-        run.mUnderwater = run.mMirror == fromBelow;
         run.mPathLobe = run.mMirror ? run.mLobe : refractedConeWidth(run.mLobe, WATER_IOR, fromBelow);
 
         ask = waterPathAsk(run);
@@ -352,13 +358,13 @@ void stepWater(
 
         // **Water whole along a leg on the water's side, and not split at the plane as the eye's own ray
         // is** (`waterAlong`).
-        if (run.mUnderwater && purpose == WATER_MARCHES)
+        if (waterLegUnder(run) && purpose == WATER_MARCHES)
         {
             column = columnRunOf(run.mPath.mFrom, direction, run.mDistance, run.mFootprint);
             run.mStep = WATER_LEG;
             return;
         }
-        if (run.mUnderwater)
+        if (waterLegUnder(run))
         {
             const ColumnStart start = columnStartOf(run.mPath.mFrom, direction, run.mDistance);
             const WaterColumn under = columnOf(start, vec3(1.0));

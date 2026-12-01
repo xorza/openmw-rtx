@@ -39,6 +39,27 @@ namespace Rtx
     class RipplePass
     {
     public:
+        /// What a frame's step of the field takes beside its commands.
+        struct Frame
+        {
+            /// What writes the impulses, ordered ahead of the steps that read them.
+            Uploads& mUploads;
+
+            /// The frame's, which names the copy of the impulse buffer this frame writes.
+            FrameSlot mSlot;
+
+            /// What pressed the water since the frame before, in the order the game gave them.
+            std::span<const RippleImpulse> mImpulses = {};
+
+            /// Where the eye stands, which the window follows, and the water's clock.
+            osg::Vec2f mEye;
+            double mWaterSeconds = 0.0;
+
+            /// Where the step's zone goes, or nothing where nobody is counting. Opened only on a frame that
+            /// steps, so a frame that stands still reports no zone.
+            GpuTimer* mTimer = nullptr;
+        };
+
         /// Makes the field still, and leaves every tile in the layout the trace samples it in.
         /// Submits and waits.
         explicit RipplePass(const Device& device);
@@ -54,12 +75,7 @@ namespace Rtx
         /// Nothing is done while the field is still and nothing presses it: once a frame's last step reports every
         /// texel nought (`RIPPLE_STILL`) each step would step nought to nought, so the frame skips both, exactly.
         ///
-        /// @param uploads what writes the impulses, ordered ahead of the steps that read them.
-        /// @param slot the frame's, which names the copy of the impulse buffer this frame writes.
-        /// @param timer where the step's zone goes, or nothing where nobody is counting. Opened
-        ///        only on a frame that steps, so a frame that stands still reports no zone.
-        void record(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, std::span<const RippleImpulse> impulses,
-            const osg::Vec2f& eye, double waterSeconds, GpuTimer* timer);
+        void record(VkCommandBuffer commands, const Frame& frame);
 
         /// Drops what the field holds, for a world that was replaced rather than moved through.
         void reset() { mReset = true; }
@@ -92,7 +108,9 @@ namespace Rtx
 
         const Device& mDevice;
 
+        PipelineLayout mStepLayout;
         ComputePipeline<Shaders::RippleStepConstants> mStepPipeline;
+        PipelineLayout mComposeLayout;
         ComputePipeline<NoConstants> mComposePipeline;
         MipChainPass mMips;
 

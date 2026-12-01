@@ -11,20 +11,22 @@
 
 namespace Rtx
 {
-    Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const PipelineLayout& layout,
-        const std::string_view module, const std::string_view name, const std::span<const std::uint32_t> specialization,
-        const SubgroupSize lanes)
+    Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const ComputePipelineSpec& spec)
     {
-        const std::array<std::string_view, 1> modules{ module };
+        const std::array<std::string_view, 1> modules{ spec.mModule };
         const ShaderCode code(device, modules);
-        return makeComputePipeline(device, layout, code, module, name, specialization, lanes);
+        return makeComputePipeline(device, code, spec);
     }
 
-    Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const PipelineLayout& layout,
-        const ShaderCode& code, const std::string_view module, const std::string_view name,
-        const std::span<const std::uint32_t> specialization, const SubgroupSize lanes)
+    Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(
+        const Device& device, const ShaderCode& code, const ComputePipelineSpec& spec)
     {
-        PipelineCreation creation(device, name, VK_PIPELINE_BIND_POINT_COMPUTE);
+        const PipelineLayout& layout = spec.mLayout;
+        const std::string_view module = spec.mModule;
+        const std::span<const std::uint32_t> specialization = spec.mSpecialization;
+        const SubgroupSize lanes = spec.mLanes;
+
+        PipelineCreation creation(device, spec.mName, VK_PIPELINE_BIND_POINT_COMPUTE);
         const Specialization constants(device, module, specialization);
 
         const void* const moduleChain = code.stage(

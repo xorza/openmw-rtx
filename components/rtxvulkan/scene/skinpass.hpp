@@ -83,7 +83,9 @@ namespace Rtx
         void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, BlockedBuffer& into,
             BlockedBuffer& normalsInto, BlockedBuffer& tangentsInto, const Pipeline*& bound) const;
 
+        PipelineLayout mSkinLayout;
         ComputePipeline<Shaders::SkinConstants> mSkin;
+        PipelineLayout mMorphLayout;
         ComputePipeline<Shaders::MorphConstants> mMorph;
     };
 }

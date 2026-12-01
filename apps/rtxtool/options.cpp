@@ -31,11 +31,12 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/result.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
@@ -114,6 +115,10 @@ namespace RtxTool
                 [](const Value& value, Request& request) { request.mFilters.mLampMotion = value.as<bool>(); } },
             { "history-seconds",
                 [](const Value& value, Request& request) { request.mFilters.mHistorySeconds = value.as<float>(); } },
+            { "layer-history-seconds",
+                [](const Value& value, Request& request) {
+                    request.mFilters.mLayerHistorySeconds = value.as<float>();
+                } },
         } };
 
         constexpr bool readsEverySwitch()
@@ -243,6 +248,17 @@ namespace RtxTool
                 return std::string(description);
 
             return std::format("with {}, {}", describeReaders(verbs), description);
+        }
+
+        /// Refuses a relief left unmarched under the full tuple's kernels alone: the march is a kernel's own
+        /// constant (`HAS_RELIEF`), no frame's test, so `--variants=false` would march it all the same and the
+        /// run would measure nothing of what it names.
+        void refuseReliefOfTheFullTuple(const bool variants, const Rtx::ReconstructionRequest& asked)
+        {
+            if (!variants && !asked.mSampling.mRelief)
+                throw std::runtime_error(
+                    "--relief=false takes the march out of a tuple's kernels, and "
+                    "--variants=false runs the full tuple's alone, which march it: name one");
         }
     }
 
@@ -569,6 +585,11 @@ namespace RtxTool
             "shader's lines. The driver keys its cache on the modules it is handed, so these keep a "
             "cache of their own, apart from the one every other run reads");
 
+        option(VerbSet::every(), "shaders", bpo::value<std::string>()->default_value(""),
+            "read the shaders from this folder, a set another tree's build wrote (its rtxtool/shaders), in place of "
+            "this build's: a shader candidate is a folder and no build, and its cache is its own. Not with "
+            "--shader-source, and not with a verb that counts what its shaders store, whose set is the census's");
+
         option(sFramed, "noise", bpo::value<std::string>()->default_value("auto"),
             std::format("where the trace's per-pixel draws come from: auto, {}. Auto is the tile, "
                         "which the wavelet is built to read and Ray Reconstruction measured cleaner "
@@ -621,6 +642,12 @@ namespace RtxTool
                 ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mHistorySeconds),
             "the longest history the denoiser keeps of the bounce, in seconds of the frames' own clock, a frame with "
             "no clock taken at a sixtieth");
+
+        option(sFramed, "layer-history-seconds",
+            number(atLeast(0.0f, true))
+                ->default_value(byDefault.mSetup.mRun.mProfile.mReconstruction.mFilters.mLayerHistorySeconds),
+            "the longest history the denoiser keeps of a lobe's reflections and of the see-through layers, in "
+            "seconds as --history-seconds counts them, and 32 frames at the most");
 
         option(sFramed, "level-epsilon", number(anyNumber<float>())->default_value(0.0f),
             "levels added to the texture level bias past the ratio the upscaler sets, negative for "
@@ -962,6 +989,7 @@ namespace RtxTool
 
         ToolLine line;
         line.mShaderSource = on("shader-source");
+        line.mShaders = text("shaders");
         line.mFolders = on("folders");
         line.mPrices = on("prices");
         line.mResources = variables["resources"].as<Files::MaybeQuotedPath>();
@@ -1022,6 +1050,7 @@ namespace RtxTool
         for (const SwitchReader& reader : sSwitchReaders)
             reader.mRead(variables[std::string(reader.mName)], frame.mReconstruction);
         frame.mBouncesNamed = { named("indirect"), named("bounce-rays") };
+        refuseReliefOfTheFullTuple(frame.mVariants, frame.mReconstruction);
 
         ToolLine::Places& places = line.mPlaces;
         places.mView = text("view");
@@ -1095,7 +1124,10 @@ namespace RtxTool
         noise.mCut = count("cut");
         noise.mAsked = text("versus");
         if (!noise.mAsked.empty())
+        {
             noise.mVersus = versus(frame.mReconstruction, noise.mAsked);
+            refuseReliefOfTheFullTuple(frame.mVariants, *noise.mVersus);
+        }
 
         // The length sets the speed, so the two named are two answers to one question.
         ToolLine::Film& film = line.mFilm;

@@ -245,7 +245,9 @@ namespace Rtx
         TEST_F(RtxProbeTest, aPointerAndADescriptorReadTheSameBytes)
         {
             const Device& device = getDevice();
-            const ComputePipeline<Shaders::ProbeConstants> pipeline(device, sBindings, {}, "probe.comp.spv", "probe");
+            const PipelineLayout layout = computeLayout<Shaders::ProbeConstants>(device, sBindings);
+            const ComputePipeline<Shaders::ProbeConstants> pipeline(
+                device, { .mLayout = layout, .mModule = "probe.comp.spv", .mName = "probe" });
             ASSERT_EQ(pipeline.getPushRange().size, sizeof(Shaders::ProbeConstants));
             CommandPool& pool = getPool();
 

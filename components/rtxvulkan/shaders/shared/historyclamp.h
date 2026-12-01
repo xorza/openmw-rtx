@@ -5,6 +5,8 @@
 #include <components/rtx/shaders/portable.h>
 #include <components/rtx/shaders/storageformat.h>
 
+#include "temporallayer.h"
+
 // What the glossy and the pane filters' anti-lag needs: `historyclamp.comp`, which says the shape of
 // it. Included verbatim by both sides, for the reason `visibility.h` is.
 //
@@ -12,11 +14,10 @@
 // mean at all** (`HISTORY_CLAMP_EMPTY`), as the clamp's square reads it at every neighbour: the slow
 // means are written in place beside it, so a neighbour's is not read.
 //
-// **The slow mean as the two filters keep it**, `SPECULAR_MEAN` and `PANE_MEAN`, which the pass
-// checks are this: halves, which the clamp's store in place rounds at random as the filters' do.
+// **The slow mean as the two filters keep it**, `TEMPORAL_LAYER_MEAN`: halves, which the clamp's store in
+// place rounds at random as the filters' do.
 
 #define HISTORY_CLAMP_FAST STORAGE_R32UI
-#define HISTORY_CLAMP_MEAN STORAGE_RGBA16F
 
 #ifdef RTX_HOST
 namespace Rtx::Shaders

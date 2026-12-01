@@ -1,14 +1,17 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <osg/Matrixf>
 #include <osg/Vec3f>
+#include <volk.h>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -202,6 +205,146 @@ namespace Rtx::Testing
 
             EXPECT_EQ(Testing::allocationsIn([&] { renderer.readPixels(pixels); }), 0u)
                 << "a second read back into the same vector";
+        }
+
+        /// What a frame records of the commands a trace's inputs and channels are stated by, counted by standing in
+        /// for the loader's entry points while a `CountingCommands` lives. **The tallies are this file's statics**:
+        /// an entry point is a C function that takes no user data, so what it counts into cannot be handed to it.
+        struct Recorded
+        {
+            /// Pushes of set 0 and binds of the shared sets against the trace's two layouts, the stages' and the
+            /// launches'.
+            std::uint32_t mTracePushes = 0;
+            std::uint32_t mTraceBinds = 0;
+
+            /// Image barriers that name one of the watched images.
+            std::uint32_t mWatchedBarriers = 0;
+
+            /// Resets of a query pool recorded as commands.
+            std::uint32_t mQueryResets = 0;
+        };
+
+        // NOLINTBEGIN(cppcoreguidelines-avoid-non-const-global-variables): a C entry point's only reach.
+        Recorded sRecorded;
+        std::array<VkPipelineLayout, 2> sTraceLayouts{};
+        std::span<const VkImage> sWatched;
+        PFN_vkCmdPushDescriptorSet sPush = nullptr;
+        PFN_vkCmdBindDescriptorSets sBindSets = nullptr;
+        PFN_vkCmdPipelineBarrier2 sBarrier = nullptr;
+        PFN_vkCmdResetQueryPool sResetQueries = nullptr;
+        // NOLINTEND(cppcoreguidelines-avoid-non-const-global-variables)
+
+        class CountingCommands
+        {
+        public:
+            /// @param traceLayouts the trace's stages' and launches' layouts.
+            /// @param watched the images whose barriers are counted, which outlive this.
+            CountingCommands(
+                const std::array<VkPipelineLayout, 2>& traceLayouts, const std::span<const VkImage> watched)
+            {
+                sRecorded = Recorded{};
+                sTraceLayouts = traceLayouts;
+                sWatched = watched;
+                sPush = std::exchange(
+                    vkCmdPushDescriptorSet,
+                    +[](VkCommandBuffer commands, VkPipelineBindPoint point, VkPipelineLayout layout, std::uint32_t set,
+                         std::uint32_t count, const VkWriteDescriptorSet* writes) {
+                        if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end())
+                            ++sRecorded.mTracePushes;
+                        sPush(commands, point, layout, set, count, writes);
+                    });
+                sBindSets = std::exchange(
+                    vkCmdBindDescriptorSets,
+                    +[](VkCommandBuffer commands, VkPipelineBindPoint point, VkPipelineLayout layout,
+                         std::uint32_t first, std::uint32_t count, const VkDescriptorSet* sets, std::uint32_t offsets,
+                         const std::uint32_t* dynamic) {
+                        if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end())
+                            ++sRecorded.mTraceBinds;
+                        sBindSets(commands, point, layout, first, count, sets, offsets, dynamic);
+                    });
+                sBarrier = std::exchange(
+                    vkCmdPipelineBarrier2, +[](VkCommandBuffer commands, const VkDependencyInfo* dependency) {
+                        for (const VkImageMemoryBarrier2& barrier :
+                            std::span(dependency->pImageMemoryBarriers, dependency->imageMemoryBarrierCount))
+                            if (std::ranges::find(sWatched, barrier.image) != sWatched.end())
+                                ++sRecorded.mWatchedBarriers;
+                        sBarrier(commands, dependency);
+                    });
+                sResetQueries = std::exchange(
+                    vkCmdResetQueryPool,
+                    +[](VkCommandBuffer commands, VkQueryPool pool, std::uint32_t first, std::uint32_t count) {
+                        ++sRecorded.mQueryResets;
+                        sResetQueries(commands, pool, first, count);
+                    });
+            }
+
+            CountingCommands(const CountingCommands&) = delete;
+            CountingCommands& operator=(const CountingCommands&) = delete;
+
+            ~CountingCommands()
+            {
+                vkCmdPushDescriptorSet = sPush;
+                vkCmdBindDescriptorSets = sBindSets;
+                vkCmdPipelineBarrier2 = sBarrier;
+                vkCmdResetQueryPool = sResetQueries;
+                sWatched = {};
+            }
+        };
+
+        /// **A warm frame states its trace's inputs twice and its channels' order by no barrier of theirs.** Set 0
+        /// is pushed and the three shared sets bound once for the launches and once for the stages, however many
+        /// stages the frame records, since every kernel of a bind point is made against the one layout
+        /// (`TraceInputs::push`). A channel rests in `GENERAL` from its first frame, so a frame hands its channels
+        /// to their readers by one dependency over all of them and names none in an image barrier, the surfaces it
+        /// holds its histories to among them (`GBuffer::begin`, `handOver`). And no zone resets its queries by a
+        /// command: the timer's are reset from the host as the frame begins. For a frame nothing filters and for a
+        /// filtered one, whose cascade composes it.
+        TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 64;
+            VulkanRenderer& renderer = getUnvalidatedRenderer();
+            RendererProbe probe(renderer);
+            SceneDesc scene = makeWall(identities);
+            renderer.resize(size, size);
+            Testing::standerOf(renderer).setScene(renderer, Rtx::SceneSlot::world(), scene, {});
+
+            Shaders::VisibilityConstants camera = Testing::makeCamera(
+                osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            camera.mSun.mIrradiance = osg::Vec3f(2.0f, 2.0f, 2.0f);
+            std::uint32_t index = 0;
+            const auto frame = [&](const FrameOptions& options) {
+                camera.mFrame = index++;
+                probe.traceFrame(camera, options);
+                renderer.finishFrame();
+            };
+
+            const TraceLayouts layouts = probe.getTracePasses().mInputs.layouts();
+            const std::array<VkPipelineLayout, 2> traced{ layouts.mStages.getHandle(), layouts.mLaunches.getHandle() };
+            for (const bool denoise : { false, true })
+            {
+                SCOPED_TRACE(denoise ? "filtered" : "unfiltered");
+                const FrameOptions options{ .mReconstruction = ReconstructionRequest{ .mDenoise = denoise } };
+
+                // Warm: the first frame lays the channels out, and two turn each held pair once.
+                for (std::int32_t i = 0; i < 3; ++i)
+                    frame(options);
+
+                const GBuffer& channels = probe.getChain().getChannels();
+                std::vector<VkImage> watched;
+                watched.reserve(sEveryChannel.size() + 2);
+                for (const Channel channel : sEveryChannel)
+                    watched.push_back(channels.get(channel).getHandle());
+                for (const Channel held : { Channel::Surface, Channel::PaneSurface })
+                    watched.push_back(channels.getHeld(held).getHandle());
+
+                const CountingCommands counting(traced, watched);
+                frame(options);
+                EXPECT_EQ(sRecorded.mTracePushes, 2u) << "set 0 for the launches, and for the stages";
+                EXPECT_EQ(sRecorded.mTraceBinds, 2u) << "the shared sets for the launches, and for the stages";
+                EXPECT_EQ(sRecorded.mWatchedBarriers, 0u) << "a channel named in an image barrier";
+                EXPECT_EQ(sRecorded.mQueryResets, 0u) << "a query pool reset by a command";
+            }
         }
 
         /// A texture arriving costs the device objects it is and nothing besides. The arrival frame has the

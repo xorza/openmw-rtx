@@ -16,8 +16,8 @@
 #include "gbuffer.h"
 #include "look.h"
 #include "shared/historyclamp.h"
-#include "shared/pane.h"
 #include "shared/sets.h"
+#include "shared/temporallayer.h"
 
 #include "lib/census.glsl"
 #include "lib/halfround.glsl"
@@ -26,35 +26,36 @@
 #include "lib/sharedexponent.glsl"
 #include "lib/surfacematch.glsl"
 
-layout(local_size_x = PANE_WORKGROUP, local_size_y = PANE_WORKGROUP) in;
+layout(local_size_x = TEMPORAL_LAYER_WORKGROUP, local_size_y = TEMPORAL_LAYER_WORKGROUP) in;
 
 /// What was drawn for the layers, demodulated. No format, as radiance has none here.
-layout(set = SET_PASS, binding = PANE_BIND_PANE) uniform readonly image2D paneChannel;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_SAMPLED) uniform readonly image2D paneChannel;
 
 /// The nearest layer's surface and motion.
-layout(set = SET_PASS, binding = PANE_BIND_SURFACE, GBUFFER_SURFACE) uniform readonly image2D paneSurface;
-layout(set = SET_PASS, binding = PANE_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D paneMotion;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_SURFACE, GBUFFER_SURFACE) uniform readonly image2D paneSurface;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D paneMotion;
 
 /// The layer the history belongs to: the frame before's `CHANNEL_PANE_SURFACE` (`GBuffer::getHeld`).
-layout(set = SET_PASS, binding = PANE_BIND_HELD_BEFORE, GBUFFER_SURFACE) uniform readonly image2D heldBefore;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_HELD_SURFACE, GBUFFER_SURFACE) uniform readonly image2D heldBefore;
 
 /// The history as `RunningMean` stores it, nought frames where no layer stood: last frame's, and
 /// this frame's, whose `rgb` the composite multiplies back by `CHANNEL_PANE_ALBEDO`.
-layout(set = SET_PASS, binding = PANE_BIND_MEAN_BEFORE, PANE_MEAN) uniform readonly image2D meanBefore;
-layout(set = SET_PASS, binding = PANE_BIND_MEAN, PANE_MEAN) uniform writeonly image2D mean;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MEAN_BEFORE, TEMPORAL_LAYER_MEAN) uniform readonly image2D meanBefore;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_MEAN, TEMPORAL_LAYER_MEAN) uniform writeonly image2D mean;
 
 /// The fast mean (`HISTORY_CLAMP_FAST`): last frame's as the clamp left it, and this frame's blend,
 /// which the clamp reads at every pixel's neighbours.
-layout(set = SET_PASS, binding = PANE_BIND_FAST_BEFORE, HISTORY_CLAMP_FAST) uniform readonly uimage2D fastBefore;
-layout(set = SET_PASS, binding = PANE_BIND_FAST_BLENDED, HISTORY_CLAMP_FAST) uniform writeonly uimage2D fastBlended;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_FAST_BEFORE, HISTORY_CLAMP_FAST) uniform readonly uimage2D fastBefore;
+layout(set = SET_PASS, binding = TEMPORAL_LAYER_BIND_FAST_BLENDED, HISTORY_CLAMP_FAST) uniform writeonly uimage2D fastBlended;
 
 layout(push_constant, scalar) uniform Push
 {
-    HistoryConstants frame;
+    TemporalLayerConstants layer;
 };
 
 void main()
 {
+    const HistoryConstants frame = layer.mHistory;
     const ivec2 at = ivec2(gl_GlobalInvocationID.xy);
     const uvec2 extent = uvec2(frame.mEyes.mWorld.mWidth, frame.mEyes.mWorld.mHeight);
     if (outsideOf(uvec2(at), extent))
@@ -63,10 +64,9 @@ void main()
 
     const vec3 sampled = imageLoad(paneChannel, stored).rgb;
     const vec2 seen = imageLoad(paneSurface, stored).xy;
-    const vec3 normal = unpackSurfaceNormal(seen.x);
 
     // A pixel no layer stands in writes its sample, which is nought, and a history of nothing.
-    const bool stands = dot(normal, normal) > 0.0;
+    const bool stands = seen.x != SURFACE_NO_NORMAL;
 
     RunningMean blended = startedMean(sampled);
     vec3 blendedFast = sampled;
@@ -82,22 +82,17 @@ void main()
         // A texel no layer stood in holds no history, and would pull the mean toward nought.
         // **Across the fields**: a layer is the pixel's own whatever the water behind it does.
         const HistoryFields fields = acrossFields(frame.mPreviousFrame);
-        RTX_HISTORY_SHARES(
-            shares, footprint, extent, fields, heldBefore, imageLoad(meanBefore, historyStored).a > 0.0, plane)
+        RTX_HISTORY_MATCH(matched, footprint, extent, fields, heldBefore, plane)
         vec4 heldMean = vec4(0.0);
         vec3 heldFast = vec3(0.0);
-        for (int i = 0; i < 4; ++i)
-            if (shares[i] > 0.0)
-            {
-                const ivec2 tap = heldStoredAt(historyTap(footprint, i), extent.x, fields);
-                heldMean += imageLoad(meanBefore, tap) * shares[i];
-                heldFast += unpackRgb9e5(imageLoad(fastBefore, tap).x) * shares[i];
-            }
-        const float weight = historyCovered(shares);
+        RTX_HISTORY_GATHER(weight, footprint, extent, fields, matched,
+            const vec4 mean = imageLoad(meanBefore, historyStored), mean.a > 0.0,
+            heldMean += mean * historyBilinear;
+            heldFast += unpackRgb9e5(imageLoad(fastBefore, historyStored).x) * historyBilinear)
         if (weight > 0.0)
         {
             const RunningMean history = runningMeanOf(heldMean, weight);
-            blended = blendedMean(sampled, history, 1.0);
+            blended = blendedMean(sampled, history, 1.0, layer.mHistoryFrames);
             blendedFast = mix(heldFast / weight, sampled, 1.0 / min(history.mFrames + 1.0, ACCUMULATE_FAST_FRAMES));
         }
     }

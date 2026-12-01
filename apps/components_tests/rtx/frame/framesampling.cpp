@@ -9,6 +9,7 @@
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/gbuffer.h>
@@ -152,17 +153,20 @@ namespace Rtx
             EXPECT_EQ(picture.mLampCandidates, Shaders::LAMP_CANDIDATES) << "and its lamps by the default count";
 
             EXPECT_EQ(picture.mBounceRays, 1u) << "and traces one bounce ray";
+            EXPECT_EQ(picture.mBounceShare, 1.0f) << "worth the whole of the pixel's bounce";
 
             Reconstruction several;
             several.mSampling.mBounceRays = 3;
             const Shaders::VisibilityConstants traced
                 = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, several, counts, nullptr);
             EXPECT_EQ(traced.mBounceRays, 3u);
+            EXPECT_EQ(traced.mBounceShare, 1.0f / 3.0f) << "each ray a third of the pixel's bounce";
 
             several.mSampling.mIndirect = false;
             const Shaders::VisibilityConstants unbounced
                 = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, several, counts, nullptr);
             EXPECT_EQ(unbounced.mBounceRays, 0u) << "off traces no bounce ray, whatever the slider holds";
+            EXPECT_EQ(unbounced.mBounceShare, 0.0f) << "and no ray is worth anything";
 
             const Shaders::VisibilityConstants offset = sampleFrame(stated(),
                 FrameOptions{ .mJitter = osg::Vec2f(0.25f, 0.0f) }, RenderProfile{}, Reconstruction{}, counts, nullptr);

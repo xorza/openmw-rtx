@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <span>
 
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/commands.hpp>
@@ -31,8 +32,11 @@ namespace Rtx
     }
 
     ExposurePass::ExposurePass(const Device& device)
-        : mHistogramPipeline(device, sHistogramBindings, {}, "histogram.comp.spv", "histogram")
-        , mReducePipeline(device, sReduceBindings, {}, "exposure.comp.spv", "exposure")
+        : mHistogramLayout(computeLayout<Shaders::HistogramConstants>(device, sHistogramBindings))
+        , mHistogramPipeline(
+              device, { .mLayout = mHistogramLayout, .mModule = "histogram.comp.spv", .mName = "histogram" })
+        , mReduceLayout(computeLayout<Shaders::ExposureConstants>(device, sReduceBindings))
+        , mReducePipeline(device, { .mLayout = mReduceLayout, .mModule = "exposure.comp.spv", .mName = "exposure" })
         , mHistogram(Buffer::deviceLocal(device, Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "histogram"))
         // `TRANSFER_SRC` because the exposure is the whole of what this pass produces and so the

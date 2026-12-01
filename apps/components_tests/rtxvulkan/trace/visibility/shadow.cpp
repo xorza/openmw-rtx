@@ -59,7 +59,9 @@ namespace Rtx::Testing
         /// rays' own bits, value for value. The bits are read off `CHANNEL_SHADOWED`: all one under the open
         /// sky, all nought under the roof, with the sun's light behind both. So too for a flooded floor's field
         /// that refracts, whose bit is what the refraction found; the field that reflects finds the black sky
-        /// and holds no sun.
+        /// and holds no sun. A flooded floor's pixels split, and a split pixel of a frame the cascade composes is
+        /// blended from the halves the composing level kept (`splitblend.comp`), so it stands within two steps of
+        /// a half of the trace's.
         TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowedExact)
         {
             SceneIdentities identities;
@@ -98,7 +100,15 @@ namespace Rtx::Testing
 
                     const Frame filtered = shoot(scene, {}, camera, size,
                         { .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mFilter = true, .mLoss = HistoryLoss::Cut });
-                    EXPECT_EQ(filtered.mRadiance, raw.mRadiance);
+                    if (!flooded)
+                    {
+                        EXPECT_EQ(filtered.mRadiance, raw.mRadiance);
+                        continue;
+                    }
+                    ASSERT_EQ(filtered.mRadiance.size(), raw.mRadiance.size());
+                    for (std::size_t value = 0; value < raw.mRadiance.size(); ++value)
+                        ASSERT_NEAR(filtered.mRadiance[value], raw.mRadiance[value], raw.mRadiance[value] * 0x1p-9f)
+                            << "value " << value;
                 }
 
             // And a picture with shadows off is open to the sky under the water as over it. A slab in the water
@@ -840,13 +850,24 @@ namespace Rtx::Testing
                         << "the denoiser moved the light";
                 }
 
-                // A floor with no specular map has no lobe, and the lobe's channel holds nought light.
+                // A floor with no specular map has no lobe, and the lobe's channel holds nought light at no
+                // roughness under an albedo of one: what the one clear of a scene with no map leaves there, where
+                // no trace of it stores either (`ChannelWrites::mLobe`).
                 std::vector<float> lobe;
                 mProbe.readChannel(Channel::Specular, lobe);
+                std::vector<float> lobeAlbedo;
+                mProbe.readChannel(Channel::SpecularAlbedo, lobeAlbedo);
                 ASSERT_EQ(lobe.size(), std::size_t{ size } * size * 4);
+                ASSERT_EQ(lobeAlbedo.size(), lobe.size());
                 for (std::size_t value = 0; value < lobe.size(); value += 4)
+                {
                     ASSERT_EQ(osg::Vec3f(lobe[value], lobe[value + 1], lobe[value + 2]), osg::Vec3f())
                         << "pixel " << value / 4 << " of a floor with no lobe";
+                    ASSERT_EQ(lobe[value + 3], Shaders::SPECULAR_NO_LOBE) << "pixel " << value / 4;
+                    ASSERT_EQ(osg::Vec3f(lobeAlbedo[value], lobeAlbedo[value + 1], lobeAlbedo[value + 2]),
+                        osg::Vec3f(1.0f, 1.0f, 1.0f))
+                        << "pixel " << value / 4;
+                }
             }
         }
 

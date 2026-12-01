@@ -23,13 +23,19 @@ namespace Rtx::Shaders
     /// divides a level's rows or columns by.
     const uint SPRITE_LIGHT_WORKGROUP = 64u;
 
-    /// The four stages of a level's bake, in the order they run, each the channel it writes: light
-    /// from `+u` along every row, from `-u`, from `+v` down every column, and from `-v`.
+    /// The four channels of a bake, each the light a sprite's texel takes from one side: from `+u` along its
+    /// row, from `-u`, from `+v` down its column, and from `-v`.
     const uint SPRITE_LIGHT_FROM_RIGHT = 0u;
     const uint SPRITE_LIGHT_FROM_LEFT = 1u;
     const uint SPRITE_LIGHT_FROM_BELOW = 2u;
     const uint SPRITE_LIGHT_FROM_ABOVE = 3u;
-    const uint SPRITE_LIGHT_STAGES = 4u;
+
+    /// The two stages of a level's bake, in the order they run: along every row, which writes the first two
+    /// channels, and down every column, which reads them back and writes the last two. A lane walks its line
+    /// against the light and then with it.
+    const uint SPRITE_LIGHT_ROWS = 0u;
+    const uint SPRITE_LIGHT_COLUMNS = 1u;
+    const uint SPRITE_LIGHT_STAGES = 2u;
 
     /// One stage of one level of the bake, which is one dispatch.
     struct SpriteLightConstants
@@ -40,7 +46,7 @@ namespace Rtx::Shaders
         uint mWidth;
         uint mHeight;
 
-        /// Which channel this dispatch runs, `SPRITE_LIGHT_FROM_*`.
+        /// Which lines this dispatch walks, `SPRITE_LIGHT_ROWS` or `SPRITE_LIGHT_COLUMNS`.
         uint mStage;
     };
 

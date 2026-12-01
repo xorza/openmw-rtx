@@ -59,12 +59,14 @@ namespace Rtx
                     continue;
                 ++told.mPlaced;
                 told.mCutout += record.mCutout ? 1u : 0u;
+                told.mSeenThrough += record.mTranslucent && (record.mMask & Shaders::MASK_MEDIUM) == 0 ? 1u : 0u;
                 told.mMedium += (record.mMask & Shaders::MASK_MEDIUM) != 0 ? 1u : 0u;
                 told.mAdditive += record.mAdditive ? 1u : 0u;
             }
             const InstanceCounts& counted = scene.placements().getCounts();
             EXPECT_EQ(counted.mPlaced, told.mPlaced) << when;
             EXPECT_EQ(counted.mCutout, told.mCutout) << when;
+            EXPECT_EQ(counted.mSeenThrough, told.mSeenThrough) << when;
             EXPECT_EQ(counted.mMedium, told.mMedium) << when;
             EXPECT_EQ(counted.mAdditive, told.mAdditive) << when;
 
@@ -224,6 +226,7 @@ namespace Rtx
 
             // A fade re-classes the row and moves nothing. The cloud's is counted out and back in,
             // and stays in the present set once; the sheet moves, and its sphere with it.
+            const std::uint32_t seenThroughBefore = scene.placements().getCounts().mSeenThrough;
             scene.placements().fade(leaf, 0.5f);
             scene.placements().fade(cloud, 0.25f);
             scene.placements().move(glow, osg::Matrixf::translate(-40.0f, 7.0f, 2.0f), Stander::Walk);
@@ -242,6 +245,8 @@ namespace Rtx
             EXPECT_FALSE(kept[leaf].mCutout)
                 << "a faded leaf is asked how much of it there is, not whether it is a hole";
             EXPECT_EQ(scene.placements().getCounts().mCutout, 0u);
+            EXPECT_EQ(scene.placements().getCounts().mSeenThrough, seenThroughBefore + 1u)
+                << "a faded leaf is a layer the eye sees through, and a faded cloud the medium it was";
             EXPECT_TRUE(kept[leaf].mMotion == still);
             scene.placements().advance();
 

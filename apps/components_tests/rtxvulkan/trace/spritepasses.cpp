@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -413,7 +414,7 @@ namespace Rtx
         /// under one that draws statics alone.
         /// **A bin says whether it took a puff, and apart from that whether any of it is lit as one**: an additive
         /// emitter's sprites are drawn as puffs and glow with their own light, so a frame of flames alone asks the air
-        /// for no ambient ray (`Shaders::PUFFS_LIT`); a sprite of any other emitter, or a placement in the presence
+        /// nothing (`Shaders::AIR_LIGHTS`); a sprite of any other emitter, or a placement in the presence
         /// table, is lit as a puff.
         TEST_F(RtxSpriteBinPassTest, aBinSaysWhetherAnyPuffItTookIsLit)
         {
@@ -428,11 +429,12 @@ namespace Rtx
                 osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, 16, 16, 1000.0f);
             const auto take = [&](const std::uint32_t count, const std::uint32_t lit, const std::uint32_t presences) {
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
-                    bin.take(SpriteSource{ .mSprites = &sprites,
-                                 .mSpriteCount = count,
-                                 .mPresenceCount = presences,
-                                 .mLitSpriteCount = lit },
-                        constants.mEyes.mWorld, commands);
+                    bin.take(commands,
+                        SpriteSource{ .mSprites = &sprites,
+                            .mSpriteCount = count,
+                            .mPresenceCount = presences,
+                            .mLitSpriteCount = lit },
+                        constants.mEyes.mWorld);
                 });
                 return std::pair(bin.getTables().mPuffs, bin.getTables().mLitPuffs);
             };
@@ -940,12 +942,13 @@ namespace Rtx
             {
             }
 
-            /// Runs the shading over `sprites` and `emitters` and gives the sprites back shaded.
+            /// Runs the shading over `sprites` and `emitters` and gives the sprites back shaded, by the sky alone
+            /// where `toSun` is nothing.
             ///
             /// The sprites are in read-back memory rather than host-written, because this reads them
             /// back: a host-written buffer is never read by the host.
             std::vector<Shaders::GpuSprite> over(std::span<const Shaders::GpuSprite> sprites,
-                std::span<const Shaders::GpuEmitter> emitters, const osg::Vec3f& toSun)
+                std::span<const Shaders::GpuEmitter> emitters, const std::optional<osg::Vec3f>& toSun)
             {
                 constexpr VkBufferUsageFlags usage
                     = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
@@ -961,9 +964,10 @@ namespace Rtx
                     .mSprites = spriteTable.getDeviceAddress(),
                     .mEmitters = emitterTable.getDeviceAddress(),
                     .mOrder = order.getDeviceAddress(),
-                    .mToSun = toSun,
+                    .mToSun = toSun.value_or(osg::Vec3f()),
                     .mEmitterCount = static_cast<std::uint32_t>(emitters.size()),
                     .mCount = static_cast<std::uint32_t>(sprites.size()),
+                    .mLights = toSun.has_value() ? Shaders::SPRITE_SHADE_LIGHTS : 1u,
                 };
 
                 mDevice.getPool().submitAndWait(
@@ -1000,7 +1004,7 @@ namespace Rtx
                 mEmitter.mCount = static_cast<std::uint32_t>(mSprites.size());
             }
 
-            void shade(Shading& shading, const osg::Vec3f& toSun)
+            void shade(Shading& shading, const std::optional<osg::Vec3f>& toSun)
             {
                 mSprites = shading.over(mSprites, std::span<const Shaders::GpuEmitter>(&mEmitter, 1), toSun);
             }
@@ -1020,7 +1024,7 @@ namespace Rtx
                 mSprites.insert(mSprites.end(), column.mSprites.begin(), column.mSprites.end());
             }
 
-            void shade(Shading& shading, const osg::Vec3f& toSun)
+            void shade(Shading& shading, const std::optional<osg::Vec3f>& toSun)
             {
                 mSprites = shading.over(mSprites, mEmitters, toSun);
             }
@@ -1144,6 +1148,47 @@ namespace Rtx
             EXPECT_FLOAT_EQ(column.mSprites[1].mSunLayers, 0.0f);
             EXPECT_FLOAT_EQ(column.mSprites[0].mSkyLayers, 0.0f);
             EXPECT_FLOAT_EQ(column.mSprites[0].mSunLayers, 0.0f);
+        }
+
+        /// A frame whose sun lights nothing is shaded by the sky alone: the sky's layers as under a sun, and the
+        /// sun's the nought the sprites were built with, whose workgroups were never dispatched.
+        ///
+        /// One sprite six east of another and six over it, eight in radius and fading a half: nearer the sun and
+        /// nearer the sky, its disc six from the other's point along either light, so the lower reads a half
+        /// from each. The upper reads nothing, the lower's disc of four standing six from it and behind it.
+        TEST_F(RtxSpriteShadeTest, aFrameWhoseSunLightsNothingIsShadedByTheSkyAlone)
+        {
+            const auto pair = [] {
+                Column column;
+                column.add(osg::Vec3f(6.0f, 0.0f, 6.0f), 8.0f, 0.5f);
+                column.add(osg::Vec3f(0.0f, 0.0f, 0.0f), 4.0f, 1.0f);
+                return column;
+            };
+            const auto shaded = [&](const std::optional<osg::Vec3f>& toSun) {
+                Column column = pair();
+                column.shade(mShading, toSun);
+                return column;
+            };
+
+            const Column day = shaded(sEast);
+            EXPECT_FLOAT_EQ(day.mSprites[1].mSunLayers, 0.5f);
+            EXPECT_FLOAT_EQ(day.mSprites[1].mSkyLayers, 0.5f);
+            EXPECT_FLOAT_EQ(day.mSprites[0].mSunLayers, 0.0f);
+            EXPECT_FLOAT_EQ(day.mSprites[0].mSkyLayers, 0.0f);
+
+            const Column night = shaded(std::nullopt);
+            EXPECT_FLOAT_EQ(night.mSprites[1].mSunLayers, 0.0f) << "a sun that lights nothing shaded a sprite";
+            EXPECT_FLOAT_EQ(night.mSprites[1].mSkyLayers, 0.5f);
+            EXPECT_FLOAT_EQ(night.mSprites[0].mSunLayers, 0.0f);
+            EXPECT_FLOAT_EQ(night.mSprites[0].mSkyLayers, 0.0f);
+
+            // Two emitters, so a frame of one light gives each emitter its own workgroup and not each second one.
+            Table table;
+            table.add(pair());
+            table.add(pair());
+            table.shade(mShading, std::nullopt);
+            EXPECT_FLOAT_EQ(table.mSprites[1].mSkyLayers, 0.5f);
+            EXPECT_FLOAT_EQ(table.mSprites[3].mSkyLayers, 0.5f) << "the second emitter's sky was not shaded";
         }
 
         /// A flame, a rain streak and a lone puff are shaded by nothing.
@@ -1353,6 +1398,7 @@ namespace Rtx
                 .mToSun = sEast,
                 .mEmitterCount = 1,
                 .mCount = static_cast<std::uint32_t>(sprites.size()),
+                .mLights = Shaders::SPRITE_SHADE_LIGHTS,
             };
 
             std::size_t spent = 0;

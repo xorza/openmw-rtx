@@ -10,6 +10,8 @@
 
 #include <volk.h>
 
+#include <components/rtx/renderer/rendereroptions.hpp>
+
 #include "loaderlayers.hpp"
 #include "owned.hpp"
 #include "validation.hpp"

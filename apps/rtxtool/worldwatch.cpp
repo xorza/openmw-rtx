@@ -17,7 +17,7 @@
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <components/misc/constants.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "standingnote.hpp"

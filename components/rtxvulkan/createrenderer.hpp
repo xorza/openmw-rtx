@@ -5,6 +5,7 @@
 #include <SDL3/SDL_video.h>
 
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
 
 namespace Rtx

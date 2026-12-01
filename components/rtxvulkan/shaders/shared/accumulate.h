@@ -41,9 +41,9 @@
 // a step, at most a part in 512 of its brightest channel, does not move.
 #define ACCUMULATE_FAST STORAGE_RG32UI
 
-// **Which of a pixel's four history taps are its surface**, a bit a corner of `RTX_HISTORY_SHARES`'s
-// footprint, without what a filter asks of its own history: the accumulator's match, which the
-// shadow tiles read for both fields rather than test four held surfaces again apiece.
+// **Which of a pixel's four history taps are its surface**, a bit a corner of its footprint (`RTX_HISTORY_MATCH`),
+// without what a filter asks of its own history: the accumulator's match, which the shadow tiles read for
+// both fields rather than test four held surfaces again apiece.
 #define ACCUMULATE_MATCH STORAGE_R8UI
 
 #ifdef RTX_HOST

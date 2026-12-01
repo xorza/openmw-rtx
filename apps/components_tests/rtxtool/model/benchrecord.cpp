@@ -12,7 +12,7 @@
 #include <apps/rtxtool/model/benchrecord.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
 namespace RtxTool
@@ -32,6 +32,28 @@ namespace RtxTool
             EXPECT_EQ(crossings.mRebuilds, 1u);
             EXPECT_EQ(crossings.mWorstMs, 250.0);
             EXPECT_EQ(crossings.mTotalMs, 300.0);
+        }
+
+        /// A run held where every frame's loop read the time asked at the least: the shortest reading is the one that
+        /// says, and a frame that left none did not hold.
+        TEST(RtxBenchRecordTest, aRunHeldWhereEveryFramesLoopReadTheTimeAsked)
+        {
+            HoldTimes hold;
+            EXPECT_FALSE(hold.heldEvery(8.0, 0)) << "a run of no frame held nothing";
+            EXPECT_FALSE(hold.heldEvery(8.0, 1)) << "a frame that left no reading";
+
+            hold.add(8.00009);
+            hold.add(8.0);
+            hold.add(8.00006);
+            EXPECT_EQ(hold.mShortestMs, 8.0);
+            EXPECT_EQ(hold.mLongestMs, 8.00009);
+            EXPECT_EQ(hold.mFrames, 3u);
+            EXPECT_TRUE(hold.heldEvery(8.0, 3));
+            EXPECT_FALSE(hold.heldEvery(8.0, 4)) << "three readings of four frames";
+            EXPECT_FALSE(hold.heldEvery(8.00001, 3)) << "the shortest frame read under the time";
+
+            hold.add(7.99999);
+            EXPECT_FALSE(hold.heldEvery(8.0, 4)) << "one frame a tick short fails the run";
         }
 
         /// The arrivals count the frames that extended the scene and keep the three worst frames of

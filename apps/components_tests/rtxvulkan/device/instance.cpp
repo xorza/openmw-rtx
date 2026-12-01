@@ -14,7 +14,7 @@
 
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <components/misc/result.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/loaderlayers.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>

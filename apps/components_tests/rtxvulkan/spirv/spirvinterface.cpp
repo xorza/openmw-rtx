@@ -18,10 +18,11 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/device/memory/referencealignment.hpp>
+#include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/gui.h>
-#include <components/rtxvulkan/shaders/shared/pane.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
+#include <components/rtxvulkan/shaders/shared/temporallayer.h>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
@@ -50,8 +51,8 @@ namespace Rtx
                     pass.push_back(bound);
             std::ranges::sort(pass, {}, &ModuleBinding::mBinding);
 
-            ASSERT_EQ(pass.size(), std::size_t{ Shaders::PANE_BINDINGS });
-            for (std::uint32_t at = 0; at < Shaders::PANE_BINDINGS; ++at)
+            ASSERT_EQ(pass.size(), std::size_t{ Shaders::TEMPORAL_LAYER_BINDINGS });
+            for (std::uint32_t at = 0; at < Shaders::TEMPORAL_LAYER_BINDINGS; ++at)
                 EXPECT_EQ(pass[at],
                     (ModuleBinding{ .mSet = Shaders::SET_PASS,
                         .mBinding = at,
@@ -112,6 +113,67 @@ namespace Rtx
             ASSERT_GT(modules, 0u) << "no module in " << OPENMW_RTX_SHADER_DIR;
             for (const std::string& module : found)
                 ADD_FAILURE() << module << " places that start a ray query";
+        }
+
+        /// **The widest workgroup and the most shared memory any module declares are the floors a device is held to**
+        /// (`sWorkgroupLanesFloor`, `sSharedMemoryFloor`): each module's `LocalSize` multiplied out, and the bytes of
+        /// its variables in workgroup storage, a scalar four bytes, a vector its components and an array its
+        /// length of them. Read in every module the build ships, so a kernel declared wider than a device was
+        /// asked for fails here, and the floors are no higher than the widest of them.
+        TEST(RtxSpirvInterfaceTest, theWidestWorkgroupAndTheMostSharedMemoryAreTheDevicesFloors)
+        {
+            std::uint32_t lanesMost = 0;
+            std::uint64_t sharedMost = 0;
+            for (const std::filesystem::directory_entry& entry :
+                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
+            {
+                if (entry.path().extension() != ".spv")
+                    continue;
+
+                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+                std::vector<std::uint64_t> bytes(words[3], 0);
+                std::vector<std::uint64_t> values(words[3], 0);
+                std::vector<std::uint32_t> pointees(words[3], 0);
+                std::uint64_t shared = 0;
+                forEachDeclaration(
+                    words, [&](const spv::Op op, const std::span<const std::uint32_t> operands, std::size_t) {
+                        switch (op)
+                        {
+                            case spv::OpExecutionMode:
+                                if (operands[1] == spv::ExecutionModeLocalSize)
+                                    lanesMost = std::max(lanesMost, operands[2] * operands[3] * operands[4]);
+                                break;
+                            case spv::OpTypeBool:
+                            case spv::OpTypeInt:
+                            case spv::OpTypeFloat:
+                                bytes[operands[0]] = 4;
+                                break;
+                            case spv::OpTypeVector:
+                            case spv::OpTypeMatrix:
+                                bytes[operands[0]] = bytes[operands[1]] * operands[2];
+                                break;
+                            case spv::OpConstant:
+                                values[operands[1]] = operands[2];
+                                break;
+                            case spv::OpTypeArray:
+                                bytes[operands[0]] = bytes[operands[1]] * values[operands[2]];
+                                break;
+                            case spv::OpTypePointer:
+                                pointees[operands[0]] = operands[2];
+                                break;
+                            case spv::OpVariable:
+                                if (operands[2] == spv::StorageClassWorkgroup)
+                                    shared += bytes[pointees[operands[0]]];
+                                break;
+                            default:
+                                break;
+                        }
+                    });
+                sharedMost = std::max(sharedMost, shared);
+            }
+
+            EXPECT_EQ(lanesMost, sWorkgroupLanesFloor);
+            EXPECT_EQ(sharedMost, sSharedMemoryFloor);
         }
 
         /// **No access a module makes by address claims more alignment than a buffer's memory starts on**

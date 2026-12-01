@@ -8,6 +8,7 @@
 
 #include <volk.h>
 
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
 namespace Rtx

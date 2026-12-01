@@ -6,7 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 
 namespace Rtx
 {

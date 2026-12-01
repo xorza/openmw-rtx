@@ -300,6 +300,11 @@ namespace Rtx
         /// instance is stopped for as well and counted here nowhere, since it never ends the ray.
         std::uint32_t mCutout = 0;
 
+        /// How many of them the eye sees through as a layer: a translucent material's, or a placement the game
+        /// is fading (`PlacedTraversal::mTranslucent`), a medium aside, which is the puffs'. What says a layer
+        /// can stand past the layers' own rays and read what the air sees of the lights (`AIR_LIGHTS`).
+        std::uint32_t mSeenThrough = 0;
+
         /// How many of them the eye meets as water — what says whether a trace needs the sea at
         /// all, and what `HAS_SEA` removes from a room's kernel.
         std::uint32_t mWater = 0;

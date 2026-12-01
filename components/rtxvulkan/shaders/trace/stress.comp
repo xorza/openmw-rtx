@@ -27,14 +27,26 @@ layout(push_constant, scalar) uniform Push
 
 void main()
 {
-    const uint64 start = clockRealtimeEXT();
     const uint64 asked = uint64(frame.mTicks);
 
+    // **Held until the count stands a step of the clock over the time asked, and reported a step under the count**:
+    // a reading stands up to a step under its time, so a loop that read its start within a step and left at the time
+    // asked ran for as much as a step less, 1024 ns on NVIDIA's clock. The step is the least two readings in turn
+    // have differed by, which is the clock's own or more, as readings differ by whole steps.
+    const uint64 start = clockRealtimeEXT();
+    uint64 last = start;
+    uint64 step = 0ul;
     uint64 elapsed = 0ul;
-    while (elapsed < asked)
-        elapsed = clockRealtimeEXT() - start;
+    while (step == 0ul || elapsed < asked + step)
+    {
+        const uint64 now = clockRealtimeEXT();
+        const uint64 moved = now - last;
+        step = moved != 0ul && (step == 0ul || moved < step) ? moved : step;
+        last = now;
+        elapsed = now - start;
+    }
 
-    // What the loop's own clock came to, for `FrameResult::mHeldMs`.
+    // What the loop is known to have run for, for `FrameResult::mHeldMs`.
     if (gl_LocalInvocationIndex == 0u)
-        counts.mHeldTicks = uint(elapsed);
+        counts.mHeldTicks = uint(elapsed - step);
 }

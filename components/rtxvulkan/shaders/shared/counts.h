@@ -21,8 +21,9 @@ namespace Rtx::Shaders
         /// these: `FrameRing::finishOldest`.
         uint mMisses;
 
-        /// What the hold's own clock said the hold came to, in its ticks, written by the loop
-        /// `check` appends to the frame — `stress.comp`. Left alone by a frame with no hold.
+        /// What the hold's own clock says the hold ran for at the least, in its ticks: its count less a step of
+        /// the clock, written by the loop `check` appends to the frame — `stress.comp`. Left alone by a frame with
+        /// no hold.
         uint mHeldTicks;
 
         /// Pixels whose walk a trace stage cut short at `WALK_TURNS` turns of its loops, and the

@@ -13,7 +13,7 @@
 #include <osg/Math>
 #include <osg/Vec3f>
 
-#include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/world/weather.hpp>
 

@@ -161,12 +161,6 @@ namespace Rtx
         DeviceFeatures features;
         requestRequiredFeatures(features);
 
-        // **A query reset from the host, for the counters alone**, which a command buffer that begins
-        // a performance query may not reset (`GpuTimer::beginFrame`). Every 1.2 device has it, so
-        // asking needs no check; asked only here, so a device that reads no counter is made as before.
-        if (has(DeviceOption::PerformanceQuery))
-            features.mVulkan12.hostQueryReset = VK_TRUE;
-
         // The same chain again, of what was taken, in front of the features the renderer requires.
         asked = reinterpret_cast<VkBaseOutStructure*>(&features.mFeatures2);
         for (const OptionalExtensions& option : getOptionalExtensions())

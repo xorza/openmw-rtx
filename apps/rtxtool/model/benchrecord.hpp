@@ -22,9 +22,11 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/scenestats.hpp>
 
 #include "residencymost.hpp"
 
@@ -126,6 +128,13 @@ namespace RtxTool
             mShortestMs = mFrames == 0 ? heldMs : std::min(mShortestMs, heldMs);
             mLongestMs = std::max(mLongestMs, heldMs);
             ++mFrames;
+        }
+
+        /// Whether each of `frames` frames held for `askedMs` at the least: one that left no reading is one that
+        /// did not hold, and a run of no frame held nothing.
+        bool heldEvery(double askedMs, std::uint32_t frames) const
+        {
+            return mFrames == frames && mShortestMs >= askedMs;
         }
     };
 

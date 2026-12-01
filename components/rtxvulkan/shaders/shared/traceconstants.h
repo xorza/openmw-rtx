@@ -41,7 +41,7 @@ namespace Rtx::Shaders
         uint mList;
     };
 
-    /// The columns and rows of a field one workgroup of a trace stage covers (`stagePixelOf`): 32
+    /// The columns and rows of a field one workgroup of a trace stage covers (`stagePixelIn`): 32
     /// lanes, one subgroup (`SubgroupSize::ThirtyTwo`), in AMD's eight by four for ray queries on
     /// RDNA, which keeps a wave's rays near each other. **Declared as one row of `TRACE_WORKGROUP_LANES`
     /// and laid out as the tile by the lane's index**, because a pipeline asks for full subgroups only

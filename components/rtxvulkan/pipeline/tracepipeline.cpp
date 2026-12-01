@@ -18,11 +18,14 @@
 
 namespace Rtx
 {
-    Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(const Device& device, const PipelineLayout& layout,
-        const ShaderCode& code, const std::string_view raygen, const std::string_view name,
-        const std::span<const std::uint32_t> specialization)
+    Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
+        const Device& device, const ShaderCode& code, const TracePipelineSpec& spec)
     {
-        PipelineCreation creation(device, name, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR);
+        const PipelineLayout& layout = spec.mLayout;
+        const std::string_view raygen = spec.mRaygen;
+        const std::span<const std::uint32_t> specialization = spec.mSpecialization;
+
+        PipelineCreation creation(device, spec.mName, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR);
 
         // Kept until the pipeline is made, because the stage's info points into it: the module names
         // its word of the census.

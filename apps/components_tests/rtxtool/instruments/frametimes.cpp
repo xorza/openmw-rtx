@@ -20,9 +20,9 @@
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/renderer.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxTool

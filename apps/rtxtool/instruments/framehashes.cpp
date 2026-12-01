@@ -17,7 +17,7 @@
 #include <components/misc/hashstate.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 
 #include "digest.hpp"
 #include "reportfile.hpp"

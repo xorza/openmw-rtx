@@ -29,7 +29,7 @@ layout(local_size_x = HISTORY_CLAMP_WORKGROUP, local_size_y = HISTORY_CLAMP_WORK
 layout(set = SET_PASS, binding = HISTORY_CLAMP_BIND_SAMPLED) uniform readonly image2D sampled;
 
 /// The slow mean as the filter blended it and its frame count, which this holds in place.
-layout(set = SET_PASS, binding = HISTORY_CLAMP_BIND_MEAN, HISTORY_CLAMP_MEAN) uniform image2D mean;
+layout(set = SET_PASS, binding = HISTORY_CLAMP_BIND_MEAN, TEMPORAL_LAYER_MEAN) uniform image2D mean;
 
 /// The fast means as the filter blended them, and this frame's, which the filter reads next frame.
 layout(set = SET_PASS, binding = HISTORY_CLAMP_BIND_FAST, HISTORY_CLAMP_FAST) uniform readonly uimage2D fast;
@@ -43,9 +43,10 @@ layout(push_constant, scalar) uniform Push
 const int REACH = int(ACCUMULATE_CLAMP_REACH);
 const uint SPAN = HISTORY_CLAMP_WORKGROUP + 2u * ACCUMULATE_CLAMP_REACH;
 
-/// Over the square, each pixel's fast mean in YCoCg in `xyz` and in `w` one where it holds a mean and
-/// below nought where it holds none, and its sample.
-shared vec4 gFast[SPAN][SPAN];
+/// Over the square, each pixel's fast mean in YCoCg and its sample. **Whether it holds a mean is its luma's
+/// sign**, never below nought where it does and minus one where it holds none, as the accumulator's clamp marks
+/// its ring (`accumulateclamp.comp`): a float of its own a pixel was 576 bytes of the square.
+shared vec3 gFast[SPAN][SPAN];
 shared vec3 gSampled[SPAN][SPAN];
 
 void main()
@@ -64,7 +65,7 @@ void main()
         const ivec2 insideStored = storedAt(inside, frame.mWidth, fieldSwapOf(frame.mFrame));
         const uint there = imageLoad(fast, insideStored).x;
         const bool held = pixel == inside && there != HISTORY_CLAMP_EMPTY;
-        gFast[square.y][square.x] = held ? vec4(ycocgOf(unpackRgb9e5(there)), 1.0) : vec4(-1.0);
+        gFast[square.y][square.x] = held ? ycocgOf(unpackRgb9e5(there)) : vec3(-1.0);
         gSampled[square.y][square.x] = held ? imageLoad(sampled, insideStored).rgb : vec3(0.0);
     }
     barrier();
@@ -78,7 +79,7 @@ void main()
     // frame is.
     const uint fastPacked = imageLoad(fast, stored).x;
     const ivec2 centre = ivec2(gl_LocalInvocationID.xy) + REACH;
-    if (gFast[centre.y][centre.x].w < 0.0)
+    if (gFast[centre.y][centre.x].x < 0.0)
     {
         RTX_STORE_WORDS(fastOut, stored, uvec4(fastPacked, 0u, 0u, 0u))
         return;
@@ -104,11 +105,11 @@ void main()
         for (int x = -REACH; x <= REACH; ++x)
         {
             const ivec2 tap = centre + ivec2(x, y);
-            const vec4 there = gFast[tap.y][tap.x];
-            const float weight = there.w >= 0.0 ? 1.0 : 0.0;
+            const vec3 there = gFast[tap.y][tap.x];
+            const float weight = there.x >= 0.0 ? 1.0 : 0.0;
             count += weight;
-            fastSum += weight * there.xyz;
-            fastSquares += weight * there.xyz * there.xyz;
+            fastSum += weight * there;
+            fastSquares += weight * there * there;
             sampledSum += weight * gSampled[tap.y][tap.x];
         }
     const FastBox box = fastBoxOf(fastSum, fastSquares, count);

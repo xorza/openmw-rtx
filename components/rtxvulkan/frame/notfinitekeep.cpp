@@ -7,6 +7,7 @@
 
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -78,9 +79,11 @@ namespace Rtx
     }
 
     NotFiniteKeep::NotFiniteKeep(const Device& device)
-        : mGate(device, sGateBindings, {}, "notfinitegate.comp.spv", "not-finite gate")
-        , mFind(device, sRunBindings, {}, "notfinitefind.comp.spv", "not-finite find")
-        , mKeep(device, sRunBindings, {}, "notfinitekeep.comp.spv", "not-finite keep")
+        : mGateLayout(computeLayout<Shaders::NotFiniteGateConstants>(device, sGateBindings))
+        , mRunLayout(computeLayout<Shaders::NotFiniteKeepConstants>(device, sRunBindings))
+        , mGate(device, { .mLayout = mGateLayout, .mModule = "notfinitegate.comp.spv", .mName = "not-finite gate" })
+        , mFind(device, { .mLayout = mRunLayout, .mModule = "notfinitefind.comp.spv", .mName = "not-finite find" })
+        , mKeep(device, { .mLayout = mRunLayout, .mModule = "notfinitekeep.comp.spv", .mName = "not-finite keep" })
         , mKept(Buffer::readBack(device, sizeof(Shaders::NotFiniteKept),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, "not-finite kept"))
         , mNoFloats(makeStandIn(device, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "keep no floats"))

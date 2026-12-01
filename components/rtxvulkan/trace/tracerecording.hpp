@@ -13,7 +13,8 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 
 #include "spritebin.hpp"
-#include "visibilitypass.hpp"
+#include "traceinputs.hpp"
+#include "tracesubject.hpp"
 
 namespace Rtx
 {
@@ -41,7 +42,7 @@ namespace Rtx
 
         /// The camera as this trace will sample it — the jitter, the previous basis, the medium and
         /// the layer decision are already in it. What the composite covers is its extent. Borrowed:
-        /// the frame block is copied once, where the trace writes it (`VisibilityPass::writeFrame`).
+        /// the frame block is copied once, where the trace writes it (`TraceInputs::write`).
         const Shaders::VisibilityConstants& mSampled;
 
         /// What puts this trace back together, of which the chain reads whether the denoisers run,
@@ -70,7 +71,7 @@ namespace Rtx
         /// of nothing, which is how every reprojection hears it.
         bool mPastLost{};
 
-        /// Null where the run is not being timed, which a picture is not.
+        /// Null where the run is not being timed.
         GpuTimer* mTimer = nullptr;
     };
 
@@ -86,7 +87,5 @@ namespace Rtx
         /// composed frame stays the trace's own answer, which a test reads back (`RendererProbe::readComposite`), with
         /// what it discards from at its first use: the chain's arena holds it over the display alone.
         HandedImage mCanvas;
-
-        SpriteTables mSprites{};
     };
 }

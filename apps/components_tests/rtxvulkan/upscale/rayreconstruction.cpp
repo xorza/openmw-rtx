@@ -18,12 +18,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/platform/gpu.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
@@ -31,7 +32,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/frame/tracepast.hpp>
+#include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/upscale/dlssupscaler.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
@@ -242,7 +243,9 @@ namespace Rtx
 
                 std::vector<ArenaImage> declared;
                 TraceChain::declareShared(
-                    render.width, render.height, RadianceWidth::Shown, 1, RendererFilter::Absent, declared);
+                    ChainShape{
+                        .mExtent = render, .mRadiance = RadianceWidth::Shown, .mFilter = RendererFilter::Absent },
+                    1, declared);
                 const std::size_t chained = declared.size();
                 DlssUpscaler::declareShared(render, output, declared);
                 ASSERT_EQ(declared.size(), chained + DlssUpscaler::getSharedCount());

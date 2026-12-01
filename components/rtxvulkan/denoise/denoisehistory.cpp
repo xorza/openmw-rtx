@@ -16,9 +16,8 @@
 #include <components/rtxvulkan/shaders/shared/accumulate.h>
 #include <components/rtxvulkan/shaders/shared/atrous.h>
 #include <components/rtxvulkan/shaders/shared/historyclamp.h>
-#include <components/rtxvulkan/shaders/shared/pane.h>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
-#include <components/rtxvulkan/shaders/shared/specular.h>
+#include <components/rtxvulkan/shaders/shared/temporallayer.h>
 
 namespace Rtx
 {
@@ -98,7 +97,7 @@ namespace Rtx
             { DenoiseImage::Colour, "accumulate-colour", ACCUMULATE_COLOUR, Role::FedBack, false, Grid::Pixels,
                 sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom },
             { DenoiseImage::Moments, "accumulate-moments", ACCUMULATE_MOMENTS, Role::FedBack, true, Grid::Pixels,
-                sReadAndWrite, Temporal::Accumulate, Store::RoundedAtRandom },
+                sStorage, Temporal::Accumulate, Store::RoundedAtRandom },
             // And the second narrow level's target, rounded to the nearest, after the first level
             // has read it (`AtrousPass::record`).
             { DenoiseImage::Blended, "accumulate-blended", ATROUS_CHANNEL, Role::InLoop, false, Grid::Pixels,
@@ -147,13 +146,13 @@ namespace Rtx
                 Grid::ShadowTiles, sStorage, Temporal::LampShadow },
             { DenoiseImage::LampShadowMask, "lamp-shadow-mask", SHADOW_MASK, Role::Scratch, false, Grid::ShadowMask,
                 sStorage, Temporal::LampShadow },
-            { DenoiseImage::SpecularMean, "specular-mean", SPECULAR_MEAN, Role::FedBack, true, Grid::Pixels, sStorage,
-                Temporal::Specular, Store::RoundedAtRandom },
+            { DenoiseImage::SpecularMean, "specular-mean", TEMPORAL_LAYER_MEAN, Role::FedBack, true, Grid::Pixels,
+                sStorage, Temporal::Specular, Store::RoundedAtRandom },
             { DenoiseImage::SpecularFast, "specular-fast", HISTORY_CLAMP_FAST, Role::FedBack, false, Grid::Pixels,
                 sStorage, Temporal::Specular },
             { DenoiseImage::SpecularFastBlended, "specular-fast-blended", HISTORY_CLAMP_FAST, Role::InLoop, false,
                 Grid::Pixels, sStorage, Temporal::Specular },
-            { DenoiseImage::PaneMean, "pane-mean", PANE_MEAN, Role::FedBack, true, Grid::Pixels, sStorage,
+            { DenoiseImage::PaneMean, "pane-mean", TEMPORAL_LAYER_MEAN, Role::FedBack, true, Grid::Pixels, sStorage,
                 Temporal::Pane, Store::RoundedAtRandom },
             { DenoiseImage::PaneFast, "pane-fast", HISTORY_CLAMP_FAST, Role::FedBack, false, Grid::Pixels, sStorage,
                 Temporal::Pane },

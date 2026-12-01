@@ -78,6 +78,7 @@ namespace Rtx
         void record(VkCommandBuffer commands, const Tone& what, GpuTimer* timer) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::ToneConstants> mPipeline;
 
         /// Linear and clamped, which is what the tent the pyramid is spread with is counted in.

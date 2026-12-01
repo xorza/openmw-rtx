@@ -69,18 +69,18 @@ bool waterUnbounded(bool found, vec3 origin, vec3 direction)
     return !found && direction.z < 0.0 && waterOver(origin) > 0.0;
 }
 
-/// The eye a ray the kernel cast went through: `frame.mEyes.mArms` where `arms` is one, the world's
-/// `frame.mEyes.mWorld` where it is nought.
-Camera eyeOf(uint arms)
+/// The eye a ray the kernel cast went through: `frame.mEyes.mArms` where `arms`, the world's
+/// `frame.mEyes.mWorld` where not.
+Camera eyeOf(bool arms)
 {
-    return arms != 0u ? frame.mEyes.mArms : frame.mEyes.mWorld;
+    return arms ? frame.mEyes.mArms : frame.mEyes.mWorld;
 }
 
 /// How much wider that eye's image plane is than the world eye's, per axis, which is what a point
 /// seen through it reprojects through: `frame.mArmsSpread` for the arms, and one for the world.
-vec2 eyeSpread(uint arms)
+vec2 eyeSpread(bool arms)
 {
-    return arms != 0u ? frame.mArmsSpread : vec2(1.0);
+    return arms ? frame.mArmsSpread : vec2(1.0);
 }
 
 #endif

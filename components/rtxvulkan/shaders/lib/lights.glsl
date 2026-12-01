@@ -122,7 +122,7 @@ uvec2 lampRunOf(uvec2 reaching, bool lampLit)
     return frame.mNoLamps != 0u || !lampLit ? uvec2(0u) : lampsWithin(reaching);
 }
 
-/// The integral of `falloff` along a ray, over the stretch of it between `from` and `to`.
+/// The integral of `falloffAt` along a ray, over the stretch of it between `from` and `to`.
 ///
 /// **The same window and the same inverse square, integrated instead of sampled**: a froxel's whole share of
 /// a lamp, which a march of that stretch converges to. `lampsInAir` is the caller.
@@ -137,7 +137,7 @@ float falloffAlong(float perpendicular, float from, float to, float reach, float
     const float low = from / reach;
     const float high = to / reach;
 
-    // In units of the reach, where the chord runs from `bump` to one and the guard `falloff` keeps
+    // In units of the reach, where the chord runs from `bump` to one and the guard `falloffAt` keeps
     // against the singularity is this much of it.
     const float bump = perpendicular * perpendicular / (reach * reach);
     const float held = lampSoftening(source);
@@ -189,7 +189,7 @@ Lamp lampAt(GpuLight lamp, vec3 position)
     const vec3 offset = lamp.mPosition - position;
     const float squared = dot(offset, offset);
 
-    // **An early-out and not a rule**: the window in `falloff` is already exactly zero at and beyond the
+    // **An early-out and not a rule**: the window in `falloffAt` is already exactly zero at and beyond the
     // reach, so this changes no pixel. On the square, before the root and the divide, because most of a
     // cell's list fails here.
     if (squared >= lamp.mReach * lamp.mReach || squared <= 0.0)
@@ -197,7 +197,7 @@ Lamp lampAt(GpuLight lamp, vec3 position)
 
     const float distance = sqrt(squared);
 
-    return Lamp(offset / distance, falloff(distance, lamp.mReach, lamp.mSourceRadius), distance);
+    return Lamp(offset / distance, falloffAt(squared, lamp.mReach, lamp.mSourceRadius), distance);
 }
 
 /// One lamp held out of all the ones that could reach a point, and what it stands for.
@@ -252,10 +252,15 @@ struct Facing
     /// `Surface::mGeometric` on a sheet.
     vec3 mSide;
 
-    /// The normal under the map, which a light near its horizon fades the mapped light by
-    /// (`bumpShadowing`): `Surface::mSmooth` on a solid. On a sheet the normal itself, which fades
-    /// nothing: a sheet's far side is a light's other half and not a terminator.
-    vec3 mBase;
+    /// Whether a map leans the normal off the one under it, `mSide` on a solid, whose horizon a light near
+    /// it fades the mapped light by, and the surface's half of that fade (`bumpTerminator`), made once a
+    /// surface where every light made it again. **False exactly where nothing is mapped**, selected and not
+    /// worked out: a unit normal's square is one to a rounding, so a vanilla surface would move by an ulp it
+    /// has no reason to. False on a sheet, whose far side is a light's other half and not a terminator, and in
+    /// a tuple that maps nothing (`HAS_MAPS`), which the specialization folds the fade away under where the
+    /// float comparison cannot be folded under the pinning.
+    bool mMapped;
+    float mTerminator;
 
     /// What the far side of a sheet is worth, `Surface::mTransmission`. Nought for a solid.
     float mTransmission;
@@ -264,19 +269,17 @@ struct Facing
 Facing facingOf(Surface surface)
 {
     return Facing(surface.mNormal, surface.mSheet ? surface.mGeometric : surface.mSmooth,
-        surface.mSheet ? surface.mNormal : surface.mSmooth, surface.mTransmission);
+        HAS_MAPS && !surface.mSheet && any(notEqual(surface.mSmooth, surface.mNormal)),
+        bumpTerminator(dot(surface.mSmooth, surface.mNormal)), surface.mTransmission);
 }
 
-/// `bumpShadowing` for one light's direction, which a lit cosine and a lobe both take.
+/// What a mapped normal's light is kept of for one light (`bumpShadowingAt`), which a lit cosine and a lobe
+/// both take, and all of it where nothing is mapped.
 ///
-/// **One exactly where nothing is mapped**, selected and not worked out: a unit normal's square is one to a
-/// rounding, so a vanilla surface would move by an ulp it has no reason to. And one in a tuple that maps
-/// nothing (`HAS_MAPS`), which the specialization folds the share away under, where the float comparison
-/// cannot be folded under the pinning.
-float terminatorShare(Facing facing, vec3 towards)
+/// @param sideCosine the cosine of the light to `Facing::mSide`.
+float terminatorShare(Facing facing, float sideCosine)
 {
-    const float share = bumpShadowing(dot(facing.mBase, towards), dot(facing.mBase, facing.mNormal));
-    return !HAS_MAPS || all(equal(facing.mBase, facing.mNormal)) ? 1.0 : share;
+    return facing.mMapped ? bumpShadowingAt(sideCosine, facing.mTerminator) : 1.0;
 }
 
 /// The cosine a diffuse surface takes a light at, with what a sheet takes from its far side.
@@ -287,8 +290,9 @@ float terminatorShare(Facing facing, vec3 towards)
 float litCosine(Facing facing, vec3 towards)
 {
     const float cosine = dot(facing.mNormal, towards);
-    return dot(facing.mSide, towards) > 0.0 ? max(cosine, 0.0) * terminatorShare(facing, towards)
-                                            : facing.mTransmission * max(-cosine, 0.0);
+    const float sideCosine = dot(facing.mSide, towards);
+    return sideCosine > 0.0 ? max(cosine, 0.0) * terminatorShare(facing, sideCosine)
+                            : facing.mTransmission * max(-cosine, 0.0);
 }
 
 /// The cosine of the receiver's own plane to a light, either side: what a penumbra laid on it is stretched
@@ -377,7 +381,7 @@ LightCandidate surfaceCandidate(
     if (gloss.mGlossy)
     {
         const Reflection reflected = reflectionAt(gloss, facing.mSide, towards, sine);
-        candidate.mSpecular = arriving * (reflected.mLobe * terminatorShare(facing, towards));
+        candidate.mSpecular = arriving * (reflected.mLobe * terminatorShare(facing, dot(facing.mSide, towards)));
         candidate.mFresnel = reflected.mFresnel;
         candidate.mWeight = dot(unshadowed * gloss.mDiffuse * (1.0 - reflected.mFresnel) + candidate.mSpecular,
             LUMINANCE_WEIGHTS);
@@ -463,8 +467,8 @@ GpuLight shownLightAt(uint row)
     return held;
 }
 
-/// What the lamp at `row` of the table delivers to `from` with nothing in the way, and the weight it is drawn by: a
-/// surface's candidate (`surfaceCandidate`), or the air's where `facing` faces nothing.
+/// What the lamp at `row` of the table delivers to a Lambert surface at `from` with nothing in the way, and the
+/// weight it is drawn by (`surfaceCandidate`). The air weighs its lamps along a ray (`lampsInAir`).
 ///
 /// **Inside a fill's ball the cosine to the centre is blended out**, by how deep the point stands, because the ball
 /// glows on every side of it there.
@@ -474,23 +478,19 @@ GpuLight shownLightAt(uint row)
 /// saved one dot and one luminance apiece. The depth is selected and not divided for such a lamp, whose distance is
 /// nought over a source that may be a point.
 ///
-/// @param facing the surface's, or a normal of nothing for a point in the air, which has no direction to face
-///        away from, so every lamp reaching it counts whole.
-/// @param scale what this asker's own share of a lamp is worth: `INV_PI` for a Lambert surface, `INV_FOUR_PI`
-///        times a step's weight for the air.
 /// @param gloss the surface's specular half, with its diffuse albedo, which weigh a lamp as `surfaceCandidate`
 ///        says.
-LightCandidate lampCandidateAt(uint row, vec3 from, Facing facing, float scale, Gloss gloss)
+LightCandidate lampCandidateAt(uint row, vec3 from, Facing facing, Gloss gloss)
 {
     const GpuLight held = shownLightAt(row);
     const Lamp lamp = lampAt(held, from);
 
-    const float faced = dot(facing.mNormal, facing.mNormal) > 0.0 ? litCosine(facing, lamp.mTowards) : 1.0;
+    const float faced = litCosine(facing, lamp.mTowards);
     const float depth = lamp.mReaching > 0.0
         ? lightFill(held.mTraits) * clamp(1.0 - lamp.mDistance / held.mSourceRadius, 0.0, 1.0)
         : 0.0;
     const float cosine = mix(faced, 1.0, depth);
-    const vec3 unshadowed = held.mIntensity * (cosine * lamp.mReaching * scale);
+    const vec3 unshadowed = held.mIntensity * (cosine * lamp.mReaching * INV_PI);
     return surfaceCandidate(unshadowed, dot(unshadowed, LUMINANCE_WEIGHTS), held.mIntensity * lamp.mReaching,
         lamp.mTowards,
         held.mSourceRadius > 0.0 ? held.mSourceRadius / max(lamp.mDistance, held.mSourceRadius) : 0.0, gloss, facing);
@@ -507,11 +507,11 @@ vec3 unshadowedOf(LightCandidate candidate)
 /// **The surface's walk of the grid, about a point.** The air's — `lampsInAir` — walks the same grid along
 /// a ray, and the two feed one rule, `considerLamp`, so what unbiased means cannot come apart between them.
 ///
-/// @param facing,scale,gloss as `lampCandidateAt` takes them.
+/// @param facing,gloss as `lampCandidateAt` takes them.
 /// @param lampLit whether the lamps light the surface at all — `Surface::mLampLit`.
 /// @param candidates how many lamps to draw where the cell holds more, and nought for every one.
-void weighLamps(inout Reservoir kept, inout uint state, vec3 from, Facing facing, float scale, Gloss gloss,
-    bool lampLit, uint candidates)
+void weighLamps(
+    inout Reservoir kept, inout uint state, vec3 from, Facing facing, Gloss gloss, bool lampLit, uint candidates)
 {
     const uvec2 near = lampRunOf(lampsReaching(from), lampLit);
 
@@ -525,7 +525,7 @@ void weighLamps(inout Reservoir kept, inout uint state, vec3 from, Facing facing
     {
         const uint i = near.x + (sampled ? min(uint(randomNext(state) * float(count)), count - 1u) : step);
         const uint row = lightListAt(i);
-        const LightCandidate candidate = lampCandidateAt(row, from, facing, scale, gloss);
+        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss);
 
         kept.mUnshadowed += unshadowedOf(candidate);
         considerLamp(kept, state, candidate, row);
@@ -590,16 +590,16 @@ bool listedIn(LampList list, uint row)
 /// before it draws, so a lamp steps the sequence once whichever stratum it is in, and the walk has one path. With
 /// no list every lamp is the rest's, and the rest is `weighLamps`' reservoir of every lamp to the bit.
 ///
-/// @param facing,scale,gloss,lampLit as `weighLamps` takes them; every lamp, and never a fixed count, since each
+/// @param facing,gloss,lampLit as `weighLamps` takes them; every lamp, and never a fixed count, since each
 ///        stratum's sum must be exact.
 void weighLampStrata(inout Reservoir listed, inout Reservoir rest, inout uint state, vec3 from, Facing facing,
-    float scale, Gloss gloss, bool lampLit, LampList list)
+    Gloss gloss, bool lampLit, LampList list)
 {
     const uvec2 near = lampRunOf(lampsReaching(from), lampLit);
     for (uint i = near.x; i < near.y; ++i)
     {
         const uint row = lightListAt(i);
-        const LightCandidate candidate = lampCandidateAt(row, from, facing, scale, gloss);
+        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss);
         const float on = listedIn(list, row) ? 1.0 : 0.0;
 
         LightCandidate onList = candidate;
@@ -618,9 +618,8 @@ void weighLampStrata(inout Reservoir listed, inout Reservoir rest, inout uint st
 /// unshadowed share, as the rasterizer subtracts a negative light — no shadow ray, because the rasterizer
 /// casts none from a point light, and nothing from the far side of a solid.
 ///
-/// @param scale the asker's own share of a lamp, as `weighLamps` takes it: `INV_PI` for a surface.
 /// @param lampLit whether the lamps light the surface at all, as `weighLamps` takes it.
-vec3 darkeningAt(vec3 from, Facing facing, float scale, bool lampLit)
+vec3 darkeningAt(vec3 from, Facing facing, bool lampLit)
 {
     vec3 taken = vec3(0.0);
     const uvec2 near = lampRunOf(darkeningReaching(from), lampLit);
@@ -628,7 +627,7 @@ vec3 darkeningAt(vec3 from, Facing facing, float scale, bool lampLit)
     {
         const GpuLight held = shownLightAt(lightListAt(i));
         const Lamp lamp = lampAt(held, from);
-        taken -= held.mIntensity * (litCosine(facing, lamp.mTowards) * lamp.mReaching * scale);
+        taken -= held.mIntensity * (litCosine(facing, lamp.mTowards) * lamp.mReaching * INV_PI);
     }
 
     return taken;

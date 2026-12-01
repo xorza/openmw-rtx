@@ -13,7 +13,9 @@ namespace Rtx
         : mMasks(masks)
         , mChannels(GBuffer::describeLayout(device))
         , mFog(FogVolume::describeLayout(device))
-        , mVisibility(device, textureLayout, mChannels, mFog, counting, specialize, masks)
+        , mInputs(device, textureLayout, mChannels, mFog)
+        , mKernels(device, mInputs.layouts(),
+              KernelOptions{ .mCounting = counting, .mSpecialize = specialize, .mMasks = masks })
         , mComposite(device, masks)
         , mSpriteBin(device)
         , mSpriteShade(device)

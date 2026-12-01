@@ -82,12 +82,17 @@ namespace Rtx
         /// The two the chain runs through, built once for a whole test.
         struct Passes
         {
+            PipelineLayout mRowsLayout;
+            PipelineLayout mColumnsLayout;
             ComputePipeline<Shaders::WaveRowsConstants> mRows;
             ComputePipeline<Shaders::WaveColumnsConstants> mColumns;
 
             explicit Passes(const Device& device)
-                : mRows(device, sRowsBindings, {}, "waverows.comp.spv", "test-waverows")
-                , mColumns(device, sColumnsBindings, {}, "wavecolumns.comp.spv", "test-wavecolumns")
+                : mRowsLayout(computeLayout<Shaders::WaveRowsConstants>(device, sRowsBindings))
+                , mColumnsLayout(computeLayout<Shaders::WaveColumnsConstants>(device, sColumnsBindings))
+                , mRows(device, { .mLayout = mRowsLayout, .mModule = "waverows.comp.spv", .mName = "test-waverows" })
+                , mColumns(device,
+                      { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "test-wavecolumns" })
             {
             }
         };

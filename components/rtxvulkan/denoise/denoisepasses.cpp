@@ -60,6 +60,7 @@ namespace Rtx
         , mSpecular(device, TemporalLayer::Glossy)
         , mPane(device, TemporalLayer::Pane)
         , mFilter(device, masks)
+        , mSplitBlend(device, masks)
     {
     }
 
@@ -116,11 +117,13 @@ namespace Rtx
         history.discard(commands, step);
 
         const DenoiseHistory::AccumulateImages accumulated = history.accumulate(step);
+        const HistoryLength& length = history.advanceLength(request.mSinceLast);
         const DenoiseFrame frame{
             .mSampled = sampled,
             .mFilters = reconstruction.mFilters,
             .mWrittenBefore = step.mWrittenBefore,
-            .mHistoryFrames = history.historyFrames(request.mSinceLast, reconstruction.mFilters.mHistorySeconds),
+            .mHistoryFrames = length.framesIn(reconstruction.mFilters.mHistorySeconds),
+            .mLayerHistoryFrames = length.layerFramesIn(reconstruction.mFilters.mLayerHistorySeconds),
             .mLampChanges
             = reconstruction.mFilters.mLampMotion ? request.mLampChanges : std::span<const Shaders::GpuLampChange>{},
             .mExposure = request.mExposure,
@@ -206,14 +209,30 @@ namespace Rtx
 
         if (composed != nullptr)
         {
+            // **A split water pixel is blended behind the level that composes it**, over the water's tiles alone:
+            // the level holds no pixel's light but its own, so it keeps what it composed in the narrow scratch,
+            // and the blend reads a split pixel's neighbours there (`docs/architecture.md`, "A frame with a sea
+            // composes in the cascade, and its split pixels are blended after it").
+            const bool splits = request.mSea && reconstruction.mSampling.mWaterInterleave;
             mFilter.recordComposing(commands, accumulated, buffer, frame,
                 AtrousPass::Composing{ .mComposed = *composed,
                     .mSpecular = *specular,
                     .mPane = *pane,
                     .mSkyShadow = skyShadow,
                     .mLampShadow = lampShadow,
-                    .mLobed = mapped },
+                    .mLobed = mapped,
+                    .mSplits = splits },
                 timer);
+            if (splits)
+            {
+                GBuffer::handToStage(commands);
+                const GpuZone timed(timer, commands, FrameZone::Composite);
+                mSplitBlend.record(commands, buffer,
+                    SplitBlendPass::Images{ .mLight = accumulated.mNarrow, .mComposed = *composed },
+                    Shaders::SplitBlendConstants{ .mWidth = sampled.mEyes.mWorld.mWidth,
+                        .mHeight = sampled.mEyes.mWorld.mHeight,
+                        .mFrame = sampled.mFrame });
+            }
             return std::nullopt;
         }
 

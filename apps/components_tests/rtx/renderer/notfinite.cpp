@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 
 namespace Rtx
 {

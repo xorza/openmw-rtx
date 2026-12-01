@@ -10,6 +10,7 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/hosttypes.h>
@@ -22,8 +23,9 @@
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/tone.h>
+#include <components/rtxvulkan/trace/spritetraces.hpp>
+#include <components/rtxvulkan/trace/traceinputs.hpp>
 #include <components/rtxvulkan/trace/tracerecording.hpp>
-#include <components/rtxvulkan/trace/visibilitypass.hpp>
 
 namespace Rtx
 {
@@ -70,8 +72,10 @@ namespace Rtx
         }
     }
 
-    DisplayChain::DisplayChain(const Device& device, const VisibilityPass& puffs, const SetLayout& textureLayout)
-        : mPuffs(puffs)
+    DisplayChain::DisplayChain(
+        const Device& device, const TraceKernels& kernels, const TraceInputs& inputs, const SetLayout& textureLayout)
+        : mKernels(kernels)
+        , mInputs(inputs)
         , mBloom(device)
         , mExposure(device)
         , mSunGlare(device)
@@ -118,7 +122,7 @@ namespace Rtx
         // over a copy of it in the chain's canvas, since the composite writes only the pixels a puff
         // covers. The upscaler's image, which nothing reads back, takes them in place.
         const Image* shownImage = &what.mShown.mImage;
-        const bool puffs = what.mTrace.mSprites.mPuffs;
+        const bool puffs = inputs.mSprites.mPuffs;
         const bool ontoCanvas = puffs && shownImage == &what.mTrace.mColour.mImage;
         const Image& canvas = what.mTrace.mCanvas.mImage;
         {
@@ -148,7 +152,14 @@ namespace Rtx
                 shownImage = &canvas;
             }
 
-            mPuffs.recordSpriteComposite(commands, inputs, *shownImage, what.mSampled.mEyes, what.mExtent, timer);
+            recordSpriteComposite(commands,
+                PuffComposite{ .mKernels = mKernels,
+                    .mInputs = mInputs,
+                    .mTrace = inputs,
+                    .mShown = *shownImage,
+                    .mEyes = what.mSampled.mEyes,
+                    .mExtent = what.mExtent,
+                    .mTimer = timer });
             shownImage->transition(commands, Use::sTraceReadWrite, Use::sComputeReadOrSample);
         }
         const Image& shown = *shownImage;
@@ -189,8 +200,8 @@ namespace Rtx
             share = &mSunGlare.getShare();
         }
 
-        const Shaders::ToneConstants constants = toneFor(what.mSampled, look, what.mUpscaled, what.mTrace.mSprites,
-            inputs.mSubject.mScene->getTextureTexels(), mPuffs.getBlueNoise(), what.mExtent.width, what.mExtent.height);
+        const Shaders::ToneConstants constants = toneFor(what.mSampled, look, what.mUpscaled, inputs.mSprites,
+            inputs.mSubject.mScene.getTextureTexels(), mInputs.getBlueNoise(), what.mExtent.width, what.mExtent.height);
         const auto toneInto = [&](const Image& target, const Shaders::ToneConstants& into) {
             mTone.record(commands,
                 Tone{
@@ -201,7 +212,7 @@ namespace Rtx
                     .mSurface = channels.get(Channel::Surface),
                     .mLift = channels.get(Channel::Lift),
                     .mBloom = look != nullptr ? mBloom.getPyramid() : nullptr,
-                    .mTextures = inputs.mSubject.mScene->getTextures(),
+                    .mTextures = inputs.mSubject.mScene.getTextures(),
                     .mTarget = target,
                     .mConstants = into,
                 },

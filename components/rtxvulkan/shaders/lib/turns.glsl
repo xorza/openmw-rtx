@@ -3,8 +3,7 @@
 
 #include "scene.h"
 
-/// How far into its turn something that turns `rate` times a second is, `seconds` after nought: the
-/// fraction of `rate * seconds`, from nought up to one.
+/// What `a * b` lost in rounding to `product`, exactly: Dekker's product, each factor split at twelve bits.
 float productError(float a, float b, float product)
 {
     const float splitA = 4097.0 * a;
@@ -16,6 +15,9 @@ float productError(float a, float b, float product)
     return ((highA * highB - product) + highA * lowB + lowA * highB) + lowA * lowB;
 }
 
+/// How far into its turn something that turns `rate` times a second is, `seconds` after nought: the
+/// fraction of `rate * seconds`, from nought up to one.
+///
 /// **Exact to a float's last place however long the clock has run.** The clock arrives as two floats whose
 /// sum is the host's double, `Rtx::splitSeconds`. The product of the larger half is its rounded value plus
 /// an error `productError` recovers exactly, and the fraction of a float is exact, so the only rounding

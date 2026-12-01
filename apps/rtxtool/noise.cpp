@@ -22,6 +22,7 @@
 #include <components/debug/debugging.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 
 namespace RtxTool
 {

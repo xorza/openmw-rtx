@@ -8,7 +8,6 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 
@@ -19,14 +18,37 @@ namespace Rtx
     class Device;
     class ShaderCode;
 
-    /// A ray tracing pipeline's handle against `layout`: the part of `TracePipeline` its constants
-    /// do not decide.
+    /// What a launch's pipeline is made of. Nothing outlives the call but the layout, which the pipeline
+    /// borrows for its own length.
+    struct TracePipelineSpec
+    {
+        /// Whose own set declares every binding in the ray generation stage.
+        const PipelineLayout& mLayout;
+
+        /// The ray generation stage's compiled SPIR-V, by its name among the device's shaders.
+        std::string_view mRaygen;
+
+        /// What a capture calls the pipeline.
+        std::string_view mName;
+
+        /// One word per specialization constant, as `ComputePipelineSpec` takes them.
+        std::span<const std::uint32_t> mSpecialization = {};
+    };
+
+    /// A ray tracing pipeline's handle: the part of `TracePipeline` its constants do not decide.
     ///
-    /// @param code where the stage's file was read, which holds `raygen`.
-    /// @param specialization one word per specialization constant, as `ComputePipeline` takes them.
-    Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(const Device& device, const PipelineLayout& layout,
-        const ShaderCode& code, std::string_view raygen, std::string_view name,
-        std::span<const std::uint32_t> specialization);
+    /// @param code where the stage's file was read, which holds `spec`'s module.
+    Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
+        const Device& device, const ShaderCode& code, const TracePipelineSpec& spec);
+
+    /// The layout of a launch's pipeline pushed a `Constants`: `bindings` its own set, `shared` every other it
+    /// reads.
+    template <class Constants>
+    PipelineLayout traceLayout(const Device& device, const std::span<const VkDescriptorSetLayoutBinding> bindings,
+        const SharedSetLayouts& shared = {})
+    {
+        return layoutAt<Constants>(device, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR, bindings, shared);
+    }
 
     /// The one record a launch reads its shader out of: the ray generation group's handle, in video
     /// memory the first launch uploads it into, and the regions a launch is handed, the three beside
@@ -71,25 +93,12 @@ namespace Rtx
     class TracePipeline : public TypedPipeline<Constants>
     {
     public:
-        /// Nothing passed outlives the call.
-        ///
-        /// @param bindings `SET_PASS`, which every binding declares every stage of this pipeline in.
-        /// @param shared the shared sets the pipeline reads. A pipeline layout has to name every set it
-        ///        will ever be handed.
         /// @param code where the stage's file was read, shared by the pipelines a pass makes of one
         ///        set of modules.
-        /// @param raygen the compiled SPIR-V the build wrote, by name among the device's shaders.
-        /// @param name what a capture calls the pipeline.
-        TracePipeline(const Device& device, std::span<const VkDescriptorSetLayoutBinding> bindings,
-            const SharedSetLayouts& shared, const ShaderCode& code, std::string_view raygen, std::string_view name,
-            std::span<const std::uint32_t> specialization = {})
+        TracePipeline(const Device& device, const ShaderCode& code, const TracePipelineSpec& spec)
             : TypedPipeline<Constants>(
-                  PipelineLayout(device, bindings, pushRangeOf<Constants>(VK_SHADER_STAGE_RAYGEN_BIT_KHR), shared),
-                  [&](const PipelineLayout& layout) {
-                      return makeTracePipeline(device, layout, code, raygen, name, specialization);
-                  },
-                  VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR)
-            , mTable(device, this->getHandle(), name)
+                  spec.mLayout, makeTracePipeline(device, code, spec), VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR)
+            , mTable(device, this->getHandle(), spec.mName)
         {
         }
 

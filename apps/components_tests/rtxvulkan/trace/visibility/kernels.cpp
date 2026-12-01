@@ -17,8 +17,6 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
@@ -29,7 +27,9 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/trace/fogvolume.hpp>
-#include <components/rtxvulkan/trace/visibilitypass.hpp>
+#include <components/rtxvulkan/trace/traceinputs.hpp>
+#include <components/rtxvulkan/trace/tracekernels.hpp>
+#include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
 namespace Rtx
@@ -50,9 +50,10 @@ namespace Rtx
                 , mTextures(TextureArray::describeLayout(mDevice))
                 , mChannels(GBuffer::describeLayout(mDevice))
                 , mVolume(FogVolume::describeLayout(mDevice))
-                , mPass(mDevice, mTextures, mChannels, mVolume, false, true, UpscaleMasks::Written)
+                , mInputs(mDevice, mTextures, mChannels, mVolume)
+                , mCompiled(mDevice, mInputs.layouts(), KernelOptions{})
             {
-                mPass.listKernels(mKernels);
+                mCompiled.list(mKernels);
             }
 
             SpecializedKernels(const SpecializedKernels&) = delete;
@@ -63,8 +64,9 @@ namespace Rtx
             SetLayout mTextures;
             SetLayout mChannels;
             SetLayout mVolume;
-            VisibilityPass mPass;
-            std::vector<VisibilityPass::NamedKernel> mKernels;
+            TraceInputs mInputs;
+            TraceKernels mCompiled;
+            std::vector<NamedKernel> mKernels;
         };
 
         /// Let go of after the suite's last test, while the device it stands on is whole.
@@ -96,21 +98,22 @@ namespace Rtx
         };
 
         /// The kernels are counted as they land, the count never goes back, and it reaches the whole only once
-        /// the compile is over. What a frame draws with is the full tuple's ten (the trace, the water's walk,
-        /// the paint, its direct light, media, layers, bounce, the bounce's landing, the ambient's stage and the
-        /// froxels' launch) beside the 6 kernels no tuple changes (the air's two, the sprites' three and the lamp
-        /// lists'); every other tuple compiles behind them, a tuple a step, 5 of them: the 4 of the maps and the sea,
-        /// and the 2 with the maps that march a relief beside them, but the full tuple, one of those.
+        /// the compile is over. What a frame draws with is the full tuple's eleven (a stage's each: the trace, the
+        /// water's walk, the paint, its direct light, the lamp lists, media, layers, bounce, the bounce's landing and
+        /// the ambient's stage; and the froxels' launch) beside the 5 kernels no tuple changes (the air's two and the
+        /// sprites' three); every other tuple compiles behind them, a tuple a step, 5 of them: a sea or none, by
+        /// the three classes, but the full tuple, one of those.
         ///
         /// Only the full tuple is watched as it compiles, the rest read off the suite's renderer, which made
         /// every tuple before any test ran (`Testing::getRenderer` waits for `KernelSet::Every`): every kernel
         /// made again under the layers would be seconds of this binary for an answer the 16 already give.
         TEST_F(RtxVisibilityKernelsTest, theKernelsAreCountedAsTheyLandAndTheCountEndsWithTheCompile)
         {
-            const VisibilityPass pass(getDevice(), mTextures, mChannels, mVolume, false, false, UpscaleMasks::Written);
-            constexpr std::uint32_t drawing = 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 6;
+            const TraceInputs inputs(getDevice(), mTextures, mChannels, mVolume);
+            const TraceKernels pass(getDevice(), inputs.layouts(), KernelOptions{ .mSpecialize = false });
+            constexpr std::uint32_t drawing = 10 + 1 + 5;
 
-            JobProgress progress = pass.awaitKernels(KernelSet::Drawing, std::chrono::milliseconds::zero());
+            JobProgress progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds::zero());
             const Testing::WaitBound bound(Testing::sColdPatience);
             while (!progress.isDone())
             {
@@ -119,16 +122,16 @@ namespace Rtx
                 ASSERT_LT(progress.mMade, progress.mCount);
 
                 const std::uint32_t before = progress.mMade;
-                progress = pass.awaitKernels(KernelSet::Drawing, std::chrono::milliseconds(1));
+                progress = pass.await(KernelSet::Drawing, std::chrono::milliseconds(1));
                 ASSERT_GE(progress.mMade, before);
             }
 
             EXPECT_EQ(progress.mMade, drawing);
             EXPECT_EQ(progress.mCount, drawing);
-            EXPECT_NO_THROW(pass.awaitKernels(KernelSet::Every, std::chrono::hours(1)));
+            EXPECT_NO_THROW(pass.await(KernelSet::Every, std::chrono::hours(1)));
 
             // A pass that specializes nothing has nothing behind the full tuple to wait for.
-            const JobProgress unspecialized = pass.awaitKernels(KernelSet::Every, std::chrono::milliseconds::zero());
+            const JobProgress unspecialized = pass.await(KernelSet::Every, std::chrono::milliseconds::zero());
             EXPECT_EQ(unspecialized.mMade, drawing);
             EXPECT_EQ(unspecialized.mCount, drawing);
 
@@ -178,12 +181,13 @@ namespace Rtx
                 std::optional<bool> mMaps = std::nullopt;
                 std::optional<bool> mRelief = std::nullopt;
 
-                bool holds(const VisibilityVariant& tuple) const
+                bool holds(const TraceTuple& tuple) const
                 {
                     const auto agrees = [](const std::optional<bool> named, const bool has) {
                         return !named.has_value() || *named == has;
                     };
-                    return agrees(mSea, tuple.mSea) && agrees(mMaps, tuple.mMaps) && agrees(mRelief, tuple.mRelief);
+                    return agrees(mSea, tuple.mSea) && agrees(mMaps, tuple.hasMaps())
+                        && agrees(mRelief, tuple.hasRelief());
                 }
 
                 std::ptrdiff_t named() const
@@ -221,16 +225,20 @@ namespace Rtx
             // hit's vertex colours and a relief's layers' frame stand past the ground stack; the water and media
             // at what they hold since each walk resolves its hit once ("A walk resolves the surface it ends on
             // once"); the landing under the rule since it reads no normal map and makes its lobe diffuse, 112 at
-            // most (`docs/research/2026-11-19-one-kernel-registers.md`); `direct` at the 144 it holds; `panes` with no
+            // most (`docs/research/2026-11-19-one-kernel-registers.md`); `panes` with no
             // scratch since a layer under the water takes its column's shafts from `media`
-            // (`docs/research/2026-11-12-panes-column-ratio.md`), and at 256 in every tuple, four waves as at 248,
+            // (`docs/research/2026-11-12-panes-column-ratio.md`), and at 256 with a sea, four waves as at 248,
             // since a path end's rays are asked at their turns
-            // (`docs/research/2026-11-15-radv-wave-tiers.md`).
+            // (`docs/research/2026-11-15-radv-wave-tiers.md`). With one stack of layers and a solid's glow stored
+            // ahead of its gather, `direct` stands under the rule in every tuple, the water's stage at 161 and
+            // `panes` at 192 where the frame has neither a sea nor a mod's maps
+            // (`docs/research/2026-11-30-stage-records-and-stores.md`); with the maps and no sea it holds 234, four
+            // waves as the sea's tuples run.
             constexpr std::array<Row, 4> sAmd{ {
-                { "water", {}, { 0, 177, 2048 } },
-                { "direct", {}, { 0, 144, 2048 } },
+                { "water", {}, { 0, 161, 2048 } },
                 { "media", {}, { 0, 192, 2048 } },
                 { "panes", {}, { 0, 256, 2048 } },
+                { "panes", { .mSea = false, .mMaps = false }, { 0, 192, 2048 } },
             } };
             // Measured on a high-end NVIDIA laptop GPU under driver 620.70.06, in every tuple. Its compiler keeps
             // what a stage's registers do not hold in shared memory, up to a figure its register count sets —
@@ -261,6 +269,10 @@ namespace Rtx
             // each layer: the eye's stage keeps 2688 bytes of shared memory, and `panes` steps to 168 registers, which
             // gave a crystal's cluster back 0.32 ms of the desk's frame and moved no room of one layer a pixel
             // (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+            // One stack of layers for both eyes (`PaneStack`), nineteen values fewer through each layer: `panes` steps
+            // down to 128 registers in every tuple and keeps up to 112 bytes of a lane's local memory with a sea, 0.004
+            // to 0.009 ms of the desk's `panes` for 2.2 ms of the handheld's at a crystal's cluster
+            // (`docs/research/2026-11-30-stage-records-and-stores.md`).
             // `fog integrate` holds its column depths, floats a thread read at an index the tent's loop leaves
             // unrolled, which the compiler keeps in shared memory and not a lane's local memory. `lamp lists`
             // holds its tile's tables, three words a lamp a tile's rays can reach and the list,
@@ -271,7 +283,7 @@ namespace Rtx
                 { "direct", {}, { 0, 128, 3456 } },
                 { "direct", { .mMaps = false }, { 0, 96, 2688 } },
                 { "media", {}, { 0, 128, 5504 } },
-                { "panes", {}, { 80, 168, 6272 } },
+                { "panes", {}, { 112, 128, 6272 } },
                 { "landing", {}, { 0, 96, 896 } },
                 { "landing", { .mMaps = true }, { 0, 96, 1152 } },
                 { "bounce", { .mMaps = false }, { 0, 80, 0 } },
@@ -298,16 +310,18 @@ namespace Rtx
             // traversal (`LAYERS_KEPT`), a queue its loop carries through each layer, holds the eye's stage at 112, 128
             // with a relief, and `panes` at 256 in every tuple: a crystal's cluster gave back 7.1 ms of the handheld's
             // frame, and a room of one layer a pixel 0.24 ms of its trace
-            // (`docs/research/2026-11-30-panes-and-paint-bench.md`).
+            // (`docs/research/2026-11-30-panes-and-paint-bench.md`). One stack of layers for both eyes holds `panes`
+            // at 192 without the maps, five waves, and `direct`, which takes the solid's glow ahead of its gather, at
+            // the rule's 128 with a relief (`docs/research/2026-11-30-stage-records-and-stores.md`).
             constexpr std::array<Row, 13> sRadv{ {
                 { "visibility", {}, { 0, 112, 2048 } },
                 { "visibility", { .mRelief = true }, { 0, 128, 2048 } },
                 { "water", {}, { 0, 144, 2048 } },
                 { "water", { .mRelief = true }, { 0, 160, 2048 } },
-                { "direct", { .mRelief = true }, { 0, 144, 2048 } },
                 { "direct", { .mMaps = false }, { 0, 96, 2048 } },
                 { "media", {}, { 0, 176, 2048 } },
                 { "panes", {}, { 0, 256, 2048 } },
+                { "panes", { .mMaps = false }, { 0, 192, 2048 } },
                 { "bounce", { .mMaps = true }, { 0, 112, 2048 } },
                 { "bounce", { .mMaps = false }, { 0, 80, 2048 } },
                 { "landing", {}, { 0, 96, 2048 } },
@@ -331,35 +345,27 @@ namespace Rtx
             ASSERT_NE(measured, sDrivers.end()) << "no ceilings measured for driver " << driver;
 
             const SpecializedKernels& table = specialized();
-            const std::vector<VisibilityPass::NamedKernel>& kernels = table.mKernels;
+            const std::vector<NamedKernel>& kernels = table.mKernels;
 
             // Each tuple by its index, which a listed kernel carries.
-            std::array<VisibilityVariant, VisibilityVariant::sCount> tuples{};
-            for (std::uint32_t bits = 0; bits < VisibilityVariant::sCount; ++bits)
-            {
-                const VisibilityVariant tuple{
-                    .mSea = (bits & 1u) != 0,
-                    .mMaps = (bits & 2u) != 0,
-                    .mRelief = (bits & 4u) != 0,
-                };
-                tuples[tuple.index()] = tuple;
-            }
-            std::array<bool, VisibilityVariant::sCount> listed{};
+            std::array<TraceTuple, TraceTuple::sCount> tuples{};
+            for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
+                tuples[at] = TraceTuple::at(at);
+            std::array<bool, TraceTuple::sCount> listed{};
             std::uint32_t held = 0;
-            for (const VisibilityPass::NamedKernel& kernel : kernels)
+            for (const NamedKernel& kernel : kernels)
             {
                 if (!std::exchange(listed[kernel.mTuple], true))
                     ++held;
             }
-            ASSERT_EQ(held, VisibilityVariant::sMade) << "the tuples held";
-            ASSERT_EQ(std::ranges::count(kernels, VisibilityVariant{}.index(), &VisibilityPass::NamedKernel::mTuple),
-                1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 6);
+            ASSERT_EQ(held, TraceTuple::sCount) << "the tuples held";
+            ASSERT_EQ(std::ranges::count(kernels, TraceTuple{}.index(), &NamedKernel::mTuple), 10 + 1 + 5);
 
             // Named with its tuple's constants, but a kernel no tuple changes, which is listed once.
             std::vector<std::string> names;
-            for (const VisibilityPass::NamedKernel& kernel : kernels)
+            for (const NamedKernel& kernel : kernels)
             {
-                const bool tupled = std::ranges::count(kernels, kernel.mName, &VisibilityPass::NamedKernel::mName) > 1;
+                const bool tupled = std::ranges::count(kernels, kernel.mName, &NamedKernel::mName) > 1;
                 names.push_back(tupled ? tuples[kernel.mTuple].describe(kernel.mName) : std::string(kernel.mName));
             }
 
@@ -420,7 +426,7 @@ namespace Rtx
 
             for (std::size_t at = 0; at < kernels.size(); ++at)
             {
-                const VisibilityPass::NamedKernel& kernel = kernels[at];
+                const NamedKernel& kernel = kernels[at];
                 const Ceiling& ceiling = ceilings[at];
                 const std::string& name = names[at];
 
@@ -462,32 +468,7 @@ namespace Rtx
             }
         }
 
-        /// **The sun is the frame's and not the tuple's**: the water's walk runs where the tuple has a sea, sun or
-        /// none; the shafts through it (`media`) where it has a sea and the sun is up, and nowhere else; every other
-        /// stage whatever the frame. A tuple's kernels are made for the sun up, so its media kernel is made with its
-        /// sea.
-        TEST_F(RtxVisibilityKernelsTest, theSunDecidesTheShaftsAndTheSeaTheWaterAndNothingElse)
-        {
-            using Kernel = VisibilityPass::Kernel;
-            const VisibilityVariant sea{ .mSea = true };
-            const VisibilityVariant dry{ .mSea = false };
-            for (const bool sun : { false, true })
-            {
-                SCOPED_TRACE(sun);
-                EXPECT_TRUE(VisibilityPass::runsStage(Kernel::Water, sea, sun));
-                EXPECT_FALSE(VisibilityPass::runsStage(Kernel::Water, dry, sun));
-                EXPECT_EQ(VisibilityPass::runsStage(Kernel::Media, sea, sun), sun);
-                EXPECT_FALSE(VisibilityPass::runsStage(Kernel::Media, dry, sun));
-                for (const Kernel always : { Kernel::Visibility, Kernel::Paint, Kernel::Direct, Kernel::Panes,
-                         Kernel::Bounce, Kernel::Landing, Kernel::Unbounced })
-                {
-                    EXPECT_TRUE(VisibilityPass::runsStage(always, dry, sun));
-                    EXPECT_TRUE(VisibilityPass::runsStage(always, sea, sun));
-                }
-            }
-        }
-
-        /// **Tuples a stage reads alike share its pipeline** (`VisibilityPass::canonicalOf`): the unbounced
+        /// **Tuples a stage reads alike share its pipeline** (`TraceKernels`): the unbounced
         /// stage reads the sea, so a tuple without one runs a pipeline of its own; the eye's stage reads a relief,
         /// so a tuple without one does too, and the maps in every tuple, so a tuple without them runs the pipeline
         /// with them. Of the stage pipelines listed, 11 are shared: the media stage reads neither the maps nor a
@@ -499,32 +480,31 @@ namespace Rtx
         /// with neither runs the one with the maps.
         TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline)
         {
-            const std::vector<VisibilityPass::NamedKernel>& kernels = specialized().mKernels;
-            const auto of = [&](std::string_view name, VisibilityVariant tuple) {
-                const auto found = std::ranges::find_if(kernels, [&](const VisibilityPass::NamedKernel& kernel) {
-                    return kernel.mName == name && kernel.mTuple == tuple.index();
-                });
+            const std::vector<NamedKernel>& kernels = specialized().mKernels;
+            const auto of = [&](std::string_view name, TraceTuple tuple) {
+                const auto found = std::ranges::find_if(kernels,
+                    [&](const NamedKernel& kernel) { return kernel.mName == name && kernel.mTuple == tuple.index(); });
                 return found != kernels.end() ? found->mPipeline : nullptr;
             };
 
-            const VisibilityVariant full{};
+            const TraceTuple full{};
             const Pipeline* const whole = of("unbounced", full);
             ASSERT_NE(whole, nullptr);
-            EXPECT_NE(of("unbounced", VisibilityVariant{ .mSea = false }), whole);
-            const VisibilityVariant flat{ .mRelief = false };
+            EXPECT_NE(of("unbounced", TraceTuple{ .mSea = false }), whole);
+            const TraceTuple flat{ .mClass = StageClass::Maps };
             EXPECT_NE(of("visibility", flat), of("visibility", full));
-            EXPECT_EQ(of("visibility", VisibilityVariant{ .mMaps = false, .mRelief = false }), of("visibility", flat));
+            EXPECT_EQ(of("visibility", TraceTuple{ .mClass = StageClass::Plain }), of("visibility", flat));
             EXPECT_NE(of("visibility", flat), nullptr);
 
             std::vector<const Pipeline*> distinct;
             distinct.reserve(kernels.size());
-            for (const VisibilityPass::NamedKernel& kernel : kernels)
+            for (const NamedKernel& kernel : kernels)
                 distinct.push_back(kernel.mPipeline);
             std::ranges::sort(distinct);
             const auto [first, last] = std::ranges::unique(distinct);
             distinct.erase(first, last);
-            EXPECT_EQ(of("paint", VisibilityVariant{ .mSea = false, .mRelief = false }), of("paint", full));
-            EXPECT_NE(of("paint", VisibilityVariant{ .mMaps = false, .mRelief = false }), of("paint", full));
+            EXPECT_EQ(of("paint", TraceTuple{ .mSea = false, .mClass = StageClass::Maps }), of("paint", full));
+            EXPECT_NE(of("paint", TraceTuple{ .mClass = StageClass::Plain }), of("paint", full));
             EXPECT_EQ(kernels.size() - distinct.size(), 11u) << "the stage pipelines shared tuples save";
         }
 
@@ -540,11 +520,12 @@ namespace Rtx
             const SetLayout textures = TextureArray::describeLayout(empty);
             const SetLayout channels = GBuffer::describeLayout(empty);
             const SetLayout volume = FogVolume::describeLayout(empty);
-            const VisibilityPass pass(empty, textures, channels, volume, false, true, UpscaleMasks::Written);
+            const TraceInputs inputs(empty, textures, channels, volume);
+            const TraceKernels pass(empty, inputs.layouts(), KernelOptions{});
 
-            EXPECT_THROW(pass.awaitKernels(KernelSet::Drawing, std::chrono::hours(1)), InputError);
-            EXPECT_THROW(pass.awaitKernels(KernelSet::Drawing, std::chrono::hours(1)), InputError);
-            EXPECT_THROW(pass.awaitKernels(KernelSet::Every, std::chrono::milliseconds::zero()), InputError);
+            EXPECT_THROW(pass.await(KernelSet::Drawing, std::chrono::hours(1)), InputError);
+            EXPECT_THROW(pass.await(KernelSet::Drawing, std::chrono::hours(1)), InputError);
+            EXPECT_THROW(pass.await(KernelSet::Every, std::chrono::milliseconds::zero()), InputError);
         }
     }
 }

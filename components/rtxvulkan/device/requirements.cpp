@@ -267,6 +267,10 @@ namespace Rtx
                 } },
             RequiredFeature{ "shaderSampledImageArrayNonUniformIndexing",
                 +[](DeviceFeatures& f) -> VkBool32& { return f.mVulkan12.shaderSampledImageArrayNonUniformIndexing; } },
+            // The frame's zones' timestamps are reset from the host once a frame (`GpuTimer::beginFrame`), and so
+            // are the counters, which a command buffer that begins a performance query may not reset. Core in 1.2.
+            RequiredFeature{
+                "hostQueryReset", +[](DeviceFeatures& f) -> VkBool32& { return f.mVulkan12.hostQueryReset; } },
             RequiredFeature{
                 "scalarBlockLayout", +[](DeviceFeatures& f) -> VkBool32& { return f.mVulkan12.scalarBlockLayout; } },
 

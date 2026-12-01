@@ -11,8 +11,30 @@
 #include "gbuffer.h"
 #include "look.h"
 
-#include "compose.glsl"
-#include "stagerecord.glsl"
+#include "upscalemasks.glsl"
+
+/// The picture a pixel's channels make: what the trace resolved on its own, the bounce with the surface's
+/// albedos multiplied back in, the sky's source and the lamps each by how much of it got through, the
+/// lobe's light, and what was drawn for the see-through layers with theirs.
+///
+/// The fill by the albedos' difference, over the whole bounce by the diffuse one: `albedo × (indirect -
+/// fill) + ambientAlbedo × fill` written so a surface whose two albedos are one adds nought to the bounce it
+/// had, the same bits and not the same sum rounded another way.
+///
+/// One function for the two places, which must meet to the bit: a frame the trace composed and the same
+/// frame the composite composed from a filter's first frame are one picture.
+///
+/// @param indirect,fill `CHANNEL_INDIRECT` and `CHANNEL_FILL`, or the cascade's means of both.
+/// @param shadowed,shadow `CHANNEL_SHADOWED`'s light, and its ray's own bit where nothing filters
+///        it or the shadow denoiser's answer where something does.
+/// @param lamped,lampShadow the same for the lamps, `CHANNEL_LAMPED`.
+/// @param paneAlbedo,pane `CHANNEL_PANE_ALBEDO`, and `CHANNEL_PANE` or the pane filter's mean.
+vec3 composedLight(vec3 direct, vec3 albedo, vec3 indirect, vec3 ambientAlbedo, vec3 fill, vec3 shadowed,
+    float shadow, vec3 lamped, float lampShadow, vec3 specular, vec3 paneAlbedo, vec3 pane)
+{
+    return direct + albedo * indirect + (ambientAlbedo - albedo) * fill + shadowed * shadow + lamped * lampShadow
+        + specular + paneAlbedo * pane;
+}
 
 /// The picture at the pixel stored at `stored`: `directLight` with the bounce and its fill multiplied back by
 /// their albedos, each shadowed source by what got through (the shadow denoiser's answer where its field ran,
@@ -32,21 +54,6 @@ vec3 resolvedLight(ivec2 stored, vec3 directLight, vec3 bounce, vec3 fillShare, 
     return composedLight(directLight, imageLoad(albedo, stored).rgb, bounce, imageLoad(ambientAlbedo, stored).rgb,
         fillShare,
         sky.rgb, skySeen, lamps.rgb, lampSeen, lobe, imageLoad(paneAlbedo, stored).rgb, imageLoad(pane, stored).rgb);
-}
-
-/// Writes what the upscaler is told its motion vector does not describe at the pixel `at`, whose record is
-/// stored at `stored` (`CHANNEL_UPSCALE_MASKS`): the layers' light, which moves as the nearest layer does,
-/// against `light`, the whole pixel's as this pass composed it; and the water's share, which the trace
-/// measured.
-void storeUpscaleMasks(ivec2 at, ivec2 stored, vec3 light)
-{
-    const StageRecord record = unpackStageRecord(imageLoad(stageRecord, stored));
-    // Floored only so a black pixel divides by something: any layer's light over it then gives the
-    // ceiling of one, which the `min` holds the share to whatever the floor is.
-    const float lit = max(dot(light, LUMINANCE_WEIGHTS), 1e-6);
-    const float paneMisMoved = min(record.mPaneOwn / lit, 1.0) * record.mPaneApart;
-    RTX_STORE_COUNTED(upscaleMasks, at,
-        vec4(min(vec2(paneMisMoved, record.mWaterMisMoved), vec2(UPSCALE_MASK_CEILING)), 0.0, 0.0))
 }
 
 #endif

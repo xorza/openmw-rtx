@@ -31,11 +31,13 @@
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -720,10 +722,13 @@ namespace Rtx::Testing
         /// @param layers what each pane is made of, its own alpha included, from the eye inwards.
         /// @param apart how far apart the panes stand along y: ten for a stack of six at most, and closer for a
         ///        deeper one, which has to stand clear of the wall too.
+        /// @param onArms how many of the nearest panes stand on the player's arms, whose eye is the world's here,
+        ///        and the rest in the world.
         /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
         std::uint8_t litThroughStack(std::span<const osg::Vec4f> layers, const osg::Vec3f& irradiance,
-            float apart = 10.0f, std::source_location where = std::source_location::current())
+            float apart = 10.0f, std::size_t onArms = 0, std::source_location where = std::source_location::current())
         {
+            assert(onArms <= layers.size());
             assert(layers.empty() || -60.0f + apart * static_cast<float>(layers.size() - 1) < 0.0f);
 
             const ::testing::ScopedTrace trace(
@@ -741,7 +746,8 @@ namespace Rtx::Testing
                 for (osg::Vec3f& corner : pane)
                     corner.x() -= away;
 
-                addPane(scene, pane, layers[at]);
+                addPane(scene, pane, layers[at], 1.0f, false,
+                    at < onArms ? InstanceClass::FirstPerson : InstanceClass::Static);
             }
 
             const Shaders::VisibilityConstants camera = wallCamera(size, irradiance);

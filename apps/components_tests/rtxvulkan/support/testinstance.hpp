@@ -5,6 +5,7 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 
 namespace Rtx
 {

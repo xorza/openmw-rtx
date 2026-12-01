@@ -14,7 +14,7 @@
 // table. None takes `nonuniformEXT`, which is for an index into a descriptor array, not a reference.
 //
 // The declarations are here and `bindings.h` holds the numbers: set zero's are shared with
-// `VisibilityPass`, which writes the same slots.
+// `TraceInputs`, which writes the same slots.
 //
 // Four sets, by who made what they name: zero is the frame and what it points at, pushed; one is the
 // bindless textures a scene owns; two is the channels a `GBuffer` owns (`gbuffer.h`); three is the air a
@@ -141,7 +141,7 @@ layout(set = SET_CHANNELS, binding = STAGE_THROUGHPUT, GBUFFER_STAGE_THROUGHPUT)
 layout(set = SET_CHANNELS, binding = STAGE_LIFT, GBUFFER_STAGE_LIFT) uniform uimage2D stageLift;
 
 /// The solid's hit and the ray that met it (`STAGE_HIT`, `STAGE_RAY_FROM`, `STAGE_RAY_ALONG`):
-/// `storeStageSolid` says what each holds.
+/// `storeSolidHit` says what each holds.
 layout(set = SET_CHANNELS, binding = STAGE_HIT, GBUFFER_STAGE_HIT) uniform uimage2D stageHit;
 layout(set = SET_CHANNELS, binding = STAGE_RAY_FROM, GBUFFER_STAGE_RAY) uniform image2D stageRayFrom;
 layout(set = SET_CHANNELS, binding = STAGE_RAY_ALONG, GBUFFER_STAGE_RAY) uniform image2D stageRayAlong;
@@ -155,7 +155,7 @@ layout(set = SET_CHANNELS, binding = STAGE_LANDING_HIT, GBUFFER_STAGE_HIT) unifo
 layout(set = SET_CHANNELS, binding = STAGE_LANDING_RAY_FROM, GBUFFER_STAGE_RAY) uniform image2D landingRayFrom;
 layout(set = SET_CHANNELS, binding = STAGE_LANDING_RAY_ALONG, GBUFFER_STAGE_RAY) uniform image2D landingRayAlong;
 
-/// How far toward the eye the solid's relief showed its texture (`STAGE_RELIEF`): `storeStageSolid` says
+/// How far toward the eye the solid's relief showed its texture (`STAGE_RELIEF`): `storeSolidHit` says
 /// what it holds.
 layout(set = SET_CHANNELS, binding = STAGE_RELIEF, GBUFFER_STAGE_RELIEF) uniform image2D stageRelief;
 
@@ -171,20 +171,9 @@ layout(set = SET_CHANNELS, binding = STAGE_LAMPS_SEEN, GBUFFER_STAGE_LAMPS_SEEN)
 /// `storeStagePaint` says what it holds.
 layout(set = SET_CHANNELS, binding = STAGE_PAINT, GBUFFER_STAGE_PAINT) uniform uimage2D stagePaint;
 
-/// The tiles the later stages run over, which the trace appends, and the pixels the landing's stage runs
-/// over, which the bounce's appends (`STAGE_TILES`): each tile list's count in its indirect dispatch's `x`,
-/// which the frame's `GBuffer::begin` sets to nought, and each tile list `stageTileCapacity` long; each
-/// bounce ray's landings counted in its word beside, and their array a pixel of the frame long.
-layout(set = SET_CHANNELS, binding = STAGE_TILES, std430) buffer StageTiles
-{
-    uvec4 mDispatches[STAGE_DISPATCHES];
-
-    /// For each bounce ray, in `x`, how many landings are listed from the end, and in `y`, how many
-    /// workgroups both runs take (`appendLandings`).
-    uvec2 mLandedApart[MAX_BOUNCE_RAYS];
-    uint mTiles[];
-}
-stageTiles;
+/// The lists the later stages run over (`StageTiles`), in the channels' set for the trace's stages.
+#define STAGE_TILES_AT set = SET_CHANNELS, binding = STAGE_TILES
+#include "stagetiles.glsl"
 
 // The trace's counts, added to one atomic at a time where a ray ends: `countMiss` says why the
 // misses and not the hits, which a room of nothing but hits made cost.
@@ -202,7 +191,7 @@ layout(set = SET_PASS, binding = BIND_SUN_GLARE, scalar) buffer SunGlare
 };
 
 // A buffer and not a push constant: the frame's description passed 256 bytes, every byte
-// `maxPushConstantsSize` promises on this hardware; `VisibilityPass` writes it into a buffer of its own.
+// `maxPushConstantsSize` promises on this hardware; `TraceInputs` writes it into a buffer of its own.
 //
 // Uniform and not storage, worth a few per cent of the trace: every pixel reads half of these fields
 // several times over, and a uniform block is promoted to a constant bank the way a push constant is.

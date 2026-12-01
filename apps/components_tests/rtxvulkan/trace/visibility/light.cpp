@@ -397,6 +397,18 @@ namespace Rtx::Testing
             EXPECT_EQ(through(6), litThroughStack({}, bright * 0.015625f));
             EXPECT_GT(through(6), 0) << "six layers is past the panes lit by rays, and it is not black";
 
+            // **The arms' layers and the world's are one stack** (`PaneStack`): the nearest pane on the player's
+            // arms and the next in the world let a quarter through as two in the world do, an eighth with a second
+            // behind them, and two on the arms over one in the world the same eighth.
+            EXPECT_EQ(litThroughStack(std::span(stack).first(1), bright, 10.0f, 1), through(1))
+                << "one pane on the arms, over the wall";
+            EXPECT_EQ(litThroughStack(std::span(stack).first(2), bright, 10.0f, 1), through(2))
+                << "a pane on the arms over one in the world";
+            EXPECT_EQ(litThroughStack(std::span(stack).first(3), bright, 10.0f, 1), through(3))
+                << "a pane on the arms over two in the world";
+            EXPECT_EQ(litThroughStack(std::span(stack).first(3), bright, 10.0f, 2), through(3))
+                << "two panes on the arms over one in the world";
+
             // **A layer just short of where the peel starts again is passed** (`nextLayer`): the start is a few ulps
             // past the last layer, and what stands there is that surface met again, as a traversal may report one
             // triangle twice. Two half panes laid in one place are one layer, as the peel's ray a layer had it, and
@@ -1483,14 +1495,18 @@ namespace Rtx::Testing
         /// its own the metal floor sent back the sun's mirror image alone, which the eye's wall never meets. Over one
         /// bounce ray, whose landing is stored in the solid's place, and two, whose first is stored apart
         /// (`landingApart`).
+        ///
+        /// **And its diffuse half keeps what the lobe did not reflect**, `albedo * (1 - E) + E`: a white dielectric
+        /// floor sends back what the white floor does too, `(1 - E) + E`, one to a rounding, at a mirror's roughness,
+        /// a middling one and the roughest, and at every cosine the wall's bounces land at. Added whole to its
+        /// albedo, the lobe sent back `1 + E`, four hundredths over what it met at the least.
         TEST_F(RtxVisibilityTest, aBouncesLandingTakesItsLobeAsDiffuse)
         {
             SceneIdentities identities;
             constexpr std::uint32_t size = 16;
             constexpr std::array<std::uint8_t, 4> whiteTexel{ 255, 255, 255, 255 };
-            constexpr std::array<std::uint8_t, 4> metalTexel{ 255, 128, 255, 255 };
-            const std::array<TextureData, 2> textures{ describeTexel(whiteTexel, TextureIndex(0)),
-                describeTexel(metalTexel, TextureIndex(1)) };
+            using MapTexel = std::array<std::uint8_t, 4>;
+            constexpr MapTexel metalTexel{ 255, 128, 255, 255 };
             const std::array<osg::Vec3f, 4> floorQuad{ osg::Vec3f(-400.0f, -400.0f, -100.0f),
                 osg::Vec3f(400.0f, -400.0f, -100.0f), osg::Vec3f(400.0f, 0.0f, -100.0f),
                 osg::Vec3f(-400.0f, 0.0f, -100.0f) };
@@ -1498,7 +1514,10 @@ namespace Rtx::Testing
                 osg::Vec3f(1.0f, 5000.0f, 5000.0f), osg::Vec3f(1.0f, 5000.0f, 5002.0f),
                 osg::Vec3f(-1.0f, 5000.0f, 5002.0f) };
 
-            const auto indirectOver = [&](bool metal, std::uint32_t rays) {
+            // The wall's indirect light with `texel` as the scene's specular map, on the floor where `onFloor`.
+            const auto indirectOver = [&](const MapTexel& texel, bool onFloor, std::uint32_t rays) {
+                const std::array<TextureData, 2> textures{ describeTexel(whiteTexel, TextureIndex(0)),
+                    describeTexel(texel, TextureIndex(1)) };
                 SceneDesc scene(identities);
                 const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
                 const TextureIndex map = scene.textures().add(
@@ -1510,7 +1529,8 @@ namespace Rtx::Testing
                         .mMaterial = scene.addMaterial(material) });
                 };
                 place(sWallQuad, Material{ .mDiffuse = diffuse });
-                place(floorQuad, Material{ .mDiffuse = diffuse, .mSpecular = metal ? map : sNoRow, .mTwoSided = true });
+                place(
+                    floorQuad, Material{ .mDiffuse = diffuse, .mSpecular = onFloor ? map : sNoRow, .mTwoSided = true });
                 place(asideQuad, Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true });
 
                 Shaders::VisibilityConstants camera = Testing::makeCamera(
@@ -1528,17 +1548,25 @@ namespace Rtx::Testing
 
             for (const std::uint32_t rays : { 1u, 2u })
             {
-                const std::vector<float> white = indirectOver(false, rays);
-                const std::vector<float> metal = indirectOver(true, rays);
-                ASSERT_EQ(metal.size(), white.size());
+                const std::vector<float> white = indirectOver(metalTexel, false, rays);
                 std::size_t landed = 0;
                 for (std::size_t value = 0; value < white.size(); value += 4)
-                {
                     landed += white[value] > 0.0f ? 1 : 0;
-                    EXPECT_NEAR(metal[value], white[value], white[value] * 0x1p-20f)
-                        << "pixel " << value / 4 << " of " << rays << " bounce rays";
-                }
                 EXPECT_GT(landed, 0u) << "no bounce reached the floor lit, of " << rays << " bounce rays";
+
+                // A metal at a middling roughness, and a dielectric at three: the map's red is its metalness and
+                // its green its roughness.
+                constexpr std::array<MapTexel, 4> maps{ metalTexel, MapTexel{ 0, 26, 255, 255 },
+                    MapTexel{ 0, 128, 255, 255 }, MapTexel{ 0, 255, 255, 255 } };
+                for (const MapTexel& map : maps)
+                {
+                    SCOPED_TRACE(testing::Message() << "metalness " << +map[0] << " roughness " << +map[1]);
+                    const std::vector<float> mapped = indirectOver(map, true, rays);
+                    ASSERT_EQ(mapped.size(), white.size());
+                    for (std::size_t value = 0; value < white.size(); value += 4)
+                        EXPECT_NEAR(mapped[value], white[value], white[value] * 0x1p-20f)
+                            << "pixel " << value / 4 << " of " << rays << " bounce rays";
+                }
             }
         }
 
@@ -1704,11 +1732,13 @@ namespace Rtx::Testing
 
             // The pixel on the host: the diffuse half about `shading` and the lobe about `facing`, at a
             // metalness of `metal` and a vertex tint of `tint`, both faded by what `shading`, mapped
-            // over the vertex normal `base`, keeps of the lamp (`bumpShadowing`), and kept whole where
+            // over the vertex normal `base`, keeps of the lamp (`bumpShadowingAt`), and kept whole where
             // nothing is mapped.
             const auto expected = [&](const osg::Vec3f& vertex, const osg::Vec3f& shading, const osg::Vec3f& facing,
                                       float metal, float tint = 1.0f) {
-                const float kept = shading == vertex ? 1.0f : Shaders::bumpShadowing(vertex * toLamp, vertex * shading);
+                const float kept = shading == vertex
+                    ? 1.0f
+                    : Shaders::bumpShadowingAt(vertex * toLamp, Shaders::bumpTerminator(vertex * shading));
                 osg::Vec3f halfway = toEye + toLamp;
                 halfway.normalize();
                 const float toLight = facing * toLamp;
@@ -2815,7 +2845,7 @@ namespace Rtx::Testing
             point.mSourceRadius = 0.0f;
             point.mClearance = 0.0f;
 
-            // Its own open reading, and it has to be its own: a size softens the singularity in `falloff` as
+            // Its own open reading, and it has to be its own: a size softens the singularity in `falloffAt` as
             // well as widening the shadow ray, so the two lamps do not deliver the same light at the same place
             // (400 units out, one divides by `400^2 + 20^2` and the other by `400^2 + 1`), and divided by the
             // sized lamp's reading a point that clears every ray would read 1.0025 rather than one.

@@ -41,6 +41,7 @@ namespace Rtx
         const Buffer& getNoShare() const { return mNoShare; }
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::SunGlareConstants> mPipeline;
 
         Buffer mCounts;

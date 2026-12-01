@@ -4,8 +4,6 @@
 
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
-#include <components/rtxvulkan/shaders/shared/pane.h>
-#include <components/rtxvulkan/shaders/shared/specular.h>
 
 namespace Rtx
 {
@@ -13,15 +11,11 @@ namespace Rtx
     {
         constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HISTORY_CLAMP_BINDINGS> sBindings
             = computeBindings<Shaders::HISTORY_CLAMP_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
-
-        // The shaders' constants, equal by design, held equal.
-        // NOLINTNEXTLINE(misc-redundant-expression)
-        static_assert(SPECULAR_MEAN == HISTORY_CLAMP_MEAN && PANE_MEAN == HISTORY_CLAMP_MEAN,
-            "a filter's slow mean in another format than the clamp holds it in");
     }
 
     HistoryClampPass::HistoryClampPass(const Device& device)
-        : mPipeline(device, sBindings, {}, "historyclamp.comp.spv", "history clamp")
+        : mLayout(computeLayout<Shaders::HistoryClampConstants>(device, sBindings))
+        , mPipeline(device, { .mLayout = mLayout, .mModule = "historyclamp.comp.spv", .mName = "history clamp" })
     {
     }
 

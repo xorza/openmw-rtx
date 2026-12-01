@@ -45,6 +45,7 @@ namespace Rtx
         /// Where image `image` of the frame's words lie in the lanes, counted in images.
         static std::size_t lanesOf(std::size_t image);
 
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::DigestConstants> mPipeline;
 
         /// Where the words are folded, in the device's own memory, and copied out of once: folded

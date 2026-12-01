@@ -8,6 +8,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/device/handles.hpp>
@@ -18,6 +19,7 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 
+#include "rendererfilter.hpp"
 #include "tracepast.hpp"
 
 namespace Rtx
@@ -48,11 +50,13 @@ namespace Rtx
 
     /// What a trace writes of the channels only some traces need, every other channel being written
     /// by every trace: the puffs' layer where a puff can be met (`VisibilityConstants::mPuffsInFrame`),
-    /// and the fill where a bounce is traced.
+    /// the fill where a bounce is traced, and the lobe's light and albedo where the scene places a
+    /// material that wears a map (`VisibilityConstants::mLobed`), the only way a surface has a lobe.
     struct ChannelWrites
     {
         bool mPuffs = true;
         bool mFill = true;
+        bool mLobe = true;
 
         bool writes(Channel channel) const;
     };
@@ -144,12 +148,14 @@ namespace Rtx
 
         VkDescriptorSet getSet() const { return mSet.get(mNow); }
 
-        std::uint32_t getWidth() const { return get(Channel::Direct).getWidth(); }
-        std::uint32_t getHeight() const { return get(Channel::Direct).getHeight(); }
+        /// The frame's extent, off a channel kept in the frame's own order: one stored in fields is a column
+        /// wider at an odd width (`Shaders::storedWidth`).
+        std::uint32_t getWidth() const { return get(Channel::Lift).getWidth(); }
+        std::uint32_t getHeight() const { return get(Channel::Lift).getHeight(); }
 
-        /// Discards the contents of every channel `writes` names and makes it writable, which is how a
-        /// frame starts. Waits for the previous frame's readers to be done with them, so that one set
-        /// of channels can serve a window that keeps several frames in flight.
+        /// Starts a frame's channels, each written whole before it is read: lays them out where no frame has,
+        /// discards the stage images and empties the lists. One set of channels serves a window that keeps
+        /// several frames in flight, each behind the barrier its command buffer opened with.
         ///
         /// A channel the trace does not write holds what the trace writes where it has nothing to
         /// say (no lobe, no puff), so every reader (digest, read-back, any pass reading it) meets the
@@ -169,10 +175,12 @@ namespace Rtx
         /// indirect dispatch.
         const Buffer& getStageTiles() const { return mStageTiles; }
 
-        /// Turns the lamp lists for a frame `width` by `height`: the frame before's become what this one reads, and the
-        /// other is what it writes (`GpuTables::mLampLists`). Before the frame's block is written, which carries both
-        /// and whether the read ones hold anything (`holdsLampLists`).
-        void turnLampLists(std::uint32_t width, std::uint32_t height);
+        /// Turns both pairs for a trace of a frame `width` by `height`: the surfaces the trace before wrote become
+        /// what this one holds its histories to (`getHeld`), and the lamp lists it wrote what this one reads, the
+        /// other of each being this trace's to write (`GpuTables::mLampLists`). **Once a trace, ahead of everything
+        /// that binds the set or reads a list**: the frame's block carries both lists and whether the read ones
+        /// hold anything (`holdsLampLists`), and a launch recorded ahead of `begin` binds the set the stages will.
+        void turn(std::uint32_t width, std::uint32_t height);
 
         /// Whether the lists this frame reads were written by the frame before at this frame's extent: the tiles
         /// they stand for are this frame's. False for the first frame a G-buffer traces.
@@ -186,6 +194,10 @@ namespace Rtx
         /// some of it: a dispatch after a dispatch, every image left in `GENERAL`, and a tile list
         /// read as an indirect dispatch's arguments.
         static void handToStage(VkCommandBuffer commands);
+
+        /// Dispatches the bound kernel over `list` (`STAGE_LIST_*`, `STAGE_DISPATCH_LANDING`): the list's
+        /// indirect dispatch, which the stage before counted up as it appended.
+        void dispatchOver(VkCommandBuffer commands, std::uint32_t list) const;
 
         /// Orders the pass that wrote them against the passes about to read them, as
         /// `Use::sAnyShaderRead`. The composite, which writes the frame over the direct channel,
@@ -224,8 +236,8 @@ namespace Rtx
         /// which set binds it: each frame's `begin` turns it.
         std::uint32_t mNow = 0;
 
-        /// Whether the frame before's images are laid out, which the first `begin` does.
-        bool mHeldLaidOut = false;
+        /// Whether the channels are laid out, the frame before's with them, which the first `begin` does.
+        bool mLaidOut = false;
 
         /// Whether each channel holds its nothing from a clear `begin` recorded and nothing wrote
         /// it since. False from the start, since a channel made holds nothing defined.

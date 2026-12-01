@@ -36,7 +36,7 @@
 // Which binding of `SET_VOLUME` each image is, for the shaders that declare them and the owner that
 // writes them.
 //
-// **Twenty-two bindings, nine images among them named twice**, because Vulkan has no descriptor a
+// **Twenty-three bindings, nine images among them named twice**, because Vulkan has no descriptor a
 // shader may both sample and store through, and every one but a pair's history is written by one pass and
 // read by the next. The column depth is named once: both passes reach it through the one storage binding.
 //

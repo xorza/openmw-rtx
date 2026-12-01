@@ -1,4 +1,5 @@
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -296,6 +297,24 @@ namespace Rtx
                     narrow.mEyes.mWorld.mBasis.mUp[axis] / narrow.mEyes.mWorld.mBasis.mUp.length(), 1e-6f)
                     << "up " << axis;
             }
+
+            // **And nothing else of the camera**, which is what lets a filter take the arms' eye as the world's
+            // with those three selected into it (`eyeOfPixel`): a shifted centre and a jitter come through as
+            // they stood, and the widened camera with the three put back is the camera it was made of.
+            Shaders::Camera shifted = narrow.mEyes.mWorld;
+            shiftPicture(shifted, osg::Vec2f(0.25f, -0.125f));
+            shifted.mJitter = osg::Vec2f(0.125f, -0.375f);
+
+            Shaders::Camera back = cameraAtFieldOfView(shifted, 90.0f).value();
+            EXPECT_NE(back.mBasis.mRight, shifted.mBasis.mRight);
+            EXPECT_NE(back.mBasis.mUp, shifted.mBasis.mUp);
+            EXPECT_NE(back.mSpreadAngle, shifted.mSpreadAngle);
+            back.mBasis.mRight = shifted.mBasis.mRight;
+            back.mBasis.mUp = shifted.mBasis.mUp;
+            back.mSpreadAngle = shifted.mSpreadAngle;
+            // By its words and not field by field, so a field the camera gains is held to this too.
+            using Words = std::array<std::uint32_t, sizeof(Shaders::Camera) / sizeof(std::uint32_t)>;
+            EXPECT_EQ(std::bit_cast<Words>(back), std::bit_cast<Words>(shifted));
         }
 
         /// Halton, against its own definition worked out by hand: term one in base two is 0.1 binary and term two

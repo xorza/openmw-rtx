@@ -98,11 +98,13 @@ namespace Rtx
         };
 
         /// Orders the dispatches just recorded against the ones about to read what they wrote.
-        void handOver(VkCommandBuffer commands) const;
+        void orderForReaders(VkCommandBuffer commands) const;
 
         const Device& mDevice;
 
+        PipelineLayout mRowsLayout;
         ComputePipeline<Shaders::WaveRowsConstants> mRowsPipeline;
+        PipelineLayout mColumnsLayout;
         ComputePipeline<Shaders::WaveColumnsConstants> mColumnsPipeline;
         MipChainPass mMips;
 
@@ -116,8 +118,7 @@ namespace Rtx
         SeaState mSea;
 
         /// The moment the tiles were last synthesised at, or nothing where they hold no sea of
-        /// `mSea`'s. Mutable as the tiles are: `record` writes both, and a record is const because
-        /// it changes nothing a caller holds.
+        /// `mSea`'s, which `record` writes with the tiles.
         std::optional<osg::Vec2f> mSynthesised;
 
         float mSlope = 0.0f;

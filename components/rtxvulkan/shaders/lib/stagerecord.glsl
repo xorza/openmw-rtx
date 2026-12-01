@@ -2,8 +2,8 @@
 #define OPENMW_COMPONENTS_RTXVULKAN_SHADERS_LIB_STAGERECORD_GLSL
 
 // What the trace hands its later stages of a pixel (`STAGE_RECORD`), with no image bound: the stages
-// read and write it through `stage.glsl`, and the passes that compose the frame read its masks'
-// halves (`resolve.glsl`).
+// read and write it through `stage.glsl`, and the passes that write a pixel of the frame read its masks'
+// halves (`upscalemasks.glsl`).
 
 /// Which solid a pixel's stages light, as the trace found it: none, the eye's own behind its layers,
 /// or what the pixel's field's water path found (`WaterRun`), cast again from the water the eye's ray
@@ -18,7 +18,7 @@ const uint STAGE_WATER_PATH = 2u;
 const uint STAGE_WATER_PENDING = 3u;
 
 /// Where a stage record's flags word holds whether a column of water on the pixel's path is one the
-/// media stage marches (`EyeRun::mMarches`).
+/// media stage marches (`WaterRun::mMarches`).
 const uint STAGE_MEDIA = 1u << 3u;
 
 /// And whether a see-through layer stands in front of the pixel's surface, whose peel the layers'
@@ -57,7 +57,7 @@ const uint STAGE_DECAL_LIES = 1u << 10u;
 struct StageRecord
 {
     uint mKind;
-    uint mArms;
+    bool mArms;
     bool mMedia;
     bool mLayered;
     bool mDetailed;
@@ -76,7 +76,7 @@ struct StageRecord
 /// hold them in bytes.
 uvec4 packStageRecord(StageRecord record)
 {
-    return uvec4(record.mKind | record.mArms << 2u | (record.mMedia ? STAGE_MEDIA : 0u)
+    return uvec4(record.mKind | uint(record.mArms) << 2u | (record.mMedia ? STAGE_MEDIA : 0u)
             | (record.mLayered ? STAGE_LAYERED : 0u) | (record.mDetailed ? STAGE_DETAILED : 0u)
             | (record.mBounceLobe ? STAGE_BOUNCE_LOBE : 0u) | (record.mMirror ? STAGE_MIRROR : 0u)
             | (record.mDecal ? STAGE_DECAL_LIES : 0u) | record.mLayerClass << STAGE_LAYER_CLASS_SHIFT,
@@ -87,7 +87,7 @@ uvec4 packStageRecord(StageRecord record)
 StageRecord unpackStageRecord(uvec4 words)
 {
     const vec2 shares = unpackHalf2x16(words.w);
-    return StageRecord(words.x & 3u, (words.x >> 2u) & 1u, (words.x & STAGE_MEDIA) != 0u,
+    return StageRecord(words.x & 3u, ((words.x >> 2u) & 1u) != 0u, (words.x & STAGE_MEDIA) != 0u,
         (words.x & STAGE_LAYERED) != 0u, (words.x & STAGE_DETAILED) != 0u, (words.x & STAGE_BOUNCE_LOBE) != 0u,
         (words.x & STAGE_MIRROR) != 0u, (words.x & STAGE_DECAL_LIES) != 0u, (words.x >> STAGE_LAYER_CLASS_SHIFT) & 3u,
         uintBitsToFloat(words.y), uintBitsToFloat(words.z), shares.x, shares.y);
@@ -100,7 +100,7 @@ StageRecord unpackStageRecord(uvec4 words)
 /// them, `WALK_TURNS` at most, and the class in the two above those; the floats as their bits.
 struct WaterPending
 {
-    uint mArms;
+    bool mArms;
     uint mLayer;
     uint mTurns;
     uint mLayerClass;
@@ -111,14 +111,14 @@ struct WaterPending
 
 uvec4 packWaterPending(WaterPending pending)
 {
-    return uvec4(STAGE_WATER_PENDING | pending.mArms << 2u | pending.mLayer << 3u | pending.mTurns << 16u
+    return uvec4(STAGE_WATER_PENDING | uint(pending.mArms) << 2u | pending.mLayer << 3u | pending.mTurns << 16u
             | pending.mLayerClass << 28u,
         floatBitsToUint(pending.mTmin), floatBitsToUint(pending.mPanesThrough), floatBitsToUint(pending.mArmsThrough));
 }
 
 WaterPending unpackWaterPending(uvec4 words)
 {
-    return WaterPending((words.x >> 2u) & 1u, (words.x >> 3u) & 0x1fffu, (words.x >> 16u) & 0xfffu,
+    return WaterPending(((words.x >> 2u) & 1u) != 0u, (words.x >> 3u) & 0x1fffu, (words.x >> 16u) & 0xfffu,
         (words.x >> 28u) & 3u, uintBitsToFloat(words.y),
         uintBitsToFloat(words.z), uintBitsToFloat(words.w));
 }

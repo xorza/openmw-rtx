@@ -43,5 +43,27 @@ namespace Rtx
             EXPECT_EQ(traced(504, 1020), std::pair(43u, 86u)) << "two past the cover, held to the grid";
             EXPECT_EQ(traced(516, 1032), std::pair(43u, 86u)) << "the picture the grid was grown to";
         }
+
+        /// **A volume's history stands only behind a trace of its own** (`Shaders::AIR_HISTORY`): not at its first
+        /// trace, at every trace after one, and not at the trace after one nothing read the air of (`rest`), which
+        /// wrote none. A volume that keeps no past has none at any.
+        TEST_F(RtxFogVolumeTest, aVolumesHistoryStandsOnlyBehindATraceOfItsOwn)
+        {
+            const SetLayout layout = FogVolume::describeLayout(getDevice());
+            FogVolume kept(getDevice(), layout, 64, 64, TracePast::Kept);
+            EXPECT_FALSE(kept.turn()) << "the first trace";
+            EXPECT_TRUE(kept.turn()) << "the second";
+            EXPECT_TRUE(kept.turn()) << "the third";
+            kept.rest();
+            EXPECT_FALSE(kept.turn()) << "the trace after one that rested";
+            EXPECT_TRUE(kept.turn()) << "and the one after it";
+            kept.rest();
+            kept.rest();
+            EXPECT_FALSE(kept.turn()) << "after two that rested";
+
+            FogVolume dropped(getDevice(), layout, 64, 64, TracePast::Dropped);
+            EXPECT_FALSE(dropped.turn());
+            EXPECT_FALSE(dropped.turn()) << "a volume that keeps no past";
+        }
     }
 }

@@ -37,6 +37,7 @@ namespace Rtx
             VkCommandBuffer commands, const Images& images, const Shaders::HistoryClampConstants& constants) const;
 
     private:
+        PipelineLayout mLayout;
         ComputePipeline<Shaders::HistoryClampConstants> mPipeline;
     };
 }

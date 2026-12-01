@@ -56,6 +56,7 @@ namespace Rtx
 
         /// Two, because a topology is baked into a pipeline: the navmesh is triangles and its
         /// edges, the pathgrid its lines, the collision shapes both.
+        PipelineLayout mLayout;
         GraphicsPipeline<Shaders::LineConstants> mLines;
         GraphicsPipeline<Shaders::LineConstants> mTriangles;
     };

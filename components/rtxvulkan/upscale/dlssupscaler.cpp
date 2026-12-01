@@ -313,7 +313,8 @@ namespace Rtx
             , mSession(api, device, application)
             , mCapabilities(api, api.GetCapabilityParameters, "capabilities")
             , mParameters(api, api.AllocateParameters, "parameter map")
-            , mGuides(device, sGuideBindings, {}, "rrguides.comp.spv", "rr guides")
+            , mGuidesLayout(computeLayout<NoConstants>(device, sGuideBindings))
+            , mGuides(device, { .mLayout = mGuidesLayout, .mModule = "rrguides.comp.spv", .mName = "rr guides" })
             , mBlocks(Buffer::deviceLocal(device, sizeof(Shaders::RrGuideConstants),
                   VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "rr constants"))
         {
@@ -355,6 +356,7 @@ namespace Rtx
         Session mSession;
         ParameterMap mCapabilities;
         ParameterMap mParameters;
+        PipelineLayout mGuidesLayout;
         ComputePipeline<NoConstants> mGuides;
         /// The guide pass's constants, written in queue order (`Buffer::updateInline`): one buffer
         /// for every frame.

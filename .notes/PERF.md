@@ -10,7 +10,9 @@ commit.
   legs a side in turn after a warm-up leg a side, each run ending the turn. A/A: frame within 1%, a zone within 1–2%,
   p99 within 15%. Its host rows move 10–20% between identical runs, so a host change is judged on the other two.
 - **Handheld** (AMD, RADV, its clock held): built in the release container, staged and run by `./omw release remote`,
-  1280x800, 300 frames, one or two legs a side. A/A: frame and every zone within 0.1%, p99 within 2%.
+  1280x800, 300 frames, legs turn about in one session, the two sides one binary with a set of shaders each
+  (`--shaders=<dir>`) where the change is a shader's. A/A: frame within 0.1% and a zone within 0.2% inside a session,
+  a zone within 0.7% across two (`docs/research/2026-12-01-media-water-sprites.md`); p99 within 2%.
 - **AMD iGPU** (a low-end integrated GPU, AMD's Windows driver): native MSVC release of the harness alone, built and
   run by `./omw release remote`, each desk tree in a clone of its own folder's name there (`Projects\openmw-base`
   beside `Projects\openmw`, made once as a `git clone` with its `out\deps` linked to the first's), so an A/B of two
@@ -24,7 +26,8 @@ commit.
   host reads a desk-built set as its own (every zone within 0.3%).
 - **RADV on the desk**: Mesa's `amdgpu` drm-shim (`../mesa/build-shim/`, Mesa's own tree built with `-Dtools=drm-shim -Dvulkan-drivers=amd`), `AMDGPU_GPU_ID` naming the handheld's
   chip: `bench --frames=1 --pipeline-code` compiles every pipeline for that card in six seconds, and the kernel
-  ceilings' test runs under it in ten. A liveness pass over ACO's IR gives each kernel's peak and what rides each loop.
+  ceilings' test runs under it in ten. `./omw kernels --liveness=<dir>` over that folder gives each kernel's peak
+  and what rides each loop untouched, off ACO's IR.
 - **What a kernel holds** is the driver's own answer, printed a pipeline a line in a run's log; its code is
   `--pipeline-code=<dir>`. The census (`shot`, `--pipeline-code`) runs the modules that count, which hold up to 17
   registers more than the shipped ones `bench` runs.
@@ -95,6 +98,7 @@ opacity before it resolves it; neither moved a picture.
 | The direct stage's second lamp ray | `direct` +48% in the guild on the AMD iGPU since the lamps' two strata (`1d7d4140ec`) | not read off the driver's code yet |
 | The material's own texture point made past the ground stack | seven registers ride the stack's loop for the dark, emissive and opacity reads | spiked on NVIDIA with a single-map branch change, not judged: landing +11–16% in the guilds there |
 | A resolve's own registers with a relief | the PBR stack's `direct` at 128 on a demand of 118, its bounce at 112 on 100 | not tried |
+| A guard on `record.mBounceLobe` around the lobe's load and store (`lib/bounced.glsl`) | a tuple without maps compiles the store away already | waits on mapped content on the handheld, whose `bounce` and `landing` decide it |
 | The water stage's scalar spills; the sprites' composite's four spilled registers | 65–70 spilled SGPRs in every water tuple on RADV | not tried: 1.5–2.4 ms and under 0.1 ms on the handheld |
 | A coarser alpha level for the indirect rays' cutout tests | every cutout opaque (picture wrong) bounds it: handheld frame −6.9% at the ship, −6.1% in the guild; cutouts solid for the landing's rays alone moved 45 of 70 pictures | not tried |
 | 64-lane trace workgroups | at 128 registers a Turing or Ampere SM's 16-block cap binds the kernels under 128 | needs such a card |
@@ -138,6 +142,20 @@ Each measured unless it says otherwise; not to be tried again without a new reas
   preloaded instance reaches, make the worst (`docs/research/2026-11-09-instance-preloading.md`).
 - **Capping the shadow ray's nearest search where the penumbra saturates** (analysis): an open ray then walks two
   traversals, and open sky rays are most of them at noon.
+- **The peel's queue in workgroup shared memory**, a lane's slots of `LAYERS_KEPT`: `panes` 17 registers fewer on
+  RADV, but 6144 bytes of shared memory cap it at five waves, the handheld's `panes` ran 10.36 ms at the crystal
+  against 10.09 under one stack of layers, and the eye's stage frees no register for it and falls from eight or
+  nine waves to five (`docs/research/2026-11-30-stage-records-and-stores.md`).
+- **The fog's reprojection coordinate made past its rays**: 77 → 79 registers on RADV. **`media`'s eye ask made
+  again past its column**: 161 either way, one over the tier's edge.
+- **One texture point a ground stack**: a layer's own transform is the row's, held by two tests, and no zone moved
+  on the handheld's vanilla places (`docs/research/2026-11-30-stage-records-and-stores.md`).
+- **The sprites' emitters as a compute dispatch, a texture's mean a fact of its arrival** (analysis): a lane an
+  emitter a frame and sixty-four fetches of a coarsest level, against a count pushed to a dispatch and a new field
+  of every texture's record.
+- **The fog's small fetches spared** (analysis): `fogintegrate.comp`'s own texel fetched once, a crossing's rows of
+  `lib/medium.glsl` read once, an eye's form of `fogEdgeOver`: a fetch the texture cache serves, as the pass's own
+  measurement found of its nine columns, loads through read-only references, and three instructions.
 - **Declined untried**: `FFX_HALF` in the upscaler (moved a still picture 0.30–0.58 px, `fsrcallbacks.glsl`); `fsr
   accumulate` under 112 registers (AMD's own code, kept as it came); the wavelet's divisions as reciprocals (a few per
   cent of a zone at most, and it rounds otherwise); sorting `SceneDesc::orderLights` (tens of microseconds, and the

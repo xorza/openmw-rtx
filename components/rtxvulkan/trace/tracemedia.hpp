@@ -36,17 +36,6 @@ namespace Rtx
         /// @param fog the fog's field, `sFogNoise` unless a test states another.
         TraceMedia(const Device& device, FogField fog);
 
-        /// What a trace of `held` under `camera` reads, for the copy its last placement wrote, and what its launches
-        /// bind beside it, but for the chain's own images, which `TraceChain::record` names. One description for a
-        /// frame and for a picture inside the interface, which differ in the arguments alone.
-        ///
-        /// @param counts the census the launches sum into.
-        /// @param sunGlare the counts the eye's launch adds to: the fader's for a frame,
-        ///        `DisplayChain::getGlareCounts`.
-        /// @param sampling how the frame is drawn: whether it marches a relief (`SamplingSwitches::mRelief`).
-        TraceSubject describe(const DeviceScene& held, const Shaders::VisibilityConstants& camera,
-            const SamplingSwitches& sampling, const Buffer& counts, const Buffer& sunGlare) const;
-
         /// Writes the media's bindings into a trace's push, in the table's order: the sea's tiles
         /// and their curvature, the fog's field, and the wake and its curvature. Sampled from
         /// `GENERAL` rather than moved to a read-only layout, for the reason `BloomPass` gives:

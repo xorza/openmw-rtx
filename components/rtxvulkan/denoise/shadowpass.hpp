@@ -52,6 +52,10 @@ namespace Rtx
             const GBuffer& buffer, const DenoiseFrame& frame) const;
 
     private:
+        /// A layout a module: the mask's, the temporal pass's two and the filter's nine.
+        PipelineLayout mMaskLayout;
+        PipelineLayout mTilesLayout;
+        PipelineLayout mFilterLayout;
         ComputePipeline<Shaders::ShadowMaskConstants> mMask;
         /// The temporal pass over a field of bits, the sky's, and over one of fractions, the lamps'
         /// (`SHADOW_TILES_SPEC_FRACTION`).
