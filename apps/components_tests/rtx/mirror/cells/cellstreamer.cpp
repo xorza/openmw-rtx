@@ -2756,12 +2756,13 @@ namespace Rtx::Testing
             mRing.follow(WorldAround{});
         }
 
-        /// **What the frame gives back reaches the reader by a swap into an empty hand, and waits where the hand is
-        /// full.** Two cells are read and adopted; the reader is then held inside a third. The first cell given back
-        /// is handed; the second, given back while the reader has not taken the first, stays the frame's until the
-        /// reader has, and no list is appended to under the lock. Nothing is lost by the wait: the two reads after
-        /// it are made in the two cells given back, and in no new one.
-        TEST(RtxCellSupplyTest, whatIsGivenBackWaitsForTheReaderToTakeTheLast)
+        /// **What the frame gives back is handed at once, into room the reader made when it lent it.** A cell given
+        /// back while the reader waits with nothing to read lands in the list its read was filed beside. Two more
+        /// are read and adopted and the reader is then held inside a third: each is handed by its own publish, the
+        /// second while the reader has not taken the first, into the list that changed places with that one. No
+        /// publish reaches the heap: a list grown where it is handed grew by how far the reader lagged. Nothing is
+        /// lost on the way: the two reads after are made in the two cells given back, and in no new one.
+        TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade)
         {
             ArmedLand land;
             FewStatics storage;
@@ -2800,6 +2801,12 @@ namespace Rtx::Testing
                 return supply.adoptCell();
             };
 
+            ask(-10);
+            PreparedCell* const early = adopt();
+            ASSERT_NE(early, nullptr);
+            supply.giveBack().mCells.push_back(early);
+            EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
+
             ask(0);
             PreparedCell* const first = adopt();
             ask(10);
@@ -2812,26 +2819,18 @@ namespace Rtx::Testing
             ask(20);
             ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
 
-            supply.giveBack().mCells.push_back(first);
-            supply.publish();
-            EXPECT_TRUE(supply.giveBack().empty()) << "the first was not handed to an empty hand";
-            supply.giveBack().mCells.push_back(second);
-            supply.publish();
-            ASSERT_EQ(supply.giveBack().mCells.size(), 1u) << "handed over what the reader had not taken";
-            EXPECT_EQ(supply.giveBack().mCells[0], second);
+            for (PreparedCell* const lent : { first, second })
+            {
+                supply.giveBack().mCells.push_back(lent);
+                EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
+                EXPECT_TRUE(supply.giveBack().empty()) << "a cell given back waited for the reader";
+            }
 
             land.mLetGo.release();
             PreparedCell* const third = adopt();
             ASSERT_NE(third, nullptr);
             EXPECT_NE(third, first) << "read into a cell the reader had not been given back";
             EXPECT_NE(third, second);
-            for (const Testing::WaitBound bound(Testing::sHandOverPatience);
-                !supply.giveBack().empty() && !bound.passed();)
-            {
-                supply.publish();
-                std::this_thread::yield();
-            }
-            ASSERT_TRUE(supply.giveBack().empty()) << "the second was never handed";
 
             ask(30);
             PreparedCell* const fourth = adopt();

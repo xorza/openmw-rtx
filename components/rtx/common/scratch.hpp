@@ -98,13 +98,18 @@ namespace Rtx
         }
 
         /// One more holder of `object`.
-        void lend(T& object) { ++object.mLent; }
+        void lend(T& object)
+        {
+            ++object.mLent;
+            ++mHolds;
+        }
 
         /// One holder fewer. @return whether that was the last, so the caller empties the object
         /// before it gives it back.
         bool release(T& object)
         {
             assert(object.mLent > 0 && "an object given back more often than it was lent");
+            --mHolds;
             return --object.mLent == 0;
         }
 
@@ -120,6 +125,9 @@ namespace Rtx
 
         /// How many objects this has made, spare or lent.
         std::size_t size() const { return mAll.size(); }
+
+        /// How many holds are out over every object: what may yet be released, each once.
+        std::size_t getHolds() const { return mHolds; }
 
         /// `visit(object, spare)` over every object this made, lent or spare.
         template <class Visit>
@@ -155,6 +163,7 @@ namespace Rtx
 
         std::vector<std::unique_ptr<T>> mAll;
         std::vector<T*> mSpare;
+        std::size_t mHolds = 0;
     };
 
     /// A buffer that empties itself while keeping its room, the way the objects here do. Named,
@@ -162,6 +171,16 @@ namespace Rtx
     /// every one of them and compiles the `clear` branch against a type that has none.
     template <class Buffer>
     concept Reusable = requires(Buffer& buffer) { buffer.reuse(); };
+
+    /// Room in `buffer` for `most` elements, **made before a fill whose count another thread's clock decides**, so
+    /// the fill reaches the heap for none; grown to at least twice what it had, so a bound that creeps makes room a
+    /// handful of times.
+    template <class Buffer>
+    void makeRoomFor(Buffer& buffer, const std::size_t most)
+    {
+        if (buffer.capacity() < most)
+            buffer.reserve(std::max(most, 2 * buffer.capacity()));
+    }
 
     /// Shrinks `buffer` to what it holds where that fills less than half its room, keeping what it holds: once a pooled
     /// object is filled, so what it holds lent is within twice its own content, and not the room an earlier, larger

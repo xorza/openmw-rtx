@@ -8,6 +8,7 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellsupply.hpp>
 #include <components/rtx/mirror/cells/celltable.hpp>
@@ -89,6 +90,9 @@ namespace Rtx
         /// **The reader waits at `sReadAheadMost` reads the frame has not adopted**, and a read nearer than every one
         /// of its kind waiting is taken past it: eight of the nine filed, the ninth waits; one adopted, it is taken.
         /// The eye moved two cells east, its own new cell is nearer than every read waiting, and is taken at once.
+        ///
+        /// **How many reads a collect finds is no collect's allocation**: the first, of one cell, makes room for
+        /// every record's, and the six filed before the next reach the heap for none.
         TEST_F(RtxCellTableTest, theReaderWaitsAtTheBoundButForAReadNearerThanEveryOneWaiting)
         {
             static_assert(CellTable::sReadAheadMost == 8);
@@ -97,18 +101,26 @@ namespace Rtx
             ASSERT_TRUE(grass.has_value());
             ASSERT_TRUE(mTable.file(*grass, mGrass[0]));
 
+            EXPECT_EQ(readNextCell(), sNearestFirst[0]);
+            std::vector<PreparedCell*> cells;
+            std::vector<PreparedGrass*> grasses;
+            mTable.collectFiled(cells, grasses);
+            ASSERT_EQ(cells.size(), 1u);
+            ASSERT_EQ(grasses.size(), 1u);
+            PreparedCell* const nearestRead = cells[0];
+
             // The groundcover is one of the eight.
-            for (std::size_t at = 0; at < 7; ++at)
+            for (std::size_t at = 1; at < 7; ++at)
                 EXPECT_EQ(readNextCell(), sNearestFirst[at]);
             EXPECT_FALSE(mTable.canPick()) << "eight wait, and the next is past every one of them";
             EXPECT_FALSE(mTable.pick().has_value());
 
-            std::vector<PreparedCell*> cells;
-            std::vector<PreparedGrass*> grasses;
-            mTable.collectFiled(cells, grasses);
-            ASSERT_EQ(cells.size(), 7u);
-            ASSERT_EQ(grasses.size(), 1u);
-            EXPECT_EQ(mTable.adoptCell(), cells[0]) << "the nearest read, adopted";
+            cells.clear();
+            grasses.clear();
+            EXPECT_EQ(Testing::allocationsIn([&] { mTable.collectFiled(cells, grasses); }), 0u);
+            ASSERT_EQ(cells.size(), 6u);
+            EXPECT_TRUE(grasses.empty());
+            EXPECT_EQ(mTable.adoptCell(), nearestRead) << "the nearest read, adopted";
             EXPECT_EQ(readNextCell(), sNearestFirst[7]);
             EXPECT_FALSE(mTable.canPick());
 

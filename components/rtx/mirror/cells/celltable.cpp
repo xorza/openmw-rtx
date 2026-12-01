@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/common/scratch.hpp>
 
 #include "cellsupply.hpp"
 #include "prepared.hpp"
@@ -304,6 +305,10 @@ namespace Rtx
 
     void CellTable::collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass)
     {
+        // **Room for every record's read first**: how many the reader filed since the last collect is its clock's,
+        // and a list grown by that count reached the heap on a walk no state told from the one before.
+        makeRoomFor(cells, cells.size() + mRecords.size());
+        makeRoomFor(grass, grass.size() + mRecords.size());
         collectAs(mRecords, &CellRecord::mCellStage, cells);
         collectAs(mRecords, &CellRecord::mGrassStage, grass);
     }

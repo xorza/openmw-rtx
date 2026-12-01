@@ -7,17 +7,42 @@
 #include <vector>
 
 #include <components/crashcatcher/crashnote.hpp>
+#include <components/rtx/common/scratch.hpp>
 
 #include "cellreader.hpp"
 #include "prepared.hpp"
 
 namespace Rtx
 {
+    namespace
+    {
+        template <class Prepared>
+        void appendInRoom(std::vector<Prepared*>& list, const std::vector<Prepared*>& from)
+        {
+            assert(list.size() + from.size() <= list.capacity() && "more given back than the reader made room for");
+            list.insert(list.end(), from.begin(), from.end());
+        }
+    }
+
     void CellReturns::clear()
     {
         mCells.clear();
         mGrass.clear();
         mModels.clear();
+    }
+
+    void CellReturns::makeRoom(const ReaderLent& lent)
+    {
+        makeRoomFor(mCells, lent.mCells);
+        makeRoomFor(mGrass, lent.mGrass);
+        makeRoomFor(mModels, lent.mModelHolds);
+    }
+
+    void CellReturns::append(const CellReturns& from)
+    {
+        appendInRoom(mCells, from.mCells);
+        appendInRoom(mGrass, from.mGrass);
+        appendInRoom(mModels, from.mModels);
     }
 
     void CellReturns::giveUnadopted(PreparedCell& cell)
@@ -141,16 +166,13 @@ namespace Rtx
         if (mReturning.empty())
             return;
 
-        // **Handed over by a swap, and only into a hand the reader emptied**: nothing is copied or grown under the
-        // lock on either thread. Where the reader has not yet taken the last, what the frame gives back waits in its
-        // own list for the next walk, which grows on the frame's thread alone, to no more than the frame was lent.
-        // Appended under the lock, the shared list grew there whenever a reader lagged a second publish.
+        // **Appended into room the reader made when it lent it** (`file`): a publish copies pointers and reaches the
+        // heap for none, however many publishes the reader has yet to take.
         mMonitor.give([&] {
-            if (!mReturned.empty())
-                return false;
-            std::swap(mReturned, mReturning);
+            mReturned.append(mReturning);
             return true;
         });
+        mReturning.clear();
     }
 
     ReaderMemory CellSupply::getReaderMemory()
@@ -196,8 +218,15 @@ namespace Rtx
         if (stop.stop_requested())
             return;
         const ReaderMemory measured = mReader->measure();
+
+        // **Room for everything lent to come back, made before the frame can see the read**: in the list the frame
+        // appends to and in the one that changes places with it at the next turn. The first grows under the lock,
+        // on this thread, and only where what is lent has doubled.
+        const ReaderLent lent = mReader->getLent();
+        mRecycling.makeRoom(lent);
         bool filed = false;
         mMonitor.hand([&] {
+            mReturned.makeRoom(lent);
             filed = mTable.file(pick, made);
             mMeasured = measured;
         });

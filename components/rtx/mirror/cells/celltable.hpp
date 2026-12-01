@@ -178,7 +178,8 @@ namespace Rtx
         bool file(const CellPick& pick, PreparedCell& read);
         bool file(const CellPick& pick, PreparedGrass& read);
 
-        /// Marks every read filed since the last call known and appends it, for the frame to count its models.
+        /// Marks every read filed since the last call known and appends it, for the frame to count its models, into
+        /// room it makes for every record's read whatever the count.
         void collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass);
 
         /// The nearest known read of a cell, or of a cell's groundcover, marked stood. Null where none is.

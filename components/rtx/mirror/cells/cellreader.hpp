@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <stop_token>
@@ -32,6 +33,15 @@ namespace Rtx
 {
     class ContentSource;
     class GroundcoverSource;
+
+    /// What a reader has out: the cells and the groundcover it lent, and the holds on its models, one a cell or a
+    /// groundcover that names one.
+    struct ReaderLent
+    {
+        std::size_t mCells = 0;
+        std::size_t mGrass = 0;
+        std::size_t mModelHolds = 0;
+    };
 
     /// Reads one cell (its ground and its paged references) into a `PreparedCell`, on whichever thread owns this: what
     /// `Terrain::ObjectPaging::createChunk` reads through `Terrain::ObjectStorage`, and none of what it merges. A model
@@ -72,6 +82,9 @@ namespace Rtx
         /// What the models this made keep, lent and spare. Walks every one, so it is asked once a
         /// cell read, on the reader's own thread.
         ReaderMemory measure() const;
+
+        /// What is out now, each of which comes back once.
+        ReaderLent getLent() const;
 
     private:
         /// Reads the cell into `prepared`, which `read` has taken and lends after: the whole of a

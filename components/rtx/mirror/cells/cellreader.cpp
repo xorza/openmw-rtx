@@ -403,6 +403,13 @@ namespace Rtx
         return measured;
     }
 
+    ReaderLent CellReader::getLent() const
+    {
+        return ReaderLent{
+            .mCells = mCells.getHolds(), .mGrass = mGrass.getHolds(), .mModelHolds = mModels.getHolds()
+        };
+    }
+
     void CellReader::giveBack(PreparedModel& model)
     {
         if (!mModels.release(model))

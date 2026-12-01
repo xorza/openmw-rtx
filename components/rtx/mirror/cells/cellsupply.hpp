@@ -20,6 +20,7 @@ namespace Rtx
     struct PreparedCell;
     struct PreparedGrass;
     struct PreparedModel;
+    struct ReaderLent;
 
     /// What the frame has finished with, on its way back to the reader: a cell or its groundcover, and the models
     /// either named.
@@ -33,6 +34,12 @@ namespace Rtx
 
         /// Empties all three, keeping the room each grew.
         void clear();
+
+        /// Room for everything `lent` counts to stand here at once, grown by doubling.
+        void makeRoom(const ReaderLent& lent);
+
+        /// Appends what `from` holds, into room `makeRoom` made: nothing here reaches the heap.
+        void append(const CellReturns& from);
 
         /// A read nobody counted the models of goes back with every hold the reader lent it: one a band let go of
         /// before the frame adopted it, or as its read ended.
@@ -99,8 +106,8 @@ namespace Rtx
             return mReturning;
         }
 
-        /// Hands the thread everything `giveBack` collected, where the thread has taken what was handed last; kept
-        /// for the next call where it has not. Nothing where there is none.
+        /// Hands the thread everything `giveBack` collected, into room the thread made when it lent it. Nothing
+        /// where there is none.
         void publish();
 
         /// What the reader kept of its models when it last finished a cell. Nought before the
@@ -139,7 +146,9 @@ namespace Rtx
 
         CellTable mTable;
 
-        /// What the frame has given back, for the thread to refill: one publish's, swapped in and swapped out.
+        /// What the frame has given back since the thread last took it, for the thread to refill, **with room for
+        /// everything lent**: the thread makes it as it files a read (`file`), in this and in `mRecycling`, which
+        /// change places at each turn, so a publish finds room whatever the thread's lag.
         CellReturns mReturned;
 
         /// `CellReader::measure` as the thread last finished a cell.

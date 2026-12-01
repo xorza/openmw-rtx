@@ -69,6 +69,23 @@ namespace Rtx
             EXPECT_EQ(none.capacity(), 0u);
         }
 
+        /// **Room is made for a count once, and for a count that creeps by doubling**: five for five, ten where six
+        /// are asked of five, nothing where the room is there, and the count itself where it passes the double.
+        TEST(RtxScratchTest, roomIsMadeForACountAndDoubledWhereItCreeps)
+        {
+            std::vector<std::int32_t> buffer;
+            makeRoomFor(buffer, 0);
+            EXPECT_EQ(buffer.capacity(), 0u);
+            makeRoomFor(buffer, 5);
+            EXPECT_EQ(buffer.capacity(), 5u);
+            makeRoomFor(buffer, 6);
+            EXPECT_EQ(buffer.capacity(), 10u);
+            makeRoomFor(buffer, 10);
+            EXPECT_EQ(buffer.capacity(), 10u);
+            makeRoomFor(buffer, 25);
+            EXPECT_EQ(buffer.capacity(), 25u);
+        }
+
         /// **A spare is held by whoever `lend`s it, and given back once the last of them releases
         /// it.** The pool counts, so every lent type has one count and one assert: a cell's, a
         /// model's and a texture's holds are the same bookkeeping.
@@ -95,12 +112,16 @@ namespace Rtx
             EXPECT_EQ(first.mLent, 0u) << "taken is not yet held";
             EXPECT_EQ(spares.size(), 1u);
 
+            EXPECT_EQ(spares.getHolds(), 0u);
             spares.lend(first);
             spares.lend(first);
             EXPECT_EQ(first.mLent, 2u);
+            EXPECT_EQ(spares.getHolds(), 2u);
 
             EXPECT_FALSE(spares.release(first)) << "one holder is left";
+            EXPECT_EQ(spares.getHolds(), 1u);
             EXPECT_TRUE(spares.release(first)) << "the last holder";
+            EXPECT_EQ(spares.getHolds(), 0u);
             spares.give(first);
 
             // The next take is the object just given back, and nothing was made for it.
@@ -111,6 +132,12 @@ namespace Rtx
             Reading& second = spares.take(valued(3));
             EXPECT_NE(&second, &first);
             EXPECT_EQ(spares.size(), 2u);
+
+            // The holds out are every object's together.
+            spares.lend(first);
+            spares.lend(second);
+            spares.lend(second);
+            EXPECT_EQ(spares.getHolds(), 3u);
         }
 
         /// **Making a thousand objects copies the spare list a handful of times, and giving them all

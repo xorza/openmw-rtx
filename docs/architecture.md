@@ -432,9 +432,13 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   stands, which are adopted first, to every one at any speed: a stop that stands or flies within the bound is held
   to every cell. Refused: a second cell on a frame the band is behind, the batch behind a threshold, whose frames
   grow with the speed flown.
-- **What the frame gives back reaches the reader by a swap into a hand the reader emptied** (`CellSupply::publish`),
-  and waits in the frame's own list where it has not: nothing is copied or grown under the lock on either thread.
-  Refused: appending under the lock, where the shared list grew whenever the reader lagged a second publish.
+- **What the frame gives back is appended into room the reader made when it lent it** (`CellSupply::publish`,
+  `CellReturns::makeRoom`): a read is filed with room for every cell and hold then lent to come back at once, as
+  `Spares` keeps room for every object to be spare, so a publish copies pointers and reaches the heap for none,
+  whatever the reader's lag; a walk's collect of what was filed makes room for every record's read first
+  (`CellTable::collectFiled`), by the same rule. Refused: a list grown where it is appended, which grew under the lock whenever the reader
+  lagged a second publish; and a swap into a hand the reader emptied, where what waited for the hand grew the frame's
+  own list by the same lag, so a walk's allocations followed the clock.
 - **The reader runs at most `CellTable::sReadAheadMost` reads ahead of the frame**, a read nearer than every one waiting
   taken past it, so a settled walk's wait for its nearest cell is never a wait for room. Refused: a reader let read a whole band ahead of a frame that adopts one cell a frame.
 - **The world is whole before a frame shows it** (`Renderer::standWhole`), asked at the three places upstream's
