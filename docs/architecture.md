@@ -424,6 +424,14 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   fourth stream of returns for a hold the cache already keeps. What a reader keeps between cells is its own, the
   groundcover's collector as the storage's (`GroundcoverSource::makeCollector`), so a source the frame owns holds
   nothing of a read.
+- **The ring adopts one cell a frame, and a flight faster than that keeps up with leaves the far rim behind**: a band
+  of reach `r` cells gains `2 (r + 1)` cells a cell flown, so one a frame keeps up to `8192 f / (2 (r + 1))` units a
+  second at `f` frames a second, 22,300 at the default reach of ten and sixty frames and 7,930 at thirty
+  (`research/2026-12-01-ring-adoption-at-speed.md`). What the rule itself leaves lacking is counted
+  (`AdoptionBacklog`), and `ground-stands` holds the ground short by no more than that, and the cells the game
+  stands, which are adopted first, to every one at any speed: a stop that stands or flies within the bound is held
+  to every cell. Refused: a second cell on a frame the band is behind, the batch behind a threshold, whose frames
+  grow with the speed flown.
 - **What the frame gives back reaches the reader by a swap into a hand the reader emptied** (`CellSupply::publish`),
   and waits in the frame's own list where it has not: nothing is copied or grown under the lock on either thread.
   Refused: appending under the lock, where the shared list grew whenever the reader lagged a second publish.

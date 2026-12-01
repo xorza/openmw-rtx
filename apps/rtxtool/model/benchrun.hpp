@@ -78,8 +78,10 @@ namespace RtxTool
         /// short view rather than a fault.
         GroundReaches,
 
-        /// Every cell of the reach stands its ground, one placement a cell. A cell the ring did not
-        /// stand is a hole, under the player's feet as readily as at the horizon.
+        /// Every cell of the reach stands its ground, one placement a cell: a cell the ring did not stand is a hole.
+        /// The cells the game stands, under the player's feet, are held to every one; the rest of the reach is short
+        /// by no more than the ring's one cell a frame leaves a stop that flies (`Rtx::AdoptionBacklog`), which is
+        /// nought wherever the stop stands or flies no faster than the rule keeps up with.
         GroundStands,
 
         /// No two lights stand at the same point. The lamps of unloaded cells are read out of the

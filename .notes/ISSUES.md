@@ -12,10 +12,6 @@
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.
 
-- **At a reach of thirty cells the island crossing's ground does not stand whole**: `check --views=island-crossing
-  --distant-cells=30` fails `ground-stands` with 2,747 cells of ground standing against 2,949 in the reach; at the
-  default ten, 357 of 357.
-
 - **`RtxGuiDrawTest.aPictureFromAViewpointIsThePictureOfTheBlockItsOptionsLayOverIt` asserted once in a gate**, in
   `RowVector<SlotLedger::Block>::operator[]`, "a row the vector has not grown to", in the GPU binary's third shard
   of four; twenty runs of that shard after it passed.

@@ -85,11 +85,7 @@ namespace Rtx
         mPlacer.dropGrassUnless([](const HeldGrass&) { return false; }, [](const HeldGrass&) {});
 
         mHolds.forget();
-        mAsked.reset();
-        mBandCells = 0;
-        mGrassBandCells = 0;
-        mBandHeld = 0;
-        mGrassBandHeld = 0;
+        standNothing();
     }
 
     void CellStreamer::setSettled(const bool settled)
@@ -204,6 +200,7 @@ namespace Rtx
         mGrassBandCells = 0;
         mBandHeld = 0;
         mGrassBandHeld = 0;
+        mBacklog = AdoptionBacklog{};
     }
 
     bool CellStreamer::serves(const CellTarget& asked, const CellTarget& target)
@@ -477,7 +474,9 @@ namespace Rtx
             mSupply.awaitOwed(ReadKind::Grass);
         }
 
+        mBacklog.open(frame, mBandCells - mBandHeld);
         adoptRead(frame);
+        mBacklog.close(mBandCells - mBandHeld);
 
         stats.mLights += mPlacer.place(mAround, mTarget.predicted(), eye);
 

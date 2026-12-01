@@ -18,6 +18,7 @@
 #include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+#include "adoptionbacklog.hpp"
 #include "cellplacer.hpp"
 #include "cellsupply.hpp"
 #include "cellworld.hpp"
@@ -91,6 +92,10 @@ namespace Rtx
         /// the frame that adopts them. What a harness stop waits out before it measures, settled or
         /// not.
         std::uint32_t getCellsToStand() const;
+
+        /// How many cells of the band the last walk may have left unheld by the rule of one cell a frame alone
+        /// (`AdoptionBacklog`): what a check holds the ground's cells against on a stop that flies.
+        std::uint32_t getAdoptionBacklog() const { return mBacklog.get(); }
 
         /// How many cells of the drawn reach held at `through` or above the last walk left unheld: what a frame shows
         /// the world without, which the world's wait under the loading screen waits out
@@ -302,6 +307,9 @@ namespace Rtx
         /// adopts once.
         std::size_t mAdoptedFrame = ~std::size_t{ 0 };
         std::size_t mGrassAdoptedFrame = ~std::size_t{ 0 };
+
+        /// What the rule of one cell a frame leaves the band lacking.
+        AdoptionBacklog mBacklog;
 
         // Refilled per walk.
         CellsDropped mDropped;

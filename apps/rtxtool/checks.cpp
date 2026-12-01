@@ -33,8 +33,10 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/constants.hpp>
+#include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
+#include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 #include <components/rtx/renderer/framezone.hpp>
@@ -143,9 +145,20 @@ namespace RtxTool
                     context.mMirror.getGrid().forEachCellWithin(
                         context.mMirror.getEye(), context.mMirror.getReach(), [&](const osg::Vec2i&) { ++expected; });
 
-                    found = std::format("{} cells of ground stand against {} in the reach", stats.mGroundCells,
-                        outdoors ? expected : 0);
-                    return !outdoors || stats.mGroundCells == expected;
+                    // **Short by no more than one cell a frame leaves it, and never under the player**: a stop that
+                    // flies gains cells at its band's rim faster than the ring adopts them, by the ring's own rule
+                    // (`Rtx::AdoptionBacklog`), which is nought on a stop that stands and on one that flies no faster
+                    // than the rule keeps up with. The cells the game stands, the ones walked on, are adopted first
+                    // and are held to every one at any speed.
+                    const Rtx::CellStreamer& ring = context.mMirror.getRing();
+                    const std::uint32_t backlog = ring.getAdoptionBacklog();
+                    const std::uint32_t nearLacking = ring.getCellsToShow(Rtx::HoldTier::Near);
+                    const std::uint32_t lacking = expected > stats.mGroundCells ? expected - stats.mGroundCells : 0;
+                    found = std::format(
+                        "{} cells of ground stand against {} in the reach, {} of the game's own cells "
+                        "among those lacking, where one cell a frame leaves the band {} behind",
+                        stats.mGroundCells, outdoors ? expected : 0, nearLacking, backlog);
+                    return !outdoors || (stats.mGroundCells <= expected && nearLacking == 0 && lacking <= backlog);
                 }
 
                 case Check::LightsNotDoubled:

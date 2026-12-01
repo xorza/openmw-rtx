@@ -379,6 +379,7 @@ openmw_rtx_layer(
         mirror/surfacedescription.cpp
     HEADERS
         mirror/billboardfacing.hpp
+        mirror/cells/adoptionbacklog.hpp
         mirror/cells/cellgrid.hpp
         mirror/cells/cellplacer.hpp
         mirror/cells/cellreader.hpp

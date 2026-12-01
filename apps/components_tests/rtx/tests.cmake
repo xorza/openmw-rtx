@@ -51,6 +51,7 @@ target_sources(
         rtx/image/colour.cpp
         rtx/image/spritelight.cpp
         rtx/image/texels.cpp
+        rtx/mirror/cells/adoptionbacklog.cpp
         rtx/mirror/cells/cellgrid.cpp
         rtx/mirror/cells/cellplacer.cpp
         rtx/mirror/cells/cellrows.cpp

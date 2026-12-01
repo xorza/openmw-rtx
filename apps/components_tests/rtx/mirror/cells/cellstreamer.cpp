@@ -1972,6 +1972,8 @@ namespace Rtx::Testing
                 EXPECT_EQ(mRing.getHeldCellCount(), before + 1) << "a walk with cells to stand adopted nothing";
                 EXPECT_EQ(mRing.getCellsToStand(), left - 1);
                 EXPECT_EQ(mRing.getHeldCellCount() + mRing.getCellsToStand(), sPreparedCells);
+                // A band asked whole lacks, after each walk, exactly what one cell a frame has not yet stood.
+                EXPECT_EQ(mRing.getAdoptionBacklog(), left - 1);
             }
             ASSERT_EQ(mRing.getCellsToStand(), 0u) << "the band never stood whole";
             EXPECT_EQ(mRing.getHeldCellCount(), sPreparedCells);
@@ -2655,14 +2657,19 @@ namespace Rtx::Testing
             ASSERT_TRUE(held.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
             const std::uint32_t lacking = mRing.getCellsToStand();
             ASSERT_GT(lacking, 0u) << "the band was whole before anything was read";
+            // The whole band entered on that walk and the walk's one adoption is all the rule allows it: with the
+            // reader held, the band lacks one cell more than its backlog.
+            EXPECT_EQ(mRing.getAdoptionBacklog(), lacking - 1);
 
             mAround.mExterior = false;
             walk(mWalked++);
             EXPECT_EQ(mRing.getCellsToStand(), 0u) << "a room stands nothing";
+            EXPECT_EQ(mRing.getAdoptionBacklog(), 0u) << "a room kept the land's backlog";
 
             mAround.mExterior = true;
             walk(mWalked++);
             EXPECT_EQ(mRing.getCellsToStand(), lacking) << "back outside, the band counted nothing left";
+            EXPECT_EQ(mRing.getAdoptionBacklog(), lacking - 1);
 
             // The thread is let go and joined while the content it reads still stands.
             held.mLetGo.release();
