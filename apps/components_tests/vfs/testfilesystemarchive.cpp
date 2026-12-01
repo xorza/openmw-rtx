@@ -1,14 +1,14 @@
-#include <components/testing/util.hpp>
-#include <components/vfs/filemap.hpp>
-#include <components/vfs/filesystemarchive.hpp>
-
-#include <gmock/gmock.h>
-#include <gtest/gtest.h>
-
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
+
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
+#include <components/testing/util.hpp>
+#include <components/vfs/filemap.hpp>
+#include <components/vfs/filesystemarchive.hpp>
 
 namespace VFS
 {

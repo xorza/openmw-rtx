@@ -360,7 +360,7 @@ void ESM4::Npc::load(ESM4::Reader& reader)
                 }
 
                 TintLayer& layer = mTintLayers.back();
-                std::uint8_t value;
+                std::uint8_t value = 0;
                 reader.get(value);
                 layer.mValue = value;
                 if (subHdr.dataSize == 7)

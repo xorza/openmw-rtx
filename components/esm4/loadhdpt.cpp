@@ -122,7 +122,7 @@ void ESM4::HeadPart::load(ESM4::Reader& reader)
                         }
                         for (std::uint32_t i = 0; i < count && remaining >= sizeof(std::uint32_t); ++i)
                         {
-                            std::uint32_t size;
+                            std::uint32_t size = 0;
                             reader.get(size);
                             remaining -= sizeof(size);
                             if (remaining < swapTail || size > remaining - swapTail)
