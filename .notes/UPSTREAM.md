@@ -145,7 +145,12 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `NIFFile::mHash` stands as upstream declares it and is never written, so a NIF's `BulletShape::mFileHash` and its
   root's `fileHash` are empty, which `bulletobjecttool` and `navmeshtool` log. The ray tracer marks a model's root
   by its path instead (`Misc::OsgUserValues::sFilePath`). Cost: a conflict with an edit to those lines of `parse`.
-  Approved with the renderer review's plan (2026-12-01).
+  Approved with the renderer review's plan (2026-12-01). `Resource::load` reads no COLLADA or OSG model whole for
+  the same hash either, nor sets `fileHash` on its root (approved 2026-12-01): the hash's one reader was upstream's
+  navmesh database, which the fork replaced with tiles keyed on their triangles. What carries the hash stays as
+  upstream declares it and carries nothing, `NIFFile::mHash`, `BulletShape::mFileHash`, the `fileHash` user value,
+  `Files::getHash` and the tests that set it, since upstream still fills it and every merge would bring it back.
+  Cost: a conflict with an edit to those two places of `load`.
 - `Platform::File::open` opens with `O_CLOEXEC`, an archive being held open for the session; `size` is one
   `fstat`, where it sought to the end and back through a handle other threads read by position; and `read`,
   `seek`, `tell` and `SeekType`, which nothing calls since an archive is read by position, are gone from the

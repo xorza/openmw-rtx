@@ -1,7 +1,6 @@
 #include "scenemanager.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -61,7 +60,6 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
-#include <components/files/hash.hpp>
 #include <components/files/memorystream.hpp>
 #include <components/misc/algorithm.hpp>
 #include <components/misc/osguservalues.hpp>
@@ -756,8 +754,6 @@ namespace Resource
             if (isColladaFile)
                 options->setOptionString("daeUseSequencedTextureUnits");
 
-            const std::array<std::uint64_t, 2> fileHash = Files::getHash(normalizedFilename.value(), model);
-
             // OSG's COLLADA reader copies a stream into a buffer of its length alone and hands that to
             // collada-dom as a C string, which reads on to the first nought byte: whatever the heap held
             // past the buffer decided whether a document parsed ("Extra content at the end of the
@@ -869,9 +865,6 @@ namespace Resource
                 node->getOrCreateStateSet()->addUniform(new osg::Uniform("useFalloff", false));
                 node->getOrCreateStateSet()->addUniform(new osg::Uniform("distortionStrength", 0.f));
             }
-
-            node->setUserValue(Misc::OsgUserValues::sFileHash,
-                std::string(reinterpret_cast<const char*>(fileHash.data()), fileHash.size() * sizeof(std::uint64_t)));
 
             return node;
         }
