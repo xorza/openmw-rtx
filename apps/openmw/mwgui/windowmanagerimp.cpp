@@ -1932,7 +1932,8 @@ namespace MWGui
                                               .mRotation = rotation })
                                       .first->second;
 
-        // A name registered again is its new image: the cursor made under it goes first.
+        // A name registered again is its new image: the cursor made under it goes first, so an image that fails to
+        // load leaves the fallback rather than the old image.
         mCursorManager->removeCursor(name);
         if (!createScaledCursor(name, VFS::Path::Normalized(cursor.mPath), cursor.mRotation, cursor.mHotspot,
                 cursor.mSize, mCursorFit.mLua))
