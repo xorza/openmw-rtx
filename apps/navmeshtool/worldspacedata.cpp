@@ -1,4 +1,4 @@
-﻿#include "worldspacedata.hpp"
+#include "worldspacedata.hpp"
 
 #include <algorithm>
 #include <cstddef>

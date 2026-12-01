@@ -1853,9 +1853,8 @@ namespace NifOsg
                             vertices.push_back(Misc::Convert::makeOsgVec3f(elem.mHalfVertex.data()));
                     }
                     if (hasNormals)
-                        normals.emplace_back(normbyteToFloat(static_cast<std::uint8_t>(elem.mNormal[0])),
-                            normbyteToFloat(static_cast<std::uint8_t>(elem.mNormal[1])),
-                            normbyteToFloat(static_cast<std::uint8_t>(elem.mNormal[2])));
+                        normals.emplace_back(normbyteToFloat(elem.mNormal[0]), normbyteToFloat(elem.mNormal[1]),
+                            normbyteToFloat(elem.mNormal[2]));
                     if (hasColors)
                         colors.emplace_back(
                             elem.mVertColor[0], elem.mVertColor[1], elem.mVertColor[2], elem.mVertColor[3]);

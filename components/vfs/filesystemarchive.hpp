@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include "archive.hpp"
 #include "file.hpp"
@@ -33,7 +34,10 @@ namespace VFS
     {
     public:
         /// @param listener Gets the progress for every file found.
-        explicit FileSystemArchive(std::filesystem::path path, Loading::Listener* listener = nullptr);
+        /// @param ignoredNames File names skipped while indexing, compared case-insensitively; a name ending in '/'
+        /// names a directory, which is skipped with everything under it.
+        FileSystemArchive(std::filesystem::path path, const std::vector<std::string>& ignoredNames,
+            Loading::Listener* listener = nullptr);
 
         void listResources(FileMap& out) override;
 

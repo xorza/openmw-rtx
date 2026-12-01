@@ -55,6 +55,7 @@ target_sources(
         lua/testserialization.cpp
         lua/teststorage.cpp
         lua/testuicontent.cpp
+        lua/testuiresources.cpp
         lua/testutilpackage.cpp
         lua/testyaml.cpp
         main.cpp
@@ -123,6 +124,7 @@ target_sources(
         terrain/refstack.cpp
         toutf8/toutf8.cpp
         version/describe.cpp
+        vfs/testfilesystemarchive.cpp
         vfs/testpathutil.cpp
     PRIVATE
         FILE_SET HEADERS

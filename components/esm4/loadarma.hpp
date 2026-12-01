@@ -51,7 +51,9 @@ namespace ESM4
         std::string mEditorId;
 
         ESM::Path mModelMale;
+        ESM::Path mModelMaleWorld; // FO3, FNV
         ESM::Path mModelFemale;
+        ESM::Path mModelFemaleWorld; // FO3, FNV
 
         ESM::FormId mTextureMale;
         ESM::FormId mTextureFemale;
