@@ -547,6 +547,11 @@ Never an assert and never the end of a frame: readers answer with a `Result`, ev
 
 - **State is read by what it does, not by its presence** (`statereading.cpp`): only a stencil test that can reject is
   unread.
+- **An image file is read where upstream's reader reads it, and nowhere else**, by the user's decision: a DX10 DDS of
+  BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA (DXGI 27-29, 70-78, 87-88, 90-93, 97), which OpenSceneGraph's
+  reader has no case for, draws the warning texture in both renderers. A replacer made for OpenMW ships none: of the
+  46 k loose DDS files under the PBR stack and the Repack, none has a DX10 header. Refused: a reader of the fork's own
+  for them, content upstream cannot show.
 - **Faces a wireframe draws are lines, left out as an `NiLines` is**, by the user's decision: a ray meets no width of a
   line. Refused: thin ribbons; faces, a filled sheet where OpenGL draws lines.
 

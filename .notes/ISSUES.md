@@ -7,7 +7,3 @@
   26.11.9 flight, none in the other three. Over legs 2-12 of every flight at either commit the content holds its cap
   (5088 MiB), 333-376 drains are given up and 174-203 meshes go missing, and the placing hand-over waits out its 10 s
   on some legs.
-
-- **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
-  (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
-  them and returns no image, so both renderers draw the warning texture for such a file.
