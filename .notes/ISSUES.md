@@ -11,7 +11,3 @@
 - **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.
-
-- **`RtxGuiDrawTest.aPictureFromAViewpointIsThePictureOfTheBlockItsOptionsLayOverIt` asserted once in a gate**, in
-  `RowVector<SlotLedger::Block>::operator[]`, "a row the vector has not grown to", in the GPU binary's third shard
-  of four; twenty runs of that shard after it passed.

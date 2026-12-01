@@ -60,8 +60,12 @@ namespace Rtx
         {
             using Device = SharedRenderer;
 
-            /// Frames a block's making on the device's thread may take: each opening a pass of the queue.
+            /// Frames the finished epoch may take to reach the last handed over.
             static constexpr std::uint32_t sFramesMost = 100000;
+
+            /// A block is answered by the first frame opened after the wait for it, whatever the thread that makes
+            /// it took.
+            static constexpr std::uint32_t sBlockFramesMost = 1;
 
             static std::unique_ptr<SharedRenderer> make() { return std::make_unique<SharedRenderer>(); }
         };

@@ -23,6 +23,10 @@ namespace Rtx
         {
             static constexpr std::uint32_t sFramesMost = 4;
 
+            /// A block arrives so many openings after it is asked (`NullDevice::answerBlocksAfter`), one unless a test
+            /// says otherwise.
+            static constexpr std::uint32_t sBlockFramesMost = 1;
+
             using Device = NullDevice;
 
             static std::unique_ptr<NullDevice> make() { return std::make_unique<NullDevice>(std::uint64_t{ 1 } << 30); }

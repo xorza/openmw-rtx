@@ -21,8 +21,9 @@ namespace Rtx::Testing
     /// **What every backend owes residency, one suite run over each** (`ResidencyDevice`): a type-parameterized gtest
     /// suite, its tests written once here and instantiated by each binary over a factory of its device, so a backend
     /// that keeps the null device's contract keeps the card's. `Factory::make()` returns a fresh `Factory::Device`,
-    /// held by its own type since the interface is never deleted through, with a cap of at least a gigabyte, and
-    /// `Factory::sFramesMost` bounds the frames an answer may take.
+    /// held by its own type since the interface is never deleted through, with a cap of at least a gigabyte;
+    /// `Factory::sFramesMost` bounds the frames an epoch may take to finish, and `Factory::sBlockFramesMost` the
+    /// frames a block's answer may take.
     template <class Factory>
     class ResidencyDeviceConformance : public testing::Test
     {
@@ -33,12 +34,18 @@ namespace Rtx::Testing
         SceneIdentities mIdentities;
         SceneDesc mScene{ mIdentities };
 
-        /// Frames opened until `answered` holds of what the events said, at most `Factory::sFramesMost`.
+        /// Frames opened until `answered` holds of what the events said, at most `framesMost`, **each after a wait
+        /// for the blocks asked**, as a run that compares frames opens one (`ResidencyDevice::awaitBlocks`): a
+        /// device that makes a block on a thread of its own answers by its thread's clock, and a count of frames
+        /// opened is no bound on that. A hundred thousand opened in 17 ms once, before the thread had run, and the
+        /// answer left unread reached the next test's ledger on the device the binary shares, which held no such
+        /// block.
         template <class Answered>
-        bool openUntil(Answered answered)
+        bool openUntil(const std::uint32_t framesMost, Answered answered)
         {
-            for (std::uint32_t frame = 0; frame < Factory::sFramesMost; ++frame)
+            for (std::uint32_t frame = 0; frame < framesMost; ++frame)
             {
+                mDevice->awaitBlocks();
                 std::ignore = mDevice->openFrame(mEvents);
                 if (answered(mEvents))
                     return true;
@@ -98,7 +105,7 @@ namespace Rtx::Testing
             last = epoch;
         }
         DeviceEpoch finished = this->mEvents.mFinished;
-        EXPECT_TRUE(this->openUntil([&](const DeviceEvents& events) {
+        EXPECT_TRUE(this->openUntil(TypeParam::sFramesMost, [&](const DeviceEvents& events) {
             EXPECT_GE(events.mFinished, finished);
             EXPECT_LE(events.mFinished, last);
             finished = events.mFinished;
@@ -106,8 +113,8 @@ namespace Rtx::Testing
         }));
     }
 
-    /// **A block asked is answered once, arrived or refused**, within the device's bound, and one given back after it
-    /// arrived is gone without an answer.
+    /// **A block asked is answered once, arrived or refused**, within the device's bound of frames opened after a
+    /// wait for it, and one given back after it arrived is gone without an answer.
     TYPED_TEST_P(ResidencyDeviceConformance, aBlockAskedIsAnsweredOnce)
     {
         // Far past what a test's own ledger names on a device the binary shares.
@@ -115,7 +122,7 @@ namespace Rtx::Testing
         this->mDevice->acquireBlock(block, this->mDevice->arenaOf(SlotKind::Image), std::uint64_t{ 64 } << 20);
         std::uint32_t answers = 0;
         bool arrived = false;
-        EXPECT_TRUE(this->openUntil([&](const DeviceEvents& events) {
+        EXPECT_TRUE(this->openUntil(TypeParam::sBlockFramesMost, [&](const DeviceEvents& events) {
             for (const BlockIndex each : events.mBlocksArrived)
                 if (each == block)
                 {
