@@ -11,11 +11,11 @@
 #include <volk.h>
 
 #include <components/rtx/common/ownedby.hpp>
+#include <components/rtx/common/retiring.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 
 #include "owned.hpp"
-#include "retiring.hpp"
 
 namespace Rtx
 {

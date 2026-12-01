@@ -188,13 +188,9 @@ namespace Platform::LinuxText
         return kilobytesField(meminfo, "MemAvailable:");
     }
 
-    std::optional<std::uint64_t> availableToProcess(std::string_view meminfo, std::string_view status)
+    std::uint64_t lessSwap(const std::uint64_t room, std::string_view status)
     {
-        const std::optional<std::uint64_t> available = availableMemory(meminfo);
-        if (!available.has_value())
-            return std::nullopt;
-        const std::uint64_t swapped = kilobytesField(status, "VmSwap:").value_or(0);
-        return *available - std::min(*available, swapped);
+        return room - std::min(room, kilobytesField(status, "VmSwap:").value_or(0));
     }
 
     std::optional<Process::AnonymousMemory> anonymousMemory(std::string_view status)
@@ -218,6 +214,14 @@ namespace Platform::LinuxText
                 return line.substr(prefix.size());
         }
         return std::nullopt;
+    }
+
+    std::optional<std::string_view> cgroupParent(const std::string_view group)
+    {
+        const std::size_t slash = group.find_last_of('/');
+        if (group.size() <= 1 || slash == std::string_view::npos)
+            return std::nullopt;
+        return slash == 0 ? group.substr(0, 1) : group.substr(0, slash);
     }
 
     std::optional<std::uint64_t> cgroupBytes(std::string_view text)

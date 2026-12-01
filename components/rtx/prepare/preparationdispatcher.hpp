@@ -42,8 +42,13 @@ namespace Rtx
         /// Its make's scratch at most (`ChainPass::scratchOf`, `ConversionPass::scratchOf`).
         ChainScratch mScratch;
 
-        /// The bytes of the images it holds from its walk to its end.
+        /// The bytes of the images it holds until its end.
         std::uint64_t mImageBytes = 0;
+
+        /// **Of those, the bytes of an image it holds by its header alone**, whose texels its make reads: counted from
+        /// its start, where the rest, a file read whole by its walk, count from its walk. A model's textures are
+        /// headers, and each was counted its file's bytes for as long as it waited in the queue, holding none.
+        std::uint64_t mHeaderBytes = 0;
 
         /// How long it is estimated to take, which orders a backfill and never admits one.
         double mSeconds = 0.0;
@@ -62,7 +67,7 @@ namespace Rtx
         /// @param budget the bytes the jobs may hold together, or nothing for no bound: the threads alone.
         PreparationDispatcher(std::size_t threads, std::size_t walks, std::optional<std::uint64_t> budget);
 
-        /// Queues a chain a walk claimed, its images counted from now, and answers its number.
+        /// Queues a chain a walk claimed, the images it holds whole counted from now, and answers its number.
         std::size_t queue(const ChainNeed& need);
 
         /// What `thread`, free, does next, at `now` seconds since the start.
@@ -107,6 +112,9 @@ namespace Rtx
 
         /// What making `chain` adds on `thread`: its scratch past what the thread keeps.
         std::uint64_t growthOf(const Thread& thread, const ChainNeed& chain) const;
+
+        /// What starting `chain` on `thread` adds to what is counted: its growth, and the texels its headers read.
+        std::uint64_t startOf(const Thread& thread, const ChainNeed& chain) const;
         std::uint64_t keptOf(const Thread& thread) const;
         bool fits(std::uint64_t adds) const;
 
@@ -136,7 +144,7 @@ namespace Rtx
 
         std::optional<std::uint64_t> mBudget;
 
-        /// Every queued chain's images.
+        /// What the queued chains' images hold while they wait: those read whole, a header's nothing.
         std::uint64_t mQueuedImages = 0;
 
         std::uint64_t mHeldMost = 0;

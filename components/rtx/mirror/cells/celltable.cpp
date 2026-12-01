@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <span>
 #include <variant>
 #include <vector>
 
@@ -34,20 +36,6 @@ namespace Rtx
                 || std::holds_alternative<Read<Prepared>>(stage);
         }
 
-        /// A read the frame never counted the models of goes back with every hold the reader lent it.
-        void giveBackUnknown(PreparedCell& cell, CellReturns& back)
-        {
-            back.mModels.insert(back.mModels.end(), cell.mModels.begin(), cell.mModels.end());
-            cell.mGround.collectTextures(back.mTextures);
-            back.mCells.push_back(&cell);
-        }
-
-        void giveBackUnknown(PreparedGrass& grass, CellReturns& back)
-        {
-            back.mModels.insert(back.mModels.end(), grass.mModels.begin(), grass.mModels.end());
-            back.mGrass.push_back(&grass);
-        }
-
         /// The stage after the bands moved: a read not begun outside its band is withdrawn, one in hand is kept while
         /// it is within what the band keeps, and what was read or stood past that is let go.
         template <class Prepared>
@@ -72,7 +60,7 @@ namespace Rtx
                 if (read->mKnown)
                     dropped.push_back(read->mPrepared);
                 else
-                    giveBackUnknown(*read->mPrepared, back);
+                    back.giveUnadopted(*read->mPrepared);
                 stage = Unwanted{};
                 return;
             }
@@ -167,6 +155,29 @@ namespace Rtx
         }
     }
 
+    void CellTarget::predict(const std::span<const osg::Vec3f> centres)
+    {
+        const auto away = [&](const osg::Vec3f& centre) {
+            const float x = centre.x() - mEye.x();
+            const float y = centre.y() - mEye.y();
+            return x * x + y * y;
+        };
+        mPredicted = {};
+        mPredictedCount = 0;
+        for (const osg::Vec3f& centre : centres)
+        {
+            std::size_t at = mPredictedCount;
+            while (at > 0 && away(centre) < away(mPredicted[at - 1]))
+                --at;
+            if (at == sCentresMost)
+                continue;
+            mPredictedCount = static_cast<std::uint8_t>(std::min<std::size_t>(mPredictedCount + 1, sCentresMost));
+            for (std::size_t moved = mPredictedCount - 1; moved > at; --moved)
+                mPredicted[moved] = mPredicted[moved - 1];
+            mPredicted[at] = centre;
+        }
+    }
+
     bool CellTarget::nearEye(const osg::Vec2i& cell, const float radius) const
     {
         return radius > 0.0f && mGrid.withinReach(cell, mEye, radius);
@@ -175,7 +186,7 @@ namespace Rtx
     bool CellTarget::within(const osg::Vec2i& cell, const float radius) const
     {
         return nearEye(cell, radius)
-            || (radius > 0.0f && std::ranges::any_of(mPredicted, [&](const osg::Vec3f& centre) {
+            || (radius > 0.0f && std::ranges::any_of(predicted(), [&](const osg::Vec3f& centre) {
                    return mGrid.withinReach(cell, centre, radius);
                }));
     }
@@ -222,7 +233,7 @@ namespace Rtx
         if (widest > 0.0f)
             grid.forEachCellWithin(target.mEye, widest, meet);
         if (target.mBand > 0.0f)
-            for (const osg::Vec3f& centre : target.mPredicted)
+            for (const osg::Vec3f& centre : target.predicted())
                 grid.forEachCellWithin(centre, target.mBand, meet);
         std::ranges::sort(mFresh, byCell);
         const auto repeated = std::ranges::unique(
@@ -236,7 +247,7 @@ namespace Rtx
             const bool predictedBand = !eyeBand && target.wants(record.mCell);
             float away = grid.distanceSquaredTo(record.mCell, target.mEye);
             if (predictedBand)
-                for (const osg::Vec3f& centre : target.mPredicted)
+                for (const osg::Vec3f& centre : target.predicted())
                     away = std::min(away, grid.distanceSquaredTo(record.mCell, centre));
             record.mRank = eyeBand ? 0 : predictedBand ? 1 : 2;
             record.mAway = away;
@@ -328,6 +339,14 @@ namespace Rtx
         const CellRecord& record = mRecords[at];
         return kind == ReadKind::Cell ? std::holds_alternative<Read<PreparedCell>>(record.mCellStage)
                                       : std::holds_alternative<Read<PreparedGrass>>(record.mGrassStage);
+    }
+
+    bool CellTable::hasRead() const
+    {
+        return std::ranges::any_of(mRecords, [](const CellRecord& record) {
+            return std::holds_alternative<Read<PreparedCell>>(record.mCellStage)
+                || std::holds_alternative<Read<PreparedGrass>>(record.mGrassStage);
+        });
     }
 
     std::size_t CellTable::countStood(const ReadKind kind) const

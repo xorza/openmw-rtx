@@ -116,5 +116,73 @@ namespace Rtx
             EXPECT_EQ(map.erase_if([](const auto& entry) { return entry.first < 50; }), 25u);
             EXPECT_EQ(map.size(), 25u);
         }
+
+        /// Every key hashed alike, the worst a hash can do: one probe run through every entry.
+        struct OneHash
+        {
+            std::size_t operator()(std::uint64_t /*key*/) const { return 42; }
+        };
+
+        /// **Keys of one hash are still each found, erased and taken back**: forty keys in one probe run, every
+        /// other one erased, which shifts the run back over each gap, leave the twenty found at their values and the
+        /// twenty gone not found; taken again, all forty stand, and none twice.
+        TEST(RtxSteadyMapTest, keysOfOneHashAreEachFoundThroughErasesInTheirRun)
+        {
+            SteadyMap<std::uint64_t, std::uint64_t, OneHash> map;
+            for (std::uint64_t key = 0; key < 40; ++key)
+                EXPECT_TRUE(map.try_emplace(key, key * 10).second);
+            for (std::uint64_t key = 0; key < 40; key += 2)
+                map.erase(map.find(key));
+            EXPECT_EQ(map.size(), 20u);
+            for (std::uint64_t key = 0; key < 40; ++key)
+            {
+                const auto found = map.find(key);
+                if (key % 2 == 0)
+                    EXPECT_EQ(found, map.end()) << key;
+                else
+                {
+                    ASSERT_NE(found, map.end()) << key;
+                    EXPECT_EQ(found->second, key * 10);
+                }
+            }
+            for (std::uint64_t key = 0; key < 40; ++key)
+                EXPECT_EQ(map.try_emplace(key, key).second, key % 2 == 0) << key;
+            EXPECT_EQ(map.size(), 40u);
+        }
+
+        /// **The room is the load exactly, and a clear gives all of it back**: reserved for eight, sixteen slots, the
+        /// eighth entry fills the room and moves nothing, and the ninth doubles the slots; cleared, it holds nothing,
+        /// finds none of what it held, keeps its slots, and takes sixteen entries before it grows again.
+        TEST(RtxSteadyMapTest, theRoomIsTheLoadExactlyAndAClearGivesItBack)
+        {
+            Map map;
+            map.reserve(8);
+            ASSERT_EQ(map.max_load(), 8u);
+            for (std::uint64_t key = 0; key < 8; ++key)
+            {
+                EXPECT_FALSE(fillsRoom(map)) << key;
+                map.try_emplace(key * 977, key);
+            }
+            EXPECT_TRUE(fillsRoom(map)) << "eight of eight";
+            EXPECT_EQ(map.max_load(), 8u);
+            map.try_emplace(std::uint64_t{ 8 * 977 }, 8u);
+            EXPECT_EQ(map.max_load(), 16u) << "the ninth doubled the slots";
+            EXPECT_EQ(map.size(), 9u);
+
+            map.clear();
+            EXPECT_TRUE(map.empty());
+            EXPECT_EQ(map.max_load(), 16u);
+            for (std::uint64_t key = 0; key < 9; ++key)
+                EXPECT_EQ(map.find(key * 977), map.end()) << key;
+            for (std::uint64_t key = 0; key < 16; ++key)
+                EXPECT_TRUE(map.try_emplace(key * 31 + 5, key).second);
+            EXPECT_EQ(map.max_load(), 16u) << "a cleared map grew before its room";
+            for (std::uint64_t key = 0; key < 16; ++key)
+            {
+                const auto found = map.find(key * 31 + 5);
+                ASSERT_NE(found, map.end()) << key;
+                EXPECT_EQ(found->second, key);
+            }
+        }
     }
 }

@@ -18,6 +18,7 @@ target_sources(
         mwrender/debugwalk.cpp
         mwrender/framedescriber.cpp
         mwrender/framepacer.cpp
+        mwrender/headersources.cpp
         mwrender/framesaside.cpp
         mwrender/frametimer.cpp
         mwrender/localmap.cpp
@@ -40,6 +41,7 @@ target_sources(
         mwrender/tracedground.cpp
         mwrender/tracedgroundcover.cpp
         mwrender/tracedterrain.cpp
+        mwrender/vfsstamps.cpp
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp
         mwrender/worldmirror.cpp

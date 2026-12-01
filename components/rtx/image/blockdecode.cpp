@@ -102,7 +102,8 @@ namespace Rtx
     bool decodeBlocks(const TextureFormat format, const std::span<const std::byte> blocks, const std::uint32_t width,
         const std::uint32_t height, const std::span<std::uint8_t> into)
     {
-        if (format == TextureFormat::Unnamed)
+        // A level of no texels has no first block to tell the format by.
+        if (format == TextureFormat::Unnamed || width == 0 || height == 0)
             return false;
         const std::uint32_t across = (width + 3) / 4;
         const std::uint32_t down = (height + 3) / 4;

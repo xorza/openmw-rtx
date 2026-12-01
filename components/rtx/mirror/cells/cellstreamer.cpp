@@ -38,18 +38,25 @@ namespace Rtx
     {
         // What the frame holds goes back to the adopter, which outlives the ring, whether or not a
         // detach came first. Not while an exception unwinds, where the scene is whatever the throw
-        // left, and each hold's own assert stands aside for it.
-        if (std::uncaught_exceptions() == 0)
+        // left, and each hold's own assert stands aside for it; nor once `stop` left the holds to it.
+        if (!mStopped && std::uncaught_exceptions() == 0)
         {
             forget();
             releaseHolds();
         }
     }
 
+    void CellStreamer::stop()
+    {
+        mSupply.follow(CellWorld{});
+        mStopped = true;
+    }
+
     void CellStreamer::follow(const WorldAround& around)
     {
         // From either: a world told twice before a walk is the last word, and a detach tells the
         // ring of no world whether or not a walk came between.
+        assert(!mStopped && "a ring stopped under a throw, told of a world again");
         mTurn.step(Turn::Followed, Turn::Collected, Turn::Followed);
         mAround = around;
         mPlacer.setNightDay(around.mNightDay);
@@ -199,6 +206,29 @@ namespace Rtx
         mGrassBandHeld = 0;
     }
 
+    bool CellStreamer::serves(const CellTarget& asked, const CellTarget& target)
+    {
+        // Everything but where the eye and the predicted centres stand, each of which moves a little on every frame
+        // of a walk: the game predicts from where the player is.
+        CellTarget moved = target;
+        moved.mEye = asked.mEye;
+        moved.mPredicted = asked.mPredicted;
+        if (moved != asked)
+            return false;
+        const float step = sFollowShare * target.mGrid.getCellSize();
+        const auto near = [&](const osg::Vec3f& from, const osg::Vec3f& to) {
+            const float x = to.x() - from.x();
+            const float y = to.y() - from.y();
+            return x * x + y * y < step * step;
+        };
+        if (!near(asked.mEye, target.mEye))
+            return false;
+        for (std::size_t at = 0; at < target.mPredictedCount; ++at)
+            if (!near(asked.mPredicted[at], target.mPredicted[at]))
+                return false;
+        return true;
+    }
+
     void CellStreamer::retarget(const CellTarget& target)
     {
         mAsked = target;
@@ -208,9 +238,7 @@ namespace Rtx
         for (PreparedCell* cell : mDropped.mCells)
         {
             letGo(cell->mModels);
-            CellReturns& back = mSupply.giveBack();
-            cell->mGround.collectTextures(back.mTextures);
-            back.mCells.push_back(cell);
+            mSupply.giveBack().mCells.push_back(cell);
         }
         for (PreparedGrass* grass : mDropped.mGrass)
         {
@@ -220,8 +248,8 @@ namespace Rtx
 
         // What the table let go of standing, by the same rule; what the band holds is what a load waits on.
         const CellGrid& grid = target.mGrid;
-        mPlacer.dropUnless(
-            [&](const HeldCell& cell) { return target.keeps(cell.mCell); }, [&](const HeldCell& cell) { letGo(cell); });
+        mPlacer.dropUnless([&](const HeldCell& cell) { return target.keeps(cell.mCell); },
+            [&](const HeldCell& cell) { letGo(cell.mModels); });
         mPlacer.dropGrassUnless([&](const HeldGrass& held) { return target.keepsGrass(held.mCell); },
             [&](const HeldGrass& held) { letGo(held.mModels); });
         mPlacer.retierGrounds([&](const osg::Vec2i& cell) { return tierOf(cell); });
@@ -244,7 +272,9 @@ namespace Rtx
     HoldTier CellStreamer::tierOf(const osg::Vec2i& cell) const
     {
         assert(mAsked.has_value() && "a ground's tier asked with no band");
-        if (mAsked->nearEye(cell, mAround.mReach))
+        // Past the reach by what the eye may have moved since it was asked: a ground the eye sees is never held as
+        // one it does not.
+        if (mAsked->nearEye(cell, mAround.mReach + sFollowShare * mAsked->mGrid.getCellSize()))
             return inActiveGrid(cell, mAsked->mActiveGrid) ? HoldTier::Near : HoldTier::Shown;
         return mAsked->wants(cell) ? HoldTier::Hidden : HoldTier::Kept;
     }
@@ -325,13 +355,6 @@ namespace Rtx
 
         CellReturns& back = mSupply.giveBack();
         back.mModels.insert(back.mModels.end(), models.begin(), models.end());
-    }
-
-    void CellStreamer::letGo(const HeldCell& cell)
-    {
-        letGo(cell.mModels);
-        CellReturns& back = mSupply.giveBack();
-        back.mTextures.insert(back.mTextures.end(), cell.mGround.mTextures.begin(), cell.mGround.mTextures.end());
     }
 
     void CellStreamer::setReferenceEnabled(const ESM::RefNum refnum, const bool enabled)
@@ -440,9 +463,10 @@ namespace Rtx
         mTarget.mGrassBand = grass;
         mTarget.mGrassKept = keptTo(grass);
         mTarget.mActiveGrid = mAround.mActiveGrid;
-        mTarget.mPredicted.clear();
-        mPredictedBands.collect(mTarget.mPredicted);
-        if (mAsked != mTarget)
+        mPredictedCentres.clear();
+        mPredictedBands.collect(mPredictedCentres);
+        mTarget.predict(mPredictedCentres);
+        if (!mAsked.has_value() || !serves(*mAsked, mTarget))
             retarget(mTarget);
 
         // Waited for after the retarget that names it and never before, because what the reader is about to file is
@@ -455,7 +479,7 @@ namespace Rtx
 
         adoptRead(frame);
 
-        stats.mLights += mPlacer.place(mAround, mTarget.mPredicted, eye);
+        stats.mLights += mPlacer.place(mAround, mTarget.predicted(), eye);
 
         mSupply.publish();
     }

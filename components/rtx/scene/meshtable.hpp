@@ -22,7 +22,8 @@
 #include "mesharrivals.hpp"
 #include "meshdigest.hpp"
 #include "packedstreams.hpp"
-#include "restqueue.hpp"
+#include "residentrows.hpp"
+#include "sceneroom.hpp"
 
 namespace Rtx
 {
@@ -39,7 +40,7 @@ namespace Rtx
     /// allocators. The deformers are the scene's and handed in per call rather than held: a table
     /// that held a reference to its sibling would be left pointing at the scene a defaulted move
     /// came from.
-    class MeshTable : public HeldRows<MeshRange, MeshIndex>
+    class MeshTable : public ResidentRows<MeshRange, MeshIndex>
     {
     public:
         /// How many vertices one block of the vertex attribute buffers holds, and how many indices
@@ -48,15 +49,14 @@ namespace Rtx
         static constexpr std::uint32_t sVertexBlock = Shaders::VERTEX_BLOCK;
         static constexpr std::uint32_t sIndexBlock = Shaders::INDEX_BLOCK;
 
-        /// Room for `count` meshes in the rows and the sets keyed on them, so no arrival up to it
+        /// Room for `room`'s meshes in the rows and the sets keyed on them, so no arrival up to it
         /// moves a row. The vertices are in blocks, which never move.
-        void reserve(std::size_t count)
+        void reserve(const SceneRoom& room)
         {
-            reserveRows(count);
-            mChanges.reserve(count);
-            mDeformed.reserve(count);
-            mKeyIndex.reserve(count);
-            mResting.reserve(count);
+            reserveRows(room.mMeshes);
+            mChanges.reserve(room.mMeshes);
+            mDeformed.reserve(room.mMeshes);
+            mKeyIndex.reserve(room.mMeshes);
         }
 
         /// Whether a mesh of `arrays` fits one block, its vertices, its indices and its coordinates past the first set
@@ -75,6 +75,10 @@ namespace Rtx
         /// `mesh`'s geometry in the device's form, which arrived since the last `clearArrivals`: what a hand-over
         /// writes, and nothing holds after it (`MeshArrivals`).
         MeshGeometry getArrival(MeshIndex mesh) const { return mArrivals.of(mesh); }
+
+        /// The shared index runs that arrived since the last `clearArrivals`, which a hand-over writes once each.
+        std::size_t getArrivedSharedCount() const { return mArrivals.getSharedCount(); }
+        SharedIndices getArrivedShared(std::size_t at) const { return mArrivals.getShared(at); }
 
         /// Makes a digest of each mesh as it arrives, which nothing reads but the harness: asked of a table that holds
         /// nothing yet, so every mesh has one.
@@ -111,25 +115,12 @@ namespace Rtx
         /// holds it before anything can drop it.
         MeshIndex find(const MeshKey& key);
 
-        /// Says whether the device stands `mesh`'s structure, residency's word after a hand-over: what lets a static
-        /// mesh rest once nothing names it.
-        void setStanding(MeshIndex mesh, bool stands);
-
-        /// The meshes that rest, oldest first (`RestQueue`).
-        const RestQueue<MeshIndex>& getResting() const { return mResting; }
-
         /// What the meshes that rest hold of the vertex and the index runs: what stands in the runs and no frame draws.
         RestingGeometry getRestingGeometry() const { return mRestingGeometry; }
 
         void clearArrivals();
 
     private:
-        /// A row's place in the rest, for `RestQueue`.
-        auto placeOf()
-        {
-            return [this](const MeshIndex at) -> RestPlace<MeshIndex>& { return rowAt(at).mRest; };
-        }
-
         /// What `SceneDesc::holdMesh` and `SceneDesc::drop` stand on, so every hold on a mesh is
         /// taken and given back in one place, and every write that crosses into the deformers is
         /// made through the scene.
@@ -158,9 +149,6 @@ namespace Rtx
         /// Frees `mesh`, which nothing holds, as `drop` frees it.
         void release(DeformerTable& deformers, MeshIndex mesh);
 
-        /// Files the meshes that came to rest since the last, by their slots.
-        void settleResting() { mResting.settle(placeOf()); }
-
         /// `mesh` laid to rest and woken, in the queue and in `mRestingGeometry` together.
         void rest(MeshIndex mesh);
         void wake(MeshIndex mesh);
@@ -184,7 +172,6 @@ namespace Rtx
             std::uint32_t mHolders = 0;
         };
         SteadyMap<MeshKey, SharedIndices, MeshKeyHash> mSharedIndices;
-        RestQueue<MeshIndex> mResting;
         RestingGeometry mRestingGeometry;
 
         /// Where a mesh's vertices and its indices live on the device — runs and not slots, because the geometry

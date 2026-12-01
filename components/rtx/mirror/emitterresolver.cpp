@@ -138,10 +138,10 @@ namespace Rtx
         if (held.mRefused.stands(sLightingTake, room))
             return;
 
-        // The bake is keyed on the file, so two emitters drawing with one texture share one
+        // The bake is keyed on the sprite's own slot, so two emitters drawing with one texture share one
         // bake, and it is made when the texture is opened for upload — `Residency`. Only
         // where the sprite stands, because the bake is of its alpha.
-        const TextureIndex bake = mScene.textures().addSpriteLight(mThread.pathOf(*held.mSprite));
+        const TextureIndex bake = mScene.textures().addSpriteLight(held.mSlot.get());
         if (bake == sNoRow)
         {
             held.mRefused.refuse(sLightingTake, room);

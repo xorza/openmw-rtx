@@ -7,14 +7,15 @@
 #include <functional>
 #include <span>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 #include <osg/Image>
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slots.hpp>
+#include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
@@ -23,7 +24,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
-#include "restqueue.hpp"
+#include "residentrows.hpp"
 #include "sceneroom.hpp"
 #include "textureasks.hpp"
 
@@ -71,6 +72,14 @@ namespace Rtx
         /// The material a ground composite flattens, so a slot says whose ground it is however
         /// long ago it was made; `sNoRow` for every other kind.
         MaterialIndex mGroundOf = sNoRow;
+
+        /// The file slot a `SpriteLight` slot is baked from, the one its sprite reads: `sNoRow` for every other kind.
+        /// A slot and not the file's name, since a file stands in a slot a wrap, and the one found by name was
+        /// whichever came first, held by whoever else wore the file.
+        TextureIndex mBakedFrom = sNoRow;
+
+        /// The light bake made of a `File` slot (`TextureTable::addSpriteLight`), or `sNoRow`.
+        TextureIndex mSpriteLight = sNoRow;
 
         TextureWrap mWrap = TextureWrap::Repeat;
 
@@ -123,7 +132,7 @@ namespace Rtx
     /// repeating is two slots, because the wrap is the sampler's and a sampler is per slot; the
     /// same file bound as a colour and as data is two, because the encoding is the image's format.
     /// A file names up to twelve, one per `TextureWrap` and `TextureEncoding`.
-    class TextureTable : public HeldRows<TextureRow, TextureIndex>
+    class TextureTable : public ResidentRows<TextureRow, TextureIndex>
     {
     public:
         /// How many slots stand at once: the bindless array's, less the one its neutral texel
@@ -138,7 +147,7 @@ namespace Rtx
             reserveRows(room.mTextures);
             mChanges.reserve(room.mTextures);
             mPathIndex.reserve(room.mTextures);
-            mResting.reserve(room.mTextures);
+            mGroundIndex.reserve(room.mMaterials);
         }
 
         /// The slot for `path` under `wrap` and `encoding`, taking one where this has not met the
@@ -162,10 +171,10 @@ namespace Rtx
             return add(path, nullptr, wrap, encoding);
         }
 
-        /// The slot for the light bake of the sprite texture `source`, taking one where `source` has
-        /// none. The same slots and the same reference counting as a file's. Clamped, because a
-        /// bake is one image whose coordinates run edge to edge. `sNoRow` as `add` answers it.
-        TextureIndex addSpriteLight(VFS::Path::NormalizedView source);
+        /// The slot for the light bake of the sprite texture standing in `source`, a live file's slot read as a
+        /// colour, taking one where `source` has none. The same slots and the same reference counting as a file's.
+        /// Clamped, because a bake is one image whose coordinates run edge to edge. `sNoRow` as `add` answers it.
+        TextureIndex addSpriteLight(TextureIndex source);
 
         /// The slot for the ground `kind` of the chunk `material` flattens, taking one where
         /// the material has none: the albedo as a colour, the gloss as data. One material is one
@@ -175,25 +184,10 @@ namespace Rtx
         /// @param kind `GroundAlbedo` or `GroundGloss`.
         TextureIndex addGround(MaterialIndex material, TextureKind kind);
 
-        /// The slot `path` stands in as a colour, under any wrap, or `sNoRow` where it stands in none. What a
-        /// bake made from a file's alpha finds its source by: the alpha is the same under every wrap, and the
-        /// bake names the file and not the slot. **A live slot,
-        /// never one that rests**: what rests is freed whenever room is wanted, the hand-over that describes the bake
-        /// among them, and a bake made from a slot freed in its own hand-over named nothing.
-        TextureIndex findFile(VFS::Path::NormalizedView path) const;
-
-        /// Says whether the device stands something of `slot`, residency's word after a hand-over: what lets a file
-        /// rest once nothing names it.
-        void setStanding(TextureIndex slot, bool stands);
-
         /// **The first level `slot` is wanted from**, the finest its readers ask (`TextureRow::mAsks`): level 0 where
         /// nothing asks, so a texture no distance is known for stands whole (`docs/architecture.md`, "A texture stands
         /// from the level its nearest user asks").
         std::uint8_t getWant(const TextureIndex slot) const { return rowAt(slot).mAsks.finest().value_or(0); }
-
-        /// The slots that rest, oldest first (`RestQueue`): how many, and the order, each row's `mRest.mAfter` carrying
-        /// it on. What a full table frees, the oldest first (`hasRoom`).
-        const RestQueue<TextureIndex>& getResting() const { return mResting; }
 
         std::span<const TextureIndex> getArrived() const { return mChanges.getArrived(); }
         std::span<const TextureIndex> getFreed() const { return mChanges.getFreed(); }
@@ -271,20 +265,16 @@ namespace Rtx
         /// Takes `slot` out of the lookups and the census, empties it and reports it freed.
         void release(TextureIndex texture);
 
-        /// Files the slots that came to rest since the last, by their slots, after every slot already filed.
-        void settleResting();
-
         /// Frees the slot that has rested longest of those no bake is made from, where the table is full or past its
         /// bound (`SceneDesc::boundResting`), and answers whether there was one. **A file a sprite's light bake is made
-        /// from stays while the bake does**: residency shapes the bake from its source's slot (`findFile`), which can
-        /// come to rest where the sprite's own slot is another wrap of the file, and a bake whose source went is
-        /// refused for good.
+        /// from stays while the bake does** (`TextureRow::mSpriteLight`): residency shapes the bake from its source's
+        /// slot, and a bake whose source went is refused for good.
         bool releaseOldest();
 
-        /// A row's place in the rest, for `RestQueue`.
-        auto placeOf()
+        /// The slot `releaseOldest` would free, or `sNoRow`.
+        TextureIndex oldestReleasable()
         {
-            return [this](const TextureIndex at) -> RestPlace<TextureIndex>& { return rowAt(at).mRest; };
+            return oldestResting([](const TextureRow& row) { return row.mSpriteLight == sNoRow; });
         }
 
         /// Puts `row` in a free slot where there is one, in a new one otherwise, and counts the
@@ -304,13 +294,11 @@ namespace Rtx
 
         /// The lookups, so that naming a texture again is the slot it already has, where a scan was
         /// O(materials x textures): a cell is a hundred of each and paid it on every material it
-        /// resolved. An entry leaves its map when its last slot is freed.
-        std::unordered_map<VFS::Path::Normalized, FileSlots, VFS::Path::Hash, std::equal_to<>> mPathIndex;
-        std::unordered_map<VFS::Path::Normalized, TextureIndex, VFS::Path::Hash, std::equal_to<>> mSpriteLightIndex;
-        std::unordered_map<MaterialIndex, GroundSlots> mGroundIndex;
-
-        /// The slots that rest (`RestQueue`).
-        RestQueue<TextureIndex> mResting;
+        /// resolved. A path's entry leaves its map when its last slot is freed. **No node an entry**: a table a
+        /// world fills and empties cell by cell is a steady map, and a ground's slots are a row its material indexes,
+        /// where each file met and each chunk flattened was a node taken from the heap on the frame it arrived.
+        SteadyMap<VFS::Path::Normalized, FileSlots, VFS::Path::Hash, std::equal_to<>> mPathIndex;
+        RowVector<GroundSlots, MaterialIndex> mGroundIndex;
 
         std::uint64_t mRevision = 0;
         std::uint64_t mRoomMade = 0;

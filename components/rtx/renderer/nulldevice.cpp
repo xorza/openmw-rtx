@@ -64,15 +64,17 @@ namespace Rtx
         mFinished = mHandedAtOpen;
         mHandedAtOpen = DeviceEpoch{ .mValue = mEpoch };
         events.mFinished = mFinished;
-        for (const BlockIndex block : mAsked)
+        for (BlockAsked& asked : mAsked)
         {
-            const bool refused = std::ranges::find(mRefused, block) != mRefused.end();
-            (refused ? events.mBlocksRefused : events.mBlocksArrived).push_back(block);
-            if (refused)
-                mBlocks.erase(block.at());
+            if (--asked.mOpeningsLeft > 0)
+                continue;
+            (asked.mRefused ? events.mBlocksRefused : events.mBlocksArrived).push_back(asked.mBlock);
+            if (asked.mRefused)
+                mBlocks.erase(asked.mBlock.at());
+            else
+                mBlocks[asked.mBlock.at()].mArrived = true;
         }
-        mAsked.clear();
-        mRefused.clear();
+        std::erase_if(mAsked, [](const BlockAsked& asked) { return asked.mOpeningsLeft == 0; });
         events.mTightSizes = std::move(mBuilt);
         mBuilt.clear();
         for (auto& [key, record] : mSlots)
@@ -81,14 +83,22 @@ namespace Rtx
         return ContentBudget{ .mCapBytes = mCapBytes };
     }
 
-    void NullDevice::stand(const Slot slot, const SceneSlot scene)
+    void NullDevice::stand(const SlotPlace& place, const SceneSlot scene)
     {
+        const Slot slot = place.mSlot;
         assert(!slot.mSlab.isNone() && "an operation into no slot");
+        assert(!place.mBlock.isNone() && "an operation into no block");
+        [[maybe_unused]] const auto block = mBlocks.find(place.mBlock.at());
+        assert(block != mBlocks.end() && "an operation into a block the device was never asked");
+        assert(block->second.mArrived && "an operation into a block that has not arrived");
+        assert(place.mOffset < block->second.mBytes && "an operation past its block");
         SlotRecord& record = mSlots[SlotKey(slot.mSlab.at(), slot.mAt)];
         assert(record.mUse != SlotUse::Live && "a slot stood twice");
         assert(record.mUse != SlotUse::Retiring && "a slot stood before the epoch it was given back at finished");
         record.mUse = SlotUse::Live;
+        record.mStoodAt = DeviceEpoch{ .mValue = mEpoch };
         record.mScene = scene;
+        record.mBlock = place.mBlock;
     }
 
     void NullDevice::forgetScene(const SceneSlot scene)
@@ -97,7 +107,7 @@ namespace Rtx
             if (record.mUse == SlotUse::Live && record.mScene == scene)
             {
                 record.mUse = SlotUse::Retiring;
-                record.mRetiredAt = DeviceEpoch{ .mValue = mEpoch };
+                record.mRetiredAt = retireEpoch();
             }
     }
 
@@ -105,6 +115,7 @@ namespace Rtx
     {
         SlotRecord& record = mSlots[SlotKey(slot.mSlab.at(), slot.mAt)];
         assert(record.mUse == SlotUse::Live && "a slot given back that stood nothing");
+        assert(record.mStoodAt != at && "a slot read by the hand-over that writes it");
         record.mUse = SlotUse::Retiring;
         record.mRetiredAt = at;
     }
@@ -119,7 +130,7 @@ namespace Rtx
                 [&]<class Op>(const Op& doing) {
                     if constexpr (std::is_same_v<Op, StandImage>)
                     {
-                        stand(doing.mTo.mSlot, slot);
+                        stand(doing.mTo, slot);
                         if (doing.mFrom.has_value())
                             give(*doing.mFrom, epoch);
                     }
@@ -127,7 +138,7 @@ namespace Rtx
                         give(doing.mFrom, epoch);
                     else if constexpr (std::is_same_v<Op, BuildStructure>)
                     {
-                        stand(doing.mLoose.mSlot, slot);
+                        stand(doing.mLoose, slot);
                         // A refitted structure is never made tight, and answers nothing.
                         if (doing.mBytes > 0)
                             mBuilt.push_back(TightSize{ .mScene = slot,
@@ -137,7 +148,7 @@ namespace Rtx
                     }
                     else if constexpr (std::is_same_v<Op, CopyStructure>)
                     {
-                        stand(doing.mTo.mSlot, slot);
+                        stand(doing.mTo, slot);
                         give(doing.mFrom, epoch);
                     }
                 },
@@ -145,20 +156,31 @@ namespace Rtx
         return epoch;
     }
 
+    void NullDevice::answerBlocksAfter(const std::uint32_t openings)
+    {
+        assert(openings > 0 && "a block answered before a frame opened");
+        mAnswerAfter = openings;
+    }
+
     void NullDevice::acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes)
     {
         assert(static_cast<std::size_t>(arena) < mArenas && "a block of an arena the device has not");
         assert(!mBlocks.contains(block.at()) && "a block asked twice");
-        mBlocks.emplace(block.at(), bytes);
-        mAsked.push_back(block);
-        if (std::exchange(mRefuseNext, false))
-            mRefused.push_back(block);
+        mBlocks.emplace(block.at(), BlockRecord{ .mBytes = bytes });
+        mAsked.push_back(BlockAsked{
+            .mBlock = block, .mOpeningsLeft = mAnswerAfter, .mRefused = std::exchange(mRefuseNext, false) });
+        ++mBlocksAsked;
     }
 
     void NullDevice::releaseBlock(const BlockIndex block)
     {
-        assert(mBlocks.contains(block.at()) && "a block given back that was never held");
-        mBlocks.erase(block.at());
+        const auto held = mBlocks.find(block.at());
+        assert(held != mBlocks.end() && "a block given back that was never held");
+        assert(held->second.mArrived && "a block given back before it arrived");
+        assert(std::ranges::none_of(mSlots, [&](const auto& slot) {
+            return slot.second.mUse != SlotUse::Free && slot.second.mBlock == block;
+        }) && "a block given back with something in it");
+        mBlocks.erase(held);
     }
 
     FeedAdmission NullFeed::ask(FeedRequest request, const FeedRoom room)
@@ -187,13 +209,23 @@ namespace Rtx
             if (flight.mForgotten)
                 continue;
             const bool fails = std::ranges::find(mFailing, flight.mRequest.mTexture) != mFailing.end();
-            // Made in the shape asked, with no texels: the null device uploads nothing.
-            return FeedArrival{ .mRequest = flight.mRequest,
-                .mOutcome = fails
-                    ? std::variant<FeedMade, FeedFailed>(FeedFailed{ .mCause = Refused::Texture, .mWhy = "failed" })
-                    : std::variant<FeedMade, FeedFailed>(FeedMade{ .mShape = flight.mRequest.mShape }) };
+            // Made in the shape asked unless a test names another, with no texels: the null device uploads nothing.
+            const auto shaped
+                = std::ranges::find(mShapes, flight.mRequest.mTexture, &decltype(mShapes)::value_type::first);
+            if (fails)
+                return FeedArrival{ .mRequest = flight.mRequest,
+                    .mOutcome = FeedFailed{ .mCause = Refused::Texture, .mWhy = "failed" } };
+            FeedMade made;
+            made.mShape = shaped != mShapes.end() ? shaped->second : flight.mRequest.mShape;
+            return FeedArrival{ .mRequest = flight.mRequest, .mOutcome = std::move(made) };
         }
         return std::nullopt;
+    }
+
+    void NullFeed::giveBack(FeedMade&& made)
+    {
+        const FeedMade gone = std::move(made);
+        ++mGivenBack;
     }
 
     void NullFeed::forget(const FeedTicket ticket)

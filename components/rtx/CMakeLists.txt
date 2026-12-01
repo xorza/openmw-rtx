@@ -72,12 +72,14 @@ openmw_rtx_layer(
         common/classanswers.hpp
         common/clock.hpp
         common/deviceepoch.hpp
+        common/emptying.hpp
         common/error.hpp
         common/finite.hpp
         common/holdtier.hpp
         common/index.hpp
         common/job.hpp
         common/jobprogress.hpp
+        common/leasedpool.hpp
         common/letgo.hpp
         common/mebibytes.hpp
         common/menu.hpp
@@ -86,6 +88,7 @@ openmw_rtx_layer(
         common/parallel.hpp
         common/pointhash.hpp
         common/radicalinverse.hpp
+        common/retiring.hpp
         common/rowspan.hpp
         common/rowvector.hpp
         common/runs.hpp
@@ -106,7 +109,7 @@ openmw_rtx_layer(
         image/colourblock.cpp
         image/formatcensus.cpp
         image/imagedescription.cpp
-        image/madeimage.cpp
+        image/madelayout.cpp
         image/texels.cpp
         image/texturedata.cpp
         image/textureformat.cpp
@@ -120,7 +123,7 @@ openmw_rtx_layer(
         image/imagedescription.hpp
         image/imagefacts.hpp
         image/imageshape.hpp
-        image/madeimage.hpp
+        image/madelayout.hpp
         image/specularlayout.hpp
         image/texels.hpp
         image/texturedata.hpp
@@ -167,6 +170,7 @@ openmw_rtx_layer(
         scene/placementtable.hpp
         scene/refusal.hpp
         scene/refusals.hpp
+        scene/residentrows.hpp
         scene/restqueue.hpp
         scene/ripple.hpp
         scene/rowhold.hpp
@@ -195,6 +199,7 @@ openmw_rtx_layer(
         preprocess/shape/shapefold.cpp
         preprocess/shape/shapepass.cpp
         preprocess/sourceindex.cpp
+        preprocess/stampedrecords.cpp
         preprocess/texelreads.cpp
         preprocess/texture/chainadmission.cpp
         preprocess/texture/chainpass.cpp
@@ -219,6 +224,7 @@ openmw_rtx_layer(
         preprocess/shape/shapefold.hpp
         preprocess/shape/shapepass.hpp
         preprocess/sourceindex.hpp
+        preprocess/stampedrecords.hpp
         preprocess/texelreads.hpp
         preprocess/texture/chainadmission.hpp
         preprocess/texture/chainpass.hpp
@@ -295,6 +301,8 @@ openmw_rtx_layer(
         renderer/memoryreport.cpp
         renderer/nulldevice.cpp
         renderer/residency.cpp
+        renderer/residencyblocks.cpp
+        renderer/residencyplan.cpp
         renderer/structuretightness.cpp
         renderer/nullrenderer.cpp
         renderer/sceneuploader.cpp
@@ -314,6 +322,8 @@ openmw_rtx_layer(
         renderer/nulldevice.hpp
         renderer/missingdemanded.hpp
         renderer/residency.hpp
+        renderer/residencyblocks.hpp
+        renderer/residencyplan.hpp
         renderer/residencydevice.hpp
         renderer/residencyop.hpp
         renderer/structuretightness.hpp
@@ -342,9 +352,12 @@ openmw_rtx_layer(
         mirror/cells/cellsupply.cpp
         mirror/cells/celltable.cpp
         mirror/cells/cellworld.cpp
+        mirror/cells/groundadopter.cpp
         mirror/cells/groundreader.cpp
         mirror/cells/held.cpp
         mirror/cells/predictedbands.cpp
+        mirror/cells/referenceword.cpp
+        mirror/cells/ringasks.cpp
         mirror/cells/templatewalk.cpp
         mirror/chainkeys.cpp
         mirror/drawableposer.cpp
@@ -369,11 +382,13 @@ openmw_rtx_layer(
         mirror/cells/cellgrid.hpp
         mirror/cells/cellplacer.hpp
         mirror/cells/cellreader.hpp
+        mirror/cells/cellrows.hpp
         mirror/cells/cellstreamer.hpp
         mirror/cells/cellsupply.hpp
         mirror/cells/celltable.hpp
         mirror/cells/cellworld.hpp
         mirror/cells/groundcoversource.hpp
+        mirror/cells/groundadopter.hpp
         mirror/cells/groundreader.hpp
         mirror/cells/held.hpp
         mirror/cells/nightday.hpp
@@ -381,6 +396,8 @@ openmw_rtx_layer(
         mirror/cells/prepared.hpp
         mirror/cells/readermemory.hpp
         mirror/cells/ringstanding.hpp
+        mirror/cells/referenceword.hpp
+        mirror/cells/ringasks.hpp
         mirror/cells/templatewalk.hpp
         mirror/chainkeys.hpp
         mirror/contentmemory.hpp

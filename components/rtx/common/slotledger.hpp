@@ -1,17 +1,19 @@
 #pragma once
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <optional>
 #include <utility>
 #include <vector>
 
 #include "deviceepoch.hpp"
 #include "index.hpp"
+#include "retiring.hpp"
 #include "rowspan.hpp"
 #include "rowvector.hpp"
+#include "slots.hpp"
 
 namespace Rtx
 {
@@ -71,19 +73,34 @@ namespace Rtx
         std::uint32_t mLadderStepCount = 8;
         std::uint32_t mUnitBytes = 256;
         std::array<ArenaIndex, sSlotKindCount> mArenaOf{};
+
+        /// How many small slabs a chunk is cut into.
+        constexpr std::uint32_t piecesPerChunk() const { return static_cast<std::uint32_t>(mChunkBytes / mSlabBytes); }
+
+        /// Where `arena` stands among the layout's, the first kind's that stands in it: what an array a kind long is
+        /// indexed by, whether one arena holds both kinds or each its own.
+        constexpr std::size_t placeOf(const ArenaIndex arena) const
+        {
+            std::size_t place = 0;
+            while (place < mArenaOf.size() && mArenaOf[place] != arena)
+                ++place;
+            assert(place < mArenaOf.size() && "an arena the layout has not");
+            return place;
+        }
     };
 
-    /// What a drain is of: one small slab, or every slab of a chunk, and the live bytes that move.
-    struct Drain
+    /// What `SlotLedger::drainFor` came to.
+    enum class DrainAnswer : std::uint8_t
     {
-        BlockIndex mBlock = sNoRow;
+        /// A slab or a chunk was marked draining.
+        Started,
 
-        /// None where the whole chunk drains.
-        SlabIndex mSlab = sNoRow;
+        /// One of that arena drains already, and nothing is started beside it: its room comes once its slots moved
+        /// and a collect freed them.
+        Pending,
 
-        std::uint64_t mLiveBytes = 0;
-
-        friend bool operator==(const Drain&, const Drain&) = default;
+        /// Nothing can be emptied, or a free one stands.
+        None,
     };
 
     /// The owners whose slots a drain may move now: those whose bits under `mMask` are `mValue`, every owner for a mask
@@ -96,7 +113,7 @@ namespace Rtx
         bool admits(const SlotOwner owner) const { return (static_cast<std::uint32_t>(owner) & mMask) == mValue; }
     };
 
-    /// What the ledger holds, by state: what a report says and a test reads.
+    /// What the ledger holds, by state: what a report says and a test reads. Kept as each transition moves it.
     struct SlotCounts
     {
         std::uint32_t mBlocksAsked = 0;
@@ -121,6 +138,10 @@ namespace Rtx
     ///
     /// Every state is a closed set with one function a transition, each asserting the state it leaves. A slot is free,
     /// reserved, live or retiring; a slab free, in a class, or draining; a block asked, held or gone.
+    ///
+    /// **A slot is reserved from `reserve` until the hand-over that issued its operation returned**, and only then
+    /// committed: a slab holding a reserved slot is no drain's candidate and `nextToMove` names live slots alone, so
+    /// no operation of a hand-over reads what an earlier one of the same hand-over writes.
     class SlotLedger
     {
     public:
@@ -153,8 +174,11 @@ namespace Rtx
         /// Asked → gone: the device had none.
         void blockRefused(BlockIndex block);
 
-        /// A held block nothing of which stands in a class, or none.
-        std::optional<BlockIndex> freeBlock(ArenaIndex arena) const;
+        /// A held chunk of `arena` none of whose pieces is in a class, the lowest, or none.
+        std::optional<BlockIndex> freeChunk(ArenaIndex arena) const;
+
+        /// A block of `of`'s own that arrived and nothing stands in, or none.
+        std::optional<BlockIndex> freeLargeBlock(ClassIndex of) const;
 
         /// Held → gone: asserts it free.
         void blockReleased(BlockIndex block);
@@ -163,6 +187,9 @@ namespace Rtx
 
         /// How many chunks of `arena` are asked or held, and how many blocks of its own `of` has asked or holds.
         std::uint32_t getChunkCount(ArenaIndex arena) const;
+
+        /// Whether a chunk of `arena` is asked and not yet answered: room on its way.
+        bool isChunkAsked(ArenaIndex arena) const;
         std::uint32_t getLargeBlockCount(ClassIndex of) const;
 
         const SlotLayout& getLayout() const { return mLayout; }
@@ -198,19 +225,11 @@ namespace Rtx
         ClassIndex getClassOf(Slot slot) const;
         SlotOwner getOwnerOf(Slot slot) const;
 
-        /// What a plan of `counts` slots a class stands in, in `arena`, in bytes of whole chunks and large blocks: the
-        /// small slabs a class needs packed sixteen to a chunk, a chunk a medium slab, a block a large slot. The plan's
-        /// only arithmetic. `counts` is indexed by class, and shorter than the classes where the rest want none.
-        std::uint64_t bytesFor(ArenaIndex arena, RowSpan<const std::uint32_t, ClassIndex> counts) const;
-
-        /// What `arena`'s classes stand in now, as `bytesFor` counts it: the chunks any slab of which is in a class,
-        /// and the large blocks in use.
-        std::uint64_t getBytesInUse(ArenaIndex arena) const;
-
-        /// Marks draining what must empty for a free slab of `tier` to come in `arena`, and answers it: of what can be
-        /// emptied into free slots of its classes and free slabs elsewhere, and holds no slot `movable` refuses, what
-        /// holds the fewest live bytes. Nothing where nothing can, or a free one stands already.
-        std::optional<Drain> drainFor(ArenaIndex arena, SlabTier tier, MovableOwners movable);
+        /// Marks draining what must empty for a free slab of `tier` to come in `arena`: of what can be emptied into
+        /// free slots of its classes and free slabs elsewhere, and holds no reserved slot and none `movable` refuses,
+        /// what holds the fewest live bytes. **A chunk's slabs are weighed together, a class at a time**: two slabs of
+        /// one class each fitted the room one of them fills, and the drain was given up half way.
+        DrainAnswer drainFor(ArenaIndex arena, SlabTier tier, MovableOwners movable);
 
         /// The next live slot of what drains, lowest slab and slot first; none once nothing live is left in it.
         std::optional<Slot> nextToMove() const;
@@ -219,9 +238,9 @@ namespace Rtx
         /// class has no room left elsewhere can never end, and its own free slots are room that class lacks.
         void abandonDrain(Slot slot);
 
-        SlotCounts count() const;
+        const SlotCounts& count() const { return mCounts; }
 
-        /// Every slot in one state, and every count its sum: what a debug build and a test ask.
+        /// Every slot in one state, and every count its sum: what a debug build asks once a frame, and a test.
         bool isConsistent() const;
 
     private:
@@ -282,9 +301,8 @@ namespace Rtx
             std::vector<SlotState> mSlots;
             std::vector<SlotOwner> mOwners;
 
-            /// Its free slots, the last taken first.
+            /// Its free slots, the last taken first: what it holds is the rest.
             std::vector<std::uint16_t> mFree;
-            std::uint32_t mHeld = 0;
         };
 
         struct Block
@@ -300,16 +318,11 @@ namespace Rtx
             SlabIndex mWhole = sNoRow;
         };
 
-        struct Retiring
-        {
-            Slot mSlot;
-            DeviceEpoch mUntil;
-        };
+        /// **The most slots retiring at once**: a scene forgotten retires every slot it stood, its textures and its
+        /// structures, each a row an owner packs in twenty-three bits.
+        static constexpr std::size_t sRetiringMost = std::size_t{ 1 } << 24;
 
-        std::uint32_t piecesPerChunk() const
-        {
-            return static_cast<std::uint32_t>(mLayout.mChunkBytes / mLayout.mSlabBytes);
-        }
+        std::uint32_t piecesPerChunk() const { return mLayout.piecesPerChunk(); }
         std::uint64_t slabBytesOf(SlabTier tier, std::uint64_t stride) const;
 
         Slab& slabOf(Slot slot);
@@ -320,24 +333,35 @@ namespace Rtx
 
         /// A small slab's place free in a held chunk of `arena`, the fullest chunk first, or none.
         std::optional<std::pair<BlockIndex, std::uint8_t>> findFreePiece(ArenaIndex arena) const;
-        std::optional<BlockIndex> findFreeChunk(ArenaIndex arena) const;
 
         SlabIndex openSlab(ClassIndex of, BlockIndex block, std::uint8_t piece);
         void closeSlab(SlabIndex row);
         void freeSlot(Slot slot);
         BlockIndex takeBlockRow();
 
-        /// What emptying `slab` needs elsewhere: whether its live slots fit its class's free slots outside it and
-        /// outside `except`, plus `freePieces` free small slabs.
+        /// The free slots `of` has outside `slab` and outside the block `except`: where what a drain empties goes.
         std::uint32_t freeSlotsOutside(ClassIndex of, SlabIndex slab, BlockIndex except) const;
+
+        /// What `count` answers, counted afresh from every block and slot: what `isConsistent` holds the running
+        /// counts to.
+        SlotCounts recount() const;
 
         SlotLayout mLayout;
         RowVector<SizeClass, ClassIndex> mClasses;
         RowVector<Slab, SlabIndex> mSlabs;
-        std::vector<SlabIndex> mFreeSlabRows;
+
+        /// The rows nothing stands in, the lowest taken first, so two processes asking alike name their slabs and
+        /// their blocks alike.
+        SlotPool<SlabIndex> mFreeSlabRows;
         RowVector<Block, BlockIndex> mBlocks;
-        std::vector<BlockIndex> mFreeBlockRows;
-        std::deque<Retiring> mRetiring;
+        SlotPool<BlockIndex> mFreeBlockRows;
+        Retiring<Slot> mRetiring{ sRetiringMost };
         DeviceEpoch mLastRetired;
+        SlotCounts mCounts;
+
+        /// What a chunk weighed for a drain must move, a class, and the classes it holds: kept, so weighing allocates
+        /// nothing once warm.
+        std::vector<std::uint32_t> mDrainNeed;
+        std::vector<ClassIndex> mDrainClasses;
     };
 }

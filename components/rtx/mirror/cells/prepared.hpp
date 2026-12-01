@@ -48,8 +48,6 @@ namespace NifOsg
 
 namespace Rtx
 {
-    /// Where a reference stands, as the content places it or the game holds it now: what a clone's
-    /// transform is composed of (`transformOf`).
     /// Where a moved reference stands against the cell its content placed it in: there, or away in another, which the
     /// game shows once that cell is loaded (`CellPlacer::moveReference`).
     enum class ReferenceStands : std::uint8_t
@@ -58,6 +56,8 @@ namespace Rtx
         Away,
     };
 
+    /// Where a reference stands, as the content places it or the game holds it now: what a clone's
+    /// transform is composed of (`transformOf`).
     struct ReferencePlace
     {
         osg::Vec3f mPosition;
@@ -81,36 +81,25 @@ namespace Rtx
         return transform;
     }
 
-    /// One image, named where the model that names it was read, so that the frame adopts a layer
-    /// by a path built off the frame. Lent by a `Spares`, held once by every lent model and cell
-    /// that names it, and given back with the last of them. The reader's count, and the frame
-    /// never reads it: `CellReader::giveBack` says why a hold is a cell's and not the frame's.
-    struct PreparedTexture : Lent
-    {
-        /// The image itself, held so the loader's cache hands the same object to the frame's
-        /// describe, or null where the file does not read.
-        osg::ref_ptr<const osg::Image> mImage;
-
-        /// The file, normalised, which is what the reader files it under and the scene names a
-        /// texture by. Kept here so that a frame adopting a layer names its texture without
-        /// building the path again.
-        VFS::Path::Normalized mPath;
-
-        /// Makes room for the next image.
-        void reuse() { reuseKeeping(*this, &PreparedTexture::mPath); }
-    };
-
     /// One ground texture a cell's land names, and the weights that place it.
     struct PreparedLayer
     {
-        /// The reader's description of the tiling ground texture, lent for as long as the cell is
-        /// held: its image, opened on the thread or null where it does not read — a layer the
-        /// texture table stands in for — and the path the land names it by.
-        PreparedTexture* mTexture = nullptr;
+        /// The tiling ground texture: the path the land names it by, and its image, opened on the reader's thread
+        /// or null where the file does not read — a layer the texture table stands in for. **Held by the layer
+        /// and no longer than the cell is lent**: the texture table's row holds the image from the adoption on, and
+        /// the image manager's cache answers one object a file for as long as either does, where a reading lent a
+        /// cell and given back by the frame was a fourth stream of returns for the same hold.
+        VFS::Path::Normalized mPath;
+        osg::ref_ptr<const osg::Image> mImage;
 
         /// The same for the layer's normal map as the storage found it beside the diffuse (`_nh`
-        /// before `_n`), or null where there is none.
-        PreparedTexture* mNormalTexture = nullptr;
+        /// before `_n`): an empty path and no image where there is none.
+        VFS::Path::Normalized mNormalPath;
+        osg::ref_ptr<const osg::Image> mNormalImage;
+
+        /// Whether the land asks that map for a height, which it carries only where its format has room for one
+        /// (`carriesHeight`).
+        bool mParallax = false;
 
         /// Where that normal map's alpha is a height — an `_nh` the storage found, and `carriesHeight` —
         /// the heights it spans (`alphaRange`), and nothing where it is no height.
@@ -183,23 +172,8 @@ namespace Rtx
                 .mUvDensity = mUvDensity,
                 .mKey = mKey };
         }
-
-        /// Appends every texture reading the layers hold, each layer's diffuse and then its normal
-        /// map: the one list of them, for the frame that holds a cell and for the give-back of one
-        /// it never adopted.
-        void collectTextures(std::vector<PreparedTexture*>& into) const
-        {
-            for (const PreparedLayer& layer : mLayers)
-            {
-                into.push_back(layer.mTexture);
-                if (layer.mNormalTexture != nullptr)
-                    into.push_back(layer.mNormalTexture);
-            }
-        }
     };
 
-    /// One drawable of a prepared model: what the frame adopts it under, and where its triangles
-    /// sit in the model's buffers.
     /// A `NiBillboardNode` a part stands under, which the ring turns to the eye on every walk (`facingEye`), as the
     /// frame's walk turns the graph's: where its parent stands in the frame below the billboard over it, or in the
     /// template's for the outermost.
@@ -220,6 +194,8 @@ namespace Rtx
         osg::Matrixf mBelow;
     };
 
+    /// One drawable of a prepared model: what the frame adopts it under, and where its triangles
+    /// sit in the model's buffers.
     struct PreparedPart
     {
         /// The template's own drawable, which is the identity the frame's walk will find a clone's
@@ -249,10 +225,6 @@ namespace Rtx
         std::optional<PartTurns> mTurns;
     };
 
-    /// A model read whole on a thread that is not the frame's: its parts, the folded geometry of every one of them
-    /// packed as the scene copies it, keyed and bounded, and the images they name. Owned by the reader and lent to
-    /// every cell that names it, once per cell (`Lent` counts them); refilled for the next model once every hold is
-    /// back. Flat, one buffer per attribute, because a cell names hundreds of models of a handful of parts each.
     /// What a model is read as: a reference's, or groundcover's, with the alpha test upstream's groundcover states over
     /// every model it draws (`CellReader::readModel`).
     enum class ModelUse : std::uint8_t
@@ -261,6 +233,10 @@ namespace Rtx
         Groundcover,
     };
 
+    /// A model read whole on a thread that is not the frame's: its parts, the folded geometry of every one of them
+    /// packed as the scene copies it, keyed and bounded, and the images they name. Owned by the reader and lent to
+    /// every cell that names it, once per cell (`Lent` counts them); refilled for the next model once every hold is
+    /// back. Flat, one buffer per attribute, because a cell names hundreds of models of a handful of parts each.
     struct PreparedModel : Lent
     {
         /// The corrected path the model was read under, which is what the reader finds it by

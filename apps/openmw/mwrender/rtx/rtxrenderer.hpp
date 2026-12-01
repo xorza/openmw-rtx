@@ -95,6 +95,7 @@ namespace MyGUIRtx
 namespace MWRender
 {
     class HeaderSources;
+    class KeptSources;
     class TracedView;
     enum class ViewKind;
 
@@ -193,7 +194,8 @@ namespace MWRender
         /// A step of its own on the loading screen, where the kernels are not all made by the time
         /// the content is read: `Rtx::Renderer::awaitKernels`; and the content's preparation beside it.
         void prepareContent(const MWWorld::ESMStore& store, Loading::Listener& listener) override;
-        void standWhole(const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener) override;
+        void standWhole(
+            const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener) noexcept override;
 
         /// How long a wait for the world to stand whole goes on bringing it no nearer before the world is shown as it
         /// stands: the harness's own patience for a stop's world (`RtxTool::sStallMs`).
@@ -466,6 +468,9 @@ namespace MWRender
         /// mirror, so its going finishes what the mirror's passes handed it to write.
         std::unique_ptr<ContentStore::Store> mContentStore;
 
+        /// The source textures' records, with the store they stand beside or null: handed back to it before it goes.
+        std::unique_ptr<KeptSources> mKeptSources;
+
         /// What is derived of a file where a loader first reads it (`Rtx::ImageDerivation`), on as many preprocessors
         /// as the chains' threads. After the store it asks; handed to the image manager, which calls it on every
         /// loader's thread, and taken back before this goes (`mDerivesHeaders`).
@@ -551,8 +556,8 @@ namespace MWRender
         /// Whether a camera the builder refused has already been reported (`refuseEye`).
         bool mComplained = false;
 
-        /// The headers the image manager is handed (`HeaderSources`), made with the resources: their records written
-        /// as they go, after the image manager has taken them back (`mDerivesHeaders`).
+        /// The headers the image manager is handed (`HeaderSources`), made with the resources, over the session's
+        /// records (`mKeptSources`).
         std::unique_ptr<HeaderSources> mHeaderSources;
 
         /// Takes the header derivation back from the image manager it was handed to.

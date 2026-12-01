@@ -11,3 +11,21 @@
 - **OpenSceneGraph's DDS reader refuses a DX10 file of BC1, BC2, BC3, `BC7_TYPELESS` or eight-bit RGBA or BGRA**
   (DXGI 27-29, 70-78, 87-88, 90-93, 97; OpenMW/osg at `e568aace`, `ReaderWriterDDS.cpp`): its DX10 switch has no case for
   them and returns no image, so both renderers draw the warning texture for such a file.
+
+- **`components/platform/filestdio.cpp` is built by no target**: it defines `Platform::File::read`, `seek` and
+  `tell`, which `file.hpp` no longer declares, and no `readAt`.
+
+- **A model's file hash is plumbing with nothing in it**: `Nif::NIFFile::mHash` is never written, so
+  `Resource::BulletShape::mFileHash` of a NIF and its root's `fileHash` user value are empty, and
+  `bulletobjecttool` and `navmeshtool` log an empty `fileHash=`. `Resource::load` in
+  `components/resource/scenemanager.cpp` still reads a COLLADA or OSG model whole for the same hash
+  (`Files::getHash`), which no code compares.
+
+- **At a reach of thirty cells the island crossing's ground does not stand whole**: `check --views=island-crossing
+  --distant-cells=30` fails `ground-stands` with 2,747 cells of ground standing against 2,949 in the reach; at the
+  default ten, 357 of 357.
+
+- **What the frame gives back to the cell reader is appended under the supply's monitor, and the list grows there
+  when the reader lags**: `CellSupply::publish` appends the frame's `CellReturns` to `mReturned`, whose room is the
+  most the reader ever left untaken, so a reader stalled past a second publish makes the frame's thread allocate
+  inside the lock. Seen with the reader held by a debugger over a warm crossing, in `CellReturns::take`.

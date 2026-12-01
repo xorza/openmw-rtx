@@ -20,7 +20,8 @@ namespace Rtx
 {
     namespace
     {
-        /// What a composite's queue asks of residency of a layer: whether its texture stands at all.
+        /// What a composite's queue asks of residency of a layer: whether its texture stands at all, or failed and
+        /// never will.
         class ResidentLayers final : public LayerStanding
         {
         public:
@@ -32,7 +33,8 @@ namespace Rtx
 
             bool stands(const TextureIndex texture) const override
             {
-                return mResidency.standsFrom(mSlot, texture, std::numeric_limits<std::uint8_t>::max());
+                return mResidency.standsFrom(mSlot, texture, std::numeric_limits<std::uint8_t>::max())
+                    || mResidency.hasFailed(mSlot, texture);
             }
 
         private:
@@ -70,10 +72,10 @@ namespace Rtx
         const std::chrono::steady_clock::time_point gathered = std::chrono::steady_clock::now();
         timed.at(Timing::Bake) = since(began, gathered);
 
-        // **A slot built anew holds nothing residency stood of the scene before**, so nothing rests on it; one that
-        // stands keeps what rests within its bound.
+        // **A slot built anew holds nothing residency stood of the scene before**, so nothing rests on it and nothing
+        // of it stands; one that stands keeps what rests within its bound.
         if (!mine)
-            scene.releaseResting();
+            scene.standNothing();
         else
             scene.boundResting();
 
@@ -96,7 +98,7 @@ namespace Rtx
         if (!mine)
         {
             if (residency.holds(slot))
-                residency.forgetScene(slot, handing.mFeed);
+                residency.forgetScene(slot, handing.mFeed, scenes);
             residency.addScene(slot);
             scenes.standScene(slot, tables);
         }

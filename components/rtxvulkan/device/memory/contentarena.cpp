@@ -80,7 +80,6 @@ namespace Rtx
     {
         assert(mBlocks.holds(block) && "a block given back that the arena holds not");
         assert(mBlocks[block].has_value() && "a block given back that the arena holds not");
-        mBytes -= mBlocks[block]->mMemory.getSize();
         mSupply.give(std::move(mBlocks[block]->mMemory));
         mBlocks[block].reset();
     }
@@ -95,7 +94,6 @@ namespace Rtx
                 refused.push_back(made.mBlock);
                 continue;
             }
-            mBytes += made.mMemory->getSize();
             Block& stood = mBlocks[made.mBlock].emplace(Block{ .mMemory = std::move(*made.mMemory), .mBuffer = {} });
             // **A buffer over the whole block where structures stand in its arena**, a structure's slot a range of
             // it: making a buffer allocates nothing, so one a block costs a handle. Every block of the arena, since a
@@ -130,14 +128,6 @@ namespace Rtx
         assert(mBlocks.holds(block) && "a block the arena never asked for");
         assert(mBlocks[block].has_value() && "a block that has not arrived");
         return mBlocks[block]->mMemory;
-    }
-
-    VkDeviceSize ContentArena::capUnder(const MemoryAllocator& memory) const
-    {
-        const VideoBudget video = memory.getVideoBudget();
-        const VkDeviceSize outside = video.mHeld > mBytes ? video.mHeld - mBytes : 0;
-        const VkDeviceSize spoken = outside + memory.getOwedOutside() + SlotLayout{}.mChunkBytes;
-        return video.mBudget > spoken ? video.mBudget - spoken : 0;
     }
 
     VkBuffer ContentArena::getBuffer(const BlockIndex block) const

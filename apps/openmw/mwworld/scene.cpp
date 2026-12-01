@@ -1234,14 +1234,12 @@ namespace MWWorld
 
             if (sqrDistToPlayer >= mPreloadDistance * mPreloadDistance)
                 continue;
-            // **A destination preloaded already is stamped, and the budget asked only before one is found**, which
-            // loads its references for good: a preload it would refuse has loaded the cell all the same, and a
-            // refusal ahead of the stamp let a preloaded destination expire.
+            // **The budget is asked only before a destination is found**, which loads its references for good: a
+            // preload it would refuse has loaded the cell all the same. A destination found already goes on to its
+            // preload with its surroundings, which stamps each of the nine and asks the budget for those not yet
+            // preloaded: stamped alone, its eight neighbours expired around it.
             const ESM::RefId destination = door.getCellRef().getDestCell();
-            const CellStore* const known = mWorld.getWorldModel().findCell(destination, false);
-            if (known != nullptr && mPreloader->refreshPreloaded(*known, mRendering.getReferenceTime()))
-                continue;
-            if (!mPreloader->admitsPreload())
+            if (mWorld.getWorldModel().findCell(destination, false) == nullptr && !mPreloader->admitsPreload())
                 continue;
             CellStore* dest = mWorld.getWorldModel().findCell(destination);
             if (dest != nullptr)

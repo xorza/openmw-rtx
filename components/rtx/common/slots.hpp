@@ -360,8 +360,7 @@ namespace Rtx
     };
 
     /// `SlotRows` for rows other rows hold, with how many hold each, and the table frees the row the
-    /// drop after which nothing holds it: a texture is held by materials, a rig by the meshes on it,
-    /// a mesh by the identity that met it and the placements standing on it. A placement is held by
+    /// drop after which nothing holds it: a rig is held by the meshes on it. A placement is held by
     /// nothing, and its table is a `SlotRows`.
     ///
     /// A base, readers public and the rest protected: a table's rows go in through its own `add` and
@@ -370,7 +369,7 @@ namespace Rtx
     ///
     /// @tparam I the table's row (`RowIndex`).
     template <class Row, class I>
-    class HeldRows
+    class CountedRows
     {
     public:
         std::size_t size() const { return mRows.size(); }
@@ -382,27 +381,7 @@ namespace Rtx
         std::uint32_t getHolds(const I slot) const
         {
             assert(slot.at() < mHolds.size());
-            return mHolds[slot.at()].mTotal;
-        }
-
-        /// The best tier any hold on `slot` states, `Unheld` where none holds it.
-        HoldTier getTier(const I slot) const
-        {
-            assert(slot.at() < mHolds.size());
-            const std::array<std::uint32_t, sHoldTierCount>& byTier = mHolds[slot.at()].mByTier;
-            for (std::size_t tier = 0; tier < sHoldTierCount; ++tier)
-                if (byTier[tier] > 0)
-                    return static_cast<HoldTier>(tier);
-            return HoldTier::Unheld;
-        }
-
-        /// **Which tenant `slot` has**, raised as the slot is freed: what a ticket or an operation issued for a row
-        /// carries, so what arrives for a tenant that left is dropped in one place, where an image's address
-        /// compared or nothing at all guarded a slot taken over.
-        std::uint32_t generationOf(const I slot) const
-        {
-            assert(slot.at() < mGenerations.size());
-            return mGenerations[slot.at()];
+            return mHolds[slot.at()];
         }
 
     protected:
@@ -414,7 +393,6 @@ namespace Rtx
         {
             mRows.reserve(count);
             mHolds.reserve(count);
-            mGenerations.reserve(count);
         }
 
         /// `SlotRows::take`, the slot arriving with no holds: the caller holds it before anything
@@ -423,59 +401,100 @@ namespace Rtx
         {
             const I index = mRows.take(std::move(row));
             if (index.at() == mHolds.size())
-            {
-                mHolds.push_back(Holds{});
-                mGenerations.push_back(0);
-            }
+                mHolds.push_back(0);
 
-            assert(mHolds[index.at()].mTotal == 0 && "a free slot something still holds");
+            assert(mHolds[index.at()] == 0 && "a free slot something still holds");
             return index;
         }
 
         void freeRow(const I slot)
         {
-            assert(mHolds[slot.at()].mTotal == 0 && "a slot freed while something holds it");
+            assert(mHolds[slot.at()] == 0 && "a slot freed while something holds it");
             mRows.free(slot);
-            ++mGenerations[slot.at()];
+        }
+
+        void holdRow(const I slot)
+        {
+            assert(isLive(slot) && "a hold on a slot nothing stands in");
+            ++mHolds[slot.at()];
+        }
+
+        /// Counts one holder off `slot`, and says whether that was the last, which is where the table frees the row.
+        bool dropRow(const I slot)
+        {
+            assert(slot.at() < mHolds.size());
+            assert(mHolds[slot.at()] > 0 && "a slot given back more often than it was held");
+            return --mHolds[slot.at()] == 0;
+        }
+
+    private:
+        SlotRows<Row, I> mRows;
+
+        /// How many things hold each row, parallel to the rows.
+        std::vector<std::uint32_t> mHolds;
+    };
+
+    /// `CountedRows` whose holds each state a tier (`HoldTier`), counted a tier, so a row's tier is the best any
+    /// hold on it states: a texture is held by materials, a material by the identity that met it and the placements
+    /// wearing it, a mesh by its identity and the placements standing on it.
+    ///
+    /// @tparam I the table's row (`RowIndex`).
+    template <class Row, class I>
+    class HeldRows : public CountedRows<Row, I>
+    {
+        using Counted = CountedRows<Row, I>;
+
+    public:
+        /// The best tier any hold on `slot` states, `Unheld` where none holds it.
+        HoldTier getTier(const I slot) const
+        {
+            assert(slot.at() < mByTier.size());
+            const std::array<std::uint32_t, sHoldTierCount>& byTier = mByTier[slot.at()];
+            for (std::size_t tier = 0; tier < sHoldTierCount; ++tier)
+                if (byTier[tier] > 0)
+                    return static_cast<HoldTier>(tier);
+            return HoldTier::Unheld;
+        }
+
+    protected:
+        /// `CountedRows::reserveRows`, and the tiers beside the rows.
+        void reserveRows(std::size_t count)
+        {
+            Counted::reserveRows(count);
+            mByTier.reserve(count);
+        }
+
+        /// `CountedRows::takeRow`.
+        I takeRow(Row row)
+        {
+            const I index = Counted::takeRow(std::move(row));
+            if (index.at() == mByTier.size())
+                mByTier.emplace_back();
+            return index;
         }
 
         void holdRow(const I slot, const HoldTier tier)
         {
-            assert(isLive(slot) && "a hold on a slot nothing stands in");
             assert(tier != HoldTier::Unheld && "a hold that states no tier");
-            Holds& holds = mHolds[slot.at()];
-            ++holds.mByTier[static_cast<std::size_t>(tier)];
-            ++holds.mTotal;
+            Counted::holdRow(slot);
+            ++mByTier[slot.at()][static_cast<std::size_t>(tier)];
         }
 
         /// Counts one holder of `tier` off `slot`, and says whether that was the last of any tier, which is where the
         /// table frees the row.
         bool dropRow(const I slot, const HoldTier tier)
         {
-            assert(slot.at() < mHolds.size());
+            assert(slot.at() < mByTier.size());
             assert(tier != HoldTier::Unheld && "a hold that states no tier");
-            Holds& holds = mHolds[slot.at()];
-            std::uint32_t& ofTier = holds.mByTier[static_cast<std::size_t>(tier)];
+            std::uint32_t& ofTier = mByTier[slot.at()][static_cast<std::size_t>(tier)];
             assert(ofTier > 0 && "a slot given back at a tier more often than it was held at it");
             --ofTier;
-            return --holds.mTotal == 0;
+            return Counted::dropRow(slot);
         }
 
     private:
-        /// How many holds stand on a row, by tier and in all.
-        struct Holds
-        {
-            std::array<std::uint32_t, sHoldTierCount> mByTier{};
-            std::uint32_t mTotal = 0;
-        };
-
-        SlotRows<Row, I> mRows;
-
-        /// How many things hold each row, parallel to the rows.
-        std::vector<Holds> mHolds;
-
-        /// Each slot's tenant (`generationOf`), parallel to the rows.
-        std::vector<std::uint32_t> mGenerations;
+        /// How many holds stand on a row at each tier, parallel to the rows.
+        std::vector<std::array<std::uint32_t, sHoldTierCount>> mByTier;
     };
 
     /// Orders rows by the key `KeyOf` takes from each, and takes a bare key on either side, so a

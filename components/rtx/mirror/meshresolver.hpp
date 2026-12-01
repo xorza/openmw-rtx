@@ -72,7 +72,8 @@ namespace Rtx
         /// The mesh index for a drawable somebody else has already read, adding it where the mirror
         /// does not hold it and stamping it where it does — the insertion half of `resolve`, for a
         /// reading made off the frame, under the drawable so a clone met by the walk resolves to
-        /// this mesh. Standing only. One hold is taken on the entry until `release` gives it back.
+        /// this mesh. Standing only. One hold is taken on the entry until `release` gives it back. No row where
+        /// the walk refused the drawable, which stands nothing by either reading.
         MeshIndex adopt(const osg::Drawable& drawable, const PackedMesh& reading);
 
         /// Gives one `adopt` back. The mirror must hold `drawable`, which it does for as long as

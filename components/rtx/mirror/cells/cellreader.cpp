@@ -2,12 +2,10 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <limits>
 #include <optional>
-#include <span>
 #include <stop_token>
 #include <string>
 #include <string_view>
@@ -95,30 +93,14 @@ namespace Rtx
         , mComputed(world.mStore)
         , mWalk(world.mAbove)
         , mCollector(mStorage.makeCollector())
+        , mGrassCollector(mGroundcover != nullptr ? mGroundcover->makeCollector() : nullptr)
     {
     }
 
-    PreparedTexture& CellReader::readTexture(const VFS::Path::Normalized& path)
+    osg::ref_ptr<const osg::Image> CellReader::openImage(const VFS::Path::Normalized& path)
     {
-        if (const auto known = mTexturesByPath.find(path.value()); known != mTexturesByPath.end())
-        {
-            mTextures.lend(**known);
-            return **known;
-        }
-
-        // A file that does not read keeps its place and its path, for the texture table to stand
-        // in and refuse: left out, the ground under it would show another layer with nothing said.
-        PreparedTexture& texture = mTextures.take([&](PreparedTexture& into) {
-            const Result<osg::ref_ptr<const osg::Image>, std::string> image = mContent.getImage(path);
-            into.mImage = image.isOk() ? image.value() : nullptr;
-            into.mPath = path;
-        });
-
-        mTextures.lend(texture);
-        [[maybe_unused]] const bool fresh = mTexturesByPath.insert(&texture).second;
-        assert(fresh && "a texture filed twice");
-
-        return texture;
+        Result<osg::ref_ptr<const osg::Image>, std::string> image = mContent.getImage(path);
+        return image.isOk() ? std::move(image).value() : nullptr;
     }
 
     PreparedModel* CellReader::readModel(const VFS::Path::NormalizedView path, const ModelUse use)
@@ -224,21 +206,15 @@ namespace Rtx
 
         mGround.read(cell, prepared.mGround);
 
-        // Each layer's texture counted once for the cell, so the reading stands until the frame
-        // gives the cell's hold on it back.
-        const std::span<const GroundReader::LayerFiles> files = mGround.getLayerFiles();
-        assert(files.size() == prepared.mGround.mLayers.size() && "a layer the ground reader found no files for");
-        for (std::size_t at = 0; at < files.size(); ++at)
+        for (PreparedLayer& layer : prepared.mGround.mLayers)
         {
-            PreparedLayer& layer = prepared.mGround.mLayers[at];
-            layer.mTexture = &readTexture(files[at].mPath);
-            if (files[at].mNormalPath.empty())
+            layer.mImage = openImage(layer.mPath);
+            if (layer.mNormalPath.empty())
                 continue;
 
-            PreparedTexture& normal = readTexture(files[at].mNormalPath);
-            layer.mNormalTexture = &normal;
-            if (files[at].mParallax && normal.mImage != nullptr && carriesHeight(*normal.mImage))
-                layer.mRelief = mComputed.factsOf(*normal.mImage).mAlphaRange;
+            layer.mNormalImage = openImage(layer.mNormalPath);
+            if (layer.mParallax && layer.mNormalImage != nullptr && carriesHeight(*layer.mNormalImage))
+                layer.mRelief = mComputed.factsOf(*layer.mNormalImage).mAlphaRange;
         }
 
         // One cell at a time, which is the paging's near answer: containers page here as they do in the active grid's
@@ -368,7 +344,7 @@ namespace Rtx
                 return;
 
             mRefScratch.clear();
-            mGroundcover->collect(cell, mRefScratch);
+            mGroundcover->collect(cell, *mGrassCollector, mRefScratch);
             for (const Terrain::PagedCellRef& ref : mRefScratch)
             {
                 if (stop.stop_requested())
@@ -412,20 +388,6 @@ namespace Rtx
 
         grass.reuse();
         mGrass.give(grass);
-    }
-
-    void CellReader::giveBack(PreparedTexture& texture)
-    {
-        if (!mTextures.release(texture))
-            return;
-
-        // Erased under the path it is still filed under, before `reuse` clears it.
-        const auto filed = mTexturesByPath.find(texture.mPath.value());
-        Crash::contract(filed != mTexturesByPath.end(), "a texture given back that was never filed");
-        mTexturesByPath.erase(filed);
-
-        texture.reuse();
-        mTextures.give(texture);
     }
 
     ReaderMemory CellReader::measure() const

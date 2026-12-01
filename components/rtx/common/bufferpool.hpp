@@ -64,9 +64,6 @@ namespace Rtx
 
         bool isEmpty() const { return mData == nullptr; }
 
-        /// Keeps the first `size` bytes as what was asked for, of the ones it holds.
-        void truncate(std::size_t size);
-
         /// Gives the bytes back and keeps their charge, as the credit they were spent from: what a read that failed
         /// into them hands to the run that makes them instead.
         PoolCredit refund() &&;

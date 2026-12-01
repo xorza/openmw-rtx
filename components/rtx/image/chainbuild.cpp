@@ -185,13 +185,14 @@ namespace Rtx
         const TextureFormat format = file.mFormat;
         const MipLevel& finest = file.mLevels.front();
         const bool normalBc5 = format == TextureFormat::Bc5Unorm && file.mEncoding == TextureEncoding::Normal;
-        return std::size_t{ finest.mWidth } * finest.mHeight > 1 && buildsAt(finest) && file.levelsFit()
+        return std::size_t{ finest.mWidth } * finest.mHeight > 1 && buildsAt(finest.mWidth, finest.mHeight)
+            && file.levelsFit()
             && (isBc1(format) || isBc2(format) || isBc3(format) || isBc7(format) || isLoose(format) || normalBc5);
     }
 
-    bool ChainBuild::buildsAt(const MipLevel& finest)
+    bool ChainBuild::buildsAt(const std::uint32_t width, const std::uint32_t height)
     {
-        return std::max(finest.mWidth, finest.mHeight) <= Shaders::TEXTURE_SIDE_MOST;
+        return std::max(width, height) <= Shaders::TEXTURE_SIDE_MOST;
     }
 
     void ChainBuild::build(const TextureData& file, const std::uint32_t levels)

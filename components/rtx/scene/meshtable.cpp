@@ -72,7 +72,7 @@ namespace Rtx
         // cell's ground carried its own copy of one triangulation, 96 KiB a cell on the host and as much on the device.
         std::optional<MeshKey> sharedKey;
         Run elements;
-        bool bringsIndices = true;
+        const bool bringsIndices = !mesh.mSharedIndices;
         if (mesh.mSharedIndices)
         {
             Misc::HashState digest;
@@ -80,10 +80,12 @@ namespace Rtx
             sharedKey = MeshKey{ .mWords = digest.getWords() };
             auto [shared, made] = mSharedIndices.try_emplace(*sharedKey);
             if (made)
+            {
                 shared->second.mRun = put(mIndexRuns, indices);
+                mArrivals.addShared(shared->second.mRun, indices);
+            }
             ++shared->second.mHolders;
             elements = shared->second.mRun;
-            bringsIndices = made;
         }
         else
             elements = put(mIndexRuns, indices);
@@ -208,12 +210,6 @@ namespace Rtx
         return known->second;
     }
 
-    void MeshTable::setStanding(const MeshIndex mesh, const bool stands)
-    {
-        assert((isLive(mesh) || rowAt(mesh).mRest.mResting) && "a mesh said to stand that the table holds no more");
-        rowAt(mesh).mStands = stands;
-    }
-
     void MeshTable::drop(DeformerTable& deformers, const MeshIndex mesh, const HoldTier tier)
     {
         if (!dropRow(mesh, tier))
@@ -231,7 +227,7 @@ namespace Rtx
     void MeshTable::rest(const MeshIndex mesh)
     {
         const MeshRange& range = rowAt(mesh);
-        mResting.rest(mesh, placeOf());
+        restRow(mesh);
         mRestingGeometry.mVertices += range.mVertices.mCount;
         mRestingGeometry.mIndices += range.mIndices.mCount;
     }
@@ -239,7 +235,7 @@ namespace Rtx
     void MeshTable::wake(const MeshIndex mesh)
     {
         const MeshRange& range = rowAt(mesh);
-        mResting.wake(mesh, placeOf());
+        wakeRow(mesh);
         assert(mRestingGeometry.mVertices >= range.mVertices.mCount && "a wake past the vertices that rest");
         assert(mRestingGeometry.mIndices >= range.mIndices.mCount && "a wake past the indices that rest");
         mRestingGeometry.mVertices -= range.mVertices.mCount;
@@ -270,6 +266,7 @@ namespace Rtx
                 && "a mesh that shares indices no run of them holds");
             if (--shared->second.mHolders == 0)
             {
+                mArrivals.forgetShared(range.mIndices);
                 mIndexRuns.release(range.mIndices);
                 mSharedIndices.erase(shared);
             }

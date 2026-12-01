@@ -10,8 +10,9 @@
 #include <components/contentstore/store.hpp>
 #include <components/platform/thread.hpp>
 #include <components/resource/imageheader.hpp>
+#include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/imagedescription.hpp>
-#include <components/rtx/image/madeimage.hpp>
+#include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
@@ -33,6 +34,9 @@ namespace Rtx
 
         ContentPreprocessor mContent;
         PooledChain mChain;
+
+        /// What this hand took of the completions given back, destroyed outside the lock.
+        std::vector<FeedMade> mLetGo;
         std::jthread mWorker;
     };
 
@@ -53,6 +57,19 @@ namespace Rtx
                 .mCompanion = companionOf(encoding) };
         }
 
+        /// What a file's own levels come to as its header states them, the bytes a completion holds where they are
+        /// uploaded as they stand.
+        std::size_t fileBytesOf(const osg::Image& file, const TextureFormat format)
+        {
+            const TexelLayout layout = layoutOf(format);
+            const auto width = static_cast<std::uint32_t>(std::max(file.s(), 1));
+            const auto height = static_cast<std::uint32_t>(std::max(file.t(), 1));
+            std::size_t bytes = 0;
+            for (std::uint32_t level = 0; level < std::max(levelCountOf(file), 1u); ++level)
+                bytes += layout.levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
+            return bytes;
+        }
+
         ImageShape shapeOfTexels(const TextureData& texels)
         {
             return ImageShape{ .mSource = TextureSource::File,
@@ -68,6 +85,10 @@ namespace Rtx
     {
         const TextureFormat format = readFormat(file, encoding);
         if (!isUploadable(format) && !isWidened(format))
+            return false;
+        // A side no build lays makes no chain, as the run finds of its texels (`ChainBuild::rebuilds`): planned
+        // otherwise, the request reserved a chain's room for a file that stands as it is.
+        if (!ChainBuild::buildsAt(static_cast<std::uint32_t>(file.s()), static_cast<std::uint32_t>(file.t())))
             return false;
         return encoding != TextureEncoding::Colour
             || (file.getNumMipmapLevels() <= 1
@@ -128,7 +149,15 @@ namespace Rtx
         assert(request.mFile != nullptr && "a request of no file");
         const osg::Image& file = *request.mFile;
         if (!isChainMade(file, request.mEncoding))
-            return 0;
+        {
+            // The file as it stands: laid where its texels are not uploaded as it holds them, and held otherwise. One
+            // the scene refuses is refused by its hand, and takes the least there is.
+            const TextureFormat format = readFormat(file, request.mEncoding);
+            if (!isUploadable(format) && !isWidened(format))
+                return 0;
+            const std::size_t laid = laidBytes(file, format);
+            return laid > 0 ? laid : fileBytesOf(file, format);
+        }
 
         std::size_t most = 0;
         for (const ChainForm form : { ChainForm::Bc7, ChainForm::Own })
@@ -142,10 +171,26 @@ namespace Rtx
             if (!layout.has_value())
                 continue;
             // From the first level asked, its last at the most, as the hand reads and copies it.
-            layout->mFirst = std::min<std::uint32_t>(request.mLevels.mFirst, layout->mCount - 1);
+            layout->mFirst = std::min<std::uint32_t>(request.mLevel, layout->mCount - 1);
             most = std::max(most, layout->bytes());
         }
         return most;
+    }
+
+    bool TextureHands::isEveryJobDone()
+    {
+        for (std::size_t age = 0; age < mCount; ++age)
+            if (!std::holds_alternative<Done>(jobAt(age).mState))
+                return false;
+        return true;
+    }
+
+    bool TextureHands::fileGivenBack(FeedMade& made)
+    {
+        if (mGivenBackCount == mGivenBack.size())
+            return false;
+        mGivenBack[mGivenBackCount++] = std::move(made);
+        return true;
     }
 
     FeedAdmission TextureHands::ask(FeedRequest request, const FeedRoom room)
@@ -154,21 +199,18 @@ namespace Rtx
         // ring, so a ring found with a slot keeps it while the hands only take jobs out of it.
         if (mMonitor.under([&] { return mCount >= sInFlightMost; }))
             return FeedAdmission::NoSlot;
-        const std::size_t bytes = pooledBytesOf(request);
-        std::optional<PoolCredit> credit;
-        if (bytes > 0)
-        {
-            if (room == FeedRoom::Closed)
-                return FeedAdmission::NoRoom;
-            credit = mPool.reserve(bytes);
-            if (!credit.has_value())
-                return FeedAdmission::NoRoom;
-        }
+        if (room == FeedRoom::Closed)
+            return FeedAdmission::NoRoom;
+        std::optional<PoolCredit> credit = mPool.reserve(pooledBytesOf(request));
+        if (!credit.has_value())
+            return FeedAdmission::NoRoom;
+
         mMonitor.give([&] {
             assert(mCount < sInFlightMost && "the ring filled while the frame's thread asked");
             Job& job = jobAt(mCount);
-            job = Job{ .mRequest = std::move(request),
-                .mCredit = credit.has_value() ? std::move(*credit) : PoolCredit() };
+            job = Job{
+                .mRequest = std::move(request), .mForgotten = false, .mState = Queued{ .mCredit = std::move(*credit) }
+            };
             ++mCount;
             return true;
         });
@@ -178,22 +220,28 @@ namespace Rtx
     std::optional<FeedArrival> TextureHands::take()
     {
         std::optional<FeedArrival> arrival;
-        mMonitor.under([&] {
+        // What a forgotten job made is a hand's to destroy, as a completion given back is: woken where one was filed.
+        mMonitor.give([&] {
+            bool filed = false;
             // In the order asked: what a later request made waits for the first.
-            while (mCount > 0 && jobAt(0).mState == JobState::Done)
+            while (mCount > 0 && std::holds_alternative<Done>(jobAt(0).mState))
             {
                 Job& job = jobAt(0);
                 mFront = (mFront + 1) % mJobs.size();
                 --mCount;
+                std::variant<FeedMade, FeedFailed>& outcome = std::get<Done>(job.mState).mOutcome;
                 if (job.mForgotten)
                 {
+                    if (auto* const made = std::get_if<FeedMade>(&outcome))
+                        filed = fileGivenBack(*made) || filed;
                     job = Job{};
                     continue;
                 }
-                arrival = FeedArrival{ .mRequest = std::move(job.mRequest), .mOutcome = std::move(*job.mOutcome) };
+                arrival = FeedArrival{ .mRequest = std::move(job.mRequest), .mOutcome = std::move(outcome) };
                 job = Job{};
-                return;
+                break;
             }
+            return filed;
         });
         return arrival;
     }
@@ -207,24 +255,23 @@ namespace Rtx
         });
     }
 
+    void TextureHands::giveBack(FeedMade&& made)
+    {
+        // A ring that is full destroys the completion where it stands, on the caller's thread: a bound, not a wait.
+        if (!mMonitor.give([&] { return fileGivenBack(made); }))
+        {
+            const FeedMade dropped = std::move(made);
+        }
+    }
+
     void TextureHands::flush()
     {
-        mMonitor.await([&] {
-            for (std::size_t age = 0; age < mCount; ++age)
-                if (jobAt(age).mState != JobState::Done)
-                    return false;
-            return true;
-        });
+        mMonitor.await([&] { return isEveryJobDone(); });
     }
 
     bool TextureHands::isIdle()
     {
-        return mMonitor.under([&] {
-            for (std::size_t age = 0; age < mCount; ++age)
-                if (jobAt(age).mState != JobState::Done)
-                    return false;
-            return true;
-        });
+        return mMonitor.under([&] { return isEveryJobDone(); });
     }
 
     ContentStats TextureHands::takeStats()
@@ -234,6 +281,8 @@ namespace Rtx
 
     std::size_t TextureHands::getScratchBytes()
     {
+        // Until no hand is in a turn, its letting go among it (`Misc::Monitor::serve`'s `idle`).
+        mMonitor.await([] { return false; });
         assert(isIdle() && "a hand's scratch asked while it works");
         std::size_t bytes = 0;
         for (const std::unique_ptr<Hand>& hand : mHands)
@@ -256,13 +305,13 @@ namespace Rtx
                 const ConversionPass::Input input{
                     .mImage = file, .mPartner = *request.mPartner, .mEncoding = encoding, .mRead = &pixels
                 };
-                if (hand.mContent.convert(input, request.mLevels.mFirst, std::move(credit), hand.mChain))
+                if (hand.mContent.convert(input, request.mLevel, credit, hand.mChain))
                     layout = ConversionPass::madeLayout(input, hand.mChain.mForm);
             }
             else
             {
                 const ChainPass::Input input{ .mImage = file, .mEncoding = encoding, .mRead = &pixels };
-                if (hand.mContent.chain(input, request.mLevels.mFirst, std::move(credit), hand.mChain))
+                if (hand.mContent.chain(input, request.mLevel, credit, hand.mChain))
                     layout = ChainPass::madeLayout(input, hand.mChain.mForm);
             }
         }
@@ -270,20 +319,21 @@ namespace Rtx
         FeedMade made;
         if (layout.has_value())
         {
-            // Held from the first level the request asked, as the hand read it.
+            // Held from the first level the request asked, as the hand read it: every level of the chain described,
+            // those before the first at nought and held nowhere.
             layout->mFirst = hand.mChain.mFirst;
-            const osg::ref_ptr<const MadeImage> chain = MadeImage::make(*layout, std::move(hand.mChain.mBytes));
-            hand.mChain.mBytes = PooledBuffer();
-            made.mLevels.assign(chain->getLevels().begin(), chain->getLevels().end());
-            const MipLevel& top = made.mLevels.front();
-            made.mTexels = TextureData{ .mFormat = chain->getFormat(),
+            PooledBuffer chain = std::exchange(hand.mChain.mBytes, PooledBuffer());
+            assert(chain.bytes().size() == layout->bytes() && "a chain of another length than its levels");
+            const std::span<MipLevel> levels = made.layLevels(layout->mCount);
+            layout->lay(levels);
+            made.mTexels = TextureData{ .mFormat = layout->mFormat,
                 .mEncoding = encoding,
-                .mWidth = top.mWidth,
-                .mHeight = top.mHeight,
-                .mBytes = chain->getBytes(),
-                .mLevels = made.mLevels,
+                .mWidth = levels.front().mWidth,
+                .mHeight = levels.front().mHeight,
+                .mBytes = chain.bytes(),
+                .mLevels = levels,
                 .mName = SceneUtil::EmbeddedImage::nameOf(file) };
-            made.mHolds = chain;
+            made.mHolds = std::move(chain);
         }
         else
         {
@@ -295,15 +345,48 @@ namespace Rtx
                 || (encoding == TextureEncoding::Normal && format == TextureFormat::Bc5Unorm))
                 return FeedFailed{ .mCause = Refused::Texture, .mWhy = "its chain could not be made" };
             if (pixels == nullptr)
-                pixels = readTexels(file, TexelRead::File, hand.mContent.texelReads());
-            if (pixels == nullptr)
-                return FeedFailed{ .mCause = Refused::Texture, .mWhy = std::string(sNoImage) };
-            Result<TextureData, std::string> described
-                = describeImage(*pixels, format, encoding, made.mLevels, made.mLaid);
-            if (!described.isOk())
-                return FeedFailed{ .mCause = Refused::Texture, .mWhy = described.error() };
-            made.mTexels = described.value();
-            made.mHolds = pixels;
+            {
+                const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> read
+                    = readTexels(file, TexelRead::File, hand.mContent.texelReads());
+                if (!read.isOk())
+                    return FeedFailed{ .mCause = Refused::Texture, .mWhy = std::string(describe(read.error())) };
+                pixels = read.value();
+            }
+            if (const Result<void, std::string> uploadable = checkUploadable(*pixels, encoding); !uploadable.isOk())
+                return FeedFailed{ .mCause = Refused::Texture, .mWhy = uploadable.error() };
+            const std::uint32_t count = std::max(levelCountOf(*pixels), 1u);
+            if (count > sChainLevelsMost)
+                return FeedFailed{ .mCause = Refused::Texture, .mWhy = "it states more levels than a chain holds" };
+
+            // **The file as it stands, in the room its request was admitted with**: laid in a buffer of the pool where
+            // its texels are not uploaded as it holds them, and held itself, charged, where they are. A file whose
+            // chain was to be made and stands after all has the chain's room, which its laid texels may pass: refused
+            // then, where an unbounded buffer was made for it.
+            const std::size_t laid = laidBytes(*pixels, format);
+            if (laid > credit.getCharged())
+                return FeedFailed{ .mCause = Refused::Texture,
+                    .mWhy = "its texels laid out take more room than its chain was asked" };
+            const auto describeInto = [&](const std::span<std::byte> into) -> std::optional<FeedFailed> {
+                Result<TextureData, std::string> described
+                    = describeImage(*pixels, format, encoding, made.layLevels(count), into);
+                if (!described.isOk())
+                    return FeedFailed{ .mCause = Refused::Texture, .mWhy = described.error() };
+                made.mTexels = described.value();
+                return std::nullopt;
+            };
+            if (laid > 0)
+            {
+                PooledBuffer buffer = std::move(credit).spend(laid);
+                if (std::optional<FeedFailed> failed = describeInto(buffer.bytes()))
+                    return std::move(*failed);
+                made.mHolds = std::move(buffer);
+            }
+            else
+            {
+                if (std::optional<FeedFailed> failed = describeInto({}))
+                    return std::move(*failed);
+                made.mHolds = HeldFile{ .mImage = pixels, .mCharge = std::move(credit) };
+            }
         }
         Resource::releaseTexels(file);
         made.mShape = shapeOfTexels(made.mTexels);
@@ -313,51 +396,59 @@ namespace Rtx
     void TextureHands::serve(Hand& hand, const std::stop_token& stop)
     {
         Job* job = nullptr;
+        FeedRequest request;
+        PoolCredit credit;
+        bool forgotten = false;
+        hand.mLetGo.reserve(sInFlightMost);
         mMonitor.serve(
             stop,
             [&] {
+                if (mGivenBackCount > 0)
+                    return true;
                 for (std::size_t age = 0; age < mCount; ++age)
-                    if (jobAt(age).mState == JobState::Queued)
+                    if (std::holds_alternative<Queued>(jobAt(age).mState))
                         return true;
                 return false;
             },
             [&] {
-                for (std::size_t age = 0; age < mCount; ++age)
-                    if (Job& queued = jobAt(age); queued.mState == JobState::Queued)
+                // What was given back, to destroy outside the lock, and the oldest job asked, where there is one.
+                for (std::size_t at = 0; at < mGivenBackCount; ++at)
+                    hand.mLetGo.push_back(std::move(mGivenBack[at]));
+                mGivenBackCount = 0;
+                job = nullptr;
+                for (std::size_t age = 0; age < mCount && job == nullptr; ++age)
+                    if (Job& queued = jobAt(age); std::holds_alternative<Queued>(queued.mState))
                     {
-                        queued.mState = JobState::Making;
+                        credit = std::move(std::get<Queued>(queued.mState).mCredit);
+                        queued.mState = Making{};
+                        request = queued.mRequest;
+                        forgotten = queued.mForgotten;
                         job = &queued;
-                        ++mMaking;
-                        return;
                     }
             },
             [&](const std::stop_token&) {
+                hand.mLetGo.clear();
+                if (job == nullptr)
+                    return;
                 // **A job forgotten before it started is cancelled**: nothing waits for what it would read, and the
                 // room it was admitted with goes back with its credit.
-                FeedRequest request;
-                PoolCredit credit;
-                const bool forgotten = mMonitor.under([&] {
-                    request = job->mRequest;
-                    credit = std::move(job->mCredit);
-                    return job->mForgotten;
-                });
                 std::variant<FeedMade, FeedFailed> outcome = forgotten
                     ? std::variant<FeedMade, FeedFailed>(FeedFailed{})
-                    : make(hand, request, std::move(credit));
-
-                // **A hand lets go of its chains' scratch once the queue is drained**: one miss on a 4096 map held
-                // some 106 MB on this thread for the session.
-                if (mMonitor.under([&] { return mMaking == 1; }))
-                    hand.mContent.letGoChainScratch();
-
+                    : make(hand, request, std::exchange(credit, PoolCredit()));
+                credit = PoolCredit();
+                request = FeedRequest{};
                 ContentStats stats = hand.mContent.takeStats();
                 mMonitor.hand([&] {
                     mStats += stats;
-                    --mMaking;
-                    job->mOutcome = std::move(outcome);
-                    job->mState = JobState::Done;
+                    job->mState = Done{ .mOutcome = std::move(outcome) };
                     job = nullptr;
                 });
+            },
+            [&] {
+                // **A hand lets go of its chains' scratch before it waits with nothing to make**: one miss on a 4096
+                // map held some 106 MB on its thread for the session, and of two hands that missed at once neither
+                // was the one hand in a turn that let go.
+                hand.mContent.letGoChainScratch();
             });
     }
 }

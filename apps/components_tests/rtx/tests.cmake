@@ -15,14 +15,17 @@ target_sources(
         rtx/common/error.cpp
         rtx/common/halffloat.cpp
         rtx/common/job.cpp
+        rtx/common/leasedpool.cpp
         rtx/common/steadymap.cpp
         rtx/common/classanswers.cpp
+        rtx/common/emptying.cpp
         rtx/common/namedenum.cpp
         rtx/common/ownedby.cpp
         rtx/common/parallel.cpp
         rtx/common/radicalinverse.cpp
         rtx/common/rows.cpp
         rtx/common/runs.cpp
+        rtx/common/retiring.cpp
         rtx/common/slotledger.cpp
         rtx/common/scratch.cpp
         rtx/common/slots.cpp
@@ -49,10 +52,13 @@ target_sources(
         rtx/image/spritelight.cpp
         rtx/image/texels.cpp
         rtx/mirror/cells/cellgrid.cpp
+        rtx/mirror/cells/cellplacer.cpp
+        rtx/mirror/cells/cellrows.cpp
         rtx/mirror/cells/cellstreamer.cpp
         rtx/mirror/cells/celltable.cpp
         rtx/mirror/cells/groundreader.cpp
         rtx/mirror/cells/predictedbands.cpp
+        rtx/mirror/cells/referenceword.cpp
         rtx/mirror/cells/templatewalk.cpp
         rtx/mirror/drawableposer.cpp
         rtx/mirror/extractor/frozen.cpp
@@ -77,10 +83,12 @@ target_sources(
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
         rtx/preprocess/contentpreprocessor.cpp
+        rtx/preprocess/imagederivation.cpp
         rtx/preprocess/passversions.cpp
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
+        rtx/preprocess/stampedrecords.cpp
         rtx/preprocess/texturehands.cpp
         rtx/renderer/framedescriber.cpp
         rtx/renderer/frameimage.cpp
@@ -88,6 +96,7 @@ target_sources(
         rtx/renderer/memoryprices.cpp
         rtx/renderer/nulldevice.cpp
         rtx/renderer/residency.cpp
+        rtx/renderer/residencyplan.cpp
         rtx/renderer/memoryreport.cpp
         rtx/renderer/structuretightness.cpp
         rtx/renderer/notfinite.cpp
@@ -101,6 +110,7 @@ target_sources(
         rtx/scene/packedstreams.cpp
         rtx/scene/placementkey.cpp
         rtx/scene/refusals.cpp
+        rtx/scene/residentrows.cpp
         rtx/scene/scenedesc.cpp
         rtx/scene/textureasks.cpp
         rtx/scene/uvdensity.cpp
@@ -165,6 +175,7 @@ target_sources(
         rtxvulkan/device/faultreport.cpp
         rtxvulkan/device/instance.cpp
         rtxvulkan/device/memory/formats.cpp
+        rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp
         rtxvulkan/device/memory/largestowed.cpp
         rtxvulkan/device/memory/memorypriority.cpp
@@ -176,7 +187,6 @@ target_sources(
         rtxvulkan/device/pipelinetally.cpp
         rtxvulkan/device/requirements.cpp
         rtxvulkan/device/result.cpp
-        rtxvulkan/device/retiring.cpp
         rtxvulkan/device/stagingfit.cpp
         rtxvulkan/device/validation.cpp
         rtxvulkan/device/zonecounters.cpp
@@ -200,7 +210,6 @@ target_sources(
         rtxvulkan/spirv/spirvfile.cpp
         rtxvulkan/spirv/spirvinterface.cpp
         rtxvulkan/spirv/spirvpin.cpp
-        rtxvulkan/texture/meansgrownto.cpp
         rtxvulkan/trace/tracetuple.cpp
         rtxvulkan/upscale/featurebytes.cpp
         rtxvulkan/upscale/fsrframe.cpp

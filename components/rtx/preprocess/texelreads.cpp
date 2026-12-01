@@ -16,13 +16,26 @@ namespace Rtx
         return *this;
     }
 
-    osg::ref_ptr<const osg::Image> readTexels(const osg::Image& image, const TexelRead why, TexelReads& reads)
+    Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> readTexels(
+        const osg::Image& image, const TexelRead why, TexelReads& reads)
     {
-        osg::ref_ptr<const osg::Image> texels = Resource::texelsOf(image);
-        if (texels.get() == &image)
+        Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> texels = Resource::texelsOf(image);
+        if (!texels.isOk() || texels.value().get() == &image)
             return texels;
         ++reads.mCounts[static_cast<std::size_t>(why)];
-        reads.mBytes[static_cast<std::size_t>(why)] += texels->getTotalSizeInBytesIncludingMipmaps();
+        reads.mBytes[static_cast<std::size_t>(why)] += texels.value()->getTotalSizeInBytesIncludingMipmaps();
         return texels;
+    }
+
+    std::string_view describe(const Resource::TexelsUnread unread)
+    {
+        switch (unread)
+        {
+            case Resource::TexelsUnread::Unreadable:
+                return "its file no longer reads";
+            case Resource::TexelsUnread::NotTheHeaders:
+                return "its file is no longer the one its header was read from";
+        }
+        return {};
     }
 }

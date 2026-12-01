@@ -54,7 +54,7 @@ namespace Rtx
         if (mScenes == nullptr)
             return;
         if (mResidency->holds(mSlot))
-            mResidency->forgetScene(mSlot, *mFeed);
+            mResidency->forgetScene(mSlot, *mFeed, *mScenes);
         mScenes->dropViewScene(mSlot);
         mScenes = nullptr;
     }

@@ -5,6 +5,8 @@
 #include <chrono>
 #include <cstdint>
 #include <mutex>
+#include <optional>
+#include <shared_mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -15,6 +17,7 @@
 #include <components/contentstore/store.hpp>
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/misc/bytebuffer.hpp>
 #include <components/misc/hash.hpp>
 #include <components/misc/result.hpp>
 #include <components/platform/heap.hpp>
@@ -69,6 +72,9 @@ namespace Rtx
         /// The paths the loader may let go of once this thread's job ends.
         std::vector<std::string> mLetGo;
 
+        /// The jobs that ended with this thread's: one that stood, or one walked whose last chain is made.
+        std::vector<std::size_t> mEnded;
+
         /// What this thread ran on a CPU while it served, written by it alone before it ends.
         std::chrono::nanoseconds mCpu{};
 
@@ -99,12 +105,22 @@ namespace Rtx
                 ? ConversionPass::scratchOf(
                       ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding })
                 : ChainPass::scratchOf(ChainPass::Input{ .mImage = image, .mEncoding = encoding });
-            std::uint64_t images = image.getTotalSizeInBytesIncludingMipmaps();
-            if (partner != nullptr)
-                images += partner->getTotalSizeInBytesIncludingMipmaps();
-            return ChainNeed{
-                .mScratch = scratch, .mImageBytes = images, .mSeconds = estimatedSeconds(image, encoding)
-            };
+            // A header holds no texel until the make reads them (`makeChain`); a file a walk read whole holds them all
+            // the while it is queued.
+            std::uint64_t images = 0;
+            std::uint64_t headers = 0;
+            for (const osg::Image* const each : { &image, partner })
+            {
+                if (each == nullptr)
+                    continue;
+                const std::uint64_t bytes = each->getTotalSizeInBytesIncludingMipmaps();
+                images += bytes;
+                headers += each->data() == nullptr ? bytes : 0;
+            }
+            return ChainNeed{ .mScratch = scratch,
+                .mImageBytes = images,
+                .mHeaderBytes = headers,
+                .mSeconds = estimatedSeconds(image, encoding) };
         }
 
         std::vector<std::string> namesOf(const std::vector<PreparationLayer>& layers)
@@ -122,18 +138,19 @@ namespace Rtx
         : mContent(setup.mContent)
         , mStamps(setup.mStamps)
         , mStore(setup.mStore)
-        , mManifestPath(setup.mManifest)
         , mMask(setup.mMask)
         , mAutoMaps(setup.mAutoMaps)
         , mSignature(signatureOf(setup))
         , mModels(std::move(models))
         , mLayers(std::move(layers))
         , mLayerNames(namesOf(mLayers))
-        , mManifest(PreparationManifest::read(setup.mManifest, mSignature))
+        , mManifest(PreparationManifest::read(manifestOf(setup.mStore), mSignature))
+        , mManifestWrites(setup.mStore, sManifestName, std::chrono::steady_clock::now(), setup.mManifestEvery)
         , mDay(setup.mDay)
         , mBudget(setup.mBudget)
         , mAdmission(setup.mMemory)
         , mWalked(mModels.size() + mLayers.size())
+        , mChainsLeft(mWalked.size())
         , mStood(mWalked.size())
         , mDispatcher(setup.mHands, mWalked.size(), setup.mBudget)
     {
@@ -151,6 +168,15 @@ namespace Rtx
     {
         Platform::stopThenJoin(
             mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
+        // What a stopped run filed since its last write. Nothing is dropped for its age: the jobs it never reached
+        // were not named today.
+        if (mManifest.isChanged())
+            mManifestWrites.hand(mManifest.serialise(mSignature));
+    }
+
+    std::filesystem::path ContentPreparation::manifestOf(const ContentStore::Store& store)
+    {
+        return store.getDirectory() / sManifestName;
     }
 
     JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience)
@@ -260,18 +286,23 @@ namespace Rtx
                 }
                 case Dispatch::Kind::Walk:
                 {
+                    const std::size_t at = jobOf(dispatch.mJob);
                     lock.unlock();
-                    walkJob(hand, dispatch.mJob);
+                    walkJob(hand, at);
                     lock.lock();
-                    for (auto& at : hand.mQueued)
+                    // Filed once the last of its chains is made, and at once where it claimed none or stood.
+                    mChainsLeft[at] = static_cast<std::uint32_t>(hand.mQueued.size());
+                    if (hand.mQueued.empty())
+                        hand.mEnded.push_back(at);
+                    for (QueuedChain& queued : hand.mQueued)
                     {
                         [[maybe_unused]] const std::size_t chain
-                            = mDispatcher.queue(needOf(*at.mImage, at.mPartner.get(), at.mEncoding));
+                            = mDispatcher.queue(needOf(*queued.mImage, queued.mPartner.get(), queued.mEncoding));
                         assert(chain == mChains.size() && "a chain numbered apart from its queue");
-                        use(std::string(SceneUtil::EmbeddedImage::nameOf(*at.mImage)));
-                        if (at.mPartner != nullptr)
-                            use(std::string(SceneUtil::EmbeddedImage::nameOf(*at.mPartner)));
-                        mChains.push_back(std::move(at));
+                        use(std::string(SceneUtil::EmbeddedImage::nameOf(*queued.mImage)));
+                        if (queued.mPartner != nullptr)
+                            use(std::string(SceneUtil::EmbeddedImage::nameOf(*queued.mPartner)));
+                        mChains.push_back(std::move(queued));
                     }
                     hand.mQueued.clear();
                     for (const std::string& file : hand.mFiles)
@@ -304,8 +335,12 @@ namespace Rtx
                         hand.mKeys.clear();
                     lock.lock();
                     QueuedChain& made = mChains[dispatch.mJob];
-                    for (const StoredKey& key : hand.mKeys)
-                        mChainKeys.emplace_back(made.mWalk, key);
+                    // Its keys filed under the walk that claimed it, which is filed with its last chain's.
+                    std::vector<StoredKey>& walkKeys = mWalked[made.mWalk]->mKeys;
+                    walkKeys.insert(walkKeys.end(), hand.mKeys.begin(), hand.mKeys.end());
+                    assert(mChainsLeft[made.mWalk] > 0 && "a chain made for a walk that waits on none");
+                    if (--mChainsLeft[made.mWalk] == 0)
+                        hand.mEnded.push_back(made.mWalk);
                     endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mImage)), hand.mLetGo);
                     if (made.mPartner != nullptr)
                         endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mPartner)), hand.mLetGo);
@@ -323,8 +358,51 @@ namespace Rtx
 
             lock.unlock();
             letGoOf(hand.mLetGo);
+            fileEnded(hand);
             lock.lock();
         }
+    }
+
+    void ContentPreparation::fileEnded(Hand& hand)
+    {
+        if (hand.mEnded.empty())
+            return;
+        std::optional<Misc::ByteBuffer> laid;
+        {
+            const std::unique_lock manifest(mManifestMutex);
+            bool walked = false;
+            for (const std::size_t at : hand.mEnded)
+            {
+                if (mStood[at].has_value())
+                {
+                    mManifest.name(nameOf(at), *mStood[at], mDay);
+                    continue;
+                }
+                // Its walk's keys and every chain's, each once.
+                PreparationManifest::Entry& entry = *mWalked[at];
+                std::ranges::sort(entry.mKeys, {}, [](const StoredKey& key) { return key.mKey.mHash; });
+                const auto repeated = std::ranges::unique(entry.mKeys);
+                entry.mKeys.erase(repeated.begin(), repeated.end());
+                mManifest.keep(nameOf(at), entry, mDay);
+                mWalked[at].reset();
+                ++mWalkedCount;
+                walked = true;
+            }
+            // **A job that stood starts no write**: a day's first run names every job, and a file of every entry
+            // laid for that is a file a kill would cost nothing to lose.
+            if (walked && mManifestWrites.claim(std::chrono::steady_clock::now()))
+                laid = mManifest.serialise(mSignature);
+        }
+        hand.mEnded.clear();
+        if (laid.has_value())
+            mManifestWrites.hand(std::move(*laid));
+    }
+
+    std::size_t ContentPreparation::jobOf(const std::size_t next) const
+    {
+        // **The ground layers first**, as a scheduler hands out its longest jobs first: they hold the
+        // largest maps, and served last they left the PBR replacers' last seconds to a few threads.
+        return next < mLayers.size() ? mModels.size() + next : next - mLayers.size();
     }
 
     void ContentPreparation::meet(Hand& hand, const osg::Image& image)
@@ -339,20 +417,20 @@ namespace Rtx
             hand.mMetBytes += image.getTotalSizeInBytesIncludingMipmaps();
     }
 
-    void ContentPreparation::walkJob(Hand& hand, const std::size_t next)
+    void ContentPreparation::walkJob(Hand& hand, const std::size_t at)
     {
-        // **The ground layers first**, as a scheduler hands out its longest jobs first: they hold the
-        // largest maps, and served last they left the PBR replacers' last seconds to a few threads.
-        const std::size_t at = next < mLayers.size() ? mModels.size() + next : next - mLayers.size();
         // Before the manifest's question, which reads every file the model named for its stamps.
         const Crash::NoteScope noted("preparing \"{}\"", nameOf(at));
         hand.mFiles.clear();
         hand.mMet.clear();
         hand.mMetBytes = 0;
-        if (const std::optional<std::uint64_t> stood = mManifest.standingDigest(nameOf(at), mStamps, mStore))
         {
-            mStood[at] = stood;
-            return;
+            const std::shared_lock manifest(mManifestMutex);
+            if (const std::optional<std::uint64_t> stood = mManifest.standingDigest(nameOf(at), mStamps, mStore))
+            {
+                mStood[at] = stood;
+                return;
+            }
         }
 
         hand.mKeys.clear();
@@ -512,7 +590,7 @@ namespace Rtx
         return mClaimed.insert(std::move(identity)).second;
     }
 
-    bool ContentPreparation::finish()
+    void ContentPreparation::finish()
     {
         assert(awaitProgress(std::chrono::milliseconds::zero()).isDone()
             && "a preparation finished before its models were done");
@@ -529,38 +607,15 @@ namespace Rtx
             mTimes.mThreadsCpu += hand->mCpu;
         }
 
-        // Each chain's keys filed under the walk that claimed it, each once.
-        for (const auto& [walk, key] : mChainKeys)
-            if (mWalked[walk].has_value())
-                mWalked[walk]->mKeys.push_back(key);
-        for (std::optional<PreparationManifest::Entry>& walked : mWalked)
-            if (walked.has_value())
-            {
-                std::vector<StoredKey>& keys = walked->mKeys;
-                std::sort(keys.begin(), keys.end(),
-                    [](const StoredKey& a, const StoredKey& b) { return a.mKey.mHash < b.mKey.mHash; });
-                keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
-            }
-
-        // Every job of this run filed or named, and what no run named for a month dropped: another
-        // content list's models stand through a switch to this one and back.
-        mWalkedCount = 0;
-        for (std::size_t at = 0; at < mWalked.size(); ++at)
-        {
-            if (mWalked[at].has_value())
-            {
-                ++mWalkedCount;
-                mManifest.keep(nameOf(at), *mWalked[at], mDay);
-            }
-            else if (mStood[at].has_value())
-                mManifest.name(nameOf(at), *mStood[at], mDay);
-        }
+        // Every job was filed or named as it ended; what no run named for a month goes now, every job of this
+        // run named: another content list's models stand through a switch to this one and back.
+        assert(std::ranges::all_of(mChainsLeft, [](const std::uint32_t left) { return left == 0; })
+            && "a preparation finished with a walk still waiting on a chain");
         mManifest.dropUnnamed(mDay);
 
         // **Not written where nothing moved**: every model stood as it was, named today already, and
         // none was dropped, so the file on disk is the one this would write.
-        if (!mManifest.isChanged())
-            return true;
-        return mManifest.write(mManifestPath, mSignature);
+        if (mManifest.isChanged())
+            mManifestWrites.hand(mManifest.serialise(mSignature));
     }
 }

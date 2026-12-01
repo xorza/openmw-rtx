@@ -1,22 +1,25 @@
 #pragma once
 
-#include <cstdint>
 #include <mutex>
 #include <optional>
 #include <vector>
 
 #include <osg/Vec3f>
 
+#include <components/rtx/common/index.hpp>
+#include <components/rtx/common/slots.hpp>
+
 namespace Rtx
 {
     /// **Where the game predicts the eye will stand**, a centre a band of cells the streamer stands hidden around: one
     /// slot a view the preloader holds (`MWRender::TracedTerrain::createView`), filled as it preloads into the view and
     /// emptied as it resets or lets go of it, which is the game's own word that a position is predicted no more. The
-    /// preload worker writes it and the frame reads it, under its one lock; bounded by the views the preloader holds.
+    /// preload worker writes it and the frame reads it, under its one lock; bounded by the views the preloader holds,
+    /// of whose centres a target keeps the nearest (`CellTarget::sCentresMost`).
     class PredictedBands
     {
     public:
-        using Slot = std::uint32_t;
+        using Slot = RowIndex<struct PredictedBandRows>;
 
         /// A slot of no centre, for a view made. Any thread.
         Slot open();
@@ -34,9 +37,13 @@ namespace Rtx
         void collect(std::vector<osg::Vec3f>& into) const;
 
     private:
+        /// `slot`'s centre, an open slot's.
+        std::optional<osg::Vec3f>& centreOf(Slot slot);
+
         mutable std::mutex mMutex;
+
+        /// One a slot ever opened, and the slots no view holds, each of no centre.
         std::vector<std::optional<osg::Vec3f>> mCentres;
-        std::vector<bool> mOpen;
-        std::vector<Slot> mFree;
+        SlotPool<Slot> mFree;
     };
 }

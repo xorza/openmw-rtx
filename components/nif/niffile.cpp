@@ -9,7 +9,6 @@
 #include <sstream>
 
 #include <components/debug/debuglog.hpp>
-#include <components/files/hash.hpp>
 
 #include "controller.hpp"
 #include "data.hpp"
@@ -30,7 +29,6 @@ namespace Nif
         , mUserVersion(file.mUserVersion)
         , mBethVersion(file.mBethVersion)
         , mFilename(file.mPath)
-        , mHash(file.mHash)
         , mRecords(file.mRecords)
         , mRoots(file.mRoots)
         , mUseSkinning(file.mUseSkinning)
@@ -555,9 +553,6 @@ namespace Nif
         const bool writeDebug = sWriteNifDebugLog;
         if (writeDebug)
             Log(Debug::Verbose) << "NIF Debug: Reading file: '" << mFilename << "'";
-
-        const std::array<std::uint64_t, 2> fileHash = Files::getHash(mFilename, *stream);
-        mHash.append(reinterpret_cast<const char*>(fileHash.data()), fileHash.size() * sizeof(std::uint64_t));
 
         NIFStream nif(*this, std::move(stream), mEncoder);
 

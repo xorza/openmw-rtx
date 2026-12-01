@@ -410,6 +410,8 @@ target_sources(
         device/memory/barriers.cpp
         device/memory/batch.cpp
         device/memory/blockedbuffer.cpp
+        device/memory/blockrun.cpp
+        device/memory/blocktable.cpp
         device/memory/buffer.cpp
         device/memory/descriptorsets.cpp
         device/memory/formats.cpp
@@ -533,6 +535,8 @@ target_sources(
                 device/memory/barriers.hpp
                 device/memory/batch.hpp
                 device/memory/blockedbuffer.hpp
+                device/memory/blockrun.hpp
+                device/memory/blocktable.hpp
                 device/memory/buffer.hpp
                 device/memory/bufferusage.hpp
                 device/memory/descriptorsets.hpp
@@ -561,7 +565,6 @@ target_sources(
                 device/readstamp.hpp
                 device/requirements.hpp
                 device/result.hpp
-                device/retiring.hpp
                 device/timeline.hpp
                 device/zonecounters.hpp
                 device/validation.hpp

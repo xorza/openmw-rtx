@@ -17,7 +17,7 @@
 #include <components/rtx/renderer/structuretightness.hpp>
 #include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 
 #include "structurebuild.hpp"
@@ -94,9 +94,9 @@ namespace Rtx
             /// The first copy of the deforming vertices, which a deforming mesh's structure is built over; the static
             /// vertices `SceneBuffers` keeps for every hit, which a static mesh's structure is built over; and the
             /// shared index blocks, which every structure is built through.
-            const BlockedBuffer& mPoses;
-            const BlockedBuffer& mPositions;
-            const BlockedBuffer& mIndices;
+            const BlockRun& mPoses;
+            const BlockRun& mPositions;
+            const BlockRun& mIndices;
 
             /// Which posed placement brings these, on the clock the rebuild rota reads.
             std::uint64_t mPlacement = 0;
@@ -107,10 +107,6 @@ namespace Rtx
         /// structure asked what it would come to tight. The meshes whose structures were made, moved or dropped join
         /// `getChanged`, whose placements the caller writes again.
         void execute(const Executing& executing, const SceneDesc& scene, std::span<const ResidencyOp> ops);
-
-        /// Destroys the structures of `meshes`, which the scene freed. Idempotent: a mesh residency dropped already
-        /// holds nothing.
-        void release(std::span<const MeshIndex> meshes);
 
         /// **Appends the tight size of every structure whose question has run**, as `scene`'s, and forgets each: what
         /// residency copies a structure tight by. Read once the host has waited past the submit that carried the

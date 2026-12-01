@@ -95,12 +95,12 @@ namespace
     /// nought, and at most its physical memory.
     TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost)
     {
-        const std::optional<std::uint64_t> available = Platform::availableMemory();
-        ASSERT_TRUE(available.has_value());
-        EXPECT_GT(*available, 0u);
+        const Result<std::uint64_t, Platform::MemoryUnread> available = Platform::availableMemory();
+        ASSERT_TRUE(available.isOk());
+        EXPECT_GT(available.value(), 0u);
         MEMORYSTATUSEX status{};
         status.dwLength = sizeof(status);
         ASSERT_TRUE(GlobalMemoryStatusEx(&status));
-        EXPECT_LE(*available, status.ullTotalPhys);
+        EXPECT_LE(available.value(), status.ullTotalPhys);
     }
 }

@@ -90,8 +90,9 @@ namespace Rtx
             const TexturePlace& place);
 
         /// Stands `from` in this one, which is empty, `dropped` levels down at `place`: its levels past the first
-        /// `dropped` copied on the device, nothing read from the host, and a normal map's spread measured again. A
-        /// move out of a draining slab drops none. `from` stays where it is until `arrival` records.
+        /// `dropped` copied on the device, nothing read from the host. A move out of a draining slab drops none, and
+        /// copies a normal map's spread with it; a lowering measures the spread again, of the level it now starts at.
+        /// `from` stays where it is until `arrival` records.
         void standMovedDown(const Device& device, TextureArrival& arrival, const Texture& from, std::uint32_t dropped,
             std::string_view name, const TexturePlace& place);
 
@@ -192,7 +193,7 @@ namespace Rtx
     class TextureArray
     {
     public:
-        /// An array of `slots` textures, every one drawing nothing until the table names it.
+        /// An array of `slots` textures, every one drawing the stand-in until residency stands something in it.
         ///
         /// @param layout what `describeLayout` made: every array is shaped by the one the renderer keeps.
         /// @param passes the renderer's, which the stand-in and the neutral texel are made with.
@@ -221,9 +222,10 @@ namespace Rtx
         /// The descriptors are owed to every set and written by `sync`.
         void execute(const Executing& executing, std::span<const ResidencyOp> ops);
 
-        /// A slot the scene took draws the stand-in until something stands in it; one it freed draws nothing.
-        void standIn(std::span<const TextureIndex> taken);
-        void free(std::span<const TextureIndex> freed);
+        /// Grows the array to `slots`, what the scene's table holds: **each slot draws the stand-in from the moment it
+        /// is there** and again once what stood in it is dropped, so no slot a material may name waits to be told so
+        /// and none is written for a table that did not grow.
+        void reserve(std::size_t slots);
 
         /// Writes the descriptors `slot`'s set owes, and the texel words its copy owes through `uploads`. Before the
         /// placement that binds it, after `finishReads`.
@@ -254,8 +256,7 @@ namespace Rtx
         /// they are the stand-in's.
         std::uint32_t getTexels(const TextureIndex slot) const { return mTexels.getRows()[slot]; }
 
-        /// How many texels across and down stand in `slot` — the stand-in's where it draws the stand-in, and nought
-        /// where it holds nothing.
+        /// How many texels across and down stand in `slot`: the stand-in's where it draws the stand-in.
         Shaders::uvec2 getExtent(TextureIndex slot) const;
 
         /// The image `slot` samples, the stand-in's where it draws the stand-in: read back by the tests.
@@ -268,18 +269,20 @@ namespace Rtx
         std::uint32_t getSideLimit() const { return mSideLimit; }
 
     private:
-        /// One slot of the array: the texture standing in it, or the stand-in, which stands once beside the array for
-        /// every slot that draws it.
+        /// One slot of the array: the texture standing in it, or none, and it draws the stand-in, which stands once
+        /// beside the array for every slot that does.
         struct Slot
         {
             /// Its own object, so the work an arrival records names it wherever the slot moves as the array grows.
             std::unique_ptr<Texture> mTexture;
-            bool mStandIn = false;
+
+            /// Where residency stood it and for which tenant, as its `StandImage` named them: what a drop, a lowering
+            /// and a move are held to.
+            Rtx::Slot mStoodAt;
+            std::uint32_t mGeneration = 0;
 
             /// What the texture was made from, which `mHeld` counts its bytes under.
             TextureSource mSource = TextureSource::File;
-
-            bool isEmpty() const { return mTexture == nullptr && !mStandIn; }
         };
 
         /// Stands one operation's texture in its slot.
@@ -301,7 +304,7 @@ namespace Rtx
         /// What `slot` is sampled through: its texture, or the stand-in.
         const Texture& standingIn(const Slot& slot) const
         {
-            return slot.mStandIn || slot.mTexture == nullptr ? mStandIn : *slot.mTexture;
+            return slot.mTexture == nullptr ? mStandIn : *slot.mTexture;
         }
 
         /// Queues a write of `image` into `set` at `binding[element]`, behind the image info the write names by
@@ -311,7 +314,6 @@ namespace Rtx
             std::vector<VkWriteDescriptorSet>& writes);
 
         /// Grows the array to reach `slot`, and refuses one past what the binding holds.
-        void reserveSlot(TextureIndex slot);
 
         const Device& mDevice;
 

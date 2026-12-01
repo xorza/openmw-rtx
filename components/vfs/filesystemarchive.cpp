@@ -113,6 +113,14 @@ namespace VFS
         return std::filesystem::last_write_time(mPath);
     }
 
+    Result<FileStat, std::error_code> FileSystemArchiveFile::getStat() const
+    {
+        const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(mPath);
+        if (!stat.isOk())
+            return Err{ stat.error() };
+        return FileStat{ .mFile = stat.value() };
+    }
+
     std::string FileSystemArchiveFile::getStem() const
     {
         return Files::pathToUnicodeString(mPath.stem());

@@ -1,30 +1,29 @@
 #include "cellplacer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <format>
 #include <functional>
 #include <limits>
 #include <optional>
 #include <ranges>
 #include <span>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 #include <osg/Matrixd>
 #include <osg/Matrixf>
 
 #include <components/misc/result.hpp>
+#include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
-#include <components/rtx/image/alpharange.hpp>
-#include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/billboardfacing.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -32,10 +31,9 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementkey.hpp>
 #include <components/rtx/scene/placementtable.hpp>
+#include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtx/scene/surface.hpp>
-#include <components/rtx/scene/textureasks.hpp>
-#include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "cellgrid.hpp"
@@ -44,66 +42,79 @@
 
 namespace Rtx
 {
+    namespace
+    {
+        /// A reference's name where nothing else names it, in room of its own: a refusal the scene already holds is
+        /// named again on every move of its reference, and allocates nothing.
+        class RefNumName
+        {
+        public:
+            explicit RefNumName(const ESM::RefNum refnum)
+            {
+                const auto written = std::format_to_n(mText.data(), static_cast<std::ptrdiff_t>(mText.size()),
+                    "reference {:#x} of content file {}", refnum.mIndex, refnum.mContentFile);
+                mLength = static_cast<std::size_t>(written.out - mText.data());
+            }
+
+            std::string_view get() const { return std::string_view(mText.data(), mLength); }
+
+        private:
+            std::array<char, 64> mText{};
+            std::size_t mLength = 0;
+        };
+    }
+
     void CellPlacer::setReferenceEnabled(const ESM::RefNum refnum, const bool enabled)
     {
-        const auto at = std::lower_bound(mDisabled.begin(), mDisabled.end(), refnum);
-        const bool known = at != mDisabled.end() && *at == refnum;
-
-        if (enabled && known)
-            mDisabled.erase(at);
-        else if (!enabled && !known)
-            mDisabled.insert(at, refnum);
-
+        mWord.setEnabled(refnum, enabled);
         changeReference(refnum, [&](ReferenceState& state) { state.mDisabled = !enabled; });
     }
 
     void CellPlacer::blacklistReference(const ESM::RefNum refnum)
     {
-        const auto at = std::lower_bound(mBlacklisted.begin(), mBlacklisted.end(), refnum);
-        if (at != mBlacklisted.end() && *at == refnum)
-            return;
-
-        mBlacklisted.insert(at, refnum);
-        changeReference(refnum, [](ReferenceState& state) { state.mBlacklisted = true; });
+        if (mWord.blacklist(refnum))
+            changeReference(refnum, [](ReferenceState& state) { state.mBlacklisted = true; });
     }
 
     void CellPlacer::moveReference(const ESM::RefNum refnum, const ReferencePlace& place, const ReferenceStands stands)
     {
-        const bool away = stands == ReferenceStands::Away;
-        auto at = std::lower_bound(mMoved.begin(), mMoved.end(), refnum,
-            [](const Moved& known, ESM::RefNum asked) { return known.mRefNum < asked; });
-        const bool known = at != mMoved.end() && at->mRefNum == refnum;
-        if (!known)
-            at = mMoved.insert(at, Moved{ .mRefNum = refnum, .mTransform = {}, .mAway = away, .mHome = std::nullopt });
-        at->mTransform = transformOf(place);
-        at->mAway = away;
+        // **A place that is not finite stands the reference nowhere**, as both readers refuse a content's
+        // (`finiteTransformOf`, `SceneExtractor`): a NaN in the top level is a structure the trace walks to no answer,
+        // and a lamp there is one no light is made of.
+        osg::Matrixf transform = transformOf(place);
+        const bool finite = isFinite(transform);
+        if (!finite)
+        {
+            mScene.refusals().refuse(Refused::Model, RefNumName(refnum).get(),
+                "the game moved it to a position, a rotation or a scale that is not a number");
+            transform = osg::Matrixf();
+        }
+        const bool away = stands == ReferenceStands::Away || !finite;
+        const ReferenceWord::MovedEntry entry = mWord.move(refnum, transform, away);
+        ReferenceWord::Moved& moved = entry.mMoved;
 
         // **The one cell that holds it, once found**: a script swings a lantern on every frame its
         // cell is loaded, and a search of every cell held for each swing was a search of hundreds.
-        if (at->mHome.has_value())
+        if (moved.mHome.has_value())
         {
-            const auto home = mCells.find(*at->mHome);
-            if (home != mCells.end())
-                standAt(*home, refnum, &at->mTransform, away);
+            if (HeldCell* const home = mCells.find(*moved.mHome))
+                standAt(*home, refnum, &moved.mTransform, away);
             return;
         }
 
         // **And no cell, once searched**: a reference no held cell holds — an actor the scene
         // graph mirrors, which the physics moves on every frame — was searched for in every cell
         // held on each move. A cell held after the search looks for it as it is held (`adoptPlacements`).
-        if (known)
+        if (entry.mKnown)
             return;
         for (HeldCell& held : mCells)
-            if (standAt(held, refnum, &at->mTransform, away))
-                at->mHome = held.mCell;
+            if (standAt(held, refnum, &moved.mTransform, away))
+                moved.mHome = held.mCell;
     }
 
     void CellPlacer::setGate(const std::uint32_t gate, const Terrain::GateState state)
     {
-        assert(gate != Terrain::sNoGate && "a gate told of that is none");
-        if (gate >= mGates.size())
-            mGates.resize(gate + 1, Terrain::GateState::Unknown);
-        mGates[gate] = state;
+        mWord.setGate(gate, state);
 
         for (HeldCell& cell : mCells)
         {
@@ -118,9 +129,8 @@ namespace Rtx
 
     void CellPlacer::setNightDay(const NightDayMode mode)
     {
-        if (mode == mNightDay)
+        if (!mWord.setNightDay(mode))
             return;
-        mNightDay = mode;
 
         // One frame restands every switched placement held, as the game turns every switch of its
         // own cells on that frame.
@@ -185,14 +195,11 @@ namespace Rtx
 
     void CellPlacer::forgetReferences()
     {
-        for (const Moved& moved : mMoved)
+        for (const ReferenceWord::Moved& moved : mWord.getMoved())
             if (moved.mHome.has_value())
-                if (const auto home = mCells.find(*moved.mHome); home != mCells.end())
+                if (HeldCell* const home = mCells.find(*moved.mHome))
                     standAt(*home, moved.mRefNum, nullptr, false);
-        mMoved.clear();
-
-        mDisabled.clear();
-        mBlacklisted.clear();
+        mWord.forget();
 
         changeReferencesWhere([](const ReferenceState& state) { return state.mDisabled || state.mBlacklisted; },
             [](ReferenceState& state) {
@@ -201,41 +208,12 @@ namespace Rtx
             });
     }
 
-    bool CellPlacer::stands(const Placement& placement) const
-    {
-        return placement.mModes.has(mNightDay) && standsBy(placement.mState);
-    }
-
-    bool CellPlacer::standsBy(const ReferenceState& reference) const
-    {
-        if (reference.mBlacklisted || reference.mAway)
-            return false;
-        if (reference.mGate == Terrain::sNoGate)
-            return !reference.mDisabled;
-
-        // A gate that decided is the game's answer for the cells it has not loaded, and a script's
-        // word on the reference is an answer the gate has since moved past: the stage a visit
-        // took down stands again from afar once the story reaches it.
-        switch (stateOf(reference.mGate))
-        {
-            case Terrain::GateState::Open:
-                return true;
-            case Terrain::GateState::Closed:
-            case Terrain::GateState::Unknown:
-                return false;
-            case Terrain::GateState::Undecided:
-                break;
-        }
-
-        return !reference.mDisabled;
-    }
-
     void CellPlacer::restand(Placement& placement, const bool shown, std::uint32_t& standing)
     {
         if (!shown)
             return;
 
-        const bool wanted = stands(placement);
+        const bool wanted = mWord.stands(placement);
         if (wanted && !placement.mStood.isStanding())
             stand(placement.mStood, standing);
         else if (!wanted)
@@ -264,7 +242,7 @@ namespace Rtx
             if (reference.mGate == Terrain::sNoGate)
                 return;
 
-            const Terrain::GateState state = stateOf(reference.mGate);
+            const Terrain::GateState state = mWord.stateOf(reference.mGate);
             if (state == Terrain::GateState::Open || state == Terrain::GateState::Closed)
                 into.push_back(
                     GateVerdict{ .mRefNum = reference.mRefNum, .mStands = state == Terrain::GateState::Open });
@@ -285,132 +263,19 @@ namespace Rtx
             into.end());
     }
 
-    Terrain::GateState CellPlacer::stateOf(const std::uint32_t gate) const
-    {
-        return gate < mGates.size() ? mGates[gate] : Terrain::GateState::Unknown;
-    }
-
-    bool CellPlacer::isListed(const std::vector<ESM::RefNum>& sorted, const ESM::RefNum refnum)
-    {
-        return !sorted.empty() && std::binary_search(sorted.begin(), sorted.end(), refnum);
-    }
-
-    GroundFlattening CellPlacer::flatteningOf(const osg::Vec2i& cell, const Material& ground, const WorldAround& around)
-    {
-        if (ground.mLayers.mCount <= 1)
-            return GroundFlattening::None;
-
-        return inActiveGrid(cell, around.mActiveGrid) ? GroundFlattening::Undetailed : GroundFlattening::Every;
-    }
-
     void CellPlacer::holdCell(
         const PreparedCell& cell, const WorldAround& around, ExtractionStats& stats, CellHolds& holds)
     {
-        // A spare comes back through `reuse`, so what it holds is room and nothing else.
-        HeldCell held = mSpareCells.take();
+        // A spare comes back through `reuse`, so what it holds is room and nothing else. Held once it is whole, so
+        // nothing that walks the cells as it is filled meets it.
+        HeldCell& held = mCells.spare();
         held.mCell = cell.mCell;
 
-        adoptGround(cell, held, around, stats);
+        mGrounds.adopt(cell.mGround, held.mCell, held.mGround, around, stats);
         held.mModels.assign(cell.mModels.begin(), cell.mModels.end());
         adoptPlacements(cell, held, holds);
-        gatherAsks(held);
-
-        [[maybe_unused]] const auto [at, fresh] = mCells.insert(std::move(held));
-        assert(fresh && "a cell adopted twice");
-    }
-
-    void CellPlacer::adoptGround(
-        const PreparedCell& cell, HeldCell& held, const WorldAround& around, ExtractionStats& stats)
-    {
-        const PreparedGround& ground = cell.mGround;
-        HeldGround& stands = held.mGround;
-        assert(!stands.mStands && "a ground adopted over one still held");
-        assert(stands.mTextures.empty() && "a ground adopted over one still held");
-        if (!ground.mStands)
-            return;
-
-        stands.mStands = true;
-        mLayerScratch.clear();
-        bool mapped = false;
-
-        // The heights every layer with one spans together, which bound the march through the stack's summed
-        // relief: the material's relief, as a surface's is its normal map's. The material's and not each
-        // layer's, since the march reads the stack's sum and nothing reads a layer's alone.
-        std::optional<AlphaRange> relief;
-        for (const PreparedLayer& layer : ground.mLayers)
-        {
-            MaterialLayer row = layer.mRow;
-
-            // A table with no room left names the neutral texel: the device reads a layer's slot
-            // with no test, as it reads a material's diffuse.
-            const TextureIndex slot = mScene.textures().add(
-                layer.mTexture->mPath, layer.mTexture->mImage.get(), TextureWrap::Repeat, TextureEncoding::Colour);
-            row.mDiffuse = slot != sNoRow ? slot.at() : Shaders::TEXTURE_NEUTRAL;
-
-            // A normal map tiles with the diffuse; one the table has no room for is no normal map,
-            // and the layer keeps the chunk's normal and its own coordinates.
-            if (layer.mNormalTexture != nullptr)
-            {
-                row.mNormal = mScene.textures()
-                                  .add(layer.mNormalTexture->mPath, layer.mNormalTexture->mImage.get(),
-                                      TextureWrap::Repeat, TextureEncoding::Normal)
-                                  .at();
-                if (layer.mRelief.has_value() && row.mNormal != Shaders::NO_TEXTURE)
-                {
-                    row.mFlags |= Shaders::LAYER_PARALLAX;
-                    relief = relief.has_value() ? AlphaRange{ .mLow = std::min(relief->mLow, layer.mRelief->mLow),
-                        .mHigh = std::max(relief->mHigh, layer.mRelief->mHigh) }
-                                                : *layer.mRelief;
-                }
-            }
-
-            // A `_diffusespec` is an authored albedo and its roughness (`Shaders::LAYER_AUTHORED`).
-            if (layer.mDiffuseSpec)
-                row.mFlags |= Shaders::LAYER_AUTHORED;
-
-            mapped = mapped || row.mNormal != Shaders::NO_TEXTURE || row.mFlags != 0;
-
-            // The row keeps no count: `maskOf` reads the grid's area back, so the run
-            // the table hands out has to be exactly that long, which the reader asserts as it reads.
-            if (!layer.mWeights.empty())
-            {
-                const Run mask = mScene.materials().addMask(layer.mWeights.in(std::span<const float>(ground.mWeights)));
-                assert(mask.mCount == row.mMaskWidth * row.mMaskHeight && "a mask run that is not its grid's area");
-                row.mMaskOffset = mask.mOffset;
-            }
-
-            mLayerScratch.push_back(row);
-        }
-        ground.collectTextures(stands.mTextures);
-
-        stands.mStood.mTransform = osg::Matrixf::translate(ground.mOrigin);
-        stands.mStood.mKey = placementKeyOf(PlacementKeyKind::Ground,
-            { std::bit_cast<std::uint32_t>(held.mCell.x()), std::bit_cast<std::uint32_t>(held.mCell.y()) });
-
-        Material material;
-        material.mKind = MaterialKind::Terrain;
-
-        // Stated here, because the ground is nobody's node. Every other material reads its
-        // mode off a state set `NifOsg` described, and this one is stood off the land records —
-        // where `Terrain::ChunkManager` states the same thing for the rasterizer's chunks.
-        material.mVertexColour = VertexColour::Tint;
-        material.mLayersMapped = mapped;
-        material.mRelief = relief;
-        if (!mLayerScratch.empty())
-            material.mLayers = mScene.materials().addLayers(mLayerScratch);
-        material.mFlatten = flatteningOf(held.mCell, material, around);
-        stands.mStood.mMaterial = mScene.addMaterial(material);
-
-        // A heightfield is neither a sheet nor closed, and no fold is needed to say so.
-        stands.mStood.mMesh = mScene.addMesh(ground.mesh());
-
-        // Held on the scene, because no drawable and no state set will ever name them:
-        // `dropGround` is what lets go.
-        stands.mMeshHold = mScene.holdMesh(stands.mStood.mMesh, HoldTier::Kept);
-        stands.mMaterialHold = mScene.holdMaterial(stands.mStood.mMaterial, HoldTier::Kept);
-
-        ++stats.mMeshesAdded;
-        ++stats.mMaterialsAdded;
+        mAsks.gather(held);
+        mCells.hold(held);
     }
 
     void CellPlacer::appendPlacements(const PreparedModel& model, const CellHolds::HeldModel& adopted,
@@ -475,29 +340,15 @@ namespace Rtx
 
     void CellPlacer::retierGround(const osg::Vec2i& cell, const HoldTier tier)
     {
-        const auto held = mCells.find(cell);
-        assert(held != mCells.end() && "a ground retiered whose cell is not held");
-        retierGround(held->mGround, tier);
+        HeldCell* const held = mCells.find(cell);
+        assert(held != nullptr && "a ground retiered whose cell is not held");
+        mGrounds.retier(held->mGround, tier);
     }
 
     HoldTier CellPlacer::getGroundTier(const osg::Vec2i& cell) const
     {
-        const auto held = mCells.find(cell);
-        return held == mCells.end() || !held->mGround.mStands ? HoldTier::Unheld : held->mGround.mMeshHold.getTier();
-    }
-
-    void CellPlacer::retierGround(HeldGround& ground, const HoldTier tier)
-    {
-        if (!ground.mStands || ground.mMeshHold.getTier() == tier)
-            return;
-        assert(ground.mMaterialHold.getTier() == ground.mMeshHold.getTier() && "a ground held at two tiers");
-
-        MeshHold mesh = mScene.holdMesh(ground.mStood.mMesh, tier);
-        MaterialHold material = mScene.holdMaterial(ground.mStood.mMaterial, tier);
-        mScene.drop(std::move(ground.mMeshHold));
-        mScene.drop(std::move(ground.mMaterialHold));
-        ground.mMeshHold = std::move(mesh);
-        ground.mMaterialHold = std::move(material);
+        const HeldCell* const held = mCells.find(cell);
+        return held == nullptr || !held->mGround.mStands ? HoldTier::Unheld : held->mGround.mMeshHold.getTier();
     }
 
     void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellHolds& holds)
@@ -511,7 +362,7 @@ namespace Rtx
         {
             const PreparedModel& model = *cell.mModels[ref.mModel];
             appendPlacements(model, holds.knownOf(model), ref, static_cast<std::uint32_t>(held.mPlaces.size()),
-                heard(ref.mRefNum, ref.mGate), held.mPlacements, held.mTurned);
+                mWord.heard(ref.mRefNum, ref.mGate), held.mPlacements, held.mTurned);
             held.mPlaces.push_back(ref.mTransform);
         }
 
@@ -528,7 +379,7 @@ namespace Rtx
                 .mAnchor = lamp.mAnchor,
                 .mContent = lamp.mTransform,
                 .mRecord = lamp.mRecord,
-                .mState = heard(lamp.mRefNum, lamp.mGate),
+                .mState = mWord.heard(lamp.mRefNum, lamp.mGate),
             });
 
         // By where each is met within a reference, so a change reaches a reference's placements in
@@ -563,7 +414,7 @@ namespace Rtx
 
         // Where the game moved one before this cell was held. Nothing stands yet, so this only
         // places it.
-        for (Moved& moved : mMoved)
+        for (ReferenceWord::Moved& moved : mWord.getMoved())
             if (standAt(held, moved.mRefNum, &moved.mTransform, moved.mAway))
                 moved.mHome = held.mCell;
     }
@@ -599,16 +450,6 @@ namespace Rtx
         return first != last;
     }
 
-    ReferenceState CellPlacer::heard(const ESM::RefNum refnum, const std::uint32_t gate) const
-    {
-        return ReferenceState{
-            .mRefNum = refnum,
-            .mGate = gate,
-            .mDisabled = isListed(mDisabled, refnum),
-            .mBlacklisted = isListed(mBlacklisted, refnum),
-        };
-    }
-
     void CellPlacer::stand(Stood& stood, std::uint32_t& standing)
     {
         assert(!stood.isStanding() && "a thing stood twice");
@@ -642,16 +483,12 @@ namespace Rtx
             return;
 
         drop(ground.mStood, mGroundPlaced);
-
-        // The ring's own holds, the last on the ground's rows once its placement went above.
-        mScene.drop(std::move(ground.mMeshHold));
-        mScene.drop(std::move(ground.mMaterialHold));
-        ground.reuse();
+        mGrounds.letGo(ground);
     }
 
     void CellPlacer::holdGrass(const PreparedGrass& grass, CellHolds& holds)
     {
-        HeldGrass held = mSpareGrass.take();
+        HeldGrass& held = mGrass.spare();
         held.mCell = grass.mCell;
 
         for (const PreparedRef& ref : grass.mRefs)
@@ -664,97 +501,8 @@ namespace Rtx
         }
         held.mModels.assign(grass.mModels.begin(), grass.mModels.end());
 
-        // Each material once, at the finest footprint, for as long as the cell's grass is held.
-        for (const Placement& placement : held.mPlacements)
-            if (placement.mStood.mMaterial != sNoRow)
-                held.mAsked.push_back(placement.mStood.mMaterial);
-        std::ranges::sort(held.mAsked);
-        held.mAsked.erase(std::ranges::unique(held.mAsked).begin(), held.mAsked.end());
-        for (const MaterialIndex material : held.mAsked)
-            mScene.askMaterial(material, 0);
-
-        [[maybe_unused]] const auto [at, fresh] = mGrass.insert(std::move(held));
-        assert(fresh && "a cell's grass adopted twice");
-    }
-
-    void CellPlacer::gatherAsks(HeldCell& held)
-    {
-        const auto meshes = mScene.meshes().getRows();
-        held.mAsks.clear();
-
-        // `0.5 log2(density / scale²)`, the density of the sets the mesh brings at their least: a mesh with no set past
-        // the first reads every unit through its first (`MeshArrays::mUnitSets`).
-        const auto ask = [&](const Stood& stood) {
-            if (stood.mMaterial == sNoRow || stood.mMesh == sNoRow)
-                return;
-            const MeshRange& mesh = meshes[stood.mMesh];
-            const float density = mesh.mExtraTexCoords.mCount > 0
-                ? std::min(mesh.mUvDensity.mFirst, mesh.mUvDensity.mExtra)
-                : mesh.mUvDensity.mFirst;
-            held.mAsks.push_back(RingAsk{ .mMaterial = stood.mMaterial,
-                .mFootprint = 0.5f * std::log2(density) - std::log2(placedScale(stood.mTransform)) });
-        };
-        for (const Placement& placement : held.mPlacements)
-            ask(placement.mStood);
-        if (held.mGround.mStands)
-            ask(held.mGround.mStood);
-
-        // One a material, at its finest.
-        std::ranges::sort(held.mAsks, [](const RingAsk& left, const RingAsk& right) {
-            return left.mMaterial != right.mMaterial ? left.mMaterial < right.mMaterial
-                                                     : left.mFootprint < right.mFootprint;
-        });
-        held.mAsks.erase(std::ranges::unique(held.mAsks, {}, &RingAsk::mMaterial).begin(), held.mAsks.end());
-
-        // Largest first, so the first is how far any placement reaches past the square.
-        held.mReachOut = held.mPlacements.empty() ? 0.0f : held.mPlacements.front().mRadius;
-    }
-
-    void CellPlacer::askByDistance(
-        HeldCell& cell, const WorldAround& around, const std::span<const osg::Vec3f> predicted, const bool sightMoved)
-    {
-        const CellGrid& grid = around.mWorld.mGrid;
-        const float size = grid.getCellSize();
-        float nearest = grid.distanceSquaredTo(cell.mCell, around.mEye);
-        for (const osg::Vec3f& centre : predicted)
-            nearest = std::min(nearest, grid.distanceSquaredTo(cell.mCell, centre));
-        const float distance = std::max(0.0f, std::sqrt(nearest) - cell.mReachOut);
-        const float asked = distance < size ? 0.0f : size * std::exp2(std::floor(std::log2(distance / size)) - 1.0f);
-        if (!sightMoved && cell.mAskedAt == asked)
-            return;
-        cell.mAskedAt = asked;
-
-        // The cone's width at the distance asked, as a level: minus infinity at no distance or no spread, which asks
-        // the finest. A footprint of plus infinity, a mesh of no triangles, against it is not a number, the finest too.
-        const float cone = std::log2(asked * mSight.mSpreadAngle) + mSight.mLevelBias;
-        for (RingAsk& ask : cell.mAsks)
-        {
-            const auto step = static_cast<std::uint8_t>(footprintStep(ask.mFootprint + cone));
-            if (ask.mStep == step)
-                continue;
-            mScene.askMaterial(ask.mMaterial, step);
-            if (ask.mStep.has_value())
-                mScene.unaskMaterial(ask.mMaterial, *ask.mStep);
-            ask.mStep = step;
-        }
-    }
-
-    void CellPlacer::unaskAll(HeldCell& cell)
-    {
-        for (RingAsk& ask : cell.mAsks)
-            if (ask.mStep.has_value())
-            {
-                mScene.unaskMaterial(ask.mMaterial, *ask.mStep);
-                ask.mStep.reset();
-            }
-        cell.mAskedAt.reset();
-    }
-
-    void CellPlacer::unaskAll(HeldGrass& grass)
-    {
-        for (const MaterialIndex material : grass.mAsked)
-            mScene.unaskMaterial(material, 0);
-        grass.mAsked.clear();
+        mAsks.askFinest(held);
+        mGrass.hold(held);
     }
 
     void CellPlacer::dropSlots()
@@ -867,7 +615,7 @@ namespace Rtx
             return false;
 
         return std::all_of(grass.mPlacements.begin(), grass.mPlacements.end(),
-            [&](const Placement& placement) { return standsAs(placement.mStood, shown && stands(placement)); });
+            [&](const Placement& placement) { return standsAs(placement.mStood, shown && mWord.stands(placement)); });
     }
 
     bool CellPlacer::standsAsHeld(const HeldCell& cell, const WorldAround& around) const
@@ -881,7 +629,7 @@ namespace Rtx
         for (std::size_t at = 0; at < cell.mPlacements.size(); ++at)
         {
             const Placement& placement = cell.mPlacements[at];
-            if (!standsAs(placement.mStood, at < cell.mShown && stands(placement)))
+            if (!standsAs(placement.mStood, at < cell.mShown && mWord.stands(placement)))
                 return false;
         }
 
@@ -893,16 +641,16 @@ namespace Rtx
 
     std::span<const Placement> CellPlacer::placementsIn(const osg::Vec2i& cell) const
     {
-        const auto found = mCells.find(cell);
-        if (found == mCells.end())
+        const HeldCell* const found = mCells.find(cell);
+        if (found == nullptr)
             return {};
         return found->mPlacements;
     }
 
     bool CellPlacer::standsGround(const osg::Vec2i& cell) const
     {
-        const auto found = mCells.find(cell);
-        return found != mCells.end() && found->mGround.mStood.isStanding();
+        const HeldCell* const found = mCells.find(cell);
+        return found != nullptr && found->mGround.mStood.isStanding();
     }
 
     bool CellPlacer::standsNoMore() const
@@ -925,7 +673,7 @@ namespace Rtx
         std::uint32_t lit = 0;
         for (HeldCell& cell : mCells)
         {
-            askByDistance(cell, around, predicted, sightMoved);
+            mAsks.askByDistance(cell, around, predicted, sightMoved);
             turn(cell.mPlacements, cell.mTurned);
             lit += place(cell, around);
         }
@@ -971,7 +719,8 @@ namespace Rtx
             // holds stays**: it is the stack's sum on either side of the edge, and only which hits
             // read it changes.
             const Material& stood = mScene.materials().getRows()[ground.mStood.mMaterial];
-            if (const GroundFlattening wanted = flatteningOf(cell.mCell, stood, around); wanted != stood.mFlatten)
+            if (const GroundFlattening wanted = GroundAdopter::flatteningOf(cell.mCell, stood, around);
+                wanted != stood.mFlatten)
             {
                 Material given = stood;
                 given.mFlatten = wanted;
@@ -998,7 +747,7 @@ namespace Rtx
             : 0;
 
         for (std::size_t at = cell.mShown; at < wanted; ++at)
-            if (stands(placements[at]))
+            if (mWord.stands(placements[at]))
                 stand(placements[at].mStood, mPlaced);
         for (std::size_t at = wanted; at < cell.mShown; ++at)
             drop(placements[at].mStood, mPlaced);
@@ -1012,12 +761,18 @@ namespace Rtx
         std::uint32_t lit = 0;
         for (const HeldLight& lamp : cell.mLights)
         {
-            if (!standsBy(lamp.mState))
+            if (!mWord.standsBy(lamp.mState))
                 continue;
 
             const Result<std::optional<Light>, std::string_view> light = makeLight(lamp.mRecord, lamp.mPosition,
                 around.mSimulationTime, static_cast<std::int32_t>(lamp.mState.mRefNum.mIndex));
-            assert(light.isOk() && "a lamp the reader carried that the frame refuses");
+            // The reader refused a record no light is made of; what is left to refuse is a place the game moved the
+            // lamp to, finite and past what a float adds its anchor to.
+            if (!light.isOk())
+            {
+                mScene.refusals().refuse(Refused::Lamp, RefNumName(lamp.mState.mRefNum).get(), light.error());
+                continue;
+            }
             if (!light.value().has_value())
                 continue;
 

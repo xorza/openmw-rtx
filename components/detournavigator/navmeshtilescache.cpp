@@ -119,15 +119,19 @@ namespace DetourNavigator
         return true;
     }
 
-    void NavMeshTilesCache::destroyEvicted()
+    std::uint64_t NavMeshTilesCache::destroyEvicted()
     {
         std::list<Item> evicted;
         {
             const std::scoped_lock lock(mMutex);
             evicted.swap(mEvictedItems);
         }
+        std::uint64_t bytes = 0;
+        for (const Item& item : evicted)
+            bytes += item.mSize;
         // Here, outside the lock.
         evicted.clear();
+        return bytes;
     }
 
     void NavMeshTilesCache::acquireItemUnsafe(ItemIterator iterator)

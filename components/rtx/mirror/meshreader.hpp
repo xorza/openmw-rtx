@@ -73,7 +73,7 @@ namespace Rtx
     std::span<const osg::Vec3f> morphBase(const SceneUtil::MorphGeometry& morph);
 
     /// The model a walk standing at the end of `path` is inside: the nearest node the loader marked
-    /// as a file's root (`Misc::OsgUserValues::sFileHash`), or null where none is. A clone carries
+    /// as a file's root (`Misc::OsgUserValues::sFilePath`), or null where none is. A clone carries
     /// its template's mark, so a template and every clone of it answer alike.
     const osg::Node* modelOf(std::span<osg::Node* const> path);
 

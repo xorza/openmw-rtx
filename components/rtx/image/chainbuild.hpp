@@ -53,11 +53,12 @@ namespace Rtx
         /// map of data, whose channels no reader here gives a meaning.
         static bool rebuilds(const TextureData& file);
 
-        /// Whether a finest level `finest` is one a build lays: no side past what a slot holds
+        /// Whether a finest level of `width` by `height` is one a build lays: no side past what a slot holds
         /// (`TEXTURE_SIDE_MOST`), so its texels, four bytes each with the levels under them, stay
         /// within a level's 32-bit offset. A larger file stands on its own chain, which a slot holds
-        /// from its first level within the side.
-        static bool buildsAt(const MipLevel& finest);
+        /// from its first level within the side. **The one statement of it**, which a run reads off the texels and
+        /// what plans a request off a header (`isChainMade`) alike.
+        static bool buildsAt(std::uint32_t width, std::uint32_t height);
 
         /// Decodes the first level of `file`, a description `rebuilds` holds, and boxes `levels` levels in all from it,
         /// each half the one above and at least a texel, four bytes a texel, display-encoded where `file`'s format is.

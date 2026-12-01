@@ -371,14 +371,14 @@ namespace Rtx
             Residency residency(renderer, SlotLayout{});
             WalkContext context{ .mResidency = &residency, .mFeed = &hands };
             OffscreenTrace trace(renderer, request, context, identities);
-            residency.openFrame(renderer, hands);
+            residency.openFrame(renderer, hands, {});
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
             residency.closeFrame(renderer);
             EXPECT_FALSE(holdsChain(renderer)) << "stood before its texels came";
             EXPECT_TRUE(trace.awaitsImages());
 
             hands.flush();
-            residency.openFrame(renderer, hands);
+            residency.openFrame(renderer, hands, {});
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(2), releasing));
             residency.closeFrame(renderer);
             EXPECT_TRUE(holdsChain(renderer)) << "the made chain was not stood";

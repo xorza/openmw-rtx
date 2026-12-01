@@ -74,8 +74,6 @@ namespace Rtx::Testing
     /// **A structure's price grows with its triangles**, and starts at a power-of-two alignment, as an image's does.
     TYPED_TEST_P(ResidencyDeviceConformance, pricesAStructureByItsTriangles)
     {
-        if (!this->mDevice->standsStructures())
-            GTEST_SKIP() << "the device stands its structures outside the arena";
         const ContentPrice one = this->mDevice->priceStructure(StructureShape{ .mTriangles = 2, .mVertices = 4 });
         const ContentPrice many
             = this->mDevice->priceStructure(StructureShape{ .mTriangles = 20'000, .mVertices = 10'000 });

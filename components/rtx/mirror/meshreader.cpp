@@ -433,7 +433,7 @@ namespace Rtx
         for (auto at : std::views::reverse(path))
         {
             const osg::UserDataContainer* data = at->getUserDataContainer();
-            if (data != nullptr && data->getUserObject(Misc::OsgUserValues::sFileHash) != nullptr)
+            if (data != nullptr && data->getUserObject(Misc::OsgUserValues::sFilePath) != nullptr)
                 return at;
         }
 

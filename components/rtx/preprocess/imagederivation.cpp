@@ -1,6 +1,7 @@
 #include "imagederivation.hpp"
 
-#include <cassert>
+#include <memory>
+#include <mutex>
 #include <utility>
 
 #include <osg/Image>
@@ -13,33 +14,14 @@ namespace Rtx
 {
     ImageDerivation::ImageDerivation(ContentStore::Store* const store, const std::size_t threads)
         : mStore(store)
-        , mThreads(threads)
+        , mPreprocessors(threads)
     {
-        assert(threads >= 1 && "no preprocessor to derive with");
-        mFree.reserve(threads);
-    }
-
-    ImageDerivation::~ImageDerivation()
-    {
-        assert(mFree.size() == mMade && "a derivation outlived by one still deriving");
     }
 
     osg::ref_ptr<const HeaderDerived> ImageDerivation::derive(const osg::Image& texels)
     {
-        std::unique_ptr<ContentPreprocessor> preprocessor;
-        {
-            std::unique_lock lock(mMutex);
-            mFreed.wait(lock, [&] { return !mFree.empty() || mMade < mThreads; });
-            if (!mFree.empty())
-            {
-                preprocessor = std::move(mFree.back());
-                mFree.pop_back();
-            }
-            else
-                ++mMade;
-        }
-        if (preprocessor == nullptr)
-            preprocessor = std::make_unique<ContentPreprocessor>(mStore);
+        const LeasedPool<ContentPreprocessor>::Lease preprocessor
+            = mPreprocessors.take([&] { return std::make_unique<ContentPreprocessor>(mStore); });
 
         // From the texels in hand, before the manager makes the header: the read is this one.
         const osg::ref_ptr<const HeaderDerived> derived = new HeaderDerived(preprocessor->derive(texels));
@@ -48,18 +30,14 @@ namespace Rtx
         preprocessor->letGoTexelScratch();
 
         const ContentStats stats = preprocessor->takeStats();
-        {
-            const std::scoped_lock lock(mMutex);
-            mStats += stats;
-            mFree.push_back(std::move(preprocessor));
-        }
-        mFreed.notify_one();
+        const std::scoped_lock lock(mStatsMutex);
+        mStats += stats;
         return derived;
     }
 
     ContentStats ImageDerivation::takeStats()
     {
-        const std::scoped_lock lock(mMutex);
+        const std::scoped_lock lock(mStatsMutex);
         return std::exchange(mStats, ContentStats{});
     }
 }

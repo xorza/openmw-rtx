@@ -211,11 +211,20 @@ namespace Rtx
         ExtractionStats& stats = mPass.getStats();
 
         auto known = mMeshes.find(&drawable);
+        if (known != mMeshes.end() && known->second.mRow.get() == sNoRow)
+        {
+            // **Refused by the walk, and so here**: a clone shares its template's drawable where nothing deforms it,
+            // so the entry is the walk's refusal of this very drawable, kept so that it is read once. The reader's
+            // rules are written apart from the walk's, and a reading of what the walk refused stands nothing, where
+            // the row a refusal has none of was indexed. Held all the same, for the `release` that follows.
+            mMeshes.hold(known);
+            return sNoRow;
+        }
         if (known != mMeshes.end())
         {
-            // A template's drawable is never the walk's: the walk meets clones, and a clone of a
-            // deforming drawable is a deep copy at another address. So what the map holds under
-            // this key is what this class adopted, and that stands.
+            // A template's drawable is never the walk's where the walk poses it: the walk meets clones, and a clone
+            // of a deforming drawable is a deep copy at another address. So what the map holds under
+            // this key stands.
             assert(!mScene.meshes().getRows()[known->second.mRow.get()].deforms()
                 && "a reading adopted under a drawable the mirror poses");
 

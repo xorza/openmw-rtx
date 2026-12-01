@@ -33,11 +33,10 @@ namespace Platform::LinuxText
     /// (`MemAvailable`, in kilobytes), or nothing where it names none.
     std::optional<std::uint64_t> availableMemory(std::string_view meminfo);
 
-    /// What the system leaves a process, from `/proc/meminfo` and the process's status: `MemAvailable` less what of
-    /// the process is in swap (`VmSwap`), which it is the process's to take back, and which the kernel counts as
-    /// available once it freed the memory by swapping it out. `MemAvailable` alone where the status names no swap;
-    /// nothing where the meminfo names no `MemAvailable`.
-    std::optional<std::uint64_t> availableToProcess(std::string_view meminfo, std::string_view status);
+    /// `room` less what of the process is in swap, from its status (`VmSwap`): the memory is the process's to take
+    /// back, and the kernel counts it as room once it freed it by swapping it out, in the system's figure and in a
+    /// cgroup's alike, so it comes off the least of them once. `room` where the status names no swap.
+    std::uint64_t lessSwap(std::uint64_t room, std::string_view status);
 
     /// What a process holds of anonymous memory, from its status as `/proc/<pid>/status` writes it: resident
     /// (`RssAnon`) and swapped out (`VmSwap`), in bytes, or nothing where either field is missing or not a number of
@@ -47,6 +46,10 @@ namespace Platform::LinuxText
     /// The process's cgroup v2, from `/proc/self/cgroup` (its `0::` line), as a path under the cgroup
     /// file system's root, `/` for the root itself; nothing where it is in no v2 group.
     std::optional<std::string_view> unifiedCgroup(std::string_view cgroup);
+
+    /// The cgroup above `group`, a path as `unifiedCgroup` answers it: `/a` above `/a/b`, the root `/` above `/a`,
+    /// and nothing above the root, so a walk from a group to nothing visits the root last.
+    std::optional<std::string_view> cgroupParent(std::string_view group);
 
     /// The bytes a cgroup v2 file states, `memory.max`, `memory.high` or `memory.current`, one number and a line
     /// break: nothing where it says `max`, no limit, or is not a number.

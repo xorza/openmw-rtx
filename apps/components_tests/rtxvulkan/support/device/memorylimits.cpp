@@ -30,7 +30,7 @@ namespace Rtx::Testing
         // under the driver's own budget, where the cap stands above nought, it says what a budget for `cap` is.
         memory.limitBudget(std::nullopt);
         const VkDeviceSize budget = memory.getVideoBudget().mBudget;
-        const VkDeviceSize under = device.getContent().capUnder(memory);
+        const VkDeviceSize under = memory.contentCap(SlotLayout{}.mChunkBytes);
         if (under == 0)
             throw std::runtime_error("the device's own budget leaves the arena nothing, so no budget names a cap");
         return cap + (budget - under);

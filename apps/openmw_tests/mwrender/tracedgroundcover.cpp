@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -133,9 +134,10 @@ namespace MWRender
             /// The numbers of the references `density` keeps in `cell`, in the order handed on.
             std::vector<std::uint32_t> kept(float density, const osg::Vec2i& cell)
             {
-                TracedGroundcover groundcover(mStore, density, true);
+                const TracedGroundcover groundcover(mStore, density, true);
+                const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
                 std::vector<Terrain::PagedCellRef> refs;
-                groundcover.collect(cell, refs);
+                groundcover.collect(cell, *collector, refs);
 
                 std::vector<std::uint32_t> numbers;
                 numbers.reserve(refs.size());
@@ -164,18 +166,25 @@ namespace MWRender
             EXPECT_EQ(kept(0.5f, osg::Vec2i(2, 3)), (std::vector<std::uint32_t>{ 2, 5 }));
             EXPECT_EQ(kept(0.0f, osg::Vec2i(2, 3)), std::vector<std::uint32_t>{});
 
-            TracedGroundcover groundcover(mStore, 0.5f, true);
+            // One source read through two collectors, as a frame's source is by a reader made again: each reads the
+            // cells as its own, whatever the other read last.
+            const TracedGroundcover groundcover(mStore, 0.5f, true);
+            const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
+            const std::unique_ptr<Terrain::RefCollector> another = groundcover.makeCollector();
             std::vector<Terrain::PagedCellRef> refs;
-            groundcover.collect(osg::Vec2i(2, 3), refs);
+            groundcover.collect(osg::Vec2i(2, 3), *collector, refs);
             refs.clear();
-            groundcover.collect(osg::Vec2i(-1, 0), refs);
+            groundcover.collect(osg::Vec2i(-1, 0), *another, refs);
+            ASSERT_EQ(refs.size(), 2u);
+            refs.clear();
+            groundcover.collect(osg::Vec2i(-1, 0), *collector, refs);
             ASSERT_EQ(refs.size(), 2u);
             EXPECT_EQ(refs[0].mRefNum.mIndex, 8u);
             EXPECT_EQ(refs[1].mRefNum.mIndex, 10u);
 
             EXPECT_EQ(kept(1.0f, osg::Vec2i(0, 0)), std::vector<std::uint32_t>{}) << "a cell no file lists";
             refs.clear();
-            groundcover.collect(osg::Vec2i(0, 0), refs);
+            groundcover.collect(osg::Vec2i(0, 0), *collector, refs);
             EXPECT_TRUE(refs.empty())
                 << "a cell no file lists, read after one a file does, stood the last one's plants";
         }
@@ -184,9 +193,10 @@ namespace MWRender
         /// corrected under `meshes/`; a record outside `grass/` names none.
         TEST_F(TracedGroundcoverTest, aPlantKeepsItsPlacementAndItsRecordItsModel)
         {
-            TracedGroundcover groundcover(mStore, 1.0f, true);
+            const TracedGroundcover groundcover(mStore, 1.0f, true);
+            const std::unique_ptr<Terrain::RefCollector> collector = groundcover.makeCollector();
             std::vector<Terrain::PagedCellRef> refs;
-            groundcover.collect(osg::Vec2i(2, 3), refs);
+            groundcover.collect(osg::Vec2i(2, 3), *collector, refs);
             ASSERT_EQ(refs.size(), 5u);
 
             const Terrain::PagedCellRef& placed = refs[1];

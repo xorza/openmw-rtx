@@ -55,9 +55,9 @@ namespace Rtx
         {
             return mDevice.priceStructure(shape);
         }
-        bool standsStructures() const override { return mDevice.standsStructures(); }
         ContentBudget openFrame(DeviceEvents& events) override { return mDevice.openFrame(events); }
         DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
+        DeviceEpoch retireEpoch() const override { return mDevice.retireEpoch(); }
         void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override
         {
             mDevice.acquireBlock(block, arena, bytes);
@@ -116,10 +116,11 @@ namespace Rtx
         std::optional<NotFiniteFrame> takeNotFiniteFrame() override { return std::nullopt; }
 
     private:
-        /// **What residency's operations land on**: a device of no card whose cap is past any content, which asserts
-        /// what a card would corrupt (`NullDevice`).
+        /// **What residency's operations land on**: a device of no card, which asserts what a card would corrupt
+        /// (`NullDevice`). Its cap is the budget the run names (`RunProfile::mMemoryBudget`), so a plan is lowered
+        /// under it as under a card's, and past any content where the run names none.
         static constexpr std::uint64_t sCapBytes = std::uint64_t{ 1 } << 40;
-        NullDevice mDevice{ sCapBytes };
+        NullDevice mDevice;
 
         /// What a frame is described with, as a device's renderer describes it: the core's, which needs no API.
         FrameDescriber mDescriber;

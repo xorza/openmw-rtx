@@ -74,16 +74,21 @@ namespace Rtx
         std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const std::uint32_t placementRoom)
         : mDevice(device)
         , mPlacementRoom(placementRoom)
-        , mTopLevelStorage(device, BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage",
-              GrowableBuffer::Growth::Exact)
+        , mPoses(device, slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+        , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+        , mTopLevelStorage(
+              device, BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage", GrowableBuffer::Exact{})
+        , mRowTable(device, slots, sBuildInputUsage, "instances")
+        , mStarts(slots,
+              [&](FrameSlot) {
+                  return GrowableBuffer(device, BufferKind::HostWritten, sTableUsage, "instance block starts");
+              })
         , mPacked(device, BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
         , mBottomLevel(device)
-        , mRefitScratch(device, BufferKind::DeviceLocal, sScratchUsage, "refit scratch", GrowableBuffer::Growth::Exact)
-        , mTopLevelScratch(
-              device, BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Growth::Exact)
+        , mRefitScratch(device, BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
+              GrowableBuffer::Within{ sStructureBuildRoom })
+        , mTopLevelScratch(device, BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{})
     {
-        mPoses.open(device, slots, sBuildInputUsage, "poses");
-        mRowTable.open(device, slots, sBuildInputUsage, "instances");
         mRowTable.reserve(placementRoom);
 
         // Reserved as the rows are, so the frame a crossing pushes the rows past the room it was
@@ -91,15 +96,9 @@ namespace Rtx
         const std::uint32_t blocks = groupsFor(placementRoom, Shaders::TOP_LEVEL_PACK_WORKGROUP);
         mBlockPlaced.reserve(blocks);
         mBlockStarts.reserve(blocks);
-        mStarts.open(slots);
-        for (std::uint32_t slot = 0; slot < slots; ++slot)
-        {
-            mStarts.at(FrameSlot{ slot })
-                = GrowableBuffer(device, BufferKind::HostWritten, sTableUsage, "instance block starts");
-            mStarts.at(FrameSlot{ slot }).growTo(blocks * sizeof(std::uint32_t));
-        }
-        mPacked.growTo(std::size_t{ placementRoom } * sizeof(VkAccelerationStructureInstanceKHR));
-        mIndices.open(device, sBuildInputUsage, "indices");
+        for (GrowableBuffer& starts : mStarts.live())
+            starts.ensure(blocks * sizeof(std::uint32_t));
+        mPacked.ensure(std::size_t{ placementRoom } * sizeof(VkAccelerationStructureInstanceKHR));
 
         writeGeometry(batch, scene, everyMesh);
     }
@@ -128,7 +127,6 @@ namespace Rtx
         // static mesh has no run here at all: its structure is built over `SceneBuffers`' positions.
         for (const MeshIndex mesh : meshes)
         {
-            // A run of shared indices once, by the arrival that brought it (`MeshGeometry::mIndices`).
             const MeshRange& range = scene.meshes().getRows()[mesh];
             if (range.mVertices.empty())
                 continue;
@@ -136,6 +134,13 @@ namespace Rtx
             const std::span<const std::uint32_t> indices = scene.meshes().getArrival(mesh).mIndices;
             if (!indices.empty())
                 mIndices.writeAt(batch, range.mIndices.mOffset, indices);
+        }
+
+        // A run of shared indices once, as it arrived, whichever of its meshes is still held (`SharedIndices`).
+        for (std::size_t at = 0; at < scene.meshes().getArrivedSharedCount(); ++at)
+        {
+            const SharedIndices shared = scene.meshes().getArrivedShared(at);
+            mIndices.writeAt(batch, shared.mRun.mOffset, shared.mIndices);
         }
 
         // What is built out of these was copied a moment ago. The blocks are device memory, so a
@@ -151,7 +156,7 @@ namespace Rtx
     }
 
     void SceneAcceleration::standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene,
-        const BlockedBuffer& positions, GpuTimer* const timer, const std::span<const ResidencyOp> ops)
+        const BlockRun& positions, GpuTimer* const timer, const std::span<const ResidencyOp> ops)
     {
         if (ops.empty())
             return;
@@ -162,9 +167,9 @@ namespace Rtx
         // it builds them whole again.
         mBottomLevel.execute(BottomLevelStore::Executing{ .mBatch = batch,
                                  .mArena = arena,
-                                 .mPoses = mPoses.at(FrameSlot{}),
+                                 .mPoses = mPoses.at(FrameSlot{}).getRun(),
                                  .mPositions = positions,
-                                 .mIndices = mIndices,
+                                 .mIndices = mIndices.getRun(),
                                  .mPlacement = mPlacements + 1,
                                  .mTimer = timer },
             scene, ops);
@@ -179,8 +184,10 @@ namespace Rtx
 
     void SceneAcceleration::sizeRefitScratch()
     {
+        // Within the builds' room, as their scratch grows: a town's bodies arrive a few a frame, and each larger ask
+        // made the scratch again.
         if (const VkDeviceSize bytes = mBottomLevel.getRefitScratchBytes(); bytes > 0)
-            mRefitScratch.growTo(bytes);
+            mRefitScratch.ensure(bytes);
     }
 
     void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slot)
@@ -200,7 +207,7 @@ namespace Rtx
         // ahead of this in the same command buffer and pays the poses' account — every pose this
         // copy owed, this frame's and the ones it missed — so what the refit reads is the pose and
         // not the bind.
-        BlockedBuffer& poses = mPoses.at(slot);
+        const BlockRun& poses = mPoses.at(slot).getRun();
 
         if (deformed.empty())
         {
@@ -238,8 +245,8 @@ namespace Rtx
 
             // The same description the first build was given, which is what makes the structure
             // it produces the same size as the one already sitting at this mesh's offset.
-            mRefit.mGeometries[i]
-                = describeTriangles(mesh, poses.addressOf(mesh.mBindOffset), mIndices.addressOf(mesh.mIndices.mOffset));
+            mRefit.mGeometries[i] = describeTriangles(
+                mesh, poses.addressOf(mesh.mBindOffset), mIndices.getRun().addressOf(mesh.mIndices.mOffset));
 
             mRefit.mRanges[i] = VkAccelerationStructureBuildRangeInfoKHR{
                 .primitiveCount = mesh.getTriangleCount(), .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0
@@ -381,9 +388,9 @@ namespace Rtx
         }
 
         GrowableBuffer& starts = mStarts.at(slot);
-        starts.outgrow(std::max<VkDeviceSize>(mBlockStarts.size() * sizeof(std::uint32_t), sizeof(std::uint32_t)));
+        starts.ensure(std::max<VkDeviceSize>(mBlockStarts.size() * sizeof(std::uint32_t), sizeof(std::uint32_t)));
         uploads.write(starts.get(), 0, std::span<const std::uint32_t>(mBlockStarts));
-        mPacked.outgrow(VkDeviceSize{ count } * sizeof(VkAccelerationStructureInstanceKHR));
+        mPacked.ensure(VkDeviceSize{ count } * sizeof(VkAccelerationStructureInstanceKHR));
 
         // Read again, since a growth moved the packing.
         mPrepared = slot;
@@ -514,8 +521,8 @@ namespace Rtx
 
         // Grown to the high-water mark and kept, both of them. A structure is created at offset zero
         // of whatever this holds and asks only that it be large enough.
-        mTopLevelStorage.growTo(sizes.accelerationStructureSize);
-        mTopLevelScratch.growTo(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
+        mTopLevelStorage.ensure(sizes.accelerationStructureSize);
+        mTopLevelScratch.ensure(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
         mBuiltShapes.reset();
 
         mTopLevel = AccelerationStructure::topLevel(

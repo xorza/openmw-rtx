@@ -1,12 +1,10 @@
 #pragma once
 
-#include <condition_variable>
 #include <cstddef>
-#include <memory>
 #include <mutex>
-#include <vector>
 
 #include <components/resource/scenemanager.hpp>
+#include <components/rtx/common/leasedpool.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 
 namespace ContentStore
@@ -46,12 +44,10 @@ namespace Rtx
         struct Hand;
 
         ContentStore::Store* const mStore;
-        const std::size_t mThreads;
+        LeasedPool<Hand> mHands;
 
-        std::mutex mMutex;
-        std::condition_variable mFreed;
-        std::vector<std::unique_ptr<Hand>> mFree;
-        std::size_t mMade = 0;
+        /// What the hands' passes cost, summed as each derivation ends.
+        std::mutex mStatsMutex;
         ContentStats mStats;
     };
 }

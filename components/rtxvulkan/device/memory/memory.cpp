@@ -52,15 +52,14 @@ namespace Rtx
 
     DeviceMemory::DeviceMemory(MemoryAllocator* const owner, VmaAllocation_T* const allocation,
         const VkDeviceMemory handle, const VkDeviceSize offset, void* const mapped, const VkDeviceSize size,
-        const std::uint32_t heap, const MemoryUse use)
+        const Standing& standing)
         : mOwner(owner)
         , mAllocation(allocation)
         , mHandle(handle)
         , mOffset(offset)
         , mMapped(mapped)
         , mSize(size)
-        , mHeap(heap)
-        , mUse(use)
+        , mStanding(standing)
     {
     }
 
@@ -76,8 +75,8 @@ namespace Rtx
         , mOffset(std::exchange(other.mOffset, 0))
         , mMapped(std::exchange(other.mMapped, nullptr))
         , mSize(std::exchange(other.mSize, 0))
-        , mHeap(other.mHeap)
-        , mUse(other.mUse)
+        , mStanding(other.mStanding)
+        , mBuried(other.mBuried)
     {
     }
 
@@ -93,8 +92,8 @@ namespace Rtx
             mOffset = std::exchange(other.mOffset, 0);
             mMapped = std::exchange(other.mMapped, nullptr);
             mSize = std::exchange(other.mSize, 0);
-            mHeap = other.mHeap;
-            mUse = other.mUse;
+            mStanding = other.mStanding;
+            mBuried = other.mBuried;
         }
 
         return *this;
@@ -303,11 +302,14 @@ namespace Rtx
         create.memoryTypeBits = 1u << type;
         create.flags |= VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
         const VkMemoryRequirements requirements{ .size = bytes, .alignment = 1, .memoryTypeBits = 1u << type };
+        if (heldOn(mMemory.memoryTypes[type].heapIndex) + bytes > mBlockLimit)
+            return std::nullopt;
 
         VmaAllocation allocation = nullptr;
         VmaAllocationInfo placed{};
         const VkResult result = vmaAllocateMemory(mLibrary.get(), &requirements, &create, &allocation, &placed);
-        if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY)
+        // Either answer for no memory leaves nothing half made, and the frame goes on from it: lowered, not ended.
+        if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY || result == VK_ERROR_OUT_OF_HOST_MEMORY)
             return std::nullopt;
         checkTaken(result, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, bytes, MemoryUse::Content, "a content block");
         return hold(allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType,
@@ -316,6 +318,8 @@ namespace Rtx
 
     void MemoryAllocator::giveBlock(DeviceMemory&& block)
     {
+        assert(
+            block.mStanding.mUse == MemoryUse::Content && "a range that is no content block freed under what reads it");
         DeviceMemory gone = std::move(block);
         gone.releaseNow();
     }
@@ -342,17 +346,37 @@ namespace Rtx
         const std::uint32_t heap = mMemory.memoryTypes[type].heapIndex;
         mHeld[heap][static_cast<std::size_t>(use)] += size;
 
-        return DeviceMemory(this, allocation, handle, offset, mapped, size, heap, use);
+        VmaAllocationInfo2 placed{};
+        vmaGetAllocationInfo2(mLibrary.get(), allocation, &placed);
+        return DeviceMemory(this, allocation, handle, offset, mapped, size,
+            DeviceMemory::Standing{ .mHeap = heap, .mUse = use, .mOwnBlock = placed.dedicatedMemory == VK_TRUE });
+    }
+
+    VkDeviceSize MemoryAllocator::heldOn(const std::uint32_t heap) const
+    {
+        VkDeviceSize held = 0;
+        for (const std::atomic<VkDeviceSize>& use : mHeld[heap])
+            held += use;
+        return held;
     }
 
     void MemoryAllocator::retire(DeviceMemory&& memory)
     {
+        assert(
+            memory.mStanding.mUse != MemoryUse::Content && "a content block buried, whose one way out is `giveBlock`");
+        if (memory.mStanding.mOwnBlock)
+        {
+            memory.mBuried = true;
+            mBuriedOwn[memory.mStanding.mHeap] += memory.mSize;
+        }
         mDevice.getGraveyard().bury(std::move(memory));
     }
 
     void MemoryAllocator::give(DeviceMemory& memory)
     {
-        mHeld[memory.mHeap][static_cast<std::size_t>(memory.mUse)] -= memory.mSize;
+        if (memory.mBuried)
+            mBuriedOwn[memory.mStanding.mHeap] -= memory.mSize;
+        mHeld[memory.mStanding.mHeap][static_cast<std::size_t>(memory.mStanding.mUse)] -= memory.mSize;
         vmaFreeMemory(mLibrary.get(), memory.mAllocation);
     }
 
@@ -362,13 +386,11 @@ namespace Rtx
         vmaGetHeapBudgets(mLibrary.get(), budgets);
         const VmaBudget& heap = budgets[mContent.mHeap];
 
-        // **What the process has let go of is not held**: the driver counts a range buried until its frames are done,
+        // **What the process has let go of is not held**: the driver counts a block buried until its frames are done,
         // which goes back once they are. Counted, a table made again would hold the arena's cap down by its last size
-        // for the frames in flight.
-        const Graveyard& graveyard = mDevice.getGraveyard();
-        VkDeviceSize letGo = 0;
-        for (std::size_t use = 0; use < sMemoryUses; ++use)
-            letGo += graveyard.getBuried(static_cast<MemoryUse>(use));
+        // for the frames in flight. **The blocks of their own on this heap alone**: a range of a shared block leaves
+        // the driver's figure only as its block goes, and a staging block on a heap of its own was never in it.
+        const VkDeviceSize letGo = mBuriedOwn[mContent.mHeap];
         return VideoBudget{ .mBudget = heldTo(heap.budget), .mHeld = heap.usage > letGo ? heap.usage - letGo : 0 };
     }
 
@@ -386,6 +408,18 @@ namespace Rtx
     void MemoryAllocator::limitBudget(const std::optional<VkDeviceSize> bytes)
     {
         mBudgetLimit = bytes;
+        mBlockLimit = bytes.value_or(std::numeric_limits<VkDeviceSize>::max());
+    }
+
+    VkDeviceSize MemoryAllocator::contentCap(const VkDeviceSize transitBytes) const
+    {
+        // The arena's blocks first and the driver's usage after: a block the arena's thread makes between the two is
+        // counted outside the arena for a frame, which lowers the cap, where the other order raised it.
+        const VkDeviceSize content = mHeld[mContent.mHeap][static_cast<std::size_t>(MemoryUse::Content)];
+        const VideoBudget video = getVideoBudget();
+        const VkDeviceSize outside = video.mHeld > content ? video.mHeld - content : 0;
+        const VkDeviceSize spoken = outside + getOwedOutside() + transitBytes;
+        return video.mBudget > spoken ? video.mBudget - spoken : 0;
     }
 
     void MemoryAllocator::refreshBudget(const std::uint64_t frame)

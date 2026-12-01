@@ -93,11 +93,20 @@ namespace Rtx
             EXPECT_EQ(textures.getWant(first), 0u) << "nothing asks it, so it is wanted whole";
 
             // Step 34, footprint 2: level 12. Step 30, footprint -2, beside it: 8, the finer, stands.
-            scene.askMaterial(material, 34);
+            MaterialAsk far = scene.askMaterial(material, 34);
+            EXPECT_TRUE(far.asksAt(34));
+            EXPECT_FALSE(far.asksAt(30));
             EXPECT_EQ(textures.getWant(first), 12u);
-            scene.askMaterial(material, 30);
+            MaterialAsk near = scene.askMaterial(material, 30);
             EXPECT_EQ(textures.getWant(first), 8u);
-            scene.unaskMaterial(material, 30);
+            scene.unask(std::move(near));
+            EXPECT_EQ(textures.getWant(first), 12u);
+            // Given back once: the ask is empty, asks at no step, and a second giving back takes nothing more.
+            // NOLINTBEGIN(bugprone-use-after-move): what the giving back left is what is under test.
+            EXPECT_TRUE(near.empty());
+            EXPECT_FALSE(near.asksAt(30));
+            scene.unask(std::move(near));
+            // NOLINTEND(bugprone-use-after-move)
             EXPECT_EQ(textures.getWant(first), 12u);
 
             // A placement the walk stands wearing it asks the finest, and taking it out gives the ring's back.
@@ -134,7 +143,7 @@ namespace Rtx
             scene.drop(std::move(reading));
             EXPECT_EQ(textures.getWant(second), 13u);
 
-            scene.unaskMaterial(material, 34);
+            scene.unask(std::move(far));
             EXPECT_TRUE(scene.materials().getAsks(material).empty());
             EXPECT_TRUE(textures.getRows()[second].mAsks.empty());
             EXPECT_TRUE(textures.getRows()[sheet].mAsks.empty());

@@ -19,6 +19,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
@@ -85,15 +86,15 @@ namespace Rtx
         const LightGrid& getLightGrid() const { return mLightGrid; }
 
         /// The static meshes' positions, which their structures are built over and their hits read.
-        const BlockedBuffer& getPositions() const { return mPositions; }
+        const BlockRun& getPositions() const { return mPositions.getRun(); }
 
         /// A deforming mesh's normals, for the pass that writes its pose into them.
         /// Their account is not what drives that pass — the positions' is, and one dispatch writes
         /// both — so nothing here is owed by a pose.
-        BlockedBuffer& getPosedNormals() { return mNormals.getOwn().at(FrameSlot{}); }
+        BlockRun& getPosedNormals() { return mNormals.getOwn().at(FrameSlot{}); }
 
         /// Its tangents, which the same dispatch poses beside the normals.
-        BlockedBuffer& getPosedTangents() { return mTangents.getOwn().at(FrameSlot{}); }
+        BlockRun& getPosedTangents() { return mTangents.getOwn().at(FrameSlot{}); }
 
         /// Where every table this owns is, for the frame's block: those of `GpuTables` that are
         /// the scene's, with `slot`'s copy wherever a table has one per frame in flight. Addresses
@@ -173,16 +174,16 @@ namespace Rtx
 
         // What the scene is made of, written on arrival and read by every frame: one copy, because
         // an arrival writes it on the queue, behind every frame in flight.
-        BlockedBuffer mTexCoords{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f) };
+        BlockedBuffer mTexCoords;
 
         /// The sets past the first, in runs of their own: `Rtx::MeshRange::mExtraTexCoords`.
-        BlockedBuffer mExtraTexCoords{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f) };
-        BlockedBuffer mColours{ Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour) };
+        BlockedBuffer mExtraTexCoords;
+        BlockedBuffer mColours;
 
         /// The static meshes' positions, which the bottom levels were built over and a committed
         /// triangle's corners are read from (`GpuTables::mPositionBlocks`); a deforming mesh's run
         /// is left unwritten, its pose being the acceleration's.
-        BlockedBuffer mPositions{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
+        BlockedBuffer mPositions;
 
         /// A material's layers and the weights a layer places, one copy each for the same reason.
         /// Plain buffers made at the scene's room and grown by doubling past it, keeping what they
@@ -242,10 +243,10 @@ namespace Rtx
         /// so a body the pass has not reached holds what a hit can read. One posed copy and not one
         /// a frame in flight: no frame reads another's normals as it reads the poses for motion,
         /// and the pass writes them on the queue behind every frame that read the last.
-        JoinedBlocks mNormals{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK };
+        JoinedBlocks mNormals;
 
         /// `Rtx::packTangent`'s words, kept as the normals are.
-        JoinedBlocks mTangents{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK };
+        JoinedBlocks mTangents;
 
         /// Kept because the pass writes its geometry into the frame's block, which no table carries.
         LightGrid mLightGrid;

@@ -1159,6 +1159,7 @@ target_sources(
         resource/scenemanager.cpp
         resource/sptfilemanager.cpp
         resource/stats.cpp
+        resource/systemsampler.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -1182,6 +1183,7 @@ target_sources(
                 resource/scenemanager.hpp
                 resource/sptfilemanager.hpp
                 resource/stats.hpp
+                resource/systemsampler.hpp
                 resource/systemshare.hpp
 )
 

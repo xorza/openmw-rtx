@@ -10,22 +10,16 @@
 
 namespace Rtx
 {
-    JoinedBlocks::JoinedBlocks(const std::uint32_t blockSize, const std::uint32_t stride, const std::uint32_t ownFirst)
+    JoinedBlocks::JoinedBlocks(const Device& device, const std::uint32_t slots, const std::uint32_t blockSize,
+        const std::uint32_t stride, const std::uint32_t ownFirst, const VkBufferUsageFlags usage,
+        const std::string_view name)
         : mOwnFirst(ownFirst)
-        , mShared(blockSize, stride)
-        , mOwn(blockSize, stride)
-    {
-    }
-
-    void JoinedBlocks::open(
-        const Device& device, const std::uint32_t slots, const VkBufferUsageFlags usage, const std::string_view name)
+        , mShared(device, blockSize, stride, usage, name)
+        , mOwn(device, slots, blockSize, stride, usage, name)
+        , mTables(slots)
     {
         if constexpr (sDebugNames)
             mTableName = std::string(name) + " joined blocks";
-
-        mShared.open(device, usage, name);
-        mOwn.open(device, slots, usage, name);
-        mTables.open(slots);
     }
 
     void JoinedBlocks::reserve(Batch& batch, const std::uint32_t shared, const std::uint32_t own)
@@ -36,7 +30,7 @@ namespace Rtx
         const std::size_t sharedBlocks = mShared.getAddresses().size();
         const std::size_t ownBlocks = mOwn.at(FrameSlot{}).getAddresses().size();
         // Joined at least once, so a scene whose blocks no run reached yet still names a table of null blocks.
-        if (sharedBlocks == mJoinedShared && ownBlocks == mJoinedOwn && !mTables.at(FrameSlot{}).isEmpty())
+        if (sharedBlocks == mJoinedShared && ownBlocks == mJoinedOwn && mTables.at(FrameSlot{}).isWritten())
             return;
 
         // A block past `ownFirst` would resolve two ids to one place. The ids are vertices, and the
@@ -60,19 +54,15 @@ namespace Rtx
             std::ranges::copy(shared, mAddresses.begin());
             std::ranges::copy(own, mAddresses.begin() + mOwnFirst);
 
-            // Made again rather than written in place, and uploaded through the batch, as
-            // `BlockedBuffer` makes its own: a frame in flight carries the old one's address, which
-            // its burial covers.
-            mTables.at(FrameSlot{ slot }) = uploadBuffer(batch, std::span<const VkDeviceAddress>(mAddresses),
-                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, mTableName);
+            mTables.at(FrameSlot{ slot }).write(batch, mAddresses, mTableName);
         }
     }
 
     VkDeviceSize JoinedBlocks::getBytes() const
     {
         VkDeviceSize total = mShared.getBytes() + mOwn.getBytes();
-        for (const Buffer& table : mTables.live())
-            total += table.getSize();
+        for (const BlockTable& table : mTables.live())
+            total += table.getBytes();
 
         return total;
     }

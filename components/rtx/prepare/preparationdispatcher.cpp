@@ -18,8 +18,9 @@ namespace Rtx
     std::size_t PreparationDispatcher::queue(const ChainNeed& need)
     {
         const std::size_t chain = mChains.size();
+        assert(need.mHeaderBytes <= need.mImageBytes && "more of a chain's images held by header than it holds");
         mChains.push_back(need);
-        mQueuedImages += need.mImageBytes;
+        mQueuedImages += need.mImageBytes - need.mHeaderBytes;
 
         // The largest scratch first, and of two alike the one queued first.
         const auto at = std::upper_bound(mQueue.begin(), mQueue.end(), need.mScratch.total(),
@@ -36,6 +37,11 @@ namespace Rtx
     std::uint64_t PreparationDispatcher::growthOf(const Thread& thread, const ChainNeed& chain) const
     {
         return thread.mKept.growthTo(chain.mScratch);
+    }
+
+    std::uint64_t PreparationDispatcher::startOf(const Thread& thread, const ChainNeed& chain) const
+    {
+        return growthOf(thread, chain) + chain.mHeaderBytes;
     }
 
     std::uint64_t PreparationDispatcher::getHeld() const
@@ -93,7 +99,7 @@ namespace Rtx
         const std::size_t chain = mQueue[at];
         const ChainNeed& need = mChains[chain];
         mQueue.erase(mQueue.begin() + static_cast<std::ptrdiff_t>(at));
-        mQueuedImages -= need.mImageBytes;
+        mQueuedImages -= need.mImageBytes - need.mHeaderBytes;
 
         taker.mState = State::Making;
         taker.mAdds = growthOf(taker, need) + need.mImageBytes;
@@ -139,24 +145,24 @@ namespace Rtx
 
             // **On the idle thread it grows least**, which keeps the room the largest chains already took:
             // this thread's where none grows it less.
-            const std::uint64_t mineGrows = growthOf(me, head);
+            const std::uint64_t mineGrows = startOf(me, head);
             std::uint64_t least = mineGrows;
             for (std::size_t at = 0; at < mThreads.size(); ++at)
                 if (at != thread && mThreads[at].mState == State::Idle)
-                    least = std::min(least, growthOf(mThreads[at], head));
+                    least = std::min(least, startOf(mThreads[at], head));
             const bool mine = mineGrows == least;
 
             // **Alone where it fits in no room the others leave**: past the whole budget, or where nothing
             // runs to free what the idle threads and the queue hold. Everything else waits for it, and
             // every other thread lets go of its scratch first.
-            const bool pastBudget = mBudget.has_value() && head.mScratch.total() > *mBudget;
+            const bool pastBudget = mBudget.has_value() && head.mScratch.total() + head.mHeaderBytes > *mBudget;
             if (pastBudget || (!running && !fits(least)))
             {
                 if (running)
                     return Dispatch{};
                 if (othersLetGo())
                     return Dispatch{ .mWakes = true };
-                if (!fits(growthOf(me, head)) && keptOf(me) > 0)
+                if (!fits(startOf(me, head)) && keptOf(me) > 0)
                     return Dispatch{ .mKind = Dispatch::Kind::LetGo };
                 return startChain(thread, 0, now, pastBudget);
             }
@@ -170,7 +176,7 @@ namespace Rtx
                 for (std::size_t at = 1; at < mQueue.size(); ++at)
                 {
                     const ChainNeed& chain = mChains[mQueue[at]];
-                    if (fits(least + growthOf(me, chain)))
+                    if (fits(least + startOf(me, chain)))
                         return startChain(thread, at, now, false);
                 }
                 return Dispatch{ .mWakes = true };
@@ -193,13 +199,13 @@ namespace Rtx
             // **The head's time reserved, and a smaller chain started before it** only where it ends by
             // then or fits in what the head leaves spare (EASY backfill).
             if (mBudget.has_value())
-                reservation = reserve(head.mScratch.total());
+                reservation = reserve(head.mScratch.total() + head.mHeaderBytes);
             for (std::size_t at = 1; at < mQueue.size(); ++at)
             {
                 const ChainNeed& chain = mChains[mQueue[at]];
-                const std::uint64_t growth = growthOf(me, chain);
-                if (!fits(growth))
+                if (!fits(startOf(me, chain)))
                     continue;
+                const std::uint64_t growth = growthOf(me, chain);
                 if (!reservation.has_value() || now + chain.mSeconds <= reservation->mAt
                     || growth + chain.mImageBytes <= reservation->mSpare)
                     return startChain(thread, at, now, false);

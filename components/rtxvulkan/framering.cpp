@@ -3,6 +3,7 @@
 #include <array>
 #include <cassert>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -42,16 +43,31 @@ namespace Rtx
                 device, NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame not-finite census");
     }
 
+    namespace
+    {
+        /// A frame's picture read back, sized by the picture.
+        GrowableBuffer makePicture(const Device& device)
+        {
+            return GrowableBuffer(device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame readback",
+                GrowableBuffer::Exact{});
+        }
+
+        template <std::size_t... I>
+        std::array<GrowableBuffer, sizeof...(I)> makePictures(const Device& device, std::index_sequence<I...>)
+        {
+            return { (static_cast<void>(I), makePicture(device))... };
+        }
+    }
+
     FrameRing::FrameRing(const Device& device, const Reporting reporting)
         : mDevice(device)
         , mSlots([&](FrameSlot) { return FrameRecord{ device, reporting }; })
+        , mPictures(makePictures(device, std::make_index_sequence<sFrameSlots + 1>{}))
     {
         if (reporting == Reporting::Measured)
             mDigest.emplace(device);
         if (device.getCensus() != nullptr)
             mKeep.emplace(device);
-        for (GrowableBuffer& picture : mPictures)
-            picture = GrowableBuffer(device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame readback");
     }
 
     FrameRecord& FrameRing::recording()
@@ -94,7 +110,7 @@ namespace Rtx
         // Grown here and not at a resize, because most frames never ask.
         const VkDeviceSize bytes = target.getReadBytes();
         GrowableBuffer& picture = pictureOf(mFrame);
-        picture.growTo(bytes);
+        picture.ensure(bytes);
         target.recordRead(commands, PresentTarget::sResting, PresentTarget::sResting, picture.get());
         frame.mReadBackBytes = bytes;
     }

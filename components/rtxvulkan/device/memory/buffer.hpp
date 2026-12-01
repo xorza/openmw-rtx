@@ -6,10 +6,12 @@
 #include <cstring>
 #include <span>
 #include <string_view>
+#include <utility>
 
 #include <volk.h>
 
 #include <components/misc/result.hpp>
+#include <components/rtx/common/emptying.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 #include <components/rtxvulkan/device/readstamp.hpp>
 
@@ -72,7 +74,7 @@ namespace Rtx
     }
 
     /// A `VkBuffer` and the allocation behind it.
-    class Buffer
+    class Buffer final
     {
     public:
         /// A slot with nothing in it yet, which is what a table holds before it is first grown.
@@ -87,9 +89,11 @@ namespace Rtx
         static Buffer make(MemoryUse use, const Device& device, BufferKind kind, VkDeviceSize size,
             VkBufferUsageFlags usage, std::string_view name);
 
-        /// What a buffer of `size` bytes for `usage` takes of the memory it is made in: the size the
-        /// driver asks of it, which is what the allocator counts it at.
-        static VkDeviceSize bytesFor(const Device& device, VkDeviceSize size, VkBufferUsageFlags usage);
+        /// What a buffer of `kind` and `size` bytes for `usage` takes of the memory it is made in: the size the
+        /// driver asks of it as `make` makes it, with the usage its kind adds, which is what the allocator counts it
+        /// at.
+        static VkDeviceSize bytesFor(
+            const Device& device, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage);
 
         /// What the device asks of the memory a buffer of `size` bytes and `usage` is bound to: its size there, its
         /// alignment and the kinds of memory it takes, asked without making one.
@@ -105,11 +109,15 @@ namespace Rtx
             const Device& device, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
 
         /// Leaves `other` as a default-made buffer is — no handle, size, address or stamp — so the
-        /// husk answers nothing about the buffer it no longer holds.
-        Buffer(Buffer&& other) noexcept;
+        /// husk answers nothing about the buffer it no longer holds: every member empties as it moves.
+        Buffer(Buffer&& other) noexcept = default;
 
-        /// Buries what this held, as its members do as they go, then takes `other` as the move does.
-        Buffer& operator=(Buffer&& other) noexcept;
+        /// Buries what this held in the order its going does, then takes `other` as the move does (`takeOver`).
+        Buffer& operator=(Buffer&& other) noexcept
+        {
+            takeOver(*this, std::move(other));
+            return *this;
+        }
         ~Buffer() = default;
 
         VkBuffer getHandle() const { return mHandle.get(); }
@@ -130,11 +138,11 @@ namespace Rtx
         void nameForNext() const
         {
             assert(!isEmpty() && "a submit named on a buffer nobody made");
-            mRead.nameFor(mDevice->getTimeline().getNext());
+            mRead->nameFor(mDevice->getTimeline().getNext());
         }
 
         /// The last value a submit naming this buffer signals, or nought where nothing has.
-        std::uint64_t getNamedUntil() const { return mRead.getNamedUntil(); }
+        std::uint64_t getNamedUntil() const { return mRead->getNamedUntil(); }
 
         /// Whether every submit that names this buffer has run — what a host write of it asserts.
         /// `ReadStamp::isIdle` says what a stamp for a submit not yet made means.
@@ -248,7 +256,7 @@ namespace Rtx
         void bind(DeviceMemory&& memory);
 
         /// Whose timeline the stamp is read against. Null for an empty buffer.
-        const Device* mDevice = nullptr;
+        Emptying<const Device*> mDevice;
 
         /// Which holds the mapping of a buffer the host reaches: mapping is not free, so the
         /// allocation takes its pointer once and hands it out. Before the handle, so the handle is
@@ -257,11 +265,11 @@ namespace Rtx
 
         Owned<VkBuffer, vkDestroyBuffer> mHandle;
 
-        VkDeviceSize mSize = 0;
-        BufferKind mKind = BufferKind::DeviceLocal;
-        bool mAddressable = false;
-        VkDeviceAddress mAddress = 0;
+        Emptying<VkDeviceSize> mSize;
+        Emptying<BufferKind> mKind;
+        Emptying<bool> mAddressable;
+        Emptying<VkDeviceAddress> mAddress;
 
-        ReadStamp mRead;
+        Emptying<ReadStamp> mRead;
     };
 }

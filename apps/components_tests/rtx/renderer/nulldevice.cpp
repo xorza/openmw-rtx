@@ -29,7 +29,15 @@ namespace Rtx
         };
 
         const Slot sSlot{ .mSlab = SlabIndex(3), .mAt = 7 };
-        const SlotPlace sPlace{ .mSlot = sSlot };
+        const SlotPlace sPlace{ .mSlot = sSlot, .mBlock = BlockIndex(0), .mOffset = 0 };
+
+        /// The block `sPlace` stands in, asked and arrived: an operation lands in none that has not.
+        void standBlock(NullDevice& device)
+        {
+            DeviceEvents events;
+            device.acquireBlock(sPlace.mBlock, ArenaIndex{ 0 }, 1024);
+            std::ignore = device.openFrame(events);
+        }
 
         /// What a hand-over places: nothing, since the null device reads only the operations.
         struct EmptyScene
@@ -69,7 +77,7 @@ namespace Rtx
             EmptyScene empty;
             NullDevice device(0);
             DeviceEvents events;
-            std::ignore = device.openFrame(events);
+            standBlock(device);
             const std::vector<ResidencyOp> build{ BuildStructure{
                 .mMesh = MeshIndex(5), .mGeneration = 2, .mLoose = sPlace, .mBytes = 1024 } };
             const DeviceEpoch first = device.handOver(SceneSlot::world(), empty.mScene, build);
@@ -88,8 +96,9 @@ namespace Rtx
             EXPECT_TRUE(events.mTightSizes.empty());
         }
 
-        /// **The budget is the test's**, and a block it is told to refuse is answered refused and not held.
-        TEST(RtxNullDeviceTest, takesItsBudgetAndRefusalsFromTheTest)
+        /// **The budget is the test's**, and a block it is told to refuse is answered refused and not held; **and so
+        /// is the frame a block is answered on**: one asked to be answered after three openings is silent for two.
+        TEST(RtxNullDeviceTest, takesItsBudgetItsRefusalsAndItsBlocksFrameFromTheTest)
         {
             NullDevice device(100);
             DeviceEvents events;
@@ -102,6 +111,48 @@ namespace Rtx
             EXPECT_EQ(events.mBlocksRefused, std::vector<BlockIndex>{ BlockIndex(0) });
             EXPECT_EQ(events.mBlocksArrived, std::vector<BlockIndex>{ BlockIndex(1) });
             EXPECT_EQ(device.getBlocksHeld(), 1u);
+            EXPECT_EQ(device.getBlocksAsked(), 2u);
+
+            device.answerBlocksAfter(3);
+            device.acquireBlock(BlockIndex(2), ArenaIndex{ 0 }, 64);
+            for (std::uint32_t opening = 0; opening < 2; ++opening)
+            {
+                std::ignore = device.openFrame(events);
+                EXPECT_TRUE(events.mBlocksArrived.empty()) << "opening " << opening;
+            }
+            std::ignore = device.openFrame(events);
+            EXPECT_EQ(events.mBlocksArrived, std::vector<BlockIndex>{ BlockIndex(2) });
+            std::ignore = device.openFrame(events);
+            EXPECT_TRUE(events.mBlocksArrived.empty()) << "a block answered twice";
+        }
+
+        /// **An operation lands in a block that arrived, and a block goes back empty**: a stand into a block still
+        /// asked dies, as one into a block never asked; a block given back with a slot standing in it dies.
+        TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull)
+        {
+            EmptyScene empty;
+            const std::vector<ResidencyOp> stand{ StandImage{ .mTexture = TextureIndex(0), .mTo = sPlace } };
+            Testing::expectAssertDies(
+                [&] {
+                    NullDevice device(0);
+                    std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
+                },
+                "an operation into a block the device was never asked");
+            Testing::expectAssertDies(
+                [&] {
+                    NullDevice device(0);
+                    device.acquireBlock(sPlace.mBlock, ArenaIndex{ 0 }, 1024);
+                    std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
+                },
+                "an operation into a block that has not arrived");
+            Testing::expectAssertDies(
+                [&] {
+                    NullDevice device(0);
+                    standBlock(device);
+                    std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
+                    device.releaseBlock(sPlace.mBlock);
+                },
+                "a block given back with something in it");
         }
 
         /// **What a card would corrupt in silence the null device refuses**: a slot stood twice, and one stood again
@@ -110,10 +161,11 @@ namespace Rtx
         TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch)
         {
             EmptyScene empty;
-            const StandImage stand{ .mTexture = TextureIndex(0), .mTo = sPlace, .mUpload = { .mFirst = 0, .mEnd = 1 } };
+            const StandImage stand{ .mTexture = TextureIndex(0), .mTo = sPlace };
             Testing::expectAssertDies(
                 [&] {
                     NullDevice device(0);
+                    standBlock(device);
                     std::ignore
                         = device.handOver(SceneSlot::world(), empty.mScene, std::vector<ResidencyOp>{ stand, stand });
                 },
@@ -121,6 +173,7 @@ namespace Rtx
 
             NullDevice device(0);
             DeviceEvents events;
+            standBlock(device);
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, std::vector<ResidencyOp>{ stand });
             const std::vector<ResidencyOp> drop{ DropImage{ .mTexture = TextureIndex(0), .mFrom = sSlot } };
             EXPECT_EQ(device.handOver(SceneSlot::world(), empty.mScene, drop), DeviceEpoch{ .mValue = 2 });

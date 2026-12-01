@@ -289,7 +289,7 @@ namespace Rtx
             ContentStore::Key key;
             ImageFacts facts;
             {
-                const osg::ref_ptr<const osg::Image> texels = Resource::texelsOf(*header);
+                const osg::ref_ptr<const osg::Image> texels = Resource::texelsOf(*header).value();
                 key = hashFile(*texels, scratch);
                 facts = direct.facts(*texels);
             }
@@ -423,6 +423,17 @@ namespace Rtx
             GLenum mType = GL_UNSIGNED_BYTE;
             GLint mInternal = 0;
         };
+
+        /// **An image of more levels than a chain holds is refused where it is described**, by its sides alone: a
+        /// header states them whatever its file holds, and every table of a chain's levels is sized by
+        /// `sChainLevelsMost`. A side of 32768 is sixteen levels, the most; one of 65536 is seventeen.
+        TEST(RtxTextureFormatTest, anImageOfMoreLevelsThanAChainHoldsIsRefused)
+        {
+            EXPECT_TRUE(checkUploadable(*Testing::makeImage("longest.dds", 32768, 1)).isOk());
+            const Result<void, std::string> refused = checkUploadable(*Testing::makeImage("longer.dds", 1, 65536));
+            ASSERT_FALSE(refused.isOk());
+            EXPECT_EQ(refused.error(), "it is 1 by 65536 texels, a chain of more levels than a slot holds");
+        }
 
         /// Every spelling OpenSceneGraph hands over, the format it reads as under each encoding, and
         /// the name a report prints for it.

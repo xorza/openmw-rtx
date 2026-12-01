@@ -56,7 +56,8 @@ namespace DetourNavigator
     public:
         struct Item
         {
-            std::atomic<std::int64_t> mUseCount;
+            /// Under the cache's lock, as every count of it is.
+            std::int64_t mUseCount;
             AgentBounds mAgentBounds;
             TilePosition mChangedTile;
             RecastMeshData mRecastMeshData;
@@ -168,7 +169,7 @@ namespace DetourNavigator
 
         std::optional<std::uint64_t> oldestUnheld() final;
         bool evictOldest(std::uint64_t used) final;
-        void destroyEvicted() final;
+        std::uint64_t destroyEvicted() final;
 
         void acquireItemUnsafe(ItemIterator iterator);
 

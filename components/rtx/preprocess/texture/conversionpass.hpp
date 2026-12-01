@@ -123,6 +123,7 @@ namespace Rtx
 
         osg::ref_ptr<const osg::Image> mImage;
         osg::ref_ptr<const osg::Image> mPartner;
+        std::optional<Resource::TexelsUnread> mUnread;
 
         std::optional<TextureData> mDiffuse;
         std::optional<TextureData> mSpecular;

@@ -40,6 +40,12 @@ namespace Rtx
         }
     };
 
+    /// **The most levels a chain holds**: a side of 32768 down to one texel, twice the longest side a device is asked
+    /// to stand (`Shaders::TEXTURE_SIDE_MOST`), so a file of that side still stands from its second level. What every
+    /// table indexed by a level is sized by; an image of a longer side is refused where it is described
+    /// (`checkUploadable`).
+    inline constexpr std::size_t sChainLevelsMost = 16;
+
     /// How many levels a chain from `width` by `height` down to one texel has: what
     /// `MipPyramid::layOutTo1x1` lays out, for an image made to hold one.
     inline std::uint32_t levelsTo1x1(std::uint32_t width, std::uint32_t height)
@@ -94,7 +100,7 @@ namespace Rtx
     enum class TextureSource : std::uint8_t
     {
         /// A file the content named, decoded. `TextureData::mBytes` and `mLevels` are the file's
-        /// own, or the chain the host made of it (`MadeImage`).
+        /// own, or the chain the host made of it (`MadeLayout`).
         File,
 
         /// The light bake of a sprite texture — `TextureKind::SpriteLight` says what a bake is —

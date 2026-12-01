@@ -67,8 +67,9 @@ namespace Platform
     };
 
     /// What a temporary's name ends with: `<target's name>.<process>-<count>.partial`, in the
-    /// target's folder. A process killed between a write and its rename leaves one, which the
-    /// folder's owner removes once it is old (`ContentStore::Store`, `PipelineCache`).
+    /// target's folder or the one its writer names. A process killed between a write and its rename
+    /// leaves one, which the folder's owner removes once it is old (`ContentStore::Store`,
+    /// `PipelineCache`).
     inline constexpr std::string_view sPartialSuffix = ".partial";
 
     /// How old a temporary is before its folder's owner takes it for one a killed process left: a
@@ -112,6 +113,13 @@ namespace Platform
     /// where the new file stands.
     Result<void, IoError> writeWhole(
         const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts, Durability durability);
+
+    /// `writeWhole` with its temporary in `temporaries`, a folder on the target's volume that its
+    /// owner keeps for them and sweeps alone: for an owner of thousands of folders, which would
+    /// otherwise list every one for what a killed process left.
+    Result<void, IoError> writeWhole(const std::filesystem::path& path,
+        std::span<const std::span<const std::byte>> parts, Durability durability,
+        const std::filesystem::path& temporaries);
 
     /// The same for one buffer.
     inline Result<void, IoError> writeWhole(

@@ -8,8 +8,12 @@
 #include <string_view>
 #include <vector>
 
+#include <components/rtx/common/index.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/scene/texturetable.hpp>
+#include <components/vfs/pathutil.hpp>
 
 namespace Rtx::Testing
 {
@@ -18,6 +22,24 @@ namespace Rtx::Testing
     /// **A constant of static storage, because a description spans its levels rather than holding
     /// them**: a level written beside the call outlives nothing.
     inline constexpr MipLevel sOneTexel{ 0, 1, 1 };
+
+    /// The slot `path` stands in as a colour, under any wrap, or `sNoRow` where no live slot that does not rest holds
+    /// it: what a test finds a file's slot by.
+    inline TextureIndex findFile(const TextureTable& table, const VFS::Path::NormalizedView path)
+    {
+        const auto rows = table.getRows();
+        for (std::uint32_t at = 0; at < rows.size(); ++at)
+        {
+            const TextureIndex slot(at);
+            if (!table.isLive(slot))
+                continue;
+            const TextureRow& row = rows[slot];
+            if (row.mKind == TextureKind::File && row.mEncoding == TextureEncoding::Colour && !row.mRest.mResting
+                && row.mPath.value() == path.value())
+                return slot;
+        }
+        return sNoRow;
+    }
 
     /// A one-texel description over `texel`, whose four bytes the caller keeps.
     inline TextureData describeTexel(std::span<const std::uint8_t> texel, TextureIndex slot = TextureIndex(0))

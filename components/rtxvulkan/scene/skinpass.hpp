@@ -6,7 +6,7 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/shaders/skinning.h>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/slottable.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
@@ -38,8 +38,8 @@ namespace Rtx
         /// Where the posed vertices, normals and tangents go, each indexed by `MeshRange::mBindOffset`:
         /// a copy of the vertices a frame in flight, and one of the normals and tangents.
         SlotBlocks<MeshIndex>& mPoses;
-        BlockedBuffer& mNormals;
-        BlockedBuffer& mTangents;
+        BlockRun& mNormals;
+        BlockRun& mTangents;
 
         /// Null where the run is not being timed, and never read by `recordArrived`.
         GpuTimer* mTimer = nullptr;
@@ -80,8 +80,8 @@ namespace Rtx
         /// it needs where `bound` is not already it. The mesh deforms and has vertices, which the
         /// caller asked first. `into`, `normalsInto` and `tangentsInto` are `what`'s three tables at
         /// its own slot, taken once by the caller rather than per mesh.
-        void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, BlockedBuffer& into,
-            BlockedBuffer& normalsInto, BlockedBuffer& tangentsInto, const Pipeline*& bound) const;
+        void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, const BlockRun& into,
+            const BlockRun& normalsInto, const BlockRun& tangentsInto, const Pipeline*& bound) const;
 
         PipelineLayout mSkinLayout;
         ComputePipeline<Shaders::SkinConstants> mSkin;

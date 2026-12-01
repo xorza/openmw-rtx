@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <utility>
+#include <variant>
 
 #include <components/rtxvulkan/device/device.hpp>
 
@@ -12,37 +13,51 @@
 
 namespace Rtx
 {
+    namespace
+    {
+        /// What a buffer holding `held` is made at for `needed`, which it does not hold.
+        VkDeviceSize grownBy(const GrowableBuffer::Growth& growth, const VkDeviceSize held, const VkDeviceSize needed)
+        {
+            struct Rule
+            {
+                VkDeviceSize mHeld;
+                VkDeviceSize mNeeded;
+
+                VkDeviceSize operator()(GrowableBuffer::Doubling) const { return std::max(mNeeded, 2 * mHeld); }
+                VkDeviceSize operator()(GrowableBuffer::Exact) const { return mNeeded; }
+                VkDeviceSize operator()(const GrowableBuffer::Within within) const
+                {
+                    return grownWithin(mHeld, mNeeded, within.mRoom);
+                }
+            };
+            return std::visit(Rule{ .mHeld = held, .mNeeded = needed }, growth);
+        }
+    }
+
     GrowableBuffer::GrowableBuffer(
         const Device& device, BufferKind kind, VkBufferUsageFlags usage, const char* name, const Growth growth)
         : mDevice(&device)
         , mKind(kind)
         , mUsage(usage)
         , mName(name)
-        , mOwed(growth == Growth::Doubling && (kind == BufferKind::DeviceLocal || kind == BufferKind::HostWritten)
+        , mGrowth(growth)
+        , mOwed(std::holds_alternative<Doubling>(growth)
+                      && (kind == BufferKind::DeviceLocal || kind == BufferKind::HostWritten)
                   ? OwedGrowth(device.getMemory())
                   : OwedGrowth())
     {
     }
 
-    bool GrowableBuffer::growTo(const VkDeviceSize bytes)
+    bool GrowableBuffer::ensure(const VkDeviceSize bytes)
     {
-        assert(mDevice != nullptr && "a buffer grown before its owner said what it is");
-
         if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes)
             return false;
 
-        mBuffer = Buffer::make(MemoryUse::Essential, *mDevice, mKind, bytes, mUsage, mName);
+        mBuffer = Buffer::make(
+            MemoryUse::Essential, *mDevice, mKind, grownBy(mGrowth, mBuffer.getSize(), bytes), mUsage, mName);
         // Its next growth makes it again at twice its size, beside this one until the frames reading it are done.
         mOwed.set(2 * mBuffer.getSize());
         return true;
-    }
-
-    bool GrowableBuffer::outgrow(const VkDeviceSize bytes)
-    {
-        if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes)
-            return false;
-
-        return growTo(std::max(bytes, mBuffer.getSize() * 2));
     }
 
     void GrowableBuffer::letGo(Batch& batch)
@@ -54,15 +69,18 @@ namespace Rtx
         mOwed.set(0);
     }
 
-    void GrowableBuffer::outgrowKeeping(Batch& batch, const VkDeviceSize bytes)
+    void GrowableBuffer::ensureKeeping(Batch& batch, const VkDeviceSize bytes)
     {
         assert((mUsage & VK_BUFFER_USAGE_TRANSFER_SRC_BIT) != 0 && (mUsage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0
             && "a table kept across a growth that cannot be copied");
         if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes)
             return;
 
+        // Made beside the old, which the copy below reads: taken out first, so the growth buries nothing.
+        const VkDeviceSize made = grownBy(mGrowth, mBuffer.getSize(), bytes);
         Buffer old = std::move(mBuffer);
-        growTo(std::max(bytes, old.getSize() * 2));
+        mBuffer = Buffer::make(MemoryUse::Essential, *mDevice, mKind, made, mUsage, mName);
+        mOwed.set(2 * mBuffer.getSize());
         if (old.isEmpty())
             return;
 

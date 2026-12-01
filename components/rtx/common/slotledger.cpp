@@ -71,6 +71,7 @@ namespace Rtx
                                                              : SlabTier::Large;
         made.mSlotsPerSlab = static_cast<std::uint32_t>(slabBytesOf(made.mTier, stride) / stride);
         mClasses.push_back(std::move(made));
+        mDrainNeed.push_back(0);
         return ClassIndex(static_cast<std::uint32_t>(mClasses.size() - 1));
     }
 
@@ -111,14 +112,8 @@ namespace Rtx
 
     BlockIndex SlotLedger::takeBlockRow()
     {
-        if (!mFreeBlockRows.empty())
-        {
-            // The lowest row first, so two processes asking alike name their blocks alike.
-            const auto lowest = std::ranges::min_element(mFreeBlockRows);
-            const BlockIndex row = *lowest;
-            mFreeBlockRows.erase(lowest);
-            return row;
-        }
+        if (const BlockIndex free = mFreeBlockRows.take(); !free.isNone())
+            return free;
         mBlocks.push_back(Block{});
         return BlockIndex(static_cast<std::uint32_t>(mBlocks.size() - 1));
     }
@@ -133,6 +128,7 @@ namespace Rtx
         block.mArena = arena;
         block.mBytes = mLayout.mChunkBytes;
         block.mPieces.assign(piecesPerChunk(), SlabIndex(sNoRow));
+        ++mCounts.mBlocksAsked;
         return row;
     }
 
@@ -147,6 +143,7 @@ namespace Rtx
         block.mArena = mClasses[of].mArena;
         block.mBytes = mClasses[of].mStride;
         block.mLargeClass = of;
+        ++mCounts.mBlocksAsked;
         return row;
     }
 
@@ -155,8 +152,13 @@ namespace Rtx
         Block& held = mBlocks[block];
         assert(held.mState == BlockState::Asked && "a block arrived that was not asked for");
         held.mState = BlockState::Held;
+        --mCounts.mBlocksAsked;
+        ++mCounts.mBlocksHeld;
+        mCounts.mBytesHeld += held.mBytes;
         if (held.mUse == BlockUse::Large)
             mClasses[held.mLargeClass].mArrived.push_back(block);
+        else
+            mCounts.mSlabsFree += piecesPerChunk();
     }
 
     void SlotLedger::blockRefused(const BlockIndex block)
@@ -164,7 +166,8 @@ namespace Rtx
         Block& refused = mBlocks[block];
         assert(refused.mState == BlockState::Asked && "a block refused that was not asked for");
         refused = Block{};
-        mFreeBlockRows.push_back(block);
+        --mCounts.mBlocksAsked;
+        mFreeBlockRows.free(block);
     }
 
     bool SlotLedger::isFreeChunk(const Block& block) const
@@ -173,18 +176,21 @@ namespace Rtx
             && std::ranges::all_of(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); });
     }
 
-    std::optional<BlockIndex> SlotLedger::freeBlock(const ArenaIndex arena) const
+    std::optional<BlockIndex> SlotLedger::freeChunk(const ArenaIndex arena) const
     {
         for (std::uint32_t at = 0; at < mBlocks.size(); ++at)
         {
             const Block& block = mBlocks[BlockIndex(at)];
-            if (block.mArena != arena || block.mState != BlockState::Held)
-                continue;
-            const bool freeLarge = block.mUse == BlockUse::Large && block.mWhole.isNone();
-            if (isFreeChunk(block) || freeLarge)
+            if (block.mArena == arena && isFreeChunk(block))
                 return BlockIndex(at);
         }
         return std::nullopt;
+    }
+
+    std::optional<BlockIndex> SlotLedger::freeLargeBlock(const ClassIndex of) const
+    {
+        const SizeClass& held = mClasses[of];
+        return held.mArrived.empty() ? std::nullopt : std::optional(held.mArrived.front());
     }
 
     void SlotLedger::blockReleased(const BlockIndex block)
@@ -196,8 +202,12 @@ namespace Rtx
             && "a chunk released with a slab in it");
         if (released.mUse == BlockUse::Large)
             std::erase(mClasses[released.mLargeClass].mArrived, block);
+        else
+            mCounts.mSlabsFree -= piecesPerChunk();
+        --mCounts.mBlocksHeld;
+        mCounts.mBytesHeld -= released.mBytes;
         released = Block{};
-        mFreeBlockRows.push_back(block);
+        mFreeBlockRows.free(block);
     }
 
     std::uint64_t SlotLedger::getBlockBytes(const BlockIndex block) const
@@ -210,6 +220,13 @@ namespace Rtx
         return static_cast<std::uint32_t>(std::ranges::count_if(mBlocks, [&](const Block& block) {
             return block.mArena == arena && block.mUse == BlockUse::Chunk && block.mState != BlockState::Gone;
         }));
+    }
+
+    bool SlotLedger::isChunkAsked(const ArenaIndex arena) const
+    {
+        return std::ranges::any_of(mBlocks, [&](const Block& block) {
+            return block.mArena == arena && block.mUse == BlockUse::Chunk && block.mState == BlockState::Asked;
+        });
     }
 
     std::uint32_t SlotLedger::getLargeBlockCount(const ClassIndex of) const
@@ -262,17 +279,6 @@ namespace Rtx
         return std::nullopt;
     }
 
-    std::optional<BlockIndex> SlotLedger::findFreeChunk(const ArenaIndex arena) const
-    {
-        for (std::uint32_t at = 0; at < mBlocks.size(); ++at)
-        {
-            const Block& block = mBlocks[BlockIndex(at)];
-            if (block.mArena == arena && isFreeChunk(block))
-                return BlockIndex(at);
-        }
-        return std::nullopt;
-    }
-
     bool SlotLedger::hasRoom(const ClassIndex of) const
     {
         const SizeClass& held = mClasses[of];
@@ -283,7 +289,7 @@ namespace Rtx
             case SlabTier::Small:
                 return findFreePiece(held.mArena).has_value();
             case SlabTier::Medium:
-                return findFreeChunk(held.mArena).has_value();
+                return freeChunk(held.mArena).has_value();
             case SlabTier::Large:
                 return !held.mArrived.empty();
         }
@@ -292,14 +298,8 @@ namespace Rtx
 
     SlabIndex SlotLedger::openSlab(const ClassIndex of, const BlockIndex block, const std::uint8_t piece)
     {
-        SlabIndex row = sNoRow;
-        if (!mFreeSlabRows.empty())
-        {
-            const auto lowest = std::ranges::min_element(mFreeSlabRows);
-            row = *lowest;
-            mFreeSlabRows.erase(lowest);
-        }
-        else
+        SlabIndex row = mFreeSlabRows.take();
+        if (row.isNone())
         {
             mSlabs.push_back(Slab{});
             row = SlabIndex(static_cast<std::uint32_t>(mSlabs.size() - 1));
@@ -318,13 +318,16 @@ namespace Rtx
         // Descending, so the lowest slot is taken first.
         for (std::uint32_t at = held.mSlotsPerSlab; at > 0; --at)
             slab.mFree.push_back(static_cast<std::uint16_t>(at - 1));
-        slab.mHeld = 0;
+        ++mCounts.mSlabsInClass;
+        mCounts.mSlotsFree += held.mSlotsPerSlab;
 
         Block& in = mBlocks[block];
         if (piece == sWhole)
             in.mWhole = row;
         else
             in.mPieces[piece] = row;
+        if (in.mUse == BlockUse::Chunk)
+            mCounts.mSlabsFree -= piece == sWhole ? piecesPerChunk() : 1;
         if (held.mTier == SlabTier::Large)
             std::erase(mClasses[of].mArrived, block);
         mClasses[of].mOpen.push_back(row);
@@ -334,7 +337,7 @@ namespace Rtx
     void SlotLedger::closeSlab(const SlabIndex row)
     {
         Slab& slab = mSlabs[row];
-        assert(slab.mHeld == 0 && "a slab closed with a slot held");
+        assert(slab.mFree.size() == slab.mSlots.size() && "a slab closed with a slot held");
         SizeClass& held = mClasses[slab.mClass];
         std::erase(held.mOpen, row);
         Block& block = mBlocks[slab.mBlock];
@@ -342,6 +345,13 @@ namespace Rtx
             block.mWhole = sNoRow;
         else
             block.mPieces[slab.mPiece] = sNoRow;
+        if (block.mUse == BlockUse::Chunk)
+            mCounts.mSlabsFree += slab.mPiece == sWhole ? piecesPerChunk() : 1;
+        if (slab.mState == SlabState::Draining)
+            --mCounts.mSlabsDraining;
+        else
+            --mCounts.mSlabsInClass;
+        mCounts.mSlotsFree -= static_cast<std::uint32_t>(slab.mSlots.size());
         // A large block emptied is its class's to take again, or the device's to have back.
         if (held.mTier == SlabTier::Large)
             held.mArrived.push_back(slab.mBlock);
@@ -352,7 +362,7 @@ namespace Rtx
         slab.mSlots.clear();
         slab.mOwners.clear();
         slab.mFree.clear();
-        mFreeSlabRows.push_back(row);
+        mFreeSlabRows.free(row);
     }
 
     Slot SlotLedger::reserve(const ClassIndex of, const SlotOwner owner)
@@ -381,7 +391,7 @@ namespace Rtx
                     break;
                 }
                 case SlabTier::Medium:
-                    chosen = openSlab(of, *findFreeChunk(held.mArena), sWhole);
+                    chosen = openSlab(of, *freeChunk(held.mArena), sWhole);
                     break;
                 case SlabTier::Large:
                     chosen = openSlab(of, held.mArrived.front(), sWhole);
@@ -395,7 +405,8 @@ namespace Rtx
         assert(slab.mSlots[at] == SlotState::Free && "a free list naming a slot in use");
         slab.mSlots[at] = SlotState::Reserved;
         slab.mOwners[at] = owner;
-        ++slab.mHeld;
+        --mCounts.mSlotsFree;
+        ++mCounts.mSlotsReserved;
         if (slab.mFree.empty())
             std::erase(mClasses[of].mOpen, chosen);
         return Slot{ .mSlab = chosen, .mAt = at };
@@ -418,6 +429,8 @@ namespace Rtx
         Slab& slab = slabOf(slot);
         assert(slab.mSlots[slot.mAt] == SlotState::Reserved && "a slot committed that was not reserved");
         slab.mSlots[slot.mAt] = SlotState::Live;
+        --mCounts.mSlotsReserved;
+        ++mCounts.mSlotsLive;
     }
 
     void SlotLedger::freeSlot(const Slot slot)
@@ -425,8 +438,8 @@ namespace Rtx
         Slab& slab = slabOf(slot);
         slab.mSlots[slot.mAt] = SlotState::Free;
         slab.mFree.push_back(slot.mAt);
-        --slab.mHeld;
-        if (slab.mHeld == 0)
+        ++mCounts.mSlotsFree;
+        if (slab.mFree.size() == slab.mSlots.size())
         {
             closeSlab(slot.mSlab);
             return;
@@ -438,6 +451,7 @@ namespace Rtx
     void SlotLedger::unreserve(const Slot slot)
     {
         assert(slabOf(slot).mSlots[slot.mAt] == SlotState::Reserved && "a slot withdrawn that was not reserved");
+        --mCounts.mSlotsReserved;
         freeSlot(slot);
     }
 
@@ -446,6 +460,8 @@ namespace Rtx
         Slab& slab = slabOf(slot);
         assert(slab.mSlots[slot.mAt] == SlotState::Live && "a slot left that was not live");
         slab.mSlots[slot.mAt] = SlotState::Leaving;
+        --mCounts.mSlotsLive;
+        ++mCounts.mSlotsRetiring;
     }
 
     void SlotLedger::retire(const Slot slot, const DeviceEpoch until)
@@ -454,19 +470,17 @@ namespace Rtx
         assert(slab.mSlots[slot.mAt] == SlotState::Leaving && "a slot retired that was not leaving");
         assert(until >= mLastRetired && "a slot retired at an epoch before one retired already");
         slab.mSlots[slot.mAt] = SlotState::Retiring;
-        mRetiring.push_back(Retiring{ .mSlot = slot, .mUntil = until });
+        mRetiring.hold(until.mValue, slot);
         mLastRetired = until;
     }
 
     void SlotLedger::collect(const DeviceEpoch finished)
     {
-        while (!mRetiring.empty() && mRetiring.front().mUntil <= finished)
-        {
-            const Slot slot = mRetiring.front().mSlot;
-            mRetiring.pop_front();
+        mRetiring.releaseThrough(finished.mValue, [&](const Slot slot) {
             assert(slabOf(slot).mSlots[slot.mAt] == SlotState::Retiring && "a slot collected that was not retiring");
+            --mCounts.mSlotsRetiring;
             freeSlot(slot);
-        }
+        });
     }
 
     BlockIndex SlotLedger::getBlockOf(const Slot slot) const
@@ -491,48 +505,6 @@ namespace Rtx
         return slabOf(slot).mOwners[slot.mAt];
     }
 
-    std::uint64_t SlotLedger::bytesFor(
-        const ArenaIndex arena, const RowSpan<const std::uint32_t, ClassIndex> counts) const
-    {
-        std::uint64_t smallSlabs = 0;
-        std::uint64_t bytes = 0;
-        for (std::uint32_t at = 0; at < counts.size(); ++at)
-        {
-            const SizeClass& held = mClasses[ClassIndex(at)];
-            const std::uint32_t count = counts[ClassIndex(at)];
-            if (held.mArena != arena || count == 0)
-                continue;
-            switch (held.mTier)
-            {
-                case SlabTier::Small:
-                    smallSlabs += ceilDiv(count, held.mSlotsPerSlab);
-                    break;
-                case SlabTier::Medium:
-                    bytes += ceilDiv(count, held.mSlotsPerSlab) * mLayout.mChunkBytes;
-                    break;
-                case SlabTier::Large:
-                    bytes += std::uint64_t{ count } * held.mStride;
-                    break;
-            }
-        }
-        return bytes + ceilDiv(smallSlabs, piecesPerChunk()) * mLayout.mChunkBytes;
-    }
-
-    std::uint64_t SlotLedger::getBytesInUse(const ArenaIndex arena) const
-    {
-        std::uint64_t bytes = 0;
-        for (const Block& block : mBlocks)
-        {
-            if (block.mArena != arena || block.mState != BlockState::Held)
-                continue;
-            const bool used = !block.mWhole.isNone()
-                || std::ranges::any_of(block.mPieces, [](const SlabIndex piece) { return !piece.isNone(); });
-            if (used)
-                bytes += block.mBytes;
-        }
-        return bytes;
-    }
-
     std::uint32_t SlotLedger::freeSlotsOutside(const ClassIndex of, const SlabIndex slab, const BlockIndex except) const
     {
         std::uint32_t free = 0;
@@ -542,24 +514,75 @@ namespace Rtx
         return free;
     }
 
-    std::optional<Drain> SlotLedger::drainFor(const ArenaIndex arena, const SlabTier tier, const MovableOwners movable)
+    DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const SlabTier tier, const MovableOwners movable)
     {
-        // What must move out of a slab: its slots in use, but those retiring, which free themselves.
-        const auto inUse
-            = [](const SlotState state) { return state == SlotState::Live || state == SlotState::Reserved; };
-        const auto mustMove
-            = [&](const Slab& slab) { return static_cast<std::uint32_t>(std::ranges::count_if(slab.mSlots, inUse)); };
+        if (tier == SlabTier::Large)
+            return DrainAnswer::None;
+        if (tier == SlabTier::Small ? findFreePiece(arena).has_value() : freeChunk(arena).has_value())
+            return DrainAnswer::None;
+
+        const auto liveIn = [](const Slab& slab) {
+            return static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Live));
+        };
+        const auto slabsOf = [&](const Block& block, const auto& visit) {
+            if (!block.mWhole.isNone())
+                visit(block.mWhole);
+            for (const SlabIndex piece : block.mPieces)
+                if (!piece.isNone())
+                    visit(piece);
+        };
+        const auto isChunkOf = [&](const Block& block) {
+            return block.mArena == arena && block.mState == BlockState::Held && block.mUse == BlockUse::Chunk;
+        };
+
+        // **One drains already**: a slab whose live slots all moved names nothing to move until a collect frees it,
+        // and each hand-over between marked another beside it. While one still moves, nothing is started beside it
+        // either, whose need would be weighed against the free slots the first is on its way to.
+        bool moving = false;
+        bool pieceComes = false;
+        bool chunkComes = false;
+        for (const Block& block : mBlocks)
+        {
+            if (!isChunkOf(block))
+                continue;
+            std::uint32_t draining = 0;
+            std::uint32_t inClass = 0;
+            slabsOf(block, [&](const SlabIndex row) {
+                const Slab& slab = mSlabs[row];
+                if (slab.mState != SlabState::Draining)
+                {
+                    ++inClass;
+                    return;
+                }
+                ++draining;
+                moving = moving || liveIn(slab) > 0;
+            });
+            pieceComes = pieceComes || draining > 0;
+            chunkComes = chunkComes || (draining > 0 && inClass == 0);
+        }
+        if (moving || chunkComes || (pieceComes && tier == SlabTier::Small))
+            return DrainAnswer::Pending;
+
+        // No candidate holds a slot reserved, which the hand-over being issued writes, or one `movable` refuses.
         const auto pinned = [&](const Slab& slab) {
             for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
-                if (inUse(slab.mSlots[slot]) && !movable.admits(slab.mOwners[slot]))
+                if (slab.mSlots[slot] == SlotState::Reserved
+                    || (slab.mSlots[slot] == SlotState::Live && !movable.admits(slab.mOwners[slot])))
                     return true;
             return false;
+        };
+        const auto mark = [&](const SlabIndex row) {
+            Slab& slab = mSlabs[row];
+            if (slab.mState != SlabState::InClass)
+                return;
+            slab.mState = SlabState::Draining;
+            --mCounts.mSlabsInClass;
+            ++mCounts.mSlabsDraining;
+            std::erase(mClasses[slab.mClass].mOpen, row);
         };
 
         if (tier == SlabTier::Small)
         {
-            if (findFreePiece(arena).has_value())
-                return std::nullopt;
             std::optional<SlabIndex> best;
             std::uint64_t bestBytes = 0;
             for (std::uint32_t at = 0; at < mSlabs.size(); ++at)
@@ -570,10 +593,10 @@ namespace Rtx
                 const SizeClass& held = mClasses[slab.mClass];
                 if (held.mArena != arena)
                     continue;
-                const std::uint32_t moving = mustMove(slab);
-                if (moving > freeSlotsOutside(slab.mClass, SlabIndex(at), sNoRow) || pinned(slab))
+                const std::uint32_t live = liveIn(slab);
+                if (live > freeSlotsOutside(slab.mClass, SlabIndex(at), sNoRow) || pinned(slab))
                     continue;
-                const std::uint64_t bytes = std::uint64_t{ moving } * held.mStride;
+                const std::uint64_t bytes = std::uint64_t{ live } * held.mStride;
                 if (!best.has_value() || bytes < bestBytes)
                 {
                     best = SlabIndex(at);
@@ -581,22 +604,16 @@ namespace Rtx
                 }
             }
             if (!best.has_value())
-                return std::nullopt;
-            Slab& draining = mSlabs[*best];
-            draining.mState = SlabState::Draining;
-            std::erase(mClasses[draining.mClass].mOpen, *best);
-            return Drain{ .mBlock = draining.mBlock, .mSlab = *best, .mLiveBytes = bestBytes };
+                return DrainAnswer::None;
+            mark(*best);
+            return DrainAnswer::Started;
         }
 
-        if (tier == SlabTier::Large || findFreeChunk(arena).has_value())
-            return std::nullopt;
-
-        // A chunk: what each of its slabs holds must fit its class's free slots outside it, and what does not, the
-        // free small slabs of the other chunks, a slab of its class each.
+        // A chunk: what its slabs hold of each class together must fit that class's free slots outside it, and what
+        // does not, the free small slabs of the other chunks, a slab of its class each.
         std::uint32_t freePieces = 0;
         for (const Block& block : mBlocks)
-            if (block.mArena == arena && block.mState == BlockState::Held && block.mUse == BlockUse::Chunk
-                && block.mWhole.isNone())
+            if (isChunkOf(block) && block.mWhole.isNone())
                 freePieces += static_cast<std::uint32_t>(
                     std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); }));
 
@@ -605,40 +622,39 @@ namespace Rtx
         for (std::uint32_t at = 0; at < mBlocks.size(); ++at)
         {
             const Block& block = mBlocks[BlockIndex(at)];
-            if (block.mArena != arena || block.mState != BlockState::Held || block.mUse != BlockUse::Chunk)
+            if (!isChunkOf(block))
                 continue;
             std::uint32_t piecesHere = 0;
             if (block.mWhole.isNone())
                 piecesHere = static_cast<std::uint32_t>(
                     std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); }));
-            std::uint32_t piecesWanted = 0;
             std::uint64_t bytes = 0;
             bool fits = true;
-            const auto weigh = [&](const SlabIndex row) {
+            mDrainClasses.clear();
+            slabsOf(block, [&](const SlabIndex row) {
                 const Slab& slab = mSlabs[row];
-                if (pinned(slab))
-                {
-                    fits = false;
+                fits = fits && !pinned(slab);
+                const std::uint32_t live = liveIn(slab);
+                if (live == 0)
                     return;
-                }
-                const SizeClass& held = mClasses[slab.mClass];
-                const std::uint32_t moving = mustMove(slab);
-                bytes += std::uint64_t{ moving } * held.mStride;
-                const std::uint32_t outside = freeSlotsOutside(slab.mClass, row, BlockIndex(at));
-                if (moving <= outside)
-                    return;
+                bytes += std::uint64_t{ live } * mClasses[slab.mClass].mStride;
+                if (mDrainNeed[slab.mClass.at()] == 0)
+                    mDrainClasses.push_back(slab.mClass);
+                mDrainNeed[slab.mClass.at()] += live;
+            });
+            std::uint32_t piecesWanted = 0;
+            for (const ClassIndex of : mDrainClasses)
+            {
+                const std::uint32_t need = std::exchange(mDrainNeed[of.at()], 0);
+                const std::uint32_t outside = freeSlotsOutside(of, sNoRow, BlockIndex(at));
+                if (need <= outside)
+                    continue;
+                const SizeClass& held = mClasses[of];
                 if (held.mTier != SlabTier::Small)
-                {
                     fits = false;
-                    return;
-                }
-                piecesWanted += static_cast<std::uint32_t>(ceilDiv(moving - outside, held.mSlotsPerSlab));
-            };
-            if (!block.mWhole.isNone())
-                weigh(block.mWhole);
-            for (const SlabIndex piece : block.mPieces)
-                if (!piece.isNone())
-                    weigh(piece);
+                else
+                    piecesWanted += static_cast<std::uint32_t>(ceilDiv(need - outside, held.mSlotsPerSlab));
+            }
             if (!fits || piecesWanted > freePieces - piecesHere)
                 continue;
             if (!best.has_value() || bytes < bestBytes)
@@ -648,20 +664,9 @@ namespace Rtx
             }
         }
         if (!best.has_value())
-            return std::nullopt;
-
-        Block& draining = mBlocks[*best];
-        const auto mark = [&](const SlabIndex row) {
-            if (row.isNone())
-                return;
-            Slab& slab = mSlabs[row];
-            slab.mState = SlabState::Draining;
-            std::erase(mClasses[slab.mClass].mOpen, row);
-        };
-        mark(draining.mWhole);
-        for (const SlabIndex piece : draining.mPieces)
-            mark(piece);
-        return Drain{ .mBlock = *best, .mSlab = sNoRow, .mLiveBytes = bestBytes };
+            return DrainAnswer::None;
+        slabsOf(mBlocks[*best], mark);
+        return DrainAnswer::Started;
     }
 
     std::optional<Slot> SlotLedger::nextToMove() const
@@ -683,11 +688,13 @@ namespace Rtx
         Slab& slab = slabOf(slot);
         assert(slab.mState == SlabState::Draining && "a drain abandoned that was not draining");
         slab.mState = SlabState::InClass;
+        --mCounts.mSlabsDraining;
+        ++mCounts.mSlabsInClass;
         if (!slab.mFree.empty())
             mClasses[slab.mClass].mOpen.push_back(slot.mSlab);
     }
 
-    SlotCounts SlotLedger::count() const
+    SlotCounts SlotLedger::recount() const
     {
         SlotCounts counts;
         for (const Block& block : mBlocks)
@@ -729,8 +736,7 @@ namespace Rtx
                 continue;
             const SizeClass& held = mClasses[slab.mClass];
             const auto free = static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Free));
-            if (slab.mSlots.size() != held.mSlotsPerSlab || free != slab.mFree.size()
-                || slab.mHeld + free != slab.mSlots.size() || slab.mHeld == 0)
+            if (slab.mSlots.size() != held.mSlotsPerSlab || free != slab.mFree.size() || free == slab.mSlots.size())
                 return false;
             for (const std::uint16_t slot : slab.mFree)
                 if (slab.mSlots[slot] != SlotState::Free)
@@ -744,6 +750,6 @@ namespace Rtx
                 return false;
             retiring += static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Retiring));
         }
-        return retiring == mRetiring.size();
+        return retiring == mRetiring.size() && recount() == mCounts;
     }
 }

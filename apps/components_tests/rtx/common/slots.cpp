@@ -37,6 +37,14 @@ namespace Rtx
             using HeldRows::takeRow;
         };
 
+        struct CountedInts : CountedRows<std::int32_t, Row>
+        {
+            using CountedRows::dropRow;
+            using CountedRows::freeRow;
+            using CountedRows::holdRow;
+            using CountedRows::takeRow;
+        };
+
         /// **A row lives by its holds: the last drop is where it goes, and a freed slot is taken
         /// over with none.** What every table counts its holders by, so it is proved once here: a
         /// texture held by materials, a rig stood on by meshes, a mesh by its identity and its
@@ -59,16 +67,20 @@ namespace Rtx
             EXPECT_EQ(rows.getHolds(second), 2u);
             EXPECT_EQ(rows.getTier(second), HoldTier::Shown);
 
+            // **Counted a tier**: a second hold at the shown tier, and the tier stands until both went.
+            rows.holdRow(second, HoldTier::Shown);
+            EXPECT_EQ(rows.getHolds(second), 3u);
+            EXPECT_FALSE(rows.dropRow(second, HoldTier::Shown));
+            EXPECT_EQ(rows.getHolds(second), 2u);
+            EXPECT_EQ(rows.getTier(second), HoldTier::Shown);
+
             // One hold back is still held; the last is where the table frees the row.
             EXPECT_FALSE(rows.dropRow(second, HoldTier::Shown));
             EXPECT_EQ(rows.getTier(second), HoldTier::Kept);
             EXPECT_TRUE(rows.dropRow(second, HoldTier::Kept));
             EXPECT_EQ(rows.getTier(second), HoldTier::Unheld);
             EXPECT_EQ(rows.getFreedCount(), 0u) << "the table frees, not the drop";
-            const std::uint32_t tenant = rows.generationOf(second);
             rows.freeRow(second);
-            EXPECT_EQ(rows.generationOf(second), tenant + 1) << "a slot freed is another tenant's next";
-            EXPECT_EQ(rows.generationOf(first), 0u);
             EXPECT_EQ(rows.getFreedCount(), 1u);
             EXPECT_EQ(rows.getLiveCount(), 1u);
             EXPECT_FALSE(rows.isLive(second));
@@ -84,6 +96,18 @@ namespace Rtx
                 "a slot given back at a tier more often than it was held at it");
             Testing::expectAssertDies([&] { rows.holdRow(first, HoldTier::Unheld); }, "a hold that states no tier");
             Testing::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while something holds it");
+
+            // **Counted with no tier**, as a rig is by the meshes on it: the last drop is where it goes.
+            CountedInts counted;
+            const Row rig = counted.takeRow(7);
+            counted.holdRow(rig);
+            counted.holdRow(rig);
+            EXPECT_EQ(counted.getHolds(rig), 2u);
+            EXPECT_FALSE(counted.dropRow(rig));
+            EXPECT_TRUE(counted.dropRow(rig));
+            Testing::expectAssertDies([&] { counted.dropRow(rig); }, "a slot given back more often than it was held");
+            counted.freeRow(rig);
+            EXPECT_EQ(counted.getLiveCount(), 0u);
         }
 
         struct Keyed

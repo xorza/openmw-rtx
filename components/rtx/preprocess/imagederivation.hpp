@@ -1,12 +1,11 @@
 #pragma once
 
-#include <condition_variable>
 #include <cstddef>
-#include <memory>
 #include <mutex>
-#include <vector>
 
 #include <osg/ref_ptr>
+
+#include <components/rtx/common/leasedpool.hpp>
 
 #include "contentpreprocessor.hpp"
 #include "contentstats.hpp"
@@ -38,7 +37,7 @@ namespace Rtx
 
         ImageDerivation(const ImageDerivation&) = delete;
         ImageDerivation& operator=(const ImageDerivation&) = delete;
-        ~ImageDerivation();
+        ~ImageDerivation() = default;
 
         /// What `texels`, a file's, come to: its key and its facts, which its header is made carrying.
         osg::ref_ptr<const HeaderDerived> derive(const osg::Image& texels);
@@ -48,12 +47,10 @@ namespace Rtx
 
     private:
         ContentStore::Store* const mStore;
-        const std::size_t mThreads;
+        LeasedPool<ContentPreprocessor> mPreprocessors;
 
-        std::mutex mMutex;
-        std::condition_variable mFreed;
-        std::vector<std::unique_ptr<ContentPreprocessor>> mFree;
-        std::size_t mMade = 0;
+        /// What the preprocessors' passes cost, summed as each derivation ends.
+        std::mutex mStatsMutex;
         ContentStats mStats;
     };
 }

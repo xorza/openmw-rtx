@@ -91,7 +91,6 @@ namespace Rtx
     public:
         /// @param store the process's store, or null for none (`ContentCache`): a test's, which
         ///        computes every ask.
-        /// @param reach where this thread's asks may reach in it.
         /// @param admission what admits each chain and conversion it makes where the store holds none, shared by every
         ///        hand that makes them at once, or null to make every one.
         explicit ContentPreprocessor(ContentStore::Store* store = nullptr, ChainAdmission* admission = nullptr);
@@ -113,7 +112,8 @@ namespace Rtx
 
         /// **`ChainPass`, held by the store and read by nothing**: a preparation's ask, which reads no entry the store
         /// holds and hands the store what a run made. False where the store held none and its run was not admitted
-        /// (`ChainAdmission`).
+        /// (`ChainAdmission`), or read texels that were not its header's (`MadeChain::mUnread`), of which nothing is
+        /// filed.
         bool prepareChain(const ChainPass::Input& input);
 
         /// `ConversionPass`, as `prepareChain` answers: a classic pair's base colour or metal-roughness map.
@@ -124,11 +124,13 @@ namespace Rtx
         /// level's digest checked, and made and copied in otherwise, so a hand-over allocates nothing once the pool is
         /// warm and reads none of a level finer than its plan (`docs/architecture.md`, "A texture's levels are read by
         /// position, into a buffer the reader owns"). False where its run is not admitted. `credit` holds room for
-        /// what any form of `input` makes from `first` (`pooledBytesOf`), so nothing here waits for a buffer.
-        bool chain(const ChainPass::Input& input, std::uint8_t first, PoolCredit credit, PooledChain& made);
+        /// what any form of `input` makes from `first` (`pooledBytesOf`), so nothing here waits for a buffer: spent
+        /// where a chain's bytes are handed back, and left whole with the caller where none are, the file standing as
+        /// it is or its run not made, for the file's own texels to be held with.
+        bool chain(const ChainPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// `ConversionPass` as the device is handed it, as `chain` answers.
-        bool convert(const ConversionPass::Input& input, std::uint8_t first, PoolCredit credit, PooledChain& made);
+        bool convert(const ConversionPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// What every pass cost since the last take, and nothing counted from here on.
         ContentStats takeStats();
@@ -170,7 +172,7 @@ namespace Rtx
         /// A chain's or a conversion's ask into a buffer `credit` is spent on (`chain`'s pooled form).
         template <ContentPass Pass>
         bool runPooled(
-            Pass& pass, const typename Pass::Input& input, std::uint8_t first, PoolCredit credit, PooledChain& made);
+            Pass& pass, const typename Pass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// The stored entry under `key` read into a buffer `credit` is spent on, where it stands and fits `input`: its
         /// last segment the form's byte, the rest its levels. False where none stands, a segment does not read, or

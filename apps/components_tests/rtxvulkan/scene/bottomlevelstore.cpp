@@ -10,6 +10,7 @@
 #include <osg/Vec3f>
 #include <vulkan/vulkan_core.h>
 
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
@@ -24,7 +25,7 @@
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
@@ -67,10 +68,21 @@ namespace Rtx
         {
             SceneIdentities mIdentities;
             SceneDesc mScene{ mIdentities };
-            SlotBlocks<MeshIndex> mPoses{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
-            BlockedBuffer mPositions{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
-            BlockedBuffer mIndices{ Shaders::INDEX_BLOCK, sizeof(std::uint32_t) };
-            bool mOpened = false;
+            /// What a build reads through, made at the first `stage`, once the device stands.
+            struct Staged
+            {
+                explicit Staged(const Device& device)
+                    : mPoses(device, 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+                    , mPositions(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+                    , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+                {
+                }
+
+                SlotBlocks<MeshIndex> mPoses;
+                BlockRun mPositions;
+                BlockRun mIndices;
+            };
+            std::optional<Staged> mStaged;
             std::optional<Testing::ArenaDevice> mArena;
             std::optional<SlotLedger> mLedger;
             std::vector<BlockIndex> mBlocks;
@@ -103,18 +115,13 @@ namespace Rtx
                 const Device& device = getDevice();
                 const SceneDesc& tables = mScene;
 
-                if (!mOpened)
-                {
-                    mPoses.open(device, 1, sBuildInputUsage, "poses");
-                    mPositions.open(device, sBuildInputUsage, "positions");
-                    mIndices.open(device, sBuildInputUsage, "indices");
-                    mOpened = true;
-                }
+                if (!mStaged.has_value())
+                    mStaged.emplace(device);
 
                 Batch setup(getPool());
-                mPoses.reserve(setup, tables.deformers().getBindVertexCount());
-                mPositions.reserve(setup, tables.meshes().getVertexRuns().getEnd());
-                mIndices.reserve(setup, tables.meshes().getIndexRuns().getEnd());
+                mStaged->mPoses.reserve(setup, tables.deformers().getBindVertexCount());
+                mStaged->mPositions.reserve(setup, tables.meshes().getVertexRuns().getEnd());
+                mStaged->mIndices.reserve(setup, tables.meshes().getIndexRuns().getEnd());
                 const auto rows = tables.meshes().getRows();
                 for (const MeshIndex at : everyRow<MeshIndex>(rows.size()))
                 {
@@ -123,13 +130,13 @@ namespace Rtx
                         continue;
                     const MeshGeometry geometry = tables.meshes().getArrival(at);
                     if (!range.deforms())
-                        mPositions.writeAt(setup, range.mVertices.mOffset, geometry.mPositions);
-                    mIndices.writeAt(setup, range.mIndices.mOffset, geometry.mIndices);
+                        mStaged->mPositions.writeAt(setup, range.mVertices.mOffset, geometry.mPositions);
+                    mStaged->mIndices.writeAt(setup, range.mIndices.mOffset, geometry.mIndices);
                 }
                 orderStagedWrites(setup);
                 setup.flush();
 
-                mPoses.settle(FrameSlot{});
+                mStaged->mPoses.settle(FrameSlot{});
             }
 
             /// A slot of `bytes` at `alignment` in the arena's structures, the block asked and waited for where none
@@ -180,9 +187,9 @@ namespace Rtx
                 Batch batch(getPool());
                 store.execute(BottomLevelStore::Executing{ .mBatch = batch,
                                   .mArena = getDevice().getContent(),
-                                  .mPoses = mPoses.at(FrameSlot{}),
-                                  .mPositions = mPositions,
-                                  .mIndices = mIndices },
+                                  .mPoses = mStaged->mPoses.at(FrameSlot{}).getRun(),
+                                  .mPositions = mStaged->mPositions,
+                                  .mIndices = mStaged->mIndices },
                     mScene, ops);
                 if (deferred)
                     batch.defer();
@@ -264,6 +271,7 @@ namespace Rtx
                 .mGeneration = answered[0].mGeneration,
                 .mFrom = std::get<BuildStructure>(built[0]).mLoose.mSlot,
                 .mTo = reserve(answered[0].mBytes, sStructureOffsetAlignment),
+                .mBytes = answered[0].mBytes,
                 .mKind = StructureCopy::Compact };
             execute(store, std::array{ ResidencyOp(compact) });
             EXPECT_NE(store.getAddress(grid), loose) << "the copy stood where the loose structure did";
@@ -296,10 +304,10 @@ namespace Rtx
             EXPECT_EQ(second[0].mMesh, grids[1]);
         }
 
-        /// **A structure dropped or released before its answer is read is forgotten**: two grids built into a submit
-        /// nothing has made, the first dropped by residency, its slot named, and a slot never built released. Once the
-        /// submit runs, the second alone is answered, and a drop that names another slot than the one standing drops
-        /// nothing.
+        /// **A structure dropped before its answer is read is forgotten**: two grids built into a submit nothing has
+        /// made, the first dropped by residency, its slot named. Once the submit runs, the second alone is answered.
+        /// **A drop names what stands**, the one way a structure leaves: one that names another slot than the
+        /// structure's dies.
         TEST_F(RtxBottomLevelStoreTest, aStructureDroppedBeforeItsAnswerIsReadIsForgotten)
         {
             const std::array<MeshIndex, 2> grids{ addGrid(mScene, 64, 0.0f), addGrid(mScene, 64, 1.0f) };
@@ -309,13 +317,13 @@ namespace Rtx
             const std::vector<ResidencyOp> built = builds(grids);
             execute(store, built, true);
             const DropStructure dropped{ .mMesh = grids[0], .mFrom = std::get<BuildStructure>(built[0]).mLoose.mSlot };
+            execute(store, std::array{ ResidencyOp(dropped) }, true);
+            EXPECT_FALSE(store.stands(grids[0]));
+            EXPECT_TRUE(store.stands(grids[1]));
             const DropStructure elsewhere{ .mMesh = grids[1],
                 .mFrom = std::get<BuildStructure>(built[0]).mLoose.mSlot };
-            execute(store, std::array{ ResidencyOp(dropped), ResidencyOp(elsewhere) }, true);
-            EXPECT_FALSE(store.stands(grids[0]));
-            EXPECT_TRUE(store.stands(grids[1])) << "a drop of another slot dropped what stands";
-            const std::array<MeshIndex, 1> unbuilt{ MeshIndex(static_cast<std::uint32_t>(mScene.meshes().size() + 7)) };
-            store.release(unbuilt);
+            Testing::expectAssertDies([&] { execute(store, std::array{ ResidencyOp(elsewhere) }, true); },
+                "a structure dropped from another slot than it stands in");
 
             getPool().finishDeferred();
             const std::vector<TightSize> answered = answers(store);
@@ -373,6 +381,7 @@ namespace Rtx
                 .mGeneration = build.mGeneration,
                 .mFrom = build.mLoose.mSlot,
                 .mTo = reserve(build.mBytes, sStructureOffsetAlignment),
+                .mBytes = build.mBytes,
                 .mKind = StructureCopy::Clone };
             execute(store, std::array{ ResidencyOp(moved) });
             EXPECT_NE(store.getAddress(grid), loose);

@@ -2,18 +2,17 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <optional>
 
 #include <components/misc/windows.hpp>
 
 namespace Platform
 {
-    std::optional<std::uint64_t> availableMemory()
+    Result<std::uint64_t, MemoryUnread> availableMemory()
     {
         MEMORYSTATUSEX status{};
         status.dwLength = sizeof(status);
         if (!GlobalMemoryStatusEx(&status))
-            return std::nullopt;
+            return Err{ MemoryUnread::Failed };
         return std::min<std::uint64_t>(status.ullAvailPhys, status.ullAvailPageFile);
     }
 }

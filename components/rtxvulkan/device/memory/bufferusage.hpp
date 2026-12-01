@@ -24,7 +24,7 @@ namespace Rtx
     inline constexpr VkBufferUsageFlags sTableFilledUsage = sTableUsage | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 
     /// A table the queue fills and copies into a larger one as it grows
-    /// (`GrowableBuffer::outgrowKeeping`), so a growth stages only what arrived.
+    /// (`GrowableBuffer::ensureKeeping`), so a growth stages only what arrived.
     inline constexpr VkBufferUsageFlags sTableKeptUsage = sTableFilledUsage | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
     /// Addressable as well as build input, because the shader reads the indices back at a hit

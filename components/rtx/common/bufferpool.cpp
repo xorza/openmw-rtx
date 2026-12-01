@@ -77,12 +77,6 @@ namespace Rtx
         return *this;
     }
 
-    void PooledBuffer::truncate(const std::size_t size)
-    {
-        assert(size <= mSize && "a buffer truncated past what it holds");
-        mSize = size;
-    }
-
     PoolCredit PooledBuffer::refund() &&
     {
         assert(mData != nullptr && "a refund of no buffer");

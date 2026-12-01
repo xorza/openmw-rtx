@@ -16,6 +16,24 @@
 
 namespace Rtx
 {
+    namespace
+    {
+        /// Whether an entry's segments are a chain's levels as `layout` lays them and then its form's byte, or the
+        /// byte alone where nothing is laid: an entry is untrusted, its total can hold where its table does not, and
+        /// what is read by the table is handed on as the layout's levels.
+        bool laysLevels(const ContentStore::Opened& opened, const std::optional<MadeLayout>& layout)
+        {
+            if (!layout.has_value())
+                return opened.getSegmentCount() == 1;
+            if (opened.getSegmentCount() != layout->mCount + 1)
+                return false;
+            for (std::uint32_t level = 0; level < layout->mCount; ++level)
+                if (opened.startOf(level) != layout->offsetOf(level))
+                    return false;
+            return true;
+        }
+    }
+
     template <ContentPass Pass>
     std::optional<ChainAdmission::Ticket> ContentPreprocessor::admits(
         const Pass& /*pass*/, const typename Pass::Input& input)
@@ -83,6 +101,9 @@ namespace Rtx
             pass, input, [&](const ContentStore::Key& key) { return mCache.stands<Pass>(key); },
             [&](const std::optional<ContentStore::Key>& key) {
                 pass.run(input, mMade);
+                // A file whose texels were not its header's made no chain of the file: nothing is filed under its key.
+                if (mMade.mUnread.has_value())
+                    return false;
                 if (key.has_value())
                     mCache.keep<Pass>(*key, input, std::move(mMade));
                 return true;
@@ -111,9 +132,13 @@ namespace Rtx
 
         const auto stored = std::to_integer<std::uint8_t>(form[0]);
         const auto levelBytes = static_cast<std::size_t>(opened->startOf(last));
-        if (stored > static_cast<std::uint8_t>(ChainForm::Own)
-            || !fillsLayout(
-                Pass::madeLayout(input, static_cast<ChainForm>(stored)), static_cast<ChainForm>(stored), levelBytes))
+        if (stored > static_cast<std::uint8_t>(ChainForm::Own))
+        {
+            mCache.discard<Pass>(key);
+            return false;
+        }
+        const std::optional<MadeLayout> layout = Pass::madeLayout(input, static_cast<ChainForm>(stored));
+        if (!fillsLayout(layout, static_cast<ChainForm>(stored), levelBytes) || !laysLevels(*opened, layout))
         {
             mCache.discard<Pass>(key);
             return false;
@@ -142,29 +167,34 @@ namespace Rtx
 
     template <ContentPass Pass>
     bool ContentPreprocessor::runPooled(
-        Pass& pass, const typename Pass::Input& input, const std::uint8_t first, PoolCredit credit, PooledChain& made)
+        Pass& pass, const typename Pass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         return runCached(
             pass, input,
             [&](const ContentStore::Key& key) { return readPooled<Pass>(key, input, first, credit, made); },
             [&](const std::optional<ContentStore::Key>& key) {
                 pass.run(input, mMade);
-                if (key.has_value())
-                    mCache.keep<Pass>(*key, input, mMade);
+                if (mMade.mUnread.has_value())
+                    return false;
                 made.mForm = mMade.mForm;
                 made.mBytes = PooledBuffer();
                 made.mFirst = 0;
-                if (mMade.mBytes.empty())
-                    return true;
-                // From the first asked, as a read from the store hands it.
-                const std::optional<MadeLayout> layout = Pass::madeLayout(input, mMade.mForm);
-                assert(layout.has_value() && "a chain made that fills no layout of its file");
-                const std::uint32_t from = std::min<std::uint32_t>(first, layout->mCount - 1);
-                const std::size_t start = layout->offsetOf(from);
-                PooledBuffer buffer = std::move(credit).spend(mMade.mBytes.size() - start);
-                std::ranges::copy(std::span(mMade.mBytes).subspan(start), buffer.bytes().begin());
-                made.mBytes = std::move(buffer);
-                made.mFirst = static_cast<std::uint8_t>(from);
+                if (!mMade.mBytes.empty())
+                {
+                    // From the first asked, as a read from the store hands it.
+                    const std::optional<MadeLayout> layout = Pass::madeLayout(input, mMade.mForm);
+                    assert(layout.has_value() && "a chain made that fills no layout of its file");
+                    const std::uint32_t from = std::min<std::uint32_t>(first, layout->mCount - 1);
+                    const std::size_t start = layout->offsetOf(from);
+                    PooledBuffer buffer = std::move(credit).spend(mMade.mBytes.size() - start);
+                    std::ranges::copy(std::span(mMade.mBytes).subspan(start), buffer.bytes().begin());
+                    made.mBytes = std::move(buffer);
+                    made.mFirst = static_cast<std::uint8_t>(from);
+                }
+                // **Moved into the store's payload, once what the device is handed is in the pool's buffer**: kept by
+                // copy, a miss in play laid its chain out twice.
+                if (key.has_value())
+                    mCache.keep<Pass>(*key, input, std::move(mMade));
                 return true;
             });
     }
@@ -219,20 +249,20 @@ namespace Rtx
     }
 
     bool ContentPreprocessor::chain(
-        const ChainPass::Input& input, const std::uint8_t first, PoolCredit credit, PooledChain& made)
+        const ChainPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         const Crash::NoteScope noted("making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
             sTextureEncodings.name(input.mEncoding));
-        return runPooled(mChain, input, first, std::move(credit), made);
+        return runPooled(mChain, input, first, credit, made);
     }
 
     bool ContentPreprocessor::convert(
-        const ConversionPass::Input& input, const std::uint8_t first, PoolCredit credit, PooledChain& made)
+        const ConversionPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         const Crash::NoteScope noted("converting \"{}\" with \"{}\" as {}",
             SceneUtil::EmbeddedImage::nameOf(input.mImage), SceneUtil::EmbeddedImage::nameOf(input.mPartner),
             sTextureEncodings.name(input.mEncoding));
-        return runPooled(mConversion, input, first, std::move(credit), made);
+        return runPooled(mConversion, input, first, credit, made);
     }
 
     ContentPreprocessor::ContentPreprocessor(ContentStore::Store* const store, ChainAdmission* const admission)

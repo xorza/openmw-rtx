@@ -23,21 +23,23 @@ namespace Rtx
     };
 
     /// **An image stood in a slot**: an arrival, a raise, a lowering, a move out of a draining slab or a bake, one
-    /// operation. Its levels from `mLevel` down; what stands at `mFrom` already is copied on the device where it shares
-    /// a level, and the levels `mUpload` names come from `mTexels`.
+    /// operation. Its levels from `mLevel` down, every one out of `mTexels` where they are given, for a raise as for
+    /// an arrival; with none, a lowering or a move, copied on the device from what stands at `mFrom`.
     struct StandImage
     {
         TextureIndex mTexture = sNoRow;
         std::uint32_t mGeneration = 0;
         SlotPlace mTo;
+
+        /// The room the slot gives, its class's stride, which what the device stands there fits: past it, the image
+        /// would lie over the next slot.
+        std::uint64_t mBytes = 0;
         std::uint8_t mLevel = 0;
 
-        /// What stands now and the level it stands from, whose shared levels are copied: none for an arrival.
+        /// What stands now and the level it stands from: what a lowering or a move copies from, and what a raise or
+        /// a bake made again only gives back. None for an arrival.
         std::optional<Slot> mFrom{};
         std::uint8_t mFromLevel = 0;
-
-        /// The finer levels, out of `mTexels`: empty for a lowering or a move.
-        LevelSpan mUpload{};
 
         /// What the levels are made of, which stays valid until the hand-over returns: a file's texels from the feed,
         /// or a bake's description, which the device writes from its sources. None for a lowering or a move.
@@ -81,6 +83,9 @@ namespace Rtx
         std::uint32_t mGeneration = 0;
         Slot mFrom;
         SlotPlace mTo;
+
+        /// The room the slot gives, its class's stride, which the copy fits.
+        std::uint64_t mBytes = 0;
         StructureCopy mKind = StructureCopy::Compact;
 
         friend bool operator==(const CopyStructure&, const CopyStructure&) = default;

@@ -109,7 +109,6 @@ namespace Rtx
         // that stands nothing has none.
         mBlendmaps.clear();
         mLayerInfos.clear();
-        mFiles.clear();
 
         const osg::Vec2f centre(static_cast<float>(cell.x()) + 0.5f, static_cast<float>(cell.y()) + 0.5f);
         into.mOrigin = osg::Vec3f(centre.x() * mCellSize, centre.y() * mCellSize, 0.0f);
@@ -172,10 +171,8 @@ namespace Rtx
 
         for (std::size_t index = 0; index < mLayerInfos.size(); ++index)
         {
-            LayerFiles& files = mFiles.emplace_back();
-            files.mPath = std::move(mLayerInfos[index].mDiffuseMap);
-
-            PreparedLayer layer;
+            PreparedLayer& layer = into.mLayers.emplace_back();
+            layer.mPath = std::move(mLayerInfos[index].mDiffuseMap);
             layer.mRow.mDiffuseTransform = diffuseTransform(mTileCount);
             layer.mDiffuseSpec = mLayerInfos[index].mSpecular;
 
@@ -183,8 +180,8 @@ namespace Rtx
             // `auto use terrain normal maps`, and read at the diffuse's own coordinates.
             if (!mLayerInfos[index].mNormalMap.empty())
             {
-                files.mNormalPath = std::move(mLayerInfos[index].mNormalMap);
-                files.mParallax = mLayerInfos[index].mParallax;
+                layer.mNormalPath = std::move(mLayerInfos[index].mNormalMap);
+                layer.mParallax = mLayerInfos[index].mParallax;
             }
 
             if (!mBlendmaps.empty() && mBlendmaps[index] != nullptr)
@@ -203,8 +200,6 @@ namespace Rtx
                 if (!mEsm4)
                     layer.mRow.mMaskTransform = maskTransform(mTileCount);
             }
-
-            into.mLayers.push_back(layer);
         }
     }
 }

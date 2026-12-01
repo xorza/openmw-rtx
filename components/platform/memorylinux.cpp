@@ -3,43 +3,50 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 #include "kernelfilelinux.hpp"
 #include "linuxtext.hpp"
 
 namespace Platform
 {
-    std::optional<std::uint64_t> availableMemory()
+    Result<std::uint64_t, MemoryUnread> availableMemory()
     {
         // Each file is under a page, and 64 KiB is the largest page x86-64 and arm64 have.
         std::array<char, 65536> buffer{};
-        std::array<char, 65536> statusBuffer{};
-        const std::optional<std::string_view> meminfo = KernelFile::read("/proc/meminfo", buffer);
+        constexpr const char* meminfoPath = "/proc/meminfo";
+        const std::optional<std::string_view> meminfo = KernelFile::read(meminfoPath, buffer);
         if (!meminfo.has_value())
-            return std::nullopt;
-        const std::optional<std::string_view> status = KernelFile::read("/proc/self/status", statusBuffer);
-        std::optional<std::uint64_t> available
-            = LinuxText::availableToProcess(*meminfo, status.has_value() ? *status : std::string_view());
-        if (!available.has_value())
-            return std::nullopt;
-
-        // **Every cgroup from the process's own up to the root**, as each caps what the groups under it
-        // hold: the room is the least any of them leaves, under the lower of its two limits and with its pages
-        // of files counted as room (`LinuxText::cgroupRoom`).
-        const std::optional<std::string_view> listed = KernelFile::read("/proc/self/cgroup", buffer);
-        if (!listed.has_value())
-            return available;
-        const std::optional<std::string_view> unified = LinuxText::unifiedCgroup(*listed);
-        if (!unified.has_value())
-            return available;
-        std::string group(*unified);
-        while (!group.empty() && group != "/")
         {
-            const std::string folder = "/sys/fs/cgroup" + group;
+            // A system with no such file states nothing; one that has it and would not read it failed this once.
+            std::error_code failed;
+            return Err{ std::filesystem::exists(meminfoPath, failed) ? MemoryUnread::Failed : MemoryUnread::Unstated };
+        }
+        const std::optional<std::uint64_t> stated = LinuxText::availableMemory(*meminfo);
+        if (!stated.has_value())
+            return Err{ MemoryUnread::Unstated };
+        std::uint64_t least = *stated;
+
+        // **Every cgroup from the process's own up to the root, the root among them**, as each caps what the groups
+        // under it hold: the room is the least any of them leaves, under the lower of its two limits and with its
+        // pages of files counted as room (`LinuxText::cgroupRoom`). The root of the machine states no limit; the
+        // root a cgroup namespace shows a process is its container's group, whose `memory.max` is the one cap it
+        // has.
+        const std::optional<std::string_view> listed = KernelFile::read("/proc/self/cgroup", buffer);
+        const std::optional<std::string_view> unified
+            = listed.has_value() ? LinuxText::unifiedCgroup(*listed) : std::nullopt;
+        // Copied out of the buffer the groups' files are then read into.
+        const std::string own(unified.value_or(std::string_view()));
+        for (std::optional<std::string_view> group
+            = unified.has_value() ? std::optional<std::string_view>(own) : std::nullopt;
+            group.has_value(); group = LinuxText::cgroupParent(*group))
+        {
+            const std::string folder = "/sys/fs/cgroup" + std::string(*group == "/" ? std::string_view() : *group);
             const auto bytesOf = [&](const char* const file) -> std::optional<std::uint64_t> {
                 const std::optional<std::string_view> text = KernelFile::read((folder + file).c_str(), buffer);
                 return text.has_value() ? LinuxText::cgroupBytes(*text) : std::nullopt;
@@ -53,12 +60,13 @@ namespace Platform
                 const std::optional<std::string_view> stat
                     = KernelFile::read((folder + "/memory.stat").c_str(), buffer);
                 const std::uint64_t fileBytes = stat.has_value() ? LinuxText::cgroupFileBytes(*stat) : 0;
-                available = std::min(*available,
+                least = std::min(least,
                     LinuxText::cgroupRoom(
                         std::min(most.value_or(unlimited), high.value_or(unlimited)), *current, fileBytes));
             }
-            group.resize(group.find_last_of('/'));
         }
-        return available;
+
+        const std::optional<std::string_view> status = KernelFile::read("/proc/self/status", buffer);
+        return LinuxText::lessSwap(least, status.value_or(std::string_view()));
     }
 }

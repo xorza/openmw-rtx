@@ -3,9 +3,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 #include <osg/Image>
 #include <osg/ref_ptr>
+
+#include <components/misc/result.hpp>
+#include <components/resource/imageheader.hpp>
 
 namespace Rtx
 {
@@ -42,6 +46,11 @@ namespace Rtx
     };
 
     /// `image`'s texels (`Resource::texelsOf`), the ask counted in `reads` as `why` where `image` is a header: an image
-    /// that holds its own texels is no ask of anyone's.
-    osg::ref_ptr<const osg::Image> readTexels(const osg::Image& image, TexelRead why, TexelReads& reads);
+    /// that holds its own texels is no ask of anyone's. Why not, where the file's texels are not the header's: what
+    /// was planned and laid out by the header is then made of nothing.
+    Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> readTexels(
+        const osg::Image& image, TexelRead why, TexelReads& reads);
+
+    /// Why a texture stands nothing, as a refusal says it of a file whose texels were not read.
+    std::string_view describe(Resource::TexelsUnread unread);
 }

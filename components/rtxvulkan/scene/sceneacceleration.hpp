@@ -14,6 +14,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
@@ -95,11 +96,8 @@ namespace Rtx
         ///
         /// @param timer the frame the builds land in, so they are one zone of that frame's report rather than device
         ///        time nothing accounts for. Null for a picture inside the interface, which is not timed.
-        void standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene,
-            const BlockedBuffer& positions, GpuTimer* timer, std::span<const ResidencyOp> ops);
-
-        /// Destroys the structures of `meshes`, which the scene freed.
-        void release(std::span<const MeshIndex> meshes) { mBottomLevel.release(meshes); }
+        void standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene, const BlockRun& positions,
+            GpuTimer* timer, std::span<const ResidencyOp> ops);
 
         /// `BottomLevelStore::readAnswers`.
         void readAnswers(const SceneSlot scene, std::vector<TightSize>& into) { mBottomLevel.readAnswers(scene, into); }
@@ -225,7 +223,7 @@ namespace Rtx
         /// poses it was given: a pose is on the device and nowhere else. A hit on a body reads its
         /// triangle's corners out of the copy this frame traces (`trianglePositions`), and where it
         /// stood on the previous frame out of the other (`GpuTables::mPreviousPoseBlocks`).
-        SlotBlocks<MeshIndex> mPoses{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
+        SlotBlocks<MeshIndex> mPoses;
 
         /// How many placements this has prepared that posed something, which is the clock the
         /// rebuild rota reads: a placement that poses nothing refits nothing and is not a tick of
@@ -234,7 +232,7 @@ namespace Rtx
         std::uint64_t mRebuildCount = 0;
         MeshIndex mRebuilt = sNoRow;
 
-        BlockedBuffer mIndices{ Shaders::INDEX_BLOCK, sizeof(std::uint32_t) };
+        BlockedBuffer mIndices;
 
         GrowableBuffer mTopLevelStorage;
 

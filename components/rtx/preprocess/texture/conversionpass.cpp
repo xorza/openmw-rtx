@@ -81,8 +81,23 @@ namespace Rtx
 
     void ConversionPass::describe(const Input& input)
     {
-        mImage = readTexels(input.mImage, input.mWhy, mReads);
-        mPartner = readTexels(input.mPartner, input.mPartnerWhy, mReads);
+        const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> image
+            = readTexels(input.mImage, input.mWhy, mReads);
+        const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> partner
+            = readTexels(input.mPartner, input.mPartnerWhy, mReads);
+        mUnread = !image.isOk() ? std::optional(image.error())
+            : !partner.isOk()   ? std::optional(partner.error())
+                                : std::nullopt;
+        mDiffuse.reset();
+        mSpecular.reset();
+        if (mUnread.has_value())
+        {
+            mImage = nullptr;
+            mPartner = nullptr;
+            return;
+        }
+        mImage = image.value();
+        mPartner = partner.value();
 
         const bool colour = input.mEncoding == TextureEncoding::ConvertedColour;
         const osg::Image& diffuse = colour ? *mImage : *mPartner;
@@ -104,7 +119,8 @@ namespace Rtx
     bool ConversionPass::converts() const
     {
         return mDiffuse.has_value() && mSpecular.has_value() && ChainBuild::rebuilds(*mDiffuse)
-            && readsColour(*mSpecular) && ChainBuild::buildsAt(mSpecular->mLevels.front());
+            && readsColour(*mSpecular)
+            && ChainBuild::buildsAt(mSpecular->mLevels.front().mWidth, mSpecular->mLevels.front().mHeight);
     }
 
     void ConversionPass::digest(const Input& input, ContentStore::Digest& digest)
@@ -119,6 +135,7 @@ namespace Rtx
         describe(input);
         output.mForm = ChainForm::Stands;
         output.mBytes.clear();
+        output.mUnread = mUnread;
         if (converts())
         {
             const TextureData& diffuse = *mDiffuse;
@@ -199,18 +216,18 @@ namespace Rtx
             // A base colour in the diffuse's own block format where it has one and holds no cut; every other in
             // BC7.
             const bool blocked = layoutOf(diffuse.mFormat).isBlocked();
-            if (colour && blocked && !cut)
+            output.mForm = colour && blocked && !cut ? ChainForm::Own : ChainForm::Bc7;
+            // Room for the form's byte past the chain, as `ChainPass::run` keeps it.
+            if (const std::optional<MadeLayout> laid = madeLayout(input, output.mForm))
+                output.mBytes.reserve(laid->offsetOf(laid->mCount) + 1);
+            if (output.mForm == ChainForm::Own)
             {
                 TextureData asFile = made;
                 asFile.mFormat = diffuse.mFormat;
-                output.mForm = ChainForm::Own;
                 mChain.encode(asFile, 0, output.mBytes);
             }
             else
-            {
-                output.mForm = ChainForm::Bc7;
                 mChain.encodeBc7(input.mEncoding, output.mBytes);
-            }
         }
 
         if (input.mRead != nullptr)
@@ -300,8 +317,7 @@ namespace Rtx
             asBc7 += bc7.levelBytes(across, down);
             asOwn += own.levelBytes(across, down);
         }
-        scratch[ChainBuffer::Made] = std::max(asBc7, colour && own.isBlocked() ? asOwn : 0);
-        scratch[ChainBuffer::Payload] = scratch[ChainBuffer::Made] + 1;
+        scratch[ChainBuffer::Made] = std::max(asBc7, colour && own.isBlocked() ? asOwn : 0) + 1;
         return scratch;
     }
 

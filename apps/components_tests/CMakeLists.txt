@@ -80,6 +80,7 @@ target_sources(
         nifosg/testparticle.cpp
         platform/appendfile.cpp
         platform/file.cpp
+        platform/filestat.cpp
         platform/folder.cpp
         platform/glibctext.cpp
         platform/heap.cpp
@@ -92,6 +93,7 @@ target_sources(
         resource/cachebudget.cpp
         resource/memoryarbiter.cpp
         resource/testbudgetedobjectcache.cpp
+        resource/systemsampler.cpp
         resource/systemshare.cpp
         resource/testcolladastream.cpp
         resource/testmultiobjectcache.cpp

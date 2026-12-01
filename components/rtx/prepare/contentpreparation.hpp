@@ -9,7 +9,9 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <shared_mutex>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -24,6 +26,7 @@
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
@@ -61,10 +64,8 @@ namespace Rtx
         /// The files' stamps, which the manifest is kept by.
         FileStamps& mStamps;
 
+        /// Where the passes and chains are kept, and the manifest beside them (`ContentPreparation::manifestOf`).
         ContentStore::Store& mStore;
-
-        /// Where the manifest stands, beside the store.
-        std::filesystem::path mManifest;
 
         /// Which nodes a model's walk descends into: the frame walk's own, so the walk reads what
         /// the game's reads.
@@ -86,8 +87,11 @@ namespace Rtx
         const Resource::MemoryArbiter* mMemory = nullptr;
 
         /// Today, in days since the epoch in UTC: the day the manifest notes a model was named on, so
-        /// a content list no run named for a month leaves it (`PreparationManifest::sUnnamedDaysMost`).
+        /// a content list no run named for a month leaves it (`sRecordUnnamedDaysMost`).
         std::uint32_t mDay = 0;
+
+        /// How long after one write of the manifest the next waits (`RecordWrites`).
+        std::chrono::steady_clock::duration mManifestEvery = RecordWrites::sEvery;
     };
 
     /// One ground layer's files, as the ground reader finds them (`ESMTerrain::Storage::getLayerInfo`),
@@ -122,6 +126,9 @@ namespace Rtx
     /// as the cell reader walks it, and every ground layer's maps read as the ground reader reads them,
     /// on threads of their own, so the store holds every pass and chain before play. A model or layer
     /// whose files stand as the last preparation found them is not read again (`PreparationManifest`).
+    /// **A walk is filed in the manifest as its last chain ends, and the manifest written as the run goes**
+    /// (`RecordWrites`), so a run that was killed, or stopped by a quit under its screen, is taken up where it
+    /// stood and not from its start.
     /// **A walk queues a chain job for each map it claims**; a dispatcher hands out walks and chains
     /// within a memory budget (`docs/architecture.md`, "The preparation's memory is dispatched"),
     /// and the loader's caches let go of each file as the last job reading it ends.
@@ -133,7 +140,8 @@ namespace Rtx
         ContentPreparation(
             const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers);
 
-        /// Stops every thread, the models not yet walked left as they are.
+        /// Stops every thread, the models not yet walked left as they are, and hands the store the manifest of those
+        /// that were.
         ~ContentPreparation();
 
         ContentPreparation(const ContentPreparation&) = delete;
@@ -144,9 +152,9 @@ namespace Rtx
         /// `Renderer::awaitKernels` waits.
         JobProgress awaitProgress(std::chrono::milliseconds patience);
 
-        /// Once every model is done: the threads joined and the manifest written for what the run
-        /// read, where anything moved. Answers whether the manifest on disk is this run's.
-        bool finish();
+        /// Once every model is done: the threads joined, and the manifest handed to the store's thread where
+        /// anything moved, less what no run named for a month.
+        void finish();
 
         /// What the threads computed and found, once `finish` returned.
         ContentStats getStats() const { return mStats; }
@@ -160,6 +168,10 @@ namespace Rtx
         /// What the preparation computes and how, which a manifest is kept under: a pass whose
         /// version moved, another mask or another layout is every model walked again.
         static std::uint64_t signatureOf(const PreparationSetup& setup);
+
+        /// The manifest's file's name beside `store`'s entries, and where that is.
+        static constexpr std::string_view sManifestName = "prepared.manifest";
+        static std::filesystem::path manifestOf(const ContentStore::Store& store);
 
     private:
         struct Hand;
@@ -180,9 +192,15 @@ namespace Rtx
         /// Takes what the dispatcher hands this thread and does it, until every job is done or a stop.
         void serveJobs(Hand& hand, const std::stop_token& stop);
 
-        /// Walks job `at`, unless it stands as the last preparation found it, and queues the chains it
-        /// claimed.
-        void walkJob(Hand& hand, std::size_t next);
+        /// Which job the dispatcher's `next`th walk is: the ground layers first.
+        std::size_t jobOf(std::size_t next) const;
+
+        /// Walks job `at`, unless it stands as the last preparation found it, and claims its chains.
+        void walkJob(Hand& hand, std::size_t at);
+
+        /// Files in the manifest each job that ended on `hand` (`Hand::mEnded`), and lays the manifest for the store's
+        /// thread where one was walked and a write is due. Outside the lock.
+        void fileEnded(Hand& hand);
 
         /// Makes `queued`, which the caller took out of `mChains` under the lock.
         void makeChain(Hand& hand, const QueuedChain& queued);
@@ -241,7 +259,6 @@ namespace Rtx
         /// The setup's stamps, each file's asked once a run.
         KeptStamps mStamps;
         ContentStore::Store& mStore;
-        const std::filesystem::path mManifestPath;
         const osg::Node::NodeMask mMask;
         const Shader::AutoMapRules mAutoMaps;
         const std::uint64_t mSignature;
@@ -253,9 +270,12 @@ namespace Rtx
         /// adds beside a diffuse is a layer read again though the diffuse stands as it was.
         const std::vector<std::string> mLayerNames;
 
-        /// What the last preparations read, which `finish` files this run into: read by every thread
-        /// while the models are walked, and written by `finish` alone, after them.
+        /// What the preparations read, this one as its jobs end: asked by every thread at once for a job that
+        /// stands (`PreparationManifest::standingDigest`, which stats a model's files, so not under `mMutex`), and
+        /// filed into by one alone. Taken after `mMutex` where both are held.
+        std::shared_mutex mManifestMutex;
         PreparationManifest mManifest;
+        RecordWrites mManifestWrites;
 
         /// The day this run names its models on (`PreparationSetup::mDay`).
         const std::uint32_t mDay;
@@ -266,9 +286,13 @@ namespace Rtx
         /// What admits a chain the dispatcher hands a thread alone, past the whole budget, against the system's memory.
         ChainAdmission mAdmission;
 
-        /// Each job's entry where this run read it, the models first and the layers after them,
-        /// written by the one thread that read it.
+        /// Each job's entry where this run read it and until it is filed, the models first and the layers after
+        /// them: written by the one thread that read it, then given each of its chains' keys under the lock, then
+        /// filed by the thread its last chain ended on.
         std::vector<std::optional<PreparationManifest::Entry>> mWalked;
+
+        /// How many chains each walked job still waits on before it is filed. Under the lock.
+        std::vector<std::uint32_t> mChainsLeft;
 
         /// Each job's entry's digest where it stood as it was walked, written by the one thread that found it.
         std::vector<std::optional<std::uint64_t>> mStood;
@@ -289,14 +313,13 @@ namespace Rtx
         std::unordered_set<ChainIdentity, ChainIdentityHash> mClaimed;
         std::unordered_map<std::string, std::uint32_t> mUses;
 
-        /// Each chain's keys and the walk they are filed under, which `finish` adds to the walks' entries.
-        std::vector<std::pair<std::size_t, StoredKey>> mChainKeys;
-
         std::uint32_t mMade = 0;
         bool mFinished = false;
         std::chrono::steady_clock::time_point mDone = mStarted;
 
         ContentStats mStats;
+
+        /// How many jobs were filed as walked. Under `mManifestMutex`.
         std::size_t mWalkedCount = 0;
         PreparationTimes mTimes;
 

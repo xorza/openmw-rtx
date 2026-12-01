@@ -138,7 +138,7 @@ namespace Rtx
         /// frame's trace is `check`'s to report, whose synchronization validation runs under every crossing.
         ///
         /// **A hundred rigged meshes and not one, because the count is what makes a table move.** A block is only
-        /// appended to, but a bind table, a rig's runs and the instance rows are remade by `growTo`, which doubles: a
+        /// appended to, but a bind table, a rig's runs and the instance rows are remade by `ensure`, which doubles: a
         /// hundred crosses several, each made again while a frame still reads the one it displaced, as a cell crossing
         /// does.
         TEST_F(RtxFramesTest, aCellArrivingWhileAFrameIsInFlightLeavesThatFrameItsOwnWorld)

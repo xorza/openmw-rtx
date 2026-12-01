@@ -368,8 +368,8 @@ namespace Rtx
         for (const Channel channel : sEveryChannel)
             bytes += Image::bytesFor(device, descriptionOf(channel, width, height, radiance, keeping))
                 * (keeping.keepsHeld() && heldIndexOf(channel).has_value() ? 2 : 1);
-        return bytes + Buffer::bytesFor(device, stageTilesBytes(width, height), sTileUsage)
-            + 2 * Buffer::bytesFor(device, lampListBytes(width, height), sLampListUsage);
+        return bytes + Buffer::bytesFor(device, BufferKind::DeviceLocal, stageTilesBytes(width, height), sTileUsage)
+            + 2 * Buffer::bytesFor(device, BufferKind::DeviceLocal, lampListBytes(width, height), sLampListUsage);
     }
 
     const Image& GBuffer::get(const Channel channel) const

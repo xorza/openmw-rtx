@@ -252,7 +252,7 @@ namespace Rtx
         // The lines first and the triangles after them, in the slot's own buffer: the frame
         // behind read its own slot's, so nothing here is written under a submit.
         const std::size_t count = debug.mLines.size() + debug.mTriangles.size();
-        look.mDebugVertices.outgrow(count * sizeof(DebugVertex));
+        look.mDebugVertices.ensure(count * sizeof(DebugVertex));
 
         const std::span<std::byte> lent = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(DebugVertex));
         const std::span<DebugVertex> written(reinterpret_cast<DebugVertex*>(lent.data()), count);

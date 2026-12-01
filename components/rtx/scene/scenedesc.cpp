@@ -28,7 +28,7 @@ namespace Rtx
         : mIdentity(identities)
         , mRoom(room)
     {
-        mMeshes.reserve(room.mMeshes);
+        mMeshes.reserve(room);
         mMaterials.reserve(room);
         mTextures.reserve(room);
         mDeformers.reserve(room);
@@ -363,44 +363,71 @@ namespace Rtx
         mPlacements.compact();
     }
 
+    namespace
+    {
+        /// Residency's word on one row of a table that rests: a resting row the device stops standing is released.
+        template <class Table, class I, class Release>
+        void standRow(Table& table, const I row, const bool stands, Release&& release)
+        {
+            table.setStanding(row, stands);
+            if (!stands && table.getRows()[row].mRest.mResting)
+                release(row);
+        }
+
+        /// Releases every row of `table` that rests, and says the device stands none of the rest.
+        template <class Table, class Release>
+        void standNoRow(Table& table, Release&& release)
+        {
+            table.settleResting();
+            while (table.getResting().first() != sNoRow)
+                release(table.getResting().first());
+            table.standNothing();
+        }
+
+        /// Releases the rows of `table` that have rested longest, of those `oldest` answers, while more of its live
+        /// rows rest than are held and `most` were not yet released.
+        template <class Table, class Oldest, class Release>
+        void boundRestingOf(Table& table, const std::size_t most, Oldest&& oldest, Release&& release)
+        {
+            for (std::size_t freed = 0; freed < most; ++freed)
+            {
+                const std::size_t resting = table.getResting().getCount();
+                if (resting <= table.getLiveCount() - resting)
+                    return;
+                const auto row = oldest();
+                if (row == sNoRow)
+                    return;
+                release(row);
+            }
+        }
+    }
+
     void SceneDesc::standTexture(const TextureIndex texture, const bool stands)
     {
-        mTextures.setStanding(texture, stands);
-        if (!stands && mTextures.getRows()[texture].mRest.mResting)
-            mTextures.release(texture);
+        standRow(mTextures, texture, stands, [&](const TextureIndex row) { mTextures.release(row); });
     }
 
     void SceneDesc::standMesh(const MeshIndex mesh, const bool stands)
     {
-        mMeshes.setStanding(mesh, stands);
-        if (!stands && mMeshes.getRows()[mesh].mRest.mResting)
-            mMeshes.release(mDeformers, mesh);
+        standRow(mMeshes, mesh, stands, [&](const MeshIndex row) { mMeshes.release(mDeformers, row); });
     }
 
-    void SceneDesc::releaseResting()
+    void SceneDesc::standNothing()
     {
-        mMeshes.settleResting();
-        while (mMeshes.getResting().first() != sNoRow)
-            mMeshes.release(mDeformers, mMeshes.getResting().first());
-        mTextures.settleResting();
-        while (mTextures.getResting().first() != sNoRow)
-            mTextures.release(mTextures.getResting().first());
+        standNoRow(mMeshes, [&](const MeshIndex row) { mMeshes.release(mDeformers, row); });
+        standNoRow(mTextures, [&](const TextureIndex row) { mTextures.release(row); });
     }
 
     void SceneDesc::boundResting()
     {
-        // A table is over its bound where more of its live rows rest than are held.
-        const auto over = [](const std::size_t live, const std::size_t resting) { return resting > live - resting; };
+        boundRestingOf(
+            mMeshes, sRestingReleasedMost, [&] { return mMeshes.oldestResting([](const MeshRange&) { return true; }); },
+            [&](const MeshIndex row) { mMeshes.release(mDeformers, row); });
 
-        mMeshes.settleResting();
-        for (std::size_t freed = 0;
-            freed < sRestingReleasedMost && over(mMeshes.getLiveCount(), mMeshes.getResting().getCount()); ++freed)
-            mMeshes.release(mDeformers, mMeshes.getResting().first());
-
-        for (std::size_t freed = 0;
-            freed < sRestingReleasedMost && over(mTextures.getLiveCount(), mTextures.getResting().getCount()); ++freed)
-            if (!mTextures.releaseOldest())
-                break;
+        // A file a sprite's light bake is made from stays while the bake does (`TextureTable::releaseOldest`).
+        boundRestingOf(
+            mTextures, sRestingReleasedMost, [&] { return mTextures.oldestReleasable(); },
+            [&](const TextureIndex row) { mTextures.release(row); });
     }
 
     void SceneDesc::clearArrivals()

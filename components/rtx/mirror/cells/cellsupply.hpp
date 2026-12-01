@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -19,21 +20,24 @@ namespace Rtx
     struct PreparedCell;
     struct PreparedGrass;
     struct PreparedModel;
-    struct PreparedTexture;
 
-    /// What the frame has finished with, on its way back to the reader: a cell, the models it
-    /// named and the images its ground named leave together.
+    /// What the frame has finished with, on its way back to the reader: a cell or its groundcover, and the models
+    /// either named.
     struct CellReturns
     {
         std::vector<PreparedCell*> mCells;
         std::vector<PreparedGrass*> mGrass;
         std::vector<PreparedModel*> mModels;
-        std::vector<PreparedTexture*> mTextures;
 
-        bool empty() const { return mCells.empty() && mGrass.empty() && mModels.empty() && mTextures.empty(); }
+        bool empty() const { return mCells.empty() && mGrass.empty() && mModels.empty(); }
 
-        /// Empties all four, keeping the room each grew.
+        /// Empties all three, keeping the room each grew.
         void clear();
+
+        /// A read nobody counted the models of goes back with every hold the reader lent it: one a band let go of
+        /// before the frame adopted it, or as its read ended.
+        void giveUnadopted(PreparedCell& cell);
+        void giveUnadopted(PreparedGrass& grass);
 
         /// Appends everything `from` holds and empties it.
         void take(CellReturns& from);
@@ -76,6 +80,11 @@ namespace Rtx
         /// (`CellTable::findOwed`), or the reader has nothing it can read. Nothing to wait for where none is owed.
         void awaitOwed(ReadKind kind);
 
+        /// For a frame that waits on the reader under a screen it must keep drawing: blocks until a read waits for
+        /// the frame to adopt, the reader has nothing it can read, or `patience` passed, and answers whether a read
+        /// waits.
+        bool awaitFiledFor(std::chrono::milliseconds patience);
+
         /// `CellTable::collectFiled`.
         void collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass);
 
@@ -104,9 +113,13 @@ namespace Rtx
         /// The reader's loop: a read at a time, until asked to stop.
         void work(const std::stop_token& stop);
 
-        /// Reads what `pick` names and files it, or gives it back where no band wants it as the read ends. On the
-        /// thread, outside the lock but for the filing.
+        /// Reads what `pick` names and files it. On the thread, outside the lock but for the filing.
         void read(const CellPick& pick, const std::stop_token& stop);
+
+        /// Files `made`, a cell or its groundcover, as the read of `pick`, or gives it back where no band wants it
+        /// as the read ends; nothing where the reader was stopped under the read.
+        template <class Prepared>
+        void file(const CellPick& pick, Prepared& made, const std::stop_token& stop);
 
         /// Gives the reader what the frame gave back, taken out of `mReturned` under the lock into
         /// `mRecycling`. On the thread, outside the lock: putting a cell's memory away is the

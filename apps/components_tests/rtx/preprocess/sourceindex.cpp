@@ -1,10 +1,9 @@
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <fstream>
-#include <ios>
-#include <iterator>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -15,33 +14,33 @@
 #include <osg/Texture> // IWYU pragma: keep: the S3TC formats, which Windows's gl.h lacks
 
 #include <components/contentstore/key.hpp>
+#include <components/misc/bytebuffer.hpp>
+#include <components/platform/wholefile.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
+#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx
 {
     namespace
     {
-        using Clock = std::filesystem::file_time_type::clock;
-
-        /// A record of a DXT1 file of 8 by 8 in three levels, under `stamp`, its facts told apart by it.
+        /// A record of a DXT1 file of 8 by 8 in three levels, its facts told apart by `stamp`.
         SourceRecord recordOf(const std::uint64_t stamp)
         {
-            return SourceRecord{ .mStamp = stamp,
-                .mShape = Resource::HeaderShape{ .mWidth = 8,
-                    .mHeight = 8,
-                    .mDepth = 1,
-                    .mInternalFormat = GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
-                    .mPixelFormat = GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
-                    .mDataType = GL_UNSIGNED_BYTE,
-                    .mPacking = 1,
-                    .mRowLength = 0,
-                    .mOrigin = osg::Image::TOP_LEFT,
-                    .mMipmaps = { 32, 40 } },
+            return SourceRecord{ .mShape = Resource::HeaderShape{ .mWidth = 8,
+                                     .mHeight = 8,
+                                     .mDepth = 1,
+                                     .mInternalFormat = GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
+                                     .mPixelFormat = GL_COMPRESSED_RGB_S3TC_DXT1_EXT,
+                                     .mDataType = GL_UNSIGNED_BYTE,
+                                     .mPacking = 1,
+                                     .mRowLength = 0,
+                                     .mOrigin = osg::Image::TOP_LEFT,
+                                     .mMipmaps = { 32, 40 } },
                 .mFacts = FileFacts{ .mFile = ContentStore::Key{ { stamp, stamp + 1 } },
                     .mFacts = ImageFacts{ .mReachesSolid = stamp % 2 == 0,
                         .mCutMisstates = static_cast<float>(stamp % 7) / 8.0f,
@@ -53,7 +52,6 @@ namespace Rtx
         void expectSame(const std::optional<SourceRecord>& found, const SourceRecord& filed)
         {
             ASSERT_TRUE(found.has_value());
-            EXPECT_EQ(found->mStamp, filed.mStamp);
             EXPECT_EQ(found->mShape, filed.mShape);
             EXPECT_EQ(found->mFacts.mFile, filed.mFacts.mFile);
             EXPECT_EQ(found->mFacts.mFacts.mReachesSolid, filed.mFacts.mFacts.mReachesSolid);
@@ -62,114 +60,120 @@ namespace Rtx
             EXPECT_EQ(found->mFacts.mFacts.mSpecularLayout, filed.mFacts.mFacts.mSpecularLayout);
         }
 
-        /// A file time well before any index this test writes, and one well after.
-        std::filesystem::file_time_type longAgo()
+        void write(const std::filesystem::path& path, const std::span<const std::byte> bytes)
         {
-            return Clock::now() - std::chrono::hours(24 * 365);
+            ASSERT_TRUE(Platform::writeWhole(path, bytes, Platform::Durability::Whole).isOk());
         }
 
         /// **What is filed is found by the next session at its path and stamp, as it was filed**: one path at two
-        /// stamps and another at one, written, then read by another index on the same file: each record comes back
-        /// whole, a stamp none was filed at finds nothing, and so does a path none was. Nothing moved since the
-        /// read, so nothing is written again; a find on another day marks the record named, which is a change.
+        /// stamps and another at one, laid and written, then read by another index on the same file: each record
+        /// comes back whole, a stamp none was filed at finds nothing, and so does a path none was. Nothing moved
+        /// since the read; a find on another day marks the record named, which is a change, until it is laid again.
         TEST(RtxSourceIndexTest, whatIsFiledIsFoundByTheNextSessionAtItsPathAndStamp)
         {
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
             {
                 SourceIndex index(path);
                 EXPECT_EQ(index.size(), 0u);
-                index.file("textures/a.dds", recordOf(10), 100);
-                index.file("textures/a.dds", recordOf(11), 100);
-                index.file("textures/b.dds", recordOf(20), 100);
+                index.file("textures/a.dds", 10, recordOf(10), 100);
+                index.file("textures/a.dds", 11, recordOf(11), 100);
+                index.file("textures/b.dds", 20, recordOf(20), 100);
+                expectSame(index.find("textures/a.dds", 10, 100), recordOf(10));
                 EXPECT_TRUE(index.isChanged());
-                ASSERT_TRUE(index.write());
+                write(path, index.serialise());
                 EXPECT_FALSE(index.isChanged());
             }
 
             SourceIndex next(path);
             EXPECT_EQ(next.size(), 3u);
-            expectSame(next.find("textures/a.dds", 10, longAgo(), 100), recordOf(10));
-            expectSame(next.find("textures/a.dds", 11, longAgo(), 100), recordOf(11));
-            expectSame(next.find("textures/b.dds", 20, longAgo(), 100), recordOf(20));
-            EXPECT_FALSE(next.find("textures/a.dds", 12, longAgo(), 100).has_value()) << "another stamp";
-            EXPECT_FALSE(next.find("textures/c.dds", 10, longAgo(), 100).has_value()) << "another path";
+            expectSame(next.find("textures/a.dds", 10, 100), recordOf(10));
+            expectSame(next.find("textures/a.dds", 11, 100), recordOf(11));
+            expectSame(next.find("textures/b.dds", 20, 100), recordOf(20));
+            EXPECT_FALSE(next.find("textures/a.dds", 12, 100).has_value()) << "another stamp";
+            EXPECT_FALSE(next.find("textures/c.dds", 10, 100).has_value()) << "another path";
             EXPECT_FALSE(next.isChanged()) << "a find on the day the record was named";
-            EXPECT_TRUE(next.find("textures/b.dds", 20, longAgo(), 101).has_value());
+            EXPECT_TRUE(next.find("textures/b.dds", 20, 101).has_value());
             EXPECT_TRUE(next.isChanged()) << "a record named on another day";
+            EXPECT_EQ(next.serialise().size(), std::filesystem::file_size(path)) << "the same records, laid alike";
+            EXPECT_FALSE(next.isChanged());
+
+            next.dropUnnamed(131);
+            EXPECT_EQ(next.size(), 1u) << "the two named on day 100, 31 days before; the one named on 101 stays";
         }
 
-        /// **A record of a file no older than the index's own write is not trusted**, as Git's racily clean entry: the
-        /// index written, a file last written a second before the write is found, and one written at the write or
-        /// after is not; nor is any record of an index that never stood on the disk.
-        TEST(RtxSourceIndexTest, aRecordOfAFileNoOlderThanTheIndexIsNotTrusted)
+        /// **A file's stamp stands for it once the file was last written two seconds before it was stamped**, the
+        /// coarsest tick of a file system's clock: written two seconds before, it is settled; a tick less than two
+        /// seconds before, at the stamping itself, or after it, as on a share whose clock runs ahead, it is not.
+        TEST(RtxSourceIndexTest, aFileIsSettledOnceItsLastWriteIsATickOfAnyClockBehindItsStamp)
+        {
+            using namespace std::chrono_literals;
+            static_assert(SourceIndex::sSettledAfter == 2s);
+            const std::filesystem::file_time_type stamped{ 1000s };
+            EXPECT_TRUE(SourceIndex::isSettled(stamped - 2s, stamped));
+            EXPECT_TRUE(SourceIndex::isSettled(stamped - 24h, stamped));
+            EXPECT_FALSE(
+                SourceIndex::isSettled(stamped - 2s + std::filesystem::file_time_type::duration{ 1 }, stamped));
+            EXPECT_FALSE(SourceIndex::isSettled(stamped, stamped));
+            EXPECT_FALSE(SourceIndex::isSettled(stamped + 1h, stamped));
+        }
+
+        /// **An index that does not read whole, or holds a shape no image has, is an empty one**: a byte of its body
+        /// changed, which its digest finds, and the file cut short each read as no record. And a file whose digest
+        /// holds is still held to its records: one record laid by the index's own layout, sealed again with a width
+        /// of nought, a packing of three, an offset that does not rise, or three levels' offsets under sides of two
+        /// texels, which halve to two levels, reads as no record; sealed again as it was laid, it reads as one.
+        TEST(RtxSourceIndexTest, anIndexThatDoesNotReadWholeOrHoldsNoImagesShapeIsEmpty)
         {
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
+            Misc::ByteBuffer bytes;
             {
                 SourceIndex index(path);
-                index.file("textures/a.dds", recordOf(10), 100);
-                EXPECT_FALSE(index.find("textures/a.dds", 10, longAgo(), 100).has_value())
-                    << "a record of an index never written";
-                ASSERT_TRUE(index.write());
+                index.file("textures/a.dds", 10, recordOf(10), 100);
+                bytes = index.serialise();
             }
-            const std::filesystem::file_time_type written = std::filesystem::last_write_time(path);
+            const auto sizeOf = [&](const Misc::ByteBuffer& file) {
+                write(path, file);
+                return SourceIndex(path).size();
+            };
+            ASSERT_EQ(sizeOf(bytes), 1u) << "the file as laid";
 
-            SourceIndex next(path);
-            EXPECT_TRUE(next.find("textures/a.dds", 10, written - std::chrono::seconds(1), 100).has_value());
-            EXPECT_FALSE(next.find("textures/a.dds", 10, written, 100).has_value()) << "written in the same tick";
-            EXPECT_FALSE(next.find("textures/a.dds", 10, written + std::chrono::seconds(1), 100).has_value());
-        }
+            Misc::ByteBuffer changed = bytes;
+            changed[20] ^= std::byte{ 1 };
+            EXPECT_EQ(sizeOf(changed), 0u) << "a byte changed";
+            Misc::ByteBuffer cut = bytes;
+            cut.pop_back();
+            EXPECT_EQ(sizeOf(cut), 0u) << "cut short";
 
-        /// **An index that does not read whole is an empty one**: a byte of its body changed, which its digest finds,
-        /// and the file cut short each read as no record, and the next write stands as the records filed after.
-        TEST(RtxSourceIndexTest, anIndexThatDoesNotReadWholeIsEmpty)
-        {
-            const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "sources.index";
-            {
-                SourceIndex index(path);
-                index.file("textures/a.dds", recordOf(10), 100);
-                ASSERT_TRUE(index.write());
-            }
-            std::vector<char> bytes;
-            {
-                std::ifstream file(path, std::ios::binary);
-                bytes.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
-            }
-            ASSERT_GT(bytes.size(), 40u);
+            // The magic, the format and the signature; a count of paths; the path, a count and its fourteen
+            // characters; a count of records; the stamp and the day; then the shape: its width first, its packing
+            // after six values of four bytes, and the two offsets a byte and nine values of four after the width.
+            constexpr RecordFileKind kind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" };
+            constexpr std::size_t widthAt = 16 + 4 + 4 + 14 + 1 + 8 + 4;
+            constexpr std::size_t packingAt = widthAt + 6 * 4;
+            constexpr std::size_t offsetsAt = widthAt + 8 * 4 + 1 + 4;
+            const auto sealedWith = [&](const std::size_t at, const std::uint8_t value) {
+                Misc::ByteBuffer file(bytes.begin(), bytes.end() - 16);
+                file[at] = std::byte{ value };
+                RecordFile::seal(file, kind);
+                return file;
+            };
+            ASSERT_EQ(bytes[widthAt], std::byte{ 8 }) << "the layout this test reads is the one laid";
+            ASSERT_EQ(bytes[packingAt], std::byte{ 1 }) << "the layout this test reads is the one laid";
+            ASSERT_EQ(bytes[offsetsAt], std::byte{ 32 }) << "the layout this test reads is the one laid";
+            ASSERT_EQ(bytes[offsetsAt + 4], std::byte{ 40 }) << "the layout this test reads is the one laid";
+            EXPECT_EQ(sizeOf(sealedWith(widthAt, 8)), 1u) << "sealed again as it was laid";
+            EXPECT_EQ(sizeOf(sealedWith(widthAt, 0)), 0u) << "a width of nought";
+            EXPECT_EQ(sizeOf(sealedWith(packingAt, 3)), 0u) << "a packing no image has";
+            EXPECT_EQ(sizeOf(sealedWith(offsetsAt + 4, 32)), 0u) << "an offset that does not rise";
+            EXPECT_EQ(sizeOf(sealedWith(offsetsAt, 0)), 0u) << "a second level where the first stands";
 
-            for (const bool cut : { false, true })
-            {
-                std::vector<char> broken = bytes;
-                if (cut)
-                    broken.resize(broken.size() - 1);
-                else
-                    broken[20] ^= 1;
-                {
-                    std::ofstream file(path, std::ios::binary | std::ios::trunc);
-                    file.write(broken.data(), static_cast<std::streamsize>(broken.size()));
-                }
-                SourceIndex read(path);
-                EXPECT_EQ(read.size(), 0u) << (cut ? "cut short" : "a byte changed");
-            }
-        }
-
-        /// **A path holds a record a stamp, its least recently named dropped past four**, and a record no run named
-        /// for thirty days goes: five stamps of one path, named on days 100 to 104, keep the last four, and one filed
-        /// again at its stamp replaces its record; a drop on day 133 takes those named on days 101 and 102, more than
-        /// thirty days before, and keeps 103 and 104.
-        TEST(RtxSourceIndexTest, aPathHoldsARecordAStampToABound)
-        {
-            SourceIndex index(TestingOpenMW::currentTestDirPath() / "sources.index");
-            for (std::uint32_t at = 0; at < 5; ++at)
-                index.file("textures/a.dds", recordOf(10 + at), 100 + at);
-            EXPECT_EQ(index.size(), 4u) << "the least recently named past four";
-
-            index.file("textures/a.dds", recordOf(12), 102);
-            EXPECT_EQ(index.size(), 4u) << "a stamp filed again is one record";
-
-            index.dropUnnamed(133);
-            EXPECT_EQ(index.size(), 2u) << "named on days 101 and 102 more than thirty days before 133";
-            index.dropUnnamed(200);
-            EXPECT_EQ(index.size(), 0u);
+            // Sides of two texels halve to two levels, one offset: the record's two are a level too many. Its height
+            // stands four bytes after its width.
+            Misc::ByteBuffer small(bytes.begin(), bytes.end() - 16);
+            small[widthAt] = std::byte{ 2 };
+            small[widthAt + 4] = std::byte{ 2 };
+            RecordFile::seal(small, kind);
+            EXPECT_EQ(sizeOf(small), 0u) << "more levels than its sides halve to";
         }
     }
 }

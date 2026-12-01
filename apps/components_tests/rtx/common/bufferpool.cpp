@@ -47,8 +47,6 @@ namespace Rtx
             EXPECT_EQ(again.bytes().data(), first) << "the buffer given back";
             EXPECT_EQ(again.bytes().size(), 90 * sKiB);
             EXPECT_EQ(pool.getHeld().mFree, 0u);
-            again.truncate(1);
-            EXPECT_EQ(again.bytes().size(), 1u);
             again = PooledBuffer();
 
             // **A hand-over allocates nothing once its class is warm**: a reserve, its spending and its giving back,

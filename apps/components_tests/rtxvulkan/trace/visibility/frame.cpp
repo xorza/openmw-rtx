@@ -16,6 +16,7 @@
 
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
@@ -220,6 +221,32 @@ namespace Rtx::Testing
                 ASSERT_NEAR(measured[i + 1], expected, 1) << "green at pixel " << i / 4;
                 ASSERT_NEAR(measured[i + 2], expected, 1) << "blue at pixel " << i / 4;
             }
+        }
+
+        /// **A run of shared indices is written for whichever of its meshes stays** (`SharedIndices`): two quads
+        /// name one run of six indices, and the one that made it is freed before the scene is handed over. The wall
+        /// that stays is hit by every ray, as its own indices would have it; with the run riding its maker's arrival
+        /// the wall's structure was built over indices nothing wrote.
+        TEST_F(RtxVisibilityTest, aSharedIndexRunIsWrittenThoughTheMeshThatMadeItWent)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 16;
+            const Shaders::VisibilityConstants camera = Testing::makeCamera(
+                osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+
+            SceneDesc scene(identities);
+            const auto shared = [&](std::span<const osg::Vec3f> corners) {
+                return Testing::addMesh(scene,
+                    MeshArrays{ .mPositions = corners, .mIndices = Testing::sQuadIndices, .mSharedIndices = true });
+            };
+            const MeshIndex maker = shared(Testing::sUnitQuad);
+            const MeshIndex wall = shared(sWallQuad);
+            scene.addInstance(MeshInstance{ .mMesh = wall, .mMaterial = Testing::addGrey(scene) });
+            Testing::letGoMesh(scene, maker);
+            scene.compact();
+            ASSERT_EQ(scene.meshes().getRows()[wall].mIndices.mCount, 6u);
+
+            EXPECT_EQ(shoot(scene, {}, camera, size, Shot{ .mShow = SurfaceView::Albedo }).mHits, size * size);
         }
 
         /// The player's gamma over the picture: every byte where the picture at a gamma of one says it can be,

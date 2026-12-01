@@ -28,10 +28,9 @@ namespace Rtx
         , mRuns(device, BufferKind::DeviceLocal, sTableKeptUsage, "rig runs")
         , mInfluences(device, BufferKind::DeviceLocal, sTableKeptUsage, "rig influences")
         , mMorphOffsets(device, BufferKind::DeviceLocal, sTableKeptUsage, "morph offsets")
-        , mPoses([&](FrameSlot) { return GrowableBuffer(device, BufferKind::HostWritten, sTableFilledUsage, "poses"); })
+        , mPoses(slots,
+              [&](FrameSlot) { return GrowableBuffer(device, BufferKind::HostWritten, sTableFilledUsage, "poses"); })
     {
-        mPoses.open(slots);
-
         // Every table exists from here, whether or not anything is written to it: a table made
         // empty is a byte, so a scene with no actor in it still has a buffer at every address a
         // dispatch could be handed. At the room or what the scene reaches, so nothing is copied.
@@ -69,17 +68,17 @@ namespace Rtx
     void SkinTables::grow(Batch& batch, const SceneRoom& reach)
     {
         const VkDeviceSize bindVertices = reach.mBindVertices;
-        mBindPositions.outgrowKeeping(batch, bindVertices * sizeof(osg::Vec3f));
-        mBindNormals.outgrowKeeping(batch, bindVertices * sizeof(std::uint32_t));
-        mBindTangents.outgrowKeeping(batch, bindVertices * sizeof(std::uint32_t));
-        mRuns.outgrowKeeping(batch, VkDeviceSize{ reach.mRigRuns } * sizeof(std::uint32_t));
-        mInfluences.outgrowKeeping(batch, VkDeviceSize{ reach.mInfluences } * sizeof(Shaders::GpuInfluence));
-        mMorphOffsets.outgrowKeeping(batch, VkDeviceSize{ reach.mOffsets } * sizeof(osg::Vec3f));
+        mBindPositions.ensureKeeping(batch, bindVertices * sizeof(osg::Vec3f));
+        mBindNormals.ensureKeeping(batch, bindVertices * sizeof(std::uint32_t));
+        mBindTangents.ensureKeeping(batch, bindVertices * sizeof(std::uint32_t));
+        mRuns.ensureKeeping(batch, VkDeviceSize{ reach.mRigRuns } * sizeof(std::uint32_t));
+        mInfluences.ensureKeeping(batch, VkDeviceSize{ reach.mInfluences } * sizeof(Shaders::GpuInfluence));
+        mMorphOffsets.ensureKeeping(batch, VkDeviceSize{ reach.mOffsets } * sizeof(osg::Vec3f));
 
         // Every other pose of a copy reaches it in the placement that dispatches over it, so a pose
         // table is not kept across a growth.
         for (GrowableBuffer& poses : mPoses.live())
-            poses.outgrow(VkDeviceSize{ reach.mPoseWords } * sizeof(PoseWord));
+            poses.ensure(VkDeviceSize{ reach.mPoseWords } * sizeof(PoseWord));
     }
 
     void SkinTables::write(Batch& batch, const SceneDesc& scene, const std::span<const MeshIndex> meshes,
@@ -107,16 +106,13 @@ namespace Rtx
         for (const DeformerIndex index : deformers)
         {
             const Deformer& deformer = rows[index];
-            if (!deformer.mRuns.empty())
-                stageInto(batch, mRuns.get(), VkDeviceSize{ deformer.mRuns.mOffset } * sizeof(std::uint32_t),
-                    std::as_bytes(deformer.mRuns.in(table.getRuns())));
-            if (!deformer.mInfluences.empty())
-                stageInto(batch, mInfluences.get(),
-                    VkDeviceSize{ deformer.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
-                    std::as_bytes(deformer.mInfluences.in(table.getInfluences())));
-            if (!deformer.mOffsets.empty())
-                stageInto(batch, mMorphOffsets.get(), VkDeviceSize{ deformer.mOffsets.mOffset } * sizeof(osg::Vec3f),
-                    std::as_bytes(deformer.mOffsets.in(table.getMorphOffsets())));
+            stageInto(batch, mRuns.get(), VkDeviceSize{ deformer.mRuns.mOffset } * sizeof(std::uint32_t),
+                std::as_bytes(deformer.mRuns.in(table.getRuns())));
+            stageInto(batch, mInfluences.get(),
+                VkDeviceSize{ deformer.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
+                std::as_bytes(deformer.mInfluences.in(table.getInfluences())));
+            stageInto(batch, mMorphOffsets.get(), VkDeviceSize{ deformer.mOffsets.mOffset } * sizeof(osg::Vec3f),
+                std::as_bytes(deformer.mOffsets.in(table.getMorphOffsets())));
         }
 
         // The arrivals' poses into the first copy alone. Every other pose of a copy reaches it in the

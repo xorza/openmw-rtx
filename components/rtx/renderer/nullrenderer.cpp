@@ -15,7 +15,8 @@
 namespace Rtx
 {
     NullRenderer::NullRenderer(const RendererOptions& options)
-        : mProfile(options.mRun.mProfile)
+        : mDevice(options.mRun.mMemoryBudget.value_or(sCapBytes))
+        , mProfile(options.mRun.mProfile)
         , mExtents(extentsFor(options.mWidth, options.mHeight, options.mRun.mProfile.mUpscale))
     {
         // FSR whatever was asked: a renderer with no device offers no DLSS (`getUpscalers`).

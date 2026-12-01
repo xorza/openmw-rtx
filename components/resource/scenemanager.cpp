@@ -1175,7 +1175,8 @@ namespace Resource
         else
             loaded->getBound();
 
-        // The file it was read from, on its root beside its hash, so what reads the scene can name the model.
+        // **The file it was read from, on its root**, which marks the root as a model's and names the model to what
+        // reads the scene.
         loaded->setUserValue(Misc::OsgUserValues::sFilePath, std::string(path.value()));
         if (mModelDeriver != nullptr)
             mModelDeriver->derive(*loaded);

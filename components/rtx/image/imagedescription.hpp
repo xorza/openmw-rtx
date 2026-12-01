@@ -63,6 +63,12 @@ namespace Rtx
     Result<TextureData, std::string> describeImage(const osg::Image& image, TextureFormat format,
         TextureEncoding encoding, std::vector<MipLevel>& levels, std::vector<std::byte>& texels);
 
+    /// `describeImage` into storage the caller sized, which nothing here allocates: `levels` one for each level the
+    /// image keeps (`levelCountOf`), and `laid` as long as `laidBytes` says, nothing where the image is spanned where
+    /// it lies.
+    Result<TextureData, std::string> describeImage(const osg::Image& image, TextureFormat format,
+        TextureEncoding encoding, std::span<MipLevel> levels, std::span<std::byte> laid);
+
     /// `describeImage` of the finest level alone, as a colour, for a reader of nothing else: the
     /// coarser levels are neither held against OpenSceneGraph's count nor laid, and a volume's first
     /// slice of it is spanned where it lies.

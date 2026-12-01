@@ -24,6 +24,8 @@ namespace VFS
 
         std::filesystem::file_time_type getLastModified() const override;
 
+        Result<FileStat, std::error_code> getStat() const override;
+
         std::string getStem() const override;
 
     private:

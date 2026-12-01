@@ -36,13 +36,13 @@ namespace Rtx
             {
                 return mRenderer.priceStructure(shape);
             }
-            bool standsStructures() const override { return mRenderer.standsStructures(); }
             ContentBudget openFrame(DeviceEvents& events) override { return mRenderer.openFrame(events); }
             DeviceEpoch handOver(SceneSlot slot, const SceneDesc& /*scene*/, std::span<const ResidencyOp> ops) override
             {
                 // The scene the world was stood with, which a placement must name.
                 return mRenderer.handOver(slot, mScene, ops);
             }
+            DeviceEpoch retireEpoch() const override { return mRenderer.retireEpoch(); }
             void acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes) override
             {
                 mRenderer.acquireBlock(block, arena, bytes);

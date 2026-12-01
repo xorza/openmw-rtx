@@ -60,7 +60,7 @@ namespace Rtx
 
     /// What the game says of one reference the ring holds, which the content files cannot. One for
     /// each placement of it and one for its lamp, so a lamp's light hears what its model hears —
-    /// `CellPlacer::standsBy`.
+    /// `ReferenceWord::standsBy`.
     struct ReferenceState
     {
         ESM::RefNum mRefNum;
@@ -148,23 +148,22 @@ namespace Rtx
     };
 
     /// **What a held cell asks of one material it holds**: the finest footprint its placements wearing the material
-    /// lay before any distance, `0.5 log2(UvDensity / scale²)` at its least (`footprintStep`), and the step it last
-    /// asked at by its distance, or none yet. One a material a cell, so a band crossing re-asks each material once
+    /// lay before any distance, `0.5 log2(UvDensity / scale²)` at its least (`footprintStep`), and the ask it last
+    /// made by its distance, or none yet. One a material a cell, so a band crossing re-asks each material once
     /// (`CellPlacer::askByDistance`).
     struct RingAsk
     {
         MaterialIndex mMaterial = sNoRow;
         float mFootprint = 0.0f;
-        std::optional<std::uint8_t> mStep{};
+        MaterialAsk mAsk{};
     };
 
-    /// A cell's ground as the frame holds it: its rows, where it stands, and the readings of its
-    /// textures. Its own type, because they are empty together. How many layers it has and whether
-    /// it is flattened are its material row's, which is read and not copied.
+    /// A cell's ground as the frame holds it: its rows and where it stands. Its own type, because they are empty
+    /// together. How many layers it has and whether it is flattened are its material row's, which is read and not
+    /// copied, and its textures are that row's layers', which the texture table holds.
     struct HeldGround
     {
-        /// Whether the land stands anything, and so whether the rows below name anything. A flag
-        /// and not an empty optional, so the texture list keeps its room from one cell to the next.
+        /// Whether the land stands anything, and so whether the rows below name anything.
         bool mStands = false;
 
         /// The rows the ring stands, which no drawable and no state set will ever name, at the
@@ -175,11 +174,8 @@ namespace Rtx
         MeshHold mMeshHold;
         MaterialHold mMaterialHold;
 
-        /// The readings of its textures, held for as long as the cell is.
-        std::vector<PreparedTexture*> mTextures;
-
-        /// Empties it for the next cell, keeping the room the texture list grew.
-        void reuse() { reuseKeeping(*this, &HeldGround::mTextures); }
+        /// Empties it for the next cell.
+        void reuse() { reuseKeeping(*this); }
     };
 
     /// A cell the frame has adopted. Its vectors are kept when it is dropped, so a cell that arrives
@@ -238,7 +234,7 @@ namespace Rtx
                        [](const Placement& placement) { return placement.mStood.isStanding(); })
                 && !mGround.mStood.isStanding() && "a cell reused with something still standing");
 
-            assert(std::none_of(mAsks.begin(), mAsks.end(), [](const RingAsk& ask) { return ask.mStep.has_value(); })
+            assert(std::none_of(mAsks.begin(), mAsks.end(), [](const RingAsk& ask) { return !ask.mAsk.empty(); })
                 && "a cell reused with its asks still standing");
             reuseKeeping(*this, &HeldCell::mPlacements, &HeldCell::mTurned, &HeldCell::mPlaces, &HeldCell::mModels,
                 &HeldCell::mLights, &HeldCell::mByReference, &HeldCell::mByGate, &HeldCell::mGround, &HeldCell::mAsks);
@@ -260,7 +256,7 @@ namespace Rtx
 
         /// The materials its placements wear, each once, which it asks at the finest footprint for as long as it is
         /// held: a plant stands within the groundcover's reach, which is near.
-        std::vector<MaterialIndex> mAsked;
+        std::vector<MaterialAsk> mAsked;
 
         std::vector<PreparedModel*> mModels;
 

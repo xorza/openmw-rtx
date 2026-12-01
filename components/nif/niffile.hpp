@@ -108,7 +108,6 @@ namespace Nif
 
         /// File name, used for error messages and opening the file
         std::string_view mFilename;
-        std::string& mHash;
 
         /// Record list
         std::vector<std::unique_ptr<Record>>& mRecords;

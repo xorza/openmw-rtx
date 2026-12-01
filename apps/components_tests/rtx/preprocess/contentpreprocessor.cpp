@@ -31,7 +31,7 @@
 #include <components/rtx/common/bufferpool.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/chainbuild.hpp>
-#include <components/rtx/image/madeimage.hpp>
+#include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
@@ -274,7 +274,6 @@ namespace Rtx
                 for (const ChainBuffer exact : { ChainBuffer::File, ChainBuffer::Alpha, ChainBuffer::Texels,
                          ChainBuffer::Band, ChainBuffer::Ring })
                     EXPECT_EQ(held[exact], predicted[exact]) << encoding << " " << static_cast<std::int32_t>(exact);
-                EXPECT_EQ(held[ChainBuffer::Payload], 0u) << "the store frees the payload";
             }
 
             // And a conversion, both ways, of a 64-square BC1 diffuse and a 32 by 16 loose `_spec`.
@@ -303,7 +302,7 @@ namespace Rtx
             const osg::ref_ptr<osg::Image> smallImage = makeBc1(16, 16, 1);
             const ChainPass::Input small{ .mImage = *smallImage, .mEncoding = TextureEncoding::Data };
             const ChainScratch predicted = ChainPass::scratchOf(small);
-            EXPECT_EQ(afterLarge.growthTo(predicted), predicted[ChainBuffer::Payload]) << "the payload alone";
+            EXPECT_EQ(afterLarge.growthTo(predicted), 0u) << "the made chain is the payload: nothing beside it";
             ASSERT_TRUE(Testing::chainOf(content, small).has_value());
             EXPECT_EQ(heldBy(content).mBytes, afterLarge.mBytes) << "a smaller file grows nothing";
         }
@@ -467,6 +466,33 @@ namespace Rtx
             EXPECT_EQ(pastOwn.size(), 2u) << "a payload that is no chain is left as it was";
             Misc::ByteBuffer empty;
             EXPECT_FALSE(ContentCodec<MadeChain>::decode(empty, read));
+        }
+
+        /// **A chain a pass made moves into its payload with no copy**: an 8 by 8 block file's chain, 112 bytes, is
+        /// made with room for the one byte past it, so the payload it is moved into is the chain's own buffer with the
+        /// form's byte appended in place. Reserved exactly, the append reallocated and copied the chain, tens of
+        /// megabytes of a 4096 map's.
+        TEST(RtxContentCodecTest, aChainAPassMadeMovesIntoItsPayloadWithNoCopy)
+        {
+            const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
+            ChainBuild build;
+            TexelScratch scratch;
+            PassStats counted;
+            FileKeys keys(scratch, counted);
+            TexelReads reads;
+            ChainPass pass(build, keys, reads);
+            MadeChain made;
+            pass.run(ChainPass::Input{ .mImage = *single, .mEncoding = TextureEncoding::Colour }, made);
+            ASSERT_EQ(made.mBytes.size(), 112u);
+            ASSERT_GT(made.mBytes.capacity(), made.mBytes.size());
+
+            const std::byte* const chain = made.mBytes.data();
+            const ChainForm form = made.mForm;
+            Misc::ByteBuffer payload;
+            ContentCodec<MadeChain>::encode(std::move(made), payload);
+            EXPECT_EQ(payload.data(), chain) << "the chain was copied to append its form";
+            ASSERT_EQ(payload.size(), 113u);
+            EXPECT_EQ(payload.back(), std::byte{ static_cast<std::uint8_t>(form) });
         }
 
         /// **The facts through the preprocessor answer what the readings of the described level do**, for an image they
@@ -852,7 +878,8 @@ namespace Rtx
             {
                 ContentPreprocessor content(&store);
                 PooledChain made;
-                ASSERT_TRUE(content.chain(input, 0, *pool.reserve(5488), made));
+                PoolCredit room1 = *pool.reserve(5488);
+                ASSERT_TRUE(content.chain(input, 0, room1, made));
                 EXPECT_EQ(made.mForm, ChainForm::Bc7);
                 ASSERT_EQ(made.mBytes.bytes().size(), 5488u);
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
@@ -867,7 +894,8 @@ namespace Rtx
             next.flush();
             ContentPreprocessor content(&next);
             PooledChain found;
-            ASSERT_TRUE(content.chain(input, 0, *pool.reserve(5488), found));
+            PoolCredit room2 = *pool.reserve(5488);
+            ASSERT_TRUE(content.chain(input, 0, room2, found));
             EXPECT_EQ(found.mForm, ChainForm::Bc7);
             EXPECT_EQ(found.mFirst, 0u);
             EXPECT_EQ(Misc::ByteBuffer(found.mBytes.bytes().begin(), found.mBytes.bytes().end()), madeBytes);
@@ -884,23 +912,27 @@ namespace Rtx
             EXPECT_EQ(sFromThird.offsetOf(2), 5120u);
             EXPECT_EQ(sFromThird.bytes(), 5488u - 5120u);
             PooledChain coarse;
-            ASSERT_TRUE(content.chain(input, 2, *pool.reserve(368), coarse));
+            PoolCredit room3 = *pool.reserve(368);
+            ASSERT_TRUE(content.chain(input, 2, room3, coarse));
             EXPECT_EQ(coarse.mFirst, 2u);
             EXPECT_EQ(Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
                 Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end()))
                 << "the levels read from the file are the levels made";
             coarse = PooledChain();
             ContentPreprocessor alone(nullptr);
-            ASSERT_TRUE(alone.chain(input, 2, *pool.reserve(368), coarse));
+            PoolCredit room4 = *pool.reserve(368);
+            ASSERT_TRUE(alone.chain(input, 2, room4, coarse));
             EXPECT_EQ(coarse.mFirst, 2u);
             EXPECT_EQ(Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
                 Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end()))
                 << "a chain made hands over from the first level asked as one read does";
-            const osg::ref_ptr<const MadeImage> held = MadeImage::make(sFromThird, std::move(coarse.mBytes));
-            ASSERT_EQ(held->getLevels().size(), 7u);
-            EXPECT_EQ(held->getLevels()[2].mOffset, 0u) << "the first level held begins the bytes";
-            EXPECT_EQ(held->getLevels()[3].mOffset, 256u);
-            EXPECT_EQ(held->getLevels()[2].mWidth, 16u);
+            ASSERT_EQ(coarse.mBytes.bytes().size(), sFromThird.bytes());
+            std::array<MipLevel, 7> held{};
+            sFromThird.lay(held);
+            EXPECT_EQ(held[1].mOffset, 0u) << "a level before the first held is held nowhere";
+            EXPECT_EQ(held[2].mOffset, 0u) << "the first level held begins the bytes";
+            EXPECT_EQ(held[3].mOffset, 256u);
+            EXPECT_EQ(held[2].mWidth, 16u);
         }
 
         /// **A level that fails its digest gives its buffer back and keeps its room for the run made instead**: the
@@ -925,7 +957,8 @@ namespace Rtx
                 ContentStore::Store store(folder, sContentStorePolicy);
                 ContentPreprocessor content(&store);
                 PooledChain made;
-                ASSERT_TRUE(content.chain(input, 0, *pool.reserve(112), made));
+                PoolCredit room5 = *pool.reserve(112);
+                ASSERT_TRUE(content.chain(input, 0, room5, made));
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
                 store.flush();
                 path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
@@ -944,7 +977,8 @@ namespace Rtx
             next.flush();
             ContentPreprocessor content(&next);
             PooledChain again;
-            ASSERT_TRUE(content.chain(input, 0, *pool.reserve(112), again));
+            PoolCredit room6 = *pool.reserve(112);
+            ASSERT_TRUE(content.chain(input, 0, room6, again));
             EXPECT_EQ(Misc::ByteBuffer(again.mBytes.bytes().begin(), again.mBytes.bytes().end()), madeBytes);
             EXPECT_EQ(pool.getHeld().mCharged, std::size_t{ 64 } << 10);
             EXPECT_EQ(next.getStats().mRefused, 1u) << "the level's digest";
@@ -986,7 +1020,8 @@ namespace Rtx
             BufferPool pool(std::size_t{ 1 } << 20);
             ContentPreprocessor content(&store);
             PooledChain made;
-            ASSERT_TRUE(content.chain(input, 0, *pool.reserve(112), made));
+            PoolCredit room7 = *pool.reserve(112);
+            ASSERT_TRUE(content.chain(input, 0, room7, made));
             EXPECT_EQ(made.mForm, ChainForm::Bc7);
             EXPECT_EQ(made.mBytes.bytes().size(), 112u);
             EXPECT_EQ(pool.getHeld().mCharged, std::size_t{ 64 } << 10);
@@ -996,9 +1031,10 @@ namespace Rtx
         /// **A stored chain that reads whole and does not fit its file is run again and replaced**, as a
         /// shape is: an 8 by 8 BC1 file of one level makes its chain whole in BC7 to a texel, 64 + 16 +
         /// 16 + 16 = 112 bytes. A form's byte alone, 111 bytes, 113 bytes, an own chain a level short, and
-        /// nothing standing with a byte held are each a miss, and the run's 112 bytes are filed in the
-        /// misfit's place. An 8 by 8 file of two levels keeps both in its own chain, 32 + 8 = 40, as data
-        /// or painted, and its 4 by 4 level alone fits neither; a loose file has no chain but BC7's.
+        /// nothing standing with a byte held are each a miss, as are the right 112 bytes under a table of three
+        /// levels and under one of four cut elsewhere, and the run's 112 bytes are filed in the misfit's place. An 8 by
+        /// 8 file of two levels keeps both in its own chain, 32 + 8 = 40, as data or painted, and its 4 by 4 level
+        /// alone fits neither; a loose file has no chain but BC7's.
         TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain)
         {
             const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
@@ -1019,6 +1055,9 @@ namespace Rtx
                 std::string_view mName;
                 ChainForm mForm;
                 std::size_t mBytes;
+
+                /// Where the entry says its segments end, or none for the payload whole.
+                std::vector<std::uint64_t> mSegmentEnds{};
             };
             const std::vector<Misfit> misfits{
                 { "a form's byte alone", ChainForm::Bc7, 0 },
@@ -1026,12 +1065,15 @@ namespace Rtx
                 { "a chain a byte long", ChainForm::Bc7, 113 },
                 { "an own chain a level short", ChainForm::Own, 8 },
                 { "nothing standing with a byte held", ChainForm::Stands, 1 },
+                { "the right bytes cut into three levels", ChainForm::Bc7, 112, { 64, 80, 112, 113 } },
+                { "the right bytes cut at other levels", ChainForm::Bc7, 112, { 16, 32, 48, 112, 113 } },
             };
             for (std::size_t at = 0; at < misfits.size(); ++at)
             {
                 const Misfit& misfit = misfits[at];
                 const MadeChain stored{ .mForm = misfit.mForm, .mBytes = Misc::ByteBuffer(misfit.mBytes) };
-                EXPECT_FALSE(ChainPass::fits(input, stored)) << misfit.mName;
+                // A table that misfits lays bytes that fit: the entry's own word, which only its read meets.
+                EXPECT_EQ(ChainPass::fits(input, stored), !misfit.mSegmentEnds.empty()) << misfit.mName;
 
                 Misc::ByteBuffer payload;
                 ContentCodec<MadeChain>::encode(stored, payload);
@@ -1041,7 +1083,7 @@ namespace Rtx
                     .mKind = storeKindOf(ContentPassId::Chain),
                     .mVersion = ChainPass::sVersion,
                     .mPayload = payload,
-                    .mSegmentEnds = {} });
+                    .mSegmentEnds = misfit.mSegmentEnds });
                 store.flush();
                 ContentPreprocessor content(&store);
                 for (std::int32_t ask = 0; ask < 2; ++ask)
@@ -1125,7 +1167,7 @@ namespace Rtx
         {
             constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
             Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-            Resource::MemoryArbiter memory(budget);
+            Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
             ChainScratch scratch;
             scratch[ChainBuffer::Made] = static_cast<std::size_t>(6 * gib);
             const osg::ref_ptr<osg::Image> file = makeImage(sPaint, "painted.dds");

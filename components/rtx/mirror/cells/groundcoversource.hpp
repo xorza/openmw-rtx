@@ -1,10 +1,12 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include <osg/Vec2i>
 
 #include <components/esm/refid.hpp>
+#include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -19,9 +21,15 @@ namespace Rtx
     public:
         virtual ~GroundcoverSource() = default;
 
+        /// What one reader keeps from one cell to the next, the readers and buffers `collect` reads with, as
+        /// `Terrain::ObjectStorage::makeCollector` makes a reader's: the source holds nothing of a read, so the
+        /// frame that owns it and the thread that reads through it share no state.
+        virtual std::unique_ptr<Terrain::RefCollector> makeCollector() const = 0;
+
         /// Appends the references of the exterior cell at `cell` the density keeps, in the order of
-        /// their numbers. Called on the ring's reader thread and nowhere else.
-        virtual void collect(const osg::Vec2i& cell, std::vector<Terrain::PagedCellRef>& into) = 0;
+        /// their numbers, read with the `collector` the caller had made.
+        virtual void collect(const osg::Vec2i& cell, Terrain::RefCollector& collector,
+            std::vector<Terrain::PagedCellRef>& into) const = 0;
 
         /// The model `record` names, empty where it names none. The reader thread's as well.
         virtual VFS::Path::NormalizedView modelOf(const ESM::RefId& record) const = 0;

@@ -91,16 +91,15 @@ namespace Rtx
         virtual std::optional<ContentPrice> priceImage(const ImageShape& shape) const = 0;
         virtual ContentPrice priceStructure(const StructureShape& shape) const = 0;
 
-        /// Whether the device stands meshes' structures in the arena's slots, as `BuildStructure` names them; a
-        /// device that does not keeps them in memory of its own, outside the cap, and is handed no structure's
-        /// operation.
-        virtual bool standsStructures() const = 0;
-
         /// Reads the budget and fills `events`, which the caller keeps and this clears first.
         virtual ContentBudget openFrame(DeviceEvents& events) = 0;
 
         /// Appends what arrived in `scene`, does `ops` in order and places it: one submit, whose epoch it answers.
         virtual DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) = 0;
+
+        /// **The epoch what goes with no hand-over of its own retires at**: the stamp the device's own burials take
+        /// now, past every submit that may read what is let go, a trace of the scene among them.
+        virtual DeviceEpoch retireEpoch() const = 0;
 
         /// Waits until every block asked is answered: what a run that compares frames calls before a frame opens, so
         /// two processes take each block on one frame whatever the device's thread's timing.

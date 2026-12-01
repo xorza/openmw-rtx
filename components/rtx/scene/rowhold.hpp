@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cassert>
+#include <cstdint>
 #include <exception>
 #include <utility>
 
@@ -75,6 +76,54 @@ namespace Rtx
 
         I mIndex = sNoRow;
         HoldTier mTier = HoldTier::Unheld;
+    };
+
+    /// **One ask of a material's textures at a footprint's step**, taken by `SceneDesc::askMaterial` and given back
+    /// by `SceneDesc::unask`, which empties it, as a `Hold` is: the step it was asked at goes back with it, where a
+    /// caller that repeated the step could give back another. Move-only and asserted empty where it goes, as a hold.
+    class MaterialAsk
+    {
+    public:
+        MaterialAsk() = default;
+
+        ~MaterialAsk()
+        {
+            assert((mMaterial == sNoRow || std::uncaught_exceptions() > 0) && "an ask of a material nothing gave back");
+        }
+
+        MaterialAsk(const MaterialAsk&) = delete;
+        MaterialAsk& operator=(const MaterialAsk&) = delete;
+
+        MaterialAsk(MaterialAsk&& other) noexcept
+            : mMaterial(std::exchange(other.mMaterial, sNoRow))
+            , mStep(other.mStep)
+        {
+        }
+
+        MaterialAsk& operator=(MaterialAsk&& other) noexcept
+        {
+            assert((this == &other || mMaterial == sNoRow) && "an ask written over while it still asks");
+            mMaterial = std::exchange(other.mMaterial, sNoRow);
+            mStep = other.mStep;
+            return *this;
+        }
+
+        bool empty() const { return mMaterial == sNoRow; }
+
+        /// Whether it asks, and at `step`.
+        bool asksAt(const std::uint8_t step) const { return mMaterial != sNoRow && mStep == step; }
+
+    private:
+        friend class SceneDesc;
+
+        MaterialAsk(const MaterialIndex material, const std::uint8_t step)
+            : mMaterial(material)
+            , mStep(step)
+        {
+        }
+
+        MaterialIndex mMaterial = sNoRow;
+        std::uint8_t mStep = 0;
     };
 
     struct MeshRange;

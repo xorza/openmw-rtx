@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-#include <utility>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/halffloat.hpp>
@@ -121,13 +120,7 @@ namespace Rtx
 
     Image::Image(Unbound, const Device& device, const ImageDescription& description, std::string_view name)
         : mDevice(&device)
-        , mWidth(description.mWidth)
-        , mHeight(description.mHeight)
-        , mDepth(description.mDepth)
-        , mFormat(description.mFormat)
-        , mUsage(description.mUsage)
-        , mMipLevels(description.mMipLevels)
-        , mStorageFormat(description.mStorageFormat)
+        , mDescription(description)
     {
         const ImageCreate create(description);
         mHandle = Owned<VkImage, vkDestroyImage>::make(device, vkCreateImage, create.get(), "vkCreateImage");
@@ -137,15 +130,16 @@ namespace Rtx
     void Image::bind(const VkDeviceMemory memory, const VkDeviceSize offset, std::string_view name)
     {
         const Device& device = *mDevice;
-        const bool volume = mDepth > 1;
-        const bool twoFormats = mStorageFormat != VK_FORMAT_UNDEFINED && mStorageFormat != mFormat;
+        const bool volume = mDescription->mDepth > 1;
+        const bool twoFormats = mDescription->mStorageFormat != VK_FORMAT_UNDEFINED
+            && mDescription->mStorageFormat != mDescription->mFormat;
 
         checkVk(device, vkBindImageMemory(device.getHandle(), mHandle.get(), memory, offset), "vkBindImageMemory");
 
         const VkImageViewUsageCreateInfo sampledOnly{
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO,
             .pNext = nullptr,
-            .usage = mUsage & ~VkImageUsageFlags{ VK_IMAGE_USAGE_STORAGE_BIT },
+            .usage = mDescription->mUsage & ~VkImageUsageFlags{ VK_IMAGE_USAGE_STORAGE_BIT },
         };
         const VkImageViewCreateInfo view{
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
@@ -153,23 +147,23 @@ namespace Rtx
             .flags = 0,
             .image = mHandle.get(),
             .viewType = volume ? VK_IMAGE_VIEW_TYPE_3D : VK_IMAGE_VIEW_TYPE_2D,
-            .format = mFormat,
+            .format = mDescription->mFormat,
             .components = {},
-            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mMipLevels, 0, 1 },
+            .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 },
         };
         mView = Owned<VkImageView, vkDestroyImageView>::make(device, vkCreateImageView, view, "vkCreateImageView");
 
         // Only where something will write through them. A storage descriptor is what these views
         // exist for, and an image without the usage bit can have none — a chain that is only ever
         // sampled would be paying for views nothing may name.
-        if ((mMipLevels > 1 || twoFormats) && (mUsage & VK_IMAGE_USAGE_STORAGE_BIT) != 0)
+        if ((mDescription->mMipLevels > 1 || twoFormats) && (mDescription->mUsage & VK_IMAGE_USAGE_STORAGE_BIT) != 0)
         {
-            assert(mMipLevels <= sMaxLevels && "a chain longer than the largest side a device takes");
-            for (std::uint32_t level = 0; level < mMipLevels; ++level)
+            assert(mDescription->mMipLevels <= sMaxLevels && "a chain longer than the largest side a device takes");
+            for (std::uint32_t level = 0; level < mDescription->mMipLevels; ++level)
             {
                 VkImageViewCreateInfo one = view;
                 one.pNext = nullptr;
-                one.format = twoFormats ? mStorageFormat : mFormat;
+                one.format = twoFormats ? mDescription->mStorageFormat : mDescription->mFormat;
                 one.subresourceRange.baseMipLevel = level;
                 one.subresourceRange.levelCount = 1;
                 mLevelViews[level]
@@ -180,47 +174,6 @@ namespace Rtx
         }
 
         device.setName(mView.get(), name);
-    }
-
-    Image::Image(Image&& other) noexcept
-        : mDevice(std::exchange(other.mDevice, nullptr))
-        , mMemory(std::move(other.mMemory))
-        , mHandle(std::move(other.mHandle))
-        , mView(std::move(other.mView))
-        , mLevelViews(std::move(other.mLevelViews))
-        , mLevelViewCount(std::exchange(other.mLevelViewCount, 0))
-        , mWidth(std::exchange(other.mWidth, 0))
-        , mHeight(std::exchange(other.mHeight, 0))
-        , mDepth(std::exchange(other.mDepth, 1))
-        , mFormat(std::exchange(other.mFormat, VK_FORMAT_UNDEFINED))
-        , mUsage(std::exchange(other.mUsage, 0))
-        , mMipLevels(std::exchange(other.mMipLevels, 1))
-        , mStorageFormat(std::exchange(other.mStorageFormat, VK_FORMAT_UNDEFINED))
-    {
-    }
-
-    Image& Image::operator=(Image&& other) noexcept
-    {
-        if (this != &other)
-        {
-            // The views first, then the image, then its memory: the order the graveyard ends them
-            // in, as the destructor buries them.
-            mLevelViews = std::move(other.mLevelViews);
-            mLevelViewCount = std::exchange(other.mLevelViewCount, 0);
-            mView = std::move(other.mView);
-            mHandle = std::move(other.mHandle);
-            mMemory = std::move(other.mMemory);
-            mDevice = std::exchange(other.mDevice, nullptr);
-            mWidth = std::exchange(other.mWidth, 0);
-            mHeight = std::exchange(other.mHeight, 0);
-            mDepth = std::exchange(other.mDepth, 1);
-            mFormat = std::exchange(other.mFormat, VK_FORMAT_UNDEFINED);
-            mUsage = std::exchange(other.mUsage, 0);
-            mMipLevels = std::exchange(other.mMipLevels, 1);
-            mStorageFormat = std::exchange(other.mStorageFormat, VK_FORMAT_UNDEFINED);
-        }
-
-        return *this;
     }
 
     void Image::transition(VkCommandBuffer commands, const ImageUse& from, const ImageUse& to) const
@@ -236,14 +189,14 @@ namespace Rtx
         // from nothing, and the writes ordered over everything, which no image barrier names.
         if (from.mLayout == VK_IMAGE_LAYOUT_UNDEFINED && from.mAccess != 0)
         {
-            barriers.add(describeLevels(0, mMipLevels, ImageUse{ from.mLayout, from.mStage, 0 }, to));
+            barriers.add(describeLevels(0, mDescription->mMipLevels, ImageUse{ from.mLayout, from.mStage, 0 }, to));
             barriers.add(memoryBarrier(BufferUse{ from.mStage, from.mAccess }, BufferUse{ to.mStage, to.mAccess }));
             return;
         }
 
         if (from.mLayout != to.mLayout)
         {
-            barriers.add(describeLevels(0, mMipLevels, from, to));
+            barriers.add(describeLevels(0, mDescription->mMipLevels, from, to));
             return;
         }
 
@@ -257,11 +210,12 @@ namespace Rtx
     {
         assert(!isEmpty() && "a clear of an image nobody made");
 
-        assert((mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written");
+        assert((mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0
+            && "a clear of an image not made to be written");
 
         transition(commands, from, Use::sClearWrite);
 
-        const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mMipLevels, 0, 1 };
+        const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 };
         vkCmdClearColorImage(commands, mHandle.get(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
 
         transition(commands, Use::sClearWrite, to);
@@ -270,8 +224,9 @@ namespace Rtx
     void Image::clearInGeneral(VkCommandBuffer commands, const VkClearColorValue& colour) const
     {
         assert(!isEmpty() && "a clear of an image nobody made");
-        assert((mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written");
-        const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mMipLevels, 0, 1 };
+        assert((mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0
+            && "a clear of an image not made to be written");
+        const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 };
         vkCmdClearColorImage(commands, mHandle.get(), VK_IMAGE_LAYOUT_GENERAL, &colour, 1, &whole);
     }
 
@@ -280,8 +235,8 @@ namespace Rtx
     {
         assert(!isEmpty() && "a copy out of an image nobody made");
 
-        assert(extent.width <= mWidth && "a copy of more than this image holds");
-        assert(extent.height <= mHeight && "a copy of more than this image holds");
+        assert(extent.width <= mDescription->mWidth && "a copy of more than this image holds");
+        assert(extent.height <= mDescription->mHeight && "a copy of more than this image holds");
         assert(extent.width <= into.getWidth() && extent.height <= into.getHeight()
             && "a copy of more than the target holds");
 
@@ -307,9 +262,9 @@ namespace Rtx
 
     VkDeviceSize Image::getReadBytes(const std::uint32_t level) const
     {
-        assert(level < mMipLevels && "a level this image does not hold");
-        assert(mDepth == 1 && "a read hands back one slice, and a volume has more than one");
-        return VkDeviceSize{ getWidthAt(level) } * getHeightAt(level) * formatInfoOf(mFormat).mTexelBytes;
+        assert(level < mDescription->mMipLevels && "a level this image does not hold");
+        assert(mDescription->mDepth == 1 && "a read hands back one slice, and a volume has more than one");
+        return VkDeviceSize{ getWidthAt(level) } * getHeightAt(level) * formatInfoOf(mDescription->mFormat).mTexelBytes;
     }
 
     void Image::recordRead(const VkCommandBuffer commands, const ImageUse& before, const ImageUse& after,
@@ -335,7 +290,7 @@ namespace Rtx
     {
         const VkDeviceSize bytes = getReadBytes(level);
         assert(pixels.size() == bytes && "a read into room of another size than the level");
-        landing.growTo(bytes);
+        landing.ensure(bytes);
 
         // Back where it was found. Reading an image is not a change to it, and a caller that
         // has to know a read moved it is one that will forget: the GUI's own table is sampled
@@ -352,7 +307,8 @@ namespace Rtx
 
     void Image::read(const VkImageLayout layout, std::vector<std::uint8_t>& pixels, const std::uint32_t level) const
     {
-        GrowableBuffer landing(*mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "read back");
+        GrowableBuffer landing(
+            *mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "read back", GrowableBuffer::Exact{});
         pixels.resize(getReadBytes(level));
         read(layout, landing, std::as_writable_bytes(std::span(pixels)), level);
     }
@@ -364,7 +320,7 @@ namespace Rtx
 
         // Every format read back this way is named in `formatInfoOf`, and one decoded as bytes is an end
         // rather than a `memcpy`, which would return motion channels as pairs of halves.
-        switch (formatInfoOf(mFormat).mDecode)
+        switch (formatInfoOf(mDescription->mFormat).mDecode)
         {
             case TexelDecode::Half:
                 values.resize(bytes.size() / sizeof(std::uint16_t));

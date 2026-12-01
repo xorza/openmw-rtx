@@ -8,7 +8,7 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/retiring.hpp>
+#include <components/rtx/common/retiring.hpp>
 
 #include "buffer.hpp"
 

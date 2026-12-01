@@ -167,6 +167,47 @@ namespace Rtx
             EXPECT_EQ(dispatcher.getHeld(), 80u);
             EXPECT_EQ(dispatcher.getHeldMost(), 80u);
         }
+        /// **A chain that holds its image by a header counts its texels from its start, and one that holds them whole
+        /// from its walk**: under a budget of 100, two chains of 10 each of an image of 60. Held whole, as a ground
+        /// layer's file is, both count as queued, 120, and neither fits beside the other: the first runs alone and
+        /// the second waits. Held by headers, as a model's textures are, neither counts while it waits; the first
+        /// starts at 70, and the second, 70 more, waits for it all the same. Either way the second then runs on the
+        /// thread that keeps the first's scratch, 70 in all.
+        TEST(RtxPreparationDispatcherTest, aHeadersTexelsCountFromItsChainsStart)
+        {
+            for (const bool headers : { false, true })
+            {
+                SCOPED_TRACE(headers);
+                PreparationDispatcher dispatcher(2, 0, std::uint64_t{ 100 });
+                ChainNeed need = chainOf(10, 60);
+                need.mHeaderBytes = headers ? 60 : 0;
+                dispatcher.queue(need);
+                dispatcher.queue(need);
+                EXPECT_EQ(dispatcher.getHeld(), headers ? 0u : 120u);
+
+                const Dispatch first = dispatcher.next(0, 0.0);
+                ASSERT_EQ(first.mKind, Kind::Chain);
+                EXPECT_EQ(dispatcher.getHeld(), headers ? 70u : 130u);
+                EXPECT_EQ(dispatcher.next(1, 0.0).mKind, Kind::Wait);
+
+                dispatcher.ended(0, keeping(10), 0, 0);
+                EXPECT_EQ(dispatcher.getHeld(), headers ? 10u : 70u);
+                const Dispatch second = dispatcher.next(0, 0.0);
+                ASSERT_EQ(second.mKind, Kind::Chain);
+                EXPECT_EQ(dispatcher.getHeld(), 70u) << "the scratch it kept, grown by nothing, and the image";
+                dispatcher.ended(0, keeping(10), 0, 0);
+            }
+
+            // Three headers under the same budget: one at a time is 70, and a walk's images beside them fit, where
+            // three queued files of 60 were 180 before any was read.
+            PreparationDispatcher dispatcher(2, 1, std::uint64_t{ 100 });
+            ChainNeed need = chainOf(10, 60);
+            need.mHeaderBytes = 60;
+            dispatcher.queue(need);
+            EXPECT_EQ(dispatcher.next(0, 0.0).mKind, Kind::Chain);
+            EXPECT_EQ(dispatcher.next(1, 0.0).mKind, Kind::Walk) << "a walk refused beside one chain of a header";
+        }
+
         /// **A head that grows less on another idle thread is left to it, and this thread backfills beside
         /// it**: a budget of 100, thread 0 keeping 60, a head of 60 and a chain of 30. Thread 1 asks first: the
         /// head grows nothing on thread 0, so thread 1 takes the 30, which fits beside the head's room, and

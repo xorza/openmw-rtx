@@ -161,18 +161,20 @@ namespace
     }
 
     /// **The memory the process may still take is stated on Linux, and no more than the machine has**:
-    /// more than nought and at most its physical pages; nothing on a system with no `/proc/meminfo`.
+    /// more than nought and at most its physical pages; unstated, and not a read that failed, on a system with no
+    /// `/proc/meminfo`.
     TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost)
     {
-        const std::optional<std::uint64_t> available = Platform::availableMemory();
+        const Result<std::uint64_t, Platform::MemoryUnread> available = Platform::availableMemory();
         if (!std::filesystem::exists("/proc/meminfo"))
         {
-            EXPECT_FALSE(available.has_value());
+            ASSERT_FALSE(available.isOk());
+            EXPECT_EQ(available.error(), Platform::MemoryUnread::Unstated);
             return;
         }
-        ASSERT_TRUE(available.has_value());
-        EXPECT_GT(*available, 0u);
-        EXPECT_LE(*available,
+        ASSERT_TRUE(available.isOk());
+        EXPECT_GT(available.value(), 0u);
+        EXPECT_LE(available.value(),
             static_cast<std::uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
     }
 }

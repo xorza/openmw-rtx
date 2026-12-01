@@ -71,8 +71,8 @@ namespace Rtx
 
         mImages.push_back(std::move(image));
         mForms.push_back(AlphaForm::Straight);
-        mCopies.push_back(Copy{ .mBuffer
-            = GrowableBuffer(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "gui read back") });
+        mCopies.push_back(Copy{ .mBuffer = GrowableBuffer(mDevice, BufferKind::ReadBack,
+                                    VK_BUFFER_USAGE_TRANSFER_DST_BIT, "gui read back", GrowableBuffer::Exact{}) });
         return GuiSlot(static_cast<std::uint32_t>(mImages.size() - 1));
     }
 
@@ -171,7 +171,7 @@ namespace Rtx
         // Buried and not destroyed where it has to grow: a batch recorded against it may not have
         // run.
         Copy& copy = mCopies[slot.at()];
-        copy.mBuffer.growTo(bytes);
+        copy.mBuffer.ensure(bytes);
 
         image.recordRead(commands, Use::sFragmentSample, Use::sFragmentSample, copy.mBuffer.get());
 

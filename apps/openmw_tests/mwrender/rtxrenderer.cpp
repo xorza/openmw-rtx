@@ -69,6 +69,10 @@ namespace MWRender
         static_assert(noexcept(std::declval<RtxRenderer&>().setVSync(std::declval<SDLUtil::VSyncMode>())));
         static_assert(noexcept(std::declval<const RtxRenderer&>().support()));
         static_assert(noexcept(std::declval<RtxRenderer&>().getStartTick()));
+        // Called where the cells change, inside the engine's update, whose catch would log a throw and repeat the
+        // change over a renderer stopped mid-frame.
+        static_assert(noexcept(std::declval<RtxRenderer&>().standWhole(std::declval<const SceneFrame&>(),
+            std::declval<const WorldChanged&>(), std::declval<Loading::Listener&>())));
 
         static_assert(!noexcept(std::declval<RtxRenderer&>().renderFrame(std::declval<const SceneFrame&>())));
         static_assert(!noexcept(std::declval<RtxRenderer&>().prepareContent(

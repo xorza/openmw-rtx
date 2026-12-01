@@ -18,6 +18,7 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/graveyard.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
@@ -382,11 +383,11 @@ namespace Rtx
             const VkDeviceSize sized = std::max(VkDeviceSize{ 1 } << 20, essential);
             {
                 GrowableBuffer table(device, BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "owed table");
-                table.growTo(sized);
+                table.ensure(sized);
                 const VkDeviceSize made = table.get().getSize();
                 ASSERT_GT(2 * made, essential);
                 EXPECT_EQ(memory.getLargestOwed(), 2 * made) << "its next growth, the largest";
-                table.outgrow(made + 1);
+                table.ensure(made + 1);
                 EXPECT_EQ(table.get().getSize(), 2 * made) << "a growth doubles";
                 EXPECT_EQ(memory.getLargestOwed(), 4 * made);
             }
@@ -402,10 +403,10 @@ namespace Rtx
             const VkDeviceSize reserve = memory.getFrameReserve();
             memory.reserveFrame(frame);
             EXPECT_EQ(memory.getOwedOutside(), essential) << "a reserve the targets fill owes nothing more";
-            const VkDeviceSize targeted = device.getContent().capUnder(memory);
+            const VkDeviceSize targeted = memory.contentCap(SlotLayout{}.mChunkBytes);
             memory.reserveFrame(frame + 2 * sContentBlockBytes);
             EXPECT_EQ(memory.getOwedOutside(), essential + 2 * sContentBlockBytes);
-            EXPECT_EQ(targeted - device.getContent().capUnder(memory), 2 * sContentBlockBytes)
+            EXPECT_EQ(targeted - memory.contentCap(SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
                 << "the reserve beyond the targets";
             memory.reserveFrame(reserve);
             device.waitIdle();
@@ -450,6 +451,72 @@ namespace Rtx
             EXPECT_NE(essential.mMemory.getHandle(), VK_NULL_HANDLE);
         }
 
+        /// **A range assigned over is buried, and an idle queue gives it back**: two megabytes taken, the second moved
+        /// over the first. The first is in the graveyard and still counted, a frame in flight being free to read it;
+        /// once the queue is idle and collected it is gone from both, and the one that stands is counted alone.
+        TEST_F(RtxMemoryTest, aRangeAssignedOverIsBuriedAndAnIdleQueueGivesItBack)
+        {
+            const Device& device = getDevice();
+            MemoryAllocator& memory = device.getMemory();
+            device.waitIdle();
+            device.collectIdle();
+            const std::size_t buried = device.getGraveyard().getHeldCount();
+            const VkDeviceSize essential = memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential);
+            constexpr VkDeviceSize megabyte = VkDeviceSize{ 1 } << 20;
+            const VkMemoryRequirements asked{
+                .size = megabyte, .alignment = 1, .memoryTypeBits = memory.getContentTypes()
+            };
+            {
+                DeviceMemory first = memory.take(asked, MemoryUse::Essential, "the first");
+                DeviceMemory second = memory.take(asked, MemoryUse::Essential, "the second");
+                first = std::move(second);
+                EXPECT_EQ(device.getGraveyard().getHeldCount(), buried + 1);
+                EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential) - essential, 2 * megabyte)
+                    << "a buried range left the count before it was given back";
+
+                device.waitIdle();
+                device.collectIdle();
+                EXPECT_EQ(device.getGraveyard().getHeldCount(), buried);
+                EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential) - essential, megabyte);
+            }
+            device.waitIdle();
+            device.collectIdle();
+            EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential), essential);
+        }
+
+        /// **A block past what the heap is held to is refused, and the arena says so by its name**: under a budget of
+        /// a byte the allocator makes no block and the arena answers the one asked as refused, as a card with no room
+        /// answers it; the limit lifted, the same name asked again arrives, and goes back.
+        TEST_F(RtxMemoryTest, aBlockPastWhatTheHeapIsHeldToIsRefusedByName)
+        {
+            MemoryAllocator& memory = getDevice().getMemory();
+            ContentArena& arena = getDevice().getContent();
+            const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
+            const ArenaIndex images = arena.arenaOf(SlotKind::Image);
+            constexpr VkDeviceSize megabyte = VkDeviceSize{ 1 } << 20;
+            std::vector<BlockIndex> arrived;
+            std::vector<BlockIndex> refused;
+            {
+                const Testing::BudgetLimit limit(memory, VkDeviceSize{ 1 });
+                EXPECT_FALSE(memory.takeBlock(type, megabyte).has_value());
+                arena.acquire(BlockIndex(0), images, megabyte);
+                arena.awaitIdle();
+                arena.collect(arrived, refused);
+            }
+            EXPECT_TRUE(arrived.empty());
+            EXPECT_EQ(refused, std::vector{ BlockIndex(0) });
+
+            refused.clear();
+            arena.acquire(BlockIndex(0), images, megabyte);
+            arena.awaitIdle();
+            arena.collect(arrived, refused);
+            EXPECT_EQ(arrived, std::vector{ BlockIndex(0) });
+            EXPECT_TRUE(refused.empty());
+            EXPECT_EQ(arena.getBlock(BlockIndex(0)).getSize(), megabyte);
+            arena.release(BlockIndex(0));
+            arena.awaitIdle();
+        }
+
         /// What each use holds is the size of each range it was given, counted as it is made and
         /// taken off as it goes, and no other use's figure moves.
         TEST_F(RtxMemoryTest, whatEachUseHoldsIsItsRangesExactly)
@@ -476,12 +543,35 @@ namespace Rtx
             const Bound target = bindAs(getDevice(), 1 << 20, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MemoryUse::Frame);
             EXPECT_EQ(held()[0] - before[0], requirements.size);
 
-            // Let go, the range is buried and stays counted until the graveyard gives it back. **The heap holds it no
-            // more**, buried or given back: it goes back once its frames are done (`MemoryAllocator::getVideoBudget`).
+            // Let go, the range is buried and stays counted until the graveyard gives it back. **What the heap holds
+            // moves by a buried block of its own, and by nothing else** (`MemoryAllocator::getVideoBudget`): this
+            // megabyte stands in a block it shares, which the driver counts until the block goes, so its burial takes
+            // nothing off what is held.
             const VkDeviceSize heldWith = memory.getVideoBudget().mHeld;
             table.reset();
             EXPECT_EQ(held()[1] - before[1], requirements.size) << "a range given back before any submit ran";
-            EXPECT_EQ(heldWith - memory.getVideoBudget().mHeld, requirements.size) << "a buried range was held";
+            EXPECT_EQ(memory.getVideoBudget().mHeld, heldWith)
+                << "a range of a shared block left the heap as it was buried";
+
+            // A range the size of a block is an allocation of its own, which goes back once its frames are done: held
+            // no more from its burial.
+            std::optional<Bound> own
+                = bindAs(getDevice(), sContentBlockBytes, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MemoryUse::Essential);
+            const VkDeviceSize ownSize = own->mMemory.getSize();
+            const VkDeviceSize heldOwn = memory.getVideoBudget().mHeld;
+            own.reset();
+            EXPECT_EQ(heldOwn - memory.getVideoBudget().mHeld, ownSize) << "a buried block of its own was held";
+
+            // And one on memory the host reads, which stands on this heap on a device whose memory is the system's and
+            // on another on a card with memory of its own: taken off this heap as far as it stood on it.
+            const VkDeviceSize essentialBefore = held()[1];
+            std::optional<Bound> staged = bindAs(getDevice(), sContentBlockBytes,
+                VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, MemoryUse::Essential);
+            const VkDeviceSize stagedHere = held()[1] - essentialBefore;
+            const VkDeviceSize heldStaged = memory.getVideoBudget().mHeld;
+            staged.reset();
+            EXPECT_EQ(heldStaged - memory.getVideoBudget().mHeld, stagedHere)
+                << "a buried block of another heap was taken off the video heap's";
             getDevice().waitIdle();
             getDevice().collectIdle();
             EXPECT_EQ(held()[1], before[1]) << "a range given back was still counted";

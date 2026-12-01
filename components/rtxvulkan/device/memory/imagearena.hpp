@@ -5,9 +5,12 @@
 #include <cstdint>
 #include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
+
+#include <components/rtx/common/emptying.hpp>
 
 #include "image.hpp"
 #include "imageuse.hpp"
@@ -59,7 +62,7 @@ namespace Rtx
     /// one buffer, an image whose memory an earlier span used discards from `Use::sAliased`
     /// (`firstUseOf`); one that holds memory nothing used before it discards from `Use::sUndefined`. A
     /// second queue would need an arena a frame slot.
-    class ImageArena
+    class ImageArena final
     {
     public:
         ImageArena() = default;
@@ -71,10 +74,14 @@ namespace Rtx
         ImageArena(const ImageArena&) = delete;
         ImageArena& operator=(const ImageArena&) = delete;
 
-        /// An assignment buries the memory before the images bound to it, which Vulkan allows of
-        /// resources nothing uses after: the graveyard ends both after the same submit.
+        /// An assignment buries the images before the memory they are bound to, as the arena's going does
+        /// (`takeOver`).
         ImageArena(ImageArena&& other) noexcept = default;
-        ImageArena& operator=(ImageArena&& other) noexcept = default;
+        ImageArena& operator=(ImageArena&& other) noexcept
+        {
+            takeOver(*this, std::move(other));
+            return *this;
+        }
         ~ImageArena() = default;
 
         /// What an arena of `declared` takes of the device's memory: the allocation's size.

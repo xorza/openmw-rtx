@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -76,11 +77,11 @@ namespace Rtx
 
     inline constexpr std::size_t sMemoryUses = static_cast<std::size_t>(MemoryUse::Content) + 1;
 
-    /// The block a content type is grown by: sixty-four megabytes, against the library's quarter of a gigabyte, so the
-    /// unused tail of a type's last block is a quarter of the library's. The content at the ship comes to some 6 blocks
-    /// on vanilla and 57 on the PBR replacers, far under any driver's count of allocations, and none of its 1526 and
-    /// 3464 allocations is past half a block (`docs/research/2026-11-14-device-layer-at-a-start.md`). Past half of
-    /// one, a resource is given memory of its own.
+    /// **The block the library shares among the ranges it places**, the frame's and the essential tables': sixty-four
+    /// megabytes, against the library's quarter of a gigabyte, so the unused tail of a type's last block is a quarter
+    /// of the library's. Past half of one, a range is given memory of its own. The content arena's chunks are as
+    /// long (`SlotLayout::mChunkBytes`), each an allocation of its own (`takeBlock`), and a structure's buffer of this
+    /// size is what the arena asks the driver its memory types by.
     inline constexpr VkDeviceSize sContentBlockBytes = 64 * 1024 * 1024;
 
     /// What `use` is called in a message: "frame", "essential", "content".
@@ -138,8 +139,19 @@ namespace Rtx
         friend class Graveyard;
         friend class MemoryAllocator;
 
+        /// Where a range stands and what it is counted as.
+        struct Standing
+        {
+            std::uint32_t mHeap = 0;
+            MemoryUse mUse = MemoryUse::Essential;
+
+            /// An allocation of its own, which the driver's usage counts until it is freed, a burial included: a range
+            /// of a shared block leaves that figure only as its block goes.
+            bool mOwnBlock = false;
+        };
+
         DeviceMemory(MemoryAllocator* owner, VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset,
-            void* mapped, VkDeviceSize size, std::uint32_t heap, MemoryUse use);
+            void* mapped, VkDeviceSize size, const Standing& standing);
 
         /// Hands the range to the graveyard, where it holds one.
         void bury();
@@ -155,8 +167,11 @@ namespace Rtx
 
         /// What the range counts for in `MemoryAllocator::getHeld`, taken off again as it goes.
         VkDeviceSize mSize = 0;
-        std::uint32_t mHeap = 0;
-        MemoryUse mUse = MemoryUse::Essential;
+        Standing mStanding;
+
+        /// Whether it is in the graveyard, counted among what the process has let go of where it is a block of its
+        /// own (`MemoryAllocator::getVideoBudget`).
+        bool mBuried = false;
     };
 
     /// The video heap's budget for this process, which the driver states as what is free and what the process holds
@@ -224,12 +239,24 @@ namespace Rtx
         DeviceMemory take(const VkMemoryRequirements& requirements, MemoryUse use, std::string_view name);
 
         /// **A block of the content arena** (`ContentArena`): `bytes` of memory type `type`, an allocation of its own,
-        /// at content's priority, or nothing where the device has no room for it. No ceiling is asked, since the
-        /// arena's cap is the one figure content is held to. Called from the arena's thread (`ChunkSupply`).
+        /// at content's priority, or nothing where the device has no room for it: either of the answers
+        /// `vkAllocateMemory` gives for no memory, the device's or the host's, which on a device whose memory is the
+        /// system's are one, and a block past what `limitBudget` holds the heap to, as a smaller card refuses it. No
+        /// ceiling is asked otherwise, since the arena's cap is the one figure content is held to. Called from the
+        /// arena's thread (`ChunkSupply`).
         std::optional<DeviceMemory> takeBlock(std::uint32_t type, VkDeviceSize bytes);
 
         /// Frees `block` at once, which nothing stands in and nothing in flight reads: the arena's, on its thread.
+        /// **A block's one way out**: buried, it would be freed by whichever thread collects, the frame's.
         void giveBlock(DeviceMemory&& block);
+
+        /// **The content arena's cap** (`docs/architecture.md`, "The arena's cap"): what the video heap's budget leaves
+        /// of everything the process holds outside the arena, as it stands, less what that owes (`getOwedOutside`)
+        /// and `transitBytes`, the chunk kept for what moves. **Every term this allocator's own, in the driver's
+        /// unit**: the arena's blocks are what `Content` holds, counted as each is made and freed, and what is taken
+        /// off the driver's usage as let go is the buried blocks of their own on this heap, which is what that usage
+        /// still counts. Read once a frame, after `refreshBudget`.
+        VkDeviceSize contentCap(VkDeviceSize transitBytes) const;
 
         /// What the video heap's budget allows this process, as the driver states it and `limitBudget` holds it, and
         /// what the process holds of the heap: the driver's usage less what is buried, which goes back as its frames
@@ -334,6 +361,9 @@ namespace Rtx
         DeviceMemory hold(VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset, void* mapped,
             VkDeviceSize size, std::uint32_t type, MemoryUse use);
 
+        /// What the uses hold together on `heap`.
+        VkDeviceSize heldOn(std::uint32_t heap) const;
+
         /// Buries `memory` in the device's graveyard.
         void retire(DeviceMemory&& memory);
 
@@ -372,6 +402,14 @@ namespace Rtx
 
         /// What each use holds on each heap. Atomic, for the threads `take` is reached from.
         std::array<std::array<std::atomic<VkDeviceSize>, sMemoryUses>, VK_MAX_MEMORY_HEAPS> mHeld{};
+
+        /// The buried ranges that are blocks of their own, a heap: what the driver's usage counts that the process
+        /// has let go of. Atomic, as any thread buries.
+        std::array<std::atomic<VkDeviceSize>, VK_MAX_MEMORY_HEAPS> mBuriedOwn{};
+
+        /// What `limitBudget` holds a heap to, for the arena's thread to refuse a block by: every heap's most where
+        /// it holds none.
+        std::atomic<VkDeviceSize> mBlockLimit = std::numeric_limits<VkDeviceSize>::max();
 
         /// What the essential owners owe their next growth on the video heap, by its largest (`OwedGrowth`).
         LargestOwed mOwed;

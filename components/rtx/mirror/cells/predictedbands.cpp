@@ -1,50 +1,45 @@
 #include "predictedbands.hpp"
 
 #include <cassert>
+#include <cstdint>
 #include <mutex>
 #include <vector>
 
 namespace Rtx
 {
+    std::optional<osg::Vec3f>& PredictedBands::centreOf(const Slot slot)
+    {
+        assert(slot.at() < mCentres.size() && "a slot no view opened");
+        assert(!mFree.isFree(slot) && "a slot no view holds");
+        return mCentres[slot.at()];
+    }
+
     PredictedBands::Slot PredictedBands::open()
     {
         const std::scoped_lock lock(mMutex);
-        if (!mFree.empty())
-        {
-            const Slot slot = mFree.back();
-            mFree.pop_back();
-            mOpen[slot] = true;
-            return slot;
-        }
+        if (const Slot spare = mFree.take(); !spare.isNone())
+            return spare;
         mCentres.emplace_back();
-        mOpen.push_back(true);
-        return static_cast<Slot>(mCentres.size() - 1);
+        return Slot(static_cast<std::uint32_t>(mCentres.size() - 1));
     }
 
     void PredictedBands::place(const Slot slot, const osg::Vec3f& centre)
     {
         const std::scoped_lock lock(mMutex);
-        assert(slot < mCentres.size() && "a centre placed in a slot not open");
-        assert(mOpen[slot] && "a centre placed in a slot not open");
-        mCentres[slot] = centre;
+        centreOf(slot) = centre;
     }
 
     void PredictedBands::clear(const Slot slot)
     {
         const std::scoped_lock lock(mMutex);
-        assert(slot < mCentres.size() && "a slot cleared that is not open");
-        assert(mOpen[slot] && "a slot cleared that is not open");
-        mCentres[slot].reset();
+        centreOf(slot).reset();
     }
 
     void PredictedBands::close(const Slot slot)
     {
         const std::scoped_lock lock(mMutex);
-        assert(slot < mCentres.size() && "a slot closed that is not open");
-        assert(mOpen[slot] && "a slot closed that is not open");
-        mCentres[slot].reset();
-        mOpen[slot] = false;
-        mFree.push_back(slot);
+        centreOf(slot).reset();
+        mFree.free(slot);
     }
 
     void PredictedBands::collect(std::vector<osg::Vec3f>& into) const

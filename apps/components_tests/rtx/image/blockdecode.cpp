@@ -106,6 +106,8 @@ namespace Rtx
             EXPECT_FALSE(decodeBlocks(TextureFormat::Rgba8Srgb, bc1, 4, 4, untouched));
             EXPECT_FALSE(decodeBlocks(TextureFormat::Unnamed, bc1, 4, 4, untouched));
             EXPECT_FALSE(decodeBlocks(TextureFormat::Bc3Unorm, bc1, 4, 4, untouched)) << "half a BC3 block";
+            EXPECT_FALSE(decodeBlocks(TextureFormat::Bc1RgbaSrgb, {}, 0, 4, untouched))
+                << "a level of no texels, whose first block is not there to read";
             EXPECT_EQ(untouched, std::vector<std::uint8_t>(16 * 4, 7));
         }
     }

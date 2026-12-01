@@ -143,8 +143,8 @@ namespace Rtx
         VkDeviceSize mStaged = 0;
     };
 
-    /// Stages `bytes` through the batch's own staging and copies them into `into` at `offset`.
-    /// Nothing is ordered here: a run of these is made readable together by `orderStagedWrites`.
+    /// Stages `bytes` through the batch's own staging and copies them into `into` at `offset`; nothing where there
+    /// are none. Nothing is ordered here: a run of these is made readable together by `orderStagedWrites`.
     void stageInto(Batch& batch, const Buffer& into, VkDeviceSize offset, std::span<const std::byte> bytes);
 
     /// A device-local buffer holding `bytes`, staged through the batch's staging. The copy is

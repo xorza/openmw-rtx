@@ -24,9 +24,9 @@ namespace Rtx::Testing
         PooledChain pooled;
         bool made = false;
         if constexpr (std::is_same_v<Input, ConversionPass::Input>)
-            made = content.convert(input, 0, std::move(*credit), pooled);
+            made = content.convert(input, 0, *credit, pooled);
         else
-            made = content.chain(input, 0, std::move(*credit), pooled);
+            made = content.chain(input, 0, *credit, pooled);
         if (!made)
             return std::nullopt;
         MadeChain chain{ .mForm = pooled.mForm, .mBytes = {} };

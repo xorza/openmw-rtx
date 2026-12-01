@@ -39,7 +39,7 @@ namespace Rtx
         // Every table exists from here, whether or not anything is binned: a frame carries the
         // address of the sprites and the list, and a scene with no sprites bins none.
         for (GrowableBuffer* table : { &mSprites, &mEmitterFrames, &mOrder, &mRects, &mTileList, &mPresence })
-            table->growTo(0);
+            table->ensure(0);
         mReport.writable<std::uint32_t>(0, 1).front() = 0;
     }
 
@@ -51,12 +51,11 @@ namespace Rtx
 
         // At twice the high-water mark past it, as every table a frame writes: a storm thickens by a
         // few sprites a frame, and a table sized to each count would be made again on every one.
-        mSprites.outgrow(bytes);
-        mOrder.outgrow(VkDeviceSize{ count } * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t));
-        mRects.outgrow(VkDeviceSize{ count } * sizeof(Shaders::uvec2));
-        mEmitterFrames.outgrow(VkDeviceSize{ source.mEmitterCount } * sizeof(Shaders::GpuEmitterFrame));
-        mPresence.outgrow(
-            VkDeviceSize{ Shaders::spriteTilesIn(camera.mWidth, camera.mHeight) } * sizeof(std::uint32_t));
+        mSprites.ensure(bytes);
+        mOrder.ensure(VkDeviceSize{ count } * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t));
+        mRects.ensure(VkDeviceSize{ count } * sizeof(Shaders::uvec2));
+        mEmitterFrames.ensure(VkDeviceSize{ source.mEmitterCount } * sizeof(Shaders::GpuEmitterFrame));
+        mPresence.ensure(VkDeviceSize{ Shaders::spriteTilesIn(camera.mWidth, camera.mHeight) } * sizeof(std::uint32_t));
 
         // Sized from what the last bin here said it needed, with room over it, because the need is only known once the
         // tiles are counted on the device. Read where the host has waited past the submit the report rode, so which
@@ -69,7 +68,7 @@ namespace Rtx
 
         // Past the need as the tables above are; the pass is told the capacity the rule gave, which
         // the buffer holds.
-        mTileList.outgrow(mListSize.getBytes());
+        mTileList.ensure(mListSize.getBytes());
 
         mPuffs = count > 0 || source.mPresenceCount > 0;
         mLitPuffs = source.mLitSpriteCount > 0 || source.mPresenceCount > 0;

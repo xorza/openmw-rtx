@@ -120,8 +120,9 @@ namespace Rtx
         if (mRefused.stands(sCompositeTake, room))
             return 0;
 
-        // Each ask looked at once a frame at most: one whose layers still stand in goes to the back.
-        const std::size_t waiting = mCount;
+        // Each ask looked at once a frame at most, and a bounded few of them: one whose layers still stand in goes to
+        // the back.
+        const std::size_t waiting = std::min(mCount, sCompositeLooksPerFrame);
         std::size_t finished = 0;
         for (std::size_t looked = 0; looked < waiting && finished < limit; ++looked)
         {

@@ -46,10 +46,17 @@ namespace Resource
     {
     }
 
-    osg::ref_ptr<const osg::Image> ImageHeader::readTexels() const
+    Result<osg::ref_ptr<const osg::Image>, TexelsUnread> ImageHeader::readTexels() const
     {
         assert(mSource != nullptr && "a header made with no manager to read its texels");
-        return mSource->getImage(VFS::Path::Normalized(std::string_view(getFileName())));
+        osg::ref_ptr<const osg::Image> texels
+            = mSource->getImage(VFS::Path::Normalized(std::string_view(getFileName())));
+        // The manager answers a file it cannot read with its warning image, having logged why.
+        if (texels == nullptr || texels == mSource->getWarningImage())
+            return Err{ TexelsUnread::Unreadable };
+        if (shapeOf(*texels) != shapeOf(*this))
+            return Err{ TexelsUnread::NotTheHeaders };
+        return texels;
     }
 
     void ImageHeader::releaseTexels() const
@@ -63,11 +70,11 @@ namespace Resource
         return dynamic_cast<const ImageHeader*>(&image) != nullptr;
     }
 
-    osg::ref_ptr<const osg::Image> texelsOf(const osg::Image& image)
+    Result<osg::ref_ptr<const osg::Image>, TexelsUnread> texelsOf(const osg::Image& image)
     {
         if (const auto* const header = dynamic_cast<const ImageHeader*>(&image))
             return header->readTexels();
-        return &image;
+        return osg::ref_ptr<const osg::Image>(&image);
     }
 
     void releaseTexels(const osg::Image& image)

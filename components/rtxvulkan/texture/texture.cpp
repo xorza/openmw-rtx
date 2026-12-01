@@ -234,7 +234,14 @@ namespace Rtx
         make(device, from.mShape.from(static_cast<std::uint8_t>(dropped)), name, place);
         mWrap = from.mWrap;
         arrival.copyLevels(from.mImage, dropped, mImage);
-        if (hasCompanion())
+        if (!hasCompanion())
+            return;
+        // **A move keeps every level, and the spread measured of them**: a copy of its bytes, where measuring it again
+        // cost each normal map a drain moved its pass. A lowering's is measured again, of the level it now starts at,
+        // as an arrival's at that level is.
+        if (dropped == 0)
+            arrival.copyLevels(from.mCompanion, 0, mCompanion);
+        else
             arrival.spread(mImage, mCompanion);
     }
 
@@ -321,6 +328,7 @@ namespace Rtx
             makeContentSampler(device, "textures clamped", TextureWrap::Clamp) }
         , mFootprintSamplers(makeFootprintSamplers(device, anisotropy))
         , mSideLimit(std::min(device.getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST))
+        , mTexels(device, sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels")
         // Allocated at the maximum the layout declares, not at what this scene brought: the maximum's pool is paid
         // once (`sBindings`), and an operation only ever owes the slots it touched.
         , mSets(device, sBindings, layout.get(), sFrameSlots, VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT_EXT)
@@ -339,23 +347,24 @@ namespace Rtx
 
         // The neutral texel's count, and nought for every slot nothing stands, which no material names. Owed to every
         // copy and every set from the start: written by the `sync` before the first placement that binds them.
-        mTexels.open(device, sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels");
         mTexels.grow(Shaders::TEXTURE_SLOTS);
         mTexels.write(TextureIndex(Shaders::TEXTURE_NEUTRAL)) = 1;
         for (SlotSet<TextureIndex>& owed : mOwed.live())
             owed.addMakingRoom(TextureIndex(Shaders::TEXTURE_NEUTRAL));
 
         writeSamplers();
-        mSlots.resize(slots);
+        reserve(slots);
     }
 
-    void TextureArray::reserveSlot(const TextureIndex slot)
+    void TextureArray::reserve(const std::size_t slots)
     {
-        Crash::contract(slot.at() < Shaders::TEXTURE_NEUTRAL, "a texture slot past what its table may hand out");
-
-        // Grown to reach it rather than one at a time: arrivals come in whatever order the scene's
-        // free list handed the slots out, so the highest is not always the last.
-        mSlots.growTo(slot);
+        Crash::contract(slots <= Shaders::TEXTURE_NEUTRAL, "a texture slot past what its table may hand out");
+        const std::size_t held = mSlots.size();
+        if (slots <= held)
+            return;
+        mSlots.resize(slots);
+        for (const TextureIndex at : rowsBetween<TextureIndex>(held, slots))
+            owe(at);
     }
 
     void TextureArray::execute(const Executing& executing, std::span<const ResidencyOp> ops)
@@ -369,8 +378,9 @@ namespace Rtx
                 assert(mSlots.holds(dropping->mTexture) && "a texture dropped from a slot the array never had");
                 Slot& slot = mSlots[dropping->mTexture];
                 assert(!(slot.mTexture == nullptr) && "a texture dropped that stands nothing");
+                assert(slot.mStoodAt == dropping->mFrom && "a texture dropped from another slot than it stands in");
                 replace(slot);
-                slot.mStandIn = true;
+                slot.mStoodAt = Rtx::Slot{};
                 count(slot);
                 owe(dropping->mTexture);
             }
@@ -390,8 +400,10 @@ namespace Rtx
 
     void TextureArray::stand(const Executing& executing, const StandImage& stand)
     {
-        reserveSlot(stand.mTexture);
+        reserve(std::size_t{ stand.mTexture.at() } + 1);
         Slot& slot = mSlots[stand.mTexture];
+        assert((!stand.mFrom.has_value() || slot.mStoodAt == *stand.mFrom)
+            && "a texture stood again from another slot than it stands in");
 
         // Named only where a capture or a validation message could read it back.
         std::string name;
@@ -461,36 +473,13 @@ namespace Rtx
             }
         }
 
-        slot.mStandIn = false;
+        // **What stands fits the room residency reserved**: past it the image lies over the next slot's, which nothing
+        // else would say.
+        assert(slot.mTexture->getBytes() <= stand.mBytes && "a texture stood past the room its slot gives");
+        slot.mStoodAt = stand.mTo.mSlot;
+        slot.mGeneration = stand.mGeneration;
         count(slot);
         owe(stand.mTexture);
-    }
-
-    void TextureArray::standIn(std::span<const TextureIndex> taken)
-    {
-        for (const TextureIndex at : taken)
-        {
-            reserveSlot(at);
-            Slot& slot = mSlots[at];
-            if (!(slot.mTexture == nullptr) || slot.mStandIn)
-                continue;
-            slot.mStandIn = true;
-            owe(at);
-        }
-    }
-
-    void TextureArray::free(std::span<const TextureIndex> freed)
-    {
-        for (const TextureIndex at : freed)
-        {
-            // A slot this array never held: a scene can add a texture and free it in the same window.
-            if (!mSlots.holds(at))
-                continue;
-            // What stood was dropped by residency as the row went; the descriptor is left naming what has gone, which
-            // `PARTIALLY_BOUND` makes legal for a slot no live material names.
-            assert((mSlots[at].mTexture == nullptr) && "a slot freed while its texture stands");
-            mSlots[at].mStandIn = false;
-        }
     }
 
     void TextureArray::makeCanvas(const TextureSource source)
@@ -541,7 +530,7 @@ namespace Rtx
         const std::uint32_t texels = standing.getImage().getWidth() * standing.getImage().getHeight();
         assert(texels <= Shaders::TEXTURE_TEXELS && "a texel count that reaches the wrap");
         mTexels.write(at) = texels | (static_cast<std::uint32_t>(standing.getWrap()) << Shaders::TEXTURE_WRAP_SHIFT)
-            | (slot.mStandIn ? Shaders::TEXTURE_STANDS_IN : 0u);
+            | (slot.mTexture == nullptr ? Shaders::TEXTURE_STANDS_IN : 0u);
 
         for (SlotSet<TextureIndex>& owed : mOwed.live())
             owed.addMakingRoom(at);
@@ -551,7 +540,7 @@ namespace Rtx
     {
         for (const TextureIndex read : std::span(mPendingReads).subspan(pending.mReadsAt, pending.mReadsCount))
         {
-            const bool standsIn = read.at() >= mSlots.size() || mSlots[read].mStandIn || mSlots[read].isEmpty();
+            const bool standsIn = read.at() >= mSlots.size() || mSlots[read].mTexture == nullptr;
             if (!standsIn)
                 continue;
             Log(Debug::Warning) << "Ray tracing baked the ground of material " << pending.mMaterial.at()
@@ -600,12 +589,10 @@ namespace Rtx
 
         for (const TextureIndex at : slots)
         {
-            // Owed and since dropped: the slot holds nothing, and a descriptor left naming what has
-            // gone is what `drop` says is legal. The neutral texel and the stand-in stand beside
-            // the array.
+            // The neutral texel and the stand-in stand beside the array; a slot owed and since dropped draws the
+            // stand-in again.
             const Texture& held = at.at() == Shaders::TEXTURE_NEUTRAL ? mNeutral : standingIn(mSlots[at]);
-            if (held.isEmpty())
-                continue;
+            assert(!held.isEmpty() && "a slot that draws nothing");
 
             queueWrite(set, Shaders::TEXTURE_BIND_IMAGES, Shaders::textureImageOf(at.at()),
                 VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describe(), mImageScratch, mWriteScratch);

@@ -90,6 +90,7 @@
 #include "classmasks.hpp"
 #include "contentmodels.hpp"
 #include "headersources.hpp"
+#include "keptsources.hpp"
 #include "rtxsettings.hpp"
 #include "rtxsupport.hpp"
 #include "screenwait.hpp"
@@ -136,6 +137,7 @@ namespace MWRender
         , mContentStore(setup.mContentStore.has_value()
                   ? std::make_unique<ContentStore::Store>(*setup.mContentStore, Rtx::sContentStorePolicy)
                   : nullptr)
+        , mKeptSources(mContentStore != nullptr ? std::make_unique<KeptSources>(*mContentStore) : nullptr)
         , mDerivation(std::make_unique<Rtx::ImageDerivation>(
               mContentStore.get(), std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2)))
         , mModelDerivation(std::make_unique<Rtx::ModelDerivation>(
@@ -333,8 +335,7 @@ namespace MWRender
         // Held first, so a manager handed again is taken back from before it is handed the derivation, not after.
         mDerivesHeaders.reset();
         mDerivesModels.reset();
-        mHeaderSources = std::make_unique<HeaderSources>(*resources.getVFS(), *mDerivation,
-            mContentStore != nullptr ? std::optional(mContentStore->getDirectory() / "sources.index") : std::nullopt);
+        mHeaderSources = std::make_unique<HeaderSources>(*resources.getVFS(), *mDerivation, mKeptSources.get());
         mDerivesHeaders.reset(resources.getImageManager());
         resources.getImageManager()->setModelImages(Resource::ModelImages::Headers, mHeaderSources.get());
         mDerivesModels.reset(&scene);
@@ -553,7 +554,8 @@ namespace MWRender
         {
             mHands->flush();
             mRenderer->awaitBlocks();
-            mResidency->openFrame(*mRenderer, *mHands);
+            // No step: a stop holds the clock, and what a picture's readers stopped asking is not taken under it.
+            mResidency->openFrame(*mRenderer, *mHands, std::chrono::duration<double>::zero());
             mViews.draw(sWorldViewsPerFrame, getFrameStamp(), mMirror.getRing(), mPictureReleases);
             mMirror.release(mPictureReleases);
             mResidency->closeFrame(*mRenderer);
@@ -622,6 +624,27 @@ namespace MWRender
         mMirror.startPreparing(getResources(), std::move(models), std::move(layers),
             std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1));
 
+        // **Whatever leaves here stops the preparation first**, which a finished one has no more of to stop: the wait
+        // below rethrows what a kernel's compile threw, and the hands, which load models through the managers this
+        // renderer derives for, would run on while it takes its derivers back and goes.
+        class StopsPreparing
+        {
+        public:
+            explicit StopsPreparing(WorldMirror& mirror)
+                : mMirror(mirror)
+            {
+            }
+
+            StopsPreparing(const StopsPreparing&) = delete;
+            StopsPreparing& operator=(const StopsPreparing&) = delete;
+
+            ~StopsPreparing() { mMirror.abandonPreparing(); }
+
+        private:
+            WorldMirror& mMirror;
+        };
+        const StopsPreparing stopped(mMirror);
+
         // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
         // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
         const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
@@ -644,10 +667,7 @@ namespace MWRender
                     = [&](const std::chrono::milliseconds patience) { return mMirror.awaitPreparing(patience); },
                     .mQuits = quits });
         if (waited != ScreenWait::Done)
-        {
-            mMirror.abandonPreparing();
             return;
-        }
         mWalked.mSession.mLoading += mMirror.finishPreparing();
 
         // **And the store's own tail under the same screen** (`WorldMirror::awaitStored`): a quit asked here
@@ -662,7 +682,10 @@ namespace MWRender
         getResources().clearCache();
     }
 
-    void RtxRenderer::standWhole(const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener)
+    // An exception here ends the process, which is what this function means.
+    // NOLINTNEXTLINE(bugprone-exception-escape)
+    void RtxRenderer::standWhole(
+        const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener) noexcept
     {
         expectEngineCall();
         const Crash::NoteScope noted("standing the world whole around where the cells changed");
@@ -714,6 +737,7 @@ namespace MWRender
                         const std::chrono::steady_clock::time_point until = std::chrono::steady_clock::now() + patience;
                         do
                         {
+                            const std::uint32_t before = left;
                             left = cover();
                             const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
                             if (left < least)
@@ -722,6 +746,14 @@ namespace MWRender
                                 nearer = now;
                             }
                             gaveUp = left > 0 && now - nearer > sStandWholePatience;
+
+                            // **A cover frame that came no nearer waits for the reader's next cell**, and not by
+                            // walking again at once: back to back, the frame's thread spent a core beside the reader it
+                            // waited for, an eighth of the handheld's. No longer than the screen's own patience; and
+                            // where no cell is on its way, what is lacking is a texture's, which only a frame takes.
+                            if (left > 0 && left >= before && !gaveUp && now < until)
+                                mMirror.getRing().awaitFiledFor(
+                                    std::chrono::duration_cast<std::chrono::milliseconds>(until - now));
                         } while (left > 0 && !gaveUp && std::chrono::steady_clock::now() < until);
                         return Rtx::JobProgress::of(count - std::min(left, count), count, left == 0 || gaveUp);
                     },
@@ -752,7 +784,7 @@ namespace MWRender
             mHands->flush();
             mRenderer->awaitBlocks();
         }
-        mResidency->openFrame(*mRenderer, *mHands);
+        mResidency->openFrame(*mRenderer, *mHands, std::chrono::duration<double>(getLoopClock().getStep()));
         mWalked.mFound = mMirror.mirror(frame, view);
 
         mPhase.step(Phase::Placing, Phase::Walking);
@@ -1028,7 +1060,7 @@ namespace MWRender
             mHands->flush();
             mRenderer->awaitBlocks();
         }
-        mResidency->openFrame(*mRenderer, *mHands);
+        mResidency->openFrame(*mRenderer, *mHands, std::chrono::duration<double>(getLoopClock().getStep()));
 
         if (!isWorldShown())
         {

@@ -229,8 +229,8 @@ namespace
         EXPECT_EQ(&static_cast<const Resource::ImageHeader&>(*copied).derived<osg::Referenced>(), carried.get())
             << "a copy carries the file's derivation";
 
-        EXPECT_EQ(Resource::texelsOf(*header), texels) << "the texels the cache holds";
-        EXPECT_EQ(Resource::texelsOf(*texels), texels) << "an image that holds its texels is its own";
+        EXPECT_EQ(Resource::texelsOf(*header).value(), texels) << "the texels the cache holds";
+        EXPECT_EQ(Resource::texelsOf(*texels).value(), texels) << "an image that holds its texels is its own";
         EXPECT_EQ(resources.getCacheBudget().getHeld(), 48u);
 
         // Let go of: the cache drops them, what holds them keeps them, and a model's next ask reads nothing.
@@ -239,7 +239,7 @@ namespace
         EXPECT_EQ(texels->getTotalSizeInBytesIncludingMipmaps(), 48u);
         EXPECT_EQ(images.getModelImage(path), header);
         EXPECT_EQ(resources.getCacheBudget().getHeld(), 0u) << "the header asked again, and no texel read";
-        const osg::ref_ptr<const osg::Image> again = Resource::texelsOf(*header);
+        const osg::ref_ptr<const osg::Image> again = Resource::texelsOf(*header).value();
         EXPECT_NE(again, texels) << "read again from the file";
         EXPECT_EQ(again->getTotalSizeInBytesIncludingMipmaps(), 48u);
         EXPECT_EQ(resources.getCacheBudget().getHeld(), 48u);
@@ -249,7 +249,9 @@ namespace
 
     /// **A file the deriver knows is a header with no read of it**: the shape it answers, 16 by 4 in DXT5 with two
     /// levels at offset 64, stands on the header as handed, carrying what was derived, and nothing is read or derived;
-    /// a file it does not know is read and derived, the shape the file's.
+    /// a file it does not know is read and derived, the shape the file's. **A header's texels are the header's or
+    /// none**: the known file reads as 8 by 8, another shape than its header was handed, and a file known and not
+    /// there reads as the manager's warning image, and neither is handed over as the header's texels.
     TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read)
     {
         TestingOpenMW::VFSTestFile file(Rtx::Testing::ddsDxt1(8, 8, 3, 0x55));
@@ -283,6 +285,16 @@ namespace
         EXPECT_EQ(&static_cast<const Resource::ImageHeader&>(*header).derived<osg::Referenced>(), derived.get());
         EXPECT_EQ(deriver.mDerived.load(), 0u) << "a known file derived";
         EXPECT_EQ(resources.getCacheBudget().getHeld(), 0u) << "a known file read";
+
+        const auto unreadOf = [](const osg::Image& image) {
+            const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> texels = Resource::texelsOf(image);
+            return texels.isOk() ? std::optional<Resource::TexelsUnread>() : std::optional(texels.error());
+        };
+        EXPECT_EQ(unreadOf(*header), std::optional(Resource::TexelsUnread::NotTheHeaders));
+        const osg::ref_ptr<osg::Image> gone = images.getModelImage(VFS::Path::NormalizedView("textures/gone.dds"));
+        ASSERT_TRUE(Resource::isHeader(*gone)) << "known by the deriver, with no read";
+        EXPECT_EQ(unreadOf(*gone), std::optional(Resource::TexelsUnread::Unreadable));
+        Resource::releaseTexels(*header);
 
         deriver.mKnown.reset();
         const osg::ref_ptr<osg::Image> read = images.getModelImage(unknown);

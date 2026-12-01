@@ -125,7 +125,7 @@ namespace Rtx
     /// one hold on its row. Every call takes the `MeshRange`, because which deformer poses a mesh
     /// is the mesh's own fact. A row's holds are nought only between `addRig` or `addMorph` and
     /// the stand `SceneDesc::addMesh` makes in the same call.
-    class DeformerTable : public HeldRows<Deformer, DeformerIndex>
+    class DeformerTable : public CountedRows<Deformer, DeformerIndex>
     {
     public:
         /// What poses `mesh`: its deformer's kind, or `Deform::None` for a mesh that stands.
@@ -134,9 +134,10 @@ namespace Rtx
             return mesh.deforms() ? rowAt(mesh.mDeformer).mKind : Deform::None;
         }
 
-        /// Holds the runs' tables at `room`, so no arrival up to it moves them.
+        /// Holds the rows and the runs' tables at `room`, so no arrival up to it moves them.
         void reserve(const SceneRoom& room)
         {
+            reserveRows(room.mDeformers);
             mRuns.reserve(room.mRigRuns);
             mInfluences.reserve(room.mInfluences);
             mOffsets.reserve(room.mOffsets);

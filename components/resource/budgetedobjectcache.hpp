@@ -1,14 +1,17 @@
 #pragma once
 
 #include <cassert>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <functional>
 #include <future>
 #include <map>
 #include <mutex>
 #include <optional>
-#include <set>
+#include <string_view>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -83,17 +86,25 @@ namespace Resource
             }
         }
 
-        /// Removes every entry, held or not, and lets go of every byte the budget counted.
+        /// Removes every entry, held or not, and lets go of every byte the budget counted. What nothing else holds
+        /// is destroyed here, on the caller and outside the lock.
         void clear()
         {
-            const std::scoped_lock lock(mMutex);
-            for (const auto& [key, item] : mItems)
-                mGone.insert(key);
-            mItems.clear();
-            mNewest = nullptr;
-            mOldest = nullptr;
-            mBudget.remove(mBytes);
-            mBytes = 0;
+            std::map<KeyType, Item, std::less<>> gone;
+            std::uint64_t unheld = 0;
+            {
+                const std::scoped_lock lock(mMutex);
+                for (const auto& [key, item] : mItems)
+                    if (useCount(item.mValue) <= 1)
+                        unheld += item.mBytes;
+                gone.swap(mItems);
+                mNewest = nullptr;
+                mOldest = nullptr;
+                mBudget.remove(mBytes);
+                mBytes = 0;
+            }
+            gone.clear();
+            mBudget.noteDestroyed(unheld);
         }
 
         /// **The value `key` names, loaded once however many threads ask at once**: from the cache where it holds
@@ -106,7 +117,8 @@ namespace Resource
         template <class K, class Load>
         ValueType getOrLoad(const K& key, Load&& load)
         {
-            std::promise<ValueType> promise;
+            // Made by the miss alone: a promise allocates the state its future shares, which a hit never needs.
+            std::optional<std::promise<ValueType>> promise;
             std::shared_future<ValueType> another;
             {
                 const std::scoped_lock lock(mMutex);
@@ -118,7 +130,7 @@ namespace Resource
                     another = found->second;
                 }
                 else
-                    mFlights.emplace(KeyType(key), promise.get_future().share());
+                    mFlights.emplace(KeyType(key), promise.emplace().get_future().share());
             }
             if (another.valid())
                 return another.get();
@@ -138,29 +150,36 @@ namespace Resource
                     const std::scoped_lock lock(mMutex);
                     mFlights.erase(mFlights.find(key));
                 }
-                promise.set_exception(std::current_exception());
+                promise->set_exception(std::current_exception());
                 throw;
             }
-            promise.set_value(loaded.mValue);
+            promise->set_value(loaded.mValue);
             // Outside the lock, since making room takes this cache's lock and others'; the entry is held here, so
             // the room made is never its own.
             mBudget.makeRoomForInsertion(loaded.mBytes);
             return std::move(loaded.mValue);
         }
 
-        /// Removes the entry under `key`, where one stands. **Its value leaves by eviction's door**, to the list the
-        /// budget's tick destroys, so the texels a renderer gives back are never freed under the cache's lock nor on
-        /// its frame.
+        /// Removes the entry under `key`, where one stands. **Its value is dropped here, by its remover, outside the
+        /// lock**: the texels a hand gives back are free when it trims the heap after them, where kept for the
+        /// budget's tick they stood a second in no budget, held by no one. No remover is the frame's thread.
         void removeFromObjectCache(const auto& key)
         {
-            const std::scoped_lock lock(mMutex);
-            const auto itr = mItems.find(key);
-            if (itr == mItems.end())
-                return;
-            mGone.insert(itr->first);
-            forget(*itr);
-            mEvicted.push_back(std::move(itr->second.mValue));
-            mItems.erase(itr);
+            ValueType gone{};
+            std::uint64_t bytes = 0;
+            {
+                const std::scoped_lock lock(mMutex);
+                const auto itr = mItems.find(key);
+                if (itr == mItems.end())
+                    return;
+                bytes = itr->second.mBytes;
+                forget(*itr);
+                gone = std::move(itr->second.mValue);
+                mItems.erase(itr);
+            }
+            // Destroyed as this returns, where nothing else holds it.
+            if (useCount(gone) <= 1)
+                mBudget.noteDestroyed(bytes);
         }
 
         /// The value under `key`, stamped as used; a default-constructed one where none stands.
@@ -262,35 +281,46 @@ namespace Resource
         Entry* mNewest = nullptr;
         Entry* mOldest = nullptr;
 
-        /// Every key an entry left under, so a load of it again is counted as one (`CacheStats::mReloaded`): a run's
-        /// measure of how much the budget made it read twice. Bounded by the keys the content can name, one entry
-        /// each.
-        std::set<KeyType, std::less<>> mGone;
+        /// **Every key the budget evicted an entry under, by its hash**, so a load of it again is counted as one
+        /// (`CacheStats::mReloaded`): a run's measure of how much the budget made it read twice, which an entry its
+        /// owner removed or cleared is no part of. Bounded by the keys the content can name, eight bytes each; two
+        /// keys of one hash count a first load as a second.
+        std::unordered_set<std::size_t> mGone;
+
+        /// An evicted value and the bytes it held, until `destroyEvicted`.
+        struct Evicted
+        {
+            ValueType mValue{};
+            std::uint64_t mBytes = 0;
+        };
 
         /// What evictions let go of since the last `destroyEvicted`, which the budget's arbiter calls once a second:
         /// bounded by what the inserting threads put in past the budget in that second, each insertion evicting as
         /// many bytes as it added.
-        std::vector<ValueType> mEvicted;
+        std::vector<Evicted> mEvicted;
 
-        /// Puts `object` under `key`, counted as a load and by the budget, under the lock. An entry it replaces is
-        /// let go of first.
+        /// A key's hash, the same for every type that names one key: a path's as its text's.
+        template <class K>
+        static std::size_t hashOf(const K& key)
+        {
+            if constexpr (requires { std::string_view(key.value()); })
+                return std::hash<std::string_view>{}(std::string_view(key.value()));
+            else if constexpr (std::convertible_to<const K&, std::string_view>)
+                return std::hash<std::string_view>{}(std::string_view(key));
+            else
+                return std::hash<K>{}(key);
+        }
+
+        /// Puts `object` under `key`, which holds no entry, counted as a load and by the budget, under the lock.
         template <class K>
         void insert(K&& key, ValueType object, std::uint64_t bytes)
         {
             ++mLoaded;
-            if (const auto gone = mGone.find(key); gone != mGone.end())
-            {
+            if (mGone.erase(hashOf(key)) > 0)
                 ++mReloaded;
-                mGone.erase(gone);
-            }
-            auto it = mItems.find(key);
-            if (it == mItems.end())
-                it = mItems.emplace_hint(it, std::forward<K>(key), Item{ .mValue = std::move(object) });
-            else
-            {
-                forget(*it);
-                it->second = Item{ .mValue = std::move(object) };
-            }
+            // The one load in flight for the key is this one, and no entry stood when it started.
+            assert(!mItems.contains(key) && "a load ended on a key that holds an entry");
+            const auto it = mItems.emplace(std::forward<K>(key), Item{ .mValue = std::move(object) }).first;
             it->second.mBytes = bytes;
             mBytes += bytes;
             mBudget.add(bytes);
@@ -365,23 +395,30 @@ namespace Resource
             if (mOldest == nullptr || mOldest->second.mUsed != used || useCount(mOldest->second.mValue) > 1)
                 return false;
             Entry& entry = *mOldest;
-            mEvicted.push_back(std::move(entry.second.mValue));
+            // What can throw first, for want of memory, and the entry untouched until both have their room: thrown
+            // after the value was moved out, the entry stood counted with nothing in it.
+            mGone.insert(hashOf(entry.first));
+            mEvicted.emplace_back();
+            mEvicted.back() = Evicted{ .mValue = std::move(entry.second.mValue), .mBytes = entry.second.mBytes };
             ++mExpired;
-            mGone.insert(entry.first);
             forget(entry);
             mItems.erase(mItems.find(entry.first));
             return true;
         }
 
-        void destroyEvicted() final
+        std::uint64_t destroyEvicted() final
         {
-            std::vector<ValueType> evicted;
+            std::vector<Evicted> evicted;
             {
                 const std::scoped_lock lock(mMutex);
                 evicted.swap(mEvicted);
             }
+            std::uint64_t bytes = 0;
+            for (const Evicted& one : evicted)
+                bytes += one.mBytes;
             // Here, outside the lock, so no value is destroyed under it.
             evicted.clear();
+            return bytes;
         }
     };
 }

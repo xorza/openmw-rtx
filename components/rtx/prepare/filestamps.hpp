@@ -13,8 +13,8 @@
 
 namespace Rtx
 {
-    /// A content file's stamp, and the time it was last written, which a record of it is held against
-    /// (`SourceIndex::find`).
+    /// A content file's stamp, and the time it was last written, which says whether the stamp can stand for the file
+    /// (`SourceIndex::isSettled`).
     struct FileStamp
     {
         std::uint64_t mStamp = 0;

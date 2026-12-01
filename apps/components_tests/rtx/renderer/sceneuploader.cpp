@@ -42,7 +42,7 @@ namespace Rtx
 
             SceneUpload hand(SceneUploader& uploader, SceneDesc& scene, const SceneSlot slot = SceneSlot::world())
             {
-                mResidency.openFrame(mRenderer, mFeed);
+                mResidency.openFrame(mRenderer, mFeed, {});
                 const SceneUpload handed = uploader.hand(mRenderer,
                     SceneUploader::Handing{ .mSlot = slot, .mScene = scene, .mResidency = mResidency, .mFeed = mFeed });
                 mResidency.closeFrame(mRenderer);

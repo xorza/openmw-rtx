@@ -646,7 +646,7 @@ namespace Rtx
 
             const VkDeviceSize reserve = memory.getFrameReserve();
             const Testing::BudgetLimit limit(memory, VkDeviceSize{ 1 });
-            ASSERT_EQ(mProbe.getDevice().getContent().capUnder(memory), 0u) << "a budget of a byte leaves content room";
+            ASSERT_EQ(memory.contentCap(SlotLayout{}.mChunkBytes), 0u) << "a budget of a byte leaves content room";
             mRenderer.reservePicture(mProbe.getPictureRoom().width + 16, mProbe.getPictureRoom().height);
             EXPECT_GT(memory.getFrameReserve(), reserve)
                 << "the reserve did not move, so nothing was asked of the world";

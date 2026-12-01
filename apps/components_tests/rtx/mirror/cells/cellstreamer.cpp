@@ -24,6 +24,7 @@
 #include <osg/Geometry>
 #include <osg/Group>
 #include <osg/Image>
+#include <osg/LOD>
 #include <osg/Material>
 #include <osg/Math>
 #include <osg/Matrix>
@@ -31,6 +32,7 @@
 #include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/Quat>
+#include <osg/Sequence>
 #include <osg/Switch>
 #include <osg/Vec2i>
 #include <osg/Vec3f>
@@ -45,6 +47,7 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
+#include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -87,6 +90,7 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
+#include <components/sceneutil/extradata.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
@@ -240,7 +244,13 @@ namespace Rtx::Testing
         public:
             std::vector<Grown> mGrown;
 
-            void collect(const osg::Vec2i& cell, std::vector<Terrain::PagedCellRef>& into) override
+            std::unique_ptr<Terrain::RefCollector> makeCollector() const override
+            {
+                return std::make_unique<Terrain::RefCollector>();
+            }
+
+            void collect(
+                const osg::Vec2i& cell, Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override
             {
                 for (const Grown& grown : mGrown)
                     if (grown.mCell == cell)
@@ -296,7 +306,8 @@ namespace Rtx::Testing
                     ++mBrokenAsked;
                     return mBroken;
                 }
-                return nullptr;
+                const auto more = mMore.find(path.value());
+                return more != mMore.end() ? more->second : nullptr;
             }
 
             Result<osg::ref_ptr<const osg::Image>, std::string> getImage(const VFS::Path::NormalizedView path) override
@@ -399,7 +410,11 @@ namespace Rtx::Testing
             }();
             std::uint32_t mBrokenAsked = 0;
 
-        private:
+            /// What a test stands beside the models above, by the corrected path.
+            std::map<std::string, osg::ref_ptr<osg::Group>, std::less<>> mMore;
+
+            /// A square sheet `extent` to a side, painted with the bark and lifted `lift` under a transform of its
+            /// own, under a root.
             osg::ref_ptr<osg::Group> makeSheet(float extent, float lift) const
             {
                 osg::ref_ptr<osg::Geometry> sheet = new osg::Geometry;
@@ -626,9 +641,24 @@ namespace Rtx::Testing
                 return material.mLayers.in(mScene.materials().getLayers())[1].mFlags;
             }
 
+            /// Room past what any test here stands, as a world's scene has room past its content: a table that
+            /// grew on a crossing would be the test's and not the ring's.
+            static constexpr SceneRoom sRingRoom{ .mPlacements = 1u << 13,
+                .mMeshes = 1u << 11,
+                .mDeformers = 1u << 6,
+                .mMaterials = 1u << 11,
+                .mTextures = 1u << 11,
+                .mLayers = 1u << 11,
+                .mMasks = 1u << 20,
+                .mRigRuns = 1u << 8,
+                .mInfluences = 1u << 8,
+                .mOffsets = 1u << 8,
+                .mPoseWords = 1u << 8,
+                .mBindVertices = 1u << 8 };
+
             WalkContext mContext{};
             SceneIdentities mIdentities;
-            SceneDesc mScene{ mIdentities };
+            SceneDesc mScene{ mIdentities, sRingRoom };
             SceneExtractor mExtractor{ mScene, mContext, sWorldExtractorRoom, HoldTier::Shown };
             CellStreamer mRing{ mExtractor };
         };
@@ -677,6 +707,67 @@ namespace Rtx::Testing
             mScene.clearPlacement();
             mExtractor.retire();
             EXPECT_TRUE(mScene.isEmpty()) << "an ended ring's rows outlived it";
+        }
+
+        /// **A ring stopped while an exception unwinds drops nothing**: its reader is joined, and every cell it held
+        /// is still held, where telling it of no world ran every drop against a scene the throw had left half way.
+        /// A scene, an extractor and a ring of the test's own, since what a throw leaves standing stands for good.
+        TEST_F(RtxCellStreamerTest, aRingStoppedUnderAThrowDropsNothing)
+        {
+            start();
+            std::size_t heldAtStop = 0;
+            try
+            {
+                SceneIdentities identities;
+                WalkContext context{};
+                SceneDesc scene(identities);
+                SceneExtractor extractor(scene, context, sWorldExtractorRoom, HoldTier::Shown);
+                CellStreamer ring(extractor);
+                ring.setMinSize(0.0f);
+                ring.setSettled(true);
+                std::size_t frame = 0;
+                ExtractionStats walked;
+                do
+                {
+                    ASSERT_LT(frame, 4 * sPreparedCells + 16) << "the ring still adopted cells";
+                    scene.clearPlacement();
+                    ring.follow(mAround);
+                    walked = extractor.extractWorld(*mEmpty, 0, frame++, ring);
+                    scene.placements().advance();
+                } while (walked.mMeshesAdded > 0);
+                ASSERT_EQ(ring.getHeldCellCount(), sPreparedCells);
+
+                // As `WorldMirror::detach` stops it: from a destructor the throw unwinds through.
+                class Detaches
+                {
+                public:
+                    Detaches(CellStreamer& stopped, std::size_t& held)
+                        : mRing(stopped)
+                        , mHeld(held)
+                    {
+                    }
+
+                    Detaches(const Detaches&) = delete;
+                    Detaches& operator=(const Detaches&) = delete;
+
+                    ~Detaches()
+                    {
+                        mRing.stop();
+                        mHeld = mRing.getHeldCellCount();
+                    }
+
+                private:
+                    CellStreamer& mRing;
+                    std::size_t& mHeld;
+                };
+                const Detaches detached(ring, heldAtStop);
+                throw std::runtime_error("a frame threw");
+            }
+            catch (const std::runtime_error& thrown)
+            {
+                EXPECT_STREQ(thrown.what(), "a frame threw");
+            }
+            EXPECT_EQ(heldAtStop, sPreparedCells);
         }
 
         /// A reference stands where the game would stand its clone, on the mesh every copy shares;
@@ -935,6 +1026,129 @@ namespace Rtx::Testing
             walk(mWalked++);
         }
 
+        /// **The frame's walk and the reader's stand each model of a fixed set alike**, one model for each rule a
+        /// node is read by where the two must agree, since the rules are written twice, once for the graph a frame
+        /// walks and once for the template the reader walks off it: a transform above a part and one above that, a
+        /// switch's branch that is on, a flipbook's frame, a level of detail's nearest, a heat haze left out, a
+        /// clockwise front and a surface that glows. Each stands three cells out by the ring and, at the same place,
+        /// as the clone the game would stand; and the two come to the same placements, one for one: the same mesh
+        /// and material rows, the same winding, and the same place within 0.05 of a unit, the walk composing its
+        /// place in floats and the ring in doubles.
+        TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike)
+        {
+            const auto rooted = [](const osg::ref_ptr<osg::Node>& child) {
+                osg::ref_ptr<osg::Group> root = new osg::Group;
+                root->addChild(child);
+                return root;
+            };
+            {
+                osg::ref_ptr<osg::MatrixTransform> scaled = new osg::MatrixTransform(
+                    osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(0.0, 30.0, 0.0));
+                scaled->addChild(mContent.makeSheet(100.0f, 9.0f));
+                mContent.mMore["meshes/nested.nif"] = rooted(scaled);
+
+                osg::ref_ptr<osg::Switch> branches = new osg::Switch;
+                branches->addChild(mContent.makeSheet(110.0f, 1.0f), false);
+                branches->addChild(mContent.makeSheet(110.0f, 2.0f), true);
+                mContent.mMore["meshes/branch.nif"] = rooted(branches);
+
+                osg::ref_ptr<osg::Sequence> frames = new osg::Sequence;
+                frames->addChild(mContent.makeSheet(120.0f, 3.0f));
+                frames->addChild(mContent.makeSheet(120.0f, 4.0f));
+                frames->setValue(1);
+                mContent.mMore["meshes/frames.nif"] = rooted(frames);
+
+                osg::ref_ptr<osg::LOD> levels = new osg::LOD;
+                levels->addChild(mContent.makeSheet(130.0f, 6.0f), 100.0f, 1000.0f);
+                levels->addChild(mContent.makeSheet(130.0f, 8.0f), 0.0f, 100.0f);
+                mContent.mMore["meshes/levels.nif"] = rooted(levels);
+
+                osg::ref_ptr<osg::Group> haze = new osg::Group;
+                SceneUtil::setupDistortion(*haze, SceneUtil::DistortionConfig{});
+                haze->addChild(mContent.makeSheet(140.0f, 10.0f));
+                osg::ref_ptr<osg::Group> hazed = rooted(haze);
+                hazed->addChild(mContent.makeSheet(140.0f, 11.0f));
+                mContent.mMore["meshes/hazed.nif"] = hazed;
+            }
+
+            mContent.mMore["meshes/tree.nif"] = mContent.mTree;
+            mContent.mMore["meshes/mirrored.nif"] = mContent.mMirrored;
+            mContent.mMore["meshes/ember.nif"] = mContent.mEmber;
+            std::uint32_t number = 0;
+            for (const auto& [path, model] : mContent.mMore)
+            {
+                const auto at = static_cast<float>(number);
+                mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
+                    .mModel = path.c_str() + std::string_view("meshes/").size(),
+                    .mRefNum = ESM::RefNum{ ++number, 0 },
+                    .mPosition = osg::Vec3f(3.1f * sCellSize + 800.0f * at, 0.5f * sCellSize, 100.0f),
+                    .mRotation = osg::Vec3f(0.0f, 0.0f, 0.3f * at),
+                    .mScale = 1.0f + 0.25f * at });
+            }
+            ASSERT_EQ(mStorage.mPlaced.size(), 8u);
+
+            struct Standing
+            {
+                MeshIndex mMesh;
+                MaterialIndex mMaterial;
+                bool mClockwise = false;
+                osg::Vec3f mAt;
+            };
+            const auto stoodBy = [this](const Stander stander) {
+                std::vector<Standing> stood;
+                mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+                    if (row.mInstance.mStander == stander
+                        && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain)
+                        stood.push_back(Standing{ .mMesh = row.mInstance.mMesh,
+                            .mMaterial = row.mInstance.mMaterial,
+                            .mClockwise = row.mInstance.mClockwise,
+                            .mAt = osg::Vec3f() * row.mInstance.mTransform });
+                });
+                // West to east, as the references were placed, 800 units apart: two sheets of one shape are one mesh,
+                // so the mesh alone orders nothing.
+                std::ranges::sort(stood, {}, [](const Standing& one) { return one.mAt.x(); });
+                return stood;
+            };
+
+            start();
+            fill();
+            const std::vector<Standing> ring = stoodBy(Stander::Ring);
+            ASSERT_EQ(ring.size(), mStorage.mPlaced.size())
+                << "one part a model: the branch that is on, the frame shown, the "
+                   "nearest level, and the sheet no haze is over";
+            EXPECT_EQ(std::ranges::count(ring, true, &Standing::mClockwise), 1) << "the mirrored tree alone";
+
+            // The game's clones, each under the transform the game stands its reference at, wearing the template's
+            // own nodes.
+            osg::ref_ptr<osg::Group> cell = new osg::Group;
+            std::size_t placedAt = 0;
+            for (const auto& [path, model] : mContent.mMore)
+            {
+                osg::ref_ptr<osg::MatrixTransform> clone
+                    = new osg::MatrixTransform(gameStands(mStorage.mPlaced[placedAt++]));
+                clone->addChild(model);
+                cell->addChild(clone);
+            }
+            mEmpty->addChild(cell);
+            const ExtractionStats met = walk(mWalked++);
+            EXPECT_EQ(met.mMeshesAdded, 0u) << "the walk read a mesh the ring had not";
+            EXPECT_EQ(met.mMaterialsAdded, 0u) << "the walk read a surface the ring had not";
+
+            const std::vector<Standing> walked = stoodBy(Stander::Walk);
+            ASSERT_EQ(walked.size(), ring.size());
+            for (std::size_t at = 0; at < ring.size(); ++at)
+            {
+                SCOPED_TRACE(at);
+                EXPECT_EQ(walked[at].mMesh, ring[at].mMesh);
+                EXPECT_EQ(walked[at].mMaterial, ring[at].mMaterial);
+                EXPECT_EQ(walked[at].mClockwise, ring[at].mClockwise);
+                EXPECT_LT((walked[at].mAt - ring[at].mAt).length(), 0.05f);
+            }
+
+            mEmpty->removeChild(cell);
+            walk(mWalked++);
+        }
+
         /// **A billboard the ring stands faces the eye the frame's walk turns the graph's to**, on every walk, so a
         /// lantern's glow card faces where it faced once the game loads its cell: a card two cells out, stood turned
         /// and scaled, by the ring and by the game's own clone under the same eye. Turned again where the eye moves and
@@ -1137,6 +1351,29 @@ namespace Rtx::Testing
             EXPECT_EQ(away.mLights, 0u) << "moved into another cell";
             EXPECT_EQ(away.mDistantStatics, 0u) << "and its model with it";
 
+            // A place that is no number stands it nowhere, refused once however often the game says it, and a place
+            // at a number stands it again.
+            const ReferencePlace nowhere{ .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f),
+                .mRotation = {},
+                .mScale = 1.0f };
+            mRing.moveReference(ESM::RefNum{ 7, 0 }, nowhere, ReferenceStands::InItsCell);
+            mRing.moveReference(ESM::RefNum{ 7, 0 }, nowhere, ReferenceStands::InItsCell);
+            const ExtractionStats lost = walk(mWalked++);
+            EXPECT_EQ(lost.mLights, 0u);
+            EXPECT_EQ(lost.mDistantStatics, 0u);
+            EXPECT_EQ(mScene.refusals().count(Refused::Model), 1u);
+            mRing.moveReference(ESM::RefNum{ 7, 0 }, swung, ReferenceStands::InItsCell);
+            EXPECT_EQ(walk(mWalked++).mLights, 1u);
+            ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
+            EXPECT_EQ(mScene.lights().front().mPosition, sLanternAnchor * transformOf(swung));
+
+            // A place at numbers its anchor passes a float through is a lamp refused, its model left to its place.
+            mRing.moveReference(ESM::RefNum{ 7, 0 },
+                ReferencePlace{ .mPosition = far, .mRotation = {}, .mScale = std::numeric_limits<float>::max() },
+                ReferenceStands::InItsCell);
+            EXPECT_EQ(walk(mWalked++).mLights, 0u);
+            EXPECT_EQ(mScene.refusals().count(Refused::Lamp), 1u);
+
             mRing.forgetReferences();
             EXPECT_EQ(walk(mWalked++).mLights, 1u) << "a cleared world";
             ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
@@ -1192,7 +1429,7 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.lights().front().mPosition, inCell);
 
             const TextureIndex lost
-                = mScene.textures().findFile(VFS::Path::Normalized("textures/rock_diffusespec.dds"));
+                = Testing::findFile(mScene.textures(), VFS::Path::Normalized("textures/rock_diffusespec.dds"));
             ASSERT_NE(lost, sNoRow) << "a layer whose image does not read was dropped rather than stood in for";
             EXPECT_EQ(mScene.textures().getRows()[lost].mImage, nullptr)
                 << "the slot the upload stands in keeps no image";
@@ -2007,6 +2244,126 @@ namespace Rtx::Testing
             EXPECT_EQ(mRing.getCellsToStand(), 0u);
         }
 
+        /// **The bands follow the eye once it moved an eighth of a cell over the ground, and not before**: from an eye
+        /// near its cell's east side, a sixteenth of a cell east and five hundred units up brings cells of the next
+        /// column within the band's radius, and the ring reads none of them, the table not retargeted; an eighth of a
+        /// cell from where it was asked, it reads every one, each still most of a cell from the reach.
+        TEST_F(RtxCellStreamerTest, theBandsFollowTheEyeOnceItMovedAnEighthOfACell)
+        {
+            static_assert(CellStreamer::sFollowShare == 0.125f);
+            const CellGrid grid(sCellSize);
+            const float band = mAround.mReach + sCellSize;
+            const auto bandAt = [&](const osg::Vec3f& eye) {
+                std::set<std::pair<std::int32_t, std::int32_t>> cells;
+                grid.forEachCellWithin(eye, band, [&](const osg::Vec2i& cell) { cells.emplace(cell.x(), cell.y()); });
+                return cells;
+            };
+            const osg::Vec3f asked(0.96f * sCellSize, 0.5f * sCellSize, 0.0f);
+            const osg::Vec3f sixteenth = asked + osg::Vec3f(sCellSize / 16.0f, 0.0f, 500.0f);
+            const osg::Vec3f eighth = asked + osg::Vec3f(sCellSize / 8.0f, 0.0f, 0.0f);
+            std::size_t gained = 0;
+            for (const std::pair<std::int32_t, std::int32_t>& cell : bandAt(eighth))
+                gained += bandAt(asked).contains(cell) ? 0u : 1u;
+            ASSERT_GT(gained, 0u) << "the move brings no cell within the band";
+            ASSERT_NE(bandAt(sixteenth), bandAt(asked)) << "the smaller move brings none either";
+
+            mAround.mEye = asked;
+            start();
+            fill();
+            ASSERT_EQ(mRing.getHeldCellCount(), bandAt(asked).size());
+
+            around(sixteenth, mAround.mActiveGrid);
+            EXPECT_EQ(fill().mMeshesAdded, 0u) << "retargeted by a sixteenth of a cell and a climb";
+            EXPECT_EQ(mRing.getHeldCellCount(), bandAt(asked).size());
+            EXPECT_EQ(mRing.getCellsToStand(), 0u);
+
+            around(eighth, mAround.mActiveGrid);
+            EXPECT_EQ(fill().mMeshesAdded, gained) << "a ground each cell the band gained";
+            EXPECT_EQ(mRing.getHeldCellCount(), bandAt(asked).size() + gained) << "none let go, each within the kept";
+            EXPECT_EQ(mRing.getCellsToStand(), 0u);
+
+            // **And a predicted centre likewise**, which the game moves with the player on every frame of a walk.
+            // Twenty cells east of the eye, cell (26, 0) is 5.04 cells from the centre and past its band; a sixteenth
+            // of a cell's move of the centre brings it within, and it is not read; an eighth's, and it is. What is
+            // predicted is not waited for, so each stand is bounded by time, and the reading that must not come is
+            // given fifty walks to.
+            const osg::Vec3f east(20.0f * sCellSize, 0.0f, 0.0f);
+            const osg::Vec2i inBand(24, 0);
+            const osg::Vec2i gainedEast(26, 0);
+            ASSERT_FALSE(bandAt(asked + east).contains({ gainedEast.x(), gainedEast.y() }));
+            ASSERT_TRUE(bandAt(sixteenth + east).contains({ gainedEast.x(), gainedEast.y() }));
+            const auto walkUntilHeld = [&](const osg::Vec2i& cell) {
+                for (const Testing::WaitBound bound(Testing::sHandOverPatience);
+                    mRing.getGroundTier(cell) == HoldTier::Unheld && !bound.passed();)
+                {
+                    walk(mWalked++);
+                    std::this_thread::yield();
+                }
+                return mRing.getGroundTier(cell);
+            };
+            const PredictedBands::Slot slot = mRing.getPredictedBands().open();
+            mRing.getPredictedBands().place(slot, asked + east);
+            EXPECT_EQ(walkUntilHeld(inBand), HoldTier::Hidden);
+            mRing.getPredictedBands().place(slot, sixteenth + east);
+            for (std::size_t walks = 0; walks < 50; ++walks)
+            {
+                walk(mWalked++);
+                std::this_thread::yield();
+            }
+            EXPECT_EQ(mRing.getGroundTier(gainedEast), HoldTier::Unheld)
+                << "retargeted by a prediction's sixteenth of a cell";
+            mRing.getPredictedBands().place(slot, eighth + east);
+            EXPECT_EQ(walkUntilHeld(gainedEast), HoldTier::Hidden);
+            mRing.getPredictedBands().close(slot);
+        }
+
+        /// **A moving eye's walk and a warm crossing reach the heap no more than a still one.** An eye that moves
+        /// under its share of a cell keeps the target it asked, so its walk is the steady walk; one that crosses
+        /// ten cells east and comes back, twice, lets go of cells and adopts them again into the rows, the slots
+        /// and the lists the first crossing grew. What arrived is forgotten after each walk, as the hand-over that
+        /// reads it forgets it each frame: a band's masks left to gather pass what the weights keep of their room
+        /// (`ArrivedRuns::sKeptBytes`), which is given back and made again.
+        TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore)
+        {
+            const osg::Vec3f home = mAround.mEye;
+            const osg::Vec4i grid = mAround.mActiveGrid;
+            start();
+            fill();
+            walk(mWalked++);
+
+            std::size_t moving = 0;
+            for (std::uint32_t step = 1; step <= 4; ++step)
+            {
+                mAround.mEye = home + osg::Vec3f(static_cast<float>(step) * sCellSize / 64.0f, 0.0f, 0.0f);
+                moving += Testing::allocationsIn([&] { walk(mWalked++); });
+            }
+            EXPECT_EQ(moving, 0u);
+
+            const auto stand = [&] {
+                for (std::size_t walks = 0; walks < 4 * sPreparedCells + 16; ++walks)
+                {
+                    const ExtractionStats walked = walk(mWalked++);
+                    mScene.clearArrivals();
+                    if (walked.mMeshesAdded == 0)
+                        return;
+                }
+                ADD_FAILURE() << "the ring still adopted cells";
+            };
+            const auto cross = [&] {
+                around(home + osg::Vec3f(10.0f * sCellSize, 0.0f, 0.0f), grid + osg::Vec4i(10, 0, 10, 0));
+                stand();
+                around(home, grid);
+                stand();
+            };
+            cross();
+            const std::size_t held = mRing.getHeldCellCount();
+            cross();
+            ASSERT_EQ(mRing.getHeldCellCount(), held);
+            const std::size_t warm = Testing::allocationsIn(cross);
+            EXPECT_EQ(warm, 0u);
+            EXPECT_EQ(mRing.getHeldCellCount(), held);
+        }
+
         /// **Groundcover stands within its reach, the active grid's cells included, and goes whole past it.** At a
         /// reach of two cells from the eye at (0.5, 0.5) cells, (0, 0) and (2, 0) stand theirs, whose nearest
         /// points are nought and 1.5 cells out, and (6, 0) does not; the game stands no grass for this renderer,
@@ -2195,13 +2552,12 @@ namespace Rtx::Testing
             EXPECT_EQ(storage.mModelsAsked, 1) << "the storage was asked for a record's model more than once";
         }
 
-        /// **A layer's file is opened once for as long as a cell holds it**, and not once a cell: every cell of a
-        /// band wears the same few ground textures, and an open is a lock and a read. Two cells of grass and rock
-        /// are three files. The rock's `_nh` carries a height, which is its format's to say, and the grass asks
-        /// for none. Given back and read again, a file that no longer reads keeps its place and its path, for the
-        /// texture table to stand in and refuse. The grass is an RGB8 file, which the reader lays beside it for
-        /// the upload; the rock's RGBA8 uploads as it is.
-        TEST(RtxCellReaderTest, aLayersFileIsOpenedOnceWhileACellHoldsIt)
+        /// **A layer holds the image the content answers for its file, for as long as its cell is lent.** Two cells
+        /// of grass and rock ask for three files each and are answered one image a file, which the content's cache
+        /// keeps while anything holds it; given back, a cell lets go of every one. The rock's `_nh` carries a
+        /// height, which is its format's to say, and the grass asks for none. A file that no longer reads keeps its
+        /// layer and its path, for the texture table to stand in and refuse.
+        TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent)
         {
             FakeLand land;
             land.mWithData = { osg::Vec2i(0, 0), osg::Vec2i(1, 0) };
@@ -2209,6 +2565,7 @@ namespace Rtx::Testing
             FewContent content;
             osg::ref_ptr<osg::Image> looseGrass = Testing::makeImage("", 4, 4, GL_RGB, GL_UNSIGNED_BYTE);
             content.mImages.put("textures/grass.dds", looseGrass);
+            const std::int32_t unheld = looseGrass->referenceCount();
             CellReader reader(CellWorld{ .mStorage = &storage,
                 .mGround = &land,
                 .mContent = &content,
@@ -2217,43 +2574,37 @@ namespace Rtx::Testing
             PreparedCell& west = reader.read(osg::Vec2i(0, 0), {});
             EXPECT_EQ(content.mImages.getOpened(), 3u) << "grass, rock and the rock's normal map";
             PreparedCell& east = reader.read(osg::Vec2i(1, 0), {});
-            EXPECT_EQ(content.mImages.getOpened(), 3u) << "a file opened again while a cell held it";
+            EXPECT_EQ(content.mImages.getOpened(), 6u) << "each layer of each cell asks the content";
 
             ASSERT_EQ(east.mGround.mLayers.size(), 2u);
             const PreparedLayer& grass = east.mGround.mLayers[0];
             const PreparedLayer& rock = east.mGround.mLayers[1];
-            EXPECT_EQ(grass.mTexture, west.mGround.mLayers[0].mTexture) << "one reading of one file";
-            ASSERT_NE(rock.mNormalTexture, nullptr);
-            ASSERT_NE(rock.mNormalTexture->mImage, nullptr);
-            EXPECT_EQ(rock.mNormalTexture->mImage->getFileName(), "textures/rock_nh.dds");
+            EXPECT_EQ(grass.mPath, "textures/grass.dds");
+            EXPECT_EQ(rock.mPath, "textures/rock_diffusespec.dds");
+            EXPECT_EQ(rock.mNormalPath, "textures/rock_nh.dds");
+            EXPECT_EQ(grass.mImage, looseGrass) << "the file is held as it was read";
+            EXPECT_EQ(grass.mImage, west.mGround.mLayers[0].mImage) << "one image of one file";
+            EXPECT_EQ(looseGrass->referenceCount(), unheld + 2) << "a hold a cell";
+            ASSERT_NE(rock.mNormalImage, nullptr);
+            EXPECT_EQ(rock.mNormalImage->getFileName(), "textures/rock_nh.dds");
             ASSERT_TRUE(rock.mRelief.has_value()) << "an `_nh` of four channels carries a height";
             EXPECT_EQ(*rock.mRelief, (AlphaRange{ .mLow = 128, .mHigh = 128 })) << "the grey every texel holds";
             EXPECT_FALSE(grass.mRelief.has_value());
-            EXPECT_EQ(grass.mNormalTexture, nullptr);
-            EXPECT_EQ(grass.mTexture->mImage, looseGrass) << "the file is held as it was read";
+            EXPECT_TRUE(grass.mNormalPath.empty());
+            EXPECT_EQ(grass.mNormalImage, nullptr);
 
-            // What a cell holds is the one list `collectTextures` derives: each layer's diffuse,
-            // then its normal map.
-            std::vector<PreparedTexture*> held;
-            for (PreparedCell* cell : { &west, &east })
-            {
-                held.clear();
-                cell->mGround.collectTextures(held);
-                ASSERT_EQ(held.size(), 3u);
-                EXPECT_EQ(held[0]->mPath, "textures/grass.dds");
-                EXPECT_EQ(held[1]->mPath, "textures/rock_diffusespec.dds");
-                EXPECT_EQ(held[2]->mPath, "textures/rock_nh.dds");
-                for (PreparedTexture* texture : held)
-                    reader.giveBack(*texture);
-                reader.giveBack(*cell);
-            }
+            reader.giveBack(west);
+            EXPECT_EQ(looseGrass->referenceCount(), unheld + 1);
+            reader.giveBack(east);
+            EXPECT_EQ(looseGrass->referenceCount(), unheld) << "a cell given back still holds its layers' images";
 
             content.mImages.lose("textures/grass.dds");
             PreparedCell& again = reader.read(osg::Vec2i(0, 0), {});
-            EXPECT_EQ(content.mImages.getOpened(), 6u) << "a reading given back was kept";
+            EXPECT_EQ(content.mImages.getOpened(), 9u);
             ASSERT_EQ(again.mGround.mLayers.size(), 2u);
-            EXPECT_EQ(again.mGround.mLayers[0].mTexture->mImage, nullptr);
-            EXPECT_EQ(again.mGround.mLayers[0].mTexture->mPath, "textures/grass.dds");
+            EXPECT_EQ(again.mGround.mLayers[0].mImage, nullptr);
+            EXPECT_EQ(again.mGround.mLayers[0].mPath, "textures/grass.dds");
+            reader.giveBack(again);
         }
 
         /// Content whose first image is held until the test lets it go, which holds the reading
@@ -2318,6 +2669,86 @@ namespace Rtx::Testing
             mRing.follow(WorldAround{});
         }
 
+        /// A land whose next cell asked of it is held until the test lets it go, which holds the reading thread
+        /// inside a cell of a band already standing.
+        class ArmedLand final : public Testing::FakeLand
+        {
+        public:
+            bool hasData(const ESM::ExteriorCellLocation cell) override
+            {
+                if (mArmed.exchange(false))
+                {
+                    mEntered.release();
+                    EXPECT_TRUE(mLetGo.try_acquire_for(Testing::sHandOverPatience)) << "the read was never let go";
+                }
+                return FakeLand::hasData(cell);
+            }
+
+            std::atomic<bool> mArmed{ false };
+            std::binary_semaphore mEntered{ 0 };
+            std::binary_semaphore mLetGo{ 0 };
+        };
+
+        /// **A world changed with cells held and a read in flight stands the new world alone.** The band stands,
+        /// the eye goes ten cells east and the reader is held inside the first cell it reads there; then the world
+        /// is another's object storage, at the first eye. Everything held is let go of with the reader that lent
+        /// it, the read in flight ends into a reader nobody asks, and the new world's band stands on exactly the
+        /// rows the first stood on: the same cells, placements, meshes, materials and textures, and none of the
+        /// east's. The detach after it finds nothing standing, as after every test.
+        TEST_F(RtxCellStreamerTest, aWorldChangedWithCellsHeldAndAReadInFlightStandsTheNewOneAlone)
+        {
+            ArmedLand land;
+            land.mWithData = mLand.mWithData;
+            mAround.mWorld = CellWorld{
+                .mStorage = &mStorage,
+                .mGround = &land,
+                .mContent = &mContent,
+                .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
+                .mMask = ~0u,
+                .mAbove = mEmpty->getStateSet(),
+            };
+            const osg::Vec3f home = mAround.mEye;
+            const osg::Vec4i grid = mAround.mActiveGrid;
+            mRing.follow(mAround);
+            fill();
+            ASSERT_EQ(mRing.getHeldCellCount(), sPreparedCells);
+            const std::uint32_t stood = placed();
+            const std::size_t meshes = mScene.meshes().getLiveCount();
+            const std::size_t materials = mScene.materials().getLiveCount();
+            const std::size_t textures = mScene.textures().getLiveCount();
+            ASSERT_EQ(stood, sPlacedCells);
+
+            // Unsettled, so the walk that asks for the east does not wait for the cell the reader is held in.
+            land.mArmed = true;
+            mRing.setSettled(false);
+            around(home + osg::Vec3f(10.0f * sCellSize, 0.0f, 0.0f), grid + osg::Vec4i(10, 0, 10, 0));
+            walk(mWalked++);
+            ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+            mRing.setSettled(true);
+
+            // Let go as the world changes: the reader that goes is joined, and it ends its read first.
+            FewStatics another;
+            mAround.mWorld.mStorage = &another;
+            mAround.mEye = home;
+            mAround.mActiveGrid = grid;
+            land.mLetGo.release();
+            mRing.follow(mAround);
+            EXPECT_EQ(mRing.getHeldCellCount(), 0u) << "a cell of the world that went is still held";
+            EXPECT_EQ(placed(), 0u);
+
+            fill();
+            EXPECT_EQ(mRing.getHeldCellCount(), sPreparedCells);
+            EXPECT_EQ(mRing.getCellsToStand(), 0u);
+            EXPECT_EQ(placed(), stood);
+            EXPECT_EQ(mScene.meshes().getLiveCount(), meshes);
+            EXPECT_EQ(mScene.materials().getLiveCount(), materials);
+            EXPECT_EQ(mScene.textures().getLiveCount(), textures);
+            EXPECT_FALSE(groundOf(osg::Vec2i(10, 0)).has_value()) << "a cell of the east read for the world that went";
+
+            // Joined while the land it reads still stands.
+            mRing.follow(WorldAround{});
+        }
+
         /// **A world made again names what moved**: nothing for one world, and each field that moved in its order,
         /// the worldspace and the mask here.
         TEST(RtxCellWorldTest, aChangeNamesWhatMoved)
@@ -2360,12 +2791,17 @@ namespace Rtx::Testing
                     .mActiveGrid = {} };
             };
             CellsDropped dropped;
+            EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(0))) << "nothing asked, nothing on its way";
             supply.retarget(at(osg::Vec2i(0, 0)), dropped);
             ASSERT_TRUE(content.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
+            EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(1))) << "a read in hand, and none filed yet";
             supply.retarget(at(osg::Vec2i(10, 0)), dropped);
             EXPECT_TRUE(dropped.mCells.empty());
             content.mLetGo.release();
 
+            // **A frame that waits is woken by the read it waits for**, well inside its patience.
+            EXPECT_TRUE(supply.awaitFiledFor(
+                std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
             supply.awaitOwed(ReadKind::Cell);
             std::vector<PreparedCell*> read;
             std::vector<PreparedGrass*> grass;

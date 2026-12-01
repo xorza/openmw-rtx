@@ -22,7 +22,7 @@ namespace Rtx::Testing
         MemoryAllocator& mMemory;
     };
 
-    /// The budget at which the content arena's cap stands at `cap` (`ContentArena::capUnder`), as the device holds
+    /// The budget at which the content arena's cap stands at `cap` (`MemoryAllocator::contentCap`), as the device holds
     /// what it holds now. Throws on a device with no budget extension, which cannot say what the heap holds.
     VkDeviceSize budgetForCap(const Device& device, VkDeviceSize cap);
 }

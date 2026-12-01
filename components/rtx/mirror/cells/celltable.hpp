@@ -1,8 +1,10 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <variant>
 #include <vector>
 
@@ -84,6 +86,11 @@ namespace Rtx
     /// again; the groundcover's likewise about the eye alone, nought where the world has none.
     struct CellTarget
     {
+        /// **The most predicted centres a target keeps**, by the user's decision: each is a whole band of cells read
+        /// and held beside the eye's, and nothing else bounds how many views the game preloads into. Two, a door
+        /// ahead and the cell the eye walks toward.
+        static constexpr std::size_t sCentresMost = 2;
+
         CellGrid mGrid;
         osg::Vec3f mEye;
         float mBand = 0.0f;
@@ -91,13 +98,21 @@ namespace Rtx
         float mGrassBand = 0.0f;
         float mGrassKept = 0.0f;
 
-        /// Where the game predicts the eye will stand (`PredictedBands`).
-        std::vector<osg::Vec3f> mPredicted;
+        /// Where the game predicts the eye will stand (`PredictedBands`): the first `mPredictedCount`, the nearest
+        /// the eye first, and the rest as they were made, so two targets of the same centres compare equal.
+        std::array<osg::Vec3f, sCentresMost> mPredicted{};
+        std::uint8_t mPredictedCount = 0;
 
         /// The cells the game stands for itself (`WorldAround::mActiveGrid`), whose ground is held `HoldTier::Near`.
         osg::Vec4i mActiveGrid;
 
         bool operator==(const CellTarget& other) const = default;
+
+        std::span<const osg::Vec3f> predicted() const { return std::span(mPredicted).first(mPredictedCount); }
+
+        /// Keeps the `sCentresMost` of `centres` nearest `mEye` over the ground, the nearest first and the earlier of
+        /// two as near; the eye is set before it.
+        void predict(std::span<const osg::Vec3f> centres);
 
         /// Whether a band wants `cell` read, and whether one keeps it: what the table and the placer let go of by.
         bool wants(const osg::Vec2i& cell) const { return within(cell, mBand); }
@@ -176,6 +191,9 @@ namespace Rtx
 
         /// Whether the read of `kind` at `at` is read and waiting.
         bool isRead(std::size_t at, ReadKind kind) const;
+
+        /// Whether any read is read and waiting for the frame.
+        bool hasRead() const;
 
         /// How many reads of `kind` stand, for the frame's check that its cells are the table's.
         std::size_t countStood(ReadKind kind) const;

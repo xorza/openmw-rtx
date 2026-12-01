@@ -21,10 +21,12 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
+#include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/misc/result.hpp>
@@ -179,10 +181,13 @@ namespace Rtx
             EXPECT_EQ(scene.meshes().getRows()[first].mIndices, scene.meshes().getRows()[second].mIndices);
             EXPECT_EQ(scene.meshes().getRows()[second].mIndices.mOffset, 0u);
 
-            // Brought once, by the arrival that made the run: the hand-over writes it once.
-            EXPECT_EQ(scene.meshes().getArrival(first).mIndices.size(), 6u);
-            EXPECT_EQ(scene.meshes().getArrival(first).mIndices[5], 3u);
+            // Brought once, apart from the meshes that name it: the hand-over writes it once.
+            EXPECT_TRUE(scene.meshes().getArrival(first).mIndices.empty());
             EXPECT_TRUE(scene.meshes().getArrival(second).mIndices.empty()) << "a sharer brought the run again";
+            ASSERT_EQ(scene.meshes().getArrivedSharedCount(), 1u);
+            EXPECT_EQ(scene.meshes().getArrivedShared(0).mRun, scene.meshes().getRows()[first].mIndices);
+            EXPECT_EQ(scene.meshes().getArrivedShared(0).mIndices.size(), 6u);
+            EXPECT_EQ(scene.meshes().getArrivedShared(0).mIndices[5], 3u);
 
             // A sharer's digest is of its indices whole, however many meshes name the run.
             EXPECT_EQ(scene.meshes().getDigest(first).mIndices, scene.meshes().getDigest(second).mIndices);
@@ -198,8 +203,7 @@ namespace Rtx
             // The run stays while a sharer stands: one gone, a new sharer names it still.
             Testing::letGoMesh(scene, first);
             const MeshIndex fourth = shared(highest);
-            EXPECT_TRUE(scene.meshes().getArrival(fourth).mIndices.empty())
-                << "a sharer of a run handed over brought it";
+            EXPECT_EQ(scene.meshes().getArrivedSharedCount(), 0u) << "a sharer of a run handed over brought it";
             EXPECT_EQ(scene.meshes().getRows()[fourth].mIndices.mOffset, 0u) << "the run went with one of two sharers";
 
             // And goes with the last: a mesh of its own takes its room.
@@ -209,6 +213,19 @@ namespace Rtx
                 scene, MeshArrays{ .mPositions = raised, .mIndices = Testing::sQuadIndices }, FoldedShape{});
             EXPECT_EQ(scene.meshes().getRows()[after].mIndices.mOffset, 0u) << "the last sharer kept the run";
             EXPECT_EQ(scene.meshes().getArrival(after).mIndices.size(), 6u);
+            scene.clearArrivals();
+
+            // The run arrives whichever of its meshes stays: the one that made it freed before the hand-over, the
+            // run is still to be written for the other; both freed, nothing of it is.
+            const std::array<osg::Vec3f, 4> lowest{ osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(1.0f, 0.0f, -1.0f),
+                osg::Vec3f(1.0f, 1.0f, -1.0f), osg::Vec3f(0.0f, 1.0f, -1.0f) };
+            const MeshIndex maker = shared(highest);
+            const MeshIndex stays = shared(lowest);
+            Testing::letGoMesh(scene, maker);
+            ASSERT_EQ(scene.meshes().getArrivedSharedCount(), 1u) << "the run left with the mesh that made it";
+            EXPECT_EQ(scene.meshes().getArrivedShared(0).mRun, scene.meshes().getRows()[stays].mIndices);
+            Testing::letGoMesh(scene, stays);
+            EXPECT_EQ(scene.meshes().getArrivedSharedCount(), 0u);
         }
 
         TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent)
@@ -326,6 +343,32 @@ namespace Rtx
             EXPECT_EQ(pastColours[1].mRedGreen, 0x7BFF0000u);
         }
 
+        /// **A file met and a chunk flattened take nothing from the heap**, in a scene made with its room: the path's
+        /// lookup is a steady map's entry and a ground's slots a row its material indexes, where each was a node of a
+        /// map, taken on the frame a cell arrived with hundreds of them. A path of fourteen characters, which a
+        /// string holds in itself; the same again finds its slot, and so does the ground's.
+        TEST(RtxSceneDescTest, aFileMetAndAChunkFlattenedTakeNothingFromTheHeap)
+        {
+            SceneIdentities identities;
+            SceneDesc scene(identities, sWorldRoom);
+            TextureTable& textures = scene.textures();
+            constexpr VFS::Path::NormalizedView path("textures/a.dds");
+            TextureIndex file;
+            TextureIndex ground;
+            EXPECT_EQ(Testing::allocationsIn([&] {
+                file = textures.add(path);
+                ground = textures.addGround(MaterialIndex(40), TextureKind::GroundAlbedo);
+            }),
+                0u);
+            ASSERT_NE(file, sNoRow);
+            ASSERT_NE(ground, sNoRow);
+            EXPECT_EQ(textures.add(path), file);
+            EXPECT_EQ(textures.addGround(MaterialIndex(40), TextureKind::GroundAlbedo), ground);
+            EXPECT_NE(textures.addGround(MaterialIndex(40), TextureKind::GroundGloss), ground);
+            EXPECT_NE(textures.addGround(MaterialIndex(7), TextureKind::GroundAlbedo), ground)
+                << "a material below the one first met";
+        }
+
         TEST(RtxSceneDescTest, aTextureIsAddedOnceHoweverOftenItIsAskedFor)
         {
             SceneIdentities identities;
@@ -340,30 +383,15 @@ namespace Rtx
             EXPECT_EQ(scene.textures().getRows().size(), 2u);
 
             // **One file bound as data is another slot**, because the encoding is the image's
-            // format, and asking again is that slot. A bake finds its source among the colours alone.
+            // format, and asking again is that slot.
             const TextureIndex stoneData = scene.textures().add(stone, TextureWrap::Repeat, TextureEncoding::Data);
             EXPECT_EQ(stoneData, TextureIndex(2));
             EXPECT_EQ(scene.textures().add(stone, TextureWrap::Repeat, TextureEncoding::Data), stoneData);
             EXPECT_EQ(scene.textures().getRows()[stoneData].mEncoding, TextureEncoding::Data);
             EXPECT_EQ(scene.textures().getRows()[TextureIndex(0)].mEncoding, TextureEncoding::Colour);
-            EXPECT_EQ(scene.textures().findFile(stone), TextureIndex(0));
 
             constexpr VFS::Path::NormalizedView normal("textures/tx_stone_01_n.dds");
             const TextureIndex normalOnly = scene.textures().add(normal, TextureWrap::Repeat, TextureEncoding::Normal);
-            EXPECT_EQ(scene.textures().findFile(normal), sNoRow) << "data is no bake's source";
-
-            // **A bake finds a slot that stands, never one that rests**: a full table frees what rests, and a bake made
-            // from a slot freed in its own hand-over names nothing.
-            constexpr VFS::Path::NormalizedView spark("textures/tx_spark.dds");
-            const TextureIndex clamped = scene.textures().add(spark, TextureWrap::Clamp);
-            const TextureIndex repeated = scene.textures().add(spark, TextureWrap::Repeat);
-            scene.textures().setStanding(clamped, true);
-            scene.drop(scene.holdTexture(clamped, HoldTier::Shown));
-            scene.compact();
-            ASSERT_TRUE(scene.textures().getRows()[clamped].mRest.mResting);
-            EXPECT_EQ(scene.textures().findFile(spark), repeated) << "the slot that stands, not the one that rests";
-            scene.drop(scene.holdTexture(repeated, HoldTier::Shown));
-            EXPECT_EQ(scene.textures().findFile(spark), sNoRow) << "a slot that rests alone";
 
             // The file leaves the lookup with its last slot of either encoding, and not before.
             TextureHold colour = scene.holdTexture(TextureIndex(0), HoldTier::Shown);
@@ -445,7 +473,7 @@ namespace Rtx
             textures.setStanding(TextureIndex(9), true);
             scene.drop(scene.holdTexture(TextureIndex(9), HoldTier::Shown));
             EXPECT_EQ(textures.add(names[9], TextureWrap::Clamp), TextureIndex(9));
-            EXPECT_EQ(textures.findFile(names[9]), TextureIndex(9));
+            EXPECT_EQ(Testing::findFile(textures, names[9]), TextureIndex(9));
             EXPECT_EQ(textures.add(names[9], TextureWrap::Clamp), TextureIndex(9))
                 << "filed under the wrap it was taken under";
             EXPECT_EQ(textures.add(names[9], TextureWrap::Repeat), sNoRow) << "the slot it rested in is gone";
@@ -994,8 +1022,10 @@ namespace Rtx
             EXPECT_FALSE(scene.meshes().getRows()[body.mMesh].mKey.has_value()) << "a body was filed under a key";
         }
 
-        /// **A slot built anew frees every row that rests**, of every table (`SceneDesc::releaseResting`): a mesh and a
-        /// texture residency stood, resting, are freed, and nothing rests after.
+        /// **A slot built anew stands nothing**, of any table (`SceneDesc::standNothing`): a mesh and a texture
+        /// residency stood, resting, are freed, and nothing rests after; and a mesh and a texture still held are
+        /// said to stand nothing, so each let go of after is freed, where the old build's word left it resting with
+        /// nothing on the device behind it.
         TEST(RtxSceneDescTest, everyRestingRowIsFreedForASlotBuiltAnew)
         {
             SceneIdentities identities;
@@ -1013,11 +1043,30 @@ namespace Rtx
             ASSERT_EQ(scene.meshes().getResting().getCount(), 1u);
             ASSERT_EQ(scene.textures().getResting().getCount(), 1u);
 
-            scene.releaseResting();
+            const MeshIndex heldQuad = Testing::addQuadMesh(scene, Testing::unitQuadAt(1.0f));
+            scene.standMesh(heldQuad, true);
+            osg::ref_ptr<osg::Image> other = new osg::Image;
+            other->setFileName("textures/b.dds");
+            TextureHold heldTexture
+                = scene.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView("textures/b.dds"), *other);
+            const TextureIndex standing = heldTexture.get();
+            scene.standTexture(standing, true);
+
+            scene.standNothing();
             EXPECT_EQ(scene.meshes().getResting().getCount(), 0u);
             EXPECT_EQ(scene.textures().getResting().getCount(), 0u);
             EXPECT_FALSE(scene.meshes().isLive(quad));
             EXPECT_FALSE(scene.textures().isLive(texture));
+            EXPECT_FALSE(scene.meshes().getRows()[heldQuad].mStands);
+            EXPECT_FALSE(scene.textures().getRows()[standing].mStands);
+
+            Testing::letGoMesh(scene, heldQuad);
+            scene.drop(std::move(heldTexture));
+            scene.compact();
+            EXPECT_FALSE(scene.meshes().isLive(heldQuad)) << "rested, the device standing nothing of it";
+            EXPECT_FALSE(scene.textures().isLive(standing));
+            EXPECT_EQ(scene.meshes().getResting().getCount(), 0u);
+            EXPECT_EQ(scene.textures().getResting().getCount(), 0u);
         }
 
         /// **What rests is bounded by what is held, the oldest freed first, a bounded number a call**
@@ -1086,8 +1135,7 @@ namespace Rtx
                 return std::pair{ texture, std::move(held) };
             };
             auto [fire, fireHold] = rested("textures/fire.dds");
-            ReadingHold bake
-                = scene.holdReading(scene.textures().addSpriteLight(VFS::Path::NormalizedView("textures/fire.dds")));
+            ReadingHold bake = scene.holdReading(scene.textures().addSpriteLight(fire));
             auto [other, otherHold] = rested("textures/other.dds");
             scene.drop(std::move(fireHold));
             scene.drop(std::move(otherHold));
@@ -1638,8 +1686,7 @@ namespace Rtx
 
             // The bake of the texture's alpha sits in the same table, which is why the count of
             // textures at the end is two.
-            const TextureIndex lighting
-                = scene.textures().addSpriteLight(VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
+            const TextureIndex lighting = scene.textures().addSpriteLight(texture);
 
             const std::array sPlume{
                 Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),

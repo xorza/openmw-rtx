@@ -148,9 +148,9 @@ namespace Rtx::Testing
         ArenaIndex arenaOf(SlotKind kind) const override;
         std::optional<ContentPrice> priceImage(const ImageShape& shape) const override;
         ContentPrice priceStructure(const StructureShape& shape) const override;
-        bool standsStructures() const override { return true; }
         ContentBudget openFrame(DeviceEvents& events) override;
         DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
+        DeviceEpoch retireEpoch() const override;
         void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override;
         void releaseBlock(BlockIndex block) override;
         void awaitBlocks() override;

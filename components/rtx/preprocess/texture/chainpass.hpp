@@ -12,7 +12,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/common/letgo.hpp>
 #include <components/rtx/image/chainbuild.hpp>
-#include <components/rtx/image/madeimage.hpp>
+#include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
@@ -29,11 +29,11 @@ namespace Rtx
         /// Nothing made: the file's own chain stands.
         Stands,
 
-        /// The whole chain in BC7, from the finest down (`MadeImage`).
+        /// The whole chain in BC7, from the finest down (`MadeLayout`).
         Bc7,
 
         /// The whole chain in the file's own format, from the finest down: the finest as the file holds
-        /// it above the levels built (`MadeImage`).
+        /// it above the levels built (`MadeLayout`).
         Own,
     };
 
@@ -46,6 +46,10 @@ namespace Rtx
     {
         ChainForm mForm = ChainForm::Stands;
         Misc::ByteBuffer mBytes{};
+
+        /// Why the run made nothing, where the file's texels were not its header's (`readTexels`): no chain of the
+        /// file, which nothing files under the file's key.
+        std::optional<Resource::TexelsUnread> mUnread{};
     };
 
     /// Whether a chain of `form` and `bytes` fills `layout` exactly, or, with no layout, stands and holds no byte: the
@@ -159,6 +163,7 @@ namespace Rtx
         void release();
 
         osg::ref_ptr<const osg::Image> mHeld;
+        std::optional<Resource::TexelsUnread> mUnread;
         std::optional<TextureData> mFile;
         std::vector<MipLevel> mLevels;
         std::vector<std::byte> mTexels;

@@ -236,7 +236,6 @@ namespace MWRender
             , mRun(Rtx::PreparationSetup{ .mContent = mContent,
                        .mStamps = mStamps,
                        .mStore = store,
-                       .mManifest = store.getDirectory() / "prepared.manifest",
                        .mMask = sWorldTraversal,
                        .mAutoMaps = resources.getSceneManager()->getAutoMaps(),
                        .mHands = hands,
@@ -273,8 +272,7 @@ namespace MWRender
         if (mPreparing == nullptr)
             return {};
 
-        if (!mPreparing->mRun.finish())
-            Log(Debug::Warning) << "The content's preparation could not write its manifest";
+        mPreparing->mRun.finish();
 
         const Rtx::ContentStats stats = mPreparing->mRun.getStats();
 
@@ -363,13 +361,15 @@ namespace MWRender
 
     void WorldMirror::detach()
     {
-        // The ring's thread reads the storages the world owns; a world with nothing in it stops the thread.
-        mRing.follow(Rtx::WorldAround{});
-
-        // Not on the way out of an exception a frame threw, where the scene is whatever the throw left and
-        // the assert in the retire would stand between the throw and its message.
-        if (std::uncaught_exceptions() == 0)
+        // The ring's thread reads the storages the world owns, so it is stopped either way. On the way out of an
+        // exception a frame threw the scene is whatever the throw left, and nothing of it is dropped: the asserts of
+        // the ring's drops and of the retire would stand between the throw and its message.
+        if (std::uncaught_exceptions() > 0)
+            mRing.stop();
+        else
         {
+            // A world with nothing in it stops the thread.
+            mRing.follow(Rtx::WorldAround{});
             mExtractor.detach(mRing);
             release(mExtractor.getReleased());
         }

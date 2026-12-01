@@ -1,5 +1,6 @@
 #include "mesharrivals.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -79,6 +80,26 @@ namespace Rtx
             mRecordOf[mesh] = sNoRecord;
     }
 
+    void MeshArrivals::addShared(const Run run, const std::span<const std::uint32_t> indices)
+    {
+        assert(run.mCount == indices.size() && "a shared run of another length than its indices");
+        mShared.push_back(SharedRecord{ .mRun = run, .mIndexStart = static_cast<std::uint32_t>(mIndices.size()) });
+        std::ranges::copy(indices, grow(mIndices, run.mCount).begin());
+    }
+
+    void MeshArrivals::forgetShared(const Run run)
+    {
+        // Left in the buffer until `clear`, as a mesh's is. A run made before the last `clear` is not here.
+        std::erase_if(mShared, [&](const SharedRecord& shared) { return shared.mRun.mOffset == run.mOffset; });
+    }
+
+    SharedIndices MeshArrivals::getShared(const std::size_t at) const
+    {
+        const SharedRecord& shared = mShared[at];
+        return SharedIndices{ .mRun = shared.mRun,
+            .mIndices = runOf(mIndices, shared.mIndexStart, shared.mRun.mCount) };
+    }
+
     MeshGeometry MeshArrivals::of(const MeshIndex mesh) const
     {
         assert(holds(mesh) && "the geometry of a mesh that did not arrive since the last hand-over");
@@ -101,6 +122,7 @@ namespace Rtx
             mRecordOf[mesh] = sNoRecord;
         mHolding.clear();
         mRecords.clear();
+        mShared.clear();
 
         const bool giveBack = getBytes() > sKeptBytes;
         empty(mPositions, giveBack);

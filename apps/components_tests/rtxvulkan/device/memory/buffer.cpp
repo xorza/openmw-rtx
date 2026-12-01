@@ -142,7 +142,7 @@ namespace Rtx
         /// A buffer moved out of takes its mapping, size, address and stamp with it, and the husk is a default-made
         /// buffer, by construction and by assignment alike.
         ///
-        /// **Which is what a table growing does**: `GrowableBuffer::growTo` hands the displaced buffer to a graveyard,
+        /// **Which is what a table growing does**: `GrowableBuffer::ensure` hands the displaced buffer to a graveyard,
         /// and the new one is moved into the member the old one was in.
         TEST_F(RtxBufferTest, aMovedBufferTakesItsMappingWithIt)
         {
@@ -184,39 +184,54 @@ namespace Rtx
         }
 
         /// A growable buffer is made in the memory its owner named, is never left holding nothing, keeps what fits,
-        /// and past what it holds grows to the need or to twice what it held.
+        /// and past what it holds grows by the one rule it was made with.
         ///
-        /// By hand: nought asked of nothing makes the one byte Vulkan allows; 16 past 1 is 16 to `growTo`; 8 fits in
-        /// 16; 20 to `outgrow` is max(20, 2 × 16) = 32; 32 fits; 33 is max(33, 64) = 64; 200 is past twice 64, so it
-        /// is 200.
-        TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndDoublesPastIt)
+        /// By hand, asked 0, 16, 8, 20, 32, 33 and 200 in turn. Nought asked of nothing makes the one byte Vulkan
+        /// allows, under every rule, and 16 past 1 is 16 under every rule: twice 1 is less. Then, exactly: 8 fits;
+        /// 20, 32, 33 and 200 are each made as asked, but 32 after 32, which fits. Doubling: 20 is max(20, 2 × 16) =
+        /// 32; 32 fits; 33 is max(33, 64) = 64; 200 is past twice 64, so 200. Within a room of 48: 20 is twice 16,
+        /// 32; 33 is twice 32 held to the room, 48; 200 is past the room, so 200.
+        TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule)
         {
             const Device& device = *mHarness.mDevice;
-            GrowableBuffer grown(device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
-            EXPECT_TRUE(grown.get().isEmpty());
 
             struct Step
             {
-                bool mDoubles;
                 VkDeviceSize mAsked;
-                bool mMade;
-                VkDeviceSize mSize;
+                VkDeviceSize mExact;
+                VkDeviceSize mDoubled;
+                VkDeviceSize mWithin;
             };
             constexpr std::array<Step, 7> steps{ {
-                { false, 0, true, 1 },
-                { false, 16, true, 16 },
-                { false, 8, false, 16 },
-                { true, 20, true, 32 },
-                { true, 32, false, 32 },
-                { true, 33, true, 64 },
-                { true, 200, true, 200 },
+                { 0, 1, 1, 1 },
+                { 16, 16, 16, 16 },
+                { 8, 16, 16, 16 },
+                { 20, 20, 32, 32 },
+                { 32, 32, 32, 32 },
+                { 33, 33, 64, 48 },
+                { 200, 200, 200, 200 },
             } };
-            for (const Step& step : steps)
+            struct Rule
             {
-                const bool made = step.mDoubles ? grown.outgrow(step.mAsked) : grown.growTo(step.mAsked);
-                EXPECT_EQ(made, step.mMade) << "asked " << step.mAsked;
-                EXPECT_EQ(grown.get().getSize(), step.mSize) << "asked " << step.mAsked;
-                EXPECT_EQ(grown.get().getKind(), BufferKind::ReadBack);
+                GrowableBuffer::Growth mGrowth;
+                VkDeviceSize Step::* mSize;
+            };
+            for (const Rule& rule :
+                { Rule{ GrowableBuffer::Exact{}, &Step::mExact }, Rule{ GrowableBuffer::Doubling{}, &Step::mDoubled },
+                    Rule{ GrowableBuffer::Within{ .mRoom = 48 }, &Step::mWithin } })
+            {
+                SCOPED_TRACE(rule.mGrowth.index());
+                GrowableBuffer grown(
+                    device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test", rule.mGrowth);
+                EXPECT_TRUE(grown.get().isEmpty());
+                for (const Step& step : steps)
+                {
+                    const VkDeviceSize held = grown.get().getSize();
+                    const bool made = grown.ensure(step.mAsked);
+                    EXPECT_EQ(grown.get().getSize(), step.*rule.mSize) << "asked " << step.mAsked;
+                    EXPECT_EQ(made, grown.get().getSize() != held) << "asked " << step.mAsked;
+                    EXPECT_EQ(grown.get().getKind(), BufferKind::ReadBack);
+                }
             }
         }
 
@@ -229,14 +244,14 @@ namespace Rtx
             const Device& device = *mHarness.mDevice;
             GrowableBuffer table(device, BufferKind::ReadBack,
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "kept");
-            ASSERT_TRUE(table.growTo(4 * sizeof(std::uint32_t)));
+            ASSERT_TRUE(table.ensure(4 * sizeof(std::uint32_t)));
             const std::array<std::uint32_t, 4> held{ 1, 2, 3, 4 };
             table.get().write(std::span<const std::uint32_t>(held));
 
             // The old buffer is the copy's source, so the batch holds it unburied until it ends.
             const std::size_t buried = device.getGraveyard().getHeldCount();
             Batch batch(getPool());
-            table.outgrowKeeping(batch, 8 * sizeof(std::uint32_t));
+            table.ensureKeeping(batch, 8 * sizeof(std::uint32_t));
             EXPECT_EQ(device.getGraveyard().getHeldCount(), buried) << "the old buffer buried before its copy rode";
             const std::array<std::uint32_t, 2> staged{ 5, 6 };
             stageInto(batch, table.get(), 4 * sizeof(std::uint32_t), std::as_bytes(std::span(staged)));

@@ -32,6 +32,7 @@
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -178,12 +179,10 @@ namespace Rtx
             constexpr VkBufferUsageFlags readable
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
-            SlotBlocks<MeshIndex> poses{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
-            BlockedBuffer normals{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            BlockedBuffer tangents{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            poses.open(device, 2, readable, "posed positions");
-            normals.open(device, readable, "posed normals");
-            tangents.open(device, readable, "posed tangents");
+            SlotBlocks<MeshIndex> poses(
+                device, 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
             // Its own scope, because the blocks are device memory: the fills have to reach the
             // queue before the dispatch below reads what they left.
             {
@@ -227,7 +226,7 @@ namespace Rtx
                     handOver(commands, Use::sBufferComputeWrite,
                         BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
 
-                    poses.at(slot).getBlock(0).copyTo(commands, readPositions, poseBytes);
+                    poses.at(slot).getRun().getBlock(0).copyTo(commands, readPositions, poseBytes);
                     normals.getBlock(0).copyTo(commands, readNormals, normalBytes);
                     tangents.getBlock(0).copyTo(commands, readTangents, tangentBytes);
                 });
@@ -360,7 +359,7 @@ namespace Rtx
 
                 handOver(arrival.getCommands(), Use::sBufferComputeWrite,
                     BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
-                poses.at(FrameSlot{ 0 }).getBlock(0).copyTo(arrival.getCommands(), readPositions, poseBytes);
+                poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(arrival.getCommands(), readPositions, poseBytes);
                 arrival.flush();
             }
 
@@ -413,12 +412,10 @@ namespace Rtx
             const std::uint32_t posedVertices = scene.deformers().getBindVertexCount();
             constexpr VkBufferUsageFlags readable
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-            SlotBlocks<MeshIndex> poses{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
-            BlockedBuffer normals{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            BlockedBuffer tangents{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            poses.open(device, 1, readable, "posed positions");
-            normals.open(device, readable, "posed normals");
-            tangents.open(device, readable, "posed tangents");
+            SlotBlocks<MeshIndex> poses(
+                device, 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
             {
                 Batch setup(pool);
                 poses.reserve(setup, posedVertices);
@@ -450,7 +447,7 @@ namespace Rtx
                     uploads));
                 handOver(commands, Use::sBufferComputeWrite,
                     BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
-                poses.at(FrameSlot{ 0 }).getBlock(0).copyTo(commands, readPositions, bytes);
+                poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(commands, readPositions, bytes);
                 normals.getBlock(0).copyTo(commands, readNormals, normalBytes);
             });
 
@@ -507,12 +504,10 @@ namespace Rtx
             constexpr VkBufferUsageFlags readable
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
-            SlotBlocks<MeshIndex> poses{ Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f) };
-            BlockedBuffer normals{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            BlockedBuffer tangents{ Shaders::VERTEX_BLOCK, sizeof(std::uint32_t) };
-            poses.open(device, 2, readable, "posed positions");
-            normals.open(device, readable, "posed normals");
-            tangents.open(device, readable, "posed tangents");
+            SlotBlocks<MeshIndex> poses(
+                device, 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
 
             const SkinPass pass(device);
 
@@ -595,7 +590,7 @@ namespace Rtx
 
                 handOver(commands, Use::sBufferComputeWrite,
                     BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
-                poses.at(FrameSlot{ 0 }).getBlock(0).copyTo(commands, read, poseBytes);
+                poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(commands, read, poseBytes);
             });
 
             const auto positionOf = [&](MeshIndex mesh, std::uint32_t vertex) {

@@ -5,7 +5,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/death.hpp>
-#include <components/rtxvulkan/device/retiring.hpp>
+#include <components/rtx/common/retiring.hpp>
 
 namespace Rtx
 {

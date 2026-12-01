@@ -20,7 +20,8 @@ namespace Rtx
 
     /// **The device memory content stands in** (`docs/architecture.md`, "Device memory"): blocks of the memory types
     /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
-    /// stands where. The arena maps a block to its memory and counts what it holds; it decides nothing.
+    /// stands where. The arena maps a block to its memory and decides nothing; what its blocks come to is the
+    /// allocator's count of content (`MemoryAllocator::contentCap`).
     class ContentArena
     {
     public:
@@ -52,14 +53,6 @@ namespace Rtx
         /// structure's slot is a range of, at the slot's offset.
         VkBuffer getBuffer(BlockIndex block) const;
 
-        /// What the arena's blocks come to, whole: the `A` of the arena's cap.
-        VkDeviceSize getBytes() const { return mBytes; }
-
-        /// **The arena's cap** (`docs/architecture.md`, "The arena's cap"): what `memory`'s budget leaves of everything
-        /// the process holds outside the arena, as it stands, less what that owes and the chunk kept for what moves.
-        /// Read once a frame, after `MemoryAllocator::refreshBudget`.
-        VkDeviceSize capUnder(const MemoryAllocator& memory) const;
-
         /// Whether nothing asked or given back is on the supply's thread, and the wait until it is: what a run that
         /// compares frames waits on (`ResidencyDevice::awaitBlocks`).
         bool isIdle() const { return mSupply.isIdle(); }
@@ -82,6 +75,5 @@ namespace Rtx
         /// The arena each block was asked in.
         RowVector<ArenaIndex, BlockIndex> mBlockArenas;
         std::vector<BlockMade> mMade;
-        VkDeviceSize mBytes = 0;
     };
 }

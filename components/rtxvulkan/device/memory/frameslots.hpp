@@ -48,23 +48,28 @@ namespace Rtx
     class PerSlot
     {
     public:
-        /// `sFrameSlots` default-made, every one live, for a member that is `open`ed later.
-        PerSlot() = default;
-
-        /// One per slot, each `make(slot)`, every one live: for a `T` that has no empty state.
-        template <class Make>
-        explicit PerSlot(Make&& make)
-            requires(std::is_invocable_v<Make&, FrameSlot>)
-            : PerSlot(make, std::make_index_sequence<sFrameSlots>{})
-        {
-        }
-
-        /// Says how many of them a scene keeps: at least one, at most all of them.
-        void open(const std::uint32_t count)
+        /// Each default-made, `count` of them live: as many as a scene keeps, at least one and at most all of them,
+        /// which is what a holder that says nothing keeps.
+        explicit PerSlot(const std::uint32_t count = sFrameSlots)
+            : mCount(count)
         {
             assert(count >= 1 && "more frames in flight than there are copies");
             assert(count <= sFrameSlots && "more frames in flight than there are copies");
-            mCount = count;
+        }
+
+        /// The same, each `make(slot)`: for a `T` that has no empty state.
+        template <class Make>
+        explicit PerSlot(Make&& make)
+            requires(std::is_invocable_v<Make&, FrameSlot>)
+            : PerSlot(sFrameSlots, make)
+        {
+        }
+
+        template <class Make>
+        PerSlot(const std::uint32_t count, Make&& make)
+            requires(std::is_invocable_v<Make&, FrameSlot>)
+            : PerSlot(count, make, std::make_index_sequence<sFrameSlots>{})
+        {
         }
 
         std::uint32_t count() const { return mCount; }
@@ -87,13 +92,16 @@ namespace Rtx
 
     private:
         template <class Make, std::size_t... I>
-        PerSlot(Make& make, std::index_sequence<I...>)
+        PerSlot(const std::uint32_t count, Make& make, std::index_sequence<I...>)
             : mItems{ make(FrameSlot{ static_cast<std::uint32_t>(I) })... }
+            , mCount(count)
         {
+            assert(count >= 1 && "more frames in flight than there are copies");
+            assert(count <= sFrameSlots && "more frames in flight than there are copies");
         }
 
         std::array<T, sFrameSlots> mItems{};
-        std::uint32_t mCount = sFrameSlots;
+        std::uint32_t mCount;
     };
 
     /// What one copy of a double-buffered table still has to be told. Two frames in flight is two

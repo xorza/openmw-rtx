@@ -8,8 +8,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include "blockedbuffer.hpp"
-#include "buffer.hpp"
+#include "blockrun.hpp"
+#include "blocktable.hpp"
 #include "frameslots.hpp"
 #include "slottable.hpp"
 
@@ -26,24 +26,24 @@ namespace Rtx
     class JoinedBlocks
     {
     public:
+        /// @param slots how many copies of its own blocks, and so how many tables, a scene keeps.
         /// @param ownFirst the block a slot's own blocks start at, past any block the shared ones
         ///        can reach.
-        JoinedBlocks(std::uint32_t blockSize, std::uint32_t stride, std::uint32_t ownFirst);
-
-        void open(const Device& device, std::uint32_t slots, VkBufferUsageFlags usage, std::string_view name);
+        JoinedBlocks(const Device& device, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
+            std::uint32_t ownFirst, VkBufferUsageFlags usage, std::string_view name);
 
         /// Makes room for `shared` elements in the shared blocks and `own` in every slot's, and
         /// writes a slot's table again where either side made a block.
         void reserve(Batch& batch, std::uint32_t shared, std::uint32_t own);
 
-        BlockedBuffer& getShared() { return mShared; }
+        BlockRun& getShared() { return mShared; }
 
         /// A slot's own blocks, as `SlotBlocks` keeps them: by element from nought, which the
         /// table resolves from `ownFirst`.
-        SlotBlocks<MeshIndex>& getOwn() { return mOwn; }
+        SlotBlocks<MeshIndex, BlockRun>& getOwn() { return mOwn; }
 
-        /// Where `slot`'s table is, as `BlockedBuffer::getTableAddress` says of one.
-        VkDeviceAddress getTableAddress(FrameSlot slot) const { return mTables.at(slot).addressFor(); }
+        /// `BlockTable::getAddress`, of `slot`'s table.
+        VkDeviceAddress getTableAddress(FrameSlot slot) const { return mTables.at(slot).getAddress(); }
 
         VkDeviceSize getBytes() const;
 
@@ -54,9 +54,9 @@ namespace Rtx
         std::string mTableName;
 
         std::uint32_t mOwnFirst;
-        BlockedBuffer mShared;
-        SlotBlocks<MeshIndex> mOwn;
-        PerSlot<Buffer> mTables;
+        BlockRun mShared;
+        SlotBlocks<MeshIndex, BlockRun> mOwn;
+        PerSlot<BlockTable> mTables;
 
         /// What a table was written of: how many blocks each side held.
         std::size_t mJoinedShared = 0;

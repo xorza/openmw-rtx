@@ -2,7 +2,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <limits>
+#include <mutex>
+#include <shared_mutex>
 
 namespace Resource
 {
@@ -29,43 +30,63 @@ namespace Resource
 
     CacheBudget::~CacheBudget()
     {
-        assert(mCaches.empty() && "a cache outlived the budget it was held to");
+        assert(mMembers.empty() && "a cache outlived the budget it was held to");
     }
 
     void CacheBudget::join(BudgetedCache& cache)
     {
-        const std::scoped_lock lock(mMutex);
-        assert(std::ranges::find(mCaches, &cache) == mCaches.end() && "a cache joined its budget twice");
-        mCaches.push_back(&cache);
+        const std::scoped_lock lock(mMembersMutex);
+        assert(std::ranges::find(mMembers, &cache, &Member::mCache) == mMembers.end()
+            && "a cache joined its budget twice");
+        mMembers.push_back(Member{ .mCache = &cache });
     }
 
     void CacheBudget::leave(BudgetedCache& cache)
     {
-        const std::scoped_lock lock(mMutex);
-        const auto found = std::ranges::find(mCaches, &cache);
-        assert(found != mCaches.end() && "a cache left a budget it never joined");
-        mCaches.erase(found);
+        const std::scoped_lock lock(mMembersMutex);
+        const auto found = std::ranges::find(mMembers, &cache, &Member::mCache);
+        assert(found != mMembers.end() && "a cache left a budget it never joined");
+        mMembers.erase(found);
     }
 
     void CacheBudget::makeRoomForInsertion(const std::uint64_t bytes)
     {
-        if (getHeld() > getBytes() && !mStarved.load(std::memory_order_relaxed))
+        if (getHeld() <= getBytes() || mStarved.load(std::memory_order_relaxed))
+            return;
+        const std::unique_lock evicting(mEvicting, std::try_to_lock);
+        if (evicting.owns_lock())
             evictToBudget(bytes);
     }
 
     void CacheBudget::makeRoom()
     {
-        mStarved.store(false, std::memory_order_relaxed);
-        if (getHeld() > getBytes())
-            evictToBudget(sUnbounded);
+        {
+            const std::scoped_lock evicting(mEvicting);
+            mStarved.store(false, std::memory_order_relaxed);
+            {
+                const std::shared_lock members(mMembersMutex);
+                for (Member& member : mMembers)
+                    member.mAllHeld = false;
+            }
+            if (getHeld() > getBytes())
+                evictToBudget(sUnbounded);
+        }
         destroyEvicted();
     }
 
     void CacheBudget::destroyEvicted()
     {
-        const std::scoped_lock lock(mMutex);
-        for (BudgetedCache* const cache : mCaches)
-            cache->destroyEvicted();
+        const std::shared_lock members(mMembersMutex);
+        std::uint64_t destroyed = 0;
+        for (const Member& member : mMembers)
+            destroyed += member.mCache->destroyEvicted();
+        noteDestroyed(destroyed);
+    }
+
+    CacheFlows CacheBudget::takeFlows()
+    {
+        return CacheFlows{ .mDestroyedBytes = mDestroyed.exchange(0, std::memory_order_relaxed),
+            .mInsertedBytes = mInserted.exchange(0, std::memory_order_relaxed) };
     }
 
     void CacheBudget::remove(std::uint64_t bytes)
@@ -93,7 +114,7 @@ namespace Resource
 
     void CacheBudget::evictToBudget(const std::uint64_t most)
     {
-        const std::scoped_lock lock(mMutex);
+        const std::shared_lock members(mMembersMutex);
 
         // What went is read off what the caches hold, which another thread's insertion may raise meanwhile: then this
         // evicts less than `most`, and the next look the rest.
@@ -102,24 +123,27 @@ namespace Resource
             const std::uint64_t now = getHeld();
             return before > now ? before - now : 0;
         };
+        const auto ask = [](Member& member) {
+            member.mOldest = member.mCache->oldestUnheld();
+            member.mAllHeld = !member.mOldest.has_value();
+        };
+        for (Member& member : mMembers)
+        {
+            member.mOldest = std::nullopt;
+            if (!member.mAllHeld)
+                ask(member);
+        }
 
-        // An eviction fails where its entry was used between the two asks, which moved it to the front: a race,
-        // and more than four a cache in a row end the look rather than spin on it.
-        const std::size_t failuresMax = 4 * mCaches.size();
+        // An eviction fails where its entry was used since its cache was asked, which moved it to the front: a
+        // race, and more than four a cache in a row end the look rather than spin on it.
+        const std::size_t failuresMax = 4 * mMembers.size();
         std::size_t failures = 0;
         while (getHeld() > getBytes() && evicted() < most && failures <= failuresMax)
         {
-            BudgetedCache* oldest = nullptr;
-            std::uint64_t oldestUsed = std::numeric_limits<std::uint64_t>::max();
-            for (BudgetedCache* const cache : mCaches)
-            {
-                const std::optional<std::uint64_t> used = cache->oldestUnheld();
-                if (used.has_value() && *used < oldestUsed)
-                {
-                    oldest = cache;
-                    oldestUsed = *used;
-                }
-            }
+            Member* oldest = nullptr;
+            for (Member& member : mMembers)
+                if (member.mOldest.has_value() && (oldest == nullptr || *member.mOldest < *oldest->mOldest))
+                    oldest = &member;
 
             if (oldest == nullptr)
             {
@@ -128,10 +152,11 @@ namespace Resource
                 return;
             }
 
-            if (oldest->evictOldest(oldestUsed))
+            if (oldest->mCache->evictOldest(*oldest->mOldest))
                 failures = 0;
             else
                 ++failures;
+            ask(*oldest);
         }
     }
 }

@@ -16,23 +16,11 @@ namespace Platform::File
         Invalid = -1
     };
 
-    enum class SeekType
-    {
-        Begin,
-        Current,
-        End
-    };
-
     Handle open(const std::filesystem::path& filename);
 
     void close(Handle handle);
 
     std::size_t size(Handle handle);
-
-    void seek(Handle handle, std::size_t position, SeekType type = SeekType::Begin);
-    std::size_t tell(Handle handle);
-
-    std::size_t read(Handle handle, void* data, std::size_t size);
 
     /// Reads `size` bytes at `offset` into `data`, whatever the handle's own position: what any number of
     /// threads may do at once through one handle (POSIX `pread`, Windows `ReadFile` with the offset in an

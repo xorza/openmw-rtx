@@ -119,38 +119,10 @@ namespace Rtx
         }
     }
 
-    Buffer::Buffer(Buffer&& other) noexcept
-        : mDevice(std::exchange(other.mDevice, nullptr))
-        , mMemory(std::move(other.mMemory))
-        , mHandle(std::move(other.mHandle))
-        , mSize(std::exchange(other.mSize, 0))
-        , mKind(std::exchange(other.mKind, BufferKind::DeviceLocal))
-        , mAddressable(std::exchange(other.mAddressable, false))
-        , mAddress(std::exchange(other.mAddress, 0))
-        , mRead(std::exchange(other.mRead, ReadStamp{}))
+    VkDeviceSize Buffer::bytesFor(
+        const Device& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage)
     {
-    }
-
-    Buffer& Buffer::operator=(Buffer&& other) noexcept
-    {
-        if (this != &other)
-        {
-            mDevice = std::exchange(other.mDevice, nullptr);
-            mHandle = std::move(other.mHandle);
-            mMemory = std::move(other.mMemory);
-            mSize = std::exchange(other.mSize, 0);
-            mKind = std::exchange(other.mKind, BufferKind::DeviceLocal);
-            mAddressable = std::exchange(other.mAddressable, false);
-            mAddress = std::exchange(other.mAddress, 0);
-            mRead = std::exchange(other.mRead, ReadStamp{});
-        }
-
-        return *this;
-    }
-
-    VkDeviceSize Buffer::bytesFor(const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage)
-    {
-        return requirementsFor(device, size, usage).size;
+        return requirementsFor(device, size, usageOf(kind, usage)).size;
     }
 
     VkMemoryRequirements Buffer::requirementsFor(
@@ -204,13 +176,13 @@ namespace Rtx
 
     bool Buffer::isIdle() const
     {
-        return mDevice == nullptr || mRead.isIdle(*mDevice);
+        return mDevice == nullptr || mRead->isIdle(*mDevice);
     }
 
     void Buffer::waitIdle(const char* const what) const
     {
         if (mDevice != nullptr)
-            mRead.waitIdle(*mDevice, what);
+            mRead->waitIdle(*mDevice, what);
     }
 
     VkDeviceAddress Buffer::addressFor() const

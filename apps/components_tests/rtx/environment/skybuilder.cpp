@@ -26,6 +26,7 @@
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
 #include <apps/components_tests/rtx/support/heldimages.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
+#include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/result.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/imagemanager.hpp>
@@ -508,7 +509,8 @@ namespace Rtx
             ASSERT_EQ(content.mSheets.size(), 2u) << "both names held, so neither is asked again";
             EXPECT_EQ(content.drawable(0), nullptr) << "a grey sky";
             EXPECT_EQ(content.drawable(1), nullptr);
-            EXPECT_EQ(scene.textures().findFile(VFS::Path::NormalizedView("textures/tx_sky_clear.dds")), sNoRow)
+            EXPECT_EQ(
+                Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/tx_sky_clear.dds")), sNoRow)
                 << "a slot the upload would stand in for";
             EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 5u)
                 << "both decks, the cloud cap, the atmosphere and the star dome";
@@ -523,7 +525,8 @@ namespace Rtx
             SceneDesc taken(identities);
             std::vector<ReadingHold> takenHolds;
             const SkyContent takenContent = addSkyContent(taken, scenes, sources(), thread, takenHolds);
-            EXPECT_NE(taken.textures().findFile(VFS::Path::NormalizedView("textures/tx_sky_clear.dds")), sNoRow)
+            EXPECT_NE(
+                Testing::findFile(taken.textures(), VFS::Path::NormalizedView("textures/tx_sky_clear.dds")), sNoRow)
                 << "an alpha-only deck left out";
             EXPECT_EQ(taken.refusals().count(Refused::SkyLayer), 4u)
                 << "Overcast's, the cap, the atmosphere, the stars";
@@ -563,7 +566,8 @@ namespace Rtx
             EXPECT_EQ(content.sheetNamed("tx_script_sky.dds"), at);
             const CloudSheet* const opened = content.drawable(at);
             ASSERT_NE(opened, nullptr);
-            EXPECT_NE(scene.textures().findFile(VFS::Path::NormalizedView("textures/tx_script_sky.dds")), sNoRow);
+            EXPECT_NE(
+                Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/tx_script_sky.dds")), sNoRow);
             EXPECT_NEAR(opened->mMean, 1.0f, 1e-5f);
 
             scene.drop(holds);
@@ -637,10 +641,10 @@ namespace Rtx
             ASSERT_TRUE(sky.isOk()) << sky.error();
 
             EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 1u);
-            EXPECT_EQ(scene.textures().findFile(VFS::Path::NormalizedView("textures/star_rgb.dds")), sNoRow)
+            EXPECT_EQ(Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/star_rgb.dds")), sNoRow)
                 << "a slot the upload would stand in for";
             EXPECT_EQ(sky.value().mPatches[0].mTexture,
-                scene.textures().findFile(VFS::Path::NormalizedView("textures/star_rgba.dds")));
+                Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/star_rgba.dds")));
             EXPECT_NE(sky.value().mPatches[0].mTexture, sNoRow);
             EXPECT_EQ(sky.value().mPatches[1].mTexture, sNoRow) << "the refused sheet took a patch";
 

@@ -504,7 +504,8 @@ namespace RtxTool
         Column textures(mScratch);
         for (const Rtx::TextureRow& row : scene.textures().getRows())
         {
-            const auto& [kind, path, groundOf, wrap, encoding, image, partner, format, stands, rest, asks] = row;
+            const auto& [kind, path, groundOf, bakedFrom, spriteLight, wrap, encoding, image, partner, format, stands,
+                rest, asks] = row;
             const auto& [resting, waitingAt, restedBefore, restedAfter] = rest;
             const std::string_view name = path.value();
             textures.add(std::span<const char>(name.data(), name.size()));
@@ -512,6 +513,8 @@ namespace RtxTool
 
             textures.add(static_cast<std::uint32_t>(kind));
             textures.add(groundOf.at());
+            textures.add(bakedFrom.at());
+            textures.add(spriteLight.at());
             textures.add(static_cast<std::uint32_t>(wrap));
             textures.add(static_cast<std::uint32_t>(encoding));
             textures.add(static_cast<std::uint32_t>(format));

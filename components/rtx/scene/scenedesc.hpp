@@ -182,10 +182,19 @@ namespace Rtx
         ReadingHold holdReading(TextureIndex texture);
         void drop(ReadingHold&& hold);
 
-        /// One ask more, and one fewer, of `material` at footprint `step` (`MaterialTable::ask`): a cell of the ring,
-        /// at its own distance. The walk's placements ask through `addInstance` and `dropInstance`.
-        void askMaterial(MaterialIndex material, std::size_t step) { mMaterials.ask(mTextures, material, step); }
-        void unaskMaterial(MaterialIndex material, std::size_t step) { mMaterials.unask(mTextures, material, step); }
+        /// One ask more of `material` at footprint `step` (`MaterialTable::ask`), and that ask given back: a cell of
+        /// the ring, at its own distance. An empty ask gives nothing back. The walk's placements ask through
+        /// `addInstance` and `dropInstance`.
+        [[nodiscard]] MaterialAsk askMaterial(const MaterialIndex material, const std::uint8_t step)
+        {
+            mMaterials.ask(mTextures, material, step);
+            return MaterialAsk(material, step);
+        }
+        void unask(MaterialAsk&& ask)
+        {
+            if (!ask.empty())
+                mMaterials.unask(mTextures, std::exchange(ask.mMaterial, sNoRow), ask.mStep);
+        }
 
         /// The slot `image`, read from `path`, stands in under `wrap` and `encoding`, held for the
         /// caller: what a surface, a sprite, a sky layer and a moon turn their image into —
@@ -298,9 +307,12 @@ namespace Rtx
         /// and stands nothing any more is freed.
         void standMesh(MeshIndex mesh, bool stands);
 
-        /// Frees every row that rests, of every table: what a slot built anew calls, which holds nothing residency
-        /// stood of the scene before.
-        void releaseResting();
+        /// **The device stands nothing of the scene**: what a slot built anew calls, which holds nothing residency
+        /// stood of the scene before. Every row that rests is freed, of every table, and every row held is said to
+        /// stand nothing until residency says otherwise: residency, made to forget the scene with it, says only what
+        /// changes from nothing, so a row left standing by the old build's word rested once it was let go, with
+        /// nothing on the device behind it.
+        void standNothing();
 
         /// **What rests of a table is bounded by what it holds**: no more rows rest than are held, the oldest freed
         /// first and at most `sRestingReleasedMost` of each table a call, so no one frame frees a crossing's worth.

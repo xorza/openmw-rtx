@@ -30,25 +30,9 @@ namespace Rtx
     public:
         GroundReader(Terrain::Storage& storage, ESM::RefId worldspace);
 
-        /// Reads the ground of `cell` into `into`, which has been through `reuse`. The layers'
-        /// textures are `getLayerFiles`', named and not opened, for the caller to open once for as
-        /// long as it holds them.
+        /// Reads the ground of `cell` into `into`, which has been through `reuse`. A layer's textures are named and
+        /// not opened, which is the caller's.
         void read(const osg::Vec2i& cell, PreparedGround& into);
-
-        /// What one layer's land names: the diffuse, the normal map the storage found beside it,
-        /// with an empty path where there is none, and whether the land asks that map for a
-        /// height, which it carries only where its format has room for one (`carriesHeight`).
-        struct LayerFiles
-        {
-            VFS::Path::Normalized mPath;
-            VFS::Path::Normalized mNormalPath;
-            bool mParallax = false;
-        };
-
-        /// The last `read`'s, one a layer in the layers' order, until the next `read`. Here and not
-        /// on the layer, because a layer holds the reader's description of each texture, which
-        /// holds the same pair for as long as any cell names it.
-        std::span<const LayerFiles> getLayerFiles() const { return mFiles; }
 
         /// Cell texture coordinates to a layer's diffuse texture, which tiles `tileCount` times
         /// across the cell: what `LayerTexMat` in `components/terrain/material.cpp` attaches.
@@ -90,6 +74,5 @@ namespace Rtx
         osg::ref_ptr<osg::Vec4ubArray> mColours = new osg::Vec4ubArray;
         Terrain::Storage::ImageVector mBlendmaps;
         std::vector<Terrain::LayerInfo> mLayerInfos;
-        std::vector<LayerFiles> mFiles;
     };
 }

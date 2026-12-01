@@ -18,17 +18,32 @@ namespace Platform
             return reinterpret_cast<std::byte*>(into.data());
         }
 
-        /// A name beside `path` that no other write of this process or another takes: the process's
-        /// id and a count this process steps at every write.
-        std::filesystem::path temporaryFor(const std::filesystem::path& path)
+        /// A name for `path`'s temporary in `folder` that no other write of this process or another
+        /// takes: the process's id and a count this process steps at every write.
+        std::filesystem::path temporaryFor(const std::filesystem::path& path, const std::filesystem::path& folder)
         {
             // The one count of the process's writes, so two threads writing one target in the same
             // instant take two names.
             static std::atomic<std::uint64_t> writes{ 0 };
-            std::filesystem::path temporary = path;
+            std::filesystem::path temporary = folder / path.filename();
             temporary += std::format(
                 ".{}-{}{}", Process::currentId(), writes.fetch_add(1, std::memory_order_relaxed), sPartialSuffix);
             return temporary;
+        }
+
+        /// Writes `parts` as the whole of `target` through a temporary in `temporaries`.
+        Result<void, IoError> writeThrough(const std::filesystem::path& target,
+            const std::span<const std::span<const std::byte>> parts, const Durability durability,
+            const std::filesystem::path& temporaries)
+        {
+            const bool synced = durability == Durability::Synced;
+            const std::filesystem::path temporary = temporaryFor(target, temporaries);
+            Result<void, IoError> written = WholeFileSystem::create(temporary, parts, synced, target);
+            if (written.isOk())
+                written = WholeFileSystem::replace(temporary, target, synced);
+            if (!written.isOk() && written.error().mFailure != IoFailure::NotDurable)
+                WholeFileSystem::remove(temporary);
+            return written;
         }
     }
 
@@ -62,8 +77,6 @@ namespace Platform
     Result<void, IoError> writeWhole(const std::filesystem::path& path,
         std::span<const std::span<const std::byte>> parts, const Durability durability)
     {
-        const bool synced = durability == Durability::Synced;
-
         // **Through a link to the file it names**, as a write in place goes: renamed over the link
         // itself, a write would put a file in its place, and a settings file kept in a dotfiles
         // folder would part from it. A link that names nothing is written over.
@@ -72,13 +85,13 @@ namespace Platform
             ? std::filesystem::canonical(path, unresolved)
             : std::filesystem::path();
         const std::filesystem::path& target = linked.empty() || unresolved ? path : linked;
+        return writeThrough(target, parts, durability, target.parent_path());
+    }
 
-        const std::filesystem::path temporary = temporaryFor(target);
-        Result<void, IoError> written = WholeFileSystem::create(temporary, parts, synced, target);
-        if (written.isOk())
-            written = WholeFileSystem::replace(temporary, target, synced);
-        if (!written.isOk() && written.error().mFailure != IoFailure::NotDurable)
-            WholeFileSystem::remove(temporary);
-        return written;
+    Result<void, IoError> writeWhole(const std::filesystem::path& path,
+        std::span<const std::span<const std::byte>> parts, const Durability durability,
+        const std::filesystem::path& temporaries)
+    {
+        return writeThrough(path, parts, durability, temporaries);
     }
 }

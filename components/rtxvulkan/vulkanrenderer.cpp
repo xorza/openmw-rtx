@@ -196,7 +196,8 @@ namespace Rtx
         , mStress(mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs)
                                                   : nullptr)
         , mRing(mDevice, options.mReporting)
-        , mReadBack(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back")
+        , mReadBack(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
+              GrowableBuffer::Exact{})
         , mScenePasses(mDevice)
         , mArrival(mDevice)
         , mTracePasses(
@@ -322,11 +323,31 @@ namespace Rtx
             mDevice.collectIdle();
         }
 
+        reserveFrame(output, render, declared);
+
+        // **Placed again only where the arena moved**, which the device was drained for.
+        mFrame.resize(moves, shape, std::move(declared), mUpscaler);
+
+        mTarget.resize(mDevice, width, height);
+
+        // Over the output extent: the upscaler's output where one runs, the trace itself where none does.
+        mDisplay.resize(width, height);
+
+        if (mPictureRoom.width > 0)
+            mPictures.resize(mPictureRoom);
+    }
+
+    void VulkanRenderer::reserveFrame(
+        const VkExtent2D output, const VkExtent2D render, const std::span<const ArenaImage> declared)
+    {
+        const std::uint32_t width = output.width;
+        const std::uint32_t height = output.height;
+
         // **The world stays whatever the reserve does**: a reserve that moves moves the arena's cap, which residency's
         // plan follows over the next frames.
         MemoryAllocator& memory = mDevice.getMemory();
         const VkDeviceSize reserved = memory.getFrameReserve();
-        const auto reserveFrame = [&](const VkDeviceSize bytes) {
+        const auto reserve = [&](const VkDeviceSize bytes) {
             memory.refreshBudget(mDevice.getTimeline().getNext());
             memory.reserveFrame(bytes);
         };
@@ -339,7 +360,7 @@ namespace Rtx
         if (upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output))
             if (const VkDeviceSize ahead = frameAt(mDevice, width, height, mPictureRoom, mProfile, mUpscaler, declared);
                 ahead > reserved)
-                reserveFrame(ahead);
+                reserve(ahead);
 
         // The feature's bytes are exact only once it stands. Each mode the run moves to is measured once at this
         // output (`Upscaler::measure`).
@@ -356,7 +377,7 @@ namespace Rtx
         // **Room for the running mode's targets, not for the most any mode would take**: native's are about
         // twice the quality mode's, room an 8 GB card's textures stood smaller for at a 4K output. A run
         // that names its modes reserves for the most of them (`RunProfile::mReservedUpscales`).
-        VkDeviceSize reserve = frameAt(mDevice, width, height, mPictureRoom, mProfile, mUpscaler, declared);
+        VkDeviceSize most = frameAt(mDevice, width, height, mPictureRoom, mProfile, mUpscaler, declared);
         for (const Upscale mode : mReservedUpscales)
         {
             RenderProfile itsProfile = mProfile;
@@ -366,22 +387,10 @@ namespace Rtx
             FrameTracer::declare(
                 FrameTracer::shapeOf(VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output, itsProfile, mUpscaler),
                 mUpscaler, itsDeclared);
-            reserve
-                = std::max(reserve, frameAt(mDevice, width, height, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
+            most = std::max(most, frameAt(mDevice, width, height, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
         }
 
-        reserveFrame(reserve);
-
-        // **Placed again only where the arena moved**, which the device was drained for.
-        mFrame.resize(moves, shape, std::move(declared), mUpscaler);
-
-        mTarget.resize(mDevice, width, height);
-
-        // Over the output extent: the upscaler's output where one runs, the trace itself where none does.
-        mDisplay.resize(width, height);
-
-        if (mPictureRoom.width > 0)
-            mPictures.resize(mPictureRoom);
+        reserve(most);
     }
 
     CardAddress VulkanRenderer::getCardAddress() const
@@ -403,9 +412,9 @@ namespace Rtx
         // What the video memory comes to once the frame's targets stand, and what the system leaves the
         // process beside it: the two figures a report of running short is read against.
         report += "\nmemory\n" + describeMemory(mDevice.getMemory().report());
-        const std::optional<std::uint64_t> system = Platform::availableMemory();
-        report += system.has_value()
-            ? std::format("  system memory the process may still take: {:.1f} MiB\n", mebibytes(*system))
+        const Result<std::uint64_t, Platform::MemoryUnread> system = Platform::availableMemory();
+        report += system.isOk()
+            ? std::format("  system memory the process may still take: {:.1f} MiB\n", mebibytes(system.value()))
             : std::string("  system memory the process may still take: not stated\n");
 
         // Reaching here proves the rest: a driver advertising an entry point it cannot dispatch fails
@@ -531,15 +540,23 @@ namespace Rtx
         memory.refreshBudget(mDevice.getTimeline().getNext());
         ContentArena& content = mDevice.getContent();
         content.collect(events.mBlocksArrived, events.mBlocksRefused);
-        events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().poll() };
+        // What the last wait left, and not what the queue has signalled since (`Timeline`): a slot is free on a frame
+        // the frames drawn decide, never the card's speed.
+        events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().getKnownFinished() };
         mScenes.forEach([&](const SceneSlot slot, DeviceScene& scene) { scene.readAnswers(slot, events.mTightSizes); });
 
-        return ContentBudget{ .mCapBytes = content.capUnder(memory) };
+        return ContentBudget{ .mCapBytes = memory.contentCap(SlotLayout{}.mChunkBytes) };
     }
 
     void VulkanRenderer::acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes)
     {
         mDevice.getContent().acquire(block, arena, bytes);
+    }
+
+    DeviceEpoch VulkanRenderer::retireEpoch() const
+    {
+        // The graveyard's own stamp (`Graveyard::bury`): the scene's images are buried at it as its slot goes.
+        return DeviceEpoch{ .mValue = mDevice.getTimeline().getNext() };
     }
 
     void VulkanRenderer::awaitBlocks()
@@ -580,26 +597,32 @@ namespace Rtx
         Batch written(mDevice.getPool());
         Uploads uploads(written);
 
-        // A picture inside the interface is placed into a batch that rides the next submit, neither timed
-        // nor opening the frame's report; its trace is deferred the same way and `place`'s barrier orders them.
-        if (!slot.isWorld())
-        {
-            // Nothing recorded is nothing carried, as for the world's below.
-            Batch placement(mDevice.getPool());
+        // **The placement is recorded once, into whichever commands carry it**: the rows it wrote ordered behind it
+        // and deferred ahead, which the pool submits first.
+        const auto placeInto = [&](const VkCommandBuffer commands, GpuTimer* const timer) {
             const bool placed = held.place(scene,
                 Placing{
-                    .mCommands = placement.getCommands(),
+                    .mCommands = commands,
                     .mSlot = into,
+                    .mTimer = timer,
                     .mUploads = uploads,
-                    .mWritten = written,
                 });
             uploads.order();
             written.defer();
-            if (placed)
+            held.placed(into);
+            return placed;
+        };
+
+        // A picture inside the interface is placed into a batch that rides the next submit, neither timed
+        // nor opening the frame's report; its trace is deferred the same way and `place`'s barrier orders them.
+        // Nothing recorded is nothing carried, as for the world's below.
+        if (!slot.isWorld())
+        {
+            Batch placement(mDevice.getPool());
+            if (placeInto(placement.getCommands(), nullptr))
                 placement.defer();
             else
                 placement.abandon();
-            held.placed(into);
             return;
         }
 
@@ -610,17 +633,7 @@ namespace Rtx
         // Submitted without a wait; the frame's trace, later on the queue, covers it. Nothing recorded is
         // nothing submitted, as for every frame of a standing camera in an empty place.
         Recording placement = mDevice.getPool().begin(mRing.takePlaceCommands(frame));
-
-        const bool placed = held.place(scene,
-            Placing{
-                .mCommands = placement.get(),
-                .mSlot = into,
-                .mTimer = &frame.mTimer,
-                .mUploads = uploads,
-                .mWritten = written,
-            });
-        uploads.order();
-        written.defer();
+        const bool placed = placeInto(placement.get(), &frame.mTimer);
 
         // **Submitted where anything waits to go**, the placement's own or what the hand-over deferred, so the epoch
         // the operations ride is one the queue is given and finishes.
@@ -628,8 +641,6 @@ namespace Rtx
             std::move(placement).submit();
         else
             std::move(placement).end();
-
-        held.placed(into);
 
         mMedia.keepRipples(scene);
         mLampChanges.see(scene.lights());

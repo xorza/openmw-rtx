@@ -176,6 +176,11 @@ namespace Rtx
 
     void stageInto(Batch& batch, const Buffer& into, VkDeviceSize offset, std::span<const std::byte> bytes)
     {
+        // **A copy of no bytes is no copy**: Vulkan refuses one (`VkBufferCopy::size` is above nought), and a scene
+        // with no lamp, a deformer with no run and a ground with no layer each ask for one.
+        if (bytes.empty())
+            return;
+
         const StagingRun staged = batch.stage(bytes);
         const VkBufferCopy region{
             .srcOffset = staged.mOffset,

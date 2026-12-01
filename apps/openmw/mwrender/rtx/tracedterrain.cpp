@@ -348,6 +348,14 @@ namespace MWRender
             dirtyBound();
         }
 
+        /// Shows nothing: a carrier is kept between casts, and the template it showed may be let go of before the
+        /// next.
+        void clear()
+        {
+            mDrawable = nullptr;
+            dirtyBound();
+        }
+
         osg::BoundingSphere computeBound() const override
         {
             return mDrawable != nullptr ? mDrawable->getBound() : osg::BoundingSphere();
@@ -427,6 +435,7 @@ namespace MWRender
                         carrier.mPart->show(*placement.mPart->mDrawable);
                         carrier.mMarker->mRefnum = placement.mState.mRefNum;
                         carrier.mPlace->accept(visitor);
+                        carrier.mPart->clear();
                     }
                 }
             return true;

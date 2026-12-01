@@ -1,6 +1,7 @@
 #include "modelderivation.hpp"
 
-#include <cassert>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 
@@ -81,49 +82,27 @@ namespace Rtx
 
     ModelDerivation::ModelDerivation(ContentStore::Store* const store, const std::size_t threads)
         : mStore(store)
-        , mThreads(threads)
+        , mHands(threads)
     {
-        assert(threads >= 1 && "no hand to derive with");
-        mFree.reserve(threads);
     }
 
-    ModelDerivation::~ModelDerivation()
-    {
-        assert(mFree.size() == mMade && "a derivation outlived by one still deriving");
-    }
+    ModelDerivation::~ModelDerivation() = default;
 
     void ModelDerivation::derive(osg::Node& model)
     {
-        std::unique_ptr<Hand> hand;
-        {
-            std::unique_lock lock(mMutex);
-            mFreed.wait(lock, [&] { return !mFree.empty() || mMade < mThreads; });
-            if (!mFree.empty())
-            {
-                hand = std::move(mFree.back());
-                mFree.pop_back();
-            }
-            else
-                ++mMade;
-        }
-        if (hand == nullptr)
-            hand = std::make_unique<Hand>(mStore);
+        const LeasedPool<Hand>::Lease hand = mHands.take([&] { return std::make_unique<Hand>(mStore); });
 
         FoldWalk walk(hand->mContent, hand->mReader, hand->mKinds);
         model.accept(walk);
 
         const ContentStats stats = hand->mContent.takeStats();
-        {
-            const std::scoped_lock lock(mMutex);
-            mStats += stats;
-            mFree.push_back(std::move(hand));
-        }
-        mFreed.notify_one();
+        const std::scoped_lock lock(mStatsMutex);
+        mStats += stats;
     }
 
     ContentStats ModelDerivation::takeStats()
     {
-        const std::scoped_lock lock(mMutex);
+        const std::scoped_lock lock(mStatsMutex);
         return std::exchange(mStats, ContentStats{});
     }
 }

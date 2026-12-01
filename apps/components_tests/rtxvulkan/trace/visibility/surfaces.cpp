@@ -163,7 +163,7 @@ namespace Rtx::Testing
         /// four rows each, one frame slot: one mesh at the start, then three meshes and three
         /// materials, which fill both rooms with the untextured row, leave the bytes where the
         /// tables were made. One more of each makes each table again at twice its four rows
-        /// (`GrowableBuffer::outgrow`), the materials' maps beside the materials: 4 · 28 + 4 · (112 + 48) = 752
+        /// (`GrowableBuffer::ensure`), the materials' maps beside the materials: 4 · 28 + 4 · (112 + 48) = 752
         /// bytes more.
         TEST_F(RtxSceneTableTest, theMeshAndMaterialTablesHoldTheirRoomAndGrowPastIt)
         {
@@ -492,7 +492,7 @@ namespace Rtx::Testing
         /// on the frame path.** The room holds the untextured row and `sWorldRoom.mMaterials - 1`
         /// materials: arrived and placed twice, so both copies take them, the tables' bytes stand
         /// where the empty world's stood. One material past the room makes each copy again at
-        /// twice its size (`GrowableBuffer::outgrow`), so the two copies of it and of the maps' table beside it add
+        /// twice its size (`GrowableBuffer::ensure`), so the two copies of it and of the maps' table beside it add
         /// `2 · sWorldRoom.mMaterials · (sizeof(GpuMaterial) + sizeof(GpuMaterialMaps))`: 2 · 8192 · 160 = 2,621,440
         /// bytes. Opened
         /// at the world's room as the game's mirror opens its scene: the backend makes its tables at

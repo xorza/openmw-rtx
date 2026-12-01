@@ -22,15 +22,13 @@ namespace Rtx
         : mDevice(device)
         , mPass(device)
         , mTextures(device)
-    {
         // Lent once and recorded into again.
-        for (std::uint32_t slot = 0; slot < sFrameSlots; ++slot)
-        {
-            Slot& held = mSlots.at(FrameSlot{ slot });
-            held.mCommands = mDevice.getPool().lend(1);
-            held.mVertices
-                = GrowableBuffer(device, BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices");
-        }
+        , mSlots([&](FrameSlot) {
+            return Slot{ .mCommands = device.getPool().lend(1),
+                .mVertices
+                = GrowableBuffer(device, BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices") };
+        })
+    {
     }
 
     void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches)
@@ -56,7 +54,7 @@ namespace Rtx
 
         // Through a batch of their own, deferred ahead of the submit that draws them: the present's,
         // or the interface's own where nothing presents.
-        slot.mVertices.outgrow(std::span(backdrop).size_bytes() + vertices.size_bytes());
+        slot.mVertices.ensure(std::span(backdrop).size_bytes() + vertices.size_bytes());
         Batch written(mDevice.getPool());
         Uploads uploads(written);
         uploads.write(slot.mVertices.get(), 0, std::span<const GuiVertex>(backdrop));

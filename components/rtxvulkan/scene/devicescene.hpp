@@ -152,16 +152,6 @@ namespace Rtx
         /// synced. True where one was recorded. Timed on `timer`, null where nothing is timed.
         bool bakeGround(VkCommandBuffer commands, FrameSlot slot, GpuTimer* timer, Uploads& uploads);
 
-        /// Gives back the structures of the meshes the scene freed since the last hand-over, once
-        /// per hand-over whichever of `extend` and `place` meets them first. Departures before
-        /// arrivals, and their rooms cool rather than going straight back, so an arrival cannot be
-        /// built into room a frame in flight is still tracing. The two lists are disjoint, so a
-        /// slot handed out again appears only among the arrivals, where `buildArrived` buries it.
-        void releaseFreed(const SceneDesc& scene);
-
-        /// Has every slot the table took since the last read draw the stand-in until something stands in it.
-        void standInTaken(const SceneDesc& scene);
-
         const ScenePasses& mPasses;
 
         /// One row per placement slot, made whole when the scene is built and kept across frames,
@@ -180,10 +170,6 @@ namespace Rtx
         /// through, down the path a list of arrivals takes. Here, as the records are, because both
         /// read it. Before the halves.
         std::vector<MeshIndex> mEveryMesh;
-        std::vector<TextureIndex> mEveryTexture;
-
-        /// The texture table's revision the slots drawing the stand-in were last read at (`standInTaken`).
-        std::uint64_t mStoodInRevision = ~std::uint64_t{ 0 };
 
         SceneAcceleration mAcceleration;
         SceneBuffers mBuffers;
@@ -195,10 +181,6 @@ namespace Rtx
         /// Which revision of the mesh table the structures were built from, so `extend` can tell
         /// a scene that only gained textures from one that gained geometry too.
         std::uint64_t mBuiltMeshes = 0;
-
-        /// `MeshTable::getFreedCount` and `TextureTable::getFreedCount` as `releaseFreed` last gave their
-        /// lists back, which a list already given back in this hand-over matches.
-        std::uint64_t mReleasedMeshes = 0;
 
         /// The revision of the whole structure this was built from: what `describe` answers and
         /// an uploader appends against.

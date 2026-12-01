@@ -187,7 +187,8 @@ namespace MWRender
             making.mStood.mBands.collect(centres);
             EXPECT_TRUE(centres.empty()) << "a view reset predicts nothing";
             view = nullptr;
-            EXPECT_EQ(making.mStood.mBands.open(), 0u) << "the view's slot, the first, given back";
+            EXPECT_EQ(making.mStood.mBands.open(), Rtx::PredictedBands::Slot(0))
+                << "the view's slot, the first, given back";
 
             ASSERT_EQ(making.mWorldRoot->getNumChildren(), 1u);
             osg::Group& borders = *making.mWorldRoot->getChild(0)->asGroup();

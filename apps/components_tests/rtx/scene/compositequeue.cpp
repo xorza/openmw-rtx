@@ -29,10 +29,17 @@ namespace Rtx
         public:
             bool stands(const TextureIndex texture) const override
             {
-                return std::ranges::find(mReading, texture) == mReading.end();
+                ++mAsked;
+                return !mNoneStands && std::ranges::find(mReading, texture) == mReading.end();
             }
 
             std::vector<TextureIndex> mReading;
+
+            /// Every texture is still read from its file.
+            bool mNoneStands = false;
+
+            /// How often a layer was asked of.
+            mutable std::size_t mAsked = 0;
         };
 
         /// A distant chunk of two ground types, which is a chunk that wants flattening. `reflecting`
@@ -228,6 +235,44 @@ namespace Rtx
                 expectTaken(std::min(sCompositesPerFrame, materials.size() - taken));
 
             EXPECT_EQ(frame(queue, scene), 0u) << "more were given out than ever asked";
+        }
+
+        /// **A frame looks at a bounded few of the chunks that wait**: a hundred chunks with no layer standing are
+        /// each asked of one layer where every one was looked at, and now `sCompositeLooksPerFrame` of them are, each
+        /// frame, the next frame the next of them. Once their layers stand, the chunks are flattened two a frame, and
+        /// all hundred in fifty frames, none lost to the turn.
+        TEST(RtxCompositeQueueTest, aFrameLooksAtABoundedFewOfTheChunksThatWait)
+        {
+            static_assert(sCompositeLooksPerFrame == 64);
+            SceneIdentities identities;
+            SceneDesc scene(identities);
+            constexpr std::size_t chunks = 100;
+            std::vector<VFS::Path::Normalized> paths;
+            paths.reserve(chunks * 2);
+            std::vector<MaterialIndex> materials;
+            for (std::size_t chunk = 0; chunk < chunks; ++chunk)
+            {
+                paths.emplace_back("textures/ground" + std::to_string(chunk) + "a.dds");
+                paths.emplace_back("textures/ground" + std::to_string(chunk) + "b.dds");
+                materials.push_back(addChunk(scene, paths[chunk * 2], paths[chunk * 2 + 1]));
+            }
+
+            CompositeQueue queue;
+            Layers layers;
+            layers.mNoneStands = true;
+            EXPECT_EQ(frame(queue, scene, layers), 0u);
+            EXPECT_EQ(layers.mAsked, 64u) << "a layer of each chunk looked at, the first to say no";
+            EXPECT_EQ(frame(queue, scene, layers), 0u);
+            EXPECT_EQ(layers.mAsked, 128u);
+
+            layers.mNoneStands = false;
+            std::size_t flattened = 0;
+            for (std::size_t frames = 0; frames < chunks / sCompositesPerFrame; ++frames)
+                flattened += frame(queue, scene, layers);
+            EXPECT_EQ(flattened, chunks);
+            for (const MaterialIndex material : materials)
+                EXPECT_NE(scene.materials().getRows()[material].mDiffuse, sNoRow);
+            EXPECT_EQ(frame(queue, scene, layers), 0u);
         }
 
         /// A chunk whose slot another material took over while it waited is not flattened as

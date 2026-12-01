@@ -1,0 +1,336 @@
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <optional>
+#include <span>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/common/index.hpp>
+#include <components/rtx/common/rowspan.hpp>
+#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/renderer/residencyplan.hpp>
+
+namespace Rtx
+{
+    namespace
+    {
+        constexpr std::uint64_t sKiB = 1024;
+        constexpr std::uint64_t sMiB = 1024 * sKiB;
+        constexpr std::uint64_t sChunk = 64 * sMiB;
+        constexpr ArenaIndex sImages{ 0 };
+        constexpr ArenaIndex sBuffers{ 1 };
+
+        SlotLayout layoutOf(const ArenaIndex buffers)
+        {
+            SlotLayout layout;
+            layout.mArenaOf = { sImages, buffers };
+            return layout;
+        }
+
+        /// A 2048-square chain's levels as a device prices them, a quarter each: two medium, then small.
+        constexpr std::initializer_list<std::uint64_t> sWide{ 5600 * sKiB, 1400 * sKiB, 350 * sKiB, 88 * sKiB,
+            22 * sKiB, 6 * sKiB };
+
+        /// A 512-square chain's, small from the first.
+        constexpr std::initializer_list<std::uint64_t> sNarrow{ 350 * sKiB, 88 * sKiB, 22 * sKiB, 6 * sKiB };
+
+        /// One scene's rows, made by hand, and the plan over them.
+        struct Rows
+        {
+            /// A texture of the levels `bytes` prices, nothing for a level the device holds no image of, wanted at its
+            /// finest and floored at `floor`.
+            TextureIndex texture(const HoldTier tier, const std::initializer_list<std::uint64_t> bytes,
+                const std::uint8_t floor, const std::optional<std::uint8_t> standing = std::nullopt)
+            {
+                LevelClasses classes;
+                classes.fill(sNoRow);
+                std::size_t at = 0;
+                for (const std::uint64_t each : bytes)
+                    classes[at++] = each == 0 ? ClassIndex(sNoRow) : mLedger.classOf(SlotKind::Image, each, 1);
+                mClassAt.push_back(classes);
+                TexturePlanRow row;
+                row.mKind = PlanRowKind::Weighed;
+                row.mTier = tier;
+                row.mFloor = floor;
+                row.mLevels = static_cast<std::uint8_t>(bytes.size());
+                row.mStanding = standing;
+                mTextures.push_back(row);
+                return TextureIndex(static_cast<std::uint32_t>(mTextures.size() - 1));
+            }
+
+            MeshIndex structure(const HoldTier tier, const std::uint64_t bytes, const bool stands = false)
+            {
+                StructurePlanRow row;
+                row.mKind = PlanRowKind::Weighed;
+                row.mTier = tier;
+                row.mStands = stands;
+                row.mClass = mLedger.classOf(SlotKind::Buffer, bytes, 1);
+                mStructures.push_back(row);
+                return MeshIndex(static_cast<std::uint32_t>(mStructures.size() - 1));
+            }
+
+            PlanResult run(const std::uint64_t capBytes)
+            {
+                const PlanScene scene{ .mTextures = RowSpan<TexturePlanRow, TextureIndex>(std::span(mTextures)),
+                    .mClassAt = RowSpan<const LevelClasses, TextureIndex>(std::span<const LevelClasses>(mClassAt)),
+                    .mStructures = RowSpan<StructurePlanRow, MeshIndex>(std::span(mStructures)) };
+                return mPlan.run(mLedger, std::span(&scene, 1), capBytes);
+            }
+
+            std::optional<std::uint8_t> plannedOf(const TextureIndex texture) const
+            {
+                return mTextures[texture.at()].mPlanned;
+            }
+
+            SlotLedger mLedger{ layoutOf(sImages) };
+            ResidencyPlan mPlan{ mLedger.getLayout() };
+            std::vector<TexturePlanRow> mTextures;
+            std::vector<LevelClasses> mClassAt;
+            std::vector<StructurePlanRow> mStructures;
+        };
+
+        constexpr std::optional<std::uint8_t> level(const std::uint8_t at)
+        {
+            return at;
+        }
+
+        /// **What a plan stands in is its small slabs packed sixteen a chunk, a chunk a medium slab and a block a large
+        /// slot, an arena at a time, kept as each slot is counted**: seventeen of sixteen a slab are two slabs, one of
+        /// 4 KiB one more; three small slabs are one chunk, 64 MiB. Seventeen of a 4 MiB medium class, sixteen a chunk,
+        /// are two chunks; two of 16 MiB, large, 32 MiB: 224 MiB of images, 192 of them in chunks. A thousand 4 KiB
+        /// buffers are one slab, a chunk of their own arena: 288 MiB in all. A medium slot taken back leaves one
+        /// chunk of the two. Where one arena holds both kinds, the buffers' slab is a fourth in the images' chunk.
+        TEST(RtxResidencyPlanTest, countsStandInSlabsPackedIntoChunksAndLargeBlocks)
+        {
+            for (const ArenaIndex buffers : { sBuffers, sImages })
+            {
+                SCOPED_TRACE(static_cast<std::uint32_t>(buffers));
+                SlotLedger ledger(layoutOf(buffers));
+                const ClassIndex sixteen = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
+                const ClassIndex tiny = ledger.classOf(SlotKind::Image, 4 * sKiB, 1);
+                const ClassIndex medium = ledger.classOf(SlotKind::Image, 4 * sMiB, 1);
+                const ClassIndex large = ledger.classOf(SlotKind::Image, 16 * sMiB, 1);
+                const ClassIndex buffer = ledger.classOf(SlotKind::Buffer, 4 * sKiB, 1);
+                ASSERT_EQ(ledger.getSlotsPerSlab(medium), 16u);
+
+                PlanCounts counts(ledger.getLayout());
+                EXPECT_EQ(counts.total(), 0u);
+                const auto add = [&](const ClassIndex of, const std::uint32_t count) {
+                    for (std::uint32_t at = 0; at < count; ++at)
+                        counts.add(ledger, of);
+                };
+                add(sixteen, 17);
+                add(tiny, 1);
+                add(medium, 17);
+                add(large, 2);
+                EXPECT_EQ(counts.total(), 224 * sMiB);
+                add(buffer, 1000);
+                const bool apart = buffers != sImages;
+                EXPECT_EQ(counts.totalIn(sImages), 224 * sMiB);
+                EXPECT_EQ(counts.chunkBytesIn(sImages), 192 * sMiB);
+                EXPECT_EQ(counts.total(), (apart ? 288 : 224) * sMiB);
+                if (apart)
+                    EXPECT_EQ(counts.totalIn(sBuffers), 64 * sMiB);
+                EXPECT_EQ(counts.countOf(buffer), 1000u);
+                EXPECT_EQ(counts.countOf(ClassIndex(99)), 0u) << "a class the plan never held";
+
+                counts.remove(ledger, medium);
+                EXPECT_EQ(counts.totalIn(sImages), 160 * sMiB);
+                counts.remove(ledger, large);
+                EXPECT_EQ(counts.total(), (apart ? 208 : 144) * sMiB);
+                counts.clear();
+                EXPECT_EQ(counts.total(), 0u);
+                EXPECT_EQ(counts.countOf(sixteen), 0u);
+            }
+        }
+
+        /// **A plan that fits gives every want, and one over the cap lowers the least protected first, the most bytes
+        /// first, to floors and no further**: a shown wide chain, a hidden one and a hidden narrow one. Under two
+        /// chunks each stands at its want, the two wide in one medium chunk and the narrow in a chunk of small slabs.
+        /// Under one, the hidden wide is lowered first, as the most bytes of the lowest tier, down to its floor,
+        /// level 5; then the hidden narrow to its own, level 3; and only then the shown one, two levels, since its
+        /// second is medium still, which takes it out of the medium chunk and all three into one chunk of small slabs.
+        TEST(RtxResidencyPlanTest, aPlanOverTheCapLowersTheLeastProtectedMostBytesFirstToFloors)
+        {
+            Rows rows;
+            const TextureIndex shown = rows.texture(HoldTier::Shown, sWide, 5);
+            const TextureIndex hidden = rows.texture(HoldTier::Hidden, sWide, 5);
+            const TextureIndex narrow = rows.texture(HoldTier::Hidden, sNarrow, 3);
+
+            EXPECT_EQ(rows.run(4 * sChunk), (PlanResult{ .mPlannedBytes = 2 * sChunk, .mDemandedBytes = 2 * sChunk }));
+            EXPECT_EQ(rows.plannedOf(shown), level(0));
+            EXPECT_EQ(rows.plannedOf(hidden), level(0));
+            EXPECT_EQ(rows.plannedOf(narrow), level(0));
+
+            EXPECT_EQ(
+                rows.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 3 }));
+            EXPECT_EQ(rows.plannedOf(shown), level(2));
+            EXPECT_EQ(rows.plannedOf(hidden), level(5));
+            EXPECT_EQ(rows.plannedOf(narrow), level(3));
+        }
+
+        /// **A raise and a lowering are held apart by two watermarks, and only the rows between them are held**: ten
+        /// textures of 32, 16 and a quarter mebibytes a level, the first two each a block of its own. A near one
+        /// stands a level down; eight hidden ones stand whole; a ninth hidden one stands nothing. Wanted whole they
+        /// are 320 MiB.
+        ///
+        /// Under 300 the plan that fits lowers the first two hidden, 288, and the same lowerings continued a chunk
+        /// under, to 236, reach the next four. So the near one rises at once and the arrival stands whole, neither
+        /// reached, where every raise waited while the plan stood within a chunk of the cap; the first two come down;
+        /// the four between the watermarks stay whole.
+        ///
+        /// Under 280, less than a chunk lower, a third comes down. Back under 300 it stays down, between its
+        /// watermarks, where a plan with one would raise it again. A chunk more, 364, and it rises: the two first
+        /// lowered are then the ones between. Under 384 nothing is held.
+        TEST(RtxResidencyPlanTest, aRaiseAndALoweringAreHeldApartByTwoWatermarks)
+        {
+            Rows rows;
+            const std::initializer_list<std::uint64_t> blocks{ 32 * sMiB, 16 * sMiB, 256 * sKiB };
+            rows.texture(HoldTier::Near, blocks, 2, level(1));
+            for (std::uint32_t at = 0; at < 8; ++at)
+                rows.texture(HoldTier::Hidden, blocks, 2, level(0));
+            rows.texture(HoldTier::Hidden, blocks, 2);
+
+            // The row of each case is the cap in mebibytes and the level each of the ten is given; what is given
+            // stands before the next.
+            struct Case
+            {
+                std::uint64_t mCapMiB;
+                std::array<std::uint8_t, 10> mLevels;
+            };
+            constexpr std::array cases{
+                Case{ .mCapMiB = 300, .mLevels = { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 } },
+                Case{ .mCapMiB = 280, .mLevels = { 0, 1, 1, 1, 0, 0, 0, 0, 0, 0 } },
+                Case{ .mCapMiB = 300, .mLevels = { 0, 1, 1, 1, 0, 0, 0, 0, 0, 0 } },
+                Case{ .mCapMiB = 364, .mLevels = { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 } },
+                Case{ .mCapMiB = 384, .mLevels = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+            };
+            for (const Case& each : cases)
+            {
+                SCOPED_TRACE(each.mCapMiB);
+                const PlanResult planned = rows.run(each.mCapMiB * sMiB);
+                std::uint64_t bytes = 0;
+                std::uint32_t below = 0;
+                for (std::size_t at = 0; at < rows.mTextures.size(); ++at)
+                {
+                    EXPECT_EQ(rows.mTextures[at].mPlanned, level(each.mLevels[at])) << "texture " << at;
+                    bytes += (each.mLevels[at] == 0 ? 32 : 16) * sMiB;
+                    below += each.mLevels[at];
+                    rows.mTextures[at].mStanding = rows.mTextures[at].mPlanned;
+                }
+                EXPECT_EQ(
+                    planned, (PlanResult{ .mPlannedBytes = bytes, .mDemandedBytes = bytes, .mBelowWant = below }));
+                EXPECT_LE(planned.mPlannedBytes, each.mCapMiB * sMiB);
+            }
+        }
+
+        /// **A row that stands finer than the plan that fits comes down, and where the rows left between their
+        /// watermarks stand in a chunk more than the cap, each takes the level that plan gave it**. A shown wide chain
+        /// standing whole beside a hidden narrow one, under a chunk: the plan that fits takes the wide one out of its
+        /// medium chunk, two levels down, and the narrow one to its floor, and no watermark holds either finer.
+        ///
+        /// A shown wide chain standing two levels down, in a small slab, beside a near one standing whole, under a
+        /// chunk: the plan that fits stands both whole in one medium chunk, and continued it floors both. Left where
+        /// it stands, the first would keep a chunk of small slabs beside the medium one, two under a cap of one: it
+        /// rises to the level the plan that fits gave it.
+        TEST(RtxResidencyPlanTest, aPlanSettledBetweenItsWatermarksFitsTheCap)
+        {
+            Rows down;
+            const TextureIndex wide = down.texture(HoldTier::Shown, sWide, 5, level(0));
+            const TextureIndex narrow = down.texture(HoldTier::Hidden, sNarrow, 3, level(0));
+            EXPECT_EQ(
+                down.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 2 }));
+            EXPECT_EQ(down.plannedOf(wide), level(2));
+            EXPECT_EQ(down.plannedOf(narrow), level(3));
+
+            Rows up;
+            const TextureIndex low = up.texture(HoldTier::Shown, sWide, 5, level(2));
+            const TextureIndex whole = up.texture(HoldTier::Near, sWide, 5, level(0));
+            EXPECT_EQ(up.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk }));
+            EXPECT_EQ(up.plannedOf(low), level(0));
+            EXPECT_EQ(up.plannedOf(whole), level(0));
+        }
+
+        /// **What fits nowhere is starved and counted, the least protected first**: a near structure in a block of its
+        /// own, 16 MiB, and two shown textures in a chunk. Under a cap of nought all three are starved; under 16 MiB
+        /// the textures are, at their floors, and the structure stands.
+        TEST(RtxResidencyPlanTest, whatFitsNowhereIsStarvedTheLeastProtectedFirst)
+        {
+            Rows rows;
+            const TextureIndex one = rows.texture(HoldTier::Shown, sNarrow, 3);
+            const TextureIndex two = rows.texture(HoldTier::Shown, sNarrow, 3);
+            const MeshIndex mesh = rows.structure(HoldTier::Near, 16 * sMiB);
+
+            EXPECT_EQ(rows.run(0), (PlanResult{ .mStarvedTextures = 2, .mStarvedStructures = 1 }));
+            EXPECT_EQ(rows.plannedOf(one), std::nullopt);
+            EXPECT_FALSE(rows.mStructures[mesh.at()].mPlanned);
+
+            EXPECT_EQ(rows.run(16 * sMiB),
+                (PlanResult{ .mPlannedBytes = 16 * sMiB, .mDemandedBytes = 16 * sMiB, .mStarvedTextures = 2 }));
+            EXPECT_EQ(rows.plannedOf(one), std::nullopt);
+            EXPECT_EQ(rows.plannedOf(two), std::nullopt);
+            EXPECT_TRUE(rows.mStructures[mesh.at()].mPlanned);
+        }
+
+        /// **A bake is planned as one with its source, at the source's level, where the device prices it there**: a
+        /// shown source whose two levels are small, and its bake, medium at the first and small at the second. Under
+        /// two chunks both stand at the first level, a chunk of small slabs and a medium one. Under one, the unit is
+        /// lowered a level, both small in one chunk: the source below its want, and the bake at its own. A bake the
+        /// device prices no image of at that level is given nothing, and its source stands without it.
+        TEST(RtxResidencyPlanTest, aBakeIsPlannedAsOneWithItsSource)
+        {
+            Rows rows;
+            const TextureIndex source = rows.texture(HoldTier::Shown, { 256 * sKiB, 64 * sKiB }, 1);
+            const TextureIndex bake = rows.texture(HoldTier::Shown, { sMiB, 256 * sKiB }, 1);
+            rows.mTextures[bake.at()].mBakedFrom = source;
+            rows.mTextures[bake.at()].mWanted = 1;
+
+            EXPECT_EQ(rows.run(2 * sChunk), (PlanResult{ .mPlannedBytes = 2 * sChunk, .mDemandedBytes = 2 * sChunk }));
+            EXPECT_EQ(rows.plannedOf(source), level(0));
+            EXPECT_EQ(rows.plannedOf(bake), level(0));
+            EXPECT_EQ(rows.mTextures[source.at()].mBake, bake);
+
+            EXPECT_EQ(
+                rows.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 1 }));
+            EXPECT_EQ(rows.plannedOf(source), level(1));
+            EXPECT_EQ(rows.plannedOf(bake), level(1));
+
+            rows.mClassAt[bake.at()][0] = sNoRow;
+            EXPECT_EQ(rows.run(2 * sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk }));
+            EXPECT_EQ(rows.plannedOf(source), level(0));
+            EXPECT_EQ(rows.plannedOf(bake), std::nullopt);
+        }
+
+        /// **What nothing demands is kept while it fits nine tenths of what the demand leaves, the most lately held
+        /// first, else a level coarser, else dropped**: a shown 256 KiB texture, a chunk, and thirty kept ones that
+        /// stand whole in blocks of their own, 16 MiB each, their second level 256 KiB. Under five chunks the cache's
+        /// share is 64 + 256 × 9/10 = 294.4 MiB, which fourteen blocks fit; the sixteen held longest ago are kept a
+        /// level coarser, a slab of the chunk the demand stands in already. One that stands nothing is not kept, nor
+        /// one whose tenant went.
+        TEST(RtxResidencyPlanTest, theCacheKeepsNineTenthsOfWhatTheDemandLeaves)
+        {
+            Rows rows;
+            rows.texture(HoldTier::Shown, { 256 * sKiB }, 0);
+            std::vector<TextureIndex> kept;
+            for (std::uint32_t at = 0; at < 30; ++at)
+            {
+                kept.push_back(rows.texture(HoldTier::Kept, { 16 * sMiB, 256 * sKiB }, 1, level(0)));
+                rows.mTextures[kept.back().at()].mLastHeld = 100 + at;
+            }
+            const TextureIndex unstood = rows.texture(HoldTier::Kept, { 16 * sMiB, 256 * sKiB }, 1);
+            const TextureIndex gone = rows.texture(HoldTier::Kept, { 16 * sMiB, 256 * sKiB }, 1, level(0));
+            rows.mTextures[gone.at()].mKind = PlanRowKind::Empty;
+
+            EXPECT_EQ(rows.run(5 * sChunk),
+                (PlanResult{ .mPlannedBytes = sChunk + 14 * 16 * sMiB, .mDemandedBytes = sChunk }));
+            for (std::uint32_t at = 0; at < 30; ++at)
+                EXPECT_EQ(rows.plannedOf(kept[at]), level(at < 16 ? 1 : 0)) << at;
+            EXPECT_EQ(rows.plannedOf(unstood), std::nullopt);
+            EXPECT_EQ(rows.plannedOf(gone), std::nullopt);
+        }
+    }
+}

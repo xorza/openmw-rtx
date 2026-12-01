@@ -92,23 +92,22 @@ namespace Rtx::Testing
             ASSERT_EQ(ground.mLayers.size(), 2u);
             const PreparedLayer& grass = ground.mLayers[0];
             const PreparedLayer& rock = ground.mLayers[1];
-            ASSERT_EQ(reader.getLayerFiles().size(), 2u) << "one layer's files a layer";
-            const GroundReader::LayerFiles& grassFiles = reader.getLayerFiles()[0];
-            const GroundReader::LayerFiles& rockFiles = reader.getLayerFiles()[1];
-            EXPECT_EQ(grassFiles.mPath, "textures/grass.dds");
-            EXPECT_EQ(rockFiles.mPath, "textures/rock_diffusespec.dds");
+            EXPECT_EQ(grass.mPath, "textures/grass.dds");
+            EXPECT_EQ(rock.mPath, "textures/rock_diffusespec.dds");
             EXPECT_EQ(grass.mRow.mDiffuseTransform, osg::Vec4f(16.0f, 16.0f, 0.0f, 0.0f));
 
             // The rock's maps as the storage named them, its normal map named beside its diffuse
             // and asked for a height; the grass has neither. Named and not opened: the cell reader
-            // opens each file once for as long as it holds it, and says whether the map carries
-            // the height (`RtxCellReaderTest`).
+            // opens each layer's files, and says whether the map carries the height
+            // (`RtxCellReaderTest`).
             EXPECT_TRUE(rock.mDiffuseSpec);
-            EXPECT_EQ(rockFiles.mNormalPath, "textures/rock_nh.dds");
-            EXPECT_TRUE(rockFiles.mParallax);
-            EXPECT_FALSE(grassFiles.mParallax);
+            EXPECT_EQ(rock.mNormalPath, "textures/rock_nh.dds");
+            EXPECT_TRUE(rock.mParallax);
+            EXPECT_FALSE(grass.mParallax);
             EXPECT_FALSE(grass.mDiffuseSpec);
-            EXPECT_TRUE(grassFiles.mNormalPath.empty());
+            EXPECT_TRUE(grass.mNormalPath.empty());
+            EXPECT_EQ(grass.mImage, nullptr);
+            EXPECT_EQ(rock.mNormalImage, nullptr);
 
             // `BlendmapTexMat` at sixteen tiles: a scale of 16 / 17 about the centre and a nudge of
             // a quarter texel, which comes to an offset of 0.75 / 17 in x and 0.25 / 17 in y.
@@ -168,16 +167,13 @@ namespace Rtx::Testing
             expectSameTriangles(ground.mIndices, *buffers.getIndexBuffer(2, 0));
 
             ASSERT_EQ(ground.mLayers.size(), 1u);
-            ASSERT_EQ(reader.getLayerFiles().size(), 1u);
-            EXPECT_EQ(reader.getLayerFiles()[0].mPath, "textures/_land_default.dds");
+            EXPECT_EQ(ground.mLayers[0].mPath, "textures/_land_default.dds");
             EXPECT_EQ(ground.mLayers[0].mWeights.mCount, 0u) << "one ground type covers the cell";
             EXPECT_TRUE(ground.mWeights.empty());
         }
 
-        /// **An ESM4 cell with no land stands nothing, and says so of its layers too.** An ESM4 world
-        /// has no default height, so such a cell is left out — and what it reports of its layers is
-        /// its own, nothing, and not the cell read before it, which a reader filed into ground it
-        /// never stood.
+        /// **An ESM4 cell with no land stands nothing, and has no layers.** An ESM4 world has no default height, so
+        /// such a cell is left out, and its layers are its own, none, and not the cell's read before it.
         TEST(RtxGroundReaderTest, anEsm4CellWithNoLandKeepsNoLayersOfTheCellBefore)
         {
             FakeLand land;
@@ -187,13 +183,12 @@ namespace Rtx::Testing
             PreparedGround stood;
             reader.read(osg::Vec2i(0, 0), stood);
             ASSERT_TRUE(stood.mStands);
-            ASSERT_EQ(reader.getLayerFiles().size(), 2u);
+            ASSERT_EQ(stood.mLayers.size(), 2u);
 
             PreparedGround empty;
             reader.read(osg::Vec2i(3, 0), empty);
             EXPECT_FALSE(empty.mStands);
             EXPECT_TRUE(empty.mLayers.empty());
-            EXPECT_TRUE(reader.getLayerFiles().empty()) << "the cell read before this one still answers";
         }
 
         /// A land whose one cell blends two masks of two formats: the game's own, and one a mod

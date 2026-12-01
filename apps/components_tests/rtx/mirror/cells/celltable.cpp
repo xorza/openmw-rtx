@@ -164,7 +164,7 @@ namespace Rtx
             CellTarget target = targetAt(osg::Vec2i(0, 0));
             target.mGrassBand = 0.0f;
             target.mGrassKept = 0.0f;
-            target.mPredicted = { targetAt(osg::Vec2i(10, 0)).mEye };
+            target.predict(std::array{ targetAt(osg::Vec2i(10, 0)).mEye });
             mTable.retarget(target, mBack, mDropped);
 
             std::vector<osg::Vec2i> taken;
@@ -183,10 +183,55 @@ namespace Rtx
                 EXPECT_EQ(taken[sNearestFirst.size() + at], sNearestFirst[at] + osg::Vec2i(10, 0));
             }
 
-            target.mPredicted.clear();
+            target.predict({});
             mTable.retarget(target, mBack, mDropped);
             EXPECT_EQ(mTable.countStood(ReadKind::Cell), 9u) << "the prediction's nine let go";
             EXPECT_TRUE(mDropped.mCells.empty()) << "stood, so the frame's placer lets go of them";
+        }
+
+        /// **A target keeps the two predicted centres nearest its eye, and the table wants their bands and no
+        /// third's**: of centres at (10, 0), (20, 0) and (30, 0) an eye at the origin keeps the first two, the nearer
+        /// first whatever order they came in, and with the eye's own band 27 cells are wanted, where every view the
+        /// game preloaded into was a band read and held. The eye at (26, 0), the third is the nearest and the first
+        /// is the one let go; of two as near, the earlier is kept ahead.
+        TEST_F(RtxCellTableTest, aTargetKeepsTheTwoPredictedCentresNearestItsEye)
+        {
+            static_assert(CellTarget::sCentresMost == 2);
+            const std::array<osg::Vec3f, 3> centres{ targetAt(osg::Vec2i(30, 0)).mEye, targetAt(osg::Vec2i(10, 0)).mEye,
+                targetAt(osg::Vec2i(20, 0)).mEye };
+            CellTarget target = targetAt(osg::Vec2i(0, 0));
+            target.mGrassBand = 0.0f;
+            target.mGrassKept = 0.0f;
+            target.predict(centres);
+            ASSERT_EQ(target.predicted().size(), 2u);
+            EXPECT_EQ(target.predicted()[0], centres[1]);
+            EXPECT_EQ(target.predicted()[1], centres[2]);
+            EXPECT_TRUE(target.wants(osg::Vec2i(20, 0)));
+            EXPECT_FALSE(target.wants(osg::Vec2i(30, 0)));
+
+            mTable.retarget(target, mBack, mDropped);
+            std::size_t wanted = 0;
+            while (mTable.pick().has_value())
+                ++wanted;
+            EXPECT_EQ(wanted, 27u) << "the eye's nine and nine a centre kept";
+
+            CellTarget moved = targetAt(osg::Vec2i(26, 0));
+            moved.predict(centres);
+            ASSERT_EQ(moved.predicted().size(), 2u);
+            EXPECT_EQ(moved.predicted()[0], centres[0]) << "four cells off";
+            EXPECT_EQ(moved.predicted()[1], centres[2]) << "six cells off";
+            EXPECT_FALSE(moved.wants(osg::Vec2i(10, 0)));
+
+            CellTarget between = targetAt(osg::Vec2i(20, 0));
+            between.predict(std::array{ centres[0], centres[1] });
+            EXPECT_EQ(between.predicted()[0], centres[0]) << "as near as the other, and the earlier";
+            between.predict(std::array{ centres[1] });
+            EXPECT_EQ(between.predicted().size(), 1u);
+            EXPECT_EQ(between, [&] {
+                CellTarget same = targetAt(osg::Vec2i(20, 0));
+                same.predict(std::array{ centres[1] });
+                return same;
+            }()) << "a centre dropped leaves nothing behind it";
         }
 
         /// **A settled walk is owed the nearest read its band lacks**, within the band alone: nothing once the band

@@ -8,10 +8,12 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
@@ -153,8 +155,9 @@ namespace Resource
             EXPECT_EQ(cache.getStats().mCoalesced, 0);
         }
 
-        /// **A key loaded again after the cache let it go is a reload**, whichever way it went: removed, evicted or
-        /// cleared; a first load is none.
+        /// **A key loaded again after the budget evicted it is a reload**, the run's measure of what the budget made
+        /// it read twice: one its owner removed or cleared, as a hand gives back the texels it is done with, is none,
+        /// nor is a first load.
         TEST(ResourceBudgetedObjectCacheTest, aKeyLoadedAgainAfterItWentIsAReload)
         {
             CacheBudget budget(CacheBudget::sUnbounded);
@@ -171,15 +174,23 @@ namespace Resource
             budget.limit(std::nullopt);
             EXPECT_EQ(cache.getStats().mSize, 0);
             cache.getOrLoad(1, load);
+            EXPECT_EQ(cache.getStats().mReloaded, 0) << "removed by its owner";
             cache.getOrLoad(2, load);
-            EXPECT_EQ(cache.getStats().mReloaded, 2);
+            EXPECT_EQ(cache.getStats().mReloaded, 1);
+            cache.getOrLoad(2, load);
+            EXPECT_EQ(cache.getStats().mReloaded, 1) << "a hit";
             EXPECT_EQ(cache.getStats().mLoaded, 5);
 
             cache.clear();
             cache.getOrLoad(1, load);
-            EXPECT_EQ(cache.getStats().mReloaded, 3);
+            EXPECT_EQ(cache.getStats().mReloaded, 1) << "cleared by its owner";
+            cache.getOrLoad(3, load);
+            EXPECT_EQ(cache.getStats().mReloaded, 2) << "evicted before the clear";
             cache.getOrLoad(4, load);
-            EXPECT_EQ(cache.getStats().mReloaded, 3) << "a key never held is no reload";
+            EXPECT_EQ(cache.getStats().mReloaded, 2) << "a key never held is no reload";
+
+            // **A hit allocates nothing**: the promise a load's waiters share is made by the miss alone.
+            EXPECT_EQ(Rtx::Testing::allocationsIn([&] { cache.getOrLoad(4, load); }), 0u);
         }
 
         /// A load of `bytes` that answers "loaded".
@@ -230,13 +241,20 @@ namespace Resource
             EXPECT_EQ(deferred.getStats().mSize, 2);
             EXPECT_EQ(watched.getHeld(), 80);
 
-            // **A removal leaves by the same door**: the third, removed, lives until the worker destroys it.
+            // **A removal is dropped by its remover, at once**, and counted as destroyed where nothing else held it:
+            // the third, of 40 bytes, is gone as the removal returns, where it stood a tick in no budget; the fourth,
+            // held, leaves the cache and stays its holder's, destroyed by neither.
+            std::ignore = watched.takeFlows();
             const std::weak_ptr<const std::string> third = *deferred.getRefFromObjectCacheOrNone(3);
             deferred.removeFromObjectCache(3);
             EXPECT_EQ(watched.getHeld(), 40);
-            EXPECT_FALSE(third.expired()) << "destroyed under the cache's lock by the remover";
-            watched.destroyEvicted();
             EXPECT_TRUE(third.expired());
+            EXPECT_EQ(watched.takeFlows().mDestroyedBytes, 40u);
+            const std::shared_ptr<const std::string> fourth = *deferred.getRefFromObjectCacheOrNone(4);
+            deferred.removeFromObjectCache(4);
+            EXPECT_EQ(watched.getHeld(), 0);
+            EXPECT_EQ(*fourth, "loaded");
+            EXPECT_EQ(watched.takeFlows().mDestroyedBytes, 0u);
 
             // The same three under a budget of 120 keep all three: the budget is what decides.
             CacheBudget roomy(120);

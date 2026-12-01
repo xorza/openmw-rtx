@@ -14,9 +14,15 @@ namespace Rtx
 {
     void ChainPass::describe(const Input& input)
     {
-        mHeld = readTexels(input.mImage, input.mWhy, mReads);
+        const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> texels
+            = readTexels(input.mImage, input.mWhy, mReads);
+        mUnread = texels.isOk() ? std::nullopt : std::optional(texels.error());
+        mHeld = texels.isOk() ? texels.value() : nullptr;
         mLevels.clear();
         mTexels.clear();
+        mFile.reset();
+        if (mHeld == nullptr)
+            return;
         const Result<TextureData, std::string> read = describeImage(*mHeld, input.mEncoding, mLevels, mTexels);
         mFile = read.isOk() ? std::optional(read.value()) : std::nullopt;
     }
@@ -74,6 +80,7 @@ namespace Rtx
         describe(input);
         output.mForm = ChainForm::Stands;
         output.mBytes.clear();
+        output.mUnread = mUnread;
         if (mFile.has_value() && ChainBuild::rebuilds(*mFile))
         {
             const TextureData& file = *mFile;
@@ -90,6 +97,10 @@ namespace Rtx
             const bool cut = built && mChain.holdsCut(file);
             const bool small = std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide;
             output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, small, cut);
+            // **Room for one byte past the chain**, the form's, which its stored payload ends with
+            // (`ContentCodec<MadeChain>`): a chain reserved exactly was reallocated and copied whole to append it.
+            if (const std::optional<MadeLayout> made = madeLayout(input, output.mForm))
+                output.mBytes.reserve(made->offsetOf(made->mCount) + 1);
             switch (output.mForm)
             {
                 case ChainForm::Bc7:
@@ -229,8 +240,7 @@ namespace Rtx
             asBc7 += bc7.levelBytes(across, down);
             asOwn += own.levelBytes(across, down);
         }
-        scratch[ChainBuffer::Made] = own.isBlocked() ? std::max(asBc7, asOwn) : asBc7;
-        scratch[ChainBuffer::Payload] = scratch[ChainBuffer::Made] + 1;
+        scratch[ChainBuffer::Made] = (own.isBlocked() ? std::max(asBc7, asOwn) : asBc7) + 1;
         return scratch;
     }
 

@@ -49,7 +49,7 @@ namespace Rtx
         const auto as = static_cast<std::size_t>(encoding);
         const auto at = static_cast<std::size_t>(wrap);
 
-        auto known = mPathIndex.find(path);
+        const auto known = mPathIndex.find(path);
         if (known != mPathIndex.end() && known->second[as][at] != sNoRow)
         {
             const TextureIndex standing = known->second[as][at];
@@ -60,10 +60,6 @@ namespace Rtx
 
         if (!hasRoom())
             return sNoRow;
-
-        // Found again: the room may have been made by freeing a slot that rested, the path's own under
-        // another wrap or encoding among them, which takes the path's entry out of the lookup.
-        known = mPathIndex.find(path);
 
         const TextureFormat format = image != nullptr ? readFormat(*image, encoding) : TextureFormat::Unnamed;
         const TextureIndex index = takeSlot(TextureRow{
@@ -79,14 +75,13 @@ namespace Rtx
         if (image != nullptr)
             mFormats.count(format, image->getNumMipmapLevels() > 1, image->getPixelFormat());
 
-        if (known == mPathIndex.end())
-        {
-            FileSlots none;
-            for (auto& slots : none)
-                slots.fill(sNoRow);
-            known = mPathIndex.emplace(path, none).first;
-        }
-        known->second[as][at] = index;
+        // Found again, and after the slot was taken: the room may have been made by freeing a slot that rested, the
+        // path's own under another wrap or encoding among them, which takes the path's entry out of the lookup and
+        // moves the others.
+        FileSlots none;
+        for (auto& slots : none)
+            slots.fill(sNoRow);
+        mPathIndex.try_emplace(VFS::Path::Normalized(path), none).first->second[as][at] = index;
 
         return index;
     }
@@ -99,19 +94,6 @@ namespace Rtx
         return slot;
     }
 
-    TextureIndex TextureTable::findFile(const VFS::Path::NormalizedView path) const
-    {
-        const auto known = mPathIndex.find(path);
-        if (known == mPathIndex.end())
-            return sNoRow;
-
-        for (const TextureIndex slot : known->second[static_cast<std::size_t>(TextureEncoding::Colour)])
-            if (slot != sNoRow && !rowAt(slot).mRest.mResting)
-                return slot;
-
-        return sNoRow;
-    }
-
     TextureIndex TextureTable::takeBaked(TextureRow row)
     {
         if (!hasRoom())
@@ -121,21 +103,24 @@ namespace Rtx
         return takeSlot(std::move(row));
     }
 
-    TextureIndex TextureTable::addSpriteLight(const VFS::Path::NormalizedView source)
+    TextureIndex TextureTable::addSpriteLight(const TextureIndex source)
     {
-        assert(!source.value().empty() && "a bake of no file is one nothing can find again");
+        assert(isLive(source) && "a bake of a slot nothing stands in");
+        assert(rowAt(source).mKind == TextureKind::File && "a bake of a bake");
+        assert(rowAt(source).mEncoding == TextureEncoding::Colour && "a bake of a file that is no colour");
 
-        const auto known = mSpriteLightIndex.find(source);
-        if (known != mSpriteLightIndex.end())
-            return known->second;
+        if (const TextureIndex known = rowAt(source).mSpriteLight; known != sNoRow)
+            return known;
 
         const TextureIndex index = takeBaked(TextureRow{
             .mKind = TextureKind::SpriteLight,
-            .mPath = VFS::Path::Normalized(source),
+            .mPath = rowAt(source).mPath,
+            .mBakedFrom = source,
             .mEncoding = TextureEncoding::Colour,
         });
+        // Read again, since a slot taken may have moved the rows.
         if (index != sNoRow)
-            mSpriteLightIndex.emplace(source, index);
+            rowAt(source).mSpriteLight = index;
         return index;
     }
 
@@ -145,9 +130,8 @@ namespace Rtx
         assert((kind == TextureKind::GroundAlbedo || kind == TextureKind::GroundGloss) && "a ground is one of two");
 
         const std::size_t side = kind == TextureKind::GroundGloss ? 1 : 0;
-        const auto known = mGroundIndex.find(material);
-        if (known != mGroundIndex.end() && known->second[side] != sNoRow)
-            return known->second[side];
+        if (mGroundIndex.holds(material) && mGroundIndex[material][side] != sNoRow)
+            return mGroundIndex[material][side];
 
         const TextureIndex index = takeBaked(TextureRow{
             .mKind = kind,
@@ -157,10 +141,8 @@ namespace Rtx
         if (index == sNoRow)
             return sNoRow;
 
-        GroundSlots& slots = known != mGroundIndex.end()
-            ? known->second
-            : mGroundIndex.emplace(material, GroundSlots{ sNoRow, sNoRow }).first->second;
-        slots[side] = index;
+        mGroundIndex.growTo(material, GroundSlots{ sNoRow, sNoRow });
+        mGroundIndex[material][side] = index;
         return index;
     }
 
@@ -189,12 +171,6 @@ namespace Rtx
             release(texture);
     }
 
-    void TextureTable::setStanding(const TextureIndex slot, const bool stands)
-    {
-        assert(isLive(slot) && "a slot said to stand that the table holds no more");
-        rowAt(slot).mStands = stands;
-    }
-
     void TextureTable::ask(const TextureIndex texture, const std::size_t level)
     {
         if (texture.at() >= sCapacity)
@@ -217,16 +193,11 @@ namespace Rtx
 
     bool TextureTable::releaseOldest()
     {
-        settleResting();
-        for (TextureIndex slot = mResting.first(); slot != sNoRow; slot = rowAt(slot).mRest.mAfter)
-        {
-            const TextureRow& row = rowAt(slot);
-            if (row.mEncoding == TextureEncoding::Colour && mSpriteLightIndex.contains(row.mPath))
-                continue;
-            release(slot);
-            return true;
-        }
-        return false;
+        const TextureIndex oldest = oldestReleasable();
+        if (oldest == sNoRow)
+            return false;
+        release(oldest);
+        return true;
     }
 
     void TextureTable::rest(const TextureIndex slot)
@@ -240,25 +211,20 @@ namespace Rtx
         row.mImage = nullptr;
         row.mPartner = nullptr;
 
-        mResting.rest(slot, placeOf());
+        restRow(slot);
         ++mRoomMade;
     }
 
     void TextureTable::wake(const TextureIndex slot, const osg::Image* const image, const osg::Image* const partner)
     {
         TextureRow& row = rowAt(slot);
-        mResting.wake(slot, placeOf());
+        wakeRow(slot);
 
         // The taker's images, which a rebuild describes the slot from; the device stands them already.
         row.mImage = image;
         row.mPartner = partner;
         if (image != nullptr)
             mFormats.count(row.mFormat, image->getNumMipmapLevels() > 1, image->getPixelFormat());
-    }
-
-    void TextureTable::settleResting()
-    {
-        mResting.settle(placeOf());
     }
 
     void TextureTable::release(const TextureIndex texture)
@@ -290,16 +256,17 @@ namespace Rtx
                 break;
             }
             case TextureKind::SpriteLight:
-                mSpriteLightIndex.erase(row.mPath);
+                // Its source no longer names it, where the source still stands and is the tenant it was baked from.
+                if (isLive(row.mBakedFrom) && rowAt(row.mBakedFrom).mSpriteLight == texture)
+                    rowAt(row.mBakedFrom).mSpriteLight = sNoRow;
                 break;
             case TextureKind::GroundAlbedo:
             case TextureKind::GroundGloss:
             {
-                const auto known = mGroundIndex.find(row.mGroundOf);
-                Crash::contract(known != mGroundIndex.end(), "a ground slot the ground index does not know");
-                known->second[row.mKind == TextureKind::GroundGloss ? 1 : 0] = sNoRow;
-                if (known->second[0] == sNoRow && known->second[1] == sNoRow)
-                    mGroundIndex.erase(known);
+                const std::size_t side = row.mKind == TextureKind::GroundGloss ? 1 : 0;
+                Crash::contract(mGroundIndex.holds(row.mGroundOf) && mGroundIndex[row.mGroundOf][side] == texture,
+                    "a ground slot the ground index does not know");
+                mGroundIndex[row.mGroundOf][side] = sNoRow;
                 break;
             }
         }

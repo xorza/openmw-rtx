@@ -106,6 +106,15 @@ namespace Misc
         template <class Ready, class Take, class Turn>
         void serve(const std::stop_token& stop, Ready ready, Take take, Turn turn)
         {
+            serve(stop, std::move(ready), std::move(take), std::move(turn), [] {});
+        }
+
+        /// `serve` for a worker that keeps something between its turns: `idle` runs after a turn that left nothing
+        /// ready, outside the lock and before the worker waits, **still counted in its turn**, so what it lets go of
+        /// there is gone by the time a frame is told no worker is busy (`await`).
+        template <class Ready, class Take, class Turn, class Idle>
+        void serve(const std::stop_token& stop, Ready ready, Take take, Turn turn, Idle idle)
+        {
             // Under the lock, or the wake could land between a worker's check and its wait.
             const std::stop_callback woken(stop, [this] {
                 const std::scoped_lock lock(mMutex);
@@ -119,6 +128,12 @@ namespace Misc
                     std::unique_lock<std::mutex> lock(mMutex);
                     if (busy)
                     {
+                        if (!stop.stop_requested() && !ready())
+                        {
+                            lock.unlock();
+                            idle();
+                            lock.lock();
+                        }
                         busy = false;
                         if (--mBusy == 0)
                             mToFrame.notify_all();

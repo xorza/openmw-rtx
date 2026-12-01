@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -16,8 +17,10 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/graveyard.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/slottable.hpp>
 #include <components/rtxvulkan/device/memory/uploads.hpp>
@@ -55,19 +58,19 @@ namespace Rtx
             void SetUp() override
             {
                 Testing::DeviceTest::SetUp();
-                mTable.open(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+                mTable.emplace(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
             }
 
             /// Which rows `slot` is owed, sorted so that a debt compares equal whatever order it arrived in. **Not
             /// deduplicated**, because whether a row is named twice is one of the things these tests ask about.
             std::vector<std::uint32_t> owedBy(std::uint32_t slot)
             {
-                std::vector<std::uint32_t> sorted = listed(mTable.getOwed(FrameSlot{ slot }));
+                std::vector<std::uint32_t> sorted = listed(mTable->getOwed(FrameSlot{ slot }));
                 std::sort(sorted.begin(), sorted.end());
                 return sorted;
             }
 
-            void sync(std::uint32_t slot) { syncTable(mTable, slot); }
+            void sync(std::uint32_t slot) { syncTable(*mTable, slot); }
 
             /// Pays `slot`'s debt of `table` through a batch flushed here.
             void syncTable(SlotTable<TestRow, Row>& table, std::uint32_t slot)
@@ -91,7 +94,8 @@ namespace Rtx
                 return held;
             }
 
-            SlotTable<TestRow, Row> mTable;
+            /// Made once the device stands.
+            std::optional<SlotTable<TestRow, Row>> mTable;
         };
 
         /// A row written is owed by every copy, and paying one copy leaves the other owing it.
@@ -100,36 +104,36 @@ namespace Rtx
         /// set of the scene's change lists than the other, so its second copy was never told.
         TEST_F(RtxSlotTableTest, aRowWrittenIsOwedByEveryCopyUntilThatCopyIsSynced)
         {
-            mTable.grow(4);
+            mTable->grow(4);
             sync(0);
             sync(1);
-            ASSERT_FALSE(mTable.owes(FrameSlot{ 0 }));
-            ASSERT_FALSE(mTable.owes(FrameSlot{ 1 }));
+            ASSERT_FALSE(mTable->owes(FrameSlot{ 0 }));
+            ASSERT_FALSE(mTable->owes(FrameSlot{ 1 }));
 
-            mTable.write(Row(2)).mValue = 7;
+            mTable->write(Row(2)).mValue = 7;
 
             EXPECT_EQ(owedBy(0), (std::vector<std::uint32_t>{ 2 }));
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 2 }));
 
             sync(0);
-            EXPECT_FALSE(mTable.owes(FrameSlot{ 0 })) << "the copy that was paid still owes";
+            EXPECT_FALSE(mTable->owes(FrameSlot{ 0 })) << "the copy that was paid still owes";
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 2 })) << "the copy that was not paid forgot";
 
             sync(1);
-            EXPECT_FALSE(mTable.owes(FrameSlot{ 1 }));
+            EXPECT_FALSE(mTable->owes(FrameSlot{ 1 }));
 
             // A row rewritten as it stands owes nothing and counts no write, and one rewritten
             // otherwise is a write like any other.
-            const std::uint64_t writes = mTable.getWrites();
-            mTable.writeChanged(Row(2), TestRow{ .mValue = 7 });
-            EXPECT_FALSE(mTable.owes(FrameSlot{ 0 })) << "a row rewritten as it stood was owed";
-            EXPECT_EQ(mTable.getWrites(), writes) << "a row rewritten as it stood counted a write";
+            const std::uint64_t writes = mTable->getWrites();
+            mTable->writeChanged(Row(2), TestRow{ .mValue = 7 });
+            EXPECT_FALSE(mTable->owes(FrameSlot{ 0 })) << "a row rewritten as it stood was owed";
+            EXPECT_EQ(mTable->getWrites(), writes) << "a row rewritten as it stood counted a write";
 
-            mTable.writeChanged(Row(2), TestRow{ .mValue = 8 });
-            EXPECT_EQ(mTable.getRows()[Row(2)].mValue, 8u);
+            mTable->writeChanged(Row(2), TestRow{ .mValue = 8 });
+            EXPECT_EQ(mTable->getRows()[Row(2)].mValue, 8u);
             EXPECT_EQ(owedBy(0), (std::vector<std::uint32_t>{ 2 }));
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 2 }));
-            EXPECT_EQ(mTable.getWrites(), writes + 1);
+            EXPECT_EQ(mTable->getWrites(), writes + 1);
         }
 
         /// A copy owes every row written since it was last paid, however many frames that spans.
@@ -138,21 +142,21 @@ namespace Rtx
         /// and not one. A debt taken from the current frame's list alone loses the older half.
         TEST_F(RtxSlotTableTest, aCopyOwesEveryRowWrittenSinceItWasLastPaid)
         {
-            mTable.grow(8);
+            mTable->grow(8);
             sync(0);
             sync(1);
 
-            mTable.write(Row(1));
+            mTable->write(Row(1));
             sync(0);
-            mTable.write(Row(3));
+            mTable->write(Row(3));
             sync(0);
-            mTable.write(Row(5));
+            mTable->write(Row(5));
 
             EXPECT_EQ(owedBy(0), (std::vector<std::uint32_t>{ 5 })) << "the copy paid twice owes only the last";
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 1, 3, 5 })) << "three frames of changes, one copy";
 
             sync(1);
-            EXPECT_FALSE(mTable.owes(FrameSlot{ 1 }));
+            EXPECT_FALSE(mTable->owes(FrameSlot{ 1 }));
         }
 
         /// **A copy holds the rows the host wrote once it is synced, whichever way the build's writes
@@ -161,8 +165,7 @@ namespace Rtx
         /// until the end, owes the whole table and is written whole.
         TEST_F(RtxSlotTableTest, aSyncedCopyHoldsTheRowsTheHostWrote)
         {
-            SlotTable<TestRow, Row> table;
-            table.open(getDevice(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+            SlotTable<TestRow, Row> table(getDevice(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             table.grow(8);
             for (const Row at : everyRow<Row>(8))
                 table.write(at).mValue = 100 + at.at();
@@ -183,55 +186,55 @@ namespace Rtx
         /// Growing owes the appended rows and nothing else: a row keeps its offset.
         TEST_F(RtxSlotTableTest, growingOwesWhatWasAppendedAndNotWhatWasAlreadyThere)
         {
-            mTable.grow(3);
+            mTable->grow(3);
             sync(0);
             sync(1);
 
-            const std::uint64_t writes = mTable.getWrites();
-            mTable.grow(6);
+            const std::uint64_t writes = mTable->getWrites();
+            mTable->grow(6);
 
             EXPECT_EQ(owedBy(0), (std::vector<std::uint32_t>{ 3, 4, 5 }));
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 3, 4, 5 }));
-            EXPECT_FALSE(mTable.owesEverything(FrameSlot{ 0 })) << "a growth rewrote rows that had not moved";
-            EXPECT_EQ(mTable.getWrites(), writes + 1) << "a growth went uncounted";
+            EXPECT_FALSE(mTable->owesEverything(FrameSlot{ 0 })) << "a growth rewrote rows that had not moved";
+            EXPECT_EQ(mTable->getWrites(), writes + 1) << "a growth went uncounted";
 
-            mTable.grow(6);
-            EXPECT_EQ(mTable.getWrites(), writes + 1) << "a growth by nothing counted a write";
+            mTable->grow(6);
+            EXPECT_EQ(mTable->getWrites(), writes + 1) << "a growth by nothing counted a write";
         }
 
         /// A copy that has never been written owes the whole table, and paying it clears that.
         TEST_F(RtxSlotTableTest, aCopyNothingHasWrittenOwesTheWholeTable)
         {
-            EXPECT_TRUE(mTable.owesEverything(FrameSlot{ 0 }));
-            EXPECT_TRUE(mTable.owesEverything(FrameSlot{ 1 }));
+            EXPECT_TRUE(mTable->owesEverything(FrameSlot{ 0 }));
+            EXPECT_TRUE(mTable->owesEverything(FrameSlot{ 1 }));
 
-            mTable.grow(5);
-            mTable.write(Row(0)).mValue = 1;
+            mTable->grow(5);
+            mTable->write(Row(0)).mValue = 1;
 
-            EXPECT_TRUE(mTable.owesEverything(FrameSlot{ 0 })) << "a row named where the whole table is owed";
+            EXPECT_TRUE(mTable->owesEverything(FrameSlot{ 0 })) << "a row named where the whole table is owed";
 
             sync(0);
-            EXPECT_FALSE(mTable.owes(FrameSlot{ 0 }));
-            EXPECT_TRUE(mTable.owesEverything(FrameSlot{ 1 })) << "paying one copy answered for the other";
+            EXPECT_FALSE(mTable->owes(FrameSlot{ 0 }));
+            EXPECT_TRUE(mTable->owesEverything(FrameSlot{ 1 })) << "paying one copy answered for the other";
         }
 
         /// The rows are the one answer every copy is written from, so a write is visible in them at
         /// once and a copy paid later reads the value as it then stands rather than as it was.
         TEST_F(RtxSlotTableTest, theRowsAreTheOneAnswerEveryCopyIsWrittenFrom)
         {
-            mTable.grow(2);
+            mTable->grow(2);
             sync(0);
             sync(1);
 
-            mTable.write(Row(1)).mValue = 10;
+            mTable->write(Row(1)).mValue = 10;
             sync(0);
-            mTable.write(Row(1)).mValue = 20;
+            mTable->write(Row(1)).mValue = 20;
 
-            EXPECT_EQ(mTable.getRows()[Row(1)].mValue, 20u);
+            EXPECT_EQ(mTable->getRows()[Row(1)].mValue, 20u);
             EXPECT_EQ(owedBy(1), (std::vector<std::uint32_t>{ 1 })) << "one row named twice is one row to write";
 
             sync(1);
-            EXPECT_EQ(mTable.getRows()[Row(1)].mValue, 20u) << "syncing changed the answer";
+            EXPECT_EQ(mTable->getRows()[Row(1)].mValue, 20u) << "syncing changed the answer";
         }
 
         /// A copy's buffer grows with the table and never with the frame count.
@@ -240,50 +243,49 @@ namespace Rtx
         /// small remakes it on every sync, twice as large each time, and ends at `VK_ERROR_OUT_OF_DEVICE_MEMORY`.
         TEST_F(RtxSlotTableTest, syncingWithoutGrowingLeavesTheBufferWhereItIs)
         {
-            mTable.grow(64);
+            mTable->grow(64);
             sync(0);
 
-            const VkDeviceSize settled = mTable.getCopyBytes(FrameSlot{ 0 });
+            const VkDeviceSize settled = mTable->getCopyBytes(FrameSlot{ 0 });
             ASSERT_GE(settled, 64 * sizeof(TestRow));
 
             for (std::int32_t frame = 0; frame < 8; ++frame)
             {
-                mTable.write(Row(1)).mValue = static_cast<std::uint32_t>(frame);
+                mTable->write(Row(1)).mValue = static_cast<std::uint32_t>(frame);
                 sync(0);
             }
 
-            EXPECT_EQ(mTable.getCopyBytes(FrameSlot{ 0 }), settled)
+            EXPECT_EQ(mTable->getCopyBytes(FrameSlot{ 0 }), settled)
                 << "the buffer was made again by a sync that fitted";
         }
 
         /// A table that keeps growing is made again a logarithmic number of times, not once a row.
         TEST_F(RtxSlotTableTest, aTableThatKeepsGrowingDoublesRatherThanFollowingEachRow)
         {
-            mTable.grow(1);
+            mTable->grow(1);
             sync(0);
 
             VkDeviceSize remade = 0;
-            VkDeviceSize was = mTable.getCopyBytes(FrameSlot{ 0 });
+            VkDeviceSize was = mTable->getCopyBytes(FrameSlot{ 0 });
             for (std::size_t rows = 2; rows <= 512; ++rows)
             {
-                mTable.grow(rows);
+                mTable->grow(rows);
                 sync(0);
-                if (mTable.getCopyBytes(FrameSlot{ 0 }) != was)
+                if (mTable->getCopyBytes(FrameSlot{ 0 }) != was)
                 {
                     ++remade;
-                    was = mTable.getCopyBytes(FrameSlot{ 0 });
+                    was = mTable->getCopyBytes(FrameSlot{ 0 });
                 }
             }
 
             // 512 rows reached by doubling from one is nine growths, and the count must not depend
             // on how many rows were added between them.
             EXPECT_LE(remade, 10u) << "the buffer followed the row count instead of doubling";
-            EXPECT_GE(mTable.getCopyBytes(FrameSlot{ 0 }), 512 * sizeof(TestRow));
+            EXPECT_GE(mTable->getCopyBytes(FrameSlot{ 0 }), 512 * sizeof(TestRow));
 
             // **And a table reserved is made once at its room**, every copy of it, and grows past
             // it by doubling from there: 1024 rows of four bytes, then 2048.
-            SlotTable<TestRow, Row> reserved;
-            reserved.open(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "reserved");
+            SlotTable<TestRow, Row> reserved(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "reserved");
             reserved.reserve(1024);
             for (std::uint32_t slot = 0; slot < 2; ++slot)
             {
@@ -301,14 +303,39 @@ namespace Rtx
             EXPECT_EQ(reserved.getCopyBytes(FrameSlot{ 0 }), 2048 * sizeof(TestRow));
         }
 
-        /// Blocks keep the same account as rows: named by `write`, cleared only by `sync`.
+        /// Blocks keep the same account as rows: named by `write`, cleared only by `sync`. **And a copy whose owner
+        /// joins its blocks makes no table of its own**: grown from two blocks to three, each copy with a table
+        /// buries the one it had made, and each copy of blocks alone buries nothing, where it made and buried a table
+        /// of addresses nothing read.
         TEST_F(RtxSlotTableTest, blocksOweEveryRunNamedSinceThatCopyWasLastFilled)
         {
-            SlotBlocks<Row> blocks(64, sizeof(std::uint32_t));
-            blocks.open(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(
+                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
+            {
+                // Each of the two copies buries the table it made of two blocks as it makes one of three, a buffer's
+                // handle and its memory: 2 × 2. Read before the flush, whose wait ends what was buried.
+                const std::size_t buried = getDevice().getGraveyard().getHeldCount();
+                Batch growing(getPool());
+                blocks.reserve(growing, 129);
+                EXPECT_EQ(blocks.at(FrameSlot{ 0 }).getRun().getAddresses().size(), 3u);
+                EXPECT_EQ(getDevice().getGraveyard().getHeldCount() - buried, 4u);
+                growing.flush();
+
+                SlotBlocks<Row, BlockRun> joined(getDevice(), 2, 64, sizeof(std::uint32_t),
+                    VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "joined blocks");
+                Batch first(getPool());
+                joined.reserve(first, 128);
+                first.flush();
+                const std::size_t before = getDevice().getGraveyard().getHeldCount();
+                Batch second(getPool());
+                joined.reserve(second, 129);
+                EXPECT_EQ(joined.at(FrameSlot{ 0 }).getAddresses().size(), 3u);
+                EXPECT_EQ(getDevice().getGraveyard().getHeldCount(), before) << "a table made that nothing reads";
+                second.flush();
+            }
 
             blocks.write(Row(2));
             blocks.write(Row(5));
@@ -332,8 +359,8 @@ namespace Rtx
         /// vertices — so the second copy is the whole mesh again for a picture that cannot differ.
         TEST_F(RtxSlotTableTest, blocksCopyARunNamedTwiceOnce)
         {
-            SlotBlocks<Row> blocks(64, sizeof(std::uint32_t));
-            blocks.open(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(
+                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
@@ -362,8 +389,8 @@ namespace Rtx
         /// `settle` says a copy holds everything there is, which is how a load ends.
         TEST_F(RtxSlotTableTest, settlingSaysACopyHoldsEverythingThereIs)
         {
-            SlotBlocks<Row> blocks(64, sizeof(std::uint32_t));
-            blocks.open(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(
+                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
@@ -383,7 +410,7 @@ namespace Rtx
         TEST_F(RtxSlotTableTest, aTableWithNoRowsStillHasABufferToAddress)
         {
             sync(0);
-            EXPECT_NE(mTable.addressFor(FrameSlot{ 0 }), 0u);
+            EXPECT_NE(mTable->addressFor(FrameSlot{ 0 }), 0u);
         }
 
         /// A copy's sync waits for the submit that took the copy's address, and for nothing else.
@@ -395,28 +422,28 @@ namespace Rtx
         /// under the first copy's wait, which returns once the submit has run.
         TEST_F(RtxSlotTableTest, syncingWaitsForTheSubmitThatTookTheCopysAddress)
         {
-            mTable.grow(1);
-            mTable.write(Row(0)).mValue = 1;
+            mTable->grow(1);
+            mTable->write(Row(0)).mValue = 1;
             sync(0);
 
             const Timeline& timeline = getDevice().getTimeline();
             Testing::HeldSubmit hold(getDevice());
             const LentCommands reader = getPool().lend(1);
             Recording reading = getPool().begin(reader[0]);
-            EXPECT_NE(mTable.addressFor(FrameSlot{ 0 }), 0u);
+            EXPECT_NE(mTable->addressFor(FrameSlot{ 0 }), 0u);
             const std::uint64_t taken = hold.submit(std::move(reading));
 
-            mTable.finishReads(FrameSlot{ 1 });
+            mTable->finishReads(FrameSlot{ 1 });
             EXPECT_FALSE(timeline.hasFinished(taken)) << "the copy nothing took waited for the other's reader";
 
             // A wait that returned at once is told from one that waited by the submit having run when it returns.
             hold.releaseAfter(std::chrono::milliseconds(20));
-            mTable.finishReads(FrameSlot{ 0 });
+            mTable->finishReads(FrameSlot{ 0 });
             EXPECT_TRUE(timeline.hasFinished(taken)) << "the sync did not wait for the copy's reader";
 
             // A wait that returned early writes this over a submit the hold still keeps on the
             // queue, which is the write the assert fires on.
-            mTable.write(Row(0)).mValue = 2;
+            mTable->write(Row(0)).mValue = 2;
             sync(0);
         }
     }

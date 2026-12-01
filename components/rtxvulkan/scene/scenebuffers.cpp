@@ -181,38 +181,39 @@ namespace Rtx
     SceneBuffers::SceneBuffers(const Device& device, Batch& batch, const SceneDesc& scene,
         std::span<const MeshIndex> everyMesh, RowSpan<const InstanceRecord, PlacementIndex> records,
         const std::uint32_t slots, const SceneRoom& room)
-        : mLayers(device, BufferKind::DeviceLocal, sTableKeptUsage, "layers")
+        : mTexCoords(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "uvs")
+        , mExtraTexCoords(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "extra uvs")
+        , mColours(device, Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour), sTableUsage, "vertex colours")
+        , mPositions(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+        , mLayers(device, BufferKind::DeviceLocal, sTableKeptUsage, "layers")
         , mMasks(device, BufferKind::DeviceLocal, sTableKeptUsage, "masks")
         , mMeshTable(device, BufferKind::DeviceLocal, sTableFilledUsage, "meshes")
-        , mTables([&](FrameSlot) { return Tables(device); })
+        , mTables(slots, [&](FrameSlot) { return Tables(device); })
+        , mInstanceTable(device, slots, sTableUsage, "instance rows")
+        , mMaterialTable(device, slots, sTableUsage, "materials")
+        , mMaterialMapTable(device, slots, sTableUsage, "material maps")
+        , mUnitTransformTable(device, slots, sTableUsage, "unit transforms")
+        , mNormals(device, 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK, sTableUsage,
+              "normals")
+        , mTangents(device, 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK, sTableUsage,
+              "tangents")
     {
-        mTables.open(slots);
-        mTexCoords.open(device, sTableUsage, "uvs");
-        mExtraTexCoords.open(device, sTableUsage, "extra uvs");
-        mColours.open(device, sTableUsage, "vertex colours");
-        mPositions.open(device, sBuildInputUsage, "positions");
-        mInstanceTable.open(device, slots, sTableUsage, "instance rows");
         mInstanceTable.reserve(room.mPlacements);
-        mMeshTable.growTo(VkDeviceSize{ room.mMeshes } * sizeof(Shaders::GpuMesh));
+        mMeshTable.ensure(VkDeviceSize{ room.mMeshes } * sizeof(Shaders::GpuMesh));
         mMeshRows.reserve(room.mMeshes);
-        mMaterialTable.open(device, slots, sTableUsage, "materials");
         mMaterialTable.reserve(room.mMaterials);
-        mMaterialMapTable.open(device, slots, sTableUsage, "material maps");
         mMaterialMapTable.reserve(room.mMaterials);
-        mUnitTransformTable.open(device, slots, sTableUsage, "unit transforms");
 
         // **Every unit untransformed first** (`Shaders::UNIT_TRANSFORMS_NONE`), which every material whose maps read no
         // transform names, and which no material takes.
         mUnitTransformTable.grow(1);
         Shaders::GpuUnitTransforms& none = mUnitTransformTable.write(UnitTransformIndex(Shaders::UNIT_TRANSFORMS_NONE));
         std::ranges::fill(none.mUnits, osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
-        mNormals.open(device, 1, sTableUsage, "normals");
-        mTangents.open(device, 1, sTableUsage, "tangents");
 
         // At the room or what the scene reaches, so the first stage copies nothing.
-        mLayers.growTo(
+        mLayers.ensure(
             std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Shaders::GpuLayer));
-        mMasks.growTo(std::max<VkDeviceSize>(room.mMasks, scene.materials().getMaskRuns().getEnd()) * sizeof(float));
+        mMasks.ensure(std::max<VkDeviceSize>(room.mMasks, scene.materials().getMaskRuns().getEnd()) * sizeof(float));
         writeMeshes(batch, scene, everyMesh);
         writeMaterialRuns(batch, scene, Runs::Whole);
         orderStagedWrites(batch);
@@ -302,10 +303,9 @@ namespace Rtx
 
         // Whole where the table was made again, and the rows that arrived otherwise, a run of
         // neighbouring slots one copy: a scene's slots arrive in order where none was freed.
-        if (mMeshTable.outgrow(std::max<std::size_t>(mMeshRows.size(), 1) * sizeof(Shaders::GpuMesh)))
+        if (mMeshTable.ensure(std::max<std::size_t>(mMeshRows.size(), 1) * sizeof(Shaders::GpuMesh)))
         {
-            if (!mMeshRows.empty())
-                stageInto(batch, mMeshTable.get(), 0, std::as_bytes(mMeshRows.items()));
+            stageInto(batch, mMeshTable.get(), 0, std::as_bytes(mMeshRows.items()));
             return;
         }
 
@@ -414,14 +414,11 @@ namespace Rtx
         // arrivals since the last clear are not every layer run a world holds; its masks are its
         // arrivals however it is made, the host's one copy of them, and a scene's first hand-over
         // has every mask among them.
-        mLayers.outgrowKeeping(batch, layers.size() * sizeof(Shaders::GpuLayer));
-        mMasks.outgrowKeeping(batch, VkDeviceSize{ scene.materials().getMaskRuns().getEnd() } * sizeof(float));
+        mLayers.ensureKeeping(batch, layers.size() * sizeof(Shaders::GpuLayer));
+        mMasks.ensureKeeping(batch, VkDeviceSize{ scene.materials().getMaskRuns().getEnd() } * sizeof(float));
 
         if (runs == Runs::Whole)
-        {
-            if (!layers.empty())
-                stageInto(batch, mLayers.get(), 0, std::as_bytes(layers));
-        }
+            stageInto(batch, mLayers.get(), 0, std::as_bytes(layers));
         else
             for (const Run run : arrived.mLayers)
                 stageInto(batch, mLayers.get(), run.mOffset * sizeof(Shaders::GpuLayer), std::as_bytes(run.in(layers)));
@@ -502,14 +499,14 @@ namespace Rtx
         scene.placements().describePresences(scene.meshes().getRows(), mPresenceScratch);
         const std::span<const Shaders::GpuPresence> presences = mPresenceScratch;
 
-        tables.mLights.outgrow(lights.size_bytes());
-        if (tables.mLightCells.outgrow(lightCells.size_bytes()))
+        tables.mLights.ensure(lights.size_bytes());
+        if (tables.mLightCells.ensure(lightCells.size_bytes()))
             tables.mLightCellsOwed.oweEverything();
-        if (tables.mLightList.outgrow(lightList.size_bytes()))
+        if (tables.mLightList.ensure(lightList.size_bytes()))
             tables.mLightCellsOwed.oweEverything();
-        tables.mEmitters.outgrow(emitters.size_bytes());
-        tables.mSprites.outgrow(sprites.size_bytes());
-        tables.mPresences.outgrow(presences.size_bytes());
+        tables.mEmitters.ensure(emitters.size_bytes());
+        tables.mSprites.ensure(sprites.size_bytes());
+        tables.mPresences.ensure(presences.size_bytes());
 
         uploads.write(tables.mLights.get(), 0, lights);
         if (tables.mLightCellsOwed.owesEverything())

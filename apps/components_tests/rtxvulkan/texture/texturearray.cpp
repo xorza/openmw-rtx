@@ -215,9 +215,76 @@ namespace Rtx
                 std::nullopt);
         }
 
-        /// **An operation stands what it says**: a 64-square RGBA8 file stood from level 1 is 32 texels a side, a
-        /// lowering a level further copies it to 16, and a drop leaves the slot drawing the stand-in, its texel word
-        /// marked so (`TEXTURE_STANDS_IN`).
+        /// **A normal map moved keeps the spread measured of it, and one lowered has it measured again**: a 64-square
+        /// normal map whose texels tilt across it stands, its spread measured through the arrival's means. Moved
+        /// whole through an arrival of its own, as out of a draining slab, that arrival measures nothing, its means
+        /// never made, and the spread that stands is the first's byte for byte, every level. Lowered a level, the
+        /// spread is measured again.
+        TEST_F(RtxTextureArrayTest, aNormalMapMovedKeepsItsSpread)
+        {
+            Device& device = getDevice();
+            CommandPool& pool = getPool();
+            const TexturePasses passes(device);
+            Testing::TestTexture file;
+            Testing::paintLevels(file, 64, 64, 7, "normal map");
+            for (std::size_t at = 0; at < file.mBytes.size(); at += 4)
+            {
+                file.mBytes[at] = static_cast<std::uint8_t>(96 + (at / 4 * 37) % 64);
+                file.mBytes[at + 1] = static_cast<std::uint8_t>(96 + (at / 4 * 11) % 64);
+                file.mBytes[at + 2] = 255;
+            }
+            file.mData.mEncoding = TextureEncoding::Normal;
+            std::vector<VkBufferImageCopy> regions;
+
+            const auto record = [&](TextureArrival& arrival) {
+                Batch batch(pool);
+                arrival.record(batch, passes, nullptr);
+                batch.flush();
+            };
+            const auto spreadOf = [](const Texture& texture) {
+                std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
+                for (std::uint32_t level = 0; level < levels.size(); ++level)
+                    texture.getCompanion().read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                return levels;
+            };
+
+            TextureArrival arriving(device);
+            Texture stood;
+            {
+                Batch batch(pool);
+                stood.standFile(device, batch, arriving, file.mData, 0, "stood", regions, TexturePlace{});
+                arriving.record(batch, passes, nullptr);
+                batch.flush();
+            }
+            ASSERT_TRUE(stood.hasCompanion());
+            ASSERT_GT(arriving.getMeansBytes(), 0u);
+            const std::vector<std::vector<std::uint8_t>> measured = spreadOf(stood);
+            ASSERT_EQ(measured.size(), 6u) << "from half the map's side down to a texel";
+            ASSERT_TRUE(std::ranges::any_of(measured[0], [](const std::uint8_t byte) { return byte != 0; }))
+                << "a tilted map measured as flat";
+
+            TextureArrival moving(device);
+            Texture moved;
+            moved.standMovedDown(device, moving, stood, 0, "moved", TexturePlace{});
+            record(moving);
+            EXPECT_EQ(moving.getMeansBytes(), 0u) << "a move measured its spread again";
+            EXPECT_EQ(spreadOf(moved), measured);
+
+            TextureArrival lowering(device);
+            Texture lowered;
+            lowered.standMovedDown(device, lowering, stood, 1, "lowered", TexturePlace{});
+            record(lowering);
+            EXPECT_GT(lowering.getMeansBytes(), 0u) << "a lowering's spread was not measured";
+            EXPECT_EQ(lowered.getCompanion().getMipLevels(), 5u);
+            device.waitIdle();
+        }
+
+        /// **An operation stands what it says, and a slot that stands nothing draws the stand-in from the moment it is
+        /// there**: the array's one slot is marked so before anything stands (`TEXTURE_STANDS_IN`), and the two it
+        /// grows by as the table does. A 64-square RGBA8 file stood from level 1 is 32 texels a side and no stand-in,
+        /// a lowering a level further copies it to 16, and a drop leaves the slot drawing the stand-in again. **A drop
+        /// names the slot the texture stands in, and what stands fits the room its slot gives**: one from another slot
+        /// dies, and so does a stand into room a byte short.
         TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays)
         {
             Device& device = getDevice();
@@ -240,12 +307,27 @@ namespace Rtx
                 stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
             };
 
+            EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
+            textures.reserve(3);
+            textures.reserve(2);
+            ASSERT_EQ(textures.getCount(), 3u) << "an array shrunk under its table";
+            EXPECT_NE(textures.getTexels(TextureIndex(2)) & Shaders::TEXTURE_STANDS_IN, 0u);
+            EXPECT_EQ(textures.getExtent(TextureIndex(2)), textures.getExtent(TextureIndex(0)));
+
             Testing::TestTexture file;
             Testing::paintLevels(file, 64, 64, 7, "file");
             file.mData.mSlot = TextureIndex(0);
             file.mData.mWant = 1;
-            execute(stander.operationsFor(arena, SceneSlot::world(), std::span(&file.mData, 1)));
+            const std::span<const ResidencyOp> arrived
+                = stander.operationsFor(arena, SceneSlot::world(), std::span(&file.mData, 1));
+            ASSERT_EQ(arrived.size(), 1u);
+            StandImage tight = std::get<StandImage>(arrived[0]);
+            tight.mBytes = Texture::price(device, Texture::shapeOf(file.mData, 1))->mBytes - 1;
+            Testing::expectAssertDies(
+                [&] { execute(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives");
+            execute(arrived);
             EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(32, 32));
+            EXPECT_EQ(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
             EXPECT_EQ(textures.getHeld().mCount, 1u);
 
             // A lowering names the slot it stood in, and copies on the device into another.
@@ -260,10 +342,13 @@ namespace Rtx
             lowering.mFromLevel = 1;
             lowering.mLevel = 2;
             lowering.mTexels = nullptr;
-            lowering.mUpload = {};
             execute(std::span<const ResidencyOp>(std::vector<ResidencyOp>{ lowering }));
             EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(16, 16));
 
+            const std::vector<ResidencyOp> elsewhere{ DropImage{
+                .mTexture = TextureIndex(0), .mFrom = *lowering.mFrom } };
+            Testing::expectAssertDies(
+                [&] { execute(elsewhere); }, "a texture dropped from another slot than it stands in");
             const std::vector<ResidencyOp> drop{ DropImage{
                 .mTexture = TextureIndex(0), .mFrom = lowering.mTo.mSlot } };
             execute(drop);

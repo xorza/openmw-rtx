@@ -283,14 +283,13 @@ namespace Rtx::Testing
                     from = standing.mSlot;
             if (from.has_value())
                 letGo(slot, texture.mSlot);
-            const Slot to = reserve(
-                device, mLedger.classOf(SlotKind::Image, price->mBytes, price->mAlignment), slot, texture.mSlot, shape);
+            const ClassIndex of = mLedger.classOf(SlotKind::Image, price->mBytes, price->mAlignment);
+            const Slot to = reserve(device, of, slot, texture.mSlot, shape);
             mOps.push_back(StandImage{ .mTexture = texture.mSlot,
                 .mTo = SlotPlace{ .mSlot = to, .mBlock = mLedger.getBlockOf(to), .mOffset = mLedger.getOffsetOf(to) },
+                .mBytes = mLedger.getStrideBytes(of),
                 .mLevel = texture.mSource == TextureSource::File ? texture.mWant : std::uint8_t{ 0 },
                 .mFrom = from,
-                .mUpload
-                = LevelSpan{ .mFirst = texture.mWant, .mEnd = static_cast<std::uint8_t>(texture.mLevels.size()) },
                 .mTexels = &texture });
         }
         return mOps;
@@ -354,7 +353,7 @@ namespace Rtx::Testing
     {
         events.clear();
         mDevice.getContent().collect(events.mBlocksArrived, events.mBlocksRefused);
-        events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().poll() };
+        events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().getKnownFinished() };
         return ContentBudget{ .mCapBytes = std::uint64_t{ 1 } << 40 };
     }
 
@@ -362,6 +361,11 @@ namespace Rtx::Testing
         SceneSlot /*slot*/, const SceneDesc& /*scene*/, std::span<const ResidencyOp> /*ops*/)
     {
         Crash::fatal("a scene handed over to a test's arena, which executes its own operations");
+    }
+
+    DeviceEpoch ArenaDevice::retireEpoch() const
+    {
+        return DeviceEpoch{ .mValue = mDevice.getTimeline().getNext() };
     }
 
     void ArenaDevice::acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes)

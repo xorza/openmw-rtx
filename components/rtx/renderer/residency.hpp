@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -20,8 +21,10 @@
 #include <components/rtx/scene/refusal.hpp>
 
 #include "missingdemanded.hpp"
+#include "residencyblocks.hpp"
 #include "residencydevice.hpp"
 #include "residencyop.hpp"
+#include "residencyplan.hpp"
 #include "slot.hpp"
 
 namespace Rtx
@@ -64,7 +67,8 @@ namespace Rtx
 
     using TextureStanding = std::variant<NotStanding, TextureStands, TextureArriving, StandingFailed>;
 
-    /// One texture row's residency, beside the scene's own row, indexed by it.
+    /// **One texture row's residency, beside the scene's own row, indexed by it**: what stands and what is on its way.
+    /// What a plan reads of it is its `TexturePlanRow`, beside it, and nothing here.
     struct TextureResident
     {
         TextureStanding mStanding;
@@ -73,36 +77,17 @@ namespace Rtx
         /// chunk's composite.
         ImageShape mShape;
 
-        /// A bake's source row and its tenant, which the bake follows a level at a time; a composite's chunk.
-        TextureIndex mBakedFrom = sNoRow;
+        /// The tenant of a bake's source row (`TexturePlanRow::mBakedFrom`); a composite's chunk.
         std::uint32_t mBakedFromGeneration = 0;
         MaterialIndex mGroundOf = sNoRow;
 
-        /// The demanded bake made from it, which the plan counts, lowers and starves with it as one: set by each plan.
-        TextureIndex mBake = sNoRow;
-
-        /// The class each level stands in, from the finest down: what the plan counts.
-        std::array<ClassIndex, 16> mClassAt{};
-
-        /// The first level whose longer side is `Residency::sFloorSide` texels or fewer: what a texture that stands at
-        /// all stands, and what a lowering stops at.
-        std::uint8_t mFloorLevel = 0;
-
-        /// What the row's readers ask (`TextureTable::getWant`), held: it rises at once and falls only once the coarser
-        /// want has stood `Residency::sWantHoldHandOvers` (`mFallingTo`, since `mFellAt`).
-        std::uint8_t mWantedLevel = 0;
+        /// The coarser want its readers ask (`TextureTable::getWant`) while it waits to be taken: a want rises at
+        /// once and falls only once the coarser one has stood `Residency::sWantHold`, since `mFellAt` on residency's
+        /// clock.
         std::optional<std::uint8_t> mFallingTo;
-        std::uint32_t mFellAt = 0;
-
-        /// What the plan gives it, nothing where it drops it.
-        std::optional<std::uint8_t> mPlannedLevel;
+        std::chrono::duration<double> mFellAt{};
 
         std::uint32_t mGeneration = 0;
-        HoldTier mTier = HoldTier::Unheld;
-
-        /// The hand-over a hold last stood on it, which the cache keeps the most lately held by.
-        std::uint32_t mLastHeld = 0;
-        bool mLive = false;
 
         /// Whether it stood as the last hand-over of its scene ended, which a change of is reported, and at what level.
         bool mStoodReported = false;
@@ -136,7 +121,7 @@ namespace Rtx
 
     using StructureStanding = std::variant<NotStanding, StructureLoose, StructureTight, StructureKept, StandingFailed>;
 
-    /// One mesh row's structure, beside the scene's own row.
+    /// One mesh row's structure, beside the scene's own row; what a plan reads of it is its `StructurePlanRow`.
     struct StructureResident
     {
         StructureStanding mStanding;
@@ -146,11 +131,7 @@ namespace Rtx
         ContentPrice mLoosePrice;
         ClassIndex mLooseClass = sNoRow;
         ClassIndex mTightClass = sNoRow;
-        bool mPlanned = false;
         std::uint32_t mGeneration = 0;
-        HoldTier mTier = HoldTier::Unheld;
-        std::uint32_t mLastHeld = 0;
-        bool mLive = false;
 
         /// Whether it stood as the last hand-over of its scene ended, which a change of is reported.
         bool mStoodReported = false;
@@ -159,6 +140,7 @@ namespace Rtx
     /// What residency came to, for a report and a tour's findings.
     struct ResidencyReport
     {
+        /// The cap the plan runs under: the device's, or what the arena held where the device refused a block.
         std::uint64_t mCapBytes = 0;
 
         /// What the plan stands in, and what of it the demanded tiers take.
@@ -187,7 +169,8 @@ namespace Rtx
         /// view, where it was drawn.
         std::uint32_t mLevelSteps = 0;
 
-        /// The blocks the device refused this frame, each asked again at the frame's close while the plan needs it.
+        /// The blocks the device refused this frame, which hold the plan to what the arena held until the device is
+        /// asked again (`ArenaBlocks`).
         std::uint32_t mBlocksRefused = 0;
 
         /// The drains this hand-over gave up, their slots' class out of room elsewhere, and whether one waited on
@@ -242,21 +225,17 @@ namespace Rtx
             Shares mShares{};
         };
 
-        /// How long a want that fell stands before the plan takes it: about half a second of frames, so a texture
-        /// passed by on a turn of the head is not lowered and raised again.
-        static constexpr std::uint32_t sWantHoldHandOvers = 30;
+        /// How long a want that fell stands before the plan takes it, in the host's time, so a texture passed by on a
+        /// turn of the head is not lowered and raised again.
+        static constexpr std::chrono::milliseconds sWantHold{ 500 };
 
         /// The longer side of a texture's floor.
         static constexpr std::uint32_t sFloorSide = 64;
 
-        /// The share of what the demand leaves that what nothing demands is kept in.
-        static constexpr std::uint64_t sCacheNumerator = 9;
-        static constexpr std::uint64_t sCacheDenominator = 10;
-
         /// How many scenes stand at once: the world and the pictures inside the interface.
         static constexpr std::size_t sScenesMost = 64;
 
-        /// @param device read for its arenas, as the layout is made, and whether it stands structures.
+        /// @param device read for its arenas, as the layout is made.
         Residency(const ResidencyDevice& device, const SlotLayout& layout);
 
         Residency(const Residency&) = delete;
@@ -266,16 +245,19 @@ namespace Rtx
         void addScene(SceneSlot slot);
 
         /// **The device let the scene's slot go or builds it anew** (`SceneHolder::dropViewScene`, `standScene`): every
-        /// image of the scene goes with it, so its residents are forgotten and their slots retire at the last epoch any
-        /// hand-over rode, with nothing handed over.
-        void forgetScene(SceneSlot slot, TextureFeed& feed);
+        /// image of the scene goes with it, so its residents are forgotten and their slots retire as the device's own
+        /// burials do (`ResidencyDevice::retireEpoch`), with nothing handed over.
+        void forgetScene(SceneSlot slot, TextureFeed& feed, const ResidencyDevice& device);
 
         /// Whether residency holds a scene in `slot`.
         bool holds(SceneSlot slot) const { return findScene(slot) != nullptr; }
 
         /// Once a frame, before any scene is handed over: what the device finished and found, its cap, and what the
         /// feed made.
-        void openFrame(ResidencyDevice& device, TextureFeed& feed);
+        ///
+        /// @param sinceLast the frame's step on the host's clock: the wall's in play, the stated step in a measured
+        ///        run, and nought while a stop holds the clock, so a want that fell is not taken under a cover.
+        void openFrame(ResidencyDevice& device, TextureFeed& feed, std::chrono::duration<double> sinceLast);
 
         /// Takes in what moved in the scene's rows, plans where an input moved, and hands the device the scene's
         /// operations under what is left of the frame's shares. Answers the epoch they ride.
@@ -292,6 +274,9 @@ namespace Rtx
 
         /// Whether `texture` stands from `level` or finer: what a composite asks of its layers.
         bool standsFrom(SceneSlot slot, TextureIndex texture, std::uint8_t level) const;
+
+        /// Whether `texture`'s texels failed, so that it stands nothing and never will.
+        bool hasFailed(SceneSlot slot, TextureIndex texture) const;
 
         const ResidencyReport& getReport() const { return mReport; }
 
@@ -322,7 +307,10 @@ namespace Rtx
             return mStructureStandingChanges;
         }
         const TextureResident& getTexture(SceneSlot slot, TextureIndex texture) const;
+        const TexturePlanRow& getTexturePlan(SceneSlot slot, TextureIndex texture) const;
+        const LevelClasses& getClasses(SceneSlot slot, TextureIndex texture) const;
         const StructureResident& getStructure(SceneSlot slot, MeshIndex mesh) const;
+        const StructurePlanRow& getStructurePlan(SceneSlot slot, MeshIndex mesh) const;
         const SlotLedger& getLedger() const { return mLedger; }
 
     private:
@@ -333,18 +321,25 @@ namespace Rtx
             Slot mSlot;
         };
 
+        /// A texture that failed, by its row and the tenant that failed: the walk between a frame's opening and its
+        /// hand-over may free the row and hand it to another file, which the failure is not of.
         struct FailedRow
         {
             TextureIndex mTexture = sNoRow;
+            std::uint32_t mGeneration = 0;
             std::string mWhy;
         };
 
+        /// One scene's rows: each texture's resident, the row the plan reads of it and its classes, one beside the
+        /// other at the scene's own index, and each mesh's likewise.
         struct Scene
         {
             SceneSlot mSlot;
             RowVector<TextureResident, TextureIndex> mTextures{};
+            RowVector<TexturePlanRow, TextureIndex> mTexturePlans{};
+            RowVector<LevelClasses, TextureIndex> mClassAt{};
             RowVector<StructureResident, MeshIndex> mStructures{};
-            std::uint32_t mHandOvers = 0;
+            RowVector<StructurePlanRow, MeshIndex> mStructurePlans{};
 
             /// A dropped scene's entry stands empty until a scene takes it again, so a scene's place, which a slot's
             /// owner names, never moves.
@@ -354,54 +349,6 @@ namespace Rtx
             /// What failed since the scene was last handed over, and why: named as a refusal by the next hand-over,
             /// which holds the scene's table.
             std::vector<FailedRow> mFailed{};
-        };
-
-        /// The slots a plan stands in, a count a class, with what they come to in whole chunks and blocks kept as they
-        /// move, so a step of the plan is a constant's work.
-        class PlanCounts
-        {
-        public:
-            explicit PlanCounts(const SlotLedger& ledger)
-                : mLedger(&ledger)
-                , mChunkBytes(ledger.getLayout().mChunkBytes)
-            {
-            }
-
-            void clear();
-            void add(ClassIndex of);
-            void remove(ClassIndex of);
-            std::uint64_t total() const;
-            std::uint64_t totalIn(ArenaIndex arena) const;
-
-            /// What of `totalIn` stands in chunks: the small slabs and the medium.
-            std::uint64_t chunkBytesIn(ArenaIndex arena) const;
-            std::uint32_t countOf(ClassIndex of) const;
-
-        private:
-            struct ArenaTotal
-            {
-                std::uint64_t mSmallSlabs = 0;
-                std::uint64_t mMediumBytes = 0;
-                std::uint64_t mLargeBytes = 0;
-            };
-
-            ArenaTotal& arenaOf(ClassIndex of);
-
-            const SlotLedger* mLedger;
-            std::vector<std::uint32_t> mCounts;
-            std::array<ArenaTotal, 256> mArenas{};
-            std::uint64_t mChunkBytes = 0;
-        };
-
-        /// A resident the plan weighs, by what it protects and costs: a lowering's victim, a starved resident, a kept
-        /// one. Kept in scratch vectors the plan refills, so a plan allocates nothing once warm.
-        struct Weighed
-        {
-            HoldTier mTier = HoldTier::Unheld;
-            std::uint64_t mKey = 0;
-            std::uint8_t mScene = 0;
-            bool mStructure = false;
-            std::uint32_t mRow = 0;
         };
 
         Scene& sceneOf(SceneSlot slot);
@@ -415,14 +362,21 @@ namespace Rtx
         void resetStructure(Scene& scene, MeshIndex row);
         void plan();
 
-        /// What a texture and its bake (`TextureResident::mBake`) take at `level`, counted or taken back as one; the
-        /// bake's part only where the device prices its level. A unit's stride is what a lowering weighs it by.
-        void addUnit(const Scene& scene, const TextureResident& texture, std::uint8_t level);
-        void removeUnit(const Scene& scene, const TextureResident& texture, std::uint8_t level);
-        std::uint64_t unitStride(const Scene& scene, const TextureResident& texture, std::uint8_t level) const;
-        void planLowerings(std::uint64_t cap);
-        void planStarving(std::uint64_t cap);
-        void planCache(std::uint64_t cap);
+        /// **What stands of a row changes here alone**, so the row the plan reads says what the resident says: the
+        /// level that stands and whether the content failed, a structure's standing and the class it stands in.
+        void stand(Scene& scene, TextureIndex row, TextureStanding standing);
+        static void stand(Scene& scene, MeshIndex row, StructureStanding standing);
+
+        /// Keeps the texels `texture` waits with, where they came, for the feed to have back: what the standing that
+        /// replaces it would destroy where it stands.
+        void keepMade(TextureResident& texture);
+
+        /// Gives the feed back every completion this is done with (`TextureFeed::giveBack`).
+        void giveBack(TextureFeed& feed);
+
+        /// Whether each row the plan reads says what its resident says: what a debug build holds `stand` and
+        /// `shapeTexture` to before each plan.
+        static bool mirrors(const Scene& scene);
 
         /// Whether `of` has a slot now; where not, a drain is asked where no block can come, of what `scene`'s
         /// hand-over may move.
@@ -434,26 +388,27 @@ namespace Rtx
         void issueArrivals(Scene& scene, const HandOver& handing);
         void issueStructures(Scene& scene, const Shares& shares);
 
+        /// A slot of `of` for `owner`, reserved until the hand-over being issued returned: committed only then, so no
+        /// drain chosen meanwhile empties the slab it stands in and nothing issued reads what it is yet to hold.
+        [[nodiscard]] Slot reserve(ClassIndex of, SlotOwner owner);
+
         /// A slot given back by this hand-over, retired at the epoch it rides.
         void retireAfter(Slot slot);
 
-        /// A slot given back outside a hand-over, which nothing issued reads again: retired at the last epoch.
-        void retireNow(Slot slot);
-
         static SlotOwner ownerOf(std::uint8_t scene, bool structure, std::uint32_t row);
 
-        /// Prices every level of a texture's shape, and its floor.
-        void priceLevels(TextureResident& texture, const ResidencyDevice& device);
+        /// Gives a texture its shape: prices every level of it, and finds its floor.
+        void shapeTexture(Scene& scene, TextureIndex row, const ImageShape& shape, const ResidencyDevice& device);
 
         /// Where `slot` stands, as an operation names its destination.
         SlotPlace placeOf(Slot slot) const;
 
         /// The shape a live row stands as; where it stands as nothing, the row failed and why, as a refusal says it.
         std::optional<std::string> describeShape(
-            TextureResident& texture, const TextureTable& table, TextureIndex row, const ResidencyDevice& device);
+            Scene& scene, const TextureTable& table, TextureIndex row, const ResidencyDevice& device);
 
         /// A bake's or a composite's description, kept for this hand-over's operation.
-        std::size_t describeBake(const SceneDesc& scene, const TextureResident& texture, TextureIndex row);
+        std::size_t describeBake(const SceneDesc& described, const Scene& scene, TextureIndex row);
 
         /// Points each issued `StandImage` at what it uploads or bakes from.
         void pointTexels();
@@ -461,17 +416,15 @@ namespace Rtx
         SlotLedger mLedger;
         std::vector<Scene> mScenes;
         DeviceEvents mEvents;
-        ContentBudget mBudget;
-        PlanCounts mCounts;
+        ResidencyPlan mPlan;
+        ArenaBlocks mBlocks;
 
-        /// The arenas where an operation found no room, no drain could make it and the arena holds every chunk the
-        /// plan stands in: each asks the transit chunk at the frame's close, where a lowering's destination stands
-        /// while its source retires. Cleared as each close reads it.
-        std::array<bool, 256> mTransitWanted{};
+        /// The scenes' rows as the plan is handed them, kept so a plan allocates nothing.
+        std::vector<PlanScene> mPlanScenes;
 
         /// The arenas whose drain this hand-over's moves met a slot of they could not move: another scene's, or one
-        /// whose class had no room left (`issueMoves`).
-        std::array<bool, 256> mDrainStalled{};
+        /// whose class had no room left (`issueMoves`). By the arena's place (`SlotLayout::placeOf`).
+        std::array<bool, sSlotKindCount> mDrainStalled{};
 
         /// The demanded structures this hand-over's issue found no room for, and of those the ones of a large class.
         std::uint32_t mStructuresRoomless = 0;
@@ -479,18 +432,22 @@ namespace Rtx
         bool mPlanStale = true;
         std::uint32_t mNextTicket = 0;
 
-        /// The latest epoch a hand-over rode, which what goes with no hand-over of its own retires at.
-        DeviceEpoch mLastEpoch{};
+        /// **Two counters for two questions.** The frames' steps summed: what a fallen want is held against, a length
+        /// of time a held clock rightly stops. And one a frame opened: what the cache orders every scene's rows by
+        /// (`TexturePlanRow::mLastHeld`), which must never tie two frames and was each scene's own count of hand-overs,
+        /// so a picture's resting content always ranked behind the world's.
+        std::chrono::duration<double> mClock{};
+        std::uint32_t mTick = 0;
 
         /// What this frame has spent of its share, and what this hand-over issues and gives back.
         Shares mSpent;
         std::vector<ResidencyOp> mOps;
         std::vector<Slot> mFreed;
+        std::vector<Slot> mReserved;
 
         /// The tier each texture of the scene being synced is held at as a waiting composite's layer, `Unheld` for
         /// none (`syncTextures`): kept, so a sync allocates nothing.
         std::vector<HoldTier> mLayerTiers;
-        std::vector<Weighed> mWeighed;
 
         /// What this hand-over's operations upload or bake from, which each `StandImage` points into once every
         /// operation is issued (`TexelsAt`): the feed's texels, and the bakes' descriptions and the composites' layers.
@@ -501,6 +458,9 @@ namespace Rtx
             std::size_t mAt = 0;
         };
         std::vector<FeedMade> mIssued;
+
+        /// The completions done with since the feed was last at hand: a tenant's that left, a plan's that moved.
+        std::vector<FeedMade> mDoneWith;
         std::vector<TextureData> mBakes;
         struct ReadsAt
         {
@@ -514,7 +474,6 @@ namespace Rtx
         std::vector<Refusal> mRefused;
         std::vector<StandingChange> mStandingChanges;
         std::vector<StructureStandingChange> mStructureStandingChanges;
-        bool mStandsStructures = false;
 
         ResidencyReport mReport;
     };

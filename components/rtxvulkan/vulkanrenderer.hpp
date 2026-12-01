@@ -85,9 +85,9 @@ namespace Rtx
         ArenaIndex arenaOf(SlotKind kind) const override;
         std::optional<ContentPrice> priceImage(const ImageShape& shape) const override;
         ContentPrice priceStructure(const StructureShape& shape) const override;
-        bool standsStructures() const override { return true; }
         ContentBudget openFrame(DeviceEvents& events) override;
         DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
+        DeviceEpoch retireEpoch() const override;
         void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override;
         void releaseBlock(BlockIndex block) override;
         void awaitBlocks() override;
@@ -158,6 +158,12 @@ namespace Rtx
         /// @param width, height what the frame is presented at. What it is traced at is the
         ///        upscaler's answer for the mode, `Upscaler::extentsFor`.
         void createTargets(std::uint32_t width, std::uint32_t height);
+
+        /// Reserves what the frame's targets take of the video heap at `output`, traced at `render` into an arena of
+        /// `declared`: room for what the upscaler's runtime allocates before it allocates, each mode the run moves
+        /// to measured once, and then the most of the running mode's targets and the run's named modes'. The world
+        /// stays whatever the reserve does.
+        void reserveFrame(VkExtent2D output, VkExtent2D render, std::span<const ArenaImage> declared);
 
         /// The same scene with its instances and lights somewhere else and its actors in a new pose: rebuilds only what
         /// says where things are, plus the structure of each mesh `getDeformed` names. The last part of a hand-over.

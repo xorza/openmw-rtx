@@ -9,9 +9,24 @@
 
 namespace Resource
 {
-    MemoryArbiter::MemoryArbiter(CacheBudget& budget)
+    MemoryArbiter::MemoryArbiter(CacheBudget& budget, SystemSampler::Sources sources)
         : mBudget(budget)
+        , mSampler(std::move(sources))
     {
+    }
+
+    void MemoryArbiter::tick(const std::chrono::steady_clock::time_point now)
+    {
+        mBudget.destroyEvicted();
+        const CacheFlows flows = mBudget.takeFlows();
+        const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
+        const SystemReading reading = mSampler.sample(now, flows);
+        const std::chrono::nanoseconds took = std::chrono::steady_clock::now() - began;
+        {
+            const std::scoped_lock lock(mMutex);
+            mSlowestRead = std::max(mSlowestRead, took);
+        }
+        take(reading);
     }
 
     void MemoryArbiter::postDeviceHeld(const std::optional<std::uint64_t> held)
@@ -30,17 +45,6 @@ namespace Resource
     {
         const std::scoped_lock lock(mMutex);
         return mAvailable;
-    }
-
-    void MemoryArbiter::destroyEvicted()
-    {
-        mBudget.destroyEvicted();
-    }
-
-    void MemoryArbiter::noteRead(const std::chrono::nanoseconds took)
-    {
-        const std::scoped_lock lock(mMutex);
-        mSlowestRead = std::max(mSlowestRead, took);
     }
 
     std::chrono::nanoseconds MemoryArbiter::takeSlowestRead()

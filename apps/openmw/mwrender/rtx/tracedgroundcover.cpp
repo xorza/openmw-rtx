@@ -1,5 +1,6 @@
 #include "tracedgroundcover.hpp"
 
+#include <cassert>
 #include <cstddef>
 #include <exception>
 
@@ -18,55 +19,64 @@ namespace MWRender
     {
     }
 
-    void TracedGroundcover::collect(const osg::Vec2i& cell, std::vector<Terrain::PagedCellRef>& into)
+    std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const
+    {
+        return std::make_unique<Collector>();
+    }
+
+    void TracedGroundcover::collect(
+        const osg::Vec2i& cell, Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const
     {
         if (mDensity <= 0.0f)
             return;
 
+        assert(dynamic_cast<Collector*>(&collector) != nullptr && "a collector another source made");
+        auto& reading = static_cast<Collector&>(collector);
+
         // `Cell::blank` leaves the list of files alone, and the store assigns one only for a cell
         // a file lists: a cell no file lists read after one that some do read the files of the
         // last.
-        mCell.mContextList.clear();
-        mStore.initCell(mCell, cell.x(), cell.y());
-        mKept.clear();
+        reading.mCell.mContextList.clear();
+        mStore.initCell(reading.mCell, cell.x(), cell.y());
+        reading.mKept.clear();
 
         DensityCalculator density(mDensity);
-        for (std::size_t at = 0; at < mCell.mContextList.size(); ++at)
+        for (std::size_t at = 0; at < reading.mCell.mContextList.size(); ++at)
         {
             // A file this cannot read is the files' to answer for, and the cell keeps what the
             // others said, as the paging's walk of the same files keeps it.
             try
             {
                 const ESM::ReadersCache::BusyItem reader
-                    = mReaders.get(static_cast<std::size_t>(mCell.mContextList[at].index));
-                mCell.restore(*reader, at);
+                    = reading.mReaders.get(static_cast<std::size_t>(reading.mCell.mContextList[at].index));
+                reading.mCell.restore(*reader, at);
 
                 bool deleted = false;
-                while (ESM::Cell::getNextRef(*reader, mRef, deleted))
+                while (ESM::Cell::getNextRef(*reader, reading.mRef, deleted))
                 {
-                    const auto said = mKept.lower_bound(mRef.mRefNum);
-                    const bool known = said != mKept.end() && said->first == mRef.mRefNum;
+                    const auto said = reading.mKept.lower_bound(reading.mRef.mRefNum);
+                    const bool known = said != reading.mKept.end() && said->first == reading.mRef.mRefNum;
 
                     // Counted only where the reference is not kept already: a later file that moves
                     // a plant does not take another's turn.
                     if (deleted || (!known && !density.isInstanceEnabled()))
                     {
                         if (known)
-                            mKept.erase(said);
+                            reading.mKept.erase(said);
                         continue;
                     }
 
                     const Terrain::PagedCellRef ref{
-                        .mRefId = mRef.mRefID,
-                        .mRefNum = mRef.mRefNum,
-                        .mPosition = mRef.mPos.asVec3(),
-                        .mRotation = mRef.mPos.asRotationVec3(),
-                        .mScale = mRef.mScale,
+                        .mRefId = reading.mRef.mRefID,
+                        .mRefNum = reading.mRef.mRefNum,
+                        .mPosition = reading.mRef.mPos.asVec3(),
+                        .mRotation = reading.mRef.mPos.asRotationVec3(),
+                        .mScale = reading.mRef.mScale,
                     };
                     if (known)
                         said->second = ref;
                     else
-                        mKept.emplace_hint(said, mRef.mRefNum, ref);
+                        reading.mKept.emplace_hint(said, reading.mRef.mRefNum, ref);
                 }
             }
             catch (const std::exception& e)
@@ -76,7 +86,7 @@ namespace MWRender
             }
         }
 
-        for (const auto& [refNum, ref] : mKept)
+        for (const auto& [refNum, ref] : reading.mKept)
             into.push_back(ref);
     }
 

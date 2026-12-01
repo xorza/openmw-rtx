@@ -49,7 +49,7 @@ namespace Rtx
     {
         assert(into.getKind() == BufferKind::HostWritten && "a write through `Uploads` into another kind");
 
-        // Vulkan refuses a copy of no bytes, which a scene with no lamps asks for its light table.
+        // No bytes are no copy (`stageInto`), and nothing to order after it.
         if (bytes.empty())
             return;
 

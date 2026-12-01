@@ -111,15 +111,15 @@ namespace
     /// process in swap is 5 kB, 5120 bytes; with more in swap than is available, none; with no swap line, all 8;
     /// with no `MemAvailable`, nothing. The kernel counts what it freed by swapping the process out as available,
     /// which the process takes back.
-    TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsMemAvailableLessItsSwap)
+    TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap)
     {
-        constexpr std::string_view meminfo = "MemTotal:       65000000 kB\nMemAvailable:          8 kB\n";
-        EXPECT_EQ(Platform::LinuxText::availableToProcess(meminfo, "RssAnon:\t2 kB\nVmSwap:\t       3 kB\n"),
-            std::optional<std::uint64_t>(5120));
-        EXPECT_EQ(Platform::LinuxText::availableToProcess(meminfo, "VmSwap:\t9 kB\n"), std::optional<std::uint64_t>(0));
-        EXPECT_EQ(
-            Platform::LinuxText::availableToProcess(meminfo, "RssAnon:\t2 kB\n"), std::optional<std::uint64_t>(8192));
-        EXPECT_EQ(Platform::LinuxText::availableToProcess("MemTotal: 1 kB\n", "VmSwap:\t3 kB\n"), std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\nMemAvailable:          8 kB\n"),
+            std::optional<std::uint64_t>(8192));
+        EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal: 1 kB\n"), std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::lessSwap(8192, "RssAnon:\t2 kB\nVmSwap:\t       3 kB\n"), 5120u);
+        EXPECT_EQ(Platform::LinuxText::lessSwap(8192, "VmSwap:\t9 kB\n"), 0u);
+        EXPECT_EQ(Platform::LinuxText::lessSwap(8192, "RssAnon:\t2 kB\n"), 8192u);
+        EXPECT_EQ(Platform::LinuxText::lessSwap(8192, ""), 8192u) << "a status that would not read";
     }
 
     /// **The anonymous memory is `RssAnon` and `VmSwap`, in bytes**, from a status's tab-separated lines: 2 kB
@@ -146,6 +146,13 @@ namespace
         EXPECT_EQ(Platform::LinuxText::unifiedCgroup("0::/\n"), std::optional<std::string_view>("/"));
         EXPECT_EQ(Platform::LinuxText::unifiedCgroup("1:name=systemd:/x\n"), std::nullopt);
         EXPECT_EQ(Platform::LinuxText::unifiedCgroup("0::\n"), std::nullopt);
+
+        // **A walk up from a group ends at the root, and visits it**: a cgroup namespace shows a container its own
+        // group as the root, whose limit is the one it has.
+        EXPECT_EQ(Platform::LinuxText::cgroupParent("/user.slice/app"), std::optional<std::string_view>("/user.slice"));
+        EXPECT_EQ(Platform::LinuxText::cgroupParent("/user.slice"), std::optional<std::string_view>("/"));
+        EXPECT_EQ(Platform::LinuxText::cgroupParent("/"), std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::cgroupParent(""), std::nullopt);
 
         EXPECT_EQ(Platform::LinuxText::cgroupBytes("1073741824\n"), std::optional<std::uint64_t>(1073741824));
         EXPECT_EQ(Platform::LinuxText::cgroupBytes("max\n"), std::nullopt);

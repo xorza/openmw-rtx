@@ -26,7 +26,7 @@ namespace Rtx
     TextureArrival::TextureArrival(const Device& device, const VkDeviceSize meansRoom)
         : mMeansRoom(meansRoom)
         , mMeans(device, BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-              "normal spread means", GrowableBuffer::Growth::Exact)
+              "normal spread means", GrowableBuffer::Within{ meansRoom })
     {
     }
 
@@ -64,14 +64,6 @@ namespace Rtx
         assert(dropped + to.getMipLevels() == from.getMipLevels() && "a move to other levels than the source's");
         assert(to.getFormat() == from.getFormat() && "a move into another format");
         mMoves.push_back(Move{ .mFrom = &from, .mDropped = dropped, .mTo = &to });
-    }
-
-    bool TextureArrival::writes(const Image& image) const
-    {
-        return std::ranges::any_of(mUploads, [&](const Upload& upload) { return upload.mImage == &image; })
-            || std::ranges::any_of(mMoves, [&](const Move& move) { return move.mTo == &image; })
-            || std::ranges::any_of(mSpreads, [&](const Spread& spread) { return spread.mSpread == &image; })
-            || std::ranges::any_of(mBakes, [&](const Bake& bake) { return bake.mBake == &image; });
     }
 
     void TextureArrival::bake(const Image& source, const Image& bake)
@@ -179,7 +171,7 @@ namespace Rtx
             mSpreads.size(), mMeansRoom,
             [&](const std::size_t at) { return std::optional<std::uint64_t>(bytesOf(mSpreads[at])); },
             [](std::size_t, std::uint64_t) {}, mGroupEnds);
-        mMeans.growTo(meansGrownTo(mMeans.get().getSize(), largestGroup, mMeansRoom));
+        mMeans.ensure(largestGroup);
         const Buffer& means = mMeans.get();
 
         // What one level of a group reads of the level before, and what a group's first level

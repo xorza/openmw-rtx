@@ -17,11 +17,19 @@ namespace Rtx
     /// their stacks.
     inline constexpr std::size_t sCompositesPerFrame = 2;
 
+    /// **The most waiting chunks a frame looks at**: a band's hundreds wait while their layers' files are read, and
+    /// with none standing every one was taken off the ring, asked of each layer and put back, each frame. Thirty-two
+    /// looks a chunk the frame may flatten, so a chunk whose last layer just stood is reached within ten frames of a
+    /// ring of several hundred.
+    inline constexpr std::size_t sCompositeLooksPerFrame = 32 * sCompositesPerFrame;
+
     /// **Whether a texture stands on the device**, which residency says and the queue asks of a chunk's layers: an
     /// interface, since what stands is decided past the scene's folder (`Residency::standsFrom`).
     class LayerStanding
     {
     public:
+        /// Whether `texture` stands on the device, or never will: a layer whose file failed is flattened as what
+        /// stands for it, all it will ever read, where waited for it kept its chunk in the queue for good.
         virtual bool stands(TextureIndex texture) const = 0;
 
         LayerStanding(const LayerStanding&) = delete;
@@ -71,7 +79,8 @@ namespace Rtx
         /// Takes the chunks at the front of the schedule, at most `limit` of them, and says how
         /// many. A chunk taken takes a texture slot and goes onto the material that asked; one
         /// whose slot another chunk took over while it waited is dropped, and one with a layer whose
-        /// texture the device has yet to be handed whole goes to the back, each looked at once. A chunk the texture
+        /// texture the device has yet to be handed whole goes to the back, each looked at once and
+        /// `sCompositeLooksPerFrame` of them at the most. A chunk the texture
         /// table has no room for goes back to the front, and nothing is taken again until the table makes room
         /// (`TextureTable::getRoomMade`).
         std::size_t take(SceneDesc& scene, const LayerStanding& standing, std::size_t limit);

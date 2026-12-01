@@ -4,10 +4,11 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <iterator>
+#include <functional>
+#include <optional>
 #include <span>
+#include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -16,7 +17,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/platform/wholefile.hpp>
+#include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -27,32 +28,16 @@ namespace Rtx
 {
     namespace
     {
-        constexpr std::uint32_t sMagic = 0x53585452; // "RTXS"
-        constexpr std::uint32_t sFormat = 1;
-
-        /// The most bytes an index is read at: a file is untrusted, and a large content list's hundred thousand
-        /// textures stand near fifteen megabytes.
-        constexpr std::size_t sMostBytes = std::size_t{ 256 } << 20;
-
-        /// The most levels a record's shape holds offsets of: a level a halving of a side of 2^31.
-        constexpr std::uint32_t sMipmapsMost = 31;
+        constexpr RecordFileKind sKind{ .mMagic = 0x53585452, .mFormat = 2, .mName = "sources" }; // "RTXS"
 
         /// What the records were made under: the file key's version and the facts', so whichever moves leaves no
         /// record standing.
         std::uint64_t signatureNow()
         {
-            ContentStore::Digest digest("sources", sFormat);
+            ContentStore::Digest digest(sKind.mName, sKind.mFormat);
             digest.add(sFileKeyVersion);
             digest.add(FileFactsPass::sVersion);
             return digest.getKey().mHash[0];
-        }
-
-        /// The digest of `bytes`, what the file's last sixteen bytes hold of everything before them.
-        ContentStore::Key digestOf(std::span<const std::byte> bytes)
-        {
-            ContentStore::Digest digest("sources", sFormat);
-            digest.add(bytes);
-            return digest.getKey();
         }
 
         void putShape(Misc::ByteBuffer& into, const Resource::HeaderShape& shape)
@@ -69,6 +54,10 @@ namespace Rtx
             ContentBytes::putRun(into, std::span<const osg::Image::MipmapDataType::value_type>(shape.mMipmaps));
         }
 
+        /// **A shape is held to what an image's can be**, as `checkUploadable` holds an image's: sides of a texel at
+        /// least, a packing OpenGL has, and its levels' offsets rising, no more of them than its sides halve to. A
+        /// header is made of it with no texel to check it against, and every size a reader computes of the header
+        /// comes of these.
         bool takeShape(std::span<const std::byte>& from, Resource::HeaderShape& shape)
         {
             std::int32_t internalFormat = 0;
@@ -79,8 +68,17 @@ namespace Rtx
                 || !ContentBytes::take(from, shape.mDepth) || !ContentBytes::take(from, internalFormat)
                 || !ContentBytes::take(from, pixelFormat) || !ContentBytes::take(from, dataType)
                 || !ContentBytes::take(from, shape.mPacking) || !ContentBytes::take(from, shape.mRowLength)
-                || !ContentBytes::take(from, origin) || origin > static_cast<std::uint8_t>(osg::Image::TOP_LEFT)
-                || !ContentBytes::takeRun(from, shape.mMipmaps) || shape.mMipmaps.size() > sMipmapsMost)
+                || !ContentBytes::take(from, origin) || !ContentBytes::takeRun(from, shape.mMipmaps))
+                return false;
+            if (shape.mWidth <= 0 || shape.mHeight <= 0 || shape.mDepth <= 0 || shape.mRowLength < 0
+                || origin > static_cast<std::uint8_t>(osg::Image::TOP_LEFT))
+                return false;
+            if (shape.mPacking != 1 && shape.mPacking != 2 && shape.mPacking != 4 && shape.mPacking != 8)
+                return false;
+            const std::uint32_t levels
+                = levelsTo1x1(static_cast<std::uint32_t>(shape.mWidth), static_cast<std::uint32_t>(shape.mHeight));
+            if (shape.mMipmaps.size() >= levels || (!shape.mMipmaps.empty() && shape.mMipmaps.front() == 0)
+                || std::ranges::adjacent_find(shape.mMipmaps, std::greater_equal<>{}) != shape.mMipmaps.end())
                 return false;
             shape.mInternalFormat = internalFormat;
             shape.mPixelFormat = pixelFormat;
@@ -93,178 +91,103 @@ namespace Rtx
         /// reaches solid, one for its layout and two for its alpha's span, then eight floats, its mean's seven and what
         /// a cut misstates.
         constexpr std::size_t sFactsBytes = 36;
-    }
 
-    SourceIndex::SourceIndex(std::filesystem::path path)
-        : mPath(std::move(path))
-    {
-        read();
-    }
-
-    void SourceIndex::read()
-    {
-        // An index that does not read whole is an empty one, whatever kept it from reading.
-        Misc::ByteBuffer bytes;
-        std::error_code failed;
-        const std::filesystem::file_time_type written = std::filesystem::last_write_time(mPath, failed);
-        if (failed || !Platform::readWhole(mPath, bytes, sMostBytes).isOk() || bytes.size() < sizeof(ContentStore::Key))
-            return;
-
-        const std::span<const std::byte> body = std::span<const std::byte>(bytes).first(bytes.size() - 16);
-        std::span<const std::byte> tail = std::span<const std::byte>(bytes).last(16);
-        ContentStore::Key stated;
-        if (!ContentBytes::take(tail, stated.mHash[0]) || !ContentBytes::take(tail, stated.mHash[1])
-            || stated != digestOf(body))
-            return;
-
-        // The layout `write` lays. **Every count is no larger than the bytes left could hold**: the file is
-        // untrusted, and a count read whole would be a gigantic allocation.
-        std::span<const std::byte> from = body;
-        std::uint32_t magic = 0;
-        std::uint32_t format = 0;
-        std::uint64_t signature = 0;
-        std::uint32_t paths = 0;
-        if (!ContentBytes::take(from, magic) || magic != sMagic || !ContentBytes::take(from, format)
-            || format != sFormat || !ContentBytes::take(from, signature) || signature != signatureNow()
-            || !ContentBytes::take(from, paths) || paths > from.size())
-            return;
-
-        std::unordered_map<std::string, std::vector<Filed>, NameHash, std::equal_to<>> read;
-        read.reserve(paths);
-        std::vector<char> name;
-        for (std::uint32_t at = 0; at < paths; ++at)
+        void putRecord(Misc::ByteBuffer& into, const SourceRecord& record)
         {
-            std::uint8_t records = 0;
-            if (!ContentBytes::takeRun(from, name) || !ContentBytes::take(from, records)
-                || records > sRecordsPerPathMost || records == 0)
-                return;
-            std::string path(name.begin(), name.end());
-            // **A name no path of the game's spells is no index**, as the manifest refuses one.
-            if (!VFS::Path::isNormalized(path) || read.contains(path))
-                return;
-            std::vector<Filed>& filed = read[std::move(path)];
-            filed.resize(records);
-            for (Filed& one : filed)
-            {
-                if (!ContentBytes::take(from, one.mRecord.mStamp) || !ContentBytes::take(from, one.mDay)
-                    || !takeShape(from, one.mRecord.mShape)
-                    || !ContentBytes::take(from, one.mRecord.mFacts.mFile.mHash[0])
-                    || !ContentBytes::take(from, one.mRecord.mFacts.mFile.mHash[1]) || from.size() < sFactsBytes
-                    || !ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), one.mRecord.mFacts.mFacts))
-                    return;
-                from = from.subspan(sFactsBytes);
-            }
+            putShape(into, record.mShape);
+            ContentBytes::put(into, record.mFacts.mFile.mHash[0]);
+            ContentBytes::put(into, record.mFacts.mFile.mHash[1]);
+            [[maybe_unused]] const std::size_t before = into.size();
+            ContentCodec<ImageFacts>::encode(record.mFacts.mFacts, into);
+            assert(into.size() - before == sFactsBytes && "the facts' codec writes another length than a record holds");
         }
-        if (!from.empty())
-            return;
 
-        mByPath = std::move(read);
-        mWritten = written;
+        bool takeRecord(std::span<const std::byte>& from, SourceRecord& record)
+        {
+            if (!takeShape(from, record.mShape) || !ContentBytes::take(from, record.mFacts.mFile.mHash[0])
+                || !ContentBytes::take(from, record.mFacts.mFile.mHash[1]) || from.size() < sFactsBytes
+                || !ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), record.mFacts.mFacts))
+                return false;
+            from = from.subspan(sFactsBytes);
+            return true;
+        }
+
+        /// **A name no path of the game's spells is no index**, as the manifest refuses one.
+        bool takePath(std::span<const std::byte>& from, std::string& path)
+        {
+            std::vector<char> name;
+            if (!ContentBytes::takeRun(from, name))
+                return false;
+            path.assign(name.begin(), name.end());
+            return VFS::Path::isNormalized(path);
+        }
     }
 
-    std::optional<SourceRecord> SourceIndex::find(const std::string_view path, const std::uint64_t stamp,
-        const std::filesystem::file_time_type modified, const std::uint32_t day)
+    SourceIndex::SourceIndex(const std::filesystem::path& path)
+    {
+        Misc::ByteBuffer bytes;
+        std::optional<std::span<const std::byte>> body = RecordFile::read(path, sKind, signatureNow(), bytes);
+        if (!body.has_value())
+            return;
+        std::optional<StampedRecords<SourceRecord>> read
+            = StampedRecords<SourceRecord>::decode(*body, takePath, takeRecord);
+        if (!read.has_value() || !body->empty())
+            return;
+        mRecords = std::move(*read);
+        mLaidBytes = bytes.size();
+    }
+
+    std::optional<SourceRecord> SourceIndex::find(
+        const std::string_view path, const std::uint64_t stamp, const std::uint32_t day)
     {
         const std::scoped_lock lock(mMutex);
-        if (!mWritten.has_value() || modified >= *mWritten)
-            return std::nullopt;
-        const auto known = mByPath.find(path);
-        if (known == mByPath.end())
-            return std::nullopt;
-        for (Filed& filed : known->second)
-            if (filed.mRecord.mStamp == stamp)
-            {
-                mChanged = mChanged || filed.mDay != day;
-                filed.mDay = day;
-                return filed.mRecord;
-            }
-        return std::nullopt;
+        const SourceRecord* const found = mRecords.name(path, stamp, day);
+        return found != nullptr ? std::optional(*found) : std::nullopt;
     }
 
-    void SourceIndex::file(const std::string_view path, const SourceRecord& record, const std::uint32_t day)
+    void SourceIndex::file(
+        const std::string_view path, const std::uint64_t stamp, const SourceRecord& record, const std::uint32_t day)
     {
         assert(VFS::Path::isNormalized(path) && "a record of a path the game would not spell");
         const std::scoped_lock lock(mMutex);
-        mChanged = true;
-        auto known = mByPath.find(path);
-        if (known == mByPath.end())
-            known = mByPath.emplace(std::string(path), std::vector<Filed>{}).first;
-        std::vector<Filed>& filed = known->second;
-        const auto same
-            = std::ranges::find_if(filed, [&](const Filed& one) { return one.mRecord.mStamp == record.mStamp; });
-        if (same != filed.end())
-        {
-            *same = Filed{ .mRecord = record, .mDay = day };
-            return;
-        }
-        if (filed.size() >= sRecordsPerPathMost)
-            filed.erase(std::ranges::min_element(filed, {}, &Filed::mDay));
-        filed.push_back(Filed{ .mRecord = record, .mDay = day });
+        mRecords.file(path, stamp, record, day);
     }
 
     void SourceIndex::dropUnnamed(const std::uint32_t day)
     {
         const std::scoped_lock lock(mMutex);
-        for (auto at = mByPath.begin(); at != mByPath.end();)
-        {
-            const std::size_t erased
-                = std::erase_if(at->second, [&](const Filed& one) { return one.mDay + sUnnamedDaysMost < day; });
-            mChanged = mChanged || erased > 0;
-            at = at->second.empty() ? mByPath.erase(at) : std::next(at);
-        }
+        mRecords.dropUnnamed(day);
     }
 
     bool SourceIndex::isChanged() const
     {
         const std::scoped_lock lock(mMutex);
-        return mChanged;
+        return mRecords.isChanged();
     }
 
-    bool SourceIndex::write()
+    Misc::ByteBuffer SourceIndex::serialise()
     {
-        const std::scoped_lock lock(mMutex);
-        if (!mChanged)
-            return true;
-
         Misc::ByteBuffer bytes;
-        ContentBytes::put(bytes, sMagic);
-        ContentBytes::put(bytes, sFormat);
-        ContentBytes::put(bytes, signatureNow());
-        ContentBytes::put(bytes, static_cast<std::uint32_t>(mByPath.size()));
-        Misc::ByteBuffer facts;
-        for (const auto& [path, filed] : mByPath)
         {
-            ContentBytes::putRun(bytes, std::span<const char>(path));
-            ContentBytes::put(bytes, static_cast<std::uint8_t>(filed.size()));
-            for (const Filed& one : filed)
-            {
-                ContentBytes::put(bytes, one.mRecord.mStamp);
-                ContentBytes::put(bytes, one.mDay);
-                putShape(bytes, one.mRecord.mShape);
-                ContentBytes::put(bytes, one.mRecord.mFacts.mFile.mHash[0]);
-                ContentBytes::put(bytes, one.mRecord.mFacts.mFile.mHash[1]);
-                facts.clear();
-                ContentCodec<ImageFacts>::encode(one.mRecord.mFacts.mFacts, facts);
-                assert(facts.size() == sFactsBytes && "the facts' codec writes another length than a record holds");
-                bytes.insert(bytes.end(), facts.begin(), facts.end());
-            }
+            const std::scoped_lock lock(mMutex);
+            bytes.reserve(mLaidBytes + mLaidBytes / 8);
+            RecordFile::begin(bytes, sKind, signatureNow());
+            mRecords.encode(
+                bytes,
+                [](Misc::ByteBuffer& into, const std::string_view path) {
+                    ContentBytes::putRun(into, std::span<const char>(path));
+                },
+                putRecord);
+            mRecords.markWritten();
+            mLaidBytes = bytes.size() + sizeof(ContentStore::Key);
         }
-        const ContentStore::Key digest = digestOf(bytes);
-        ContentBytes::put(bytes, digest.mHash[0]);
-        ContentBytes::put(bytes, digest.mHash[1]);
-
-        if (!Platform::writeWhole(mPath, std::span<const std::byte>(bytes), Platform::Durability::Whole).isOk())
-            return false;
-        mChanged = false;
-        return true;
+        RecordFile::seal(bytes, sKind);
+        return bytes;
     }
 
     std::size_t SourceIndex::size() const
     {
         const std::scoped_lock lock(mMutex);
-        std::size_t records = 0;
-        for (const auto& [path, filed] : mByPath)
-            records += filed.size();
-        return records;
+        return mRecords.size();
     }
 }

@@ -19,11 +19,9 @@ namespace Rtx
         Texels,
         Band,
         Ring,
-        /// The chain made, which its caller holds.
+        /// The chain made, with room for the byte its stored payload ends with: moved into the store's payload
+        /// where there is a store, which frees it once it wrote it, and kept for the next make where there is none.
         Made,
-        /// The payload the store is handed, a copy of the made chain that the store frees once it wrote
-        /// it: held for the make alone, never kept.
-        Payload,
         /// A conversion's own: both files laid, the `_spec`'s exponents, its band and its highlights, and
         /// the converted level.
         DiffuseFile,

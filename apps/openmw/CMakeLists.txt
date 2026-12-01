@@ -682,6 +682,7 @@ target_sources(
         mwrender/rtx/debugwalk.cpp
         mwrender/rtx/framereader.cpp
         mwrender/rtx/headersources.cpp
+        mwrender/rtx/keptsources.cpp
         mwrender/rtx/frametimer.cpp
         mwrender/rtx/rippleemitters.cpp
         mwrender/rtx/rtxbackend.cpp
@@ -782,6 +783,7 @@ target_sources(
                 mwrender/rtx/framereport.hpp
                 mwrender/rtx/frametimer.hpp
                 mwrender/rtx/headersources.hpp
+                mwrender/rtx/keptsources.hpp
                 mwrender/rtx/mirrorknobs.hpp
                 mwrender/rtx/pendingpaints.hpp
                 mwrender/rtx/rippleemitters.hpp

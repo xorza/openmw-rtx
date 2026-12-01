@@ -30,18 +30,6 @@ namespace Rtx
     ///
     /// Work names its images by address, so an image stays where it is from the call that names it to `record`. Kept
     /// and refilled per run, so what it holds settles at the busiest run so far.
-    /// **What the spreads' means are made at for a run whose largest group needs `largest`**, where they hold `held`:
-    /// `held` where it holds the group; else twice `held`, held to `room`, or the group where it is larger. Doubling
-    /// within the room, so a session's runs make them again a few times, each a device allocation the kernel clears,
-    /// rather than once each time a run's group outgrows the last (`docs/research/2026-11-17-longest-frames.md`).
-    constexpr VkDeviceSize meansGrownTo(const VkDeviceSize held, const VkDeviceSize largest, const VkDeviceSize room)
-    {
-        if (held >= largest)
-            return held;
-        const VkDeviceSize doubled = 2 * held < room ? 2 * held : room;
-        return largest > doubled ? largest : doubled;
-    }
-
     class TextureArrival
     {
     public:
@@ -62,10 +50,6 @@ namespace Rtx
         /// nought, out of a block given back (`Texture::standMovedOut`). `from` is met as a texture the trace samples
         /// and left as one, since a frame in flight may still sample it; `to` is met undefined.
         void copyLevels(const Image& from, std::uint32_t dropped, const Image& to);
-
-        /// Whether the run writes `image`, an upload's, a move's, a spread's or a bake's target: an image a later copy
-        /// of the same run may not read, its writes not yet ordered before it.
-        bool writes(const Image& image) const;
 
         /// `NormalSpreadPass` of `map` into `spread`, met undefined, through the run's means.
         void spread(const Image& map, const Image& spread);

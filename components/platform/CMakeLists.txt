@@ -54,6 +54,7 @@ target_sources(
                 appendfile.hpp
                 fifo.hpp
                 file.hpp
+                filestat.hpp
                 glibctext.hpp
                 gpu.hpp
                 heap.hpp
@@ -73,6 +74,7 @@ if(WIN32)
         PRIVATE
             appendfilewin32.cpp
             fifowin32.cpp
+            filestatwin32.cpp
             filewin32.cpp
             gpu.cpp
             gpuwin32.cpp
@@ -93,6 +95,7 @@ elseif(LINUX)
             appendfileposix.cpp
             fifoposix.cpp
             fileposix.cpp
+            filestatposix.cpp
             gpu.cpp
             gpulinux.cpp
             heapposix.cpp

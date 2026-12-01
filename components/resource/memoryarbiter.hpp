@@ -5,23 +5,16 @@
 #include <mutex>
 #include <optional>
 
+#include "systemsampler.hpp"
 #include "systemshare.hpp"
 
 namespace Resource
 {
     class CacheBudget;
 
-    /// One reading of the system's memory: what it leaves the process, nothing where it states none, and what the
-    /// process's heap took and holds free, which is the process's own to take again.
-    struct SystemReading
-    {
-        std::optional<std::uint64_t> mAvailable;
-        std::uint64_t mHeapFree = 0;
-        std::chrono::steady_clock::time_point mAt;
-    };
-
     /// **One sampler of the system's memory for everything that budgets by it** (`docs/architecture.md`, "One
-    /// sampler"): each tick destroys what the caches evicted, takes one reading, derives from it both the device's
+    /// sampler"): each tick destroys what the caches evicted, takes one reading (`SystemSampler`), derives from it
+    /// both the device's
     /// bound on a device whose memory is the system's (`SystemShare`) and the caches' budget less what the device
     /// claims, and evicts to it. The device's figure reaches it as one its renderer posts once a frame, and its bound
     /// goes back the same way. A tick is its owner's thread's (`ResourceSystem`); the posts and the reads are any
@@ -32,14 +25,8 @@ namespace Resource
         /// How often its owner ticks it.
         static constexpr std::chrono::seconds sPeriod{ 1 };
 
-        /// **How often its owner reads the heap's free memory, beside the system's figure each tick**: glibc's report
-        /// walks every arena under its locks, which every thread that allocates meanwhile waits on, and a read of the
-        /// system with it took up to 11 ms on the handheld's Repack heap, a hitch a second where a frame allocates
-        /// (`research/2026-11-20-handheld-open-issues.md`). What the heap keeps free moves slowly; the system's figure
-        /// is read every tick.
-        static constexpr std::chrono::seconds sHeapPeriod{ 30 };
-
-        explicit MemoryArbiter(CacheBudget& budget);
+        /// @param sources where the system's memory and the heap's are read (`SystemSampler::Sources`).
+        MemoryArbiter(CacheBudget& budget, SystemSampler::Sources sources);
         ~MemoryArbiter() = default;
 
         MemoryArbiter(const MemoryArbiter&) = delete;
@@ -55,17 +42,11 @@ namespace Resource
         /// What the system left the process at the last tick, nothing before one or where it states none.
         std::optional<std::uint64_t> getAvailable() const;
 
-        /// One tick: what the caches evicted destroyed before `read` reads the system, since an evicted value still
-        /// alive is in no term of the budget; then `take`. How long the read took is kept (`takeSlowestRead`).
-        template <class Read>
-        void tick(Read read)
-        {
-            destroyEvicted();
-            const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
-            const SystemReading reading = read();
-            noteRead(std::chrono::steady_clock::now() - began);
-            take(reading);
-        }
+        /// One tick at `now`: what the caches evicted destroyed before the system is read, since an evicted value
+        /// still alive is in no term of the budget; then the reading, carried by what the caches destroyed and took
+        /// in since the last (`CacheBudget::takeFlows`); then `take`. How long the read took is kept
+        /// (`takeSlowestRead`). Its owner's thread alone.
+        void tick(std::chrono::steady_clock::time_point now);
 
         /// The slowest read of the system since the last ask: the heap's report walks every arena under its locks
         /// (`Platform::heapHeld`), which every thread that allocates meanwhile waits on.
@@ -75,10 +56,10 @@ namespace Resource
         void take(const SystemReading& reading);
 
     private:
-        void destroyEvicted();
-        void noteRead(std::chrono::nanoseconds took);
-
         CacheBudget& mBudget;
+
+        /// The ticking thread's alone.
+        SystemSampler mSampler;
 
         /// Under it: what the device posted, its share, and the last reading's figure and moment.
         mutable std::mutex mMutex;

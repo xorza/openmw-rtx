@@ -18,6 +18,7 @@
 #include <components/rtx/prepare/preparationmanifest.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
+#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -26,6 +27,46 @@ namespace Rtx
     namespace
     {
         constexpr std::uint64_t sSignature = 0x1234;
+
+        /// The manifest's kind, as its file states it, and its digest's bytes at a file's end.
+        constexpr RecordFileKind sKind{ .mMagic = 0x4d585452, .mFormat = 5, .mName = "prepared" };
+        constexpr std::size_t sDigestBytes = 16;
+
+        void write(const std::filesystem::path& path, const std::span<const std::byte> bytes)
+        {
+            ASSERT_TRUE(Platform::writeWhole(path, bytes, Platform::Durability::Whole).isOk());
+        }
+
+        /// Writes `manifest` at `path` as it stands, and answers the file's bytes less its digest.
+        Misc::ByteBuffer writeAt(const std::filesystem::path& path, PreparationManifest& manifest)
+        {
+            Misc::ByteBuffer bytes = manifest.serialise(sSignature);
+            write(path, bytes);
+            bytes.resize(bytes.size() - sDigestBytes);
+            return bytes;
+        }
+
+        /// How many entries the manifest read from `unsealed`, sealed and written at `path`, holds.
+        std::size_t sizeOfSealed(const std::filesystem::path& path, Misc::ByteBuffer unsealed)
+        {
+            RecordFile::seal(unsealed, sKind);
+            write(path, unsealed);
+            return PreparationManifest::read(path, sSignature).size();
+        }
+
+        template <class T>
+        void patch(Misc::ByteBuffer& bytes, const std::size_t at, const T value)
+        {
+            std::memcpy(bytes.data() + at, &value, sizeof(T));
+        }
+
+        template <class T>
+        T valueAt(const Misc::ByteBuffer& bytes, const std::size_t at)
+        {
+            T value{};
+            std::memcpy(&value, bytes.data() + at, sizeof(T));
+            return value;
+        }
 
         std::size_t countOf(std::string_view text, std::string_view part)
         {
@@ -57,7 +98,8 @@ namespace Rtx
                     .mDigest = 9, .mFiles = { "meshes/b.nif", "textures/shared.dds" }, .mKeys = { sShared, sOwn } },
                 3);
             EXPECT_TRUE(written.isChanged());
-            ASSERT_TRUE(written.write(path, sSignature));
+            const Misc::ByteBuffer laid = writeAt(path, written);
+            EXPECT_FALSE(written.isChanged()) << "laid, its entries count as written";
 
             const PreparationManifest read = PreparationManifest::read(path, sSignature);
             ASSERT_EQ(read.size(), 2u);
@@ -72,9 +114,9 @@ namespace Rtx
             EXPECT_EQ(read.entriesOf("meshes/a.nif")[0].mKeys, std::vector<StoredKey>{ sShared });
             EXPECT_TRUE(read.entriesOf("meshes/c.nif").empty());
 
-            std::string bytes;
-            ASSERT_TRUE(Platform::readWhole(path, bytes, Platform::sUnbounded).isOk());
+            const std::string_view bytes(reinterpret_cast<const char*>(laid.data()), laid.size());
             EXPECT_EQ(countOf(bytes, "textures/shared.dds"), 1u);
+            EXPECT_EQ(countOf(bytes, "meshes/b.nif"), 1u) << "a model's name is its first file's";
             EXPECT_EQ(
                 countOf(bytes, std::string_view(reinterpret_cast<const char*>(&sShared.mKey), sizeof(sShared.mKey))),
                 1u);
@@ -105,52 +147,49 @@ namespace Rtx
             EXPECT_EQ(source.mAsked, 2u);
         }
 
-        /// **A file that claims more than it holds reads as empty**: a count of names, or of keys, of four
-        /// billion in a file of a few dozen bytes, which is never an allocation of that many, and an entry
-        /// whose file is an index past the names or whose key is one past the keys.
+        /// **A file that claims more than it holds reads as empty**, though its digest holds: a count of names, or of
+        /// keys, of four billion in a file of a few dozen bytes, which is never an allocation of that many, and an
+        /// entry whose file is an index past the names or whose key is one past the keys.
         TEST(RtxPreparationManifestTest, aFileThatClaimsMoreThanItHoldsReadsAsEmpty)
         {
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
             PreparationManifest written;
             written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" }, .mKeys = { sOwn } }, 0);
-            ASSERT_TRUE(written.write(path, sSignature));
-
-            std::string bytes;
-            ASSERT_TRUE(Platform::readWhole(path, bytes, Platform::sUnbounded).isOk());
-            const auto patched = [&](std::size_t at, std::uint32_t value) {
-                std::string copy = bytes;
-                std::memcpy(copy.data() + at, &value, sizeof(value));
-                EXPECT_TRUE(Platform::writeWhole(path, std::string_view(copy), Platform::Durability::Whole).isOk());
-                return PreparationManifest::read(path, sSignature).size();
+            const Misc::ByteBuffer bytes = writeAt(path, written);
+            const auto patched = [&](const std::size_t at, const std::uint32_t value) {
+                Misc::ByteBuffer copy = bytes;
+                patch(copy, at, value);
+                return sizeOfSealed(path, std::move(copy));
             };
 
             // Magic, format and signature, then the count of names, the two names of a length and one
             // character each, and the count of keys; the file ends with the entry's one file, an index, its
             // count of keys, and its one key, an index.
             const std::size_t namesAt = 4 + 4 + 8;
-            const std::size_t keysAt = namesAt + 4 + 2 * (2 + 1);
-            std::uint32_t names = 0;
-            std::uint32_t keys = 0;
-            std::memcpy(&names, bytes.data() + namesAt, sizeof(names));
-            std::memcpy(&keys, bytes.data() + keysAt, sizeof(keys));
-            ASSERT_EQ(names, 2u) << "the layout this test reads is the one written";
-            ASSERT_EQ(keys, 1u) << "the layout this test reads is the one written";
+            const std::size_t keysAt = namesAt + 4 + 2 * (4 + 1);
+            ASSERT_EQ(valueAt<std::uint32_t>(bytes, namesAt), 2u) << "the layout this test reads is the one laid";
+            ASSERT_EQ(valueAt<std::uint32_t>(bytes, keysAt), 1u) << "the layout this test reads is the one laid";
             EXPECT_EQ(patched(namesAt, 0xffffffffu), 0u);
             EXPECT_EQ(patched(keysAt, 0xffffffffu), 0u);
             EXPECT_EQ(patched(bytes.size() - 12, 2u), 0u) << "an index past the two names";
             EXPECT_EQ(patched(bytes.size() - 4, 1u), 0u) << "an index past the one key";
-            EXPECT_EQ(patched(bytes.size() - 4, 0u), 1u) << "the file as written";
+            EXPECT_EQ(patched(bytes.size() - 4, 0u), 1u) << "the file as laid";
 
             // **And a name no path of the game's spells**: the first name's one character made a
             // capital, which a normalized path never holds, and the digest's view would throw on.
-            std::string upper = bytes;
-            ASSERT_EQ(upper[namesAt + 4 + 2], 'm') << "the layout this test reads is the one written";
-            upper[namesAt + 4 + 2] = 'M';
-            ASSERT_TRUE(Platform::writeWhole(path, std::string_view(upper), Platform::Durability::Whole).isOk());
-            EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u) << "a name not normalized";
+            Misc::ByteBuffer upper = bytes;
+            ASSERT_EQ(upper[namesAt + 4 + 4], std::byte{ 'm' }) << "the layout this test reads is the one laid";
+            upper[namesAt + 4 + 4] = std::byte{ 'M' };
+            EXPECT_EQ(sizeOfSealed(path, std::move(upper)), 0u) << "a name not normalized";
+
+            // **And a file whose digest does not hold**, the bytes as laid under a digest of nought.
+            Misc::ByteBuffer unsealed = bytes;
+            unsealed.resize(unsealed.size() + sDigestBytes);
+            write(path, unsealed);
+            EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
         }
 
-        /// **A model is kept until no run named it for `sUnnamedDaysMost` days, and a naming is a change
+        /// **A model is kept until no run named it for `sRecordUnnamedDaysMost` days, and a naming is a change
         /// once a day**: named on day 11 where it was filed on day 10, the manifest changed, and named on
         /// day 11 again it did not; dropped on day 42, 31 days on, and kept on day 41.
         TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth)
@@ -158,7 +197,7 @@ namespace Rtx
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
             PreparationManifest written;
             written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" } }, 10);
-            ASSERT_TRUE(written.write(path, sSignature));
+            writeAt(path, written);
 
             PreparationManifest read = PreparationManifest::read(path, sSignature);
             read.name("m", 1, 10);
@@ -167,15 +206,15 @@ namespace Rtx
             EXPECT_FALSE(read.isChanged()) << "a digest the model has no entry of";
             read.name("m", 1, 11);
             EXPECT_TRUE(read.isChanged());
-            ASSERT_TRUE(read.write(path, sSignature));
+            writeAt(path, read);
 
             PreparationManifest again = PreparationManifest::read(path, sSignature);
             again.name("m", 1, 11);
             EXPECT_FALSE(again.isChanged());
-            again.dropUnnamed(11 + PreparationManifest::sUnnamedDaysMost);
+            again.dropUnnamed(11 + sRecordUnnamedDaysMost);
             EXPECT_EQ(again.size(), 1u);
             EXPECT_FALSE(again.isChanged());
-            again.dropUnnamed(12 + PreparationManifest::sUnnamedDaysMost);
+            again.dropUnnamed(12 + sRecordUnnamedDaysMost);
             EXPECT_EQ(again.size(), 0u);
             EXPECT_TRUE(again.isChanged());
         }
@@ -225,7 +264,7 @@ namespace Rtx
             EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a stamp that moved";
         }
 
-        /// **A model walked from two installs stands from either, and holds at most `sEntriesPerModelMost`
+        /// **A model walked from two installs stands from either, and holds at most `sRecordsPerKeyMost`
         /// entries**: the same files stamped by two installs' archives are two entries, each standing while
         /// its install's stamps are the ones answered, read back as written; a model re-walked from files of a
         /// digest it has replaces that entry; past the bound the least recently named goes, the earlier filed
@@ -260,7 +299,7 @@ namespace Rtx
             EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, store).has_value());
 
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
-            ASSERT_TRUE(manifest.write(path, sSignature));
+            writeAt(path, manifest);
             const PreparationManifest read = PreparationManifest::read(path, sSignature);
             EXPECT_EQ(read.size(), 2u);
             const std::vector<PreparationManifest::Entry> both = read.entriesOf("meshes/m.nif");
@@ -283,7 +322,7 @@ namespace Rtx
 
             // Installs 300 and 400 fill the bound of four, and 500 passes it: the repack's entry, named on day 2,
             // goes, and the vanilla one, named on day 3, stays.
-            static_assert(PreparationManifest::sEntriesPerModelMost == 4);
+            static_assert(sRecordsPerKeyMost == 4);
             manifest.keep("meshes/m.nif", filed(300), 4);
             manifest.keep("meshes/m.nif", filed(400), 4);
             EXPECT_EQ(manifest.size(), 4u);
@@ -309,46 +348,37 @@ namespace Rtx
         }
 
         /// **A file with more entries for a model than a manifest keeps, or two of one digest, reads as empty**:
-        /// no write lays either, and both would hold a model past what `keep` allows.
+        /// no filing leaves either, and both would hold a model past what `keep` allows.
         TEST(RtxPreparationManifestTest, aFileWithTooManyOrRepeatedEntriesForAModelReadsAsEmpty)
         {
             const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
             PreparationManifest written;
             written.keep("m", PreparationManifest::Entry{ .mDigest = 1, .mFiles = { "f" } }, 0);
             written.keep("m", PreparationManifest::Entry{ .mDigest = 2, .mFiles = { "f" } }, 0);
-            ASSERT_TRUE(written.write(path, sSignature));
-            ASSERT_EQ(PreparationManifest::read(path, sSignature).size(), 2u) << "the file as written";
+            const Misc::ByteBuffer bytes = writeAt(path, written);
+            ASSERT_EQ(PreparationManifest::read(path, sSignature).size(), 2u) << "the file as laid";
 
-            // The entries close the file, each the model's index, its digest, its day, one file and no keys:
-            // 4 + 8 + 4 + 4 + 4 + 4 bytes. The second's digest made the first's is two entries of one digest.
-            std::string bytes;
-            ASSERT_TRUE(Platform::readWhole(path, bytes, Platform::sUnbounded).isOk());
-            constexpr std::size_t entryBytes = 4 + 8 + 4 + 4 + 4 + 4;
-            std::uint64_t first = 0;
-            std::memcpy(&first, bytes.data() + bytes.size() - 2 * entryBytes + 4, sizeof(first));
-            std::string repeated = bytes;
-            std::memcpy(repeated.data() + repeated.size() - entryBytes + 4, &first, sizeof(first));
-            ASSERT_TRUE(Platform::writeWhole(path, std::string_view(repeated), Platform::Durability::Whole).isOk());
-            EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
+            // The entries close the file, each its digest, its day, one file and no keys: 8 + 4 + 4 + 4 + 4 bytes,
+            // after the count of them in a byte. The second's digest made the first's is two entries of one digest.
+            constexpr std::size_t entryBytes = 8 + 4 + 4 + 4 + 4;
+            ASSERT_EQ(bytes[bytes.size() - 2 * entryBytes - 1], std::byte{ 2 })
+                << "the layout this test reads is the one laid";
+            Misc::ByteBuffer repeated = bytes;
+            patch(repeated, repeated.size() - entryBytes, valueAt<std::uint64_t>(bytes, bytes.size() - 2 * entryBytes));
+            EXPECT_EQ(sizeOfSealed(path, std::move(repeated)), 0u);
 
             PreparationManifest full;
-            for (std::uint64_t digest = 1; digest <= PreparationManifest::sEntriesPerModelMost; ++digest)
+            for (std::uint64_t digest = 1; digest <= sRecordsPerKeyMost; ++digest)
                 full.keep("m", PreparationManifest::Entry{ .mDigest = digest, .mFiles = { "f" } }, 0);
-            ASSERT_TRUE(full.write(path, sSignature));
-            ASSERT_TRUE(Platform::readWhole(path, bytes, Platform::sUnbounded).isOk());
             // One entry more, a copy of the last with a digest of its own, and the count of entries one up.
-            std::string more = bytes + bytes.substr(bytes.size() - entryBytes);
-            const std::uint64_t fifth = 99;
-            std::memcpy(more.data() + more.size() - entryBytes + 4, &fifth, sizeof(fifth));
-            const std::size_t countAt = bytes.size() - PreparationManifest::sEntriesPerModelMost * entryBytes - 4;
-            std::uint32_t count = 0;
-            std::memcpy(&count, more.data() + countAt, sizeof(count));
-            ASSERT_EQ(count, PreparationManifest::sEntriesPerModelMost)
-                << "the layout this test reads is the one written";
-            ++count;
-            std::memcpy(more.data() + countAt, &count, sizeof(count));
-            ASSERT_TRUE(Platform::writeWhole(path, std::string_view(more), Platform::Durability::Whole).isOk());
-            EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
+            Misc::ByteBuffer more = writeAt(path, full);
+            const std::size_t countAt = more.size() - sRecordsPerKeyMost * entryBytes - 1;
+            ASSERT_EQ(more[countAt], std::byte{ sRecordsPerKeyMost }) << "the layout this test reads is the one laid";
+            const Misc::ByteBuffer last(more.end() - entryBytes, more.end());
+            more.insert(more.end(), last.begin(), last.end());
+            patch(more, more.size() - entryBytes, std::uint64_t{ 99 });
+            more[countAt] = std::byte{ sRecordsPerKeyMost + 1 };
+            EXPECT_EQ(sizeOfSealed(path, std::move(more)), 0u);
         }
     }
 }

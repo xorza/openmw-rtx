@@ -36,6 +36,14 @@ namespace VFS
             return std::filesystem::last_write_time(mFile->getFile()->getPath());
         }
 
+        Result<FileStat, std::error_code> getStat() const override
+        {
+            const Result<Platform::FileStat, std::error_code> archive = Platform::statOf(mFile->getFile()->getPath());
+            if (!archive.isOk())
+                return Err{ archive.error() };
+            return FileStat{ .mFile = archive.value(), .mEntryOffset = mInfo->mOffset, .mEntrySize = mInfo->mFileSize };
+        }
+
         std::string getStem() const override
         {
             std::string_view name = mInfo->name();

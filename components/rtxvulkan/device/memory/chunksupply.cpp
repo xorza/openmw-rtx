@@ -23,12 +23,11 @@ namespace Rtx
     {
         mThread.request_stop();
         mThread = std::jthread();
+        // The thread ends with nothing queued, every block given freed and no ask made past the stop: what is left
+        // is what it made and nobody took.
         for (BlockMade& made : mMade)
             if (made.mMemory.has_value())
                 mAllocator.giveBlock(std::move(*made.mMemory));
-        for (Request& request : mRequests)
-            if (auto* memory = std::get_if<DeviceMemory>(&request))
-                mAllocator.giveBlock(std::move(*memory));
     }
 
     void ChunkSupply::ask(const BlockIndex block, const std::uint32_t type, const VkDeviceSize bytes)
@@ -90,6 +89,10 @@ namespace Rtx
             {
                 if (auto* asked = std::get_if<Ask>(&request))
                 {
+                    // Asked and not yet made as the supply goes: never made, where a wait that answers its
+                    // predicate under a stop went on to allocate every one and free it again.
+                    if (stop.stop_requested())
+                        continue;
                     made.push_back(BlockMade{
                         .mBlock = asked->mBlock, .mMemory = mAllocator.takeBlock(asked->mType, asked->mBytes) });
                 }

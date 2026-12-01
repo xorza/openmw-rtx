@@ -147,7 +147,7 @@ namespace Rtx::Testing
 
             const auto modelWith = [&](const osg::ref_ptr<osg::Node>& beside) {
                 osg::ref_ptr<osg::Group> model = new osg::Group;
-                model->setUserValue(Misc::OsgUserValues::sFileHash, std::string("hash"));
+                model->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
                 model->addChild(floor);
                 model->addChild(beside);
                 return model;
@@ -196,7 +196,7 @@ namespace Rtx::Testing
                 return std::vector<osg::Vec3f>(reading.mArrays.mNormals.begin(), reading.mArrays.mNormals.end());
             };
             const osg::ref_ptr<osg::Group> growing = new osg::Group;
-            growing->setUserValue(Misc::OsgUserValues::sFileHash, std::string("hash"));
+            growing->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
             growing->addChild(floor);
             EXPECT_EQ(normalsOf(*floor, *growing), written) << "a model of the floor alone";
 
@@ -244,7 +244,7 @@ namespace Rtx::Testing
 
             const osg::ref_ptr<osg::Geometry> floor = makeFloor();
             osg::ref_ptr<osg::Group> model = new osg::Group;
-            model->setUserValue(Misc::OsgUserValues::sFileHash, std::string("hash"));
+            model->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
             model->addChild(floor);
             model->addChild(makeWall());
             const std::uint64_t unfolded = Resource::geometryBytes(*model);
@@ -275,7 +275,7 @@ namespace Rtx::Testing
             EXPECT_EQ(asked, 0u) << "a shape asked where the floor carried its fold";
 
             osg::ref_ptr<osg::Group> clone = new osg::Group;
-            clone->setUserValue(Misc::OsgUserValues::sFileHash, std::string("hash"));
+            clone->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
             clone->addChild(floor);
             osg::ref_ptr<osg::MatrixTransform> moved = new osg::MatrixTransform;
             moved->addUpdateCallback(new osg::NodeCallback);
@@ -290,9 +290,9 @@ namespace Rtx::Testing
         TEST(RtxMeshReaderTest, aDrawablesModelIsTheNearestFileAboveIt)
         {
             osg::ref_ptr<osg::Group> outer = new osg::Group;
-            outer->setUserValue(Misc::OsgUserValues::sFileHash, std::string("outer"));
+            outer->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/outer.nif"));
             osg::ref_ptr<osg::Group> model = new osg::Group;
-            model->setUserValue(Misc::OsgUserValues::sFileHash, std::string("model"));
+            model->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
             osg::ref_ptr<osg::Group> between = new osg::Group;
             osg::ref_ptr<osg::Geometry> quad = makeQuad();
 
@@ -314,8 +314,6 @@ namespace Rtx::Testing
             osg::ref_ptr<osg::Group> built = new osg::Group;
             built->setName("built in memory");
             EXPECT_EQ(modelNameOf(*built), "built in memory");
-            built->setUserValue(Misc::OsgUserValues::sFileHash, std::string("hash"));
-            EXPECT_EQ(modelNameOf(*built), "built in memory") << "a hash names no file";
         }
 
         TEST(RtxMeshReaderTest, aReadingIsWhatTheGeometryHoldsFoldedAndAnOverallNormalIsSpread)
@@ -744,6 +742,19 @@ namespace Rtx::Testing
 
             adopted.mResolver.release(*quad);
             adopted.mResolver.release(*quad);
+
+            // **A reading of a drawable the walk refused stands nothing**: a rope of lines the walk met and refused
+            // is filed with no row, and a reading adopted under it, as a reader whose rules parted from the walk's
+            // would hand one, answers no mesh and adds none, where it indexed the row a refusal has none of.
+            osg::ref_ptr<osg::Geometry> rope = new osg::Geometry;
+            rope->setVertexArray(makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f) }));
+            rope->addPrimitiveSet(new osg::DrawArrays(GL_LINES, 0, 2));
+            Resolving refusing;
+            ASSERT_EQ(refusing.mResolver.resolve(*rope, readDrawable(*rope, NodeKinds{}.of(*rope), {}), {}), sNoRow);
+            EXPECT_EQ(refusing.mResolver.adopt(*rope, packedReading), sNoRow);
+            EXPECT_EQ(refusing.mStats.mMeshesAdded, 0u);
+            EXPECT_TRUE(refusing.mScene.meshes().getRows().empty());
+            refusing.mResolver.release(*rope);
         }
     }
 }

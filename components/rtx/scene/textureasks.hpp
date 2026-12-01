@@ -3,13 +3,15 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <components/rtx/image/texturedata.hpp>
+
 #include "levelasks.hpp"
 
 namespace Rtx
 {
-    /// How many levels a texture's asks name: a 16384-square chain's fifteen, and one past them, where every chain
-    /// stands its last level.
-    inline constexpr std::size_t sTextureLevels = 16;
+    /// How many levels a texture's asks name: every level a chain may hold (`sChainLevelsMost`), a 16384-square
+    /// chain's fifteen and one past them.
+    inline constexpr std::size_t sTextureLevels = sChainLevelsMost;
 
     /// The levels a texture is asked at, by the materials worn where it is read and by what reads it itself
     /// (`TextureTable::getWant`).

@@ -31,6 +31,12 @@ namespace Rtx
         Unheld,
     };
 
+    /// Whether something asks for a row now: every tier above what the walk only remembers.
+    constexpr bool isDemanded(const HoldTier tier)
+    {
+        return tier < HoldTier::Kept;
+    }
+
     /// The tiers a hold may state, `Unheld` not among them.
     inline constexpr std::size_t sHoldTierCount = static_cast<std::size_t>(HoldTier::Unheld);
 }

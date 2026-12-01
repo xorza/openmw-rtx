@@ -8,7 +8,6 @@
 #include <utility>
 #include <vector>
 
-#include <boost/container/flat_set.hpp>
 #include <osg/Matrixf>
 #include <osg/Vec2i>
 #include <osg/Vec4i>
@@ -23,10 +22,14 @@
 #include <components/rtx/scene/material.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+#include "cellrows.hpp"
 #include "cellworld.hpp"
+#include "groundadopter.hpp"
 #include "held.hpp"
 #include "nightday.hpp"
 #include "prepared.hpp"
+#include "referenceword.hpp"
+#include "ringasks.hpp"
 #include "ringstanding.hpp"
 
 namespace Rtx
@@ -45,14 +48,16 @@ namespace Rtx
 
     /// The cells the ring holds, and where they stand: which of their placements are in the top
     /// level, by the rings and the size rule, and how their ground shades, by the grid. `CellStreamer`
-    /// decides what is prepared and adopted; this holds it and decides what of it stands. The
-    /// ground's rows are adopted here too, because the ground is the one thing this stands that no
-    /// model was read for.
+    /// decides what is prepared and adopted; this holds it and decides what of it stands. What the game says
+    /// of a reference is `ReferenceWord`'s, which this applies to the cells held; a ground's rows are
+    /// `GroundAdopter`'s and the asks by distance `RingAsks`'.
     class CellPlacer
     {
     public:
         explicit CellPlacer(SceneDesc& scene)
             : mScene(scene)
+            , mGrounds(scene)
+            , mAsks(scene)
         {
         }
 
@@ -112,7 +117,7 @@ namespace Rtx
         void retierGrounds(TierOf tierOf)
         {
             for (HeldCell& cell : mCells)
-                retierGround(cell.mGround, tierOf(cell.mCell));
+                mGrounds.retier(cell.mGround, tierOf(cell.mCell));
         }
 
         /// `retierGrounds` for the held cell at `cell` alone, as it is adopted: its ground is held `Kept` until this.
@@ -134,7 +139,7 @@ namespace Rtx
         template <class Keep, class LetGo>
         std::size_t dropGrassUnless(Keep keep, LetGo letGo)
         {
-            return dropHeldUnless(mGrass, mSpareGrass, keep, letGo);
+            return dropHeldUnless(mGrass, keep, letGo);
         }
 
         /// Whether the ground of the cell at `cell` stands in the top level: held, read with land,
@@ -151,7 +156,7 @@ namespace Rtx
         template <class Keep, class LetGo>
         std::size_t dropUnless(Keep keep, LetGo letGo)
         {
-            return dropHeldUnless(mCells, mSpareCells, keep, letGo);
+            return dropHeldUnless(mCells, keep, letGo);
         }
 
         /// Takes every held cell's placements and groundcover out of the top level, keeping the cells.
@@ -201,23 +206,10 @@ namespace Rtx
         RingStanding countStanding(const osg::Vec2i& eye) const;
 
     private:
-        /// What the cell tables are ordered by, stated once so that no search can disagree with the
-        /// insertion it is looking for. `osg::Vec2i` orders lexicographically already, which is the
-        /// order a walk over the held cells wants: the same walk on every machine.
-        struct CellAt
-        {
-            const osg::Vec2i& operator()(const HeldCell& held) const { return held.mCell; }
-            const osg::Vec2i& operator()(const HeldGrass& held) const { return held.mCell; }
-        };
-
-        /// One kind of thing held a cell: the cells, or their groundcover.
-        template <class Held>
-        using HeldSet = boost::container::flat_set<Held, KeyedLess<osg::Vec2i, CellAt>, std::vector<Held>>;
-
-        /// `dropUnless` and `dropGrassUnless`, over `held`, the vectors of what went given to
-        /// `spares`; a cell's ground goes after `letGo` too.
+        /// `dropUnless` and `dropGrassUnless`, over `held`, each row that went left spare with its vectors' room; a
+        /// cell's ground goes after `letGo` too.
         template <class Held, class Keep, class LetGo>
-        std::size_t dropHeldUnless(HeldSet<Held>& held, Recycled<Held>& spares, Keep keep, LetGo letGo);
+        std::size_t dropHeldUnless(CellRows<Held>& held, Keep keep, LetGo letGo);
 
         /// Appends to `into` one placement for each part of `model` as `adopted` stands it, where
         /// `ref`, the cell's `reference`th, stands the model, in `state`: what a cell's references
@@ -240,32 +232,11 @@ namespace Rtx
         /// `held.mLights` from the cell's lamps, with what the game said of each.
         void adoptPlacements(const PreparedCell& cell, HeldCell& held, CellHolds& holds);
 
-        /// Fills `held.mAsks` from its placements and its ground, each material once at its finest footprint, and how
-        /// far its placements reach out (`RingAsk`). Nothing is asked until `askByDistance`.
-        void gatherAsks(HeldCell& held);
-
-        /// **Asks each material `cell` holds at the footprint its distance makes of it**, where the distance moved to
-        /// another band or what the eye resolves changed (`docs/architecture.md`, "A texture stands from the level its
-        /// nearest user asks"). The bands double from a cell's size, the first reaching it, and a cell asks the near
-        /// edge of the band before its own: its levels arrive a band ahead of the eye, as the ring reads a band ahead.
-        void askByDistance(
-            HeldCell& cell, const WorldAround& around, std::span<const osg::Vec3f> predicted, bool sightMoved);
-
-        /// Takes back everything `cell` or `grass` asks, before what it holds is let go of.
-        void unaskAll(HeldCell& cell);
-        void unaskAll(HeldGrass& grass);
-
-        /// Adopts a cell's ground into the scene, on rows held on the scene.
-        void adoptGround(const PreparedCell& cell, HeldCell& held, const WorldAround& around, ExtractionStats& stats);
-
         /// Lets a cell's ground go: its slot and its rows.
         void dropGround(HeldCell& cell);
 
         /// Takes a cell's placements out of the top level, keeping the cell.
         void dropSlots(HeldCell& cell);
-
-        /// Takes the ground's holds again at `tier` where they stand at another, the new before the old goes.
-        void retierGround(HeldGround& ground, HoldTier tier);
 
         std::uint32_t place(HeldCell& cell, const WorldAround& around);
 
@@ -292,9 +263,6 @@ namespace Rtx
         /// count of the table can see one.
         bool standsNoMore() const;
 
-        /// Whether `refnum` is in the sorted list.
-        static bool isListed(const std::vector<ESM::RefNum>& sorted, ESM::RefNum refnum);
-
         /// Calls `visit(placement, shown)` for every placement in the cells held that `match`es.
         template <class Match, class Visit>
         void forEachPlacementWhere(Match match, Visit visit);
@@ -308,20 +276,6 @@ namespace Rtx
         /// `HeldCell::mByReference`.
         template <class Change>
         void changeReference(ESM::RefNum refnum, Change change);
-
-        /// What `gate` said last, `Unknown` where it said nothing yet.
-        Terrain::GateState stateOf(std::uint32_t gate) const;
-
-        /// Whether nothing keeps the placement down: the day-night mode, or what the game says of
-        /// its reference.
-        bool stands(const Placement& placement) const;
-
-        /// Whether nothing the game says keeps the reference down: the blacklist, its gate, or a
-        /// script's word. The one rule for a placement and a lamp's light.
-        bool standsBy(const ReferenceState& reference) const;
-
-        /// What the game has said of `refnum` so far, for a reference of a cell being adopted.
-        ReferenceState heard(ESM::RefNum refnum, std::uint32_t gate) const;
 
         /// Stands every placement and the light of `refnum` in `cell` through `transform`, or
         /// through the content's own where it is null, and away where `away` says, restanding what
@@ -337,39 +291,14 @@ namespace Rtx
         void stand(Stood& stood, std::uint32_t& standing);
         void drop(Stood& stood, std::uint32_t& standing);
 
-        /// Which hits on a cell's ground, whose material is `ground`, read its stack flattened, where
-        /// the eye stands now.
-        static GroundFlattening flatteningOf(const osg::Vec2i& cell, const Material& ground, const WorldAround& around);
-
         SceneDesc& mScene;
 
         float mMinSize = 0.0f;
 
-        /// References a script has disabled, sorted.
-        std::vector<ESM::RefNum> mDisabled;
-
-        /// References the game blacklisted, sorted. Apart from the disabled, because a script may
-        /// enable one of those again and never one of these.
-        std::vector<ESM::RefNum> mBlacklisted;
-
-        /// Where the game holds each reference it moved, sorted by the reference: `moveReference`.
-        /// The content stands a reference in one cell, which is the one cell that holds any of it,
-        /// found once it is held. **Bounded by the content's references a script moves**, statics, doors and
-        /// lamps: an actor's move never reaches the ring (`MWRender::ringMayHold`), and the list goes with the
-        /// game (`forgetReferences`).
-        struct Moved
-        {
-            ESM::RefNum mRefNum;
-            osg::Matrixf mTransform;
-            bool mAway = false;
-            std::optional<osg::Vec2i> mHome;
-        };
-        std::vector<Moved> mMoved;
-
-        /// What each gate said last, `Unknown` past the last one told.
-        std::vector<Terrain::GateState> mGates;
-
-        NightDayMode mNightDay = NightDayMode::Default;
+        /// What the game says of the references, the grounds' adoption and the asks by distance.
+        ReferenceWord mWord;
+        GroundAdopter mGrounds;
+        RingAsks mAsks;
 
         /// What the eye resolved at the last `place`, which every cell asked by.
         Sight mSight{};
@@ -381,44 +310,22 @@ namespace Rtx
         std::uint32_t mGroundPlaced = 0;
         std::uint32_t mGrassPlaced = 0;
 
-        // Refilled per ground adopted.
-        std::vector<MaterialLayer> mLayerScratch;
-
-        /// The cells held, in `CellAt`'s order, and the room a dropped cell's vectors grew.
-        HeldSet<HeldCell> mCells;
-        Recycled<HeldCell> mSpareCells;
+        /// The cells held, by cell, each in a row that keeps its place and the room a cell let go of grew.
+        CellRows<HeldCell> mCells;
 
         /// The cells' groundcover held, the same way.
-        HeldSet<HeldGrass> mGrass;
-        Recycled<HeldGrass> mSpareGrass;
+        CellRows<HeldGrass> mGrass;
     };
 
     template <class Held, class Keep, class LetGo>
-    std::size_t CellPlacer::dropHeldUnless(HeldSet<Held>& held, Recycled<Held>& spares, Keep keep, LetGo letGo)
+    std::size_t CellPlacer::dropHeldUnless(CellRows<Held>& held, Keep keep, LetGo letGo)
     {
-        // Erased one by one and not `erase_if`, because a cell that goes is given back first, which
-        // a remove's predicate may not do to its row. A band is a hundred or so cells and a
-        // crossing drops a few, so the shifts are nobody's concern.
-        std::size_t dropped = 0;
-        for (auto at = held.begin(); at != held.end();)
-        {
-            if (keep(*at))
-            {
-                ++at;
-                continue;
-            }
-
-            dropSlots(*at);
-            unaskAll(*at);
-            letGo(*at);
+        return held.letGoUnless(keep, [&](Held& row) {
+            dropSlots(row);
+            mAsks.unaskAll(row);
+            letGo(row);
             if constexpr (std::is_same_v<Held, HeldCell>)
-                dropGround(*at);
-            at->reuse();
-            spares.give(std::move(*at));
-            at = held.erase(at);
-            ++dropped;
-        }
-
-        return dropped;
+                dropGround(row);
+        });
     }
 }

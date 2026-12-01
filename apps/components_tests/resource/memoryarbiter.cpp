@@ -3,13 +3,16 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <tuple>
 
 #include <gtest/gtest.h>
 
+#include <components/misc/result.hpp>
+#include <components/platform/heap.hpp>
+#include <components/platform/memory.hpp>
 #include <components/resource/budgetedobjectcache.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
+#include <components/resource/systemsampler.hpp>
 #include <components/resource/systemshare.hpp>
 
 namespace Resource
@@ -25,6 +28,17 @@ namespace Resource
             };
         }
 
+        /// A system that leaves `available` and whose heap holds half a gigabyte free.
+        SystemSampler::Sources systemOf(const Result<std::uint64_t, Platform::MemoryUnread>& available)
+        {
+            return SystemSampler::Sources{ .mAvailable = [available] { return available; },
+                .mHeap =
+                    [] {
+                        return std::optional(
+                            Platform::HeapHeld{ .mTaken = 2 * sGiB, .mInUse = 2 * sGiB - sGiB / 2, .mArenas = {} });
+                    } };
+        }
+
         /// **A tick derives the caches' budget and the device's bound from one reading**: 6 GiB left with half a
         /// gigabyte free on the heap, nothing held, is 5.5 GiB less the reserve's one; a device that posted 2 GiB is
         /// held to its own and the 6 left, less the host's half, 7.5. With no device the bound is nothing, and a system
@@ -32,8 +46,8 @@ namespace Resource
         TEST(ResourceMemoryArbiterTest, aTickDerivesTheCachesBudgetAndTheDevicesBoundFromOneReading)
         {
             CacheBudget budget(0);
-            MemoryArbiter arbiter(budget);
-            arbiter.tick([] { return readingAt(6 * sGiB, std::chrono::seconds(0)); });
+            MemoryArbiter arbiter(budget, systemOf(6 * sGiB));
+            arbiter.tick(std::chrono::steady_clock::time_point{});
             EXPECT_EQ(budget.getBytes(), 6 * sGiB + sGiB / 2 - CacheBudget::sReserveBytes);
             EXPECT_EQ(arbiter.getDeviceBound(), std::nullopt) << "no device posted";
             EXPECT_EQ(arbiter.getAvailable(), std::optional<std::uint64_t>(6 * sGiB));
@@ -46,17 +60,20 @@ namespace Resource
             arbiter.take(readingAt(std::nullopt, std::chrono::seconds(2)));
             EXPECT_EQ(budget.getBytes(), CacheBudget::sUnbounded);
             // How long each read took is kept, the slowest since the last ask: a read held for 3 ms is at least that.
-            std::ignore = arbiter.takeSlowestRead();
-            arbiter.tick([] {
-                const std::chrono::steady_clock::time_point until
-                    = std::chrono::steady_clock::now() + std::chrono::milliseconds(3);
-                while (std::chrono::steady_clock::now() < until)
-                {
-                }
-                return readingAt(6 * sGiB, std::chrono::seconds(3));
-            });
-            EXPECT_GE(arbiter.takeSlowestRead(), std::chrono::milliseconds(3));
-            EXPECT_EQ(arbiter.takeSlowestRead(), std::chrono::nanoseconds{}) << "taken";
+            CacheBudget slowBudget(0);
+            MemoryArbiter slow(slowBudget,
+                SystemSampler::Sources{ .mAvailable = []() -> Result<std::uint64_t, Platform::MemoryUnread> {
+                                           const std::chrono::steady_clock::time_point until
+                                               = std::chrono::steady_clock::now() + std::chrono::milliseconds(3);
+                                           while (std::chrono::steady_clock::now() < until)
+                                           {
+                                           }
+                                           return 6 * sGiB;
+                                       },
+                    .mHeap = [] { return std::optional<Platform::HeapHeld>(); } });
+            slow.tick(std::chrono::steady_clock::time_point{});
+            EXPECT_GE(slow.takeSlowestRead(), std::chrono::milliseconds(3));
+            EXPECT_EQ(slow.takeSlowestRead(), std::chrono::nanoseconds{}) << "taken";
         }
 
         /// **A tick destroys what the caches evicted before it reads the system**: alive, an evicted value is in no
@@ -76,12 +93,14 @@ namespace Resource
             cache.getOrLoad(2, loadOf(40));
             ASSERT_FALSE(first.expired()) << "evicted, and alive until a tick";
 
-            MemoryArbiter arbiter(budget);
             bool destroyedFirst = false;
-            arbiter.tick([&] {
-                destroyedFirst = first.expired();
-                return readingAt(std::nullopt, std::chrono::seconds(0));
-            });
+            MemoryArbiter arbiter(budget,
+                SystemSampler::Sources{ .mAvailable = [&]() -> Result<std::uint64_t, Platform::MemoryUnread> {
+                                           destroyedFirst = first.expired();
+                                           return Err{ Platform::MemoryUnread::Unstated };
+                                       },
+                    .mHeap = [] { return std::optional<Platform::HeapHeld>(); } });
+            arbiter.tick(std::chrono::steady_clock::time_point{});
             EXPECT_TRUE(destroyedFirst);
         }
 
@@ -92,7 +111,7 @@ namespace Resource
         TEST(ResourceMemoryArbiterTest, aClaimTheDeviceMakesEndsAsTicksGoBy)
         {
             CacheBudget budget(0);
-            MemoryArbiter arbiter(budget);
+            MemoryArbiter arbiter(budget, systemOf(8 * sGiB));
             arbiter.postDeviceHeld(4 * sGiB);
             arbiter.take(readingAt(8 * sGiB, std::chrono::seconds(0)));
             const std::uint64_t free = 8 * sGiB + sGiB / 2 - CacheBudget::sReserveBytes;

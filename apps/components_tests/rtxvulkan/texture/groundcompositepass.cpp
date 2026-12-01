@@ -113,10 +113,9 @@ namespace Rtx
                         .mBatch = setup, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
                     stander.operationsFor(arena, SceneSlot::world(), textures));
                 stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
-                // A layer described as the stand-in draws it, as a slot that stands nothing does.
+                // A layer described as the stand-in draws it, as every slot that stands nothing does.
                 for (const TextureData& texture : textures)
-                    if (texture.mSource == TextureSource::StandIn)
-                        array.standIn(std::span(&texture.mSlot, 1));
+                    array.reserve(std::size_t{ texture.mSlot.at() } + 1);
                 Uploads uploads(setup);
                 array.sync(FrameSlot{}, uploads);
                 uploads.order();

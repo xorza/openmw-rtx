@@ -4,10 +4,13 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <components/files/istreamptr.hpp>
+#include <components/misc/result.hpp>
 
+#include "file.hpp"
 #include "filemap.hpp"
 #include "pathutil.hpp"
 
@@ -67,6 +70,10 @@ namespace VFS
         RecursiveDirectoryRange getRecursiveDirectoryIterator() const;
 
         std::filesystem::file_time_type getLastModified(VFS::Path::NormalizedView name) const;
+
+        /// The stat of the file `name` answers (`File::getStat`), or why there is none: no file under the name, or
+        /// the system's word on the file or its archive.
+        Result<FileStat, std::error_code> getStat(VFS::Path::NormalizedView name) const;
         // Equivalent to std::filesystem::path::stem. The result isn't normalized.
         std::string getStem(VFS::Path::NormalizedView name) const;
 

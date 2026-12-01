@@ -1,9 +1,11 @@
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <latch>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -33,6 +35,7 @@
 #include <components/rtx/prepare/preparationmanifest.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
+#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx
@@ -131,18 +134,14 @@ namespace Rtx
             std::size_t mWalked = 0;
             std::uint32_t mShapes = 0;
             std::uint32_t mChains = 0;
-            bool mWritten = false;
             PreparationTimes mTimes;
 
             /// From before the preparation was made to after `finish` returned, which its times lie within.
             std::chrono::nanoseconds mAround{};
         };
 
-        Prepared prepare(
-            const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers = {})
+        void awaitDone(ContentPreparation& preparation)
         {
-            const auto began = std::chrono::steady_clock::now();
-            ContentPreparation preparation(setup, std::move(models), std::move(layers));
             const Testing::WaitBound bound(Testing::sColdPatience);
             for (JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
                 progress = preparation.awaitProgress(std::chrono::milliseconds(100)))
@@ -152,7 +151,15 @@ namespace Rtx
                                   << " jobs done after five minutes";
                     break;
                 }
-            const bool written = preparation.finish();
+        }
+
+        Prepared prepare(
+            const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers = {})
+        {
+            const auto began = std::chrono::steady_clock::now();
+            ContentPreparation preparation(setup, std::move(models), std::move(layers));
+            awaitDone(preparation);
+            preparation.finish();
             const std::chrono::nanoseconds around = std::chrono::steady_clock::now() - began;
             // The store's writes waited out, as a start waits them out under its screen (`WorldMirror::awaitStored`):
             // the next preparation finds standing only what landed.
@@ -160,7 +167,6 @@ namespace Rtx
             return Prepared{ .mWalked = preparation.getWalked(),
                 .mShapes = preparation.getStats().at(ContentPassId::Shape).mAsked,
                 .mChains = preparation.getStats().at(ContentPassId::Chain).mAsked,
-                .mWritten = written,
                 .mTimes = preparation.getTimes(),
                 .mAround = around };
         }
@@ -177,16 +183,13 @@ namespace Rtx
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
             ContentStore::Store store(folder, sContentStorePolicy);
             TwoModels content;
-            const PreparationSetup setup{ .mContent = content,
-                .mStamps = content,
-                .mStore = store,
-                .mManifest = folder / "prepared.manifest",
-                .mHands = 2 };
+            const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
+            const std::filesystem::path manifest = ContentPreparation::manifestOf(store);
             const std::vector<std::string> both{ "meshes/a.nif", "meshes/b.nif" };
             const std::vector<std::string> withMissing{ "meshes/a.nif", "meshes/missing.nif" };
 
             const Prepared first = prepare(setup, both);
-            EXPECT_TRUE(first.mWritten);
+            EXPECT_TRUE(std::filesystem::exists(manifest));
             EXPECT_EQ(first.mWalked, 2u);
             EXPECT_EQ(first.mShapes, 2u);
             EXPECT_EQ(first.mChains, 1u) << "the shared map made once a run";
@@ -202,11 +205,11 @@ namespace Rtx
             EXPECT_EQ(none.mTimes.mWall, std::chrono::nanoseconds::zero()) << "no job, no time to the last";
             EXPECT_EQ(none.mTimes.mThreads, 2u);
 
-            const auto written = std::filesystem::last_write_time(setup.mManifest);
-            std::filesystem::last_write_time(setup.mManifest, written - std::chrono::hours(1));
+            const auto written = std::filesystem::last_write_time(manifest);
+            std::filesystem::last_write_time(manifest, written - std::chrono::hours(1));
             const Prepared again = prepare(setup, both);
             EXPECT_EQ(again.mWalked, 0u);
-            EXPECT_EQ(std::filesystem::last_write_time(setup.mManifest), written - std::chrono::hours(1))
+            EXPECT_EQ(std::filesystem::last_write_time(manifest), written - std::chrono::hours(1))
                 << "a manifest written where nothing moved";
             EXPECT_EQ(again.mShapes, 0u);
             EXPECT_EQ(again.mChains, 0u);
@@ -223,7 +226,7 @@ namespace Rtx
             {
                 store.flush();
                 const PreparationManifest filed
-                    = PreparationManifest::read(setup.mManifest, ContentPreparation::signatureOf(setup));
+                    = PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup));
                 // Each model's entry of the stamps as they stand now: the second model keeps the one of its
                 // diffuse before it moved beside it.
                 const auto standing = [&](std::string_view model) {
@@ -248,11 +251,9 @@ namespace Rtx
                     ASSERT_TRUE(std::filesystem::remove(store.pathOf(key.mKey, storeKindOf(key.mPass))));
 
                 ContentStore::Store reopened(folder, sContentStorePolicy);
-                const PreparationSetup lostSetup{ .mContent = content,
-                    .mStamps = content,
-                    .mStore = reopened,
-                    .mManifest = setup.mManifest,
-                    .mHands = 2 };
+                const PreparationSetup lostSetup{
+                    .mContent = content, .mStamps = content, .mStore = reopened, .mHands = 2
+                };
                 EXPECT_EQ(prepare(lostSetup, both).mWalked, 1u) << "the model whose entry was lost, and no other";
                 reopened.flush();
                 for (const StoredKey& key : lost)
@@ -260,17 +261,17 @@ namespace Rtx
             }
 
             prepare(setup, { "meshes/a.nif" });
-            EXPECT_EQ(PreparationManifest::read(setup.mManifest, ContentPreparation::signatureOf(setup)).size(), 3u)
+            EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
                 << "another list's model stands, by both its entries";
             EXPECT_EQ(prepare(setup, both).mWalked, 0u) << "a switch back walks nothing";
             PreparationSetup monthOn = setup;
-            monthOn.mDay = setup.mDay + PreparationManifest::sUnnamedDaysMost;
+            monthOn.mDay = setup.mDay + sRecordUnnamedDaysMost;
             prepare(monthOn, { "meshes/a.nif" });
-            EXPECT_EQ(PreparationManifest::read(setup.mManifest, ContentPreparation::signatureOf(setup)).size(), 3u)
+            EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 3u)
                 << "named 30 days ago";
             monthOn.mDay += 1;
             prepare(monthOn, { "meshes/a.nif" });
-            EXPECT_EQ(PreparationManifest::read(setup.mManifest, ContentPreparation::signatureOf(setup)).size(), 1u)
+            EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup)).size(), 1u)
                 << "named 31 days ago";
 
             EXPECT_EQ(prepare(setup, withMissing).mWalked, 1u) << "the missing model, the first time";
@@ -284,6 +285,90 @@ namespace Rtx
             EXPECT_EQ(prepare(data, both).mWalked, 2u);
         }
 
+        /// Another's content, the second model's template held back until a test lets it go.
+        class Gated final : public ContentSource
+        {
+        public:
+            explicit Gated(ContentSource& content)
+                : mContent(content)
+            {
+            }
+
+            osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override
+            {
+                if (path.value() == "meshes/b.nif" && !mMet.exchange(true))
+                {
+                    mReached.count_down();
+                    mLetGo.wait();
+                }
+                return mContent.getTemplate(path);
+            }
+
+            Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override
+            {
+                return mContent.getImage(path);
+            }
+
+            void letGo(std::span<const std::string> paths) override { mContent.letGo(paths); }
+
+            std::latch mReached{ 1 };
+            std::latch mLetGo{ 1 };
+
+        private:
+            ContentSource& mContent;
+            std::atomic<bool> mMet{ false };
+        };
+
+        /// **A walk is filed as its last chain ends, and the manifest written as the run goes**: one thread, two
+        /// models and a manifest written at every filing. While the second model's walk waits for its template, the
+        /// manifest on the disk holds the first, whose one chain was made, as a kill would leave it then: a run
+        /// started over it would walk the second alone. A run of a manifest written once an hour, done and never
+        /// finished, as a quit under the loading screen leaves it, hands the store both models as it goes.
+        TEST(RtxContentPreparationTest, aRunStoppedMidwayLeavesAManifestOfTheWalksThatEnded)
+        {
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
+            ContentStore::Store store(folder, sContentStorePolicy);
+            const std::filesystem::path manifest = ContentPreparation::manifestOf(store);
+            const std::vector<std::string> both{ "meshes/a.nif", "meshes/b.nif" };
+            TwoModels content;
+            {
+                Gated gated(content);
+                const PreparationSetup setup{ .mContent = gated,
+                    .mStamps = content,
+                    .mStore = store,
+                    .mHands = 1,
+                    .mManifestEvery = std::chrono::seconds::zero() };
+                ContentPreparation preparation(setup, both, {});
+                gated.mReached.wait();
+                store.flush();
+                const PreparationManifest midway
+                    = PreparationManifest::read(manifest, ContentPreparation::signatureOf(setup));
+                EXPECT_EQ(midway.size(), 1u);
+                ASSERT_EQ(midway.entriesOf("meshes/a.nif").size(), 1u);
+                EXPECT_FALSE(midway.entriesOf("meshes/a.nif")[0].mKeys.empty()) << "its chain's key among its own";
+                EXPECT_TRUE(midway.entriesOf("meshes/b.nif").empty());
+                EXPECT_TRUE(midway.standingDigest("meshes/a.nif", content, store).has_value());
+                gated.mLetGo.count_down();
+                awaitDone(preparation);
+            }
+            store.flush();
+            std::filesystem::remove(manifest);
+
+            const PreparationSetup hourly{ .mContent = content,
+                .mStamps = content,
+                .mStore = store,
+                .mHands = 1,
+                .mManifestEvery = std::chrono::hours(1) };
+            {
+                ContentPreparation preparation(hourly, both, {});
+                awaitDone(preparation);
+                store.flush();
+                EXPECT_FALSE(std::filesystem::exists(manifest)) << "no write is due for an hour";
+            }
+            store.flush();
+            EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(hourly)).size(), 2u);
+        }
+
         /// **A ground layer is read as the ground reader reads it**: its diffuse of one level has its
         /// chain made and its normal map's chain is made, the heights its alpha spans being the file's facts,
         /// derived where it is read; read again only once a file of it moves or a normal map comes beside its
@@ -293,11 +378,7 @@ namespace Rtx
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
             ContentStore::Store store(folder, sContentStorePolicy);
             TwoModels content;
-            const PreparationSetup setup{ .mContent = content,
-                .mStamps = content,
-                .mStore = store,
-                .mManifest = folder / "prepared.manifest",
-                .mHands = 1 };
+            const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 1 };
             const std::vector<PreparationLayer> layers{ PreparationLayer{
                 .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } };
 

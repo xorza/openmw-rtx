@@ -12,6 +12,7 @@
 #include <osg/Referenced>
 #include <osg/ref_ptr>
 
+#include <components/misc/result.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource
@@ -38,6 +39,18 @@ namespace Resource
     /// `image`'s shape, as a header of it holds it.
     HeaderShape shapeOf(const osg::Image& image);
 
+    /// Why a header's texels were not handed over: the file is content, which a player replaces and a disk loses
+    /// while the game runs.
+    enum class TexelsUnread : std::uint8_t
+    {
+        /// The manager could not read the file again, and answered its warning image.
+        Unreadable,
+
+        /// The file reads as another shape than the header holds: replaced since the header was made, or known by a
+        /// record of what it was.
+        NotTheHeaders,
+    };
+
     /// **A file's image without its texels**: its name, its size, its format and its levels' layout, for a model whose
     /// renderer reads a texture's texels itself and keeps them only until the device has its copy (`ModelImages`,
     /// `docs/architecture.md`, "A model holds a texture's header, not its texels"). The texels are its manager's to
@@ -60,8 +73,9 @@ namespace Resource
 
         META_Object(Resource, ImageHeader)
 
-        /// The file's image with its texels: its manager's, from its cache or read again.
-        osg::ref_ptr<const osg::Image> readTexels() const;
+        /// The file's image with its texels: its manager's, from its cache or read again, **held to the header**, so
+        /// whoever laid something out by the header fills it with the texels it describes or with none.
+        Result<osg::ref_ptr<const osg::Image>, TexelsUnread> readTexels() const;
 
         /// Tells the manager the caller is done with the texels: its cache lets go of them, and what still holds
         /// them keeps them.
@@ -95,11 +109,12 @@ namespace Resource
     };
 
     /// What a deriver answers of a file before it is read: the header it knows, or none; and the file's stamp as it
-    /// stood before the read, which a derivation is filed under (`HeaderDeriver::derive`).
+    /// stood before the read, which a derivation is filed under (`HeaderDeriver::derive`), or none where what is
+    /// derived of this read is filed under nothing.
     struct HeaderLookup
     {
         std::optional<HeaderFound> mFound;
-        std::uint64_t mStamp = 0;
+        std::optional<std::uint64_t> mStamp;
     };
 
     /// **What a renderer derives of a file where its texels are first read** (`ImageManager::setModelImages`): what it
@@ -115,7 +130,7 @@ namespace Resource
         struct Read
         {
             VFS::Path::NormalizedView mPath;
-            std::uint64_t mStamp = 0;
+            std::optional<std::uint64_t> mStamp;
             const HeaderShape& mShape;
             const osg::Image& mTexels;
         };
@@ -133,8 +148,9 @@ namespace Resource
     bool isHeader(const osg::Image& image);
 
     /// `image`'s texels: `image` itself where it holds them, and its manager's where it is a header (`ImageHeader`),
-    /// which may read the file. The one way to the texels of a model's texture.
-    osg::ref_ptr<const osg::Image> texelsOf(const osg::Image& image);
+    /// which may read the file, or why the file's are not the header's. The one way to the texels of a model's
+    /// texture.
+    Result<osg::ref_ptr<const osg::Image>, TexelsUnread> texelsOf(const osg::Image& image);
 
     /// Tells the manager of a header the caller is done with its texels (`ImageHeader::releaseTexels`); nothing for an
     /// image that holds its own, which its holders keep.

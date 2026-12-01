@@ -9,6 +9,7 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/shaders/scene.h>
 
@@ -29,8 +30,17 @@ namespace Rtx
         std::span<const std::uint32_t> mTangents;
         std::span<const osg::Vec2f> mExtraTexCoords;
 
-        /// Empty where the mesh names a run of shared indices that another arrival or an earlier hand-over brought
-        /// (`MeshArrays::mSharedIndices`): the device holds them, or this hand-over writes them once.
+        /// Empty where the mesh names a run of shared indices (`MeshArrays::mSharedIndices`), which arrives apart
+        /// from every mesh that names it (`SharedIndices`).
+        std::span<const std::uint32_t> mIndices;
+    };
+
+    /// **A run of indices several meshes share, as it arrived**: an arrival of its own, since the run stands for as
+    /// long as any mesh names it, whichever made it. Riding the arrival of the mesh that made it, a run whose maker
+    /// was freed before the hand-over stood unwritten under the meshes that stayed.
+    struct SharedIndices
+    {
+        Run mRun;
         std::span<const std::uint32_t> mIndices;
     };
 
@@ -76,6 +86,16 @@ namespace Rtx
         /// `mesh`'s geometry, which must have arrived since the last `clear`.
         MeshGeometry of(MeshIndex mesh) const;
 
+        /// The indices of a shared run made at `run`, which arrive once.
+        void addShared(Run run, std::span<const std::uint32_t> indices);
+
+        /// Lets go of the shared run at `run` where it arrived since the last `clear`: its last mesh was freed before
+        /// the hand-over, and nothing reads it again.
+        void forgetShared(Run run);
+
+        std::size_t getSharedCount() const { return mShared.size(); }
+        SharedIndices getShared(std::size_t at) const;
+
         /// Empties the buffers once the device has what they hold, keeping their capacity up to `sKeptBytes`.
         void clear();
 
@@ -99,6 +119,14 @@ namespace Rtx
 
         /// The slots that hold a record, which `clear` sets back.
         std::vector<MeshIndex> mHolding;
+
+        /// The shared runs that arrived, each with where its indices start in `mIndices`.
+        struct SharedRecord
+        {
+            Run mRun;
+            std::uint32_t mIndexStart = 0;
+        };
+        std::vector<SharedRecord> mShared;
 
         std::vector<osg::Vec3f> mPositions;
         std::vector<std::uint32_t> mNormals;

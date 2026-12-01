@@ -248,15 +248,6 @@ namespace MWWorld
         return false;
     }
 
-    bool CellPreloader::refreshPreloaded(const CellStore& cell, double timestamp)
-    {
-        const auto found = mPreloadCells.find(&cell);
-        if (found == mPreloadCells.end())
-            return false;
-        found->second.mTimeStamp = timestamp;
-        return true;
-    }
-
     void CellPreloader::preload(CellStore& cell, double timestamp)
     {
         if (!mWorkQueue)
@@ -270,9 +261,13 @@ namespace MWWorld
             return;
         }
 
-        // already preloaded, nothing to do other than updating the timestamp
-        if (refreshPreloaded(cell, timestamp))
+        auto found = mPreloadCells.find(&cell);
+        if (found != mPreloadCells.end())
+        {
+            // already preloaded, nothing to do other than updating the timestamp
+            found->second.mTimeStamp = timestamp;
             return;
+        }
 
         // The cell loads when the player arrives if the guess never fits.
         if (!admitsPreload())

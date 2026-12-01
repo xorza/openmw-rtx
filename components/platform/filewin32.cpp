@@ -27,17 +27,6 @@ namespace Platform::File
 
             return reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(handle));
         }
-
-        std::int32_t getNativeSeekType(SeekType seek)
-        {
-            if (seek == SeekType::Begin)
-                return FILE_BEGIN;
-            if (seek == SeekType::Current)
-                return FILE_CURRENT;
-            if (seek == SeekType::End)
-                return FILE_END;
-            return -1;
-        }
     }
 
     Handle open(const std::filesystem::path& filename)
@@ -59,35 +48,12 @@ namespace Platform::File
         CloseHandle(nativeHandle);
     }
 
-    void seek(Handle handle, std::size_t position, SeekType type /*= SeekType::Begin*/)
-    {
-        const auto nativeHandle = getNativeHandle(handle);
-        const auto nativeSeekType = getNativeSeekType(type);
-
-        LARGE_INTEGER li;
-        li.QuadPart = static_cast<LONGLONG>(position);
-        if (!SetFilePointerEx(nativeHandle, li, nullptr, nativeSeekType))
-            throw std::runtime_error(std::format("Failed to seek in file: {}", GetLastError()));
-    }
-
     std::size_t size(Handle handle)
     {
         const auto nativeHandle = getNativeHandle(handle);
         LARGE_INTEGER li;
         if (!GetFileSizeEx(nativeHandle, &li))
             throw std::runtime_error(std::format("Failed to get file size: {}", GetLastError()));
-
-        return static_cast<std::size_t>(li.QuadPart);
-    }
-
-    std::size_t tell(Handle handle)
-    {
-        const auto nativeHandle = getNativeHandle(handle);
-        LARGE_INTEGER distance;
-        distance.QuadPart = 0;
-        LARGE_INTEGER li;
-        if (!SetFilePointerEx(nativeHandle, distance, &li, FILE_CURRENT))
-            throw std::runtime_error(std::format("Failed to get file offset: {}", GetLastError()));
 
         return static_cast<std::size_t>(li.QuadPart);
     }
@@ -121,18 +87,6 @@ namespace Platform::File
             done += bytesRead;
         }
         return done;
-    }
-
-    std::size_t read(Handle handle, void* data, std::size_t size)
-    {
-        const auto nativeHandle = getNativeHandle(handle);
-
-        DWORD bytesRead{};
-        size = std::min<std::size_t>(size, std::numeric_limits<DWORD>::max());
-        if (!ReadFile(nativeHandle, data, static_cast<DWORD>(size), &bytesRead, nullptr))
-            throw std::runtime_error(std::format("A read operation on a file failed: {}", GetLastError()));
-
-        return bytesRead;
     }
 
     void makeStandardErrorBinary()

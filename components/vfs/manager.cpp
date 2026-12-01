@@ -3,6 +3,7 @@
 #include <cassert>
 #include <ranges>
 #include <stdexcept>
+#include <system_error>
 
 #include "archive.hpp"
 #include "file.hpp"
@@ -84,6 +85,14 @@ namespace VFS
         if (found == mIndex.end())
             throw std::runtime_error("Resource '" + std::string(name.value()) + "' not found");
         return found->second->getLastModified();
+    }
+
+    Result<FileStat, std::error_code> Manager::getStat(VFS::Path::NormalizedView name) const
+    {
+        const auto found = mIndex.find(name);
+        if (found == mIndex.end())
+            return Err{ std::make_error_code(std::errc::no_such_file_or_directory) };
+        return found->second->getStat();
     }
 
     std::string Manager::getStem(VFS::Path::NormalizedView name) const

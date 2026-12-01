@@ -6,6 +6,7 @@
 #include <limits>
 #include <mutex>
 #include <optional>
+#include <shared_mutex>
 #include <vector>
 
 namespace Resource
@@ -24,9 +25,10 @@ namespace Resource
         /// until `destroyEvicted`, so whichever thread evicts destroys nothing.
         virtual bool evictOldest(std::uint64_t used) = 0;
 
-        /// Destroys the values evicted since the last call, outside the cache's lock: the deriving worker's work
-        /// (`CacheBudget::makeRoom`), never an inserting thread's, the frame's among them.
-        virtual void destroyEvicted() = 0;
+        /// Destroys the values evicted since the last call, outside the cache's lock, and answers the bytes they
+        /// held: the deriving worker's work (`CacheBudget::makeRoom`), never an inserting thread's, the frame's among
+        /// them.
+        virtual std::uint64_t destroyEvicted() = 0;
 
         BudgetedCache(const BudgetedCache&) = delete;
         BudgetedCache& operator=(const BudgetedCache&) = delete;
@@ -34,6 +36,14 @@ namespace Resource
     protected:
         BudgetedCache() = default;
         ~BudgetedCache() = default;
+    };
+
+    /// What the caches destroyed and took in between two asks (`CacheBudget::takeFlows`): what the heap's free memory
+    /// is carried by between two reads of it (`SystemSampler`).
+    struct CacheFlows
+    {
+        std::uint64_t mDestroyedBytes = 0;
+        std::uint64_t mInsertedBytes = 0;
     };
 
     /// **The bytes the caches of what is read from files may keep between them**, and one least-recently-used
@@ -76,15 +86,26 @@ namespace Resource
         /// A cache now holds `bytes` more. Counted under the cache's own lock in the step that puts the entry in, as
         /// `remove` is in the step that takes it out, so the budget never hears of an entry's going before its
         /// coming.
-        void add(std::uint64_t bytes) { mHeld.fetch_add(bytes, std::memory_order_relaxed); }
+        void add(std::uint64_t bytes)
+        {
+            mHeld.fetch_add(bytes, std::memory_order_relaxed);
+            mInserted.fetch_add(bytes, std::memory_order_relaxed);
+        }
 
         /// A cache let `bytes` go.
         void remove(std::uint64_t bytes);
 
+        /// A cache destroyed `bytes` it had let go of, apart from `destroyEvicted`: an entry its remover dropped.
+        void noteDestroyed(std::uint64_t bytes) { mDestroyed.fetch_add(bytes, std::memory_order_relaxed); }
+
+        /// What the caches destroyed and took in since the last ask.
+        CacheFlows takeFlows();
+
         /// Evicts the least recently used entries nothing holds while the caches hold more than the budget, `bytes`
         /// of them at the most, which is what the thread that put an entry of `bytes` in calls once it has let go of
         /// its cache's lock: no insertion, the frame's among them, evicts a whole excess. Nothing where the last look
-        /// found everything in use and no `makeRoom` has come since.
+        /// found everything in use and no `makeRoom` has come since, **and nothing where another thread is evicting**:
+        /// an insertion never waits out the arbiter's whole eviction, which makes the room it would have.
         void makeRoomForInsertion(std::uint64_t bytes);
 
         /// Looks for room where the caches stand past the budget, lets the next insertion look again, and destroys what
@@ -130,7 +151,22 @@ namespace Resource
         void yieldTo(std::uint64_t claim);
 
     private:
-        /// Evicts toward the budget, `most` bytes at the most.
+        /// A cache held to the budget, and what a look for room learned of it.
+        struct Member
+        {
+            BudgetedCache* mCache = nullptr;
+
+            /// Its least recently used unheld entry's stamp, within one look: asked once as the look starts and again
+            /// only after an eviction from it, where each eviction asked every cache again.
+            std::optional<std::uint64_t> mOldest{};
+
+            /// Whether its every entry was held when last asked: not asked again until the next `makeRoom`, since a
+            /// cache of nothing but held entries answers by stamping each one, 2.5 million stamps for 500 evictions
+            /// beside 5,000 held templates.
+            bool mAllHeld = false;
+        };
+
+        /// Evicts toward the budget, `most` bytes at the most. Under `mEvicting`.
         void evictToBudget(std::uint64_t most);
 
         std::atomic<std::uint64_t> mHeld = 0;
@@ -138,11 +174,17 @@ namespace Resource
         std::atomic<std::uint64_t> mDerived;
         std::atomic<std::uint64_t> mLimit = sUnbounded;
         std::atomic<std::uint64_t> mClaim = 0;
+        std::atomic<std::uint64_t> mInserted = 0;
+        std::atomic<std::uint64_t> mDestroyed = 0;
 
-        /// Over the members and the evictions, so that two threads past the budget do not both evict for one
-        /// insertion. Taken before a member's own lock, never after.
-        std::mutex mMutex;
-        std::vector<BudgetedCache*> mCaches;
+        /// **Two locks, so that no insertion waits on a destruction.** `mEvicting` is held by the one thread that
+        /// looks for room, which an insertion only tries; `mMembersMutex` is held shared by a look and by the
+        /// destruction of what was evicted, and alone by a cache that joins or leaves. A member's `mOldest` and
+        /// `mAllHeld` are the evicting thread's, under `mEvicting`. `mEvicting` first, then the members, then a
+        /// member's own lock, never the other way.
+        std::mutex mEvicting;
+        std::shared_mutex mMembersMutex;
+        std::vector<Member> mMembers;
 
         /// Whether the last eviction found everything in use past the budget. Until the next `makeRoom`, an
         /// insertion does not look again: a look walks every entry of every cache, and on a machine whose content is

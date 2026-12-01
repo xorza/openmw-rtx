@@ -15,7 +15,7 @@ namespace Rtx
     class OwedGrowth
     {
     public:
-        /// Owes nothing, to nothing: what an owner that is not opened holds.
+        /// Owes nothing, to nothing: what an owner whose growth is not a doubling holds.
         OwedGrowth() = default;
 
         explicit OwedGrowth(MemoryAllocator& memory)

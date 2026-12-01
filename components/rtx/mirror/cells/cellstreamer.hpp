@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -63,6 +64,12 @@ namespace Rtx
         /// Stops the thread. A cell in flight is finished and dropped rather than waited out.
         ~CellStreamer();
 
+        /// **Stops the reader with nothing of the scene touched**: what a world detached while an exception unwinds
+        /// does, where the scene is whatever the throw left and every drop's assert would stand between the throw
+        /// and its message. The reader's thread reads the storages the world owns, so it is joined all the same.
+        /// What the frame held stays held, and goes with the scene; the ring follows no world after it.
+        void stop();
+
         /// Where the world is now, and what of it is read. A world with no content stands nothing,
         /// and a change of what is read drops everything held and starts again. A change of the
         /// day-night mode moves the switches of every cell held at once —
@@ -91,10 +98,21 @@ namespace Rtx
         /// `HoldTier::Shown`. The band past the reach streams on behind it, hidden.
         std::uint32_t getCellsToShow(HoldTier through) const;
 
+        /// **How far the eye moves over the ground before the bands follow it**, a share of a cell. A retarget is the
+        /// table's whole band relaxed and sorted under the monitor the reader files through, and on every frame of a
+        /// moving eye it was half the ring's walk at a reach of thirty cells
+        /// (`docs/research/2026-12-01-ring-retarget.md`). An eighth leaves seven eighths of the cell a band reads
+        /// ahead of the reach, and a height is no move: a head's bob retargeted too.
+        static constexpr float sFollowShare = 0.125f;
+
         /// Whether the last walk asked the reader for a band, which a walk outdoors with a reader does and one indoors
         /// or with no world to read does not: a count of cells to show is nought for want of an ask as well as for a
         /// band that stands.
         bool asks() const { return mAsked.has_value(); }
+
+        /// `CellSupply::awaitFiledFor`: what a frame under a loading screen waits on between two walks that adopted
+        /// nothing.
+        bool awaitFiledFor(std::chrono::milliseconds patience) { return mSupply.awaitFiledFor(patience); }
 
         /// Whether a cell under the square from `low` to `high`, world units on the plane, is in the
         /// band the last walk asked over and not yet held: a picture of the ground there taken now
@@ -195,6 +213,10 @@ namespace Rtx
         /// range, as every open-world streamer keeps. What stands is the reach whatever is held.
         float keptTo(float band) const;
 
+        /// Whether the table, asked `asked`, still serves `target`: the same bands and grid, and the eye and each
+        /// predicted centre within `sFollowShare` of a cell of where it was asked from.
+        static bool serves(const CellTarget& asked, const CellTarget& target);
+
         /// How many cells of the band the last target walked the ring holds, and the grass's, counted
         /// off the cells: what the two counts `retarget` and `adopt` keep must equal, which the walk
         /// asserts.
@@ -212,11 +234,9 @@ namespace Rtx
         /// where the world has no groundcover.
         float grassBand() const;
 
-        /// What a cell the ring lets go of owes: its hold on each model, and the reader's holds on its models and its
-        /// ground's images, handed to the supply. A cell's grass owes the same of its models, and so does a cell read
-        /// and never adopted. A hold is a cell's, which is what makes a return exact whatever the thread read in
-        /// between.
-        void letGo(const HeldCell& cell);
+        /// What a cell the ring lets go of owes: its hold on each model, and the reader's holds on its models, handed
+        /// to the supply. A cell's grass owes the same, and so does a cell read and never adopted. A hold is a
+        /// cell's, which is what makes a return exact whatever the thread read in between.
         void letGo(std::span<PreparedModel* const> models);
 
         /// The whole of what a walk does to the rings: what `collect` wraps in the walk it is inside.
@@ -253,10 +273,16 @@ namespace Rtx
 
         bool mSettled = false;
 
-        /// What the table was last retargeted to, which a walk retargets it from only where it moved: the bands are
-        /// walked on the frames the eye or a prediction moves, and on no other. The walk's own, refilled per walk.
+        /// Whether `stop` ended it, its holds left as the throw left them.
+        bool mStopped = false;
+
+        /// What the table was last retargeted to, which a walk retargets it from only where the bands, a prediction
+        /// or the active grid moved, or the eye moved `sFollowShare` of a cell over the ground. The walk's own.
         std::optional<CellTarget> mAsked;
         CellTarget mTarget;
+
+        /// Every centre the game predicts, refilled a frame, of which the target keeps the nearest.
+        std::vector<osg::Vec3f> mPredictedCentres;
 
         PredictedBands mPredictedBands;
 
