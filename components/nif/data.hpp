@@ -285,7 +285,7 @@ namespace Nif
             std::vector<float> mWeights;
             std::vector<std::vector<std::uint16_t>> mStrips;
             std::vector<std::uint16_t> mTriangles;
-            std::vector<char> mBoneIndices;
+            std::vector<std::uint8_t> mBoneIndices;
             BSVertexDesc mVertexDesc{};
             std::vector<std::uint16_t> mTrueTriangles;
             std::vector<std::vector<std::uint16_t>> mTrueStrips;

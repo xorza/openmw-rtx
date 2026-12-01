@@ -34,5 +34,6 @@ namespace Settings
         SettingValue<std::size_t> mConsoleHistoryBufferSize{ mIndex, "General", "console history buffer size" };
         SettingValue<std::int32_t> mCrashHangSeconds{ mIndex, "General", "crash hang seconds",
             makeClampSanitizerInt(0, 86400) };
+        SettingValue<std::vector<std::string>> mIgnoredDataNames{ mIndex, "General", "ignored data names" };
     };
 }

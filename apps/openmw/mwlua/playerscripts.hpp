@@ -50,12 +50,12 @@ namespace MWLua
         void onFontSizeChanged(std::int32_t size) { callEngineHandlers(mFontSizeChanged, size); }
 
         // `arg` is either forwarded from MWGui::pushGuiMode or empty
-        void uiModeChanged(ObjectId arg, bool byLuaAction)
+        void uiModeChanged(ObjectId arg)
         {
             if (arg.isZeroOrUnset())
-                callEngineHandlers(mUiModeChanged, byLuaAction);
+                callEngineHandlers(mUiModeChanged);
             else
-                callEngineHandlers(mUiModeChanged, byLuaAction, LObject(arg));
+                callEngineHandlers(mUiModeChanged, LObject(arg));
         }
 
     private:

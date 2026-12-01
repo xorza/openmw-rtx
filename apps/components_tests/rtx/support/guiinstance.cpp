@@ -59,7 +59,7 @@ namespace Rtx::Testing
         {
         public:
             CountedArchive(const std::filesystem::path& path, VFS::FileMap overrides, std::uint32_t& reads)
-                : mArchive(path)
+                : mArchive(path, {})
                 , mOverrides(std::move(overrides))
                 , mReads(reads)
             {
