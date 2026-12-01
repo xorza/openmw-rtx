@@ -214,7 +214,7 @@ namespace Rtx
             struct Rule
             {
                 GrowableBuffer::Growth mGrowth;
-                VkDeviceSize Step::* mSize;
+                VkDeviceSize Step::* mSize = nullptr;
             };
             for (const Rule& rule :
                 { Rule{ GrowableBuffer::Exact{}, &Step::mExact }, Rule{ GrowableBuffer::Doubling{}, &Step::mDoubled },
