@@ -171,7 +171,7 @@ namespace Rtx
             EXPECT_EQ(rows.plannedOf(narrow), level(0));
 
             EXPECT_EQ(
-                rows.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 3 }));
+                rows.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 1 }));
             EXPECT_EQ(rows.plannedOf(shown), level(1));
             EXPECT_EQ(rows.plannedOf(hidden), level(5));
             EXPECT_EQ(rows.plannedOf(narrow), level(3));
@@ -218,16 +218,14 @@ namespace Rtx
                 SCOPED_TRACE(each.mCapMiB);
                 const PlanResult planned = rows.run(each.mCapMiB * sMiB);
                 std::uint64_t bytes = 0;
-                std::uint32_t below = 0;
                 for (std::size_t at = 0; at < rows.mTextures.size(); ++at)
                 {
                     EXPECT_EQ(rows.mTextures[at].mPlanned, level(each.mLevels[at])) << "texture " << at;
                     bytes += (each.mLevels[at] == 0 ? 32 : 16) * sMiB;
-                    below += each.mLevels[at];
                     rows.mTextures[at].mStanding = rows.mTextures[at].mPlanned;
                 }
-                EXPECT_EQ(
-                    planned, (PlanResult{ .mPlannedBytes = bytes, .mDemandedBytes = bytes, .mBelowWant = below }));
+                EXPECT_EQ(planned, (PlanResult{ .mPlannedBytes = bytes, .mDemandedBytes = bytes }))
+                    << "the near one stands whole, and a hidden one lowered is none below its want";
                 EXPECT_LE(planned.mPlannedBytes, each.mCapMiB * sMiB);
             }
         }
@@ -247,7 +245,7 @@ namespace Rtx
             const TextureIndex wide = down.texture(HoldTier::Shown, sWide, 5, level(0));
             const TextureIndex narrow = down.texture(HoldTier::Hidden, sNarrow, 3, level(0));
             EXPECT_EQ(
-                down.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 2 }));
+                down.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 1 }));
             EXPECT_EQ(down.plannedOf(wide), level(1));
             EXPECT_EQ(down.plannedOf(narrow), level(3));
 

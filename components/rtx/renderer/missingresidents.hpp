@@ -9,7 +9,7 @@ namespace Rtx
     /// what is shown or what is near (`ResidencyReport::mMissingShown`, `mMissingNear`): what a frame that draws the
     /// whole world has none of, where a raise still on its way draws what stands below it, and what a wait that
     /// stalls names (`Residency`).
-    struct MissingDemanded
+    struct MissingResidents
     {
         /// Textures whose texels were asked of the feed and have not come.
         std::uint32_t mAsked = 0;
@@ -41,10 +41,10 @@ namespace Rtx
         constexpr std::uint32_t total() const { return textures() + mMeshes; }
 
         /// The most of each kind the two count.
-        friend constexpr MissingDemanded most(const MissingDemanded& left, const MissingDemanded& right)
+        friend constexpr MissingResidents most(const MissingResidents& left, const MissingResidents& right)
         {
-            static_assert(sizeof(MissingDemanded) == 9 * sizeof(std::uint32_t), "a kind the most leaves out");
-            return MissingDemanded{ .mAsked = std::max(left.mAsked, right.mAsked),
+            static_assert(sizeof(MissingResidents) == 9 * sizeof(std::uint32_t), "a kind the most leaves out");
+            return MissingResidents{ .mAsked = std::max(left.mAsked, right.mAsked),
                 .mArrived = std::max(left.mArrived, right.mArrived),
                 .mUnaskedFiles = std::max(left.mUnaskedFiles, right.mUnaskedFiles),
                 .mUnaskedBakes = std::max(left.mUnaskedBakes, right.mUnaskedBakes),
@@ -55,6 +55,6 @@ namespace Rtx
                 .mMeshesForRoomLarge = std::max(left.mMeshesForRoomLarge, right.mMeshesForRoomLarge) };
         }
 
-        bool operator==(const MissingDemanded& other) const = default;
+        bool operator==(const MissingResidents& other) const = default;
     };
 }

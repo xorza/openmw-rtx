@@ -215,7 +215,7 @@ namespace Rtx
         result.mPlannedBytes = mCounts.total();
         for (const PlanScene& scene : scenes)
             for (const TexturePlanRow& texture : scene.mTextures)
-                if (texture.mPlanned.has_value() && isDemanded(texture.mTier) && *texture.mPlanned > texture.mWanted)
+                if (texture.mPlanned.has_value() && isShown(texture.mTier) && *texture.mPlanned > texture.mWanted)
                     ++result.mBelowWant;
         return result;
     }

@@ -238,8 +238,8 @@ namespace RtxTool
                                 mStandInFrames, mMeasured, mStandInsMost) });
         if (mBelowWantLongest > sBelowWantFramesMost && mBelowWantAt.has_value())
             mTable.add(FindingKind::BelowWant, mLeg, *mBelowWantAt,
-                FindingMet{ .mNote = std::format("a demanded texture below its want for {} measured frames on end",
-                                mBelowWantLongest) });
+                FindingMet{ .mNote
+                    = std::format("a shown texture below its want for {} measured frames on end", mBelowWantLongest) });
 
         if (mPops.has_value())
             mTable.add(FindingKind::Pop, mLeg, mPops->mFirst,

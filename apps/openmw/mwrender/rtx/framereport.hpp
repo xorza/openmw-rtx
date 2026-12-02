@@ -82,7 +82,7 @@ namespace MWRender
         std::optional<Rtx::CrossingHold> mHeldAtCrossing{};
 
         /// What residency planned, issued and held as the world was handed over (`Rtx::Residency::getReport`): its
-        /// demanded residents that stand nothing yet among it.
+        /// shown residents that stand nothing yet among it.
         Rtx::ResidencyReport mResidency{};
 
         /// Whether the world stood paused for this frame: the game's own flag, as the frame was

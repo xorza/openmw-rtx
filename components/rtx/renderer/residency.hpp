@@ -20,7 +20,7 @@
 #include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
-#include "missingdemanded.hpp"
+#include "missingresidents.hpp"
 #include "residencyblocks.hpp"
 #include "residencydevice.hpp"
 #include "residencyop.hpp"
@@ -152,19 +152,16 @@ namespace Rtx
         std::uint32_t mStarvedTextures = 0;
         std::uint32_t mStarvedStructures = 0;
 
-        /// Demanded textures planned coarser than their want, and residents whose standing is not what is planned, and
-        /// of those the residents of a demanded tier: what a run that compares frames waits on.
+        /// Shown textures planned coarser than their want (`PlanResult::mBelowWant`).
         std::uint32_t mBelowWant = 0;
-        std::uint32_t mWaiting = 0;
-        std::uint32_t mWaitingDemanded = 0;
 
         /// Residents of `HoldTier::Shown` and above the plan gives something that stand nothing yet, by why: what a
         /// frame shows the world without, and a tour's change of cells waits on. What is held hidden is not among it.
-        MissingDemanded mMissingShown;
+        MissingResidents mMissingShown;
 
         /// Of those, the residents of `HoldTier::Near` and above: what a change of cells waits on but in a tour. The
-        /// room's counts (`MissingDemanded::mMeshesForRoom`) are the whole's alone.
-        MissingDemanded mMissingNear;
+        /// room's counts (`MissingResidents::mMeshesForRoom`) are the whole's alone.
+        MissingResidents mMissingNear;
 
         /// Textures of `HoldTier::Shown` and above the hand-over raised from a level that stood to a finer one: each
         /// sharpened in view, where it was drawn.

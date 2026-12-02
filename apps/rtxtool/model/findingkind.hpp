@@ -23,7 +23,7 @@ namespace RtxTool
         LogError,
 
         /// A cell the leg covers never stood whole while the player was in its column, every frame there lacking a
-        /// cell or demanded content: the flight outran the streaming.
+        /// cell or shown content: the flight outran the streaming.
         Outrun,
 
         /// A leg could not go on: the world never stood whole, a pause nobody closed.
@@ -44,20 +44,20 @@ namespace RtxTool
         /// A resident the plan could fit nowhere at its floor, at the leg's most (`Rtx::ResidencyReport`).
         Starved,
 
-        /// A measured frame on which a demanded texture drew the stand-in.
+        /// A measured frame on which a shown texture drew the stand-in.
         StandInDrawn,
 
-        /// A demanded texture planned coarser than it wants for more than `sBelowWantFramesMost` measured frames on
+        /// A shown texture planned coarser than it wants for more than `sBelowWantFramesMost` measured frames on
         /// end.
         BelowWant,
 
         /// A cell the ring adopted inside the drawn reach after the leg stood whole: it appeared where it was seen.
         Pop,
 
-        /// A measured frame on which a demanded mesh stood nothing: the placement stood after its first frame.
+        /// A measured frame on which a shown mesh stood nothing: the placement stood after its first frame.
         LateStand,
 
-        /// A demanded texture raised a level in view on a measured frame.
+        /// A shown texture raised a level in view on a measured frame.
         LevelStep,
 
         /// A crossing held on the loading screen for its band (`Renderer::standWhole`): the flight outran the

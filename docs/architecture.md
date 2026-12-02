@@ -468,11 +468,13 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   cell reader resolving each cell's objects itself, which writes the game's rule for what an actor wears a second
   time; and the model list handed over on the main thread, which loads each model twice
   (`research/2026-12-02-crossing-holds-for-what-the-game-inserts.md`).
-- **What is counted as missing is what is shown** (`ResidencyReport::mMissingShown`): the residents of
-  `HoldTier::Shown` and above that stand nothing. What is held hidden, a predicted band's ground and what is asked
-  ahead of a cell, stands nothing in nobody's sight. Refused: every demanded tier counted, under which a tour's
-  crossing waited for what no frame shows and a frame that drew every texture in view was told as one that drew
-  stand-ins, 485 of them at the most on a leg that drew 45.
+- **What is counted as missing or coarse is what is shown** (`isShown`, `ResidencyReport::mMissingShown`,
+  `mBelowWant`): the residents of `HoldTier::Shown` and above that stand nothing, and the textures of those tiers
+  planned below their want. What is held hidden, a predicted band's ground and what is asked ahead of a cell, is in
+  nobody's sight, and the plan lowers it first. Refused: every demanded tier counted, under which a tour's crossing
+  waited for what no frame shows, a frame that drew every texture in view was told as one that drew stand-ins, 485
+  of them at the most on a leg that drew 45, and every texture counted below its want under a cap of 3600 MiB was
+  one no frame drew (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
 - **Ahead by upstream's predictions, hidden until in reach**: a view the preloader holds is a slot of
   `Rtx::PredictedBands`, which `TracedTerrain::preload` fills with the position predicted and returns; the streamer
   wants a band of cells around each centre after the eye's, holds their ground `Hidden` and asks their materials from

@@ -321,7 +321,7 @@ openmw_rtx_layer(
         renderer/memoryprices.hpp
         renderer/memoryreport.hpp
         renderer/nulldevice.hpp
-        renderer/missingdemanded.hpp
+        renderer/missingresidents.hpp
         renderer/residency.hpp
         renderer/residencyblocks.hpp
         renderer/residencyplan.hpp

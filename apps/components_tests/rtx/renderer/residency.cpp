@@ -217,7 +217,8 @@ namespace Rtx
             world.frame();
             ASSERT_EQ(world.mFeed.getAsked().size(), 1u);
             EXPECT_EQ(world.mFeed.getAsked()[0].mTexture, free);
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 1, .mUnaskedFiles = 2 }));
+            EXPECT_EQ(
+                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 1, .mUnaskedFiles = 2 }));
 
             world.mFeed.setRoom(true);
             world.frame();
@@ -244,9 +245,9 @@ namespace Rtx
             EXPECT_EQ(world.mFeed.getAsked()[0].mLevel, 0u);
             EXPECT_EQ(world.mFeed.getAsked()[3].mTexture, hidden);
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u) << "a chunk asked one ahead";
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 3 }))
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 3 }))
                 << "three textures shown, asked of the feed, and standing nothing";
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingDemanded{ .mAsked = 1 }))
+            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingResidents{ .mAsked = 1 }))
                 << "of them the near one";
             EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
             EXPECT_TRUE(world.mResidency.owes(SceneSlot::world()));
@@ -267,8 +268,8 @@ namespace Rtx
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mResidency.getReport().mBelowWant, 0u);
             EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingDemanded{});
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingDemanded{});
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
+            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingResidents{});
             EXPECT_FALSE(world.mResidency.owes(SceneSlot::world()));
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
         }
@@ -313,7 +314,7 @@ namespace Rtx
             EXPECT_EQ(world.planOf(hidden).mPlanned, std::optional<std::uint8_t>(5));
             EXPECT_EQ(world.planOf(hidden).mFloor, 5u);
             EXPECT_EQ(world.planOf(small).mPlanned, std::optional<std::uint8_t>(3));
-            EXPECT_EQ(world.mResidency.getReport().mBelowWant, 3u);
+            EXPECT_EQ(world.mResidency.getReport().mBelowWant, 1u) << "the shown one, and neither hidden";
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_LE(world.mResidency.getReport().mPlannedBytes, sChunk);
             EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1));
@@ -483,9 +484,9 @@ namespace Rtx
             const auto* arriving = std::get_if<TextureArriving>(&world.residentOf(shown).mStanding);
             ASSERT_NE(arriving, nullptr);
             EXPECT_EQ(arriving->mToLevel, 0u);
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingDemanded{})
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{})
                 << "a raise on its way stands what is below it";
-            EXPECT_GT(world.mResidency.getReport().mWaitingDemanded, 0u);
+            EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
             ASSERT_TRUE(arriving->mNow.has_value());
             EXPECT_EQ(arriving->mNow->mSlot, stood);
             EXPECT_EQ(arriving->mNow->mLevel, 1u);
@@ -624,7 +625,7 @@ namespace Rtx
             {
                 world.frame();
                 EXPECT_EQ(world.standingOf(texture), std::nullopt) << "frame " << frame;
-                EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mArrived = 1 }));
+                EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingResidents{ .mArrived = 1 }));
                 EXPECT_EQ(world.mDevice.getBlocksAsked(), 1u) << "a block asked again while one is on its way";
             }
             world.frame();
@@ -714,7 +715,7 @@ namespace Rtx
             EXPECT_EQ(world.planOf(under).mTier, HoldTier::Shown) << "a waiting composite's layer at its tier";
             EXPECT_EQ(world.planOf(over).mTier, HoldTier::Shown);
             EXPECT_EQ(
-                world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 2, .mUnaskedComposites = 1 }))
+                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 2, .mUnaskedComposites = 1 }))
                 << "the layers on their way, the composite not yet asked";
 
             world.frame();
@@ -785,7 +786,7 @@ namespace Rtx
             const MeshIndex mesh = Testing::addQuadMesh(meshes.mScene);
             meshes.mMeshes.push_back(meshes.mScene.holdMesh(mesh, HoldTier::Hidden));
             meshes.frame();
-            EXPECT_EQ(meshes.mResidency.getReport().mMissingShown, MissingDemanded{});
+            EXPECT_EQ(meshes.mResidency.getReport().mMissingShown, MissingResidents{});
             meshes.frame();
             EXPECT_EQ(countOps<BuildStructure>(meshes.mDevice.getLastOps()), 1u);
 
@@ -820,12 +821,12 @@ namespace Rtx
             world.mMeshes.push_back(world.mScene.holdMesh(mesh, HoldTier::Near));
             world.frame();
             EXPECT_EQ(
-                world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mMeshes = 1, .mMeshesForRoom = 1 }))
+                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mMeshes = 1, .mMeshesForRoom = 1 }))
                 << "no room for it until the chunk asked comes";
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingDemanded{ .mMeshes = 1 }))
+            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingResidents{ .mMeshes = 1 }))
                 << "the room's count the whole's alone";
             world.frame();
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingDemanded{}) << "built on its second frame";
+            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingResidents{}) << "built on its second frame";
             ASSERT_EQ(countOps<BuildStructure>(world.mDevice.getLastOps()), 1u);
             const auto& build = std::get<BuildStructure>(world.mDevice.getLastOps()[0]);
             EXPECT_EQ(build.mMesh, mesh);

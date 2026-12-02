@@ -710,8 +710,8 @@ namespace MWRender
         eye.setTrans(changed.mPosition);
         const osg::Matrixd view = osg::Matrixd::inverse(eye);
 
-        // What is left to stand, nought once whole: the cells, the demanded residents standing nothing, and for the
-        // whole reach a hand-over that did more than place. **A change that waits for what is near alone** asks
+        // What is left to stand, nought once whole: the cells, the residents of the tier held standing nothing, and for
+        // the whole reach a hand-over that did more than place. **A change that waits for what is near alone** asks
         // nothing of the hand-over: the distant geometry arriving behind it extends every one, which it would wait out.
         const bool near = mStandsAtChange == Rtx::HoldTier::Near;
         FrameReport report;
@@ -801,7 +801,7 @@ namespace MWRender
         }
         if (gaveUp)
         {
-            const Rtx::MissingDemanded missing = missingOf();
+            const Rtx::MissingResidents missing = missingOf();
             Log(Debug::Warning) << std::format(
                 "Ray tracing showed the world with {} cells to show, {} textures standing nothing ({} asked, {} come "
                 "and waiting for room, {} files, {} bakes and {} composites not asked, {} made with no room) and {} "

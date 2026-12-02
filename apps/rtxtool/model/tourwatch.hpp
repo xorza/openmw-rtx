@@ -52,10 +52,10 @@ namespace RtxTool
         std::optional<ClosedSpan> mMeasured{};
         std::int64_t mEndNs = 0;
 
-        /// Demanded textures planned coarser than they want (`Rtx::ResidencyReport`).
+        /// Shown textures planned coarser than they want (`Rtx::ResidencyReport`).
         std::uint32_t mBelowWant = 0;
 
-        /// Cells the ring adopted inside the drawn reach (`Rtx::ExtractionStats::mCellsAdoptedInReach`), and demanded
+        /// Cells the ring adopted inside the drawn reach (`Rtx::ExtractionStats::mCellsAdoptedInReach`), and shown
         /// textures the hand-over raised a level (`Rtx::ResidencyReport`).
         std::uint32_t mCellsAdoptedInReach = 0;
         std::uint32_t mLevelSteps = 0;
@@ -64,7 +64,7 @@ namespace RtxTool
         std::optional<Rtx::CrossingHold> mHeldAtCrossing{};
     };
 
-    /// **How long a demanded texture may stand coarser than it wants before it is a finding**: two seconds of frames at
+    /// **How long a shown texture may stand coarser than it wants before it is a finding**: two seconds of frames at
     /// sixty, past a raise that waits a chunk's room or a want that fell and holds (`Residency::sWantHoldHandOvers`).
     inline constexpr std::uint32_t sBelowWantFramesMost = 120;
 
@@ -180,7 +180,7 @@ namespace RtxTool
         /// The columns of the cells the leg covers, each once, in the leg's order.
         std::vector<ColumnSeen> mColumns;
 
-        /// The leg's measured frames that drew a stand-in, and where the first stood; the frames on end a demanded
+        /// The leg's measured frames that drew a stand-in, and where the first stood; the frames on end a shown
         /// texture stood below its want, the longest run and where it ended.
         std::uint32_t mStandInFrames = 0;
         std::uint32_t mStandInsMost = 0;
@@ -200,7 +200,7 @@ namespace RtxTool
         void note(std::optional<Met>& met, std::uint32_t count, FindingPlaces& places);
 
         /// Whether a frame of the leg stood whole yet, past which a cell adopted inside the reach is a pop; the pops,
-        /// the measured frames a demanded mesh stood nothing on, and the textures raised in view.
+        /// the measured frames a shown mesh stood nothing on, and the textures raised in view.
         bool mStoodWhole = false;
         std::optional<Met> mPops;
         std::optional<Met> mLateStands;

@@ -100,7 +100,7 @@ namespace RtxTool
             text += part;
         };
         add(unstood.mCellsToStand > 0, std::format("{} cells short", unstood.mCellsToStand));
-        const Rtx::MissingDemanded& missing = unstood.mMissing;
+        const Rtx::MissingResidents& missing = unstood.mMissing;
         add(missing.textures() > 0,
             std::format("{} images still being made ({} on their way, {} come and waiting for room, not yet asked {} "
                         "files, {} bakes and {} composites, and {} made with no room)",

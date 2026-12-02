@@ -252,7 +252,7 @@ namespace RtxTool
             watch.endLeg(next, BenchPlace{}, {}, places);
             const Finding* const below = find(watch.getTable(), FindingKind::BelowWant, "leg-2");
             ASSERT_NE(below, nullptr);
-            EXPECT_EQ(below->mNote, "a demanded texture below its want for 121 measured frames on end");
+            EXPECT_EQ(below->mNote, "a shown texture below its want for 121 measured frames on end");
             EXPECT_EQ(below->mPlace.mFrame, 121u);
             EXPECT_EQ(find(watch.getTable(), FindingKind::StandInDrawn, "leg-2"), nullptr) << "counted from nothing";
         }
@@ -288,8 +288,8 @@ namespace RtxTool
             popped.mHeldAtCrossing = Rtx::CrossingHold{ .mMs = 50.0,
                 .mNearMs = 35.0,
                 .mCovers = 3,
-                .mLacked = Rtx::WorldLack{ .mCellsToStand = 1, .mMissing = Rtx::MissingDemanded{ .mAsked = 9 } },
-                .mNearLacked = Rtx::WorldLack{ .mMissing = Rtx::MissingDemanded{ .mMeshes = 2 } } };
+                .mLacked = Rtx::WorldLack{ .mCellsToStand = 1, .mMissing = Rtx::MissingResidents{ .mAsked = 9 } },
+                .mNearLacked = Rtx::WorldLack{ .mMissing = Rtx::MissingResidents{ .mMeshes = 2 } } };
             watch.frame(popped, places);
             for (const auto& [meshes, steps] :
                 { std::pair{ 0u, 0u }, std::pair{ 4u, 0u }, std::pair{ 1u, 3u }, std::pair{ 0u, 0u } })

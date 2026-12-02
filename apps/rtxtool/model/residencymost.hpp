@@ -51,7 +51,7 @@ namespace RtxTool
             mBytesUploaded = std::max(mBytesUploaded, report.mBytesUploaded);
             mBytesCopied = std::max(mBytesCopied, report.mBytesCopied);
             mBelowWant = std::max(mBelowWant, report.mBelowWant);
-            const Rtx::MissingDemanded& missing = report.mMissingShown;
+            const Rtx::MissingResidents& missing = report.mMissingShown;
             mStandIns = std::max(mStandIns, missing.textures());
             mMeshesMissing = std::max(mMeshesMissing, missing.mMeshes);
             mStarvedTextures = std::max(mStarvedTextures, report.mStarvedTextures);

@@ -182,7 +182,7 @@ namespace RtxTool
             // feed, but for one come and waiting for room, and a file and a composite not yet asked.
             const auto making = [](const std::uint32_t cells, const std::uint32_t images, const bool arriving) {
                 WindowFrame frame = standing(cells, 1000.0);
-                frame.mLack.mMissing = Rtx::MissingDemanded{
+                frame.mLack.mMissing = Rtx::MissingResidents{
                     .mAsked = images - 3, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1
                 };
                 frame.mLack.mArriving = arriving;
@@ -197,7 +197,7 @@ namespace RtxTool
             EXPECT_EQ(images.getUnstood(),
                 (Rtx::WorldLack{ .mCellsToStand = 0,
                     .mMissing
-                    = Rtx::MissingDemanded{ .mAsked = 8, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1 },
+                    = Rtx::MissingResidents{ .mAsked = 8, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1 },
                     .mArriving = true }));
             EXPECT_EQ(describeUnstood(images.getUnstood()),
                 "11 images still being made (8 on their way, 1 come and waiting for room, not yet asked 1 files, 0 "
@@ -219,7 +219,7 @@ namespace RtxTool
 
             // And a mesh standing nothing is named apart.
             EXPECT_EQ(describeUnstood(Rtx::WorldLack{ .mMissing
-                          = Rtx::MissingDemanded{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }),
+                          = Rtx::MissingResidents{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }),
                 "3 meshes still being built (2 with no room, 1 of them of a large class)");
         }
 

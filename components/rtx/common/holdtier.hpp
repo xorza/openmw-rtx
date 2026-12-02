@@ -20,7 +20,8 @@ namespace Rtx
         /// change of cells, and a tour's change waits on as well.
         Shown,
 
-        /// A cell of a predicted band.
+        /// What is asked for and no frame shows: a cell of a predicted band, and the materials of a model the game
+        /// preloaded.
         Hidden,
 
         /// What the walk remembers and no placement names: a model met before, a cell past the bands and inside the
@@ -35,6 +36,13 @@ namespace Rtx
     constexpr bool isDemanded(const HoldTier tier)
     {
         return tier < HoldTier::Kept;
+    }
+
+    /// Whether a frame shows a row: the demanded tiers but the hidden one. What a count of what a picture lacks or
+    /// draws coarser is taken over, where the plan's own counts are taken over what is demanded.
+    constexpr bool isShown(const HoldTier tier)
+    {
+        return tier <= HoldTier::Shown;
     }
 
     /// The tiers a hold may state, `Unheld` not among them.

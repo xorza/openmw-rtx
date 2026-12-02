@@ -160,6 +160,24 @@ or after.
 - **On the desk, whose content fits, a mesh waits more often**: a class whose slab is full waits for a run where the
   slack of its chunk-long slab was a slot at hand.
 
+## What the below-want count counted
+
+The count of textures below their want was taken over every demanded tier, the hidden one among them: a predicted
+band's ground, which wants its finest level, and the plan lowers the least protected first. The desk's legs 9 to 11
+under two budgets tighter than any above, one flight each, the count at a leg's most as it was and taken over what
+is shown:
+
+| `--memory-budget`, MiB | cap, MiB | every demanded tier | what is shown |
+|---|---|---|---|
+| 4600 | 3597 to 3661 | 55, 43, 17 | 0, 0, 0 |
+| 4000 | 2995 to 2997 | 566, 441, 452 | 69, 61, 41 |
+
+- **Under the first cap every texture counted was hidden**, and one leg's finding of a texture below its want for
+  145 measured frames on end was of a texture no frame drew. Under the second, some nine in ten were.
+- **The handheld's 34 to 71 above are of the count as it was**, and how many of them a frame drew is not known: no
+  flight there has flown since.
+- At 5400, a cap of 4397 MiB, the desk's twelve legs lower nothing by either count.
+
 ## What a test holds
 
 `RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`: two chunks, both full, under a cap of one.

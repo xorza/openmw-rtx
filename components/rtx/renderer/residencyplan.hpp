@@ -102,7 +102,8 @@ namespace Rtx
         std::uint32_t mStarvedTextures = 0;
         std::uint32_t mStarvedStructures = 0;
 
-        /// Demanded textures planned coarser than their want.
+        /// Shown textures planned coarser than their want: what a frame draws coarser than it asks. A hidden one
+        /// lowered is the plan lowering the least protected first, and no fault of the picture.
         std::uint32_t mBelowWant = 0;
 
         friend bool operator==(const PlanResult&, const PlanResult&) = default;

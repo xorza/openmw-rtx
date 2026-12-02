@@ -210,7 +210,7 @@ namespace RtxTool
             first.mOpsIssued = 30;
             first.mBytesCopied = 4 * sMiB;
             first.mCapBytes = 900 * sMiB;
-            first.mMissingShown = Rtx::MissingDemanded{ .mAsked = 3, .mArrived = 2 };
+            first.mMissingShown = Rtx::MissingResidents{ .mAsked = 3, .mArrived = 2 };
             first.mSlots.mSlotsLive = 70;
             first.mSlots.mBytesHeld = 512 * sMiB;
             first.mSlots.mBytesInSlots = 500 * sMiB;
@@ -218,7 +218,7 @@ namespace RtxTool
             second.mOpsIssued = 12;
             second.mBytesUploaded = 16 * sMiB;
             second.mCapBytes = 800 * sMiB;
-            second.mMissingShown = Rtx::MissingDemanded{ .mMeshes = 1 };
+            second.mMissingShown = Rtx::MissingResidents{ .mMeshes = 1 };
             second.mStarvedTextures = 2;
             second.mSlots.mSlotsRetiring = 6;
             second.mSlots.mBytesHeld = 256 * sMiB;
@@ -456,7 +456,7 @@ namespace RtxTool
             residency.mBytesUploaded = 82;
             residency.mBytesCopied = 83;
             residency.mBelowWant = 84;
-            residency.mMissingShown = Rtx::MissingDemanded{ .mAsked = 85, .mMeshes = 86 };
+            residency.mMissingShown = Rtx::MissingResidents{ .mAsked = 85, .mMeshes = 86 };
             residency.mStarvedTextures = 87;
             residency.mStarvedStructures = 88;
             residency.mSlots.mSlotsLive = 89;
