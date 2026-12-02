@@ -119,3 +119,11 @@ else()
         "${CMAKE_SYSTEM_NAME} needs files of its own in components/platform"
     )
 endif()
+
+# **What every program of ThreadSanitizer's flavour links, and no other flavour compiles** (`tsanlookuplinux.cpp`):
+# its objects and no archive, as nothing calls the one function it defines, which a library's lookup finds in the
+# program's dynamic symbols. `openmw_link_tree` links it into each program.
+if(LINUX AND OPENMW_SANITIZER STREQUAL "thread")
+    add_library(openmw-tsan-lookup OBJECT tsanlookuplinux.cpp)
+    target_link_options(openmw-tsan-lookup INTERFACE "LINKER:--export-dynamic-symbol=dlvsym")
+endif()

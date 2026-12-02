@@ -289,6 +289,10 @@ elseif(LINUX)
             rtxtool/instruments/amdgpulinux.cpp
             rtxtool/perffifoposix.cpp
     )
+    # What ThreadSanitizer's flavour alone links (`components/platform/CMakeLists.txt`), where CI's leg runs it.
+    if(OPENMW_SANITIZER STREQUAL "thread")
+        target_sources(components-tests PRIVATE platform/tsanlookuplinux.cpp)
+    endif()
 endif()
 
 # Vulkan too, for the tests that reach into the backend's headers, and the SPIR-V library, whose

@@ -1,7 +1,7 @@
 """Every tracked source is one the build compiles, since a source no `CMakeLists.txt` names is never compiled and
 nothing else says so: the compile database read against the working tree after `omw build` and in the gate.
 Excused: a file for another system by its name's ending, `NOT_ON_WINDOWS` on Windows, `ONLY_ON_WINDOWS` elsewhere,
-and `ELSEWHERE`."""
+`ONLY_UNDER` in every flavour but its own, and `ELSEWHERE`."""
 
 import json
 import os
@@ -29,18 +29,27 @@ ONLY_ON_WINDOWS = {
 }
 
 
+# What one flavour alone compiles, and the flavour: the lookup every program of ThreadSanitizer's links
+# (`components/platform/CMakeLists.txt`), and its test.
+ONLY_UNDER = {
+    "apps/components_tests/platform/tsanlookuplinux.cpp": "tsan",
+    "components/platform/tsanlookuplinux.cpp": "tsan",
+}
+
+
 def _other_system(name: str, windows: bool) -> bool:
     stem = PurePosixPath(name).stem
     others = ("posix", "linux") if windows else ("win32", "none")
     return stem.endswith(others) or name in (NOT_ON_WINDOWS if windows else ONLY_ON_WINDOWS)
 
 
-def unlisted(tracked: list[str], compiled: set[str], windows: bool) -> list[str]:
-    """The sources in `tracked` that `compiled`, a build on Windows or not, leaves out and no rule
+def unlisted(tracked: list[str], compiled: set[str], windows: bool, flavour: str) -> list[str]:
+    """The sources in `tracked` that `compiled`, a build of `flavour` on Windows or not, leaves out and no rule
     excuses; both are paths from the root, `/`-separated."""
     sources = [name for name in tracked if name.endswith(".cpp") and name.startswith(("apps/", "components/"))]
     return sorted(name for name in sources
-                  if name not in compiled and name not in ELSEWHERE and not _other_system(name, windows))
+                  if name not in compiled and name not in ELSEWHERE and not _other_system(name, windows)
+                  and ONLY_UNDER.get(name, flavour) == flavour)
 
 
 # What `cmake/Checks.cmake` puts in every first-party command, on each compiler family: a flag
@@ -74,5 +83,6 @@ def check(build: Build) -> int:
     tracked = working_tree_files("apps/*.cpp", "components/*.cpp")
     database = json.loads(read_text(build.dir / "compile_commands.json"))
     compiled = {os.path.relpath(entry["file"], ROOT).replace(os.sep, "/") for entry in database}
-    return report([f"{name}: tracked, and no list names it" for name in unlisted(tracked, compiled, WINDOWS)]
+    return report([f"{name}: tracked, and no list names it"
+                   for name in unlisted(tracked, compiled, WINDOWS, build.flavour)]
                   + misplaced_checks(database, str(ROOT)))

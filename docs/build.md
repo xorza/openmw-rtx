@@ -43,6 +43,14 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   finding ends the run however it was started.
   Refused: off under a sanitizer, GCC's advice for its flow warnings
   ([GCC](https://gcc.gnu.org/onlinedocs/gcc/Instrumentation-Options.html)); Clang warns before it instruments.
+- **Under ThreadSanitizer a program answers a `pthread_` function asked of the C library by handle**
+  (`components/platform/tsanlookuplinux.cpp`), with the global scope's, and what an interceptor meets called from a
+  library built without the sanitizer is not reported (`ignore_noninstrumented_modules`): NVIDIA's driver asks for
+  `pthread_create` through `dlvsym`, past the interceptor, and its first thread died in `malloc` under
+  `vkCreateDevice` ([LLVM issue 165104](https://github.com/llvm/llvm-project/issues/165104), open). With both the GPU
+  binary runs there, the renderer's device-side threads under the sanitizer for the first time. Refused: the GPU
+  binary left out of the flavour, as CI's leg has no device to run it on, which checked none of them; Mesa's
+  software driver, whose subgroups are 8 lanes where the trace's kernels ask 32.
 - **The standard library's assertions in every flavour but release**: libstdc++'s `_GLIBCXX_ASSERTIONS` and the MSVC
   STL's `_MSVC_STL_HARDENING`, which change no layout, so the set built without them links beside them. Refused:
   `_GLIBCXX_DEBUG` and `_ITERATOR_DEBUG_LEVEL`, which do; libc++, a set and a runtime of its own.

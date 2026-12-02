@@ -108,6 +108,7 @@ endif()
 # Links `openmw-system` into every target a folder under `components/`, `apps/` or `extern/` defines, and
 # `openmw-checks` into those under the first two, from `directory` down, but the interface and custom ones,
 # which compile nothing; a target that compiles a third party's source says so with `OPENMW_CHECKS OFF`.
+# A program takes ThreadSanitizer's lookup as well, in the flavour that has it (`components/platform`).
 # Every folder is walked, as `components/rtxvulkan` is added from the root; one outside those three, a
 # fetched project's, takes neither. Through the target's `LINK_LIBRARIES`, the property
 # `target_link_libraries` fills, so a target linked with either of its signatures takes them alike.
@@ -133,6 +134,16 @@ function(openmw_link_tree directory)
                     LINK_LIBRARIES
                         openmw-system
             )
+            if(type STREQUAL "EXECUTABLE" AND TARGET openmw-tsan-lookup)
+                set_property(
+                    TARGET
+                        ${target}
+                    APPEND
+                    PROPERTY
+                        LINK_LIBRARIES
+                            openmw-tsan-lookup
+                )
+            endif()
             get_target_property(checks ${target} OPENMW_CHECKS)
             if(folder MATCHES "^(components|apps)(/|$)" AND NOT checks STREQUAL "OFF")
                 set_property(

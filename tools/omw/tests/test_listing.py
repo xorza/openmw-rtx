@@ -36,12 +36,25 @@ class UnlistedTest(unittest.TestCase):
                 compiled = {"apps/openmw/engine.cpp", "apps/wizard/main.cpp", "components/misc/rng.cpp", own, counts,
                             paths}
                 unshield = [] if windows else [wizard]
-                self.assertEqual(unlisted(tracked, compiled, windows), sorted([*forgotten, *unshield]))
-                self.assertEqual(unlisted(tracked, compiled - {own}, windows), sorted([*forgotten, *unshield, own]))
-                self.assertEqual(unlisted(tracked, compiled - {counts}, windows),
+                self.assertEqual(unlisted(tracked, compiled, windows, "debug"), sorted([*forgotten, *unshield]))
+                self.assertEqual(unlisted(tracked, compiled - {own}, windows, "debug"),
+                                 sorted([*forgotten, *unshield, own]))
+                self.assertEqual(unlisted(tracked, compiled - {counts}, windows, "debug"),
                                  sorted([*forgotten, *unshield, counts]))
-                self.assertEqual(unlisted(tracked, compiled - {paths}, windows),
+                self.assertEqual(unlisted(tracked, compiled - {paths}, windows, "debug"),
                                  sorted([*forgotten, *unshield, paths]))
+
+    def test_a_source_one_flavour_compiles_is_excused_in_every_other(self):
+        lookup = "components/platform/tsanlookuplinux.cpp"
+        tracked = ["components/misc/rng.cpp", lookup]
+        compiled = {"components/misc/rng.cpp"}
+        # ThreadSanitizer's flavour owes the file, and no other flavour does; Windows has none of it by its name.
+        self.assertEqual(unlisted(tracked, compiled, False, "tsan"), [lookup])
+        self.assertEqual(unlisted(tracked, compiled | {lookup}, False, "tsan"), [])
+        for flavour in ("debug", "release", "asan"):
+            with self.subTest(flavour=flavour):
+                self.assertEqual(unlisted(tracked, compiled, False, flavour), [])
+        self.assertEqual(unlisted(tracked, compiled, True, "debug"), [])
 
 
 class MisplacedChecksTest(unittest.TestCase):
