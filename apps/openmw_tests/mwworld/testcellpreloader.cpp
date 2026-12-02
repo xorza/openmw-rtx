@@ -64,7 +64,7 @@ namespace MWWorld
             Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
             const osg::ref_ptr<osg::Group> root = new osg::Group;
             EmptyTerrain terrain(root);
-            CellPreloader preloader(&resources, nullptr, &terrain, nullptr);
+            CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
             preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
 
             const PositionCellGrid asked{ osg::Vec3f(100.0f, 200.0f, 300.0f), osg::Vec4i(-1, -1, 2, 2) };
@@ -129,7 +129,7 @@ namespace MWWorld
             Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
             const osg::ref_ptr<osg::Group> root = new osg::Group;
             EmptyTerrain terrain(root);
-            CellPreloader preloader(&resources, nullptr, &terrain, nullptr);
+            CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
             preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
             preloader.setExpiryDelay(5.0);
             preloader.setMaxCacheSize(20);

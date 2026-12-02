@@ -159,7 +159,9 @@ namespace RtxTool
             watch.frame(world.frame(30.0), places);
             watch.frame(world.frame(31.0), places);
             world.mActive.push_back(&world.mCells[2]);
-            watch.frame(world.frame(60.0), places);
+            WatchFrame crossed = world.frame(60.0);
+            crossed.mHeldAtCrossing = Rtx::CrossingHold{ .mMs = 22.5, .mNearMs = 0.0, .mCovers = 2 };
+            watch.frame(crossed, places);
             watch.frame(world.frame(10.0), places);
 
             ASSERT_EQ(watch.getTable().getFindings().size(), 1u);
@@ -168,7 +170,8 @@ namespace RtxTool
             EXPECT_EQ(hitch->mCount, 2u);
             EXPECT_DOUBLE_EQ(hitch->mWorstMs, 60.0);
             EXPECT_EQ(hitch->mPlace.mFrame, 6u);
-            EXPECT_TRUE(hitch->mNote.starts_with("60.0 ms after 31.0, the game loading 1 cells: 0 meshes arrived, "))
+            EXPECT_TRUE(hitch->mNote.starts_with(
+                "60.0 ms after 31.0, the game loading 1 cells, its crossing held 22.5 ms: 0 meshes arrived, "))
                 << hitch->mNote;
 
             watch.endLeg(leg, BenchPlace{}, {}, places);
@@ -180,7 +183,8 @@ namespace RtxTool
             EXPECT_NE(find(watch.getTable(), FindingKind::Outrun,
                           "cell 4,0 never stood whole while the player was in its column"),
                 nullptr);
-            EXPECT_EQ(watch.getTable().getFindings().size(), 3u) << "the cell the player stood whole in was outrun";
+            EXPECT_NE(find(watch.getTable(), FindingKind::HeldAtCrossing, "leg-1"), nullptr);
+            EXPECT_EQ(watch.getTable().getFindings().size(), 4u) << "the cell the player stood whole in was outrun";
 
             // **A paced run's slow frames are its limiter's**, and no finding; its hitches are still hitches. The
             // next leg counts from nothing.
@@ -270,11 +274,22 @@ namespace RtxTool
             watch.frame(cut, places);
             WatchFrame whole = world.frame(std::nullopt);
             whole.mLack = {};
-            whole.mHeldAtCrossingMs = 30.0;
+            // Held 30 ms with nothing near lacking, for a hand-over that did more than place.
+            whole.mHeldAtCrossing = Rtx::CrossingHold{ .mMs = 30.0,
+                .mNearMs = 0.0,
+                .mCovers = 2,
+                .mLacked = Rtx::WorldLack{ .mArriving = true },
+                .mNearLacked = {} };
             watch.frame(whole, places);
             WatchFrame popped = world.frame(std::nullopt);
             popped.mCellsAdoptedInReach = 2;
-            popped.mHeldAtCrossingMs = 50.0;
+            // And 50 ms, 35 of them for the two meshes near that its first covered frame lacked, of the cell and the
+            // nine images the whole reach did.
+            popped.mHeldAtCrossing = Rtx::CrossingHold{ .mMs = 50.0,
+                .mNearMs = 35.0,
+                .mCovers = 3,
+                .mLacked = Rtx::WorldLack{ .mCellsToStand = 1, .mMissing = Rtx::MissingDemanded{ .mAsked = 9 } },
+                .mNearLacked = Rtx::WorldLack{ .mMissing = Rtx::MissingDemanded{ .mMeshes = 2 } } };
             watch.frame(popped, places);
             for (const auto& [meshes, steps] :
                 { std::pair{ 0u, 0u }, std::pair{ 4u, 0u }, std::pair{ 1u, 3u }, std::pair{ 0u, 0u } })
@@ -300,7 +315,14 @@ namespace RtxTool
             EXPECT_EQ(step->mPlace.mFrame, 6u);
             const Finding* const held = find(watch.getTable(), FindingKind::HeldAtCrossing, "leg-1");
             ASSERT_NE(held, nullptr);
-            EXPECT_EQ(held->mNote, "2 crossings held for their band, 80 ms in all");
+            EXPECT_EQ(held->mNote,
+                "2 crossings held for their band, 80 ms in all; the longest lacked 1 cells short, 9 images still being "
+                "made (9 on their way, 0 come and waiting for room, not yet asked 0 files, 0 bakes and 0 composites, "
+                "and "
+                "0 made with no room) over 3 covered frames; 1 of them 35 ms for what is near, the longest 35.0 ms for "
+                "2 "
+                "meshes still being built (0 with no room, 0 of them of a large class)");
+            EXPECT_EQ(held->mWorstMs, 50.0);
             EXPECT_EQ(held->mPlace.mFrame, 3u) << "the longer";
 
             const Stop next = legOf("leg-2");

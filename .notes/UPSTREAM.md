@@ -166,6 +166,14 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   is gone and the stamp is `preload`'s own lines again. Cost: a conflict with an edit to that loop. Approved with
   item 10 of the tree and content memory plan (2026-11-17), and the stamp with the renderer review's plan
   (2026-12-01).
+- `CellPreloader` takes the renderer and its work item tells it each model it loaded, on the preload worker
+  (`MWRender::Renderer::notePreloaded`), a call a renderer that reads a model's textures as it draws it answers with
+  nothing: the ray tracer holds a frame until what the game stands for itself stands, and the textures of a cell's
+  objects were first known as the game inserted them, so a crossing into a cell of 170 such files held the
+  handheld's frame 90 to 220 ms. The game's own preloader loads those models a second ahead. Refused: the model list
+  handed back on the main thread, under which the fork's reader loaded each model a second time beside the worker.
+  Cost: a conflict with an edit to the work item's loop or to `CellPreloader`'s constructor and the line of
+  `Scene`'s that makes it. Approved 2026-12-02.
 - `CellPreloader::isTerrainLoaded` reads the delay the resource system was made with and last set
   (`ResourceSystem::getExpiryDelay`), where it read the scene manager's: a budgeted manager is made with none, so
   the terrain read as never loaded and every exterior crossing of a played session preloaded it again. Cost: a

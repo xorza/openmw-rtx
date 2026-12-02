@@ -23,6 +23,7 @@
 #include "cellsupply.hpp"
 #include "cellworld.hpp"
 #include "held.hpp"
+#include "materialsahead.hpp"
 #include "predictedbands.hpp"
 #include "prepared.hpp"
 #include "readermemory.hpp"
@@ -128,6 +129,12 @@ namespace Rtx
         /// stands a band hidden around (`MWRender::TracedTerrain::createView`). Its lock is its own.
         PredictedBands& getPredictedBands() { return mPredictedBands; }
 
+        /// What the game's preloader tells of the models it loaded, whose materials a walk holds ahead of the cell
+        /// that wears them (`MaterialsAhead`): `read` from the preload worker. It reads under the world `follow` is
+        /// told, and keeps what it holds through a reader made again, which lent it nothing: the rooms behind a
+        /// door are another worldspace, and their models were told from this one.
+        MaterialsAhead& getAhead() { return mAhead; }
+
         /// `CellSupply::getReaderMemory`.
         ReaderMemory getReaderMemory() { return mSupply.getReaderMemory(); }
 
@@ -156,8 +163,14 @@ namespace Rtx
         bool adoptsThrough(const SceneAdopter& adopter) const { return &mAdopter == &adopter; }
 
         /// Gives the adopter back every hold `forget` let go of, for a ring the frame will not walk
-        /// again — a world detached. `collect` does the same at both ends of a walk.
-        void releaseHolds() { mHolds.releaseParts(mAdopter); }
+        /// again — a world detached. `collect` does the same at both ends of a walk. **And everything held ahead**,
+        /// which no reader lent and `forget` leaves standing.
+        void releaseHolds()
+        {
+            mHolds.releaseParts(mAdopter);
+            mAhead.forget(mAdopter.getScene());
+            mAhead.release(mAdopter);
+        }
 
         /// Appends the reference number of every static standing in the top level, for a check
         /// that asks the game whether it stands the same one.
@@ -290,6 +303,7 @@ namespace Rtx
         std::vector<osg::Vec3f> mPredictedCentres;
 
         PredictedBands mPredictedBands;
+        MaterialsAhead mAhead;
 
         /// How many cells the band held when `retarget` last walked it, the reach and the band past it,
         /// or nought where the last walk stood nothing — indoors, or with no reader. The grass band's

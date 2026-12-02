@@ -60,6 +60,10 @@ namespace Rtx
         mTurn.step(Turn::Followed, Turn::Collected, Turn::Followed);
         mAround = around;
         mPlacer.setNightDay(around.mNightDay);
+        mAhead.follow(
+            MaterialsAhead::World{
+                .mAbove = around.mWorld.mAbove, .mMask = around.mWorld.mMask, .mStore = around.mWorld.mStore },
+            mAdopter.getScene());
 
         if (mSupply.isReading(around.mWorld))
             return;
@@ -404,6 +408,7 @@ namespace Rtx
         mHolds.releaseParts(mAdopter);
         walkRings(stats, frame, eye);
         mHolds.releaseParts(mAdopter);
+        mAhead.collect(mAdopter);
 
         // Asserted after every walk, so a placement that outlived its cell, or a cell whose
         // placement went missing, is found on the frame it happened rather than seen at the horizon.

@@ -30,6 +30,7 @@ namespace Terrain
 namespace MWRender
 {
     class LandManager;
+    class Renderer;
 }
 
 namespace Loading
@@ -45,8 +46,10 @@ namespace MWWorld
     class CellPreloader
     {
     public:
+        /// @param renderer told each model a cell's preload loaded, on the preload worker
+        ///        (`MWRender::Renderer::notePreloaded`).
         CellPreloader(Resource::ResourceSystem* resourceSystem, Resource::BulletShapeManager* bulletShapeManager,
-            Terrain::World* terrain, MWRender::LandManager* landManager);
+            Terrain::World* terrain, MWRender::LandManager* landManager, MWRender::Renderer* renderer);
         ~CellPreloader();
         CellPreloader(const CellPreloader&) = delete;
         CellPreloader& operator=(const CellPreloader&) = delete;
@@ -103,6 +106,7 @@ namespace MWWorld
         Resource::BulletShapeManager* mBulletShapeManager;
         Terrain::World* mTerrain;
         MWRender::LandManager* mLandManager;
+        MWRender::Renderer* mRenderer;
         std::shared_ptr<SceneUtil::WorkQueue> mWorkQueue;
         double mExpiryDelay;
         std::size_t mMinCacheSize = 0;

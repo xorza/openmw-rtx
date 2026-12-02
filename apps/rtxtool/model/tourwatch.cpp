@@ -87,17 +87,17 @@ namespace RtxTool
             mTable.count(kind, detail, met.mMs);
     }
 
-    void TourWatch::addHitch(const ClosedSpan& span, const std::size_t loaded, FindingPlaces& places)
+    void TourWatch::addHitch(const HitchMet& hitch, FindingPlaces& places)
     {
-        const double frameMs = span.mSpend.at(Rtx::Timing::Frame);
-        describeHitchKey(mHitch, mLeg, span.mSpend);
+        const double frameMs = hitch.mSpan.mSpend.at(Rtx::Timing::Frame);
+        describeHitchKey(mHitch, mLeg, hitch.mSpan.mSpend);
         if (!mTable.takesPlace(FindingKind::Hitch, mHitch, frameMs))
         {
             mTable.count(FindingKind::Hitch, mHitch, frameMs);
             return;
         }
         mTable.add(FindingKind::Hitch, mHitch, places.read(mLeg, mFrame, mAir),
-            FindingMet{ .mMs = frameMs, .mNote = describeHitch(span, mLastMs, loaded) });
+            FindingMet{ .mMs = frameMs, .mNote = describeHitch(hitch) });
     }
 
     void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places)
@@ -145,18 +145,21 @@ namespace RtxTool
         if (mStoodWhole && frame.mCellsAdoptedInReach > 0)
             note(mPops, frame.mCellsAdoptedInReach, places);
         mStoodWhole = mStoodWhole || frame.mLack.isWhole();
-        if (frame.mHeldAtCrossingMs.has_value())
+        if (const std::optional<Rtx::CrossingHold>& hold = frame.mHeldAtCrossing)
         {
-            if (!mHeld.has_value() || *frame.mHeldAtCrossingMs > mHeld->mWorstMs)
+            if (!mHeld.has_value())
+                mHeld = Held{};
+            if (mHeld->mCount == 0 || hold->mMs > mHeld->mWorstHold.mMs)
             {
-                const Held before = mHeld.value_or(Held{});
-                mHeld = Held{ .mWorst = places.read(mLeg, mFrame, mAir),
-                    .mWorstMs = *frame.mHeldAtCrossingMs,
-                    .mTotalMs = before.mTotalMs,
-                    .mCount = before.mCount };
+                mHeld->mWorst = places.read(mLeg, mFrame, mAir);
+                mHeld->mWorstHold = *hold;
             }
-            mHeld->mTotalMs += *frame.mHeldAtCrossingMs;
+            if (hold->mNearMs > mHeld->mWorstNear.mNearMs)
+                mHeld->mWorstNear = *hold;
+            mHeld->mTotalMs += hold->mMs;
+            mHeld->mNearMs += hold->mNearMs;
             ++mHeld->mCount;
+            mHeld->mNearCount += hold->mNearMs > 0.0 ? 1 : 0;
         }
 
         const std::optional<ClosedSpan>& measured = frame.mMeasured;
@@ -198,7 +201,13 @@ namespace RtxTool
             // **Whose it was, said**: `update` is the game's own work between two frames, and a frame the game made
             // cells active on is one it loaded them on.
             if (mLastMs > 0.0 && frameMs > sHitchRatio * mLastMs)
-                addHitch(seen, loaded, places);
+                addHitch(
+                    HitchMet{ .mSpan = seen,
+                        .mLastMs = mLastMs,
+                        .mLoaded = loaded,
+                        .mHeldMs = frame.mHeldAtCrossing.has_value() ? std::optional<double>(frame.mHeldAtCrossing->mMs)
+                                                                     : std::nullopt },
+                    places);
         }
         mLastMs = frameMs;
     }
@@ -246,9 +255,16 @@ namespace RtxTool
                                 "{} textures raised a level in view over the measured frames", mLevelSteps->mCount) });
         if (mHeld.has_value())
             mTable.add(FindingKind::HeldAtCrossing, mLeg, mHeld->mWorst,
-                FindingMet{ .mMs = mHeld->mWorstMs,
-                    .mNote = std::format(
-                        "{} crossings held for their band, {:.0f} ms in all", mHeld->mCount, mHeld->mTotalMs) });
+                FindingMet{ .mMs = mHeld->mWorstHold.mMs,
+                    .mNote
+                    = std::format("{} crossings held for their band, {:.0f} ms in all; the longest lacked {} over "
+                                  "{} covered frames; {} of them {:.0f} ms for what is near{}",
+                        mHeld->mCount, mHeld->mTotalMs, describeUnstood(mHeld->mWorstHold.mLacked),
+                        mHeld->mWorstHold.mCovers, mHeld->mNearCount, mHeld->mNearMs,
+                        mHeld->mNearCount == 0
+                            ? std::string()
+                            : std::format(", the longest {:.1f} ms for {}", mHeld->mWorstNear.mNearMs,
+                                  describeUnstood(mHeld->mWorstNear.mNearLacked))) });
 
         if (!mPaced && mSlow > 0 && mSlowWorst.has_value())
         {

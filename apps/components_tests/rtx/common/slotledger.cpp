@@ -146,6 +146,8 @@ namespace Rtx
             EXPECT_EQ(ledger.getOffsetOf(slots[16]), 4 * sMiB) << "the chunk's second slab";
             EXPECT_EQ(ledger.getBlockOf(slots[16]), chunk);
             EXPECT_EQ(ledger.getOwnerOf(slots[7]), SlotOwner{ 7 });
+            EXPECT_EQ(ledger.count().mBytesInSlots, 17 * 256 * sKiB) << "a stride a slot reserved";
+            EXPECT_EQ(ledger.count().mBytesHeld - ledger.count().mBytesInSlots, 64 * sMiB - 17 * 256 * sKiB);
             EXPECT_EQ(ledger.freeChunk(sImages), std::nullopt);
 
             ledger.commit(slots[3]);
@@ -167,6 +169,7 @@ namespace Rtx
             ledger.collect(epoch(5));
             const SlotCounts counts = ledger.count();
             EXPECT_EQ(counts.mSlotsRetiring, 0u);
+            EXPECT_EQ(counts.mBytesInSlots, 0u);
             EXPECT_EQ(counts.mSlabsInClass, 0u);
             EXPECT_EQ(counts.mPiecesFree, 16u);
             EXPECT_EQ(ledger.freeChunk(sImages), std::optional<BlockIndex>(chunk));

@@ -10,6 +10,7 @@
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
@@ -76,9 +77,9 @@ namespace MWRender
         /// `Rtx::CellStreamer::getCellsToShow`: set by a covered frame alone, whose wait it is.
         std::uint32_t mCellsToShow = 0;
 
-        /// How long a crossing since the frame before held the game on the loading screen for its band
-        /// (`RtxRenderer::standWhole`), nothing where none did.
-        std::optional<double> mHeldAtCrossingMs{};
+        /// What a crossing since the frame before held the game for (`RtxRenderer::standWhole`), nothing where none
+        /// did.
+        std::optional<Rtx::CrossingHold> mHeldAtCrossing{};
 
         /// What residency planned, issued and held as the world was handed over (`Rtx::Residency::getReport`): its
         /// demanded residents that stand nothing yet among it.
@@ -113,7 +114,7 @@ namespace MWRender
         Rtx::WorldLack lack() const
         {
             return Rtx::WorldLack{ .mCellsToStand = mCellsToStand,
-                .mMissing = mResidency.mMissingDemanded,
+                .mMissing = mResidency.mMissingShown,
                 .mArriving = mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
         }
     };

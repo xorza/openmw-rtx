@@ -194,10 +194,12 @@ namespace RtxTool
                 "whole 17   cancelled 5\n");
         }
 
-        /// **The residency line says each figure at its most over a place's frames, and the cap at its least**: two
-        /// frames, the first issuing 30 operations and copying 4 MiB under a cap of 900 MiB with 5 stand-ins, 2 of them
-        /// come and waiting for room, the second issuing 12 and uploading 16 MiB under 800 with 1 mesh missing; and no
-        /// line for a place that took none.
+        /// **The residency line says each figure at its most over a place's frames, the cap at its least, and what of
+        /// the most held stood in no slot**: three frames. The first issues 30 operations and copies 4 MiB under a cap
+        /// of 900 MiB with 5 stand-ins, 2 of them come and waiting for room, and holds 512 MiB, 500 of it in slots; the
+        /// second issues 12 and uploads 16 MiB under 800 with 1 mesh missing, and holds 256, 200 of it in slots; the
+        /// third holds 512 again, 505 in slots. Held at the most on the first and the third, 12 and 7 MiB in no slot:
+        /// 7, and the second's 56 is no figure of an arena at its fullest. And no line for a place that took none.
         TEST(RtxBenchRecordTest, theResidencyLineSaysEachFigureAtItsMost)
         {
             constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
@@ -208,24 +210,34 @@ namespace RtxTool
             first.mOpsIssued = 30;
             first.mBytesCopied = 4 * sMiB;
             first.mCapBytes = 900 * sMiB;
-            first.mMissingDemanded = Rtx::MissingDemanded{ .mAsked = 3, .mArrived = 2 };
+            first.mMissingShown = Rtx::MissingDemanded{ .mAsked = 3, .mArrived = 2 };
             first.mSlots.mSlotsLive = 70;
             first.mSlots.mBytesHeld = 512 * sMiB;
+            first.mSlots.mBytesInSlots = 500 * sMiB;
             Rtx::ResidencyReport second;
             second.mOpsIssued = 12;
             second.mBytesUploaded = 16 * sMiB;
             second.mCapBytes = 800 * sMiB;
-            second.mMissingDemanded = Rtx::MissingDemanded{ .mMeshes = 1 };
+            second.mMissingShown = Rtx::MissingDemanded{ .mMeshes = 1 };
             second.mStarvedTextures = 2;
             second.mSlots.mSlotsRetiring = 6;
+            second.mSlots.mBytesHeld = 256 * sMiB;
+            second.mSlots.mBytesInSlots = 200 * sMiB;
+            Rtx::ResidencyReport third;
+            third.mCapBytes = 900 * sMiB;
+            third.mSlots.mBytesHeld = 512 * sMiB;
+            third.mSlots.mBytesInSlots = 505 * sMiB;
             most.take(first);
+            EXPECT_EQ(most.mBytesUnusedAtMost, 12 * sMiB);
             most.take(second);
-            EXPECT_EQ(most.mFrames, 2u);
+            EXPECT_EQ(most.mBytesUnusedAtMost, 12 * sMiB) << "a frame that held less";
+            most.take(third);
+            EXPECT_EQ(most.mFrames, 3u);
             EXPECT_EQ(describeResidency(most),
                 "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 5   "
-                "meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held 512.0 MiB under a "
-                "cap of "
-                "800.0 MiB at the least   blocks refused 0   drains given up 0, waiting on another scene 0 frames\n");
+                "meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held 512.0 MiB, 7.0 of it "
+                "in no slot, under a cap of 800.0 MiB at the least   blocks refused 0   drains given up 0, waiting on "
+                "another scene 0 frames\n");
         }
 
         /// **The ring by distance, what stands of what it holds**, only the distances holding a placement, the last
@@ -444,12 +456,13 @@ namespace RtxTool
             residency.mBytesUploaded = 82;
             residency.mBytesCopied = 83;
             residency.mBelowWant = 84;
-            residency.mMissingDemanded = Rtx::MissingDemanded{ .mAsked = 85, .mMeshes = 86 };
+            residency.mMissingShown = Rtx::MissingDemanded{ .mAsked = 85, .mMeshes = 86 };
             residency.mStarvedTextures = 87;
             residency.mStarvedStructures = 88;
             residency.mSlots.mSlotsLive = 89;
             residency.mSlots.mSlotsRetiring = 90;
             residency.mSlots.mBytesHeld = 91;
+            residency.mSlots.mBytesInSlots = 60;
             residency.mCapBytes = 92;
             place.mResidency.take(residency);
             place.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64, .mStarvedLooks = 65 };
@@ -498,7 +511,7 @@ namespace RtxTool
                     R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 1, "opsIssued": 81, )"
                     R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 85, )"
                     R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
-                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "blocksRefused": 0, "drainsAbandoned": 0, "drainWaitFrames": 0}, "game": {"loadedCells": 63, )"
+                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31, "blocksRefused": 0, "drainsAbandoned": 0, "drainWaitFrames": 0}, "game": {"loadedCells": 63, )"
                     R"("preloadedCells": 64, )"
                     R"("starvedLooks": 65})"),
                 std::string::npos)

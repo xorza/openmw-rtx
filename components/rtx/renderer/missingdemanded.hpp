@@ -5,9 +5,10 @@
 
 namespace Rtx
 {
-    /// **Residents of a demanded tier the plan gives something that stand nothing yet, by why**: what a frame that
-    /// draws the whole world has none of, where a raise still on its way draws what stands below it, and what a wait
-    /// that stalls names (`Residency`).
+    /// **Residents the plan gives something that stand nothing yet, by why**, of the tiers a count is taken over,
+    /// what is shown or what is near (`ResidencyReport::mMissingShown`, `mMissingNear`): what a frame that draws the
+    /// whole world has none of, where a raise still on its way draws what stands below it, and what a wait that
+    /// stalls names (`Residency`).
     struct MissingDemanded
     {
         /// Textures whose texels were asked of the feed and have not come.

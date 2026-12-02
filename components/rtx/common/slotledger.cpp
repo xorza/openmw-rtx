@@ -463,6 +463,7 @@ namespace Rtx
         ++slab.mReserved;
         --mCounts.mSlotsFree;
         ++mCounts.mSlotsReserved;
+        mCounts.mBytesInSlots += held.mStride;
         if (slab.mFree.empty())
             std::erase(mClasses[of].mOpen, chosen);
         return Slot{ .mSlab = chosen, .mAt = at };
@@ -497,6 +498,7 @@ namespace Rtx
         slab.mSlots[slot.mAt] = SlotState::Free;
         slab.mFree.push_back(slot.mAt);
         ++mCounts.mSlotsFree;
+        mCounts.mBytesInSlots -= mClasses[slab.mClass].mStride;
         if (slab.mFree.size() == slab.mSlots.size())
         {
             closeSlab(slot.mSlab);
@@ -867,6 +869,7 @@ namespace Rtx
             counts.mSlabsDraining += slab.mState == SlabState::Draining ? 1 : 0;
             for (const SlotState state : slab.mSlots)
             {
+                counts.mBytesInSlots += state == SlotState::Free ? 0 : mClasses[slab.mClass].mStride;
                 counts.mSlotsFree += state == SlotState::Free ? 1 : 0;
                 counts.mSlotsReserved += state == SlotState::Reserved ? 1 : 0;
                 counts.mSlotsLive += state == SlotState::Live ? 1 : 0;

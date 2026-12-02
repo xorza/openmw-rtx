@@ -142,6 +142,10 @@ namespace MWRender
         void listAssetsToPreload(
             std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) noexcept override;
 
+        /// On the preload worker, and so with no word of the frame's phase: the ring's `MaterialsAhead` takes it
+        /// under its own lock.
+        void notePreloaded(const osg::Node& model) noexcept override;
+
         /// Where the sea stands: `WorldMirror::standSea` says why a cell decides it.
         void addCell(const MWWorld::CellStore* cell) noexcept override;
 
@@ -508,8 +512,8 @@ namespace MWRender
         /// `notifyWorldspaceChanged`, kept until a frame traces the world and spends it.
         Rtx::HistoryLoss mLoss = Rtx::HistoryLoss::None;
 
-        /// How long the last crossing held the game for its band, until the next traced frame's report says so.
-        std::optional<double> mHeldAtCrossingMs;
+        /// What the last crossing held the game for, until the next traced frame's report says so.
+        std::optional<Rtx::CrossingHold> mHeldAtCrossing;
 
         /// The worldspace the crash catcher was last told the player is in, so a load's every cell tells it once.
         ESM::RefId mWorldspace;

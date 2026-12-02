@@ -308,6 +308,7 @@ openmw_rtx_layer(
         renderer/sceneuploader.cpp
     HEADERS
         renderer/channel.hpp
+        renderer/crossinghold.hpp
         renderer/denoiserimage.hpp
         renderer/framedescriber.hpp
         renderer/framedigest.hpp
@@ -356,6 +357,7 @@ openmw_rtx_layer(
         mirror/cells/groundadopter.cpp
         mirror/cells/groundreader.cpp
         mirror/cells/held.cpp
+        mirror/cells/materialsahead.cpp
         mirror/cells/predictedbands.cpp
         mirror/cells/referenceword.cpp
         mirror/cells/ringasks.cpp
@@ -393,6 +395,8 @@ openmw_rtx_layer(
         mirror/cells/groundadopter.hpp
         mirror/cells/groundreader.hpp
         mirror/cells/held.hpp
+        mirror/cells/materialsahead.hpp
+        mirror/cells/modelmaterials.hpp
         mirror/cells/nightday.hpp
         mirror/cells/predictedbands.hpp
         mirror/cells/prepared.hpp

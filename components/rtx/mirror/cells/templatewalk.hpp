@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 #include <osg/Matrix>
@@ -16,6 +17,7 @@
 #include <components/rtx/mirror/shading.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 
+#include "modelmaterials.hpp"
 #include "nightday.hpp"
 #include "prepared.hpp"
 
@@ -60,6 +62,12 @@ namespace Rtx
         ///        the frame's walks are handed theirs.
         void read(const osg::Node& root, osg::Node::NodeMask mask, PreparedModel& into, ThreadContent& content);
 
+        /// Walks `root` as `read` does and appends to `into` the material of every drawable it would read a part of,
+        /// each chain of state sets once, none for a drawable under no state set, and none of the meshes: what a
+        /// model's textures are known by before anything places it (`ModelMaterials`).
+        void readMaterials(
+            const osg::Node& root, osg::Node::NodeMask mask, ModelMaterials& into, ThreadContent& content);
+
         void apply(osg::Node& node) override;
         void apply(osg::Transform& node) override;
         void apply(osg::Drawable& drawable) override;
@@ -72,11 +80,20 @@ namespace Rtx
         /// Puts `stateSet` at the near end of the chain, with the fade resolved through it.
         void pushShading(const osg::StateSet& stateSet);
 
-        /// Reads the drawable the walk is standing at into a part of `mInto`, under the state sets
-        /// in force at it.
-        void take(const osg::Drawable& drawable);
+        /// Walks `root` under `mask`, the state above first in force, taking each drawable into `mInto`.
+        void walk(const osg::Node& root, osg::Node::NodeMask mask, ThreadContent& content);
 
-        PreparedModel* mInto = nullptr;
+        /// Appends the material of the drawable the walk is standing at to `into`, where its chain is one no
+        /// drawable before it stood under.
+        void takeMaterial(const osg::Drawable& drawable, ModelMaterials& into);
+
+        /// Reads the drawable the walk is standing at into a part of `into`, under the state sets
+        /// in force at it.
+        void take(const osg::Drawable& drawable, PreparedModel& into);
+
+        /// What the walk in progress fills, a model's parts or its materials alone, and null between walks: one
+        /// member, so a walk a throw ended leaves the next nothing of the other kind to fill.
+        std::variant<PreparedModel*, ModelMaterials*> mInto;
 
         /// What the read under way computes with, handed at `read`.
         ThreadContent* mContent = nullptr;
@@ -104,8 +121,5 @@ namespace Rtx
         std::vector<Shading> mShading;
 
         osg::ref_ptr<const osg::StateSet> mAbove;
-
-        /// Notes why a drawable is left out, the first time the model leaves one.
-        void refuse(std::string_view why);
     };
 }

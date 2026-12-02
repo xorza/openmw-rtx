@@ -8,6 +8,7 @@
 #include <span>
 
 #include <apps/openmw/mwrender/landmanager.hpp>
+#include <apps/openmw/mwrender/renderer.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/loadinglistener/reporter.hpp>
 #include <components/misc/constants.hpp>
@@ -66,7 +67,8 @@ namespace MWWorld
             /// Constructor to be called from the main thread.
             explicit PreloadItem(MWWorld::CellStore* cell, Resource::SceneManager* sceneManager,
                 Resource::BulletShapeManager* bulletShapeManager, Resource::KeyframeManager* keyframeManager,
-                Terrain::World* terrain, MWRender::LandManager* landManager, bool preloadInstances)
+                Terrain::World* terrain, MWRender::LandManager* landManager, MWRender::Renderer* renderer,
+                bool preloadInstances)
                 : mIsExterior(cell->getCell()->isExterior())
                 , mCellLocation(cell->getCell()->getExteriorCellLocation())
                 , mCellId(cell->getCell()->getId())
@@ -75,6 +77,7 @@ namespace MWWorld
                 , mKeyframeManager(keyframeManager)
                 , mTerrain(terrain)
                 , mLandManager(landManager)
+                , mRenderer(renderer)
                 , mPreloadInstances(preloadInstances)
                 , mAbort(false)
             {
@@ -129,7 +132,9 @@ namespace MWWorld
                                 mPreloadedOwnedObjects.insert(mKeyframeManager->get(kfname));
                         }
 
-                        mPreloadedObjects.insert(mSceneManager->getTemplate(mesh));
+                        const osg::ref_ptr<const osg::Node> loaded = mSceneManager->getTemplate(mesh);
+                        if (mPreloadedObjects.insert(loaded).second)
+                            mRenderer->notePreloaded(*loaded);
                         if (mPreloadInstances)
                             mPreloadedOwnedObjects.insert(mBulletShapeManager->cacheInstance(mesh));
                         else
@@ -153,6 +158,7 @@ namespace MWWorld
             Resource::KeyframeManager* mKeyframeManager;
             Terrain::World* mTerrain;
             MWRender::LandManager* mLandManager;
+            MWRender::Renderer* mRenderer;
             bool mPreloadInstances;
 
             std::atomic<bool> mAbort;
@@ -223,11 +229,13 @@ namespace MWWorld
     }
 
     CellPreloader::CellPreloader(Resource::ResourceSystem* resourceSystem,
-        Resource::BulletShapeManager* bulletShapeManager, Terrain::World* terrain, MWRender::LandManager* landManager)
+        Resource::BulletShapeManager* bulletShapeManager, Terrain::World* terrain, MWRender::LandManager* landManager,
+        MWRender::Renderer* renderer)
         : mResourceSystem(resourceSystem)
         , mBulletShapeManager(bulletShapeManager)
         , mTerrain(terrain)
         , mLandManager(landManager)
+        , mRenderer(renderer)
         , mExpiryDelay(0.0)
         , mPreloadInstances(true)
         , mLastResourceCacheUpdate(0.0)
@@ -299,7 +307,7 @@ namespace MWWorld
         }
 
         auto item = std::make_shared<PreloadItem>(&cell, mResourceSystem->getSceneManager(), mBulletShapeManager,
-            mResourceSystem->getKeyframeManager(), mTerrain, mLandManager, mPreloadInstances);
+            mResourceSystem->getKeyframeManager(), mTerrain, mLandManager, mRenderer, mPreloadInstances);
         mWorkQueue->addWorkItem(item);
 
         mPreloadCells.emplace(&cell, PreloadEntry(timestamp, item));

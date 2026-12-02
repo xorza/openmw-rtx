@@ -1081,8 +1081,12 @@ namespace Rtx
                         continue;
                     if (!ensureRoom(structure.mLooseClass, std::nullopt))
                     {
-                        ++mStructuresRoomless;
-                        mStructuresRoomlessLarge += mLedger.isLarge(structure.mLooseClass) ? 1u : 0u;
+                        // Of what is shown, as the meshes standing nothing they are counted among.
+                        if (tier <= HoldTier::Shown)
+                        {
+                            ++mStructuresRoomless;
+                            mStructuresRoomlessLarge += mLedger.isLarge(structure.mLooseClass) ? 1u : 0u;
+                        }
                         continue;
                     }
                     const Slot loose = reserve(structure.mLooseClass, ownerOf(indexOf(scene), true, row.at()));
@@ -1192,7 +1196,7 @@ namespace Rtx
                 mStandingChanges.push_back(StandingChange{ .mTexture = row, .mStands = stands });
             texture.mStoodReported = stands;
             const std::optional<std::uint8_t> level = live ? plan.mStanding : std::nullopt;
-            levelSteps += isDemanded(plan.mTier) && level.has_value() && texture.mLevelReported.has_value()
+            levelSteps += plan.mTier <= HoldTier::Shown && level.has_value() && texture.mLevelReported.has_value()
                     && *level < *texture.mLevelReported
                 ? 1u
                 : 0u;
@@ -1217,8 +1221,11 @@ namespace Rtx
         {
             for (const TextureIndex row : everyRow<TextureIndex>(each.mTextures.size()))
             {
+                // **What is shown, and nothing held hidden**: a predicted band's ground and what is asked ahead of a
+                // cell (`MaterialsAhead`) stand nothing in nobody's sight, and counted, a crossing waited for them and
+                // a frame that drew every texture in view was told as one that drew stand-ins.
                 const TexturePlanRow& plan = each.mTexturePlans[row];
-                if (!isDemanded(plan.mTier) || !plan.mPlanned.has_value() || plan.mStanding.has_value())
+                if (plan.mTier > HoldTier::Shown || !plan.mPlanned.has_value() || plan.mStanding.has_value())
                     continue;
                 const TextureResident& texture = each.mTextures[row];
                 const auto* const arriving = std::get_if<TextureArriving>(&texture.mStanding);
@@ -1242,7 +1249,7 @@ namespace Rtx
             }
             for (const StructurePlanRow& structure : each.mStructurePlans)
             {
-                if (!isDemanded(structure.mTier) || !structure.mPlanned || structure.mStands)
+                if (structure.mTier > HoldTier::Shown || !structure.mPlanned || structure.mStands)
                     continue;
                 ++missing.mMeshes;
                 if (structure.mTier <= HoldTier::Near)
@@ -1262,7 +1269,7 @@ namespace Rtx
         mReport.mLevelSteps = levelSteps;
         missing.mMeshesForRoom = mStructuresRoomless;
         missing.mMeshesForRoomLarge = mStructuresRoomlessLarge;
-        mReport.mMissingDemanded = missing;
+        mReport.mMissingShown = missing;
         mReport.mMissingNear = missingNear;
         return epoch;
     }

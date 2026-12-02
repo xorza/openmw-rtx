@@ -158,15 +158,16 @@ namespace Rtx
         std::uint32_t mWaiting = 0;
         std::uint32_t mWaitingDemanded = 0;
 
-        /// Residents of a demanded tier the plan gives something that stand nothing yet, by why.
-        MissingDemanded mMissingDemanded;
+        /// Residents of `HoldTier::Shown` and above the plan gives something that stand nothing yet, by why: what a
+        /// frame shows the world without, and a tour's change of cells waits on. What is held hidden is not among it.
+        MissingDemanded mMissingShown;
 
         /// Of those, the residents of `HoldTier::Near` and above: what a change of cells waits on but in a tour. The
         /// room's counts (`MissingDemanded::mMeshesForRoom`) are the whole's alone.
         MissingDemanded mMissingNear;
 
-        /// Textures of a demanded tier the hand-over raised from a level that stood to a finer one: each sharpened in
-        /// view, where it was drawn.
+        /// Textures of `HoldTier::Shown` and above the hand-over raised from a level that stood to a finer one: each
+        /// sharpened in view, where it was drawn.
         std::uint32_t mLevelSteps = 0;
 
         /// The blocks the device refused this frame, which hold the plan to what the arena held until the device is
@@ -456,7 +457,7 @@ namespace Rtx
         /// slab holding a slot of one until that scene is handed over again, or goes.
         std::vector<std::uint32_t> mUnhanded;
 
-        /// The demanded structures this hand-over's issue found no room for, and of those the ones of a large class.
+        /// The shown structures this hand-over's issue found no room for, and of those the ones of a large class.
         std::uint32_t mStructuresRoomless = 0;
         std::uint32_t mStructuresRoomlessLarge = 0;
         bool mPlanStale = true;

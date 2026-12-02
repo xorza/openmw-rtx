@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
@@ -59,8 +60,8 @@ namespace RtxTool
         std::uint32_t mCellsAdoptedInReach = 0;
         std::uint32_t mLevelSteps = 0;
 
-        /// How long a crossing just before this frame held the game for its band, nothing where none did.
-        std::optional<double> mHeldAtCrossingMs{};
+        /// What a crossing just before this frame held the game for, nothing where none did.
+        std::optional<Rtx::CrossingHold> mHeldAtCrossing{};
     };
 
     /// **How long a demanded texture may stand coarser than it wants before it is a finding**: two seconds of frames at
@@ -130,7 +131,7 @@ namespace RtxTool
 
         /// Counts the hitch `span` is, as it stood on the screen (`Rtx::FrameSpend::seen`), by its leg and the
         /// stretch it spent most in, placed at the worst of them with `loaded` the cells the game made active on it.
-        void addHitch(const ClosedSpan& span, std::size_t loaded, FindingPlaces& places);
+        void addHitch(const HitchMet& hitch, FindingPlaces& places);
 
         double mBudgetMs = 0.0;
         bool mPaced = false;
@@ -205,13 +206,18 @@ namespace RtxTool
         std::optional<Met> mLateStands;
         std::optional<Met> mLevelSteps;
 
-        /// The crossings held for their band: how many, how long in all, and the longest and where it was met.
+        /// The crossings held for their band: how many and how long in all, how many of them lacked something near
+        /// and how long for that alone, which is what the game's own change holds for, the longest of those, and the
+        /// longest of all and where it was met.
         struct Held
         {
             FindingPlace mWorst;
-            double mWorstMs = 0.0;
+            Rtx::CrossingHold mWorstHold;
+            Rtx::CrossingHold mWorstNear;
             double mTotalMs = 0.0;
+            double mNearMs = 0.0;
             std::uint32_t mCount = 0;
+            std::uint32_t mNearCount = 0;
         };
         std::optional<Held> mHeld;
 

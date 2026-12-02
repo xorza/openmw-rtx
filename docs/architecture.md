@@ -456,6 +456,23 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   for the rim it reads ahead. A wait that brings
   it no nearer for ten seconds shows the world, said. Refused: the preload worker blocking until the ring stands,
   which waits on the main thread with nothing between them; a timed hold.
+- **What the game preloads is asked ahead** (`MaterialsAhead`), by the user's decision: the game's cell preloader
+  tells the renderer each model it loaded, on its worker (`Renderer::notePreloaded`), about a second before it
+  predicts the crossing, and the renderer reads the model's materials there, with none of its meshes, and holds their
+  textures `Hidden` at their floor until the walk that places the cell's objects asks the rest. A change of cells
+  waits for what stands nothing, so a texture at its floor does not hold it, and a cell's objects arrive a cell away
+  or more. The models held are the 1024 told last, since nothing tells when a preload ended. Refused: the textures
+  known first as the game inserts a cell's objects, under which a crossing into a cell of 170 such files held the
+  handheld's frame 90 to 220 ms; the same asked at the finest footprint, as the walk asks, which under the
+  handheld's cap stood shown content late, a mesh standing nothing on 177 measured frames of a leg against 32; the
+  cell reader resolving each cell's objects itself, which writes the game's rule for what an actor wears a second
+  time; and the model list handed over on the main thread, which loads each model twice
+  (`research/2026-12-02-crossing-holds-for-what-the-game-inserts.md`).
+- **What is counted as missing is what is shown** (`ResidencyReport::mMissingShown`): the residents of
+  `HoldTier::Shown` and above that stand nothing. What is held hidden, a predicted band's ground and what is asked
+  ahead of a cell, stands nothing in nobody's sight. Refused: every demanded tier counted, under which a tour's
+  crossing waited for what no frame shows and a frame that drew every texture in view was told as one that drew
+  stand-ins, 485 of them at the most on a leg that drew 45.
 - **Ahead by upstream's predictions, hidden until in reach**: a view the preloader holds is a slot of
   `Rtx::PredictedBands`, which `TracedTerrain::preload` fills with the position predicted and returns; the streamer
   wants a band of cells around each centre after the eye's, holds their ground `Hidden` and asks their materials from

@@ -109,10 +109,15 @@ namespace RtxTool
             EXPECT_EQ(key, "led by walk on leg-2");
 
             const ClosedSpan span{ .mSpend = spend, .mArrived = 3 };
-            EXPECT_EQ(describeHitch(span, 24.4, 0),
+            EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4 }),
                 "77.4 ms after 24.4: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
-            EXPECT_EQ(describeHitch(span, 24.4, 2),
+            EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2 }),
                 "77.4 ms after 24.4, the game loading 2 cells: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
+            EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2, .mHeldMs = 41.25 }),
+                "77.4 ms after 24.4, the game loading 2 cells, its crossing held 41.2 ms: 3 meshes arrived, walk 60.0 "
+                "update 52.4 finish 10.3");
+            EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mHeldMs = 8.0 }),
+                "77.4 ms after 24.4, its crossing held 8.0 ms: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
         }
 
         /// **Past its bound a finding is counted as dropped, by kind**, so the run's memory holds whatever the content

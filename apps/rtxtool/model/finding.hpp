@@ -159,9 +159,26 @@ namespace RtxTool
     /// builds no string.
     void describeHitchKey(std::string& into, std::string_view leg, const Rtx::FrameSpend& spend);
 
-    /// What the hitch `span` came to, where it is placed: its frame after `lastMs`, the `loaded` cells the game made
-    /// active on it, the meshes that arrived and where the time went.
-    std::string describeHitch(const ClosedSpan& span, double lastMs, std::size_t loaded);
+    /// A hitch as its note tells it.
+    struct HitchMet
+    {
+        /// The span the slow frame closed.
+        ClosedSpan mSpan;
+
+        /// The frame before's time.
+        double mLastMs = 0.0;
+
+        /// How many cells the game made active on it.
+        std::size_t mLoaded = 0;
+
+        /// How long a crossing held it for its band (`Rtx::CrossingHold::mMs`), nothing where none did: the
+        /// renderer's own wait inside `update`, which is otherwise read as the game's.
+        std::optional<double> mHeldMs{};
+    };
+
+    /// What `hitch` came to, where it is placed: its frame after the one before, the cells the game made active on
+    /// it and how long its crossing was held, the meshes that arrived and where the time went.
+    std::string describeHitch(const HitchMet& hitch);
 
     /// What a soak's two passes are held to each other by: what the place has in use — the content's vertices and
     /// indices, the instances placed, the structures' live bytes and the textures something names — and the median

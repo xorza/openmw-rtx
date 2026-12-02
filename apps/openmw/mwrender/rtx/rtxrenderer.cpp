@@ -440,6 +440,20 @@ namespace MWRender
         SkyReader::listAssets(*getResources().getVFS(), models, textures);
     }
 
+    void RtxRenderer::notePreloaded(const osg::Node& model) noexcept
+    {
+        // A model whose materials do not read is the frame's walk's to refuse, where the cell loads.
+        try
+        {
+            mMirror.getRing().getAhead().read(model);
+        }
+        catch (const std::exception& e)
+        {
+            Log(Debug::Warning) << "Ray tracing read nothing ahead of the preloaded model \"" << model.getName()
+                                << "\": " << e.what();
+        }
+    }
+
     void RtxRenderer::windowResized(
         std::int32_t, std::int32_t, const std::int32_t width, const std::int32_t height) noexcept
     {
@@ -701,13 +715,20 @@ namespace MWRender
         // nothing of the hand-over: the distant geometry arriving behind it extends every one, which it would wait out.
         const bool near = mStandsAtChange == Rtx::HoldTier::Near;
         FrameReport report;
-        const auto missingOf
-            = [&] { return near ? report.mResidency.mMissingNear : report.mResidency.mMissingDemanded; };
+        const auto missingOf = [&] { return near ? report.mResidency.mMissingNear : report.mResidency.mMissingShown; };
+        // What the game's own rule still waits for after a covered frame, the tier held or not: a tour's hold says
+        // beside its length how much of it a player's crossing has (`Rtx::CrossingHold::mNearMs`).
+        std::uint32_t nearLeft = 0;
+        std::uint32_t nearCells = 0;
+        std::uint32_t covers = 0;
         const auto cover = [&] {
             advance(getFrameStamp().getSimulationTime());
             report = FrameReport{};
             coverFrame(frame, view, report);
+            ++covers;
             const std::uint32_t lacking = report.mCellsToShow + missingOf().total();
+            nearCells = near ? report.mCellsToShow : mMirror.getRing().getCellsToShow(Rtx::HoldTier::Near);
+            nearLeft = nearCells + report.mResidency.mMissingNear.total();
             if (lacking == 0 && (near || report.mUpload.mKind == Rtx::SceneUpload::Kind::Placed))
                 return 0u;
             return std::max(1u, lacking);
@@ -715,6 +736,10 @@ namespace MWRender
 
         // **A crossing whose band stands returns with no frame shown**, and a cut that stands at once with none either.
         std::uint32_t left = cover();
+        const Rtx::WorldLack lacked{ .mCellsToStand = report.mCellsToShow,
+            .mMissing = missingOf(),
+            .mArriving = !near && report.mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
+        const Rtx::WorldLack nearLacked{ .mCellsToStand = nearCells, .mMissing = report.mResidency.mMissingNear };
         // An outdoor change's walk asks for its cells: with none asked there is nothing to show by the count, and the
         // world came in a cell a frame after the wait, as a change described from the room it left did.
         assert((frame.mWorld.mLocation != Location::Exterior || mMirror.getRing().asks())
@@ -722,6 +747,7 @@ namespace MWRender
         if (left == 0)
             return;
         const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
+        std::optional<double> nearStoodMs = nearLeft == 0 ? std::optional<double>(0.0) : std::nullopt;
 
         // **A wait that brings it no nearer ends**, said, rather than holding the game on a screen for good: what
         // stands short of whole then is the harness's finding to name.
@@ -741,6 +767,9 @@ namespace MWRender
                             const std::uint32_t before = left;
                             left = cover();
                             const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+                            // Before the hold's end alone: what stands with the rest was held for the whole of it.
+                            if (left > 0 && nearLeft == 0 && !nearStoodMs.has_value())
+                                nearStoodMs = Rtx::since(began, now);
                             if (left < least)
                             {
                                 least = left;
@@ -760,7 +789,16 @@ namespace MWRender
                     },
                 .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); } });
         if (changed.mChange == WorldChange::Crossing)
-            mHeldAtCrossingMs = Rtx::since(began, std::chrono::steady_clock::now());
+        {
+            const double heldMs = Rtx::since(began, std::chrono::steady_clock::now());
+            mHeldAtCrossing = Rtx::CrossingHold{
+                .mMs = heldMs,
+                .mNearMs = nearStoodMs.value_or(heldMs),
+                .mCovers = covers,
+                .mLacked = lacked,
+                .mNearLacked = nearLacked,
+            };
+        }
         if (gaveUp)
         {
             const Rtx::MissingDemanded missing = missingOf();
@@ -1325,7 +1363,7 @@ namespace MWRender
         report.mSpend.at(Rtx::Timing::Present) = mTimer.takePresent();
 
         report.mWalked = mWalked;
-        report.mHeldAtCrossingMs = std::exchange(mHeldAtCrossingMs, std::nullopt);
+        report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);
 
         // Every traced frame, whether or not the device has answered for one yet, and the first
         // too, which a save or a skipped menu traces: the run counts the frames it traced, and

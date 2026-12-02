@@ -40,6 +40,7 @@ namespace osg
     class FrameStamp;
     class Group;
     class Image;
+    class Node;
     class Stats;
 }
 
@@ -220,6 +221,11 @@ namespace MWRender
             std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures)
         {
         }
+
+        /// A model the game's cell preloader loaded for a cell it expects the player to enter, told **on the preload
+        /// worker**, once by each cell's preload that names it: what a renderer that stands a texture before a frame
+        /// shows it reads ahead of the cell. Nothing for one that reads a model's textures as it draws it.
+        virtual void notePreloaded(const osg::Node& model) {}
 
         /// How far from the eye ground is built, straight ahead: what the local map is a map of.
         /// Nought where the ground reaches no further than the cells the simulation has loaded.

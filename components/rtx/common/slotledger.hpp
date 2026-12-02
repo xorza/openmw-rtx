@@ -132,6 +132,10 @@ namespace Rtx
         std::uint32_t mBlocksAsked = 0;
         std::uint32_t mBlocksHeld = 0;
         std::uint64_t mBytesHeld = 0;
+
+        /// The bytes of every slot that is not free, a stride each: what is held less this stands in no slot, the
+        /// free slots, the free pieces and what a slab's strides leave of it.
+        std::uint64_t mBytesInSlots = 0;
         std::uint32_t mPiecesFree = 0;
         std::uint32_t mSlabsInClass = 0;
         std::uint32_t mSlabsDraining = 0;

@@ -938,7 +938,7 @@ namespace MWWorld
         , mPredictionTime(Settings::cells().mPredictionTime)
     {
         mPreloader = std::make_unique<CellPreloader>(rendering.getResourceSystem(), physics->getShapeManager(),
-            rendering.getTerrain(), rendering.getLandManager());
+            rendering.getTerrain(), rendering.getLandManager(), &rendering.getRenderer());
         mPreloader->setWorkQueue(mRendering.getWorkQueue());
         mPreloader->setExpiryDelay(Settings::cells().mPreloadCellExpiryDelay);
         mPreloader->setMinCacheSize(static_cast<std::size_t>(Settings::cells().mPreloadCellCacheMin));

@@ -58,6 +58,7 @@ target_sources(
         rtx/mirror/cells/cellstreamer.cpp
         rtx/mirror/cells/celltable.cpp
         rtx/mirror/cells/groundreader.cpp
+        rtx/mirror/cells/materialsahead.cpp
         rtx/mirror/cells/predictedbands.cpp
         rtx/mirror/cells/referenceword.cpp
         rtx/mirror/cells/templatewalk.cpp

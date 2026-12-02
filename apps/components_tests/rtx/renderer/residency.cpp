@@ -217,8 +217,7 @@ namespace Rtx
             world.frame();
             ASSERT_EQ(world.mFeed.getAsked().size(), 1u);
             EXPECT_EQ(world.mFeed.getAsked()[0].mTexture, free);
-            EXPECT_EQ(
-                world.mResidency.getReport().mMissingDemanded, (MissingDemanded{ .mAsked = 1, .mUnaskedFiles = 2 }));
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 1, .mUnaskedFiles = 2 }));
 
             world.mFeed.setRoom(true);
             world.frame();
@@ -227,23 +226,26 @@ namespace Rtx
             EXPECT_EQ(world.mFeed.getAsked()[2].mTexture, shown);
         }
 
-        /// **A plan that fits gives every want**: three 512² textures, one near and two shown, under a cap of a
-        /// gigabyte. The first hand-over asks the feed for each whole chain and a chunk of the device, and counts the
-        /// three standing nothing, of them the near one; the second, both arrived, stands each in a slot at its want,
-        /// level 0, uploading its ten levels. Nothing is starved or below its want, and the shown tier is settled.
+        /// **A plan that fits gives every want**: four 512² textures, one near, two shown and one hidden, under a cap
+        /// of a gigabyte. The first hand-over asks the feed for each whole chain and a chunk of the device, and counts
+        /// the three shown standing nothing, of them the near one, **and not the hidden one, which stands nothing in
+        /// nobody's sight**; the second, all arrived, stands each in a slot at its want, level 0, uploading its ten
+        /// levels. Nothing is starved or below its want, and the shown tier is settled.
         TEST(RtxResidencyTest, aPlanThatFitsGivesEveryWant)
         {
             World world(1024 * sMiB);
             const std::vector<TextureIndex> textures{ world.texture("textures/a.dds", 512, HoldTier::Near),
                 world.texture("textures/b.dds", 512, HoldTier::Shown),
                 world.texture("textures/c.dds", 512, HoldTier::Shown) };
+            const TextureIndex hidden = world.texture("textures/d.dds", 512, HoldTier::Hidden);
 
             world.frame();
-            ASSERT_EQ(world.mFeed.getAsked().size(), 3u);
+            ASSERT_EQ(world.mFeed.getAsked().size(), 4u);
             EXPECT_EQ(world.mFeed.getAsked()[0].mLevel, 0u);
+            EXPECT_EQ(world.mFeed.getAsked()[3].mTexture, hidden);
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u) << "a chunk asked one ahead";
-            EXPECT_EQ(world.mResidency.getReport().mMissingDemanded, (MissingDemanded{ .mAsked = 3 }))
-                << "three textures planned, asked of the feed, and standing nothing";
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 3 }))
+                << "three textures shown, asked of the feed, and standing nothing";
             EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingDemanded{ .mAsked = 1 }))
                 << "of them the near one";
             EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
@@ -251,7 +253,7 @@ namespace Rtx
 
             world.frame();
             const std::span<const ResidencyOp> ops = world.mDevice.getLastOps();
-            ASSERT_EQ(countOps<StandImage>(ops), 3u);
+            ASSERT_EQ(countOps<StandImage>(ops), 4u);
             const auto& first = std::get<StandImage>(ops[0]);
             EXPECT_EQ(first.mLevel, 0u);
             EXPECT_NE(first.mTexels, nullptr);
@@ -265,7 +267,7 @@ namespace Rtx
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mResidency.getReport().mBelowWant, 0u);
             EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
-            EXPECT_EQ(world.mResidency.getReport().mMissingDemanded, MissingDemanded{});
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingDemanded{});
             EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingDemanded{});
             EXPECT_FALSE(world.mResidency.owes(SceneSlot::world()));
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
@@ -481,7 +483,7 @@ namespace Rtx
             const auto* arriving = std::get_if<TextureArriving>(&world.residentOf(shown).mStanding);
             ASSERT_NE(arriving, nullptr);
             EXPECT_EQ(arriving->mToLevel, 0u);
-            EXPECT_EQ(world.mResidency.getReport().mMissingDemanded, MissingDemanded{})
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingDemanded{})
                 << "a raise on its way stands what is below it";
             EXPECT_GT(world.mResidency.getReport().mWaitingDemanded, 0u);
             ASSERT_TRUE(arriving->mNow.has_value());
@@ -622,7 +624,7 @@ namespace Rtx
             {
                 world.frame();
                 EXPECT_EQ(world.standingOf(texture), std::nullopt) << "frame " << frame;
-                EXPECT_EQ(world.mResidency.getReport().mMissingDemanded, (MissingDemanded{ .mArrived = 1 }));
+                EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mArrived = 1 }));
                 EXPECT_EQ(world.mDevice.getBlocksAsked(), 1u) << "a block asked again while one is on its way";
             }
             world.frame();
@@ -711,8 +713,8 @@ namespace Rtx
             EXPECT_EQ(countOps<StandImage>(world.mDevice.getLastOps()), 0u) << "the layers' texels asked";
             EXPECT_EQ(world.planOf(under).mTier, HoldTier::Shown) << "a waiting composite's layer at its tier";
             EXPECT_EQ(world.planOf(over).mTier, HoldTier::Shown);
-            EXPECT_EQ(world.mResidency.getReport().mMissingDemanded,
-                (MissingDemanded{ .mAsked = 2, .mUnaskedComposites = 1 }))
+            EXPECT_EQ(
+                world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mAsked = 2, .mUnaskedComposites = 1 }))
                 << "the layers on their way, the composite not yet asked";
 
             world.frame();
@@ -773,6 +775,41 @@ namespace Rtx
             EXPECT_EQ(stood.mGeneration, generation + 1) << "the tenant that came";
         }
 
+        /// **What is hidden is no part of what a frame shows the world without, nor of what sharpens in view**: a
+        /// hidden quad's mesh with no room until its chunk comes is no mesh missing, of none for room, and is built the
+        /// frame after all the same. And a 2048² lowered a level under a cap of one chunk, beside a shown 512², rises
+        /// under three: one level step where it is shown, and none where it is hidden.
+        TEST(RtxResidencyTest, whatIsHiddenIsNeitherMissingNorSharpenedInView)
+        {
+            World meshes(1024 * sMiB);
+            const MeshIndex mesh = Testing::addQuadMesh(meshes.mScene);
+            meshes.mMeshes.push_back(meshes.mScene.holdMesh(mesh, HoldTier::Hidden));
+            meshes.frame();
+            EXPECT_EQ(meshes.mResidency.getReport().mMissingShown, MissingDemanded{});
+            meshes.frame();
+            EXPECT_EQ(countOps<BuildStructure>(meshes.mDevice.getLastOps()), 1u);
+
+            for (const HoldTier tier : { HoldTier::Shown, HoldTier::Hidden })
+            {
+                SCOPED_TRACE(static_cast<std::uint32_t>(tier));
+                World world(sChunk);
+                const TextureIndex wide = world.texture("textures/wide.dds", 2048, tier);
+                world.texture("textures/other.dds", 512, HoldTier::Shown);
+                world.frames(3);
+                ASSERT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(1));
+
+                world.mDevice.setCap(3 * sChunk);
+                std::uint32_t steps = 0;
+                for (std::uint32_t frame = 0; frame < 4; ++frame)
+                {
+                    world.frame();
+                    steps += world.mResidency.getReport().mLevelSteps;
+                }
+                ASSERT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(0));
+                EXPECT_EQ(steps, tier == HoldTier::Shown ? 1u : 0u);
+            }
+        }
+
         /// **A structure is built loose, then copied tight once the device answers its size**; one that refits is kept
         /// as built. A near quad's mesh: its build on the second frame, the chunk asked on the first, where it is a
         /// near mesh missing; the device's answer the frame after, and its tight copy then, the loose slot given back.
@@ -783,7 +820,7 @@ namespace Rtx
             world.mMeshes.push_back(world.mScene.holdMesh(mesh, HoldTier::Near));
             world.frame();
             EXPECT_EQ(
-                world.mResidency.getReport().mMissingDemanded, (MissingDemanded{ .mMeshes = 1, .mMeshesForRoom = 1 }))
+                world.mResidency.getReport().mMissingShown, (MissingDemanded{ .mMeshes = 1, .mMeshesForRoom = 1 }))
                 << "no room for it until the chunk asked comes";
             EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingDemanded{ .mMeshes = 1 }))
                 << "the room's count the whole's alone";

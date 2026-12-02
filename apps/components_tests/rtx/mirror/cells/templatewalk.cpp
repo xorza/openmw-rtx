@@ -41,9 +41,11 @@
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/colour.hpp>
+#include <components/rtx/mirror/cells/modelmaterials.hpp>
 #include <components/rtx/mirror/cells/nightday.hpp>
 #include <components/rtx/mirror/cells/prepared.hpp>
 #include <components/rtx/mirror/cells/templatewalk.hpp>
+#include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
@@ -396,6 +398,61 @@ namespace Rtx::Testing
                 EXPECT_TRUE(next.mRefused.empty()) << "a refusal carried into the next model";
                 EXPECT_EQ(next.mParts.size(), 1u);
             }
+        }
+
+        /// **A model's materials are read with none of its meshes, each chain of state sets once**: two quads under
+        /// the root's chain, one under a chain of its own, and a quad whose faces are drawn as lines. Three drawables
+        /// a part is read of, two chains, so two readings, each keyed on the chain its part is: the lines stand
+        /// nothing and wear nothing here either. Read whole, the same model's three parts name those two chains. A
+        /// quad under no state set at all is keyed by nothing, and no reading is made of it.
+        TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh)
+        {
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            paint(*root->getOrCreateStateSet(), "textures/crate.dds");
+            root->addChild(makeQuad(0.0f));
+            root->addChild(makeQuad(1.0f));
+            osg::ref_ptr<osg::Geometry> lid = makeQuad(2.0f);
+            paint(*lid->getOrCreateStateSet(), "textures/lid.dds");
+            root->addChild(lid);
+            osg::ref_ptr<osg::Geometry> wire = makeQuad(3.0f);
+            wire->getOrCreateStateSet()->setAttribute(
+                new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+            root->addChild(wire);
+
+            ThreadContent content;
+            TemplateWalk walk(nullptr);
+            ModelMaterials materials;
+            walk.readMaterials(*root, ~0u, materials, content);
+            ASSERT_EQ(materials.mReadings.size(), 2u);
+            ASSERT_EQ(materials.mChainOf.size(), 2u);
+            ASSERT_EQ(materials.chainOf(0).size(), 1u);
+            EXPECT_EQ(materials.chainOf(0)[0], root->getStateSet());
+            ASSERT_EQ(materials.chainOf(1).size(), 2u);
+            EXPECT_EQ(materials.chainOf(1)[0], root->getStateSet());
+            EXPECT_EQ(materials.chainOf(1)[1], lid->getStateSet());
+            for (const MaterialReading& reading : materials.mReadings)
+                EXPECT_TRUE(reading.mDescribed.has_value());
+
+            PreparedModel model;
+            walk.read(*root, ~0u, model, content);
+            ASSERT_EQ(model.mParts.size(), 3u);
+            EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[0]), materials.chainOf(0)));
+            EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[1]), materials.chainOf(0)));
+            EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[2]), materials.chainOf(1)));
+
+            // Read again into the same room, it is the same reading and no second copy.
+            materials.reuse();
+            walk.readMaterials(*root, ~0u, materials, content);
+            EXPECT_EQ(materials.mReadings.size(), 2u);
+            EXPECT_EQ(materials.mChains.size(), 3u);
+
+            osg::ref_ptr<osg::Group> bare = new osg::Group;
+            bare->addChild(makeQuad(0.0f));
+            materials.reuse();
+            walk.readMaterials(*bare, ~0u, materials, content);
+            EXPECT_TRUE(materials.mReadings.empty());
+            EXPECT_TRUE(materials.mChainOf.empty());
+            EXPECT_TRUE(materials.mChains.empty());
         }
 
         /// **What a walk files is its version's**: a model of two quads, one painted with a diffuse and a normal map

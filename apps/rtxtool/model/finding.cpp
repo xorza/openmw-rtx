@@ -207,11 +207,13 @@ namespace RtxTool
             std::back_inserter(into), "led by {} on {}", Rtx::sTimings.name(Rtx::leadingStretch(spend)), leg);
     }
 
-    std::string describeHitch(const ClosedSpan& span, const double lastMs, const std::size_t loaded)
+    std::string describeHitch(const HitchMet& hitch)
     {
-        return std::format("{:.1f} ms after {:.1f}{}: {} meshes arrived, {}", span.mSpend.at(Rtx::Timing::Frame),
-            lastMs, loaded > 0 ? std::format(", the game loading {} cells", loaded) : std::string(), span.mArrived,
-            Rtx::describeStretches(span.mSpend));
+        return std::format("{:.1f} ms after {:.1f}{}{}: {} meshes arrived, {}",
+            hitch.mSpan.mSpend.at(Rtx::Timing::Frame), hitch.mLastMs,
+            hitch.mLoaded > 0 ? std::format(", the game loading {} cells", hitch.mLoaded) : std::string(),
+            hitch.mHeldMs.has_value() ? std::format(", its crossing held {:.1f} ms", *hitch.mHeldMs) : std::string(),
+            hitch.mSpan.mArrived, Rtx::describeStretches(hitch.mSpan.mSpend));
     }
 
     SoakFigures SoakFigures::of(const BenchPlace& place)

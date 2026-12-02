@@ -59,7 +59,7 @@ namespace RtxTool
             .mBelowWant = report.mResidency.mBelowWant,
             .mCellsAdoptedInReach = report.mWalked.mFound.mCellsAdoptedInReach,
             .mLevelSteps = report.mResidency.mLevelSteps,
-            .mHeldAtCrossingMs = report.mHeldAtCrossingMs,
+            .mHeldAtCrossing = report.mHeldAtCrossing,
         };
     }
 
