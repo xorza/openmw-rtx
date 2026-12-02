@@ -35,6 +35,8 @@ if(MSVC)
             /bigobj
             /utf-8
             /Zc:__cplusplus
+            # Drops an unreferenced COMDAT function or datum at compile time, as the standard lets it.
+            /Zc:inline
     )
 endif()
 if(WIN32)

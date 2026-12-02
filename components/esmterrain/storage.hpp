@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 
 #include <components/esm/esmterrain.hpp>
@@ -10,6 +11,12 @@
 #include <components/esm3/loadltex.hpp>
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
+
+namespace Bgsm
+{
+    struct MaterialFile;
+    using MaterialFilePtr = std::shared_ptr<const MaterialFile>;
+}
 
 namespace ESM4
 {
@@ -83,8 +90,11 @@ namespace ESMTerrain
         virtual const VFS::Path::Normalized* getLandTexture(std::uint16_t index, std::int32_t plugin) = 0;
 
         // Not implemented in this class because requires ESMStore
-        virtual const ESM4::LandTexture* getEsm4LandTexture(ESM::RefId ltexId) const { return nullptr; }
-        virtual const ESM4::TextureSet* getEsm4TextureSet(ESM::RefId txstId) const { return nullptr; }
+        virtual const ESM4::LandTexture* getEsm4LandTexture(ESM::RefId ltexId) const = 0;
+        virtual const ESM4::TextureSet* getEsm4TextureSet(ESM::RefId txstId) const = 0;
+
+        // Not implemented in this class because requires ResourceSystem
+        virtual Bgsm::MaterialFilePtr getEsm4Material(VFS::Path::NormalizedView path) const = 0;
 
         /// Get bounds of the whole terrain in cell units
         void getBounds(float& minX, float& maxX, float& minY, float& maxY, ESM::RefId worldspace) override = 0;

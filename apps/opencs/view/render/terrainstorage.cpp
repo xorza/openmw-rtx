@@ -47,6 +47,21 @@ namespace CSVRender
         return mData.getLandTextures().getLandTexture(index, plugin);
     }
 
+    const ESM4::LandTexture* TerrainStorage::getEsm4LandTexture(ESM::RefId ltexId) const
+    {
+        throw std::runtime_error("getEsm4LandTexture not implemented");
+    }
+
+    const ESM4::TextureSet* TerrainStorage::getEsm4TextureSet(ESM::RefId txstId) const
+    {
+        throw std::runtime_error("getEsm4TextureSet not implemented");
+    }
+
+    Bgsm::MaterialFilePtr TerrainStorage::getEsm4Material(VFS::Path::NormalizedView path) const
+    {
+        throw std::runtime_error("getEsm4Material not implemented");
+    }
+
     void TerrainStorage::setAlteredHeight(std::int32_t inCellX, std::int32_t inCellY, float height)
     {
         mAlteredHeight[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(inCellX)]
