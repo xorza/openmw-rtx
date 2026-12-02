@@ -94,8 +94,8 @@ namespace Rtx::Testing
     {
         if (!mLedger.hasRoom(of))
         {
-            const BlockIndex block = mLedger.getTier(of) == SlabTier::Large ? mLedger.askLarge(of)
-                                                                            : mLedger.askChunk(mLedger.getArena(of));
+            const BlockIndex block
+                = mLedger.isLarge(of) ? mLedger.askLarge(of) : mLedger.askChunk(mLedger.getArena(of));
             device.acquireBlock(block, mLedger.getArena(of), mLedger.getBlockBytes(block));
             // The device's thread makes it; a test waits, which no frame does. **Bounded by time, not by a count of
             // yields**: under the gate's lint beside it, 100,000 yields passed before the device's thread ran. A

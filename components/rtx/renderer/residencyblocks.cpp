@@ -49,7 +49,8 @@ namespace Rtx
         };
 
         // **A chunk is asked as the plan needs it**, where the plan stands in more chunks than the arena holds and has
-        // asked; a free chunk is given back only while what is held stands past the cap and a chunk past the plan.
+        // asked; a free chunk is given back only while what is held stands past the cap and a chunk past the plan,
+        // and where none is free one drains.
         // **Past the plan by one, the transit chunk** (the cap's `transit`), where an operation found no room and
         // nothing could drain to make it: the arena holds the plan's chunks, but of other slabs than it now wants, as
         // a lowering's destination of a smaller class beside a full chunk of its source's. Its source retires, and the
@@ -80,14 +81,21 @@ namespace Rtx
             }
             else if (counts.chunkBytesIn(arena) + layout.mChunkBytes <= chunks
                 && ledger.count().mBytesHeld > closing.mCapBytes)
+            {
+                // **Where none is free, a chunk drains**: a lowering stands where it found room, the transit chunk
+                // among it, and the chunks it left kept the slabs it did not touch, so the arena stood a chunk past
+                // its plan and its cap with no chunk free and nothing wanting the room that would have drained one.
                 if (const std::optional<BlockIndex> free = ledger.freeChunk(arena))
                     give(*free);
+                else
+                    ledger.drainFor(arena, layout.piecesPerChunk(), closing.mPinned);
+            }
         }
 
         for (std::uint32_t at = 0; at < ledger.getClassCount(); ++at)
         {
             const ClassIndex of(at);
-            if (ledger.getTier(of) != SlabTier::Large)
+            if (!ledger.isLarge(of))
                 continue;
             // A block of its own for each large slot the plan gives that has none.
             for (std::uint32_t held = ledger.getLargeBlockCount(of); held < counts.countOf(of) && asks > 0; ++held)

@@ -31,11 +31,12 @@ namespace Rtx
             return layout;
         }
 
-        /// A 2048-square chain's levels as a device prices them, a quarter each: two medium, then small.
+        /// A 2048-square chain's levels as a device prices them, a quarter each: a slab a chunk long, one of four
+        /// pieces, then one of a piece.
         constexpr std::initializer_list<std::uint64_t> sWide{ 5600 * sKiB, 1400 * sKiB, 350 * sKiB, 88 * sKiB,
             22 * sKiB, 6 * sKiB };
 
-        /// A 512-square chain's, small from the first.
+        /// A 512-square chain's, a piece a slab from the first.
         constexpr std::initializer_list<std::uint64_t> sNarrow{ 350 * sKiB, 88 * sKiB, 22 * sKiB, 6 * sKiB };
 
         /// One scene's rows, made by hand, and the plan over them.
@@ -98,12 +99,13 @@ namespace Rtx
             return at;
         }
 
-        /// **What a plan stands in is its small slabs packed sixteen a chunk, a chunk a medium slab and a block a large
-        /// slot, an arena at a time, kept as each slot is counted**: seventeen of sixteen a slab are two slabs, one of
-        /// 4 KiB one more; three small slabs are one chunk, 64 MiB. Seventeen of a 4 MiB medium class, sixteen a chunk,
-        /// are two chunks; two of 16 MiB, large, 32 MiB: 224 MiB of images, 192 of them in chunks. A thousand 4 KiB
-        /// buffers are one slab, a chunk of their own arena: 288 MiB in all. A medium slot taken back leaves one
-        /// chunk of the two. Where one arena holds both kinds, the buffers' slab is a fourth in the images' chunk.
+        /// **What a plan stands in is its slabs' pieces packed sixteen a chunk and a block a large slot, an
+        /// arena at a time, kept as each slot is counted**: seventeen of sixteen a slab are two pieces, one of 4 KiB
+        /// one more; nine of a 4 MiB class, eight to a slab of eight pieces, sixteen: nineteen pieces, two chunks,
+        /// 128 MiB. Two of 16 MiB are large, 32 MiB: 160 MiB of images, 128 of them in chunks. A thousand 4 KiB
+        /// buffers are one piece, a chunk of their own arena, 224 MiB in all; where one arena holds both kinds, a
+        /// twentieth piece of the images' two chunks. A 4 MiB slot taken back leaves eight to one slab, eleven pieces
+        /// and one chunk.
         TEST(RtxResidencyPlanTest, countsStandInSlabsPackedIntoChunksAndLargeBlocks)
         {
             for (const ArenaIndex buffers : { sBuffers, sImages })
@@ -112,10 +114,11 @@ namespace Rtx
                 SlotLedger ledger(layoutOf(buffers));
                 const ClassIndex sixteen = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
                 const ClassIndex tiny = ledger.classOf(SlotKind::Image, 4 * sKiB, 1);
-                const ClassIndex medium = ledger.classOf(SlotKind::Image, 4 * sMiB, 1);
+                const ClassIndex eight = ledger.classOf(SlotKind::Image, 4 * sMiB, 1);
                 const ClassIndex large = ledger.classOf(SlotKind::Image, 16 * sMiB, 1);
                 const ClassIndex buffer = ledger.classOf(SlotKind::Buffer, 4 * sKiB, 1);
-                ASSERT_EQ(ledger.getSlotsPerSlab(medium), 16u);
+                ASSERT_EQ(ledger.getSlotsPerSlab(eight), 8u);
+                ASSERT_EQ(ledger.getSlabPieces(eight), 8u);
 
                 PlanCounts counts(ledger.getLayout());
                 EXPECT_EQ(counts.total(), 0u);
@@ -125,23 +128,24 @@ namespace Rtx
                 };
                 add(sixteen, 17);
                 add(tiny, 1);
-                add(medium, 17);
+                EXPECT_EQ(counts.total(), 64 * sMiB);
+                add(eight, 9);
                 add(large, 2);
-                EXPECT_EQ(counts.total(), 224 * sMiB);
+                EXPECT_EQ(counts.total(), 160 * sMiB);
                 add(buffer, 1000);
                 const bool apart = buffers != sImages;
-                EXPECT_EQ(counts.totalIn(sImages), 224 * sMiB);
-                EXPECT_EQ(counts.chunkBytesIn(sImages), 192 * sMiB);
-                EXPECT_EQ(counts.total(), (apart ? 288 : 224) * sMiB);
+                EXPECT_EQ(counts.totalIn(sImages), 160 * sMiB);
+                EXPECT_EQ(counts.chunkBytesIn(sImages), 128 * sMiB);
+                EXPECT_EQ(counts.total(), (apart ? 224 : 160) * sMiB);
                 if (apart)
                     EXPECT_EQ(counts.totalIn(sBuffers), 64 * sMiB);
                 EXPECT_EQ(counts.countOf(buffer), 1000u);
                 EXPECT_EQ(counts.countOf(ClassIndex(99)), 0u) << "a class the plan never held";
 
-                counts.remove(ledger, medium);
-                EXPECT_EQ(counts.totalIn(sImages), 160 * sMiB);
+                counts.remove(ledger, eight);
+                EXPECT_EQ(counts.totalIn(sImages), 96 * sMiB);
                 counts.remove(ledger, large);
-                EXPECT_EQ(counts.total(), (apart ? 208 : 144) * sMiB);
+                EXPECT_EQ(counts.total(), (apart ? 144 : 80) * sMiB);
                 counts.clear();
                 EXPECT_EQ(counts.total(), 0u);
                 EXPECT_EQ(counts.countOf(sixteen), 0u);
@@ -150,10 +154,10 @@ namespace Rtx
 
         /// **A plan that fits gives every want, and one over the cap lowers the least protected first, the most bytes
         /// first, to floors and no further**: a shown wide chain, a hidden one and a hidden narrow one. Under two
-        /// chunks each stands at its want, the two wide in one medium chunk and the narrow in a chunk of small slabs.
+        /// chunks each stands at its want, the two wide in one slab a chunk long and the narrow in a piece of another.
         /// Under one, the hidden wide is lowered first, as the most bytes of the lowest tier, down to its floor,
-        /// level 5; then the hidden narrow to its own, level 3; and only then the shown one, two levels, since its
-        /// second is medium still, which takes it out of the medium chunk and all three into one chunk of small slabs.
+        /// level 5; then the hidden narrow to its own, level 3; and only then the shown one, a level, into a slab of
+        /// four pieces: all three in one chunk.
         TEST(RtxResidencyPlanTest, aPlanOverTheCapLowersTheLeastProtectedMostBytesFirstToFloors)
         {
             Rows rows;
@@ -168,7 +172,7 @@ namespace Rtx
 
             EXPECT_EQ(
                 rows.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 3 }));
-            EXPECT_EQ(rows.plannedOf(shown), level(2));
+            EXPECT_EQ(rows.plannedOf(shown), level(1));
             EXPECT_EQ(rows.plannedOf(hidden), level(5));
             EXPECT_EQ(rows.plannedOf(narrow), level(3));
         }
@@ -230,13 +234,13 @@ namespace Rtx
 
         /// **A row that stands finer than the plan that fits comes down, and where the rows left between their
         /// watermarks stand in a chunk more than the cap, each takes the level that plan gave it**. A shown wide chain
-        /// standing whole beside a hidden narrow one, under a chunk: the plan that fits takes the wide one out of its
-        /// medium chunk, two levels down, and the narrow one to its floor, and no watermark holds either finer.
+        /// standing whole beside a hidden narrow one, under a chunk: the plan that fits takes the narrow one to its
+        /// floor and the wide one out of its slab a chunk long, a level down, and no watermark holds either finer.
         ///
-        /// A shown wide chain standing two levels down, in a small slab, beside a near one standing whole, under a
-        /// chunk: the plan that fits stands both whole in one medium chunk, and continued it floors both. Left where
-        /// it stands, the first would keep a chunk of small slabs beside the medium one, two under a cap of one: it
-        /// rises to the level the plan that fits gave it.
+        /// A shown wide chain standing two levels down, in a piece, beside a near one standing whole, under a chunk:
+        /// the plan that fits stands both whole in one slab a chunk long, and continued it floors both. Left where it
+        /// stands, the first would keep a piece of a second chunk beside that slab, two under a cap of one: it rises
+        /// to the level the plan that fits gave it.
         TEST(RtxResidencyPlanTest, aPlanSettledBetweenItsWatermarksFitsTheCap)
         {
             Rows down;
@@ -244,7 +248,7 @@ namespace Rtx
             const TextureIndex narrow = down.texture(HoldTier::Hidden, sNarrow, 3, level(0));
             EXPECT_EQ(
                 down.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 2 }));
-            EXPECT_EQ(down.plannedOf(wide), level(2));
+            EXPECT_EQ(down.plannedOf(wide), level(1));
             EXPECT_EQ(down.plannedOf(narrow), level(3));
 
             Rows up;
@@ -277,15 +281,15 @@ namespace Rtx
         }
 
         /// **A bake is planned as one with its source, at the source's level, where the device prices it there**: a
-        /// shown source whose two levels are small, and its bake, medium at the first and small at the second. Under
-        /// two chunks both stand at the first level, a chunk of small slabs and a medium one. Under one, the unit is
-        /// lowered a level, both small in one chunk: the source below its want, and the bake at its own. A bake the
-        /// device prices no image of at that level is given nothing, and its source stands without it.
+        /// shown source whose two levels each take a piece, and its bake, a slab a chunk long at the first and a piece
+        /// at the second. Under two chunks both stand at the first level, a chunk and a piece of another. Under one,
+        /// the unit is lowered a level, two pieces of one chunk: the source below its want, and the bake at its own. A
+        /// bake the device prices no image of at that level is given nothing, and its source stands without it.
         TEST(RtxResidencyPlanTest, aBakeIsPlannedAsOneWithItsSource)
         {
             Rows rows;
             const TextureIndex source = rows.texture(HoldTier::Shown, { 256 * sKiB, 64 * sKiB }, 1);
-            const TextureIndex bake = rows.texture(HoldTier::Shown, { sMiB, 256 * sKiB }, 1);
+            const TextureIndex bake = rows.texture(HoldTier::Shown, { 8 * sMiB, 256 * sKiB }, 1);
             rows.mTextures[bake.at()].mBakedFrom = source;
             rows.mTextures[bake.at()].mWanted = 1;
 

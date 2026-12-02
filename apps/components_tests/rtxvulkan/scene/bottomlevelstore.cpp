@@ -147,9 +147,8 @@ namespace Rtx
                 const ClassIndex of = ledger.classOf(SlotKind::Buffer, bytes, alignment);
                 if (!ledger.hasRoom(of))
                 {
-                    const BlockIndex block = ledger.getTier(of) == SlabTier::Large
-                        ? ledger.askLarge(of)
-                        : ledger.askChunk(ledger.getArena(of));
+                    const BlockIndex block
+                        = ledger.isLarge(of) ? ledger.askLarge(of) : ledger.askChunk(ledger.getArena(of));
                     mArena->acquireBlock(block, ledger.getArena(of), ledger.getBlockBytes(block));
                     mArena->awaitBlocks();
                     std::ignore = mArena->openFrame(mEvents);

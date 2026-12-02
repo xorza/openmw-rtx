@@ -123,8 +123,46 @@ picture's scene handed over while it holds room up. Before: the three flights of
 - **As it stands**: a mesh stands nothing on some 12% fewer frames, a stand-in draws on some 5% more, and the most
   held is 28 to 92 MiB lower. The desk's seven budgets fly with no fault.
 
+## A slab as long as its class needs
+
+A snapshot of the handheld's arena before: 21 classes of slots between 512 KiB and 8 MiB held 63 chunks, 4032 MiB,
+for 3414 MiB of textures, 618 MiB free inside them and most of it in ten classes of 4 to 39 textures. Priced on that
+snapshot, a slab the shortest power-of-two run of 4 MiB pieces that holds eight slots leaves 258 MiB free inside, and
+two lengths, 16 MiB or a chunk, 330 MiB.
+
+The handheld's legs 1 to 12, three flights a row, before (the flights of the section above as it stands) and with
+slabs by class, a drain of any run and a chunk drained where the arena stands past its cap:
+
+| a flight | before | slabs by class |
+|---|---|---|
+| faults, crossings given up | 0, 0 | 0, 0 |
+| textures below their want, summed over the legs | 34 to 71 | 0 |
+| measured frames a mesh stood nothing | 1859 to 1984 | 564 to 577 |
+| measured frames a stand-in drew | 2154 to 2170 | 1336 to 1395 |
+| content held at the most, MiB | 5284 to 5348 | 5120 |
+| bytes copied, MiB | 780 to 799 | 571 to 577 |
+| drains given up | 64 to 90 | 39 to 51 |
+| frames a drain waited on another scene | 36 to 38 | 3 to 12 |
+| the legs' p99 median, ms | 94.6 to 94.8 | 93.1 to 94.1 |
+| the frame's median, ms | 28.79 to 28.81 | 28.63 to 28.73 |
+| worst frame, ms | 211 to 242 | 226 to 320 |
+
+The desk's seven budgets, one flight each, before and after: no fault and no crossing given up in either; bytes copied
+484 to 575 MiB against 198 to 385; drains given up 15 to 23 against 7 to 18; measured frames a mesh stood nothing 73
+to 158 against 58 to 188, more in five budgets of the seven; a stand-in drawn 791 to 848 against 772 to 880; the
+frame's median 2.13 to 2.22 ms against 2.14 to 2.19. Nothing stands below its want on the desk at any of them, before
+or after.
+
+- **On the handheld the room given back is content**: nothing is below its want where 34 to 71 textures were, and a
+  mesh stands nothing on under a third of the frames it did. Three flights more, before a drain given up gave its
+  run up whole, came to the same: 481 to 562 frames a mesh stood nothing, 1301 to 1309 a stand-in drew, and a worst
+  frame of 173 to 217 ms.
+- **On the desk, whose content fits, a mesh waits more often**: a class whose slab is full waits for a run where the
+  slack of its chunk-long slab was a slot at hand.
+
 ## What a test holds
 
-`RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`: two chunks of medium slabs, both full, under
-a cap of one. Held to the cap, nothing was lowered in a hundred hand-overs; given its chunk, the lowering stands
-fifty-seven textures in one chunk of small slabs, three chunks held at the most, one at the end.
+`RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`: two chunks, both full, under a cap of one.
+Held to the cap, nothing was lowered in a hundred hand-overs; given its chunk, the lowerings stand twenty-two textures
+in two pieces of it beside thirty-three left their slabs, three chunks held at the most. With free chunks alone given
+back, two chunks then stood under the cap of one for good; with one drained, one at the end.

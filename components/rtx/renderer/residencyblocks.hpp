@@ -32,6 +32,9 @@ namespace Rtx
 
             /// The cap the frame's plan ran under (`capUnder`).
             std::uint64_t mCapBytes = 0;
+
+            /// The owners whose slots no hand-over moves (`SlotLedger::drainFor`).
+            OwnerSet mPinned{};
         };
 
         /// The cap the plan runs under: the device's, held to what the arena held at a refusal while its wait lasts.

@@ -44,30 +44,22 @@ namespace Rtx
 
     std::uint64_t PlanCounts::chunkBytesOf(const ArenaTotal& arena) const
     {
-        return ceilDiv(arena.mSmallSlabs, mLayout.piecesPerChunk()) * mLayout.mChunkBytes + arena.mMediumBytes;
+        // Slabs of power-of-two runs of pieces fill their chunks with no piece between them.
+        return ceilDiv(arena.mSlabPieces, mLayout.piecesPerChunk()) * mLayout.mChunkBytes;
     }
 
     void PlanCounts::move(
         const SlotLedger& classes, const ClassIndex of, const std::uint32_t was, const std::uint32_t now)
     {
-        const std::uint32_t perSlab = classes.getSlotsPerSlab(of);
-        const std::uint64_t slabsWas = ceilDiv(was, perSlab);
-        const std::uint64_t slabsNow = ceilDiv(now, perSlab);
         ArenaTotal& arena = mArenas[mLayout.placeOf(classes.getArena(of))];
         mTotal -= chunkBytesOf(arena) + arena.mLargeBytes;
-        switch (classes.getTier(of))
+        if (classes.isLarge(of))
+            arena.mLargeBytes = arena.mLargeBytes - was * classes.getStrideBytes(of) + now * classes.getStrideBytes(of);
+        else
         {
-            case SlabTier::Small:
-                arena.mSmallSlabs = arena.mSmallSlabs - slabsWas + slabsNow;
-                break;
-            case SlabTier::Medium:
-                arena.mMediumBytes
-                    = arena.mMediumBytes - slabsWas * mLayout.mChunkBytes + slabsNow * mLayout.mChunkBytes;
-                break;
-            case SlabTier::Large:
-                arena.mLargeBytes
-                    = arena.mLargeBytes - was * classes.getStrideBytes(of) + now * classes.getStrideBytes(of);
-                break;
+            const std::uint32_t perSlab = classes.getSlotsPerSlab(of);
+            const std::uint64_t pieces = classes.getSlabPieces(of);
+            arena.mSlabPieces = arena.mSlabPieces - ceilDiv(was, perSlab) * pieces + ceilDiv(now, perSlab) * pieces;
         }
         mTotal += chunkBytesOf(arena) + arena.mLargeBytes;
     }

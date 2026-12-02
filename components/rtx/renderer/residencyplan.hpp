@@ -121,20 +121,20 @@ namespace Rtx
         void add(const SlotLedger& classes, ClassIndex of);
         void remove(const SlotLedger& classes, ClassIndex of);
 
-        /// What every arena's slots stand in: the small slabs a class needs packed into chunks, a chunk a medium slab,
-        /// a block a large slot.
+        /// What every arena's slots stand in: the slabs each class needs, packed into chunks, and a block a large
+        /// slot.
         std::uint64_t total() const { return mTotal; }
         std::uint64_t totalIn(ArenaIndex arena) const;
 
-        /// What of `totalIn` stands in chunks: the small slabs and the medium.
+        /// What of `totalIn` stands in chunks.
         std::uint64_t chunkBytesIn(ArenaIndex arena) const;
         std::uint32_t countOf(ClassIndex of) const;
 
     private:
         struct ArenaTotal
         {
-            std::uint64_t mSmallSlabs = 0;
-            std::uint64_t mMediumBytes = 0;
+            /// The pieces its classes' slabs take, and the bytes of its large slots' blocks.
+            std::uint64_t mSlabPieces = 0;
             std::uint64_t mLargeBytes = 0;
         };
 

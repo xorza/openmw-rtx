@@ -726,7 +726,7 @@ namespace Rtx
         mPlanStale = false;
     }
 
-    bool Residency::ensureRoom(const Scene& scene, const ClassIndex of, const std::optional<Slot> leaving)
+    bool Residency::ensureRoom(const ClassIndex of, const std::optional<Slot> leaving)
     {
         if (mLedger.hasRoom(of))
             return true;
@@ -745,12 +745,12 @@ namespace Rtx
         // (`DrainAnswer::Pending`), a slot of another scene's on its way to that scene's hand-over among them, is
         // waited on: its room comes at a collect.
         const ArenaIndex arena = mLedger.getArena(of);
-        const SlabTier tier = mLedger.getTier(of);
         const std::uint64_t chunks = std::uint64_t{ mLedger.getChunkCount(arena) } * mLedger.getLayout().mChunkBytes;
         const std::size_t place = mLedger.getLayout().placeOf(arena);
-        if (tier != SlabTier::Large && chunks >= mPlan.getCounts().chunkBytesIn(arena)
+        if (!mLedger.isLarge(of) && chunks >= mPlan.getCounts().chunkBytesIn(arena)
             && (mDrainStalled[place]
-                || mLedger.drainFor(arena, tier, OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded })
+                || mLedger.drainFor(
+                       arena, mLedger.getSlabPieces(of), OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded })
                     == DrainAnswer::None))
             mBlocks.wantTransit(place, gives ? ArenaBlocks::RoomUse::Gives : ArenaBlocks::RoomUse::Takes);
         return false;
@@ -810,7 +810,7 @@ namespace Rtx
             if (stands == nullptr)
                 continue;
             const ClassIndex of = scene.mClassAt[row][*plan.mPlanned];
-            if (mSpent.mCopyBytes >= shares.mCopyBytes || !ensureRoom(scene, of, stands->mSlot))
+            if (mSpent.mCopyBytes >= shares.mCopyBytes || !ensureRoom(of, stands->mSlot))
                 continue;
             const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
             mOps.push_back(StandImage{ .mTexture = row,
@@ -905,7 +905,8 @@ namespace Rtx
         if (mTick - *mDrainWaitsSince <= sSceneWaitsMost)
             return;
         mLedger.abandonDrain(*left);
-        mUnhanded.push_back(ownersOf(other));
+        if (std::ranges::find(mUnhanded, ownersOf(other)) == mUnhanded.end())
+            mUnhanded.push_back(ownersOf(other));
         mDrainStalled[mLedger.getLayout().placeOf(mLedger.getArena(mLedger.getClassOf(*left)))] = true;
         ++mReport.mDrainsAbandoned;
         mDrainWaitsSince.reset();
@@ -987,7 +988,7 @@ namespace Rtx
                     }
                     else if (!layersStand(scene.mTexturePlans, handing.mScene, texture.mGroundOf))
                         continue;
-                    if (!ensureRoom(scene, of, slotOf(now)))
+                    if (!ensureRoom(of, slotOf(now)))
                         continue;
                     const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
                     StandImage image{ .mTexture = row,
@@ -1011,7 +1012,7 @@ namespace Rtx
                 if (auto* arriving = std::get_if<TextureArriving>(&texture.mStanding))
                 {
                     if (!arriving->mMade.has_value() || mSpent.mUploadBytes >= shares.mUploadBytes
-                        || !ensureRoom(scene, of, slotOf(now)))
+                        || !ensureRoom(of, slotOf(now)))
                         continue;
                     const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
                     StandImage image{ .mTexture = row,
@@ -1078,10 +1079,10 @@ namespace Rtx
                 {
                     if (mSpent.mBuildTriangles >= shares.mBuildTriangles)
                         continue;
-                    if (!ensureRoom(scene, structure.mLooseClass, std::nullopt))
+                    if (!ensureRoom(structure.mLooseClass, std::nullopt))
                     {
                         ++mStructuresRoomless;
-                        mStructuresRoomlessLarge += mLedger.getTier(structure.mLooseClass) == SlabTier::Large ? 1u : 0u;
+                        mStructuresRoomlessLarge += mLedger.isLarge(structure.mLooseClass) ? 1u : 0u;
                         continue;
                     }
                     const Slot loose = reserve(structure.mLooseClass, ownerOf(indexOf(scene), true, row.at()));
@@ -1108,7 +1109,7 @@ namespace Rtx
                     stand(scene, row, StructureTight{ .mSlot = loose->mSlot });
                     continue;
                 }
-                if (!ensureRoom(scene, structure.mTightClass, loose->mSlot))
+                if (!ensureRoom(structure.mTightClass, loose->mSlot))
                     continue;
                 const Slot tight = reserve(structure.mTightClass, ownerOf(indexOf(scene), true, row.at()));
                 mOps.push_back(CopyStructure{ .mMesh = row,
@@ -1268,8 +1269,11 @@ namespace Rtx
 
     void Residency::closeFrame(ResidencyDevice& device)
     {
-        mBlocks.close(ArenaBlocks::Closing{
-            .mDevice = device, .mLedger = mLedger, .mCounts = mPlan.getCounts(), .mCapBytes = mReport.mCapBytes });
+        mBlocks.close(ArenaBlocks::Closing{ .mDevice = device,
+            .mLedger = mLedger,
+            .mCounts = mPlan.getCounts(),
+            .mCapBytes = mReport.mCapBytes,
+            .mPinned = OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded } });
         assert(mLedger.isConsistent() && "the ledger's states and its counts fell apart");
     }
 

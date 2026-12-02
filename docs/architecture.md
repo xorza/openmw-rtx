@@ -797,6 +797,15 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   table owes and one chunk in transit. Refused:
   pools a use, which starved one kind at its ceiling beside another's room; a take a texture, whose holes the
   handheld refused a thousand small takes beside (`research/2026-11-16-handheld-content-pool-fragmentation.md`).
+- **A class's slab is the shortest power-of-two run of 4 MiB pieces that holds eight of its slots, a chunk at the
+  most** (`SlotLayout::slabPiecesFor`), by the user's decision: the rule Linux's slab allocator sizes a slab by
+  ([`slab_min_objects`](https://www.kernel.org/doc/html/latest/admin-guide/mm/slab.html), "how many objects must at
+  least fit into one slab"). A slab stands at a multiple of its own length, as a buddy allocator places a block, so
+  two free runs side by side are one of twice the length and the slabs the plan counts pack into its chunks with no
+  piece between them. A class a chunk holds fewer than eight of is large, each slot a block of its own. Refused: a
+  slab either a piece or a whole chunk, under which 21 classes of the handheld's arena held 63 chunks for 3414 MiB
+  of textures, 618 MiB free inside them and most of it in ten classes of 4 to 39 textures; two lengths, 16 MiB or a
+  chunk, which gave back less of it (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
 - **A chunk past the plan is asked where an operation found no room and nothing could drain to make it**, the
   transit chunk where the arena holds the plan's, and more while what is held and one chunk fit the cap: the plan
   counts the slots it gives, and the slabs a class holds past those are holes no drain could empty. None is asked
@@ -814,14 +823,22 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   for the room its own source held: a cap that fell on a full arena lowered nothing for good, and the handheld's PBR
   tour stood ten seconds at a crossing beside four lowerings and a texture come with no slot
   (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
-- **One drain search for either want** (`SlotLedger::drainFor`): a small slab that fits its class's free slots
-  elsewhere and a chunk whose content fits elsewhere are weighed together; a piece wanted takes the fewer bytes, a
-  chunk wanted the chunk, and where none empties yet a slab, only where packing the small slabs can empty a chunk. So
-  the arena comes to the packing the plan counts, moved a frame's copy share at a time, as VMA's defragmentation
-  runs in passes under a byte limit and frees the blocks it emptied
-  ([VMA](https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/defragmentation.html)). Refused: a
-  search a tier at a time, under which a piece wanted beside medium chunks half empty, and a chunk wanted beside
-  small slabs half empty, each found nothing to drain at a full arena.
+- **One drain search for a run of any length** (`SlotLedger::drainFor`): every aligned run of the length wanted is
+  weighed by the slabs that stand in it, a slab longer than the run among them, and the one whose slabs hold the
+  fewest live bytes and fit elsewhere drains; where none empties yet, a slab its class has to spare, only where
+  packing the slabs can leave such a run. So the arena comes to the packing the plan counts, moved a frame's copy
+  share at a time, as VMA's defragmentation runs in passes under a byte limit and frees the blocks it emptied
+  ([VMA](https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/defragmentation.html)). No new slab
+  opens in a run that drains until it emptied or the drain was given up, which gives the run up whole: its free
+  pieces are the shortest free runs there are, where a moved slot's class would open its slab and keep the run from
+  ever emptying. Refused: a search
+  a slab length at a time, under which a piece wanted beside chunk-long slabs half empty, and a chunk wanted beside
+  one-piece slabs half empty, each found nothing to drain at a full arena.
+- **An arena past its cap that holds a chunk past its plan gives a free chunk back, and where none is free drains
+  one** (`ArenaBlocks::close`). A lowering stands where it found room, the transit chunk among it, and the chunks it
+  left keep the slabs it did not touch. Refused: giving back free chunks alone, under which two chunks stood under a
+  cap of one for good, neither free and nothing wanting the room that would have drained one
+  (`RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`).
 - **A refused block is the device stating its room** (`ArenaBlocks`). `vkAllocateMemory` answers
   `VK_ERROR_OUT_OF_HOST_MEMORY` as well as `VK_ERROR_OUT_OF_DEVICE_MEMORY`
   ([`vkAllocateMemory`](https://docs.vulkan.org/refpages/latest/refpages/source/vkAllocateMemory.html)), and both

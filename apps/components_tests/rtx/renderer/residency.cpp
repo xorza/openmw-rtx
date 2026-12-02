@@ -294,11 +294,11 @@ namespace Rtx
         }
 
         /// **A plan over the cap lowers the least protected first, the most bytes first, to floors and no further**:
-        /// under a cap of one chunk, a shown 2048² texture and a hidden one stand in a medium slab, a chunk, and a
-        /// hidden 512² in a small slab, another. The hidden 2048² is lowered first, as the most bytes of the lowest
+        /// under a cap of one chunk, a shown 2048² texture and a hidden one stand in a slab a chunk long, and a
+        /// hidden 512² in a piece of another. The hidden 2048² is lowered first, as the most bytes of the lowest
         /// tier, down to its floor, level 5, 64 texels a side; then the hidden 512² to its floor, level 3; and only
-        /// then the shown one, two levels, since its 1024² chain of 1.4 MiB is medium still, which takes it out of the
-        /// medium chunk and all three into one chunk of small slabs.
+        /// then the shown one, a level, whose 1024² chain of 1.4 MiB stands in a slab of four pieces: all three in
+        /// one chunk.
         TEST(RtxResidencyTest, aPlanOverTheCapLowersTheLeastProtectedMostBytesFirstToFloors)
         {
             World world(sChunk);
@@ -307,14 +307,14 @@ namespace Rtx
             const TextureIndex small = world.texture("textures/small.dds", 512, HoldTier::Hidden);
             world.frames(3);
 
-            EXPECT_EQ(world.planOf(shown).mPlanned, std::optional<std::uint8_t>(2));
+            EXPECT_EQ(world.planOf(shown).mPlanned, std::optional<std::uint8_t>(1));
             EXPECT_EQ(world.planOf(hidden).mPlanned, std::optional<std::uint8_t>(5));
             EXPECT_EQ(world.planOf(hidden).mFloor, 5u);
             EXPECT_EQ(world.planOf(small).mPlanned, std::optional<std::uint8_t>(3));
             EXPECT_EQ(world.mResidency.getReport().mBelowWant, 3u);
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_LE(world.mResidency.getReport().mPlannedBytes, sChunk);
-            EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(2));
+            EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1));
             EXPECT_EQ(world.standingOf(hidden), std::optional<std::uint8_t>(5));
             EXPECT_EQ(world.standingOf(small), std::optional<std::uint8_t>(3));
         }
@@ -458,7 +458,7 @@ namespace Rtx
         }
 
         /// **A texture between its watermarks stays where it stands, however long it waited, and what stood stays
-        /// until the raise rides**: stood two levels down, out of a medium chunk, under a cap of one, it stays there
+        /// until the raise rides**: stood a level down, out of a slab a chunk long, under a cap of one, it stays there
         /// for a hundred hand-overs under a cap of two, which holds it at its want with nothing to spare: the plan a
         /// chunk under stands it where it is (`ResidencyPlan`). Under three, the raise asks every level from the one it
         /// rises to while the old slot stands on; the arrival stands the whole chain, and gives the old slot back only
@@ -469,12 +469,12 @@ namespace Rtx
             const TextureIndex shown = world.texture("textures/shown.dds", 2048, HoldTier::Shown);
             const TextureIndex other = world.texture("textures/other.dds", 512, HoldTier::Shown);
             world.frames(3);
-            ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(2));
+            ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1));
             const Slot stood = std::get<TextureStands>(world.residentOf(shown).mStanding).mSlot;
 
             world.mDevice.setCap(2 * sChunk);
             world.frames(100);
-            EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(2)) << "raised with no chunk to spare";
+            EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1)) << "raised with no chunk to spare";
 
             world.mDevice.setCap(3 * sChunk);
             world.frame();
@@ -486,7 +486,7 @@ namespace Rtx
             EXPECT_GT(world.mResidency.getReport().mWaitingDemanded, 0u);
             ASSERT_TRUE(arriving->mNow.has_value());
             EXPECT_EQ(arriving->mNow->mSlot, stood);
-            EXPECT_EQ(arriving->mNow->mLevel, 2u);
+            EXPECT_EQ(arriving->mNow->mLevel, 1u);
             EXPECT_EQ(world.mFeed.getAsked().back().mLevel, 0u);
             EXPECT_EQ(countOps<DropImage>(world.mDevice.getLastOps()), 0u) << "what stood dropped before the raise";
 
@@ -505,12 +505,13 @@ namespace Rtx
         }
 
         /// **At a full arena a bake stands once a lowering's slot retires, the bake planned as one with its source**: a
-        /// shown BC3 2048² stands in the cap's one chunk, of medium slabs. Its sprite's light bake, RGBA8 at the
-        /// source's level, and a BC3 512² are taken beside it. At level 2 the source's 512² chain is small (256 KiB ×
-        /// 4/3 under the small stride's 512 KiB) but the bake's is medium (1 MiB × 4/3), two chunks; at level 3 both
-        /// are small, one chunk with the 512²'s at its want. The arena holds that chunk's worth already, of the wrong
-        /// slabs, so the lowering stands in the transit chunk; the medium chunk goes back once its slot retires, and
-        /// the bake and the 512² stand: nothing is refused for good, and the cap is passed by the transit chunk alone.
+        /// shown BC3 2048² stands in the cap's one chunk, a slab a chunk long. Its sprite's light bake, RGBA8 at the
+        /// source's level, and a BC3 512² are taken beside it. At level 1 the source's 1024² chain takes a slab of
+        /// four pieces (1 MiB × 4/3 a slot) but the bake's, four times the bytes, one a chunk long, two chunks; at
+        /// level 2 the bake's takes the four pieces and the source's one, one chunk with the 512²'s at its want. The
+        /// arena holds that chunk's worth already, of the wrong slab, so the lowering stands in the transit chunk; the
+        /// first chunk goes back once its slot retires, and the bake and the 512² stand: nothing is refused for good,
+        /// and the cap is passed by the transit chunk alone.
         TEST(RtxResidencyTest, aBakeAtAFullArenaStandsOnceALoweringsSlotRetires)
         {
             World world(sChunk);
@@ -528,8 +529,8 @@ namespace Rtx
                 EXPECT_LE(world.mDevice.getBlocksHeld(), 2u) << "past the transit chunk at frame " << at;
             }
 
-            EXPECT_EQ(world.standingOf(file), std::optional<std::uint8_t>(3));
-            EXPECT_EQ(world.standingOf(bake), std::optional<std::uint8_t>(3));
+            EXPECT_EQ(world.standingOf(file), std::optional<std::uint8_t>(2));
+            EXPECT_EQ(world.standingOf(bake), std::optional<std::uint8_t>(2));
             EXPECT_EQ(world.standingOf(other), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u);
@@ -539,9 +540,9 @@ namespace Rtx
 
         /// **A block of a texture's own goes back once the plan gives its class no slot and the arena holds past the
         /// cap**: a hidden 4096² stands whole in a block of its own, 22 MiB, beside a shown 512² in a chunk, under a
-        /// wide cap. Under a cap of the chunk and six mebibytes the 4096² is lowered three levels, the first whose
-        /// chain is small, into the chunk the plan already stands in, and its block, emptied, is given back though no
-        /// chunk is spare: it waited for one, which a plan at its cap never has.
+        /// wide cap. Under a cap of the chunk and six mebibytes the 4096² is lowered two levels, the first whose slab
+        /// shares the chunk the plan already stands in, and its block, emptied, is given back though no chunk is
+        /// spare: it waited for one, which a plan at its cap never has.
         TEST(RtxResidencyTest, aBlockOfATexturesOwnGoesBackPastTheCap)
         {
             World world(1024 * sMiB);
@@ -549,24 +550,23 @@ namespace Rtx
             world.texture("textures/other.dds", 512, HoldTier::Shown);
             world.frames(3, Residency::Shares::whole());
             ASSERT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(0));
-            ASSERT_EQ(world.mResidency.getLedger().getTier(world.mResidency.getClasses(SceneSlot::world(), wide)[0]),
-                SlabTier::Large);
+            ASSERT_TRUE(world.mResidency.getLedger().isLarge(world.mResidency.getClasses(SceneSlot::world(), wide)[0]));
             ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
 
             world.mDevice.setCap(sChunk + 6 * sMiB);
             world.frames(6, Residency::Shares::whole());
-            EXPECT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(3));
+            EXPECT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(2));
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u) << "the emptied block held beside the chunk";
             EXPECT_EQ(world.mResidency.getLedger().count().mBytesHeld, sChunk);
         }
 
         /// **A refused block holds the plan to what the arena held, and the device is asked again after a wait that
         /// doubles, one block a wait**: a 512² stands in the arena's one chunk under a cap of four, and a 2048² is
-        /// taken, which wants a medium chunk beside it. The chunk is refused: the frame after, the plan runs under the
-        /// chunk the arena holds and gives the 2048² two levels down, a small slab, and the close asks nothing. The
-        /// frame after that the cap is the device's again and one chunk is asked; refused again, the wait is two
-        /// frames, in which the 2048² stands two levels down and nothing is asked. Then one is asked, arrives, and the
-        /// 2048² stands whole.
+        /// taken, whose slab is a chunk long, a second chunk. That chunk is refused: the frame after, the plan runs
+        /// under the chunk the arena holds and gives the 2048² a level down, a slab of four pieces, and the close asks
+        /// nothing. The frame after that the cap is the device's again and one chunk is asked; refused again, the wait
+        /// is two frames, in which the 2048² stands a level down and nothing is asked. Then one is asked, arrives, and
+        /// the 2048² stands whole.
         TEST(RtxResidencyTest, aRefusedBlockHoldsThePlanToWhatTheArenaHeld)
         {
             World world(4 * sChunk);
@@ -584,7 +584,7 @@ namespace Rtx
             world.frame();
             EXPECT_EQ(world.mResidency.getReport().mBlocksRefused, 1u);
             EXPECT_EQ(cap(), sChunk) << "the plan ran under more than the arena held at the refusal";
-            EXPECT_EQ(world.planOf(wide).mPlanned, std::optional<std::uint8_t>(2));
+            EXPECT_EQ(world.planOf(wide).mPlanned, std::optional<std::uint8_t>(1));
             EXPECT_EQ(world.mDevice.getBlocksAsked(), 2u) << "a block asked while the refusal waits";
 
             world.mDevice.refuseNextBlock();
@@ -598,7 +598,7 @@ namespace Rtx
                 EXPECT_EQ(cap(), sChunk) << "refused again, frame " << frame;
                 EXPECT_EQ(world.mDevice.getBlocksAsked(), 3u) << "a wait of two frames, frame " << frame;
             }
-            EXPECT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(2));
+            EXPECT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(1));
 
             world.frame();
             EXPECT_EQ(cap(), 4 * sChunk);
@@ -631,10 +631,10 @@ namespace Rtx
         }
 
         /// **Texels made in another shape than planned stand as they are, and a shape the device holds none of fails
-        /// the texture**: a 512² BC3 chain the feed answers widened to RGBA8, four times the bytes, a medium class
-        /// where the file's own was small. The resident takes the shape made, its levels are priced again, and it
-        /// stands in a slot of the class that holds what arrived. Another answered in a format the device takes none
-        /// of is failed, standing nothing.
+        /// the texture**: a 512² BC3 chain the feed answers widened to RGBA8, four times the bytes, a class of
+        /// four pieces a slab where the file's own took one. The resident takes the shape made, its levels are priced
+        /// again, and it stands in a slot of the class that holds what arrived. Another answered in a format the device
+        /// takes none of is failed, standing nothing.
         TEST(RtxResidencyTest, texelsMadeInAnotherShapeStandAsTheyAre)
         {
             World world(8 * sChunk);
@@ -645,7 +645,7 @@ namespace Rtx
             world.mResidency.closeFrame(world.mDevice);
             const SlotLedger& ledger = world.mResidency.getLedger();
             const ClassIndex asked = world.mResidency.getClasses(SceneSlot::world(), widened)[0];
-            ASSERT_EQ(ledger.getTier(asked), SlabTier::Small);
+            ASSERT_EQ(ledger.getSlabPieces(asked), 1u);
 
             ImageShape wider = world.residentOf(widened).mShape;
             wider.mFormat = TextureFormat::Rgba8Unorm;
@@ -662,8 +662,7 @@ namespace Rtx
             EXPECT_EQ(stands->mLevel, 0u);
             const ClassIndex stood = ledger.getClassOf(stands->mSlot);
             EXPECT_EQ(stood, world.mResidency.getClasses(SceneSlot::world(), widened)[0]);
-            EXPECT_EQ(ledger.getTier(stood), SlabTier::Medium)
-                << "the slot of the shape asked, a quarter of what arrived";
+            EXPECT_EQ(ledger.getSlabPieces(stood), 4u) << "the slot of the shape asked, a quarter of what arrived";
 
             EXPECT_TRUE(std::holds_alternative<StandingFailed>(world.residentOf(strange).mStanding));
             EXPECT_EQ(world.planOf(strange).mKind, PlanRowKind::Failed);
@@ -832,7 +831,7 @@ namespace Rtx
             }
             world.frames(4);
             ASSERT_EQ(world.mTextures.size(), 32u) << "two in each of the chunk's sixteen slabs";
-            ASSERT_EQ(ledger.count().mSlabsFree, 0u);
+            ASSERT_EQ(ledger.count().mPiecesFree, 0u);
 
             for (std::uint32_t at = 0; at < 300; ++at)
                 world.texture("textures/small" + std::to_string(at) + ".dds", 256, HoldTier::Shown);
@@ -1026,7 +1025,7 @@ namespace Rtx
             world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
         }
 
-        /// **Texels that fail make the texture failed, and what stood of it is given back**: stood two levels down
+        /// **Texels that fail make the texture failed, and what stood of it is given back**: stood a level down
         /// beside a 512² under a cap of a chunk, its raise under three asks the feed, which fails it. The texture is
         /// failed, planned at nothing, and the next hand-over drops its old slot; it is asked of the feed no more.
         TEST(RtxResidencyTest, texelsThatFailGiveBackWhatStood)
@@ -1035,7 +1034,7 @@ namespace Rtx
             const TextureIndex texture = world.texture("textures/broken.dds", 2048, HoldTier::Shown);
             world.texture("textures/other.dds", 512, HoldTier::Shown);
             world.frames(3);
-            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
+            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(1));
             const Slot stood = std::get<TextureStands>(world.residentOf(texture).mStanding).mSlot;
 
             EXPECT_FALSE(world.mResidency.hasFailed(SceneSlot::world(), texture));
@@ -1143,23 +1142,27 @@ namespace Rtx
             world.mResidency.addScene(SceneSlot::world());
         }
 
-        /// **A cap that falls on a full arena lowers through a chunk in transit**: eleven BC3 2048² fill a chunk of
-        /// their class, 5.5 MiB a slot, and forty-six 1024² a chunk of theirs, 1.375 MiB a slot; both chunks full,
-        /// under a wide cap. Under a cap of one chunk the plan stands all fifty-seven at 512², a small class, in one
-        /// chunk of small slabs; the arena holds two chunks, of slabs no lowering has a slot in, nothing to drain and
-        /// a chunk more than the plan. The first lowering is asked its chunk past the cap, the lowerings empty the
-        /// two, which go back, and one chunk stands. **Held to the cap, what gives memory back waited on the memory
-        /// it would give**: nothing was lowered and two chunks stood under a cap of one for good.
+        /// **A cap that falls on a full arena lowers through a chunk in transit, and what is left past the cap drains
+        /// into one chunk**: eleven BC3 2048² fill a slab a chunk long, 5.5 MiB a slot, and forty-four 1024² four
+        /// slabs of four pieces, 1.375 MiB a slot; both chunks full, under a wide cap. Under a cap of one chunk the
+        /// plan stands the eleven at 512², then the first eleven 1024² too, twenty-two in two pieces, and leaves
+        /// thirty-three 1024² their three slabs: fourteen pieces. The arena holds two chunks, of slabs no lowering
+        /// has a slot in, nothing to drain and a chunk more than the plan. The first lowering is asked its chunk past
+        /// the cap and the twenty-two stand in it; the first chunk, emptied, goes back. **Held to the cap, what gives
+        /// memory back waited on the memory it would give**: nothing was lowered and two chunks stood under a cap of
+        /// one for good. **And two chunks stand past a plan of one with neither free**: the transit chunk's two
+        /// pieces drain into the other's free four, and one chunk stands, where the two stood for good with nothing
+        /// wanting room.
         TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit)
         {
             World world(64 * sChunk);
             std::vector<TextureIndex> wide;
             wide.reserve(11);
             std::vector<TextureIndex> narrow;
-            narrow.reserve(46);
+            narrow.reserve(44);
             for (std::uint32_t at = 0; at < 11; ++at)
                 wide.push_back(world.texture("textures/wide" + std::to_string(at) + ".dds", 2048, HoldTier::Shown));
-            for (std::uint32_t at = 0; at < 46; ++at)
+            for (std::uint32_t at = 0; at < 44; ++at)
                 narrow.push_back(world.texture("textures/narrow" + std::to_string(at) + ".dds", 1024, HoldTier::Shown));
             world.frames(8, Residency::Shares::whole());
             ASSERT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
@@ -1179,8 +1182,10 @@ namespace Rtx
             EXPECT_EQ(blocksMost, 3u) << "the two chunks and the one in transit";
             for (const TextureIndex texture : wide)
                 EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
-            for (const TextureIndex texture : narrow)
-                EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(1));
+            for (std::size_t at = 0; at < narrow.size(); ++at)
+                EXPECT_EQ(world.standingOf(narrow[at]), std::optional<std::uint8_t>(at < 11 ? 1 : 0)) << "1024² " << at;
+            EXPECT_EQ(world.mResidency.getLedger().count().mSlotsLive, 55u);
+            EXPECT_EQ(world.mResidency.getLedger().count().mPiecesFree, 2u);
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mResidency.getLedger().count().mBytesHeld, sChunk);
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
