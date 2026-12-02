@@ -55,6 +55,12 @@ namespace Rtx
             return std::nullopt;
         }
 
+        /// The slot what stands would give up, none where nothing stands.
+        std::optional<Slot> slotOf(const std::optional<TextureStands>& stands)
+        {
+            return stands.has_value() ? std::optional(stands->mSlot) : std::nullopt;
+        }
+
         /// Whether every layer a chunk's composite reads stands: its diffuse slots, the neutral texel aside.
         bool layersStand(const RowVector<TexturePlanRow, TextureIndex>& textures, const SceneDesc& described,
             const MaterialIndex chunk)
@@ -716,10 +722,12 @@ namespace Rtx
         mPlanStale = false;
     }
 
-    bool Residency::ensureRoom(const Scene& scene, const ClassIndex of)
+    bool Residency::ensureRoom(const Scene& scene, const ClassIndex of, const std::optional<Slot> leaving)
     {
         if (mLedger.hasRoom(of))
             return true;
+        const bool gives
+            = leaving.has_value() && mLedger.getStrideBytes(of) < mLedger.getStrideBytes(mLedger.getClassOf(*leaving));
         // **A chunk on its way is room on its way**: nothing drains and no transit chunk is wanted beside it. A card's
         // thread answers a block frames after it was asked, and each of those frames asked one more chunk in transit
         // for the same want.
@@ -737,7 +745,7 @@ namespace Rtx
         const std::size_t place = mLedger.getLayout().placeOf(arena);
         if (tier != SlabTier::Large && chunks >= mPlan.getCounts().chunkBytesIn(arena)
             && (mDrainStalled[place] || mLedger.drainFor(arena, tier, movableIn(indexOf(scene))) == DrainAnswer::None))
-            mBlocks.wantTransit(place);
+            mBlocks.wantTransit(place, gives ? ArenaBlocks::RoomUse::Gives : ArenaBlocks::RoomUse::Takes);
         return false;
     }
 
@@ -795,7 +803,7 @@ namespace Rtx
             if (stands == nullptr)
                 continue;
             const ClassIndex of = scene.mClassAt[row][*plan.mPlanned];
-            if (mSpent.mCopyBytes >= shares.mCopyBytes || !ensureRoom(scene, of))
+            if (mSpent.mCopyBytes >= shares.mCopyBytes || !ensureRoom(scene, of, stands->mSlot))
                 continue;
             const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
             mOps.push_back(StandImage{ .mTexture = row,
@@ -952,7 +960,7 @@ namespace Rtx
                     }
                     else if (!layersStand(scene.mTexturePlans, handing.mScene, texture.mGroundOf))
                         continue;
-                    if (!ensureRoom(scene, of))
+                    if (!ensureRoom(scene, of, slotOf(now)))
                         continue;
                     const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
                     StandImage image{ .mTexture = row,
@@ -976,7 +984,7 @@ namespace Rtx
                 if (auto* arriving = std::get_if<TextureArriving>(&texture.mStanding))
                 {
                     if (!arriving->mMade.has_value() || mSpent.mUploadBytes >= shares.mUploadBytes
-                        || !ensureRoom(scene, of))
+                        || !ensureRoom(scene, of, slotOf(now)))
                         continue;
                     const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
                     StandImage image{ .mTexture = row,
@@ -1043,7 +1051,7 @@ namespace Rtx
                 {
                     if (mSpent.mBuildTriangles >= shares.mBuildTriangles)
                         continue;
-                    if (!ensureRoom(scene, structure.mLooseClass))
+                    if (!ensureRoom(scene, structure.mLooseClass, std::nullopt))
                     {
                         ++mStructuresRoomless;
                         mStructuresRoomlessLarge += mLedger.getTier(structure.mLooseClass) == SlabTier::Large ? 1u : 0u;
@@ -1073,7 +1081,7 @@ namespace Rtx
                     stand(scene, row, StructureTight{ .mSlot = loose->mSlot });
                     continue;
                 }
-                if (!ensureRoom(scene, structure.mTightClass))
+                if (!ensureRoom(scene, structure.mTightClass, loose->mSlot))
                     continue;
                 const Slot tight = reserve(structure.mTightClass, ownerOf(indexOf(scene), true, row.at()));
                 mOps.push_back(CopyStructure{ .mMesh = row,

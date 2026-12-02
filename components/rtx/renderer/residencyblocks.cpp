@@ -63,9 +63,16 @@ namespace Rtx
             // **And past it while the cap has room**: what the plan counts is the slots it gives, and the slabs a class
             // holds past those are holes no drain could empty, a view's slots among them; the handheld's flight stood
             // at the plan and one beside it while a hundred meshes waited for good.
-            const bool transit = std::exchange(mTransitWanted[place], false)
-                && (counts.chunkBytesIn(arena) + layout.mChunkBytes > chunks
-                    || ledger.count().mBytesHeld + layout.mChunkBytes <= closing.mCapBytes);
+            // **What gives memory back never waits on the cap**: a lowering's or a tight copy's destination is asked
+            // its chunk wherever nothing could drain to make it, as a kernel keeps a reserve for the paths that free;
+            // held to the cap, it waited for the room its own source held. **Bounded by the plan**: a chunk is asked
+            // for a class the plan gives slots it has no slab for, one a close, so the arena comes to no more than
+            // the plan's chunks beside what stands.
+            const std::optional<RoomUse> wanted = std::exchange(mTransitWanted[place], std::nullopt);
+            const bool transit = wanted == RoomUse::Gives
+                || (wanted == RoomUse::Takes
+                    && (counts.chunkBytesIn(arena) + layout.mChunkBytes > chunks
+                        || ledger.count().mBytesHeld + layout.mChunkBytes <= closing.mCapBytes));
             if (counts.chunkBytesIn(arena) > chunks || transit)
             {
                 if (asks > 0)

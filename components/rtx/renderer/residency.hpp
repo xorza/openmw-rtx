@@ -379,8 +379,10 @@ namespace Rtx
         static bool mirrors(const Scene& scene);
 
         /// Whether `of` has a slot now; where not, a drain is asked where no block can come, of what `scene`'s
-        /// hand-over may move.
-        bool ensureRoom(const Scene& scene, ClassIndex of);
+        /// hand-over may move, and where nothing drains, the transit chunk. `leaving` is the slot the operation gives
+        /// up once it ran, none for one that only takes: **what it is to the arena's memory is read off the two**,
+        /// one that leaves a larger slot than it takes giving memory back (`ArenaBlocks::RoomUse`).
+        bool ensureRoom(const Scene& scene, ClassIndex of, std::optional<Slot> leaving);
 
         void issueDrops(Scene& scene, TextureFeed& feed);
         void issueLowerings(Scene& scene, TextureFeed& feed, const Shares& shares);

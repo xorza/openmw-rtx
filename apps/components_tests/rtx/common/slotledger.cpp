@@ -446,6 +446,187 @@ namespace Rtx
             EXPECT_TRUE(ledger.isConsistent());
         }
 
+        /// **A piece wanted drains a chunk where no slab drains, and of a slab and a chunk the one of the fewer
+        /// bytes**: an 8 MiB chunk of two slabs of 256 KiB slots and two chunks of a medium class, eight 1 MiB slots
+        /// each, the first holding three. With both slabs full no slab fits elsewhere, and the second medium chunk's
+        /// two, 2 MiB against the first's 3, drain into the first's five free slots: the chunk it leaves is a small
+        /// class's room. With the slabs at nine and seven of sixteen, the slab of seven fits the other's seven free,
+        /// 1.75 MiB: under the chunk's 2 MiB the slab drains, and over a chunk of one, 1 MiB, the chunk. Searched
+        /// among the small slabs alone, the first want found nothing to drain beside two chunks half empty.
+        TEST(RtxSlotLedgerTest, aPieceWantedDrainsAChunkWhereNoSlabDrainsAndTheFewerBytesOfTheTwo)
+        {
+            struct Case
+            {
+                bool mSlabsOpen;
+                std::uint32_t mInSecond;
+                bool mChunkDrains;
+            };
+            constexpr std::array<Case, 3> cases{ {
+                { .mSlabsOpen = false, .mInSecond = 2, .mChunkDrains = true },
+                { .mSlabsOpen = true, .mInSecond = 2, .mChunkDrains = false },
+                { .mSlabsOpen = true, .mInSecond = 1, .mChunkDrains = true },
+            } };
+            for (std::size_t at = 0; at < cases.size(); ++at)
+            {
+                SCOPED_TRACE(at);
+                SlotLayout layout = twoArenas();
+                layout.mChunkBytes = 8 * sMiB;
+                layout.mMediumStrideBytesMost = sMiB;
+                SlotLedger ledger(layout);
+                const ClassIndex small = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
+                const ClassIndex other = ledger.classOf(SlotKind::Image, 128 * sKiB, 1);
+                const ClassIndex medium = ledger.classOf(SlotKind::Image, sMiB, 1);
+                chunkOf(ledger, sImages);
+                std::vector<Slot> slabs;
+                slabs.reserve(32);
+                for (std::uint32_t slot = 0; slot < 32; ++slot)
+                    slabs.push_back(ledger.reserve(small, SlotOwner{ slot }));
+                const BlockIndex first = chunkOf(ledger, sImages);
+                std::vector<Slot> eight;
+                eight.reserve(8);
+                for (std::uint32_t slot = 0; slot < 8; ++slot)
+                    eight.push_back(ledger.reserve(medium, SlotOwner{ 100 + slot }));
+                const BlockIndex second = chunkOf(ledger, sImages);
+                std::vector<Slot> inSecond;
+                inSecond.reserve(cases[at].mInSecond);
+                for (std::uint32_t slot = 0; slot < cases[at].mInSecond; ++slot)
+                    inSecond.push_back(ledger.reserve(medium, SlotOwner{ 200 + slot }));
+                for (const std::vector<Slot>* const held : { &slabs, &eight, &inSecond })
+                    for (const Slot slot : *held)
+                        ledger.commit(slot);
+                ASSERT_EQ(ledger.getBlockOf(eight[0]), first);
+                ASSERT_EQ(ledger.getBlockOf(inSecond[0]), second);
+                const auto free = [&](const Slot slot) {
+                    ledger.leave(slot);
+                    ledger.retire(slot, epoch(1));
+                };
+                for (std::size_t slot = 3; slot < 8; ++slot)
+                    free(eight[slot]);
+                if (cases[at].mSlabsOpen)
+                {
+                    for (std::size_t slot = 9; slot < 16; ++slot)
+                        free(slabs[slot]);
+                    for (std::size_t slot = 23; slot < 32; ++slot)
+                        free(slabs[slot]);
+                }
+                ledger.collect(epoch(1));
+                ASSERT_FALSE(ledger.hasRoom(other));
+
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+                EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
+                EXPECT_EQ(ledger.nextToMove(), std::optional(cases[at].mChunkDrains ? inSecond[0] : slabs[16]));
+                while (const std::optional<Slot> moving = ledger.nextToMove())
+                {
+                    const Slot to = ledger.reserve(ledger.getClassOf(*moving), ledger.getOwnerOf(*moving));
+                    EXPECT_EQ(ledger.getBlockOf(to), cases[at].mChunkDrains ? first : ledger.getBlockOf(slabs[0]));
+                    ledger.commit(to);
+                    ledger.leave(*moving);
+                    ledger.retire(*moving, epoch(2));
+                }
+                ledger.collect(epoch(2));
+                EXPECT_TRUE(ledger.hasRoom(other)) << "what drained left no room";
+                EXPECT_TRUE(ledger.isConsistent());
+            }
+        }
+
+        /// **A chunk wanted packs the small slabs where that empties one, and no slab where it cannot**: three 16 MiB
+        /// chunks of four slabs. The first holds two slabs of 256 KiB slots at eight of sixteen each and two full
+        /// slabs of 512 KiB slots; the second two slabs of 128 KiB slots at sixteen of thirty-two each and two more
+        /// full of 512 KiB slots; the third one slot of a class and one of another, two pieces free. No chunk empties
+        /// in a step: the first and the second each want three pieces beside two free, the third two beside none.
+        /// Packed, the eight classes' slabs are eight, in three chunks of four: one chunk comes of it. So a slab
+        /// drains, eight slots, 2 MiB; while its piece comes, the next is pending; and with three pieces free the
+        /// second chunk's content fits them, and drains. **With a ninth slab that cannot pack, nothing is moved**: the
+        /// pieces freed would empty no chunk.
+        TEST(RtxSlotLedgerTest, aChunkWantedPacksTheSmallSlabsWhereThatEmptiesOne)
+        {
+            SlotLayout layout = twoArenas();
+            layout.mChunkBytes = 16 * sMiB;
+            layout.mMediumStrideBytesMost = 2 * sMiB;
+            const auto fill = [](SlotLedger& ledger, const ClassIndex of, const std::uint32_t count) {
+                std::vector<Slot> slots;
+                slots.reserve(count);
+                for (std::uint32_t at = 0; at < count; ++at)
+                {
+                    slots.push_back(ledger.reserve(of, SlotOwner{ at }));
+                    ledger.commit(slots.back());
+                }
+                return slots;
+            };
+            const auto free
+                = [](SlotLedger& ledger, const std::vector<Slot>& slots, const std::size_t from, const std::size_t to) {
+                      for (std::size_t at = from; at < to; ++at)
+                      {
+                          ledger.leave(slots[at]);
+                          ledger.retire(slots[at], epoch(1));
+                      }
+                  };
+            for (const bool ninth : { false, true })
+            {
+                SCOPED_TRACE(ninth ? "a ninth slab" : "eight slabs");
+                SlotLedger ledger(layout);
+                const ClassIndex quarter = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
+                const ClassIndex eighth = ledger.classOf(SlotKind::Image, 128 * sKiB, 1);
+                const ClassIndex half = ledger.classOf(SlotKind::Image, 512 * sKiB, 1);
+                const ClassIndex medium = ledger.classOf(SlotKind::Image, 2 * sMiB, 1);
+                chunkOf(ledger, sImages);
+                const std::vector<Slot> quarters = fill(ledger, quarter, 32);
+                fill(ledger, half, 16);
+                const BlockIndex second = chunkOf(ledger, sImages);
+                const std::vector<Slot> eighths = fill(ledger, eighth, 64);
+                fill(ledger, half, 16);
+                chunkOf(ledger, sImages);
+                fill(ledger, ledger.classOf(SlotKind::Image, 64 * sKiB, 1), 1);
+                fill(ledger, ledger.classOf(SlotKind::Image, 32 * sKiB, 1), 1);
+                if (ninth)
+                    fill(ledger, ledger.classOf(SlotKind::Image, 16 * sKiB, 1), 1);
+                free(ledger, quarters, 8, 16);
+                free(ledger, quarters, 24, 32);
+                free(ledger, eighths, 16, 32);
+                free(ledger, eighths, 48, 64);
+                ledger.collect(epoch(1));
+                ASSERT_EQ(ledger.count().mSlabsInClass, ninth ? 11u : 10u);
+                ASSERT_FALSE(ledger.hasRoom(medium));
+
+                if (ninth)
+                {
+                    EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::None);
+                    EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
+                    continue;
+                }
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+                EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
+                EXPECT_EQ(ledger.nextToMove(), std::optional(quarters[0])) << "the first slab of the fewest bytes";
+                for (std::size_t at = 0; at < 8; ++at)
+                {
+                    const Slot to = ledger.reserve(quarter, ledger.getOwnerOf(quarters[at]));
+                    EXPECT_EQ(to.mSlab, quarters[16].mSlab) << "into the class's other slab";
+                    ledger.commit(to);
+                    ledger.leave(quarters[at]);
+                    ledger.retire(quarters[at], epoch(2));
+                }
+                EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Pending)
+                    << "another slab marked while the first's piece comes";
+                ledger.collect(epoch(2));
+                EXPECT_EQ(ledger.count().mSlabsFree, 3u);
+
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+                EXPECT_EQ(ledger.count().mSlabsDraining, 4u) << "the second chunk's four slabs";
+                while (const std::optional<Slot> moving = ledger.nextToMove())
+                {
+                    ASSERT_EQ(ledger.getBlockOf(*moving), second);
+                    const Slot to = ledger.reserve(ledger.getClassOf(*moving), ledger.getOwnerOf(*moving));
+                    EXPECT_NE(ledger.getBlockOf(to), second);
+                    ledger.commit(to);
+                    ledger.leave(*moving);
+                    ledger.retire(*moving, epoch(3));
+                }
+                ledger.collect(epoch(3));
+                EXPECT_TRUE(ledger.hasRoom(medium)) << "the chunk emptied";
+                EXPECT_TRUE(ledger.isConsistent());
+            }
+        }
+
         /// **Two arenas share no slab**: a chunk of the images' arena is no room for a buffer's class, and the
         /// buffers' chunk none for an image's.
         TEST(RtxSlotLedgerTest, twoArenasShareNoSlab)

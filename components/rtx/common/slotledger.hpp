@@ -227,8 +227,11 @@ namespace Rtx
 
         /// Marks draining what must empty for a free slab of `tier` to come in `arena`: of what can be emptied into
         /// free slots of its classes and free slabs elsewhere, and holds no reserved slot and none `movable` refuses,
-        /// what holds the fewest live bytes. **A chunk's slabs are weighed together, a class at a time**: two slabs of
-        /// one class each fitted the room one of them fills, and the drain was given up half way.
+        /// what holds the fewest live bytes. **A small slab and a chunk are weighed for either want**: a piece wanted
+        /// comes of a slab emptied or of a chunk, whichever moves less; a chunk wanted comes of a chunk emptied, and
+        /// where none empties yet, of the small slabs packed a slab at a time, only where their packing empties one.
+        /// **A chunk's slabs are weighed together, a class at a time**: two slabs of one class each fitted the room
+        /// one of them fills, and the drain was given up half way.
         DrainAnswer drainFor(ArenaIndex arena, SlabTier tier, MovableOwners movable);
 
         /// The next live slot of what drains, lowest slab and slot first; none once nothing live is left in it.
@@ -341,6 +344,16 @@ namespace Rtx
 
         /// The free slots `of` has outside `slab` and outside the block `except`: where what a drain empties goes.
         std::uint32_t freeSlotsOutside(ClassIndex of, SlabIndex slab, BlockIndex except) const;
+
+        /// Whether `slab` holds a slot no drain may move now: one reserved, which the hand-over being issued writes,
+        /// or a live one `movable` refuses.
+        bool isPinned(const Slab& slab, MovableOwners movable) const;
+
+        /// Whether the small slabs of `arena`, packed, leave one of its cut chunks empty: what each class holds in
+        /// slabs that may move, in the fewest slabs of its own, beside the slabs that may not, in a chunk's worth of
+        /// pieces fewer than the cut chunks have, one of those chunks holding nothing pinned. Short of that, a slab
+        /// drained for a chunk frees a piece no chunk comes of.
+        bool packingEmptiesChunk(ArenaIndex arena, MovableOwners movable);
 
         /// What `count` answers, counted afresh from every block and slot: what `isConsistent` holds the running
         /// counts to.

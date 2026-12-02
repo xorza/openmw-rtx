@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -36,10 +37,23 @@ namespace Rtx
         /// The cap the plan runs under: the device's, held to what the arena held at a refusal while its wait lasts.
         std::uint64_t capUnder(std::uint64_t deviceCapBytes) const;
 
+        /// What an operation that found no room is to the arena's memory: one that takes more, an arrival, a raise
+        /// or a build, or one that gives some back once it ran, a lowering or a structure's tight copy. In the order
+        /// one outweighs the other where both want the transit chunk.
+        enum class RoomUse : std::uint8_t
+        {
+            Takes,
+            Gives,
+        };
+
         /// An operation found no room in the arena at `place` (`SlotLayout::placeOf`), nothing could drain to make
         /// it and the arena holds every chunk the plan stands in: the transit chunk is asked at the close, where a
-        /// lowering's destination stands while its source retires.
-        void wantTransit(std::size_t place) { mTransitWanted[place] = true; }
+        /// lowering's destination stands while its source retires. For one that gives memory back, whatever the
+        /// arena holds; for one that takes, a chunk past the plan and no more than the cap has room for.
+        void wantTransit(const std::size_t place, const RoomUse use)
+        {
+            mTransitWanted[place] = std::max(mTransitWanted[place], std::optional(use));
+        }
 
         /// The device refused a block this frame, the arena holding `heldBytes`: a wait of one frame, or of twice the
         /// last, `sAskAgainMost` at the most, where a refusal stood already.
@@ -64,6 +78,7 @@ namespace Rtx
         };
 
         std::optional<Refusal> mRefusal;
-        std::array<bool, sSlotKindCount> mTransitWanted{};
+        /// What wants the transit chunk at the next close, the stronger of what asked.
+        std::array<std::optional<RoomUse>, sSlotKindCount> mTransitWanted{};
     };
 }

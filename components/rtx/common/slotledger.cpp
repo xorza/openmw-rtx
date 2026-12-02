@@ -21,6 +21,14 @@ namespace Rtx
         {
             return (value + by - 1) / by;
         }
+
+        /// What a drain would empty, and the live bytes it would move.
+        template <class Index>
+        struct DrainCandidate
+        {
+            Index mRow = sNoRow;
+            std::uint64_t mBytes = 0;
+        };
     }
 
     SlotLedger::SlotLedger(const SlotLayout& layout)
@@ -514,6 +522,55 @@ namespace Rtx
         return free;
     }
 
+    bool SlotLedger::isPinned(const Slab& slab, const MovableOwners movable) const
+    {
+        for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
+            if (slab.mSlots[slot] == SlotState::Reserved
+                || (slab.mSlots[slot] == SlotState::Live && !movable.admits(slab.mOwners[slot])))
+                return true;
+        return false;
+    }
+
+    bool SlotLedger::packingEmptiesChunk(const ArenaIndex arena, const MovableOwners movable)
+    {
+        std::uint32_t cutChunks = 0;
+        bool oneMoves = false;
+        std::uint32_t packed = 0;
+        mDrainClasses.clear();
+        for (const Block& block : mBlocks)
+        {
+            if (block.mArena != arena || block.mState != BlockState::Held || block.mUse != BlockUse::Chunk
+                || !block.mWhole.isNone())
+                continue;
+            ++cutChunks;
+            bool moves = true;
+            for (const SlabIndex piece : block.mPieces)
+            {
+                if (piece.isNone())
+                    continue;
+                const Slab& slab = mSlabs[piece];
+                // A slab that drains has moved what it held: `drainFor` answers pending while one still moves.
+                if (slab.mState != SlabState::InClass)
+                    continue;
+                if (isPinned(slab, movable))
+                {
+                    moves = false;
+                    ++packed;
+                    continue;
+                }
+                if (mDrainNeed[slab.mClass.at()] == 0)
+                    mDrainClasses.push_back(slab.mClass);
+                mDrainNeed[slab.mClass.at()]
+                    += static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Live));
+            }
+            oneMoves = oneMoves || moves;
+        }
+        for (const ClassIndex of : mDrainClasses)
+            packed += static_cast<std::uint32_t>(
+                ceilDiv(std::exchange(mDrainNeed[of.at()], 0), mClasses[of].mSlotsPerSlab));
+        return oneMoves && packed + piecesPerChunk() <= cutChunks * piecesPerChunk();
+    }
+
     DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const SlabTier tier, const MovableOwners movable)
     {
         if (tier == SlabTier::Large)
@@ -564,13 +621,7 @@ namespace Rtx
             return DrainAnswer::Pending;
 
         // No candidate holds a slot reserved, which the hand-over being issued writes, or one `movable` refuses.
-        const auto pinned = [&](const Slab& slab) {
-            for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
-                if (slab.mSlots[slot] == SlotState::Reserved
-                    || (slab.mSlots[slot] == SlotState::Live && !movable.admits(slab.mOwners[slot])))
-                    return true;
-            return false;
-        };
+        const auto pinned = [&](const Slab& slab) { return isPinned(slab, movable); };
         const auto mark = [&](const SlabIndex row) {
             Slab& slab = mSlabs[row];
             if (slab.mState != SlabState::InClass)
@@ -581,32 +632,23 @@ namespace Rtx
             std::erase(mClasses[slab.mClass].mOpen, row);
         };
 
-        if (tier == SlabTier::Small)
+        // **A slab and a chunk are weighed for either want**: searched a tier at a time, a piece wanted beside medium
+        // chunks half empty found nothing to drain, and a chunk wanted beside small slabs half empty neither.
+        std::optional<DrainCandidate<SlabIndex>> slab;
+        for (std::uint32_t at = 0; at < mSlabs.size(); ++at)
         {
-            std::optional<SlabIndex> best;
-            std::uint64_t bestBytes = 0;
-            for (std::uint32_t at = 0; at < mSlabs.size(); ++at)
-            {
-                const Slab& slab = mSlabs[SlabIndex(at)];
-                if (slab.mState != SlabState::InClass || slab.mPiece == sWhole)
-                    continue;
-                const SizeClass& held = mClasses[slab.mClass];
-                if (held.mArena != arena)
-                    continue;
-                const std::uint32_t live = liveIn(slab);
-                if (live > freeSlotsOutside(slab.mClass, SlabIndex(at), sNoRow) || pinned(slab))
-                    continue;
-                const std::uint64_t bytes = std::uint64_t{ live } * held.mStride;
-                if (!best.has_value() || bytes < bestBytes)
-                {
-                    best = SlabIndex(at);
-                    bestBytes = bytes;
-                }
-            }
-            if (!best.has_value())
-                return DrainAnswer::None;
-            mark(*best);
-            return DrainAnswer::Started;
+            const Slab& weighed = mSlabs[SlabIndex(at)];
+            if (weighed.mState != SlabState::InClass || weighed.mPiece == sWhole)
+                continue;
+            const SizeClass& held = mClasses[weighed.mClass];
+            if (held.mArena != arena)
+                continue;
+            const std::uint32_t live = liveIn(weighed);
+            if (live > freeSlotsOutside(weighed.mClass, SlabIndex(at), sNoRow) || pinned(weighed))
+                continue;
+            const std::uint64_t bytes = std::uint64_t{ live } * held.mStride;
+            if (!slab.has_value() || bytes < slab->mBytes)
+                slab = DrainCandidate<SlabIndex>{ .mRow = SlabIndex(at), .mBytes = bytes };
         }
 
         // A chunk: what its slabs hold of each class together must fit that class's free slots outside it, and what
@@ -617,8 +659,7 @@ namespace Rtx
                 freePieces += static_cast<std::uint32_t>(
                     std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); }));
 
-        std::optional<BlockIndex> best;
-        std::uint64_t bestBytes = 0;
+        std::optional<DrainCandidate<BlockIndex>> chunk;
         for (std::uint32_t at = 0; at < mBlocks.size(); ++at)
         {
             const Block& block = mBlocks[BlockIndex(at)];
@@ -632,15 +673,15 @@ namespace Rtx
             bool fits = true;
             mDrainClasses.clear();
             slabsOf(block, [&](const SlabIndex row) {
-                const Slab& slab = mSlabs[row];
-                fits = fits && !pinned(slab);
-                const std::uint32_t live = liveIn(slab);
+                const Slab& weighed = mSlabs[row];
+                fits = fits && !pinned(weighed);
+                const std::uint32_t live = liveIn(weighed);
                 if (live == 0)
                     return;
-                bytes += std::uint64_t{ live } * mClasses[slab.mClass].mStride;
-                if (mDrainNeed[slab.mClass.at()] == 0)
-                    mDrainClasses.push_back(slab.mClass);
-                mDrainNeed[slab.mClass.at()] += live;
+                bytes += std::uint64_t{ live } * mClasses[weighed.mClass].mStride;
+                if (mDrainNeed[weighed.mClass.at()] == 0)
+                    mDrainClasses.push_back(weighed.mClass);
+                mDrainNeed[weighed.mClass.at()] += live;
             });
             std::uint32_t piecesWanted = 0;
             for (const ClassIndex of : mDrainClasses)
@@ -657,15 +698,28 @@ namespace Rtx
             }
             if (!fits || piecesWanted > freePieces - piecesHere)
                 continue;
-            if (!best.has_value() || bytes < bestBytes)
-            {
-                best = BlockIndex(at);
-                bestBytes = bytes;
-            }
+            if (!chunk.has_value() || bytes < chunk->mBytes)
+                chunk = DrainCandidate<BlockIndex>{ .mRow = BlockIndex(at), .mBytes = bytes };
         }
-        if (!best.has_value())
+
+        const bool takesChunk
+            = chunk.has_value() && (tier == SlabTier::Medium || !slab.has_value() || chunk->mBytes < slab->mBytes);
+        if (takesChunk)
+        {
+            slabsOf(mBlocks[chunk->mRow], mark);
+            return DrainAnswer::Started;
+        }
+        if (!slab.has_value())
             return DrainAnswer::None;
-        slabsOf(mBlocks[*best], mark);
+        if (tier == SlabTier::Medium)
+        {
+            if (!packingEmptiesChunk(arena, movable))
+                return DrainAnswer::None;
+            // A piece on its way is what a chunk wanted waits for: the next weighing counts it free.
+            if (pieceComes)
+                return DrainAnswer::Pending;
+        }
+        mark(slab->mRow);
         return DrainAnswer::Started;
     }
 

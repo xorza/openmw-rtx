@@ -803,6 +803,25 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   beside a chunk on its way, which is the room that want waits for. The chunk a drain emptied goes back while what is
   held stands past the cap. Refused: one chunk past the plan at the most, under which the handheld's flight stood a
   hundred meshes short for good.
+- **What gives memory back never waits on the cap** (`ArenaBlocks::RoomUse`): an operation that leaves a larger
+  slot than it takes, a lowering or a structure's tight copy, read off the two slots and not named by its caller
+  (`Residency::ensureRoom`), is asked its chunk wherever nothing could drain to make it, whatever the arena holds, as
+  the kernel opens its reserves to an allocation that "will allow more memory to be freed very shortly"
+  ([`__GFP_MEMALLOC`](https://www.kernel.org/doc/html/latest/core-api/mm-api.html)). What takes memory, an arrival,
+  a raise or a build, keeps the rule above. A chunk is asked only for a class the plan gives slots it has no slab
+  for, one a close, so the arena comes to no more than the plan's chunks beside what stands, and a device that
+  refuses one states its room as above. Refused: every operation held to the cap, under which a lowering waited
+  for the room its own source held: a cap that fell on a full arena lowered nothing for good, and the handheld's PBR
+  tour stood ten seconds at a crossing beside four lowerings and a texture come with no slot
+  (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
+- **One drain search for either want** (`SlotLedger::drainFor`): a small slab that fits its class's free slots
+  elsewhere and a chunk whose content fits elsewhere are weighed together; a piece wanted takes the fewer bytes, a
+  chunk wanted the chunk, and where none empties yet a slab, only where packing the small slabs can empty a chunk. So
+  the arena comes to the packing the plan counts, moved a frame's copy share at a time, as VMA's defragmentation
+  runs in passes under a byte limit and frees the blocks it emptied
+  ([VMA](https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/defragmentation.html)). Refused: a
+  search a tier at a time, under which a piece wanted beside medium chunks half empty, and a chunk wanted beside
+  small slabs half empty, each found nothing to drain at a full arena.
 - **A refused block is the device stating its room** (`ArenaBlocks`). `vkAllocateMemory` answers
   `VK_ERROR_OUT_OF_HOST_MEMORY` as well as `VK_ERROR_OUT_OF_DEVICE_MEMORY`
   ([`vkAllocateMemory`](https://docs.vulkan.org/refpages/latest/refpages/source/vkAllocateMemory.html)), and both

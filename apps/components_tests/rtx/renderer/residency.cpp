@@ -24,7 +24,9 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/renderer/residency.hpp>
+#include <components/rtx/renderer/residencyblocks.hpp>
 #include <components/rtx/renderer/residencyop.hpp>
+#include <components/rtx/renderer/residencyplan.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/rowhold.hpp>
@@ -1045,6 +1047,93 @@ namespace Rtx
             EXPECT_EQ(retiring, (std::vector<std::uint32_t>{ 1, 1, 1, 0 }));
             world.mResidency.forgetScene(other, world.mFeed, world.mDevice);
             world.mResidency.addScene(SceneSlot::world());
+        }
+
+        /// **A cap that falls on a full arena lowers through a chunk in transit**: eleven BC3 2048² fill a chunk of
+        /// their class, 5.5 MiB a slot, and forty-six 1024² a chunk of theirs, 1.375 MiB a slot; both chunks full,
+        /// under a wide cap. Under a cap of one chunk the plan stands all fifty-seven at 512², a small class, in one
+        /// chunk of small slabs; the arena holds two chunks, of slabs no lowering has a slot in, nothing to drain and
+        /// a chunk more than the plan. The first lowering is asked its chunk past the cap, the lowerings empty the
+        /// two, which go back, and one chunk stands. **Held to the cap, what gives memory back waited on the memory
+        /// it would give**: nothing was lowered and two chunks stood under a cap of one for good.
+        TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit)
+        {
+            World world(64 * sChunk);
+            std::vector<TextureIndex> wide;
+            wide.reserve(11);
+            std::vector<TextureIndex> narrow;
+            narrow.reserve(46);
+            for (std::uint32_t at = 0; at < 11; ++at)
+                wide.push_back(world.texture("textures/wide" + std::to_string(at) + ".dds", 2048, HoldTier::Shown));
+            for (std::uint32_t at = 0; at < 46; ++at)
+                narrow.push_back(world.texture("textures/narrow" + std::to_string(at) + ".dds", 1024, HoldTier::Shown));
+            world.frames(8, Residency::Shares::whole());
+            ASSERT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
+            ASSERT_EQ(world.mResidency.getLedger().count().mSlotsFree, 0u) << "a chunk not full";
+
+            world.mDevice.setCap(sChunk);
+            std::uint32_t frames = 0;
+            std::size_t blocksMost = 0;
+            do
+            {
+                ASSERT_LT(++frames, 100u) << "the lowerings never stood";
+                world.frame(Residency::Shares::whole());
+                blocksMost = std::max(blocksMost, world.mDevice.getBlocksHeld());
+            } while (!world.mResidency.isSettled(HoldTier::Shown) || world.mDevice.getBlocksHeld() > 1);
+
+            EXPECT_EQ(blocksMost, 3u) << "the two chunks and the one in transit";
+            for (const TextureIndex texture : wide)
+                EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
+            for (const TextureIndex texture : narrow)
+                EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(1));
+            EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
+            EXPECT_EQ(world.mResidency.getLedger().count().mBytesHeld, sChunk);
+            EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
+        }
+
+        /// **The transit chunk is asked for what gives memory back whatever the cap, and for what takes it only
+        /// under the cap**: an arena of one chunk, 64 MiB, a chunk past a plan of nothing. Wanted for an arrival
+        /// under a cap of one chunk, none is asked, 128 MiB past 64; under a cap of two, one is, 128 within 128.
+        /// Wanted for a lowering under the cap of one, one is asked; and for both in one frame, in either order,
+        /// the lowering's want stands. Nothing wanted, nothing is asked.
+        TEST(RtxArenaBlocksTest, theTransitChunkIsHeldToTheCapForWhatTakesMemoryAlone)
+        {
+            using Use = ArenaBlocks::RoomUse;
+            struct Case
+            {
+                std::vector<Use> mWanted;
+                std::uint64_t mCapBytes;
+                std::uint32_t mAsked;
+            };
+            const std::array<Case, 6> cases{ {
+                { .mWanted = { Use::Takes }, .mCapBytes = sChunk, .mAsked = 0 },
+                { .mWanted = { Use::Takes }, .mCapBytes = 2 * sChunk, .mAsked = 1 },
+                { .mWanted = { Use::Gives }, .mCapBytes = sChunk, .mAsked = 1 },
+                { .mWanted = { Use::Takes, Use::Gives }, .mCapBytes = sChunk, .mAsked = 1 },
+                { .mWanted = { Use::Gives, Use::Takes }, .mCapBytes = sChunk, .mAsked = 1 },
+                { .mWanted = {}, .mCapBytes = 2 * sChunk, .mAsked = 0 },
+            } };
+            for (std::size_t at = 0; at < cases.size(); ++at)
+            {
+                SCOPED_TRACE(at);
+                NullDevice device(cases[at].mCapBytes);
+                SlotLayout layout;
+                layout.mArenaOf = { device.arenaOf(SlotKind::Image), device.arenaOf(SlotKind::Buffer) };
+                SlotLedger ledger(layout);
+                const ArenaIndex arena = device.arenaOf(SlotKind::Image);
+                ledger.blockArrived(ledger.askChunk(arena));
+                // A slot in it, so the chunk is no free one to give back.
+                ledger.commit(ledger.reserve(ledger.classOf(SlotKind::Image, sMiB, 1), SlotOwner{ 0 }));
+                const PlanCounts counts(layout);
+                ArenaBlocks blocks;
+                for (const Use use : cases[at].mWanted)
+                    blocks.wantTransit(layout.placeOf(arena), use);
+                blocks.close(ArenaBlocks::Closing{
+                    .mDevice = device, .mLedger = ledger, .mCounts = counts, .mCapBytes = cases[at].mCapBytes });
+                EXPECT_EQ(device.getBlocksAsked(), cases[at].mAsked);
+                EXPECT_EQ(ledger.count().mBlocksAsked, cases[at].mAsked);
+            }
         }
 
         /// **Residency's contract holds over random plans**: two scenes' textures and meshes taken, held at random
