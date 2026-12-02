@@ -171,10 +171,11 @@ namespace Rtx
         const Buffer* exposure = &mExposure.getPictureExposure();
         if (look != nullptr)
         {
-            if (const auto* measured = std::get_if<MeasuredExposure>(&look->mExposure); measured != nullptr)
+            if (std::holds_alternative<MeasuredExposure>(look->mExposure))
             {
                 mExposure.record(commands, shown, look->mSeconds,
-                    mExposureStale ? std::optional(measured->mStart) : std::nullopt, look->mExposureBias, timer);
+                    mExposureStale ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept, look->mExposureBias,
+                    timer);
                 mExposureStale = false;
             }
             // A fixed one was written ahead of the trace (`recordFixedExposure`), and a held one is what the last

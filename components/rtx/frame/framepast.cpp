@@ -39,11 +39,13 @@ namespace Rtx
             std::pair{ past.mCauses.mWorldspace, std::string_view("another worldspace") },
             std::pair{ past.mCauses.mResized, std::string_view("a new extent") },
             std::pair{ past.mCauses.mNewWorld, std::string_view("a new world") },
+            std::pair{ past.mCauses.mEyeLostBefore, std::string_view("an eye lost the frame before") },
         });
         return (causes.empty() ? std::string("a loss nobody named") : causes) + ": "
             + listed(std::array{
                 std::pair{ past.mReprojectionLost, std::string_view("the reprojection") },
                 std::pair{ past.mEyeLost, std::string_view("the eye") },
+                std::pair{ past.mExposureLost && !past.mEyeLost, std::string_view("the exposure") },
                 std::pair{ past.mWaterLost, std::string_view("the wake") },
             });
     }

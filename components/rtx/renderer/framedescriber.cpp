@@ -39,6 +39,9 @@ namespace Rtx
     {
         FramePast past = std::exchange(mPast, FramePast{});
         past |= FramePast::of(loss);
+        if (past.mEyeLost)
+            mPast = FramePast::afterEyeLost();
+        mShowsTaken = !past.mEyeLost || !mShowsTaken;
         assert((past.mReprojectionLost || mPrevious.has_value()) && "a past with no camera to reproject");
         return past;
     }

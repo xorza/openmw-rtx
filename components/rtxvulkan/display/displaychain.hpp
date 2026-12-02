@@ -37,10 +37,9 @@ namespace Rtx
     /// timer, and cannot be handed any of them. Nothing here is held.
     struct FrameLook
     {
-        /// How the eye scales the frame: adapted off the shown frame at its own rate — from where
-        /// `MeasuredExposure::mStart` says after `loseEye` — or fixed at a scale, or held at the one
-        /// the frame before ended on. A picture is measured off nothing, which
-        /// `ExposurePass::getPictureExposure` says is a buffer of its own.
+        /// How the eye scales the frame: adapted off the shown frame at its own rate, and taken outright from
+        /// the frame after `loseEye`, or fixed at a scale, or held at the one the frame before ended on. A picture is
+        /// measured off nothing, which `ExposurePass::getPictureExposure` says is a buffer of its own.
         ExposureRule mExposure;
 
         /// What a measured eye's scale is offset by, `WorldOptions::mExposureBias`.
@@ -165,6 +164,9 @@ namespace Rtx
         /// frame that eases it: the share eases on every frame, and the exposure only on a frame
         /// that measures. `FramePast::mEyeLost`, and the one route by which the eye hears it.
         void loseEye() { mExposureStale = mGlareStale = true; }
+
+        /// Says the measured exposure alone is worthless, the glare's share kept: `FramePast::mExposureLost`.
+        void loseExposure() { mExposureStale = true; }
 
         /// Records everything from the puffs to the target, and leaves `what.mTarget` as
         /// `what.mLeftAs`. Hands back what the curve mapped: the shown frame with the puffs over it,

@@ -32,7 +32,10 @@ namespace MWWorld
         /// **The watch holds each frame's hour against the last frame's**, whoever wrote it: the
         /// first frame after a reset has nothing to hold against; a frame that advanced the clock
         /// its step, and one that held it, are no jump; a frame after `set gamehour to 21`, or after
-        /// a Lua script wrote it while the last frame drew, is.
+        /// a Lua script wrote it while the last frame drew, is. **A write within a quarter of an hour
+        /// of the frame's step is none** (`HourWatch::sStepPastHours`): a minute passed as a container
+        /// closes, a quarter of an hour to the float's spacing, and the same back across midnight; a
+        /// sixteenth of an hour more is one.
         TEST(MWWorldDateTimeManagerTest, theWatchHoldsEachFramesHourAgainstTheLastFrames)
         {
             constexpr double step = 1.0 / 7200.0;
@@ -42,6 +45,14 @@ namespace MWWorld
             EXPECT_FALSE(watch.jumped(static_cast<float>(12.0 + step), step)) << "a held hour";
             EXPECT_TRUE(watch.jumped(21.0f, step)) << "set gamehour to 21";
             EXPECT_FALSE(watch.jumped(static_cast<float>(21.0 + step), step)) << "and on from there";
+            EXPECT_FALSE(watch.jumped(21.0f + 1.0f / 60.0f, step)) << "a minute a script passed";
+            EXPECT_FALSE(watch.jumped(21.25f, step)) << "a quarter of an hour less the minute";
+            EXPECT_FALSE(watch.jumped(21.5f, step)) << "a quarter of an hour";
+            EXPECT_TRUE(watch.jumped(21.8125f, step)) << "a quarter and a sixteenth";
+            watch.reset();
+            EXPECT_FALSE(watch.jumped(23.9f, step));
+            EXPECT_FALSE(watch.jumped(0.1f, step)) << "a fifth of an hour across midnight";
+            EXPECT_TRUE(watch.jumped(23.8f, step)) << "three tenths back across it";
             watch.reset();
             EXPECT_FALSE(watch.jumped(3.0f, step)) << "a load, which is a cut of its own";
         }

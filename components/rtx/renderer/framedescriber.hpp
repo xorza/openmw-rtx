@@ -37,8 +37,14 @@ namespace Rtx
         void lose(const FramePast& lost) { mPast |= lost; }
 
         /// What the next frame's past is worth: every loss noted since the last trace, with what the
-        /// frame's own `loss` adds. Spent: the frame after begins with none.
+        /// frame's own `loss` adds. Spent: the frame after begins with none, or, after a frame that lost the
+        /// eye, with `FramePast::afterEyeLost`.
         FramePast takePast(HistoryLoss loss);
+
+        /// Whether the frame whose past was last taken is one to show (`FrameTraced::mShown`): every frame but
+        /// one that lost the eye, and that one too where the frame before it went unshown, **one at the most on
+        /// end**, so a clock a script moves on every frame freezes no picture.
+        bool showsTaken() const { return mShowsTaken; }
 
         /// The camera to reproject against, or null where `past` lost the reprojection.
         const Shaders::VisibilityConstants* reprojectingFrom(const FramePast& past) const;
@@ -56,6 +62,7 @@ namespace Rtx
 
         /// Everything before the first frame: it has no past.
         FramePast mPast = FramePast::everything();
+        bool mShowsTaken = true;
         std::optional<Shaders::VisibilityConstants> mPrevious;
     };
 }

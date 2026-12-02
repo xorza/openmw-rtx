@@ -955,6 +955,17 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   interface's pictures. The denoiser's images exist only where its filter runs, and a channel only where its reader is.
 - **`DisplayChain`**: bloom, exposure, glare, tone, debug lines. The glare fader and Night-Eye's lift come after the
   curve, as the rasterizer adds them, with `[Video] gamma`; the GUI draws after it.
+- **A frame with no past is shown at what it meters** (`MeasuredExposure`, `exposure.comp`), by the user's
+  decision: a load, a cut and a new world take the exposure their first frame meters, outright, Unity HDRP's rule at
+  a history reset (`AdaptationMode.Fixed` where `resetPostProcessingHistory`). **That frame is traced and not shown,
+  and the one after meters outright again** (`FrameTraced::mEyeLost`, `FramePast::afterEyeLost`): its trace read the
+  exposure of the place before, which its glows are shown at and its fireflies held under, 165 times apart between
+  a day and a room. One frame at the most on end, so a clock a script moves on every frame freezes no picture.
+  Refused: a bright day's exposure to open from, the rule before, under which a teleport and a script's step of the
+  clock stood a room near black for two or three seconds (GitHub #86, #87), and whose reason, a world half arrived
+  on its first frame, went when a change of cells came to hold the game until what is near stands; the eye kept and
+  closed at once where the frame meters brighter; a start by the hour and the place, which is a guess; a clock's
+  jump alone keeping the eye, which leaves the teleport.
 - **What the eye sees of a glow, a sheet and an additive blend is shown at one value whatever the exposure**
   (`SHOWN_WHITE`), by the user's decision: Unity HDRP's emission at an exposure weight of nought and Unreal's
   `EyeAdaptationInverse`, with the exposure the frame is shown at, the frame before's or the one a run fixed ahead of

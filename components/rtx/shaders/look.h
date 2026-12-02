@@ -117,14 +117,9 @@ namespace Rtx::Shaders
     /// room stays dark.
     const float EXPOSURE_MAX = 20.8f;
 
-    /// Where the eye starts once it has no past: a bright day's exposure, which the eye then
-    /// opens from toward what the frame measures.
-    ///
-    /// **Dark to normal, and never bright to normal.** A load or a cut resets the eye on the first
-    /// frame of a world that arrives over the frames after it, and taken outright, that frame's
-    /// measurement exposed for a world half there: the picture stood bright and closed over
-    /// `EXPOSURE_FALL_SECONDS`. Started at a day, an exterior in daylight starts where it settles
-    /// and an interior opens from the dark, as an eye does coming in from outside.
+    /// A bright day's exposure: what a frame is shown at before any was metered, and where an eye with no
+    /// past stands on a frame with nothing lit to meter. A frame with no past that meters anything is shown at
+    /// what it meters (`Rtx::MeasuredExposure`).
     ///
     /// **A day is the key lifted by the day's gain**, so the meter settles at
     /// `(1 / DAYLIGHT_GAIN)^EXPOSURE_ADAPTATION * 2^EXPOSURE_LIT_STOPS`, `10^-0.75 * 2^-0.5`, written
@@ -136,8 +131,8 @@ namespace Rtx::Shaders
     ///
     /// **The eye is not symmetric, so neither is this.** Adapting to darkness is the slow half and
     /// adapting to light the fast one. Held to a second and a half rather than the real figure,
-    /// because a cave that stayed black for a minute is a renderer nobody can play; stepping out of
-    /// a door still dazzles and stepping into one still takes a moment to resolve.
+    /// because a cave that stayed black for a minute is a renderer nobody can play; walking out from
+    /// under a roof still dazzles and walking in under one still takes a moment to resolve.
     ///
     /// Set by eye. What is not by eye is the shape: a gap closed at `1 - exp(-dt / tau)` closes by
     /// the same fraction per second whatever the frame rate.

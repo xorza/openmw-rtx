@@ -148,11 +148,8 @@ namespace RtxTool
         /// What `--exposure` asked for: a number to hold it at, or nothing to measure it.
         Rtx::ExposureRule parseExposure(const std::string_view text)
         {
-            // **Settled at every stop**, where the game opens from a day: a stop starts with no past
-            // and warms up for less time than an eye takes to open in a room, and a measured picture
-            // is of the eye that place settles on.
             if (text == "auto")
-                return Rtx::MeasuredExposure{ .mStart = Rtx::EyeStart::Settled };
+                return Rtx::MeasuredExposure{};
 
             const std::optional<float> value = wholeNumber<float>(text);
             if (!value.has_value() || !(*value > 0.0f))

@@ -87,6 +87,12 @@ namespace Rtx
     {
         Shaders::VisibilityConstants mConstants{};
         osg::Vec2d mCarried;
+
+        /// Whether the host shows the frame. Not one traced with the eye lost (`FramePast::mEyeLost`), whose glows
+        /// were shown at the exposure of the place before and whose fireflies were held under it: the eye metered
+        /// it, and the frame after is the place's first (`docs/architecture.md`, "A frame with no past is shown at
+        /// what it meters", `FrameDescriber::showsTaken`).
+        bool mShown = true;
     };
 
     /// One traced image, whichever API produced it: what holds the scenes and traces the pictures

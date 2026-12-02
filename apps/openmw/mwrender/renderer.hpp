@@ -354,8 +354,8 @@ namespace MWRender
         /// step from, which a renderer reconstructing across frames needs telling and a rasterizer
         /// does not. Only the simulation knows, because a cell load looks like a step from below
         /// the seam. A script's write to the clock (`set GameHour`) is a skip where it moves the hour
-        /// by more than the frame's step (`MWWorld::DateTimeManager::jumps`); one that holds the
-        /// hour, as a clock script does on every frame, is not.
+        /// a quarter of an hour past the frame's step (`MWWorld::HourWatch`); one that holds the
+        /// hour, as a clock script does on every frame, or passes a minute, is not.
         virtual void notifyCut() {}
 
         /// The worldspace changed, which is one kind of cut and the one kind that ends what a

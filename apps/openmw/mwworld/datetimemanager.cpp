@@ -210,7 +210,7 @@ namespace MWWorld
 
     bool HourWatch::jumped(const float hour, const double step)
     {
-        const bool jumped = mSeen.has_value() && DateTimeManager::jumps(*mSeen, hour, step);
+        const bool jumped = mSeen.has_value() && DateTimeManager::jumps(*mSeen, hour, step + sStepPastHours);
         mSeen = hour;
         return jumped;
     }

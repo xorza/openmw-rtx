@@ -79,7 +79,8 @@ void main()
 
     // **A frame with no past moves from no exposure the frame before left**: the first frame of a run and
     // any frame the renderer was told to reconstruct without one.
-    const float held = frame.mReset == EXPOSURE_RESET_NONE ? exposure : EXPOSURE_DAY;
+    const bool reset = frame.mReset != 0u;
+    const float held = reset ? EXPOSURE_DAY : exposure;
 
     // **What this frame asks for, which is not yet what it gets.** Every branch below settles a
     // target and exactly one write happens after them.
@@ -105,11 +106,11 @@ void main()
             EXPOSURE_MIN, EXPOSURE_MAX);
     }
 
-    // **Such a frame holds a bright day's exposure** (`EXPOSURE_DAY`), which the frames after it
-    // open from — or takes what it measured outright, for a measured run (`Rtx::EyeStart`).
-    if (frame.mReset != EXPOSURE_RESET_NONE)
+    // **Such a frame takes what it measured outright** (`Rtx::MeasuredExposure`), a bright day's where it
+    // measured nothing.
+    if (reset)
     {
-        exposure = frame.mReset == EXPOSURE_RESET_SETTLED ? target : held;
+        exposure = target;
         countNotFinite(exposure);
         return;
     }

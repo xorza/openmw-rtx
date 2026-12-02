@@ -30,6 +30,9 @@ namespace Rtx
         /// The eye's adaptation: the measured exposure and the glare fader's eased share.
         bool mEyeLost = false;
 
+        /// The measured exposure alone, on the frame after one that lost the eye (`afterEyeLost`).
+        bool mExposureLost = false;
+
         /// The water's wake.
         bool mWaterLost = false;
 
@@ -41,6 +44,7 @@ namespace Rtx
             bool mWorldspace = false;
             bool mResized = false;
             bool mNewWorld = false;
+            bool mEyeLostBefore = false;
 
             constexpr Causes& operator|=(const Causes& other)
             {
@@ -48,6 +52,7 @@ namespace Rtx
                 mWorldspace = mWorldspace || other.mWorldspace;
                 mResized = mResized || other.mResized;
                 mNewWorld = mNewWorld || other.mNewWorld;
+                mEyeLostBefore = mEyeLostBefore || other.mEyeLostBefore;
                 return *this;
             }
 
@@ -82,13 +87,22 @@ namespace Rtx
             };
         }
 
+        /// What the frame after one that lost the eye costs: the measured exposure, again. That frame's trace
+        /// read the exposure of the place before, which its glows are shown at and its fireflies held under, so
+        /// what it metered is the place's own only nearly; this one's trace read that, and what it meters is.
+        static constexpr FramePast afterEyeLost()
+        {
+            return FramePast{ .mExposureLost = true, .mCauses = { .mEyeLostBefore = true } };
+        }
+
         /// Whether any history is lost.
-        constexpr bool losesAny() const { return mReprojectionLost || mEyeLost || mWaterLost; }
+        constexpr bool losesAny() const { return mReprojectionLost || mEyeLost || mExposureLost || mWaterLost; }
 
         constexpr FramePast& operator|=(const FramePast& other)
         {
             mReprojectionLost = mReprojectionLost || other.mReprojectionLost;
             mEyeLost = mEyeLost || other.mEyeLost;
+            mExposureLost = mExposureLost || other.mExposureLost;
             mWaterLost = mWaterLost || other.mWaterLost;
             mCauses |= other.mCauses;
             return *this;

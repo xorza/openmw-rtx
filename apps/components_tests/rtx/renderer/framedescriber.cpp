@@ -48,19 +48,34 @@ namespace Rtx
             describer.traced(stated, stated);
             EXPECT_EQ(describer.getTracedFrame(), std::optional<std::uint32_t>(7u));
 
+            EXPECT_FALSE(describer.showsTaken()) << "a frame that lost the eye is metered and not shown";
             const FramePast kept = describer.takePast(HistoryLoss::None);
-            EXPECT_FALSE(kept.mReprojectionLost || kept.mEyeLost || kept.mWaterLost) << "the loss was not spent";
+            EXPECT_EQ(kept, FramePast::afterEyeLost()) << "the frame after an eye lost meters again, and loses no more";
+            EXPECT_TRUE(describer.showsTaken());
+            EXPECT_EQ(describer.takePast(HistoryLoss::None), FramePast{}) << "the loss was not spent";
             ASSERT_NE(describer.reprojectingFrom(kept), nullptr);
             EXPECT_EQ(describer.reprojectingFrom(kept)->mFrame, 7u);
 
             const FramePast cut = describer.takePast(HistoryLoss::Cut);
             EXPECT_TRUE(cut.mReprojectionLost && cut.mEyeLost);
             EXPECT_FALSE(cut.mWaterLost) << "a cut lost the wake";
+            EXPECT_FALSE(describer.showsTaken());
+
+            // **One frame unshown at the most on end**: a cut on the frame after a cut is a cut whole and is
+            // shown, the third on end is not, and the frame after the last meters again.
+            EXPECT_TRUE(describer.takePast(HistoryLoss::Cut).mEyeLost);
+            EXPECT_TRUE(describer.showsTaken());
+            EXPECT_TRUE(describer.takePast(HistoryLoss::Cut).mEyeLost);
+            EXPECT_FALSE(describer.showsTaken());
+            EXPECT_EQ(describer.takePast(HistoryLoss::None), FramePast::afterEyeLost());
+            EXPECT_TRUE(describer.showsTaken());
 
             describer.lose(FramePast::resized());
             const FramePast resized = describer.takePast(HistoryLoss::None);
             EXPECT_TRUE(resized.mReprojectionLost);
-            EXPECT_FALSE(resized.mEyeLost || resized.mWaterLost) << "a resize lost the eye or the wake";
+            EXPECT_FALSE(resized.mEyeLost || resized.mExposureLost || resized.mWaterLost)
+                << "a resize lost the eye or the wake";
+            EXPECT_TRUE(describer.showsTaken());
 
             describer.lose(FramePast::resized());
             const FramePast moved = describer.takePast(HistoryLoss::Worldspace);

@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <cstring>
 #include <numbers>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -14,7 +13,6 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
-#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -51,13 +49,13 @@ namespace Rtx
                         commands, frame.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
 
                     frame.transition(commands, Use::sClearWrite, Use::sComputeRead);
-                    pass.record(commands, frame, 0.0f, EyeStart::Day, 1.0f, nullptr);
+                    pass.record(commands, frame, 0.0f, ExposurePass::EyePast::Lost, 1.0f, nullptr);
                 });
 
                 // A submit of its own, whose head barrier orders its histogram's clear after the
                 // reduction above read it.
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
-                    pass.record(commands, frame, sSettling, std::nullopt, 1.0f, nullptr);
+                    pass.record(commands, frame, sSettling, ExposurePass::EyePast::Kept, 1.0f, nullptr);
 
                     pass.getExposure().transition(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
                     pass.getExposure().copyTo(commands, read, sizeof(float));
@@ -74,9 +72,6 @@ namespace Rtx
                 std::vector<float> mLuminances;
                 float mElapsed = 0.0f;
                 bool mReset = true;
-
-                /// Where a reset starts the eye: the game's day unless a test of the other says.
-                EyeStart mStart = EyeStart::Day;
             };
 
             /// What the pass holds after metering `frames` in order, each `sSide` square, with no
@@ -87,8 +82,8 @@ namespace Rtx
             /// `exp(-1000 / EXPOSURE_RISE_SECONDS)` is nought in a float.
             static constexpr float sSettling = 1000.0f;
 
-            /// The frames that settle the eye on `luminances`: a reset, which starts it at a day, and
-            /// the same frame again over `sSettling`.
+            /// The frames that settle the eye on `luminances`: a reset, and the same frame again over
+            /// `sSettling`.
             static std::array<Metered, 2> settledOn(const std::vector<float>& luminances)
             {
                 return { Metered{ .mLuminances = luminances },
@@ -122,7 +117,7 @@ namespace Rtx
                             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
                         frame.transition(commands, Use::sCopyWrite, Use::sComputeRead);
                         pass.record(commands, frame, metered.mElapsed,
-                            metered.mReset ? std::optional(metered.mStart) : std::nullopt, 1.0f, nullptr);
+                            metered.mReset ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept, 1.0f, nullptr);
 
                         pass.getExposure().transition(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
                         pass.getExposure().copyTo(commands, read, sizeof(float));
@@ -178,15 +173,15 @@ namespace Rtx
                 << "half the gap in stops, closing";
         }
 
-        /// **An eye with no past starts at a bright day and opens toward what it meters**, so a load goes from dark to
-        /// normal and never from bright to normal; **and a frame with nothing lit leaves the eye where it stands.**
+        /// **An eye with no past takes what its frame meters, outright, and a frame with nothing lit leaves the eye
+        /// where it stands.**
         ///
-        /// A reset frame moves the eye no time, so it holds `EXPOSURE_DAY`, `(1/10)^0.75 * 2^-0.5` = 0.1257, whatever
-        /// the frame is. Over `ln 2` of the rising time constant it opens half the gap in stops, to the geometric mean
-        /// of the day and the room's own exposure. A black frame, every pixel under `EXPOSURE_BLACK`, leaves an eye
-        /// settled on the key where it was, to the bit, where a target of one opened it by stops on the frames a load
-        /// begins with.
-        TEST_F(RtxExposurePassTest, anEyeWithNoPastStartsAtADayAndABlackFrameHoldsIt)
+        /// A reset frame of a room at 0.018 holds the exposure the eye settles on there over any time, with no
+        /// opening from a day's, and the same whatever eye stood before it: after one settled on the key, the room's
+        /// to the bit. A reset frame with nothing lit holds a bright day's, `EXPOSURE_DAY`, `(1/10)^0.75 * 2^-0.5` =
+        /// 0.1257. A black frame, every pixel under `EXPOSURE_BLACK`, leaves an eye settled on the key where it was,
+        /// to the bit, where a target of one opened it by stops on the frames a load begins with.
+        TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsIt)
         {
             EXPECT_NEAR(Shaders::EXPOSURE_DAY,
                 std::pow(1.0f / Shaders::DAYLIGHT_GAIN, Shaders::EXPOSURE_ADAPTATION)
@@ -194,34 +189,23 @@ namespace Rtx
                 1e-7f);
 
             const std::vector<float> room = even(0.018f);
-            EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = room } }), Shaders::EXPOSURE_DAY)
-                << "a reset took the room's exposure outright";
-
             const float roomed = meterAll(settledOn(room));
             ASSERT_GT(roomed, 2.0f * Shaders::EXPOSURE_DAY) << "a room wants the eye open past a day";
-            const float half = Shaders::EXPOSURE_RISE_SECONDS * std::numbers::ln2_v<float>;
-            const float opening = meterAll(std::array{
-                Metered{ .mLuminances = room }, Metered{ .mLuminances = room, .mElapsed = half, .mReset = false } });
-            const float between = std::sqrt(Shaders::EXPOSURE_DAY * roomed);
-            EXPECT_NEAR(opening, between, between * 1e-5f) << "half the gap from a day, in stops";
+            const float atOnce = meterAll(std::array{ Metered{ .mLuminances = room } });
+            EXPECT_NEAR(atOnce, roomed, roomed * 1e-5f) << "a frame with no past opened from a day";
 
             const std::array<Metered, 2> keyed = settledOn(even(0.18f));
             const float settled = meterAll(keyed);
+            ASSERT_LT(settled, 0.5f * roomed);
+            EXPECT_EQ(meterAll(std::array{ keyed[0], keyed[1], Metered{ .mLuminances = room } }), atOnce)
+                << "a frame with no past moved from the eye before it";
+
             EXPECT_EQ(meterAll(std::array{ keyed[0], keyed[1],
                           Metered{ .mLuminances = even(0.0f), .mElapsed = 1.0f, .mReset = false } }),
                 settled)
                 << "a black frame moved the eye";
             EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = even(0.0f) } }), Shaders::EXPOSURE_DAY)
                 << "a black frame with no past";
-
-            // **A measured run's reset takes the frame's measurement outright** (`EyeStart::Settled`):
-            // the room's own exposure on its first frame, where the game's holds the day.
-            const float settledAtOnce
-                = meterAll(std::array{ Metered{ .mLuminances = room, .mStart = EyeStart::Settled } });
-            EXPECT_NEAR(settledAtOnce, roomed, roomed * 1e-5f) << "a settled start eased from a day";
-            EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = even(0.0f), .mStart = EyeStart::Settled } }),
-                Shaders::EXPOSURE_DAY)
-                << "a settled start on a black frame";
         }
 
         /// A frame too large to sum its bins in a word meters as bright as it is.

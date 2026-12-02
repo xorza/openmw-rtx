@@ -607,7 +607,10 @@ namespace MWRender
         // A failed present is a swapchain `renderFrame` rebuilds on the next frame, once the window's size
         // has settled. None where the window has no surface (`RtxWindow::hasDisplay`): the interface is
         // drawn into the frame all the same, which a screenshot, a frozen frame and a loading screen read.
-        if (mWindow.hasSurface())
+        // **Nor a world's frame traced with the eye lost**, which the eye metered and nobody sees: what stood on
+        // the screen stands a frame more, and the frame after is the place's first.
+        const bool shown = whose != PresentOf::World || std::exchange(mShown, true);
+        if (mWindow.hasSurface() && shown)
             mRenderer->presentFrame();
 
         // Summed and not assigned: a loading screen presents through `renderGui` as often as it
@@ -1356,6 +1359,7 @@ namespace MWRender
 
         report.mFrame = mRenderer->getFrameCount();
         const Rtx::FrameTraced traced = mRenderer->renderFrame(request);
+        mShown = traced.mShown;
         report.mConstants = traced.mConstants;
         report.mAir = Rtx::AirClock{ .mSky = mSky.getClock(), .mCarried = traced.mCarried };
 

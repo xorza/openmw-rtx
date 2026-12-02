@@ -411,10 +411,10 @@ namespace Rtx::Testing
         /// Adaptation is a time-domain thing: a histogram measured on the frame the curve is about to map and
         /// applied to that same frame turns a one-frame excursion into one in the whole image. Two skies a
         /// factor of thirty-two apart and nothing else, so the histogram is the only thing that changed. Told
-        /// it has no past, the eye holds a bright day's exposure (`EXPOSURE_DAY`); given a long frame, it
-        /// arrives; told it has a past, it has barely moved a frame later; told no time passed, or held, it has
-        /// not moved. Its time is the world's (`FrameOptions::mWorldSinceLast`): a long frame of the host's
-        /// alone moves it nowhere, and one of the world's alone settles it.
+        /// it has no past, the eye takes what the frame meters outright, the first frame and a cut's alike, and
+        /// so does the frame after one, whose trace read what that one metered; told it has a past, it has
+        /// barely moved a frame later; told no time passed, or held, it has not moved. Its time is the world's
+        /// (`FrameOptions::mWorldSinceLast`): a long frame of the host's alone moves it nowhere.
         ///
         /// Driven frame by frame rather than through `shoot`, which calls `setScene` every time and a new scene
         /// costs every history, the eye's too, which the middle frame must not lose.
@@ -459,9 +459,9 @@ namespace Rtx::Testing
                 return meanByte();
             };
 
-            // Where the eye arrives on `camera`: a frame with no past, which holds a day, and the same
-            // frame again over a time of the world's it closes the whole gap in, which the host's clock
-            // stood still for.
+            // Where the eye arrives on `camera`: a frame with no past, which takes what it meters, and the
+            // same frame again over a time of the world's that closes any gap, which the host's clock stood
+            // still for.
             const auto settle = [&](const Shaders::VisibilityConstants& camera) {
                 shot(camera, 1.0f / 60.0f, HistoryLoss::Cut);
                 return shot(camera, 1000.0f, HistoryLoss::None, 0.0f);
@@ -474,9 +474,11 @@ namespace Rtx::Testing
             mRenderer.resize(size, size);
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), sky, {});
 
-            // The dim sky at a day's exposure, which every frame with no past draws.
-            const double dayDim = shot(dim);
-            EXPECT_EQ(shot(dim, 1.0f / 60.0f, HistoryLoss::Cut), dayDim) << "a cut did not start the eye at a day";
+            // The dim sky at its own exposure, which the first frame takes outright, and a cut's as well.
+            const double adapted = shot(dim);
+            EXPECT_GT(adapted, 0.0) << "the dark sky rendered as black even with the eye open";
+            EXPECT_EQ(shot(dim, 1.0f / 60.0f, HistoryLoss::Cut), adapted) << "a cut eased from the eye before it";
+            EXPECT_EQ(settle(dim), adapted) << "a frame with no past did not take what the eye settles on";
 
             const double lit = settle(bright);
             ASSERT_GT(lit, 0.0) << "the bright sky rendered as black";
@@ -490,13 +492,16 @@ namespace Rtx::Testing
             // host's frame took — a paused world's: a frame that stood for nothing is no reset.
             EXPECT_EQ(shot(dim, 0.0f, HistoryLoss::None, 1000.0f), justAfter) << "the eye moved while the world stood";
 
-            // And where it is headed: the eye settled on the dim sky.
-            const double adapted = settle(dim);
-            EXPECT_GT(adapted, dayDim) << "the dim sky did not open the eye past a day";
-
-            EXPECT_GT(adapted, 0.0) << "the dark sky rendered as black even with the eye open";
             EXPECT_LT(justAfter, 0.5 * adapted)
                 << "the exposure arrived in one frame: " << justAfter << " against " << adapted;
+
+            // **The frame after one that lost the eye takes what it meters as well**: the bright sky cut to,
+            // and the dim one a frame later, at the dim sky's own exposure and not a frame's ease from the
+            // bright one's. The frame after that has a past again.
+            shot(bright, 1.0f / 60.0f, HistoryLoss::Cut);
+            EXPECT_EQ(shot(dim), adapted) << "the frame after an eye lost eased from what that one metered";
+            EXPECT_GT(shot(bright), lit) << "the third frame took what it metered";
+            ASSERT_EQ(settle(dim), adapted);
 
             // **Held, the eye stays where the frame before left it, reset or not**: the dim sky told
             // it has no past draws exactly what the adapted frame drew, and the bright sky under the
@@ -527,12 +532,12 @@ namespace Rtx::Testing
             EXPECT_LT(shot(dim), 0.5 * adapted) << "a new extent snapped the eye";
 
             // **And a new world loses it, whatever frame comes first**: a held frame after the world
-            // is handed over spends nothing of the eye's loss, and the measured frame after it starts
-            // at a day, as a cut's frame does, rather than easing from the old world's eye.
+            // is handed over spends nothing of the eye's loss, and the measured frame after it takes
+            // what it meters, as a cut's frame does, rather than easing from the old world's eye.
             SceneIdentities emptied;
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), SceneDesc(emptied), {});
             held(bright);
-            EXPECT_EQ(shot(dim), dayDim) << "the measured frame eased from the old world's eye";
+            EXPECT_EQ(shot(dim), adapted) << "the measured frame eased from the old world's eye";
         }
 
         /// A reset survives a frame that has no history to reset, and such a frame leaves none.

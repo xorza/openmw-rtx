@@ -867,8 +867,9 @@ namespace Rtx
     FrameTraced VulkanRenderer::renderFrame(const FrameRequest& request)
     {
         WorldOptions described;
-        const FrameTraced traced = mDescriber.describe(request, described);
+        FrameTraced traced = mDescriber.describe(request, described);
         traceFrame(traced.mConstants, request.mOptions, described);
+        traced.mShown = mDescriber.showsTaken();
         return traced;
     }
 
@@ -936,6 +937,8 @@ namespace Rtx
             mUpscaler.reset();
         if (past.mEyeLost)
             mDisplay.loseEye();
+        else if (past.mExposureLost)
+            mDisplay.loseExposure();
         if (past.mWaterLost)
             mMedia.resetRipples();
 

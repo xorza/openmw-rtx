@@ -72,7 +72,8 @@ conflict here resolves by keeping the seam:
 - `~Engine` joins the Lua worker first and drops the world before the script manager: a frame the ray tracer left on
   purpose left the worker in its update, and the cell reader marks gates through the script manager.
 - One step the histories must hear: a reference moved with its physics placed outright is a jump (`World::moveObject`,
-  `notifyJumped`), and the clock moved past the frame's step is a cut (`MWWorld::HourWatch`, once a frame where the
+  `notifyJumped`), and the clock moved a quarter of an hour past the frame's step is a cut (`MWWorld::HourWatch`, whose
+  `sStepPastHours` was approved 2026-12-02 for GitHub #87: a script passing a minute cut on every write; once a frame where the
   weather updates). A rest or a wait is a cut (`RenderingManager::notifyTimeJumped`) where `World::advanceTime` told it
   as a change of worldspace, and a teleport is one beside the weather's (`World::updateWeather`, `notifyCut`).
 - `OMW::Engine::go`'s loop paced by `Renderer::openFrame`, which holds the frame to the limit and answers the step the

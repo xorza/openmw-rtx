@@ -1,10 +1,9 @@
 #pragma once
 
-#include <optional>
+#include <cstdint>
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
@@ -23,6 +22,13 @@ namespace Rtx
     class ExposurePass
     {
     public:
+        /// Whether a measured frame has an exposure to move from.
+        enum class EyePast : std::uint8_t
+        {
+            Kept,
+            Lost,
+        };
+
         explicit ExposurePass(const Device& device);
 
         /// Measures `frame` and moves the answer toward it at a rate in seconds, where `getExposure`
@@ -31,11 +37,10 @@ namespace Rtx
         ///
         /// @param frame the finished frame in linear radiance, in `VK_IMAGE_LAYOUT_GENERAL`.
         /// @param elapsedSeconds how far the world's clock moved since the previous frame.
-        /// @param reset where the eye starts on a frame with no previous exposure to move from — the
-        ///        first frame, and any frame the renderer was told has no past — or nothing where it
-        ///        moves from the exposure the frame before left.
-        void record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds, std::optional<EyeStart> reset,
-            float bias, GpuTimer* timer) const;
+        /// @param past whether the eye moves from the exposure the frame before left, or takes what this frame
+        ///        meters outright: the first frame, and any frame the renderer was told has no past.
+        void record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds, EyePast past, float bias,
+            GpuTimer* timer) const;
 
         /// Holds the frame's exposure at `value` instead, measuring nothing — what a pixel test and
         /// a converged reference are built at. The frame's buffer either way, so the curve never

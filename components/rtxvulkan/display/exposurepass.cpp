@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <span>
 
-#include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/commands.hpp>
@@ -51,8 +50,8 @@ namespace Rtx
                   | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
               "picture exposure"))
     {
-        // **A day's, before any frame**, which is where an eye with no past starts: the pyramid's
-        // first halving reads what the frame before ended on (`BloomPass::record`), and the first
+        // **A day's, before any frame**: the pyramid's first halving and the trace's glows read what the
+        // frame before ended on (`BloomPass::record`, `GpuTables::mShownExposure`), and the first
         // frame has none. A buffer nobody wrote is whatever the allocation held. And a picture's
         // one, written once beside it: video memory, as everything written once is.
         const float day = Shaders::EXPOSURE_DAY;
@@ -74,8 +73,8 @@ namespace Rtx
         mExposure.updateInline(commands, Use::sBufferShaderReadWrite, std::as_bytes(std::span(&value, 1)));
     }
 
-    void ExposurePass::record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds,
-        const std::optional<EyeStart> reset, float bias, GpuTimer* timer) const
+    void ExposurePass::record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds, const EyePast past,
+        float bias, GpuTimer* timer) const
     {
         const GpuZone timed(timer, commands, FrameZone::Exposure);
 
@@ -108,9 +107,7 @@ namespace Rtx
         const Shaders::ExposureConstants counted{
             .mPixels = frame.getWidth() * frame.getHeight(),
             .mElapsed = elapsedSeconds,
-            .mReset = !reset.has_value()  ? Shaders::EXPOSURE_RESET_NONE
-                : *reset == EyeStart::Day ? Shaders::EXPOSURE_RESET_DAY
-                                          : Shaders::EXPOSURE_RESET_SETTLED,
+            .mReset = past == EyePast::Lost ? 1u : 0u,
             .mBias = bias,
         };
 

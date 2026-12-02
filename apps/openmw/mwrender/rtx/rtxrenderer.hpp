@@ -512,6 +512,10 @@ namespace MWRender
         /// `notifyWorldspaceChanged`, kept until a frame traces the world and spends it.
         Rtx::HistoryLoss mLoss = Rtx::HistoryLoss::None;
 
+        /// Whether the frame being drawn was traced as one to show (`Rtx::FrameTraced::mShown`), until its
+        /// present spends it.
+        bool mShown = true;
+
         /// What the last crossing held the game for, until the next traced frame's report says so.
         std::optional<Rtx::CrossingHold> mHeldAtCrossing;
 

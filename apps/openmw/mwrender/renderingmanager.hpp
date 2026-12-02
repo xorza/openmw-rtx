@@ -224,7 +224,7 @@ namespace MWRender
 
         /// The picture cut, inside a worldspace the renderer is still drawing: the player was put
         /// somewhere rather than walked there (`ActionTeleport` — a door, `coc`, Recall, a boat), or
-        /// the clock moved past the frame's own step (`MWWorld::HourWatch`). On the main thread,
+        /// the clock moved a quarter of an hour past the frame's own step (`MWWorld::HourWatch`). On the main thread,
         /// between frames: the renderer's phase says so. The world's effects and the water's ripples stay,
         /// which is what tells it from `notifyWorldSpaceChanged`; the renderer is told of the cut
         /// either way.
