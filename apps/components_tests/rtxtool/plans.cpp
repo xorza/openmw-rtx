@@ -241,6 +241,8 @@ namespace RtxTool
             EXPECT_TRUE(request.mStops.empty()) << "nothing to fly until the world stands";
             EXPECT_EQ(request.mWhenAStopFails, WhenAStopFails::GoesOn);
             EXPECT_EQ(request.mStep, sStepSeconds);
+            EXPECT_EQ(request.mSetup.mSettled, std::optional<bool>(false))
+                << "a stated step settled the tour, which streams as the game does";
             EXPECT_EQ(request.mSetup.mWindowPixels, osg::Vec2i(800, 600)) << "the tour's own frame";
 
             // A player's preloading at the flight's speed: the doors' reach the shipped 1000 units, and 12000 over a
