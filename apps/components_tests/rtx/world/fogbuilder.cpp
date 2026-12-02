@@ -616,7 +616,8 @@ namespace Rtx
             const osg::Vec3f haze(0.4f, 0.5f, 0.6f);
             constexpr float cell = 8192.0f;
 
-            const Fog near = exteriorFog(haze, 0.69f, 0.0f, 4.0f * cell);
+            const WeatherAir clear{ .mColour = haze, .mDepth = 0.69f };
+            const Fog near = exteriorFog(clear, 4.0f * cell);
             EXPECT_EQ(near.mColour, haze);
             EXPECT_EQ(near.mEdge, 4.0f * cell);
             EXPECT_FLOAT_EQ(near.mExtinction, fogExtinction(0.69f, 4.0f * cell));
@@ -625,7 +626,7 @@ namespace Rtx
             // one bank of fog.
             EXPECT_EQ(near.mUniform, Shaders::FOG_EXTERIOR_EVEN);
 
-            const Fog far = exteriorFog(haze, 0.69f, 0.0f, 8.0f * cell);
+            const Fog far = exteriorFog(clear, 8.0f * cell);
             EXPECT_EQ(far.mEdge, 8.0f * cell);
             EXPECT_NEAR(far.mExtinction, 0.5f * near.mExtinction, 1e-10f) << "twice the world, half the air";
 
@@ -635,7 +636,8 @@ namespace Rtx
             EXPECT_EQ(near.mWind, 0.0f);
 
             // The wind it was read with rides along, for the frame to point along the deck's bearing.
-            const Fog open = exteriorFog(haze, 0.69f, 0.3f, 4.0f * cell);
+            const WeatherAir windy{ .mColour = haze, .mDepth = 0.69f, .mWind = 0.3f };
+            const Fog open = exteriorFog(windy, 4.0f * cell);
             EXPECT_EQ(open.mWind, 0.3f);
 
             // A room is none of that: a fixed reach, still air, and no ring of cut ground to close
@@ -651,7 +653,7 @@ namespace Rtx
             // Mournhold's every wall is built, so there is no ring of cut ground to close over.
             // Everything a weather decides it keeps; read as `roomFog` it would be an even unbanked
             // medium, which closes over a sky.
-            const Fog quasi = quasiExteriorFog(haze, 0.69f, 0.3f, 4.0f * cell);
+            const Fog quasi = quasiExteriorFog(windy, 4.0f * cell);
             EXPECT_EQ(quasi.mEdge, 0.0f);
             EXPECT_NE(quasi.mEdge, open.mEdge) << "the one field that parts them, and it did not";
             EXPECT_EQ(quasi.mColour, open.mColour);
@@ -659,6 +661,80 @@ namespace Rtx
             EXPECT_EQ(quasi.mUniform, open.mUniform) << "banked as any other weather is";
             EXPECT_EQ(quasi.mLift, open.mLift) << "and standing as high";
             EXPECT_EQ(quasi.mWind, open.mWind);
+        }
+
+        /// **A weather's ramp ends at its record's factor of the reach and starts its offset of that nearer**, as
+        /// MGE XE's `adjustFog` scales a distant fog: `end = max(0.875 cells, factor * end)` and
+        /// `start = factor * start - offset * end`, the start being where the record's own depth puts it.
+        ///
+        /// Over ten cells, 81920 units, an ash storm's depth of 1.1 with 0.2 and a half:
+        ///
+        ///   end   = 0.2 * 81920                          = 16384
+        ///   start = 0.2 * 81920 * (1 - 1.1) - 0.5 * 16384 = -1638.4 - 8192 = -9830.4
+        ///   depth = 1 + 9830.4 / 16384                    = 1.6
+        ///
+        /// which is the record's depth and the offset summed wherever the end is the factor's own.
+        TEST(RtxFogTest, aWeathersRampEndsAtItsFactorOfTheReachAndStartsItsOffsetNearer)
+        {
+            const osg::Vec3f haze(0.4f, 0.5f, 0.6f);
+            constexpr float reach = 10.0f * 8192.0f;
+
+            // Clear weather's one and nought leave the reach's own ramp, at every reach.
+            const WeatherAir clear{ .mColour = haze, .mDepth = 0.69f };
+            EXPECT_EQ(distantFogRamp(clear, reach), (FogRamp{ .mDepth = 0.69f, .mOver = reach }));
+            EXPECT_EQ(distantFogRamp(clear, 2500.0f), (FogRamp{ .mDepth = 0.69f, .mOver = 2500.0f }))
+                << "a reach short of the original's view is its own end";
+
+            const WeatherAir ash{ .mColour = haze, .mDepth = 1.1f, .mDistantFactor = 0.2f, .mDistantOffset = 0.5f };
+            const FogRamp storm = distantFogRamp(ash, reach);
+            EXPECT_FLOAT_EQ(storm.mOver, 16384.0f);
+            EXPECT_FLOAT_EQ(storm.mDepth, 1.6f);
+
+            // Each of the two matters: the factor alone ends the ramp nearer at the record's depth, and the
+            // offset alone deepens it over the whole reach.
+            const FogRamp nearer
+                = distantFogRamp(WeatherAir{ .mColour = haze, .mDepth = 1.1f, .mDistantFactor = 0.2f }, reach);
+            EXPECT_FLOAT_EQ(nearer.mOver, 16384.0f);
+            EXPECT_FLOAT_EQ(nearer.mDepth, 1.1f);
+            const FogRamp deeper
+                = distantFogRamp(WeatherAir{ .mColour = haze, .mDepth = 1.1f, .mDistantOffset = 0.5f }, reach);
+            EXPECT_FLOAT_EQ(deeper.mOver, reach);
+            EXPECT_FLOAT_EQ(deeper.mDepth, 1.6f);
+
+            // **Never nearer than the original drew.** Over four cells the factor's end is 6553.6 units, short of
+            // 7168, where the ramp ends; its start is still the factor's:
+            //   start = 0.2 * 32768 * (1 - 1.1) - 0.5 * 7168 = -655.36 - 3584 = -4239.36
+            //   depth = 1 + 4239.36 / 7168                   = 1.591429
+            const FogRamp held = distantFogRamp(ash, 4.0f * 8192.0f);
+            EXPECT_FLOAT_EQ(held.mOver, sOriginalViewDistance);
+            EXPECT_FLOAT_EQ(held.mDepth, 1.591429f);
+
+            // The air it comes to over ten cells: a depth past `deepestHalfPointDepth`, so the mean over the
+            // view, `1 / (2 * 1.6)`, which `(1 - e^-x) / x` reaches at 3.0481745 — 1.86046e-4 a unit, a half-life
+            // of 3726 units, where the record's depth over the reach whole halved at 36864.
+            const Fog air = exteriorFog(ash, reach);
+            const double x = double{ air.mExtinction } * 16384.0;
+            EXPECT_NEAR((1.0 - std::exp(-x)) / x, 0.5 / 1.6, 1e-6);
+            EXPECT_NEAR(air.mExtinction, 1.86046e-4f, 1e-9f);
+            EXPECT_EQ(air.mEdge, reach) << "the ground stops where it did";
+            EXPECT_FLOAT_EQ(air.mLift, fogLift(1.1f, 0.0f)) << "the layer stands by the record's depth, not the ramp's";
+
+            // What a script may write past is held to MGE XE's bounds: a factor of nought is 0.001 of the
+            // reach, which the original's view ends, and an offset of ten is two.
+            const FogRamp least = distantFogRamp(
+                WeatherAir{ .mColour = haze, .mDepth = 1.0f, .mDistantFactor = 0.0f, .mDistantOffset = 10.0f }, reach);
+            EXPECT_FLOAT_EQ(least.mOver, sOriginalViewDistance);
+            EXPECT_FLOAT_EQ(least.mDepth, 3.0f);
+
+            // And no fog is no fog, whatever the record says of a far view.
+            const WeatherAir none{ .mColour = haze, .mDepth = 0.0f, .mDistantFactor = 0.2f, .mDistantOffset = 0.5f };
+            EXPECT_EQ(distantFogRamp(none, reach), (FogRamp{ .mDepth = 0.0f, .mOver = reach }));
+            EXPECT_EQ(exteriorFog(none, reach).mExtinction, 0.0f);
+
+            // A reach of nought, which a script's view distance may be, has no share to take: the record's
+            // depth over nothing, the densest air there is.
+            EXPECT_EQ(distantFogRamp(ash, 0.0f), (FogRamp{ .mDepth = 1.1f, .mOver = 0.0f }));
+            EXPECT_EQ(exteriorFog(ash, 0.0f).mExtinction, std::log(2.0f));
         }
     }
 }

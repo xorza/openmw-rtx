@@ -71,6 +71,7 @@ namespace MWRender
             sky.mWeatherRan = where != Location::Interior;
             world.mGameHour = 12.0f;
             sky.mWeather.mFogDepth = 0.69f;
+            sky.mWeather.mDLFogFactor = 1.0f;
             sky.mWeather.mBaseWindSpeed = 0.3f;
             sky.mWeather.mGlareView = 1.0f;
             world.mAir = { .mColour = osg::Vec4f(0.62f, 0.77f, 1.0f, 1.0f) };
@@ -147,6 +148,25 @@ namespace MWRender
             EXPECT_EQ(air.mUniform, Rtx::Shaders::FOG_EXTERIOR_EVEN) << "banked, as every other weather's air is";
             EXPECT_EQ(air.mLift, open.mDaylight.mFog.mLift) << "and standing as high";
             EXPECT_EQ(air.mWind, open.mDaylight.mFog.mWind);
+
+            // **The record's distant fog reaches the air, its offset as the percentage the weather hands on**: an
+            // ash storm's 0.2 and 50 over a depth of 1.1 is the air `exteriorFog` makes of 0.2 and a half, and
+            // denser than the same depth read at clear weather's one and nought.
+            Standing storm = standingIn(Location::Exterior);
+            storm.mSky.mWeather.mFogDepth = 1.1f;
+            const float deep = readFrom(storm).mDaylight.mFog.mExtinction;
+            storm.mSky.mWeather.mDLFogFactor = 0.2f;
+            storm.mSky.mWeather.mDLFogOffset = 50.0f;
+            const Rtx::Fog ash = readFrom(storm).mDaylight.mFog;
+            EXPECT_EQ(ash.mExtinction,
+                Rtx::exteriorFog(Rtx::WeatherAir{ .mColour = ash.mColour,
+                                     .mDepth = 1.1f,
+                                     .mDistantFactor = 0.2f,
+                                     .mDistantOffset = 0.5f,
+                                     .mWind = 0.3f },
+                    sReach)
+                    .mExtinction);
+            EXPECT_GT(ash.mExtinction, deep);
 
             // The one element that parts them, being about this renderer and not the weather: the ring where
             // the ground stops is what it hides, and every wall of a quasi-exterior is built.

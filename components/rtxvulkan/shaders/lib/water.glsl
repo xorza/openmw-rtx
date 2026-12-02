@@ -376,9 +376,10 @@ void stepWater(
         }
 
         // How far a ray that left the water into the air crossed it: to what it found, or as far as
-        // the eye's own ray carries air where it found nothing — `FOG_REACH`, which a sky ray is
-        // charged over.
-        const vec4 air = fogAlongLeg(run.mPath.mFrom, direction, run.mFound ? run.mDistance : FOG_REACH, run.mBefore);
+        // the eye's own ray carries air where it found nothing — `fogFarthest`, which a sky ray is
+        // charged to.
+        const vec4 air
+            = fogAlongLeg(run.mPath.mFrom, direction, run.mFound ? run.mDistance : fogFarthest(), run.mBefore);
         run.mWeight = vec3(shares.mWhole) + shares.mThrough * vec3(air.w);
         run.mScattered = shares.mThrough * air.xyz;
         run.mStep = RUN_IDLE;

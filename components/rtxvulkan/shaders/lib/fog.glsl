@@ -557,6 +557,13 @@ vec4 fogEdgeOver(vec3 direction, float from, float to)
     return vec4(haze * (1.0 - transmittance), transmittance);
 }
 
+/// How far from the eye the weather's air is charged along a ray: as far as the world is built, which a ray that
+/// found nothing runs to, and the volume's own reach where nothing is cut off.
+float fogFarthest()
+{
+    return max(frame.mFogEdge, FOG_REACH);
+}
+
 /// What the weather's air lets through along `span` of a ray the eye did not cast — one a surface sent on —
 /// and the band's share of it read once, at the stretch's middle: the closed form the cloud's shells and
 /// the puffs are charged by, because the froxel volume holds the eye's rays and no other.
@@ -565,15 +572,31 @@ float fogThroughLeg(vec3 origin, vec3 direction, float span)
     return exp(-fogColumn(origin, direction, span) * slantCoverage(origin, direction, span));
 }
 
+/// What the weather's air past the volume's reach lets through, over the stretch of a ray from `from` of range
+/// from the eye, where `origin` stands, to `to`: the part of it past `FOG_REACH` and short of `fogFarthest`, in the
+/// layer's closed form.
+///
+/// **Even air, the band at its mean**: a stretch that long crosses many banks, and the band read once at its
+/// middle, as a leg reads it inside the volume's reach, drew that one read across the sky as plumes.
+float fogThroughPastVolume(vec3 origin, vec3 direction, float from, float to)
+{
+    const float begins = max(from, FOG_REACH);
+    const float ends = min(to, fogFarthest());
+    return exp(-fogColumn(origin + direction * (begins - from), direction, max(ends - begins, 0.0)));
+}
+
 /// The air along a ray the eye did not cast, over `span` of it: what a mirror sees across, which the eye's
 /// own air in front of the mirror does not cover. What scatters in is the weather's own colour, the ambient
 /// half of what the volume holds, and not the sun's or the lamps': that is a question of shadow at every
-/// point, which a leg cannot ask of froxels only the eye's rays fill. The world's edge beyond it is over the
-/// range this leg adds to the `before` the eye's ray had come, so a mirror shows no more of the ring than the
-/// eye's own ray would.
+/// point, which a leg cannot ask of froxels only the eye's rays fill. **The weather's air as the eye's own ray
+/// would cross it at that range**, banked within the volume's reach of the eye and even past it
+/// (`fogThroughPastVolume`), and the world's edge beyond it over the range this leg adds to the `before` the
+/// eye's ray had come, so a mirror shows no more of the weather or of the ring than the eye's own ray would.
 vec4 fogAlongLeg(vec3 origin, vec3 direction, float span, float before)
 {
-    const float through = fogThroughLeg(origin, direction, span);
+    const float banked = max(min(before + span, FOG_REACH) - before, 0.0);
+    const float through = fogThroughLeg(origin, direction, banked)
+        * fogThroughPastVolume(origin, direction, before, before + span);
     const vec4 weather = vec4(frame.mFogColour * (1.0 - through), through);
 
     const vec4 edge = fogEdgeOver(direction, before, before + span);
@@ -582,6 +605,13 @@ vec4 fogAlongLeg(vec3 origin, vec3 direction, float span, float before)
 }
 
 /// The air between the eye and everything else: the weather's, and the world's own edge beyond it.
+///
+/// **The weather's air runs as far as the ray does**: the volume's to `FOG_REACH`, and past it the layer's
+/// closed form to `fogFarthest` (`fogThroughPastVolume`), scattering the weather's own colour as a leg's air
+/// does. Ended at the volume, as it was while the world was built four cells out, clear weather over ten cells
+/// left 0.68 of everything past the volume however far it stood, where its own ramp is half gone at six and a
+/// half cells, and a mirror's leg fogged a hill its eye's ray did not
+/// (`docs/research/2026-12-02-a-storms-air.md`).
 ///
 /// The edge stands beyond the weather and not in front of it, where its air actually is: its density is
 /// nothing until the last quarter of the reach, so what it scatters arrives dimmed by the whole of the
@@ -600,7 +630,14 @@ vec4 fogAlong(uvec2 pixel, WorldRay ray, float distance)
     // The volume, whatever kind of air this is. A room could read a closed form instead, but that is a lamp
     // reservoir and a ray per pixel, where the volume walks the lamps once per froxel and hands this two
     // fetches, which costs an interior less.
-    const vec4 weather = fogVolumeAlong(pixel, ray.mAlong, distance);
+    const vec4 volume = fogVolumeAlong(pixel, ray.mAlong, distance);
+
+    // **What the stretch scatters is selected and not multiplied by nought**, so a ray that ends inside the
+    // volume takes the volume's answer as it is: a colour that is not finite reaches the volume's stores alone,
+    // which hold it out of the trace (`roundedToHalf`), and times nought it is still not finite.
+    const float through = fogThroughPastVolume(ray.mFrom, ray.mAlong, 0.0, distance);
+    const vec3 scattered = through < 1.0 ? frame.mFogColour * (1.0 - through) : vec3(0.0);
+    const vec4 weather = vec4(volume.xyz + volume.w * scattered, volume.w * through);
 
     const vec4 edge = fogEdgeOver(ray.mAlong, 0.0, distance);
 

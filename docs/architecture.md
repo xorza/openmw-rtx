@@ -503,6 +503,19 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   geometry and every device address built from it for room that small.
 - **The world a frame is told** (`world/`): a `WorldReading` becomes the frame's sun, moons, sky, clouds, fog and water;
   the sky's sheets and meshes are read out of the content once.
+- **A weather's air is measured over its record's share of the reach** (`distantFogRamp`), by the user's decision:
+  the ramp ends at the record's distant fog factor of the reach, never nearer than the original's 7168 units, and
+  its depth is the record's and the record's offset summed, as MGE XE scales a distant fog and every OpenMW weather
+  record states the pair (GitHub #89). Refused: the record's depth over the reach whole, the rule before, under
+  which an ash storm over ten cells let through 0.63 of what stood three cells off; the ring of cells drawn in with
+  the weather, which streams some four hundred cells at every change of it and which MGE XE does not do; a storm
+  measured over the original's view whatever the reach, a step in the air where a depth crosses one
+  (`research/2026-12-02-a-storms-air.md`).
+- **The weather's air runs as far as the world is built** (`fogAlong`, `fogFarthest`), by the user's decision: the
+  volume's to its reach and the layer's closed form past it, even, for a ray that finds nothing as for one that meets a
+  hill, and a mirror's leg by the same ranges from the eye. Refused: the air ended at the volume, sized when the reach
+  was four cells, under which clear weather over ten let through 0.68 of everything past 3.7 cells; the band read once
+  for the stretch, which drew plumes across the sky.
 
 ### Materials
 

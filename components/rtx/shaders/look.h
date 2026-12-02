@@ -543,10 +543,11 @@ namespace Rtx::Shaders
     /// it is short, and a room is where this term does its visible work.
     const float AMBIENT_EXTERIOR_RATE = 0.5f;
 
-    /// How far a ray carries fog before whatever is behind it stops mattering.
+    /// How far from the eye the fog's volume holds the air, its sun and its lamps.
     ///
-    /// Four hundred metres. Past this the transmittance of even the thinnest weather is a rounding
-    /// error, and a ray that hit nothing has to stop somewhere.
+    /// Four hundred metres. The weather's air does not end here: past it a ray is charged in the closed form
+    /// a leg is (`fogAlong`), since clear weather over a world built ten cells out still lets through two
+    /// thirds of what stands this far.
     const float FOG_REACH = 30000.0f;
 
     /// The height over the fog's base at which its density falls to `1/e`, in world units.

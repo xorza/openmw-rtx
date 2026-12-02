@@ -102,27 +102,41 @@ namespace Rtx
         return hue * ((skyMean * Shaders::LUMINANCE_WEIGHTS) / brightest);
     }
 
-    Fog exteriorFog(const osg::Vec3f& colour, float depth, float wind, float reach)
+    FogRamp distantFogRamp(const WeatherAir& air, float reach)
     {
+        if (!(air.mDepth > 0.0f) || !(reach > 0.0f))
+            return FogRamp{ .mDepth = air.mDepth, .mOver = reach };
+
+        const float factor = std::clamp(air.mDistantFactor, 0.001f, 2.0f);
+        const float offset = std::clamp(air.mDistantOffset, 0.0f, 2.0f);
+
+        const float over = std::max(std::min(reach, sOriginalViewDistance), factor * reach);
+        const float start = factor * reach * (1.0f - air.mDepth) - offset * over;
+        return FogRamp{ .mDepth = 1.0f - start / over, .mOver = over };
+    }
+
+    Fog exteriorFog(const WeatherAir& air, float reach)
+    {
+        const FogRamp ramp = distantFogRamp(air, reach);
         return Fog{
-            .mColour = colour,
-            .mExtinction = fogExtinction(depth, reach),
+            .mColour = air.mColour,
+            .mExtinction = fogExtinction(ramp.mDepth, ramp.mOver),
             .mUniform = Shaders::FOG_EXTERIOR_EVEN,
 
-            // The same record read a second time: `fogExtinction` reads it as the view-range ramp
-            // and takes a half-life, this reads it as a *depth* and takes a layer height.
-            .mLift = fogLift(depth, wind),
-            .mWind = wind,
+            // The record's own depth read a second time, and not the ramp's: `fogExtinction` reads a
+            // view-range ramp and takes a half-life, this reads a *depth* and takes a layer height.
+            .mLift = fogLift(air.mDepth, air.mWind),
+            .mWind = air.mWind,
             .mEdge = reach,
         };
     }
 
-    Fog quasiExteriorFog(const osg::Vec3f& colour, float depth, float wind, float reach)
+    Fog quasiExteriorFog(const WeatherAir& air, float reach)
     {
-        Fog air = exteriorFog(colour, depth, wind, reach);
-        air.mEdge = 0.0f;
+        Fog fog = exteriorFog(air, reach);
+        fog.mEdge = 0.0f;
 
-        return air;
+        return fog;
     }
 
     Fog roomFog(const osg::Vec3f& colour, float depth)

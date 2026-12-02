@@ -152,12 +152,19 @@ namespace MWRender
         };
         const Rtx::Skylight light = room.has_value() ? room->mLight : Rtx::makeSkylight(reading);
 
-        // The recorded depth and not the ramp `FogManager` made of it, which exists to hide a far clip plane.
-        // A quasi-exterior stands in the weather's air, as handed to `roomFog` it closed over the sky. The
-        // base wind and not the gust: the fog's depth and drift are the weather's settled character.
+        // The record and not the ramp `FogManager` made of it, which exists to hide a far clip plane: its
+        // depth, and the distant fog's factor and offset, the offset a percentage as `WeatherManager` hands
+        // it on. A quasi-exterior stands in the weather's air, as handed to `roomFog` it closed over the
+        // sky. The base wind and not the gust: the fog's depth and drift are the weather's settled character.
+        const Rtx::WeatherAir open{
+            .mColour = haze,
+            .mDepth = weather.mFogDepth,
+            .mDistantFactor = weather.mDLFogFactor,
+            .mDistantOffset = weather.mDLFogOffset / 100.0f,
+            .mWind = weather.mBaseWindSpeed,
+        };
         const auto openAir = world.mLocation == Location::Exterior ? &Rtx::exteriorFog : &Rtx::quasiExteriorFog;
-        const Rtx::Fog air
-            = room.has_value() ? room->mFog : openAir(haze, weather.mFogDepth, weather.mBaseWindSpeed, reach);
+        const Rtx::Fog air = room.has_value() ? room->mFog : openAir(open, reach);
 
         // Before the frame rather than into it, because the deck is lit by them (`Rtx::deckLight`).
         std::array<Rtx::MoonPlacement, 2> moons{};

@@ -159,6 +159,68 @@ namespace Rtx::Testing
             const std::array<std::int32_t, 3> clear = look(0.0f);
             for (const std::int32_t level : clear)
                 EXPECT_EQ(level, std::int32_t{ encodeSrgb(wall) }) << "with no fog in the cell";
+
+            // **And over the whole path where the wall stands past the volume**, as far as the world is built:
+            // 40000 units off, air of 4e-5 leaves `exp(-1.6)` = 0.2019 of the wall, the volume's 30000 units and
+            // the closed form's 10000 together. The edge is a million units out, whose own air over the first
+            // twenty-fifth of it leaves 0.9993 and moves no level. A cell with nothing cut off charges the
+            // volume's reach and no more, `exp(-1.2)` = 0.3012. The layer is lifted ten thousand times, since a
+            // column of the volume this far out stands thousands of units over the ray, where the layer thins.
+            constexpr float far = 40000.0f;
+            constexpr float thin = 4.0e-5f;
+            const auto lookFar = [&](float edge) {
+                Shaders::VisibilityConstants camera = Testing::makeCamera(
+                    osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+                litThroughFog(camera, thin);
+                camera.mFogLift = 1.0e4f;
+                camera.mFogEdge = edge;
+
+                const SceneDesc scene = makeWall(identities, 100.0f);
+                const Frame frame = shoot(scene, {}, camera, size);
+                return std::array<std::int32_t, 3>{ frame.byte(centre), frame.byte(centre + 1),
+                    frame.byte(centre + 2) };
+            };
+            const auto expectedOver = [&](float span, std::size_t channel) {
+                const float through = std::exp(-thin * span);
+                return static_cast<std::int32_t>(
+                    encodeSrgb(wall * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through)));
+            };
+            const std::array<std::int32_t, 3> built = lookFar(1.0e6f);
+            const std::array<std::int32_t, 3> whole = lookFar(0.0f);
+            for (std::size_t channel = 0; channel < 3; ++channel)
+            {
+                EXPECT_NEAR(built[channel], expectedOver(far, channel), 1) << "channel " << channel;
+                EXPECT_NEAR(whole[channel], expectedOver(Shaders::FOG_REACH, channel), 1) << "channel " << channel;
+            }
+            EXPECT_LT(built[0], whole[0] - 4) << "ten thousand units more of air took nothing";
+
+            // **A ray that finds nothing is charged as far as the world is built**: turned from the wall, under a
+            // sky of 0.6 the edge's own air gives back as it is, air of 4e-5 over an edge 50000 units out leaves
+            // `exp(-2)` = 0.1353 of the sky, and over the volume's reach where nothing is cut off, `exp(-1.2)`.
+            const auto lookAway = [&](float edge) {
+                Shaders::VisibilityConstants camera = Testing::makeCamera(
+                    osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, -2.0f * far, 0.0f), 60.0f, size, size, 100000.0f);
+                litThroughFog(camera, thin);
+                camera.mFogLift = 1.0e4f;
+                camera.mFogEdge = edge;
+
+                const SceneDesc scene = makeWall(identities);
+                const Frame frame = shoot(scene, {}, camera, size);
+                return std::array<std::int32_t, 3>{ frame.byte(centre), frame.byte(centre + 1),
+                    frame.byte(centre + 2) };
+            };
+            const auto skyOver = [&](float span, std::size_t channel) {
+                const float through = std::exp(-thin * span);
+                return static_cast<std::int32_t>(
+                    encodeSrgb(sFoggySky * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through)));
+            };
+            const std::array<std::int32_t, 3> edged = lookAway(50000.0f);
+            const std::array<std::int32_t, 3> open = lookAway(0.0f);
+            for (std::size_t channel = 0; channel < 3; ++channel)
+            {
+                EXPECT_NEAR(edged[channel], skyOver(50000.0f, channel), 1) << "channel " << channel;
+                EXPECT_NEAR(open[channel], skyOver(Shaders::FOG_REACH, channel), 1) << "channel " << channel;
+            }
         }
 
         /// What the water shows fades through the air its ray crosses to get there, as that thing would fade
@@ -186,33 +248,46 @@ namespace Rtx::Testing
             {
                 const char* mWhat;
                 float mEye;
+                float mCeiling;
+                float mSigma;
+                float mEdge;
                 float mAir;
             };
 
-            for (const Row row : { Row{ "the reflection", 1.0f, 201.0f }, Row{ "the refraction", -1.0f, 200.0f } })
+            // **A leg is charged no farther from the eye than the eye's own ray is** (`fogFarthest`): a ceiling
+            // forty thousand units over the water shows through all 40001 of its air where the world is built
+            // past it, and through the volume's 30000 where nothing is cut off, as the eye would see it. Thinner
+            // air there, `exp(-1.6)` and `exp(-1.2)`, and an edge a ray straight up never meets.
+            for (const Row row : { Row{ "the reflection", 1.0f, 200.0f, sigma, 0.0f, 201.0f },
+                     Row{ "the refraction", -1.0f, 200.0f, sigma, 0.0f, 200.0f },
+                     Row{ "the reflection past the volume, in a world built past it", 1.0f, 40000.0f, 4.0e-5f, 1.0e6f,
+                         40001.0f },
+                     Row{ "the reflection past the volume, where nothing is cut off", 1.0f, 40000.0f, 4.0e-5f, 0.0f,
+                         Shaders::FOG_REACH } })
             {
                 SceneIdentities identities;
                 const auto shown = [&](float extinction, float glow) {
                     SceneDesc scene = makeOpenWater(identities, 4000.0f);
-                    addQuad(scene, sheetAt(4000.0f, 200.0f),
+                    addQuad(scene, sheetAt(4000.0f, row.mCeiling),
                         scene.addMaterial(
                             Material{ .mEmissiveColour = osg::Vec3f(glow, glow, glow), .mTwoSided = true }));
 
                     Shaders::VisibilityConstants camera = Testing::makeCamera(osg::Vec3f(0.0f, -0.01f, row.mEye),
-                        osg::Vec3f(0.0f, 0.0f, row.mEye > 0.0f ? 0.0f : 200.0f), 60.0f, size, size, 100000.0f);
+                        osg::Vec3f(0.0f, 0.0f, row.mEye > 0.0f ? 0.0f : row.mCeiling), 60.0f, size, size, 100000.0f);
                     litThroughFog(camera, extinction, 0.0f);
                     camera.mFogColour = camera.mSkyHorizon;
                     camera.mFogLift = 1.0e4f;
+                    camera.mFogEdge = row.mEdge;
 
                     return shoot(scene, {}, camera, size, { .mSea = SeaState{ .mSignificantHeight = 0.0f } })
                         .at(centre);
                 };
 
                 const float clear = shown(0.0f, 2.0f) - shown(0.0f, 1.0f);
-                const float fogged = shown(sigma, 2.0f) - shown(sigma, 1.0f);
+                const float fogged = shown(row.mSigma, 2.0f) - shown(row.mSigma, 1.0f);
                 ASSERT_GT(clear, 1.0e-3f) << row.mWhat << " shows nothing of the ceiling";
 
-                EXPECT_NEAR(fogged / clear, std::exp(-sigma * row.mAir), 0.01f) << row.mWhat;
+                EXPECT_NEAR(fogged / clear, std::exp(-row.mSigma * row.mAir), 0.01f) << row.mWhat;
             }
         }
 
