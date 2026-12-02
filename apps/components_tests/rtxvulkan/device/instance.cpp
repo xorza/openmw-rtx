@@ -17,16 +17,15 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/loaderlayers.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/device/validation.hpp>
 
 namespace Rtx
 {
     namespace
     {
-        /// Object names are what make a capture readable, and a capture is most wanted on a run that
-        /// is not carrying the layers — so the two are enabled independently. Needs its own instance:
-        /// the shared harness always asks for validation.
+        /// A profile's labels and a capture's object names are most wanted on a run that carries no layers, so the
+        /// extension both come by is enabled apart from them, in every build. Needs its own instance: the shared
+        /// harness always asks for validation.
         TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers)
         {
             // Its own instance rather than the harness's, because what is being asserted is what an
@@ -37,7 +36,8 @@ namespace Rtx
             const Instance& instance = *made.value();
 
             EXPECT_EQ(instance.getValidationLog(), nullptr);
-            EXPECT_EQ(instance.hasDebugUtils(), sDebugNames);
+            // The loader implements the extension itself, so it is offered wherever an instance is made.
+            EXPECT_TRUE(instance.hasDebugUtils());
 
             // The validation layer is installed beside the tests and not asked for here, so the
             // list holds what loaded and not what is installed.
