@@ -965,7 +965,7 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   clock stood a room near black for two or three seconds (GitHub #86, #87), and whose reason, a world half arrived
   on its first frame, went when a change of cells came to hold the game until what is near stands; the eye kept and
   closed at once where the frame meters brighter; a start by the hour and the place, which is a guess; a clock's
-  jump alone keeping the eye, which leaves the teleport.
+  jump alone keeping the eye, which leaves the teleport (`research/2026-12-02-the-eye-at-a-cut.md`).
 - **What the eye sees of a glow, a sheet and an additive blend is shown at one value whatever the exposure**
   (`SHOWN_WHITE`), by the user's decision: Unity HDRP's emission at an exposure weight of nought and Unreal's
   `EyeAdaptationInverse`, with the exposure the frame is shown at, the frame before's or the one a run fixed ahead of
