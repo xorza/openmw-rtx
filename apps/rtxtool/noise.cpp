@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
@@ -130,6 +131,16 @@ namespace RtxTool
             "  {} of {} frames noisier than {} frames averaged, {} could not be measured\n", noisier, places.size(),
             barFrames, missing);
         return missing > 0 ? ExitStatus::Failed : ExitStatus::Differed;
+    }
+
+    std::vector<NoiseSide> sidesStood(
+        const std::span<const NoiseSide> sides, const std::span<const std::string> passedOver)
+    {
+        std::vector<NoiseSide> stood;
+        stood.reserve(sides.size());
+        std::ranges::copy_if(sides, std::back_inserter(stood),
+            [&](const NoiseSide& side) { return std::ranges::find(passedOver, side.mFrame) == passedOver.end(); });
+        return stood;
     }
 
     Result<void, std::string> writeNoiseRecord(

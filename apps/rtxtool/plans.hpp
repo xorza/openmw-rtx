@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <functional>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -97,10 +98,22 @@ namespace RtxTool
     /// What `shot` runs, and what it writes: every picture it asks for under `mOut`, each held to its rule.
     struct ShotPlan
     {
+        /// A picture and the stop that writes it, by name.
+        struct Asked
+        {
+            std::string mStop;
+            WrittenPicture mPicture;
+        };
+
         HostedRun mRun;
         std::filesystem::path mOut;
-        std::vector<WrittenPicture> mPictures;
+        std::vector<Asked> mPictures;
     };
+
+    /// Of the pictures a shot `asked`, those of the stops the run stood at, in the order asked: a stop `passedOver`
+    /// wrote none, in this run or in the one it is compared against, so its pictures are no part of what moved.
+    std::vector<WrittenPicture> picturesStood(
+        std::span<const ShotPlan::Asked> asked, std::span<const std::string> passedOver);
 
     /// What `shot` runs. The frame is judged by its hashes where they can judge it, and by its picture where the
     /// wavelet composed it and nothing upscaled it; a doll and a tile are always denoised.

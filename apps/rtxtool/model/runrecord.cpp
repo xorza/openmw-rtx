@@ -227,6 +227,7 @@ namespace RtxTool
     {
         mReport += std::format("\n{}: passed over, {}{}\n", stop.mName.empty() ? "unnamed" : stop.mName, why,
             stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on");
+        mPassedOver.push_back(stop.mName);
         if (stop.mWhenAbsent == WhenAbsent::Fails)
             fail();
     }
@@ -244,6 +245,7 @@ namespace RtxTool
         result.mShelf = std::move(mShelf);
         result.mTraced = mTraced;
         result.mPlaces = mPlaces;
+        result.mPassedOver = mPassedOver;
         result.mReport = mReport;
         if (left != nullptr)
             result.mLeft = *left;

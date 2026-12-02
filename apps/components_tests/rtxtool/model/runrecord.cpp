@@ -130,14 +130,18 @@ namespace RtxTool
             passed.skip(Stop{ .mName = "mournhold-arrival", .mWhenAbsent = WhenAbsent::Skips },
                 R"(no interior is called "Mournhold, Royal Palace: Reception Area")");
             EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Passed);
+            EXPECT_EQ(passed.conclude(nullptr).mPassedOver, (std::vector<std::string>{ "mournhold-arrival" }));
             EXPECT_EQ(passed.getReport(),
                 "\nmournhold-arrival: passed over, no interior is called \"Mournhold, Royal Palace: Reception Area\", "
                 "which a run of every view does not fail on\n");
-            passed.skip(Stop{ .mName = "mournhold-arrival" }, "no interior is called \"Mournhold\"");
+            passed.skip(Stop{ .mName = "mournhold-palace" }, "no interior is called \"Mournhold\"");
             EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Failed)
                 << "a named stop's absence fails the run";
-            EXPECT_TRUE(passed.getReport().ends_with(
-                "\nmournhold-arrival: passed over, no interior is called \"Mournhold\"\n"));
+            EXPECT_EQ(passed.conclude(nullptr).mPassedOver,
+                (std::vector<std::string>{ "mournhold-arrival", "mournhold-palace" }))
+                << "passed over whether or not the run fails for it, in the order met";
+            EXPECT_TRUE(
+                passed.getReport().ends_with("\nmournhold-palace: passed over, no interior is called \"Mournhold\"\n"));
         }
 
         /// **The report opens with what the run stood under, and the record writes it whole**: the

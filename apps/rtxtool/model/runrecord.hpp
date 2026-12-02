@@ -160,6 +160,8 @@ namespace RtxTool
 
         ExitStatus mStatus = ExitStatus::Passed;
 
+        std::vector<std::string> mPassedOver;
+
         bool mKeepsPictures = false;
         PictureShelf mShelf;
         std::optional<Rtx::FrameExtents> mTraced;

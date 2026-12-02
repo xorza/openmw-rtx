@@ -666,6 +666,10 @@ namespace RtxTool
         /// flew to and closed the window on is not lost. Nothing where no stop began.
         std::optional<Stop> mLeft;
 
+        /// The stops passed over, by name and in the order met (`RunRecord::skip`), a name once a stop that bore it:
+        /// each wrote nothing, so a verb that planned what its stops write judges the others' alone.
+        std::vector<std::string> mPassedOver;
+
         /// Every picture the stops wrote, where the request kept them (`SessionRequest::mKeepsPictures`): the
         /// result's and not the verb's, so nothing the verb holds is written into while the run lasts.
         PictureShelf mShelf;

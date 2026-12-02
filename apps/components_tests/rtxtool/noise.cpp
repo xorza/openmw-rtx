@@ -278,5 +278,48 @@ namespace RtxTool
             past.mWalk = -99.0f;
             EXPECT_EQ(refusal(past), "nothing was refused");
         }
+
+        /// **A place passed over is no frame to measure, and no other place's goes with it**: a run of every view
+        /// under vanilla passed a Repack room over, then failed for the room's frame, which it "could not measure".
+        /// A side is its frame's stop's: the other side of a place goes by its own name, and a stop that only
+        /// begins with a place's name is another's.
+        TEST(RtxNoisePlanTest, aPlacePassedOverIsNoFrameToMeasure)
+        {
+            const std::array places{ pier(), Stop{ .mName = "ember-keep", .mStand = pier().mStand } };
+            NoiseAsk ask = askAt(places);
+            ask.mVersus = ask.mPlayed;
+            const NoisePlan plan = planNoise(ask);
+            ASSERT_EQ(plan.mSides.size(), 2u);
+            ASSERT_EQ(plan.mVersusSides.size(), 2u);
+
+            const auto frames = [](const std::vector<NoiseSide>& sides) {
+                std::vector<std::string> named;
+                named.reserve(sides.size());
+                for (const NoiseSide& side : sides)
+                    named.push_back(side.mFrame);
+                return named;
+            };
+            const std::vector<std::string> none;
+            EXPECT_EQ(frames(sidesStood(plan.mSides, none)), (std::vector<std::string>{ "pier", "ember-keep" }));
+
+            // What a session passes over of a place: every stop planned at it, a name once a stop.
+            std::vector<std::string> passedOver;
+            for (const Stop& stop : plan.mStops)
+                if (stop.mName.starts_with("ember-keep"))
+                    passedOver.push_back(stop.mName);
+            ASSERT_EQ(passedOver.size(), plan.mStops.size() / 2);
+            EXPECT_EQ(frames(sidesStood(plan.mSides, passedOver)), (std::vector<std::string>{ "pier" }));
+            EXPECT_EQ(frames(sidesStood(plan.mVersusSides, passedOver)), (std::vector<std::string>{ "pier-versus" }));
+
+            const std::vector<std::string> meanAlone{ "pier-mean", "pier-reference" };
+            EXPECT_EQ(frames(sidesStood(plan.mSides, meanAlone)), (std::vector<std::string>{ "pier", "ember-keep" }))
+                << "a side goes with its frame's stop, by its whole name";
+
+            for (const Stop& stop : plan.mStops)
+                if (stop.mName.starts_with("pier"))
+                    passedOver.push_back(stop.mName);
+            EXPECT_TRUE(sidesStood(plan.mSides, passedOver).empty());
+            EXPECT_TRUE(sidesStood(plan.mVersusSides, passedOver).empty());
+        }
     }
 }

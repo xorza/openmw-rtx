@@ -152,6 +152,10 @@ namespace RtxTool
     ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wrote,
         std::span<const NoiseSide> places, std::uint32_t barFrames, std::vector<NoiseFigures>& measured);
 
+    /// Of `sides`, those whose frame the run stood at, in their order: a place whose stops are among `passedOver`
+    /// wrote none of its pictures, so it is no frame to measure.
+    std::vector<NoiseSide> sidesStood(std::span<const NoiseSide> sides, std::span<const std::string> passedOver);
+
     /// Writes what each side of a `noise` run measured to `path` as JSON — `{"sides": [[...], ...]}`,
     /// a side a list of its places' figures, the first side first — for a reader that is no person:
     /// `omw noise --ab` reads it, and never the report's sentences.

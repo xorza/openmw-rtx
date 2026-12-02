@@ -266,7 +266,8 @@ namespace RtxTool
             // Compared whatever the session answered, because a moved frame is what fails it, and
             // the run where something moved is the run whose tiles, dolls and sheets are wanted.
             const SessionResult ran = runHosted(command, std::move(plan.mRun));
-            return worseOf(ran.mExitStatus, compareRuns(ran.mShelf, plan.mOut, against, plan.mPictures));
+            const std::vector<WrittenPicture> stood = picturesStood(plan.mPictures, ran.mPassedOver);
+            return worseOf(ran.mExitStatus, compareRuns(ran.mShelf, plan.mOut, against, stood));
         }
 
         ExitStatus commandBench(const Command& command)
@@ -384,13 +385,15 @@ namespace RtxTool
             // What the session settled the bars' stops to, from the extents the run was traced at.
             const std::uint32_t barFrames = plan.mBar.under(*ran.mTraced);
             std::array<std::vector<NoiseFigures>, 2> measured;
-            ExitStatus judged = judgeNoise(drawn, folder, plan.mSides, barFrames, measured[0]);
+            ExitStatus judged
+                = judgeNoise(drawn, folder, sidesStood(plan.mSides, ran.mPassedOver), barFrames, measured[0]);
             if (versus.has_value())
             {
                 Debug::getRawStdout() << std::format("versus --{}{}{}\n", asked,
                     plan.mOwnBar ? ", against a bar of its own" : "",
                     plan.mOwnReference ? " and a reference of its own" : "");
-                judged = worseOf(judged, judgeNoise(drawn, folder, plan.mVersusSides, barFrames, measured[1]));
+                judged = worseOf(judged,
+                    judgeNoise(drawn, folder, sidesStood(plan.mVersusSides, ran.mPassedOver), barFrames, measured[1]));
             }
 
             const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus.has_value() ? 2 : 1);

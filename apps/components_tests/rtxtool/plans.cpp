@@ -150,10 +150,12 @@ namespace RtxTool
             const ShotPlan upscaled = planOf(Verb::Shot, line, planShot, framed);
             EXPECT_EQ(upscaled.mOut, out);
             ASSERT_EQ(upscaled.mPictures.size(), 2u);
-            EXPECT_EQ(upscaled.mPictures[0].mFile, "seyda-neen-ship.png");
-            EXPECT_EQ(upscaled.mPictures[0].mRule, PictureRule::Hashed);
-            EXPECT_EQ(upscaled.mPictures[1].mFile, "seyda-neen-ship-map.png");
-            EXPECT_EQ(upscaled.mPictures[1].mRule, PictureRule::Denoised);
+            EXPECT_EQ(upscaled.mPictures[0].mStop, "seyda-neen-ship");
+            EXPECT_EQ(upscaled.mPictures[0].mPicture.mFile, "seyda-neen-ship.png");
+            EXPECT_EQ(upscaled.mPictures[0].mPicture.mRule, PictureRule::Hashed);
+            EXPECT_EQ(upscaled.mPictures[1].mStop, "seyda-neen-ship");
+            EXPECT_EQ(upscaled.mPictures[1].mPicture.mFile, "seyda-neen-ship-map.png");
+            EXPECT_EQ(upscaled.mPictures[1].mPicture.mRule, PictureRule::Denoised);
             EXPECT_EQ(upscaled.mRun.mRequest.mHashes, out / sRunHashes);
             EXPECT_EQ(upscaled.mRun.mRequest.mAgainst, std::filesystem::path());
 
@@ -161,11 +163,45 @@ namespace RtxTool
             native.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Off;
             native.mSetup.mRun.mProfile.mReconstruction.mDenoise = true;
             const ShotPlan composed = planOf(Verb::Shot, line, planShot, native);
-            EXPECT_EQ(composed.mPictures[0].mRule, PictureRule::Denoised) << "the wavelet composed it";
+            EXPECT_EQ(composed.mPictures[0].mPicture.mRule, PictureRule::Denoised) << "the wavelet composed it";
 
             native.mSetup.mRun.mProfile.mReconstruction.mDenoise = false;
-            EXPECT_EQ(planOf(Verb::Shot, line, planShot, native).mPictures[0].mRule, PictureRule::Hashed)
+            EXPECT_EQ(planOf(Verb::Shot, line, planShot, native).mPictures[0].mPicture.mRule, PictureRule::Hashed)
                 << "nothing composed it past the trace";
+        }
+
+        /// **A stop passed over takes its pictures out of what a shot compares, and no other stop's**: a run of
+        /// every view under vanilla passed a Repack room over and then failed for the room's two pictures, which
+        /// neither it nor its reference had written.
+        TEST_F(RtxPlanTest, aStopPassedOverHasNoPictureToCompare)
+        {
+            const std::vector<ShotPlan::Asked> asked{
+                { "balmora", { "balmora.png", PictureRule::Denoised } },
+                { "balmora", { "balmora-map.png", PictureRule::Denoised } },
+                { "ember-keep-shafts", { "ember-keep-shafts.png", PictureRule::Denoised } },
+                { "ember-keep-shafts", { "ember-keep-shafts-map.png", PictureRule::Denoised } },
+                { "vivec", { "vivec.png", PictureRule::Hashed } },
+            };
+            const auto files = [&](const std::vector<std::string>& passedOver) {
+                std::vector<std::string> named;
+                for (const WrittenPicture& picture : picturesStood(asked, passedOver))
+                    named.push_back(picture.mFile);
+                return named;
+            };
+
+            EXPECT_EQ(files({}),
+                (std::vector<std::string>{ "balmora.png", "balmora-map.png", "ember-keep-shafts.png",
+                    "ember-keep-shafts-map.png", "vivec.png" }));
+            EXPECT_EQ(files({ "ember-keep-shafts" }),
+                (std::vector<std::string>{ "balmora.png", "balmora-map.png", "vivec.png" }));
+            EXPECT_EQ(files({ "vivec", "balmora" }),
+                (std::vector<std::string>{ "ember-keep-shafts.png", "ember-keep-shafts-map.png" }));
+            EXPECT_EQ(files({ "balmora-map" }).size(), 5u) << "a stop is passed over by its name, not a picture's";
+            EXPECT_TRUE(files({ "balmora", "ember-keep-shafts", "vivec" }).empty());
+
+            const std::vector<WrittenPicture> kept = picturesStood(asked, std::vector<std::string>{ "balmora" });
+            ASSERT_EQ(kept.size(), 3u);
+            EXPECT_EQ(kept[2].mRule, PictureRule::Hashed) << "a picture keeps its rule";
         }
 
         /// **A bench writes and hashes nothing unless asked**, and refuses pictures with nowhere to write them.

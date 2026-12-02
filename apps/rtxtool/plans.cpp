@@ -302,9 +302,9 @@ namespace RtxTool
             stop.mSchedule.mAccumulate = accumulate;
 
             const auto file = [&](const std::string_view suffix, const PictureRule rule) {
-                plan.mPictures.push_back(
-                    WrittenPicture{ .mFile = stop.mName + std::string(suffix) + ".png", .mRule = rule });
-                return plan.mOut / plan.mPictures.back().mFile;
+                plan.mPictures.push_back(ShotPlan::Asked{ .mStop = stop.mName,
+                    .mPicture = WrittenPicture{ .mFile = stop.mName + std::string(suffix) + ".png", .mRule = rule } });
+                return plan.mOut / plan.mPictures.back().mPicture.mFile;
             };
 
             stop.mActions.mCapture = Actions::Capture{ .mFile = file("", frameRule) };
@@ -317,6 +317,17 @@ namespace RtxTool
         plan.mRun = sessionFor(command, std::move(framed), std::move(stops));
         hashInto(plan.mRun.mRequest, plan.mOut, command.mLine.mAgainst);
         return plan;
+    }
+
+    std::vector<WrittenPicture> picturesStood(
+        const std::span<const ShotPlan::Asked> asked, const std::span<const std::string> passedOver)
+    {
+        std::vector<WrittenPicture> stood;
+        stood.reserve(asked.size());
+        for (const ShotPlan::Asked& picture : asked)
+            if (std::ranges::find(passedOver, picture.mStop) == passedOver.end())
+                stood.push_back(picture.mPicture);
+        return stood;
     }
 
     HostedRun planBench(const Command& command, Framed framed)
