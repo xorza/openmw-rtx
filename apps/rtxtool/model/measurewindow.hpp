@@ -18,13 +18,11 @@ namespace RtxTool
     /// What one frame tells the measuring window: the facts of `MWRender::FrameReport` it decides by.
     struct WindowFrame
     {
-        /// The frame drew the whole world (`Rtx::WorldLack::isWhole`), or its stop is played.
-        bool mWhole = false;
-
         /// The world stood paused under the frame.
         bool mPaused = false;
 
-        /// What the frame lacked of the whole world (`FrameReport::lack`).
+        /// What the frame lacked of the whole world (`FrameReport::lack`): nothing, and it drew the whole world
+        /// (`Rtx::WorldLack::isWhole`).
         Rtx::WorldLack mLack{};
 
         /// How many meshes the frame's placement brought.
@@ -70,7 +68,8 @@ namespace RtxTool
     /// than any before it, each of what a whole frame asks that counts down — and fails after `sStallMs`
     /// of frames that brought neither. Paused frames ahead of the
     /// measurement count toward neither the wait nor the warm-up, and fail it after `pauseLimit`
-    /// of them, except in a session somebody plays, whose pauses are theirs.
+    /// of them. **A session somebody plays waits for neither**: its world stands from its first frame, whatever
+    /// that frame lacked, and its pauses are theirs.
     class MeasureWindow
     {
     public:
@@ -117,7 +116,8 @@ namespace RtxTool
 
         /// @param warmup the frames to run after the world stood whole.
         /// @param pauseLimit the paused frames ahead of the measurement that fail the stop.
-        /// @param played a session somebody plays: its pauses count as running, and it never stalls.
+        /// @param played a session somebody plays: its pauses count as running, and its world stands from its first
+        /// frame.
         /// @param stands whether the world is waited for or stands already, which then needs no warm-up and runs the
         /// one frame the stops change on.
         MeasureWindow(

@@ -14,7 +14,6 @@ namespace RtxTool
         WindowFrame standing(std::uint32_t cellsToStand, double frameMs = 10.0)
         {
             WindowFrame frame;
-            frame.mWhole = cellsToStand == 0;
             frame.mLack.mCellsToStand = cellsToStand;
             frame.mSpend.at(Rtx::Timing::Frame) = frameMs;
             return frame;
@@ -147,7 +146,8 @@ namespace RtxTool
         /// **The wait fails after `sStallMs` of frames that brought no cell and no image nearer.** At a second a
         /// frame: the first frame sets the fewest cells, and ten more bring none, which is 10 s and
         /// not past it. The twelfth is past it. A frame that leaves fewer cells starts the count over.
-        /// A played session never stalls.
+        /// **A played stop's world stands from its first frame**, five cells short as every frame is: its second
+        /// frame is measured, and nothing of it stalls.
         TEST(RtxMeasureWindowTest, aWorldThatStopsArrivingFailsTheWaitPastTheStall)
         {
             MeasureWindow window(0, 30, false);
@@ -164,7 +164,16 @@ namespace RtxTool
             EXPECT_DOUBLE_EQ(arriving.getStalledMs(), 0.0) << "a cell nearer starts the count over";
 
             MeasureWindow played(0, 30, true);
-            EXPECT_EQ(takeAll(played, std::vector<WindowFrame>(30, standing(5, 1000.0))).back(), Outcome::Ahead);
+            EXPECT_EQ(played.take(standing(5, 1000.0)).mOutcome, Outcome::Ahead);
+            EXPECT_EQ(played.getSinceWhole(), 0u) << "stood on its first frame";
+            EXPECT_EQ(played.getStoodAt(), 1u);
+            const MeasureWindow::Taken second = played.take(standing(5, 1000.0));
+            EXPECT_TRUE(second.mOpened);
+            EXPECT_EQ(second.mOutcome, Outcome::Measured);
+            EXPECT_EQ(takeAll(played, std::vector<WindowFrame>(28, standing(5, 1000.0))),
+                std::vector<Outcome>(28, Outcome::Measured));
+            EXPECT_DOUBLE_EQ(played.getStalledMs(), 0.0);
+            EXPECT_EQ(played.getUnstood().mCellsToStand, 5u) << "what its first frame lacked is still told";
 
             // **An image nearer is the world nearer as a cell is**: every cell stood and 40 images to make, one fewer
             // a frame, never stalls over thirty seconds of frames, where counted in cells alone it stalled at the
@@ -173,7 +182,6 @@ namespace RtxTool
             // feed, but for one come and waiting for room, and a file and a composite not yet asked.
             const auto making = [](const std::uint32_t cells, const std::uint32_t images, const bool arriving) {
                 WindowFrame frame = standing(cells, 1000.0);
-                frame.mWhole = false;
                 frame.mLack.mMissing = Rtx::MissingDemanded{
                     .mAsked = images - 3, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1
                 };

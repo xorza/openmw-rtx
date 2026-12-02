@@ -76,13 +76,14 @@ namespace RtxTool
         else
             mStalledMs += frame.mSpend.at(Rtx::Timing::Frame);
         mUnstood.mArriving = frame.mLack.mArriving;
-        mWhole = frame.mWhole;
+        // **A played stop's world stands from its first frame**: the change stood what the game stands for itself
+        // (`RunSetup::mStandsAtChange`), and the rest of the reach streams in as the game's does, behind a clock that
+        // runs. Held for the whole reach, a window at thirty cells stood still for seconds, its histories reset on
+        // every frame of the wait. So it never stalls either.
+        mWhole = mPlayed || frame.mLack.isWhole();
         if (mWhole)
             mStoodAt = mSeen;
-
-        // Not in a session somebody plays, which walks where it likes from its first frame and
-        // brings cells in as it walks.
-        if (!mWhole && !mPlayed && mStalledMs > sStallMs)
+        else if (mStalledMs > sStallMs)
             taken.mOutcome = Outcome::Stalled;
 
         return taken;
