@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 
 namespace Rtx
@@ -37,6 +38,21 @@ namespace Rtx
         }
 
         constexpr std::uint32_t total() const { return textures() + mMeshes; }
+
+        /// The most of each kind the two count.
+        friend constexpr MissingDemanded most(const MissingDemanded& left, const MissingDemanded& right)
+        {
+            static_assert(sizeof(MissingDemanded) == 9 * sizeof(std::uint32_t), "a kind the most leaves out");
+            return MissingDemanded{ .mAsked = std::max(left.mAsked, right.mAsked),
+                .mArrived = std::max(left.mArrived, right.mArrived),
+                .mUnaskedFiles = std::max(left.mUnaskedFiles, right.mUnaskedFiles),
+                .mUnaskedBakes = std::max(left.mUnaskedBakes, right.mUnaskedBakes),
+                .mUnaskedComposites = std::max(left.mUnaskedComposites, right.mUnaskedComposites),
+                .mUnaskedForRoom = std::max(left.mUnaskedForRoom, right.mUnaskedForRoom),
+                .mMeshes = std::max(left.mMeshes, right.mMeshes),
+                .mMeshesForRoom = std::max(left.mMeshesForRoom, right.mMeshesForRoom),
+                .mMeshesForRoomLarge = std::max(left.mMeshesForRoomLarge, right.mMeshesForRoomLarge) };
+        }
 
         bool operator==(const MissingDemanded& other) const = default;
     };

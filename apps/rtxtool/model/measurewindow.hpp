@@ -5,7 +5,7 @@
 #include <string>
 
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/missingdemanded.hpp>
+#include <components/rtx/renderer/worldlack.hpp>
 
 namespace RtxTool
 {
@@ -18,19 +18,14 @@ namespace RtxTool
     /// What one frame tells the measuring window: the facts of `MWRender::FrameReport` it decides by.
     struct WindowFrame
     {
-        /// The frame drew the whole world (`FrameReport::isWhole`).
+        /// The frame drew the whole world (`Rtx::WorldLack::isWhole`), or its stop is played.
         bool mWhole = false;
 
         /// The world stood paused under the frame.
         bool mPaused = false;
 
-        /// How many cells the ring still has to stand, and which demanded residents still stand nothing
-        /// (`FrameReport::mMissing`).
-        std::uint32_t mCellsToStand = 0;
-        Rtx::MissingDemanded mMissing{};
-
-        /// The frame's placement brought something to the device, which a whole frame's does not.
-        bool mArriving = false;
+        /// What the frame lacked of the whole world (`FrameReport::lack`).
+        Rtx::WorldLack mLack{};
 
         /// How many meshes the frame's placement brought.
         std::uint32_t mArrivedMeshes = 0;
@@ -162,15 +157,7 @@ namespace RtxTool
 
         /// What kept the world from standing whole: the fewest cells and images any frame of the wait left, and
         /// whether its last frame still brought something. What a stalled wait names.
-        struct Unstood
-        {
-            std::uint32_t mCells = 0;
-            Rtx::MissingDemanded mMissing{};
-            bool mArriving = false;
-
-            bool operator==(const Unstood& other) const = default;
-        };
-        const Unstood& getUnstood() const { return mUnstood; }
+        const Rtx::WorldLack& getUnstood() const { return mUnstood; }
 
         double getStalledMs() const { return mStalledMs; }
         std::uint32_t getWarmup() const { return mWarmup; }
@@ -185,7 +172,7 @@ namespace RtxTool
         bool mWhole = false;
         std::uint32_t mStoodAt = 0;
         std::uint32_t mWaited = 0;
-        Unstood mUnstood;
+        Rtx::WorldLack mUnstood;
         double mStalledMs = 0.0;
         std::uint32_t mWarmedRan = 0;
         std::uint32_t mWarmedPaused = 0;
@@ -199,5 +186,5 @@ namespace RtxTool
 
     /// Which of what a whole frame asks held a wait, as a stalled stop's failure says it: "5 cells short, 12 images
     /// still being made, content still arriving", each part only where it held.
-    std::string describeUnstood(const MeasureWindow::Unstood& unstood);
+    std::string describeUnstood(const Rtx::WorldLack& unstood);
 }

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <format>
 #include <optional>
@@ -14,6 +15,7 @@
 #include <components/misc/constants.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
+#include <components/rtx/renderer/worldlack.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 
@@ -48,7 +50,10 @@ namespace RtxTool
         mFrame = 0;
         mLastMs = 0.0;
         mLastActive.clear();
-        mCovered.clear();
+        mColumns.clear();
+        for (const osg::Vec2i& cell : stop.mActions.mCovers)
+            if (std::ranges::find(mColumns, cell.x(), &ColumnSeen::mColumn) == mColumns.end())
+                mColumns.push_back(ColumnSeen{ .mColumn = cell.x() });
         mSlow = 0;
         mMeasured = 0;
         mStandInFrames = 0;
@@ -73,12 +78,13 @@ namespace RtxTool
         met->mCount += count;
     }
 
-    void TourWatch::add(const FindingKind kind, const std::string_view detail, FindingPlaces& places, const double ms)
+    void TourWatch::add(
+        const FindingKind kind, const std::string_view detail, FindingPlaces& places, const FindingMet& met)
     {
-        if (mTable.takesPlace(kind, detail, ms))
-            mTable.add(kind, detail, places.read(mLeg, mFrame, mAir), FindingMet{ .mMs = ms });
+        if (mTable.takesPlace(kind, detail, met.mMs))
+            mTable.add(kind, detail, places.read(mLeg, mFrame, mAir), met);
         else
-            mTable.count(kind, detail, ms);
+            mTable.count(kind, detail, met.mMs);
     }
 
     void TourWatch::addHitch(const ClosedSpan& span, const std::size_t loaded, FindingPlaces& places)
@@ -127,17 +133,18 @@ namespace RtxTool
                 loaded += std::ranges::binary_search(mLastActive, cell) ? 0 : 1;
         std::swap(mActive, mLastActive);
 
-        // Covered where the world stood whole while the player stood in the cell's column: the rows of a leg's band
-        // stand in the active grid together.
-        if (frame.mWhole && frame.mStandingColumn.has_value()
-            && std::ranges::find(mCovered, *frame.mStandingColumn) == mCovered.end())
-            mCovered.push_back(*frame.mStandingColumn);
+        // Covered where a frame lacked nothing of the world while the player stood in the cell's column: the rows of
+        // a leg's band stand in the active grid together.
+        if (frame.mStandingColumn.has_value())
+            if (const auto seen = std::ranges::find(mColumns, *frame.mStandingColumn, &ColumnSeen::mColumn);
+                seen != mColumns.end())
+                seen->take(frame.mLack);
 
         // **A pop is a cell that came in where it could be seen**, once the leg stood whole: the frames a cut opens
         // with are the wait's.
         if (mStoodWhole && frame.mCellsAdoptedInReach > 0)
             note(mPops, frame.mCellsAdoptedInReach, places);
-        mStoodWhole = mStoodWhole || frame.mWhole;
+        mStoodWhole = mStoodWhole || frame.mLack.isWhole();
         if (frame.mHeldAtCrossingMs.has_value())
         {
             if (!mHeld.has_value() || *frame.mHeldAtCrossingMs > mHeld->mWorstMs)
@@ -157,13 +164,13 @@ namespace RtxTool
             return;
 
         ++mMeasured;
-        if (frame.mStandIns > 0)
+        if (const std::uint32_t standIns = frame.mLack.mMissing.textures(); standIns > 0)
         {
             if (mStandInFrames++ == 0)
                 mStandInFirst = places.read(mLeg, mFrame, mAir);
-            mStandInsMost = std::max(mStandInsMost, frame.mStandIns);
+            mStandInsMost = std::max(mStandInsMost, standIns);
         }
-        if (frame.mMeshesMissing > 0)
+        if (frame.mLack.mMissing.mMeshes > 0)
             note(mLateStands, 1, places);
         if (frame.mLevelSteps > 0)
             note(mLevelSteps, frame.mLevelSteps, places);
@@ -251,10 +258,41 @@ namespace RtxTool
         }
 
         for (const osg::Vec2i& cell : stop.mActions.mCovers)
-            if (std::ranges::find(mCovered, cell.x()) == mCovered.end())
+        {
+            const auto seen = std::ranges::find(mColumns, cell.x(), &ColumnSeen::mColumn);
+            assert(seen != mColumns.end() && "a cell the leg covers whose column the leg did not begin with");
+            if (seen->mCoveringFrames == 0)
                 add(FindingKind::Outrun,
                     std::format("cell {},{} never stood whole while the player was in its column", cell.x(), cell.y()),
-                    places);
+                    places, FindingMet{ .mNote = seen->describe() });
+        }
+    }
+
+    void TourWatch::ColumnSeen::take(const Rtx::WorldLack& lack)
+    {
+        ++mFrames;
+        mArrivalFrames += lack.mArriving ? 1u : 0u;
+        if (lack.lacksNothing())
+        {
+            ++mCoveringFrames;
+            return;
+        }
+        mCellFrames += lack.mCellsToStand > 0 ? 1u : 0u;
+        mMissingFrames += lack.mMissing.total() > 0 ? 1u : 0u;
+        mMost = most(mMost, lack);
+    }
+
+    std::string TourWatch::ColumnSeen::describe() const
+    {
+        if (mFrames == 0)
+            return "no frame stood in its column";
+        // What arrived is counted by its frames, and is nothing a frame lacked.
+        Rtx::WorldLack lacked = mMost;
+        lacked.mArriving = false;
+        return std::format(
+            "{} frames in its column, each lacking something: cells on {}, content on {}, and content "
+            "arriving on {}; at the most {}",
+            mFrames, mCellFrames, mMissingFrames, mArrivalFrames, describeUnstood(lacked));
     }
 
     void TourWatch::failLeg(const Stop& stop, const std::string_view why, FindingPlaces& places)

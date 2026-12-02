@@ -15,7 +15,7 @@ namespace RtxTool
         {
             WindowFrame frame;
             frame.mWhole = cellsToStand == 0;
-            frame.mCellsToStand = cellsToStand;
+            frame.mLack.mCellsToStand = cellsToStand;
             frame.mSpend.at(Rtx::Timing::Frame) = frameMs;
             return frame;
         }
@@ -155,7 +155,7 @@ namespace RtxTool
             EXPECT_EQ(waiting, std::vector<Outcome>(11, Outcome::Ahead));
             EXPECT_DOUBLE_EQ(window.getStalledMs(), sStallMs);
             EXPECT_EQ(window.take(standing(5, 1000.0)).mOutcome, Outcome::Stalled);
-            EXPECT_EQ(window.getUnstood(), (MeasureWindow::Unstood{ .mCells = 5, .mMissing = {}, .mArriving = false }));
+            EXPECT_EQ(window.getUnstood(), (Rtx::WorldLack{ .mCellsToStand = 5, .mMissing = {}, .mArriving = false }));
             EXPECT_EQ(describeUnstood(window.getUnstood()), "5 cells short");
 
             MeasureWindow arriving(0, 30, false);
@@ -174,10 +174,10 @@ namespace RtxTool
             const auto making = [](const std::uint32_t cells, const std::uint32_t images, const bool arriving) {
                 WindowFrame frame = standing(cells, 1000.0);
                 frame.mWhole = false;
-                frame.mMissing = Rtx::MissingDemanded{
+                frame.mLack.mMissing = Rtx::MissingDemanded{
                     .mAsked = images - 3, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1
                 };
-                frame.mArriving = arriving;
+                frame.mLack.mArriving = arriving;
                 return frame;
             };
             MeasureWindow images(0, 30, false);
@@ -187,7 +187,7 @@ namespace RtxTool
             EXPECT_EQ(takeAll(images, std::vector<WindowFrame>(10, making(0, 11, true))).back(), Outcome::Ahead);
             EXPECT_EQ(images.take(making(0, 11, true)).mOutcome, Outcome::Stalled);
             EXPECT_EQ(images.getUnstood(),
-                (MeasureWindow::Unstood{ .mCells = 0,
+                (Rtx::WorldLack{ .mCellsToStand = 0,
                     .mMissing
                     = Rtx::MissingDemanded{ .mAsked = 8, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1 },
                     .mArriving = true }));
@@ -210,7 +210,7 @@ namespace RtxTool
                 "asked 1 files, 0 bakes and 1 composites, and 0 made with no room)");
 
             // And a mesh standing nothing is named apart.
-            EXPECT_EQ(describeUnstood(MeasureWindow::Unstood{ .mMissing
+            EXPECT_EQ(describeUnstood(Rtx::WorldLack{ .mMissing
                           = Rtx::MissingDemanded{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }),
                 "3 meshes still being built (2 with no room, 1 of them of a large class)");
         }

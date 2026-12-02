@@ -64,18 +64,18 @@ namespace RtxTool
         // **Nearer by either count that a whole frame asks to reach nought**: counted in cells alone, a world whose
         // cells all stood and whose images were still being made, steadily, stalled. A cell nearer brings its own
         // images, so the fewest images are counted from there again.
-        const bool cellNearer = mWaited++ == 0 || frame.mCellsToStand < mUnstood.mCells;
-        const bool imageNearer = frame.mMissing.total() < mUnstood.mMissing.total();
+        const bool cellNearer = mWaited++ == 0 || frame.mLack.mCellsToStand < mUnstood.mCellsToStand;
+        const bool imageNearer = frame.mLack.mMissing.total() < mUnstood.mMissing.total();
         if (cellNearer)
-            mUnstood.mCells = frame.mCellsToStand;
+            mUnstood.mCellsToStand = frame.mLack.mCellsToStand;
         if (cellNearer || imageNearer)
         {
-            mUnstood.mMissing = frame.mMissing;
+            mUnstood.mMissing = frame.mLack.mMissing;
             mStalledMs = 0.0;
         }
         else
             mStalledMs += frame.mSpend.at(Rtx::Timing::Frame);
-        mUnstood.mArriving = frame.mArriving;
+        mUnstood.mArriving = frame.mLack.mArriving;
         mWhole = frame.mWhole;
         if (mWhole)
             mStoodAt = mSeen;
@@ -88,7 +88,7 @@ namespace RtxTool
         return taken;
     }
 
-    std::string describeUnstood(const MeasureWindow::Unstood& unstood)
+    std::string describeUnstood(const Rtx::WorldLack& unstood)
     {
         std::string text;
         const auto add = [&](const bool held, const std::string_view part) {
@@ -98,7 +98,7 @@ namespace RtxTool
                 text += ", ";
             text += part;
         };
-        add(unstood.mCells > 0, std::format("{} cells short", unstood.mCells));
+        add(unstood.mCellsToStand > 0, std::format("{} cells short", unstood.mCellsToStand));
         const Rtx::MissingDemanded& missing = unstood.mMissing;
         add(missing.textures() > 0,
             std::format("{} images still being made ({} on their way, {} come and waiting for room, not yet asked {} "

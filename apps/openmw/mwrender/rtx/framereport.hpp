@@ -15,6 +15,7 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
+#include <components/rtx/renderer/worldlack.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 
@@ -107,13 +108,13 @@ namespace MWRender
 
         WalkReport mWalked{};
 
-        /// Whether this frame drew the whole world: nothing of its reach left to stand, no image
-        /// still being made, and nothing arrived. What a stop starts measuring after, because the
-        /// frame after it draws what this one drew.
-        bool isWhole() const
+        /// What this frame lacked of the whole world: the cells left to stand, the images and meshes
+        /// still being made, and whether anything arrived (`Rtx::WorldLack`, which holds the rules).
+        Rtx::WorldLack lack() const
         {
-            return mCellsToStand == 0 && mResidency.mMissingDemanded.total() == 0
-                && mUpload.mKind == Rtx::SceneUpload::Kind::Placed;
+            return Rtx::WorldLack{ .mCellsToStand = mCellsToStand,
+                .mMissing = mResidency.mMissingDemanded,
+                .mArriving = mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
         }
     };
 

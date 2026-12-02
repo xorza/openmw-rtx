@@ -48,10 +48,11 @@ namespace RtxTool
             std::array<std::int32_t, 3> mCells{};
             std::vector<const void*> mActive{ mCells.data(), &mCells[1] };
 
-            /// A frame that closed a span of `ms`, most of it the walk's, or one ahead of the measurement.
+            /// A frame that closed a span of `ms`, most of it the walk's, or one ahead of the measurement; a cell of
+            /// its band still to stand, so no frame draws the whole world but one a test says does.
             WatchFrame frame(const std::optional<double> ms) const
             {
-                WatchFrame frame{ .mScene = mScene, .mActiveCells = mActive };
+                WatchFrame frame{ .mScene = mScene, .mActiveCells = mActive, .mLack = { .mCellsToStand = 1 } };
                 if (ms.has_value())
                 {
                     ClosedSpan span;
@@ -78,6 +79,59 @@ namespace RtxTool
             return stop;
         }
 
+        /// **A column is covered by a frame that lacks nothing, whether or not content arrived on it, and a cell
+        /// outrun says what its column's frames lacked**: a leg covering a cell of columns 3, 4 and 5. Two frames stand
+        /// in column 3: one with four cells to stand, and one that lacks nothing while content arrives on it, which
+        /// covers the cell. Three stand in column 4 and each lacks something: three cells to stand; two cells and
+        /// seven textures come and waiting for room; and five meshes standing nothing, one for room, as content
+        /// arrives. Its cell's fault counts them: cells on two frames, content on two, content arriving on one, and
+        /// the most of each: three cells, seven textures, five meshes. No frame stands in column 5, and its cell says
+        /// so; a frame in column 9, which the leg does not cover, is nobody's.
+        TEST(RtxTourWatchTest, aColumnIsCoveredByAFrameThatLacksNothingAndACellOutrunSaysWhatItsFramesLacked)
+        {
+            World world;
+            Places places;
+            TourWatch watch(1.0f / 60.0f, false, Expectations{});
+            Stop leg = legOf("leg-1");
+            leg.mActions.mCovers = { osg::Vec2i(3, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0), osg::Vec2i(4, 1) };
+            watch.begin(leg);
+
+            const auto stand = [&](const std::int32_t column, const Rtx::WorldLack& lack) {
+                WatchFrame frame = world.frame(std::nullopt);
+                frame.mStandingColumn = column;
+                frame.mLack = lack;
+                watch.frame(frame, places);
+            };
+            stand(3, { .mCellsToStand = 4 });
+            stand(3, { .mArriving = true });
+            stand(4, { .mCellsToStand = 3 });
+            stand(4, { .mCellsToStand = 2, .mMissing = { .mArrived = 7 } });
+            stand(4, { .mMissing = { .mMeshes = 5, .mMeshesForRoom = 1 }, .mArriving = true });
+            stand(9, {});
+            watch.endLeg(leg, BenchPlace{}, {}, places);
+
+            EXPECT_EQ(find(watch.getTable(), FindingKind::Outrun,
+                          "cell 3,0 never stood whole while the player was in its column"),
+                nullptr);
+            constexpr std::string_view lacking
+                = "3 frames in its column, each lacking something: cells on 2, content on 2, and content arriving on "
+                  "1; at the most 3 cells short, 7 images still being made (0 on their way, 7 come and waiting for "
+                  "room, not yet asked 0 files, 0 bakes and 0 composites, and 0 made with no room), 5 meshes still "
+                  "being built (1 with no room, 0 of them of a large class)";
+            for (const std::string_view cell : { "4,0", "4,1" })
+            {
+                const Finding* const lacked = find(watch.getTable(), FindingKind::Outrun,
+                    std::format("cell {} never stood whole while the player was in its column", cell));
+                ASSERT_NE(lacked, nullptr) << cell;
+                EXPECT_EQ(lacked->mNote, lacking) << cell;
+            }
+            const Finding* const unseen = find(
+                watch.getTable(), FindingKind::Outrun, "cell 5,0 never stood whole while the player was in its column");
+            ASSERT_NE(unseen, nullptr);
+            EXPECT_EQ(unseen->mNote, "no frame stood in its column");
+            EXPECT_EQ(watch.getTable().getFindings().size(), 3u);
+        }
+
         /// **A slow frame is one over the step, and a hitch one over it that took half as long again as the frame
         /// before**: under a step of a sixtieth, 16.7 ms, the measured spans 10, 10, 30, 31, 60 and 10 hold three
         /// slow frames and two hitches, 30 after 10 and 60 after 31, counted as one finding at the worst of them with
@@ -96,7 +150,7 @@ namespace RtxTool
             watch.frame(world.frame(std::nullopt), places);
             watch.frame(world.frame(10.0), places);
             WatchFrame whole = world.frame(10.0);
-            whole.mWhole = true;
+            whole.mLack = {};
             whole.mStandingColumn = 3;
             watch.frame(whole, places);
             EXPECT_EQ(places.mRead, 0u) << "a frame that found nothing read a place";
@@ -153,13 +207,13 @@ namespace RtxTool
             watch.begin(leg);
 
             WatchFrame ahead = world.frame(std::nullopt);
-            ahead.mStandIns = 9;
+            ahead.mLack.mMissing.mAsked = 9;
             ahead.mBelowWant = 1;
             watch.frame(ahead, places);
             for (const std::uint32_t standIns : { 0u, 3u, 0u, 1u, 0u })
             {
                 WatchFrame frame = world.frame(10.0);
-                frame.mStandIns = standIns;
+                frame.mLack.mMissing.mAsked = standIns;
                 watch.frame(frame, places);
             }
             for (std::uint32_t at = 0; at < sBelowWantFramesMost; ++at)
@@ -215,7 +269,7 @@ namespace RtxTool
             cut.mCellsAdoptedInReach = 5;
             watch.frame(cut, places);
             WatchFrame whole = world.frame(std::nullopt);
-            whole.mWhole = true;
+            whole.mLack = {};
             whole.mHeldAtCrossingMs = 30.0;
             watch.frame(whole, places);
             WatchFrame popped = world.frame(std::nullopt);
@@ -226,7 +280,7 @@ namespace RtxTool
                 { std::pair{ 0u, 0u }, std::pair{ 4u, 0u }, std::pair{ 1u, 3u }, std::pair{ 0u, 0u } })
             {
                 WatchFrame frame = world.frame(10.0);
-                frame.mMeshesMissing = meshes;
+                frame.mLack.mMissing.mMeshes = meshes;
                 frame.mLevelSteps = steps;
                 watch.frame(frame, places);
             }

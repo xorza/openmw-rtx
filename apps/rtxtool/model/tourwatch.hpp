@@ -11,6 +11,7 @@
 
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/worldlack.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/world/frameworld.hpp>
@@ -40,9 +41,9 @@ namespace RtxTool
         /// The cells the game holds active, in any order.
         std::span<const void* const> mActiveCells{};
 
-        /// The frame drew the whole world (`FrameReport::isWhole`), and the column of the exterior cell the player
-        /// stood in, nothing for an interior.
-        bool mWhole = false;
+        /// What the frame lacked of the whole world (`FrameReport::lack`), and the column of the exterior cell the
+        /// player stood in, nothing for an interior.
+        Rtx::WorldLack mLack{};
         std::optional<std::int32_t> mStandingColumn{};
 
         /// The span the frame's arrival closed, where the frame was measured (`Measurer::getMeasuredSpan`), and when
@@ -50,15 +51,12 @@ namespace RtxTool
         std::optional<ClosedSpan> mMeasured{};
         std::int64_t mEndNs = 0;
 
-        /// Demanded textures drawing the stand-in, and demanded textures planned coarser than they want
-        /// (`Rtx::ResidencyReport`).
-        std::uint32_t mStandIns = 0;
+        /// Demanded textures planned coarser than they want (`Rtx::ResidencyReport`).
         std::uint32_t mBelowWant = 0;
 
-        /// Cells the ring adopted inside the drawn reach (`Rtx::ExtractionStats::mCellsAdoptedInReach`), demanded
-        /// meshes standing nothing, and demanded textures the hand-over raised a level (`Rtx::ResidencyReport`).
+        /// Cells the ring adopted inside the drawn reach (`Rtx::ExtractionStats::mCellsAdoptedInReach`), and demanded
+        /// textures the hand-over raised a level (`Rtx::ResidencyReport`).
         std::uint32_t mCellsAdoptedInReach = 0;
-        std::uint32_t mMeshesMissing = 0;
         std::uint32_t mLevelSteps = 0;
 
         /// How long a crossing just before this frame held the game for its band, nothing where none did.
@@ -127,7 +125,8 @@ namespace RtxTool
         const LongestFrames& getLongest() const { return mLongest; }
 
     private:
-        void add(FindingKind kind, std::string_view detail, FindingPlaces& places, double ms = 0.0);
+        /// Adds a finding met now, its place read only where the table takes one.
+        void add(FindingKind kind, std::string_view detail, FindingPlaces& places, const FindingMet& met = {});
 
         /// Counts the hitch `span` is, as it stood on the screen (`Rtx::FrameSpend::seen`), by its leg and the
         /// stretch it spent most in, placed at the worst of them with `loaded` the cells the game made active on it.
@@ -156,8 +155,29 @@ namespace RtxTool
 
         LongestFrames mLongest;
 
-        /// The columns of the leg's cells a frame stood whole in while the player was there.
-        std::vector<std::int32_t> mCovered;
+        /// **What the frames of one column lacked of the whole world**, while the player stood in it: how many lacked
+        /// nothing, and of the rest how many lacked each thing and the most they lacked. **A column is covered by a
+        /// frame that lacks nothing, whether or not content arrived on it** (`docs/architecture.md`, "Harness and
+        /// tests"), and a cell the flight outran says what its column's frames lacked, where the bare fault said
+        /// nothing of which wait it was.
+        struct ColumnSeen
+        {
+            std::int32_t mColumn = 0;
+            std::uint32_t mFrames = 0;
+            std::uint32_t mCoveringFrames = 0;
+            std::uint32_t mCellFrames = 0;
+            std::uint32_t mMissingFrames = 0;
+            std::uint32_t mArrivalFrames = 0;
+
+            /// The most the frames that lacked something lacked.
+            Rtx::WorldLack mMost{};
+
+            void take(const Rtx::WorldLack& lack);
+            std::string describe() const;
+        };
+
+        /// The columns of the cells the leg covers, each once, in the leg's order.
+        std::vector<ColumnSeen> mColumns;
 
         /// The leg's measured frames that drew a stand-in, and where the first stood; the frames on end a demanded
         /// texture stood below its want, the longest run and where it ended.

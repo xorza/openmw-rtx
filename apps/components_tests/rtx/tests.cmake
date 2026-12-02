@@ -100,6 +100,7 @@ target_sources(
         rtx/renderer/residencyplan.cpp
         rtx/renderer/memoryreport.cpp
         rtx/renderer/structuretightness.cpp
+        rtx/renderer/worldlack.cpp
         rtx/renderer/notfinite.cpp
         rtx/renderer/nullrenderer.cpp
         rtx/renderer/sceneuploader.cpp

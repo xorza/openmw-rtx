@@ -22,7 +22,8 @@ namespace RtxTool
         /// The log said an error.
         LogError,
 
-        /// A cell the leg covers never stood whole while the player was in it: the flight outran the streaming.
+        /// A cell the leg covers never stood whole while the player was in its column, every frame there lacking a
+        /// cell or demanded content: the flight outran the streaming.
         Outrun,
 
         /// A leg could not go on: the world never stood whole, a pause nobody closed.

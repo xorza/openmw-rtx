@@ -213,7 +213,7 @@ namespace MWRender
                 for (const std::uint32_t left : { 0u, 1u, 352u })
                 {
                     const FrameReport report{ .mUpload = Rtx::SceneUpload{ .mKind = upload }, .mCellsToStand = left };
-                    EXPECT_EQ(report.isWhole(), upload == Kind::Placed && left == 0)
+                    EXPECT_EQ(report.lack().isWhole(), upload == Kind::Placed && left == 0)
                         << "upload " << static_cast<std::int32_t>(upload) << ", " << left << " cells to stand";
                 }
         }

@@ -132,12 +132,10 @@ namespace RtxTool
         // runs. Held for the whole reach, a window at thirty cells stood still for seconds, its histories reset on
         // every frame of the wait.
         const MeasureWindow::Taken taken = mProgress.mWindow.take(WindowFrame{
-            .mWhole = mRequest.mPlayed || report.isWhole(),
+            .mWhole = mRequest.mPlayed || report.lack().isWhole(),
             // The stager's own hold is the wait, which the window counts as one; a pause is anything else.
             .mPaused = report.mPaused && Staging::pausedBeyondHold(),
-            .mCellsToStand = report.mCellsToStand,
-            .mMissing = report.mResidency.mMissingDemanded,
-            .mArriving = report.mUpload.mKind != Rtx::SceneUpload::Kind::Placed,
+            .mLack = report.lack(),
             .mArrivedMeshes = report.mUpload.mArrivedMeshes,
             .mCell = MWBase::Environment::get().getWorld()->getPlayerPtr().getCell(),
             .mRebuilt = report.mUpload.mKind == Rtx::SceneUpload::Kind::Rebuilt,

@@ -48,7 +48,7 @@ namespace RtxTool
                                                      : std::span<const Rtx::NotFiniteStores>(),
             .mScene = context.mMirror.getScene(),
             .mActiveCells = mActive,
-            .mWhole = report.isWhole(),
+            .mLack = report.lack(),
             .mStandingColumn = standing != nullptr && standing->getCell()->isExterior()
                 ? std::optional<std::int32_t>(standing->getCell()->getGridX())
                 : std::nullopt,
@@ -56,10 +56,8 @@ namespace RtxTool
             .mEndNs
             = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
                 .count(),
-            .mStandIns = report.mResidency.mMissingDemanded.textures(),
             .mBelowWant = report.mResidency.mBelowWant,
             .mCellsAdoptedInReach = report.mWalked.mFound.mCellsAdoptedInReach,
-            .mMeshesMissing = report.mResidency.mMissingDemanded.mMeshes,
             .mLevelSteps = report.mResidency.mLevelSteps,
             .mHeldAtCrossingMs = report.mHeldAtCrossingMs,
         };

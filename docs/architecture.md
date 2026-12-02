@@ -1305,6 +1305,16 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
 - **A stop's own time begins on the frame after its world stands whole**: its clock is held from the move and its
   histories reset through the wait, so how long the world took to arrive moves nothing a stop shows. Refused: counting
   from the stop's first frame, under which two runs of one binary drew one place differently.
+- **A tour's column is covered by a frame that lacks nothing, whether or not content arrived on it**
+  (`Rtx::WorldLack::lacksNothing`, `TourWatch::ColumnSeen`), by the user's decision: no cell of its band to stand and
+  nothing demanded standing nothing. A cell outrun then says the player saw an incomplete world through its whole
+  column, and what the column's frames lacked. Refused: the frame a stop measures after (`WorldLack::isWhole`), on
+  which nothing arrived either: while content waits for room nothing arrives, and when room comes it does, so a
+  column whose stream never idled showed no such frame though nineteen of its forty-one lacked nothing
+  (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
+- **What a frame lacked of the whole world is one record with the two rules over it** (`Rtx::WorldLack`), which the
+  game's frame report hands out and a stop's wait and a tour's watch read. Refused: the cells, the missing content
+  and the arrival carried apart by each of the three, the rule written again over every copy.
 - **The harness digests a mesh only where the host asks for digests** (`SceneDesc::keepDigests`, a run that hashes or
   describes the scene): each stream's digest and its triangles' are made as the mesh arrives, a mask's as it does, since nothing holds its
   geometry after. Refused: a digest of every mesh the game adds, which a game pays for and never reads; the device's

@@ -338,6 +338,7 @@ openmw_rtx_layer(
         renderer/shaderset.hpp
         renderer/slot.hpp
         renderer/verticalsync.hpp
+        renderer/worldlack.hpp
 )
 
 openmw_rtx_layer(

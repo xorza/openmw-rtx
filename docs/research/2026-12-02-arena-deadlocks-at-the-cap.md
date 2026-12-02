@@ -77,6 +77,26 @@ Neither stood a crossing its ten seconds. Both still outran cells, column 0 of l
 before had: no frame of those columns drew the world whole, with no crossing given up. The handheld left the network
 during the flight of both together, and the fix as it stands has not flown there.
 
+## The fix on the handheld, and the outruns it leaves
+
+Legs 1 to 12 at `f76bad4d15`, three flights: no crossing stood its ten seconds in any; the first outran nothing and
+the other two the three cells of column 0 at leg 7. Legs 1 to 7 flown twice more with the watch tallying what each
+column's frames lacked: one flight outran nothing, the other the same three cells.
+
+| column 0 of leg 7, 41 frames | frames |
+|---|---|
+| a cell of the band still to stand | 0 |
+| demanded content standing nothing | 22: at the most 12 textures asked, 11 come and waiting for room, 6 meshes with no room |
+| geometry arrived on the hand-over | 28 |
+| lacking nothing | 19, on every one of which geometry arrived |
+
+- **No stall**: the column's stream never idled. The thirteen frames on which nothing arrived all had content waiting
+  for room, and the nineteen that lacked nothing all had geometry arriving: while content waits for room nothing
+  arrives, and when room comes it does.
+- **The fault was the rule's**: a column was covered only by a frame that lacked nothing and on which nothing arrived
+  (`WorldLack::isWhole`), which a saturated column never shows. By the rule a column is now held to, a frame that
+  lacks nothing, this one was covered nineteen times.
+
 ## What a test holds
 
 `RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`: two chunks of medium slabs, both full, under

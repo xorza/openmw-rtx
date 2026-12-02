@@ -431,8 +431,9 @@ namespace RtxTool
         /// What this stop asserts. Empty for a stop that only draws.
         std::vector<Check> mChecks;
 
-        /// The exterior cells the stop must cover: each is covered once a frame stood whole while the player was in
-        /// its column, and one the flight outran is a finding (`FindingKind::Outrun`). A tour's land leg's.
+        /// The exterior cells the stop must cover: each is covered once a frame lacked nothing of the world while
+        /// the player was in its column, and one the flight outran is a finding (`FindingKind::Outrun`). A tour's
+        /// land leg's.
         std::vector<osg::Vec2i> mCovers;
 
         /// Where the stop stands in a soak: the first pass, or the same flight flown again at the run's end, whose
