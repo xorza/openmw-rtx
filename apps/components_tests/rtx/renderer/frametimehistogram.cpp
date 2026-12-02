@@ -77,6 +77,25 @@ namespace Rtx
                 "hitches");
             EXPECT_EQ(leadingStretch(frameOf(33.3)), Timing::Finish) << "a tie stands in Timing's order";
 
+            // A stretch tells of itself with a hitch or a p99 of its own. The nearest rank of 99 frames is
+            // ceil(0.99 * 99) = 99, their worst, and of 100 it is 99, one short of it: no frames, three even frames
+            // and 99 tell nothing, and 100 do. One frame of 40 ms, past twice the median's 33.4, makes four tell.
+            EXPECT_FALSE(FrameTimeHistogram::Summary{}.tellsOfItself()) << "no frames";
+            EXPECT_FALSE(even.summarise().tellsOfItself());
+            for (std::int32_t frame = 3; frame < 99; ++frame)
+                even.add(frameOf(16.66));
+            EXPECT_EQ(even.summarise().mHitches, 0u);
+            EXPECT_FALSE(even.summarise().tellsOfItself()) << "99 frames";
+            even.add(frameOf(16.66));
+            EXPECT_TRUE(even.summarise().tellsOfItself()) << "100 frames";
+            FrameTimeHistogram hitched;
+            hitched.add(frameOf(16.66));
+            hitched.add(frameOf(16.66));
+            hitched.add(frameOf(16.66));
+            hitched.add(frameOf(40.0));
+            EXPECT_EQ(hitched.summarise().mHitches, 1u);
+            EXPECT_TRUE(hitched.summarise().tellsOfItself());
+
             times.clear();
             EXPECT_EQ(times.summarise().mFrames, 0u);
             times.add(frameOf(0.0));

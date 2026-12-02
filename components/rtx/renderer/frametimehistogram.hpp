@@ -42,6 +42,13 @@ namespace Rtx
 
             /// Frames longer than twice the median, to a bin: what a player sees as a hitch.
             std::uint64_t mHitches = 0;
+
+            /// The fewest frames whose p99 is a rank of its own: of fewer, the nearest rank is the worst.
+            static constexpr std::uint64_t sFramesOfAP99 = 100;
+
+            /// Whether the stretch says what the session's summary would not: a hitch, or a p99 of its own. A
+            /// stretch of neither, as each of a run of cuts a few frames apart ends, is a line of a median alone.
+            constexpr bool tellsOfItself() const { return mHitches > 0 || mFrames >= sFramesOfAP99; }
         };
 
         /// Counts a frame by its spend, its `Frame` the time it took (`FrameSpend::closedBy`). Allocates nothing.

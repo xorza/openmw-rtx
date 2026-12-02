@@ -914,9 +914,10 @@ namespace Rtx
         frame.mReconstruction = reconstruction;
 
         // Every history is worthless after a jump no motion vector can describe: through a door, a
-        // reprojection would fetch one room onto another. Spent here, by the frame it describes.
+        // reprojection would fetch one room onto another. Spent here, by the frame it describes. The frame after
+        // an eye lost is not said: it follows every such loss, whose own line stands a frame above it.
         const FramePast past = mDescriber.takePast(options.mLoss);
-        if (past.losesAny())
+        if (past.losesAny() && past != FramePast::afterEyeLost())
             Log(Debug::Verbose) << "History reset by " << describe(past);
 
         Shaders::VisibilityConstants sampled = sampleFrame(

@@ -1000,14 +1000,14 @@ namespace MWRender
 
     void RtxRenderer::closeStretch()
     {
-        // How the stretch the cut ends ran, which a player's report reads beside where it went. **A cut with no
-        // frame since the last says nothing**: a rest is told as the clock's skip and again as the hour's jump, and a
-        // door into another worldspace as the change and again as the teleport, all before one frame.
+        // How the stretch the cut ends ran, which a player's report reads beside where it went. **A stretch that
+        // tells nothing of itself is not said** (`Summary::tellsOfItself`): a cut with no frame since the last, as a
+        // rest is told as the clock's skip and again as the hour's jump, and a run of cuts a few frames apart, whose
+        // lines filled a log with medians. Its frames are the session's all the same.
         const Rtx::FrameTimeHistogram::Summary stretch = mStretchTimes.summarise();
-        if (stretch.mFrames == 0)
-            return;
-        Log(Debug::Info) << "Frame times since the last cut: " << Rtx::describe(stretch);
         mStretchTimes.clear();
+        if (stretch.tellsOfItself())
+            Log(Debug::Info) << "Frame times since the last cut: " << Rtx::describe(stretch);
     }
 
     void RtxRenderer::notifyCut() noexcept
