@@ -863,72 +863,166 @@ namespace Rtx
                 EXPECT_EQ(world.standingOf(world.mTextures[at].get()), std::optional<std::uint8_t>(0));
         }
 
-        /// **A drain never waits on another scene's hand-over**: a view's scene fills a chunk's sixteen slabs with 512²
-        /// chains and gives back all but two of each slab's; the world then takes 256² chains, whose class has no slab.
-        /// No drain picks a slab of the view's, which the world's hand-over cannot move and the view, never handed over
-        /// again, never would: the world's chains stand in a chunk past the plan's, where once they waited for good.
-        TEST(RtxResidencyTest, aDrainNeverWaitsOnAnotherScenesHandOver)
+        /// **A drain takes a slab whoever owns its slots, and a scene is handed over while it holds room up**: a view's
+        /// scene fills a chunk's sixteen slabs with 512² chains and gives back all but two of each slab's; the world
+        /// then takes three hundred 256² chains, whose class has no slab, under a cap of a chunk and a half. The view's
+        /// thirty-two fit three slabs and the world's three hundred seven, forty-six a slab: one chunk holds both.
+        /// A drain picks a slab of the view's and the view holds room up; handed over in the frames it does, as
+        /// whoever holds it owes, its slots move in the frame the drain began, and everything stands
+        /// in the one chunk with no other asked. **Handed over by nobody, the wait ends at its bound**: the view's
+        /// slot is left unmoved for `sSceneWaitsMost` frames past the first and one more, the drain is given up and
+        /// no other takes a slab of the view's, and the world's chains stand in a chunk past the plan's.
+        TEST(RtxResidencyTest, aDrainTakesAnotherScenesSlabAndTheSceneIsHandedOverWhileItHoldsRoom)
         {
-            World world(2 * sChunk);
+            for (const bool handed : { true, false })
+            {
+                SCOPED_TRACE(handed ? "the view handed over" : "the view handed over by nobody");
+                World world(2 * sChunk);
+                const SceneSlot viewSlot = SceneSlot::view(0);
+                world.mResidency.addScene(viewSlot);
+                SceneIdentities viewIdentities;
+                SceneDesc view{ viewIdentities };
+                std::vector<osg::ref_ptr<osg::Image>> images;
+                std::vector<TextureHold> holds;
+                const auto handView = [&] {
+                    std::ignore = world.mResidency.handOver(Residency::HandOver{
+                        .mDevice = world.mDevice, .mSlot = viewSlot, .mScene = view, .mFeed = world.mFeed });
+                };
+                const auto viewFrame = [&] {
+                    world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
+                    handView();
+                    world.mResidency.closeFrame(world.mDevice);
+                    world.mFeed.nextFrame();
+                };
+                images.reserve(176);
+                holds.reserve(176);
+                for (std::uint32_t at = 0; at < 176; ++at)
+                {
+                    const std::string name = "textures/view" + std::to_string(at) + ".dds";
+                    images.push_back(chainOf(name, 512));
+                    holds.push_back(
+                        view.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView(name.c_str()), *images.back()));
+                }
+                for (std::uint32_t frame = 0; frame < 16; ++frame)
+                    viewFrame();
+                std::vector<std::uint32_t> keptIn;
+                for (std::size_t at = holds.size(); at-- > 0;)
+                {
+                    const auto* stands
+                        = std::get_if<TextureStands>(&world.mResidency.getTexture(viewSlot, holds[at].get()).mStanding);
+                    if (stands == nullptr)
+                        continue;
+                    const auto slab = static_cast<std::size_t>(stands->mSlot.mSlab.at());
+                    keptIn.resize(std::max(keptIn.size(), slab + 1), 0);
+                    if (keptIn[slab] < 2)
+                    {
+                        ++keptIn[slab];
+                        continue;
+                    }
+                    view.drop(std::move(holds[at]));
+                    holds.erase(holds.begin() + static_cast<std::ptrdiff_t>(at));
+                }
+                for (std::uint32_t frame = 0; frame < 4; ++frame)
+                    viewFrame();
+                ASSERT_EQ(holds.size(), 32u);
+                ASSERT_EQ(world.mDevice.getBlocksHeld(), 1u);
+                ASSERT_FALSE(world.mResidency.holdsRoom(viewSlot));
+                world.mDevice.setCap(sChunk + sChunk / 2);
+
+                for (std::uint32_t at = 0; at < 300; ++at)
+                    world.texture("textures/small" + std::to_string(at) + ".dds", 256, HoldTier::Shown);
+                std::uint32_t frames = 0;
+                std::uint32_t waited = 0;
+                std::uint32_t viewHanded = 0;
+                do
+                {
+                    ASSERT_LT(++frames, 200u) << "the world's chains never stood";
+                    world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
+                    std::ignore = world.mResidency.handOver(world.handing());
+                    waited += world.mResidency.getReport().mDrainWaitsOnScene ? 1u : 0u;
+                    if (handed && world.mResidency.holdsRoom(viewSlot))
+                    {
+                        handView();
+                        ++viewHanded;
+                    }
+                    world.mResidency.closeFrame(world.mDevice);
+                    world.mFeed.nextFrame();
+                } while (!world.mResidency.isSettled(HoldTier::Shown));
+
+                for (const TextureHold& small : world.mTextures)
+                    EXPECT_TRUE(world.standingOf(small.get()).has_value());
+                if (handed)
+                {
+                    EXPECT_GT(viewHanded, 0u) << "no drain took a slab of the view's";
+                    EXPECT_EQ(waited, 0u) << "the world's hand-over met a slot the view had a frame to move";
+                    EXPECT_FALSE(world.mResidency.holdsRoom(viewSlot));
+                    EXPECT_EQ(world.mDevice.getBlocksAsked(), 1u) << "a chunk asked beside a drain on its way";
+                    EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u);
+                }
+                else
+                {
+                    // The frame the wait began on and one for each of the bound's eight after it, then the one past.
+                    EXPECT_EQ(waited, Residency::sSceneWaitsMost + 2) << "a drain took the view's slab again";
+                    EXPECT_EQ(world.mDevice.getBlocksHeld(), 2u) << "the chunk past the plan's";
+                }
+                EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
+
+                for (TextureHold& hold : holds)
+                    view.drop(std::move(hold));
+                world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
+            }
+        }
+
+        /// **A scene holds room up while it stands what the plan lowers**: a view's hidden BC3 2048² stands in a chunk
+        /// of its class beside the world's shown 1024² in a chunk of its own, two chunks under a wide cap. Under a cap
+        /// of one the plan stands the view's a level down, 1024², in the world's chunk. The world's hand-overs lower
+        /// nothing of the view's, which holds room up for as long; handed over, it is lowered, holds none, and its
+        /// chunk goes back.
+        TEST(RtxResidencyTest, aSceneHoldsRoomWhileItStandsWhatThePlanLowers)
+        {
+            World world(64 * sChunk);
             const SceneSlot viewSlot = SceneSlot::view(0);
             world.mResidency.addScene(viewSlot);
             SceneIdentities viewIdentities;
             SceneDesc view{ viewIdentities };
-            std::vector<osg::ref_ptr<osg::Image>> images;
-            std::vector<TextureHold> holds;
-            const auto handView = [&] {
+            const osg::ref_ptr<osg::Image> image = chainOf("textures/view.dds", 2048);
+            TextureHold hold
+                = view.takeTexture(HoldTier::Hidden, VFS::Path::NormalizedView("textures/view.dds"), *image);
+            const auto frame = [&](const bool handView) {
                 world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
-                std::ignore = world.mResidency.handOver(Residency::HandOver{
-                    .mDevice = world.mDevice, .mSlot = viewSlot, .mScene = view, .mFeed = world.mFeed });
+                std::ignore = world.mResidency.handOver(world.handing(Residency::Shares::whole()));
+                if (handView)
+                    std::ignore = world.mResidency.handOver(Residency::HandOver{ .mDevice = world.mDevice,
+                        .mSlot = viewSlot,
+                        .mScene = view,
+                        .mFeed = world.mFeed,
+                        .mShares = Residency::Shares::whole() });
                 world.mResidency.closeFrame(world.mDevice);
                 world.mFeed.nextFrame();
             };
-            for (std::uint32_t at = 0; at < 176; ++at)
-            {
-                const std::string name = "textures/view" + std::to_string(at) + ".dds";
-                images.push_back(chainOf(name, 512));
-                holds.push_back(
-                    view.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView(name.c_str()), *images.back()));
-            }
-            for (std::uint32_t frame = 0; frame < 16; ++frame)
-                handView();
-            std::vector<std::uint32_t> keptIn;
-            for (std::size_t at = holds.size(); at-- > 0;)
-            {
-                const auto* stands
-                    = std::get_if<TextureStands>(&world.mResidency.getTexture(viewSlot, holds[at].get()).mStanding);
-                if (stands == nullptr)
-                    continue;
-                const auto slab = static_cast<std::size_t>(stands->mSlot.mSlab.at());
-                keptIn.resize(std::max(keptIn.size(), slab + 1), 0);
-                if (keptIn[slab] < 2)
-                {
-                    ++keptIn[slab];
-                    continue;
-                }
-                view.drop(std::move(holds[at]));
-                holds.erase(holds.begin() + static_cast<std::ptrdiff_t>(at));
-            }
-            for (std::uint32_t frame = 0; frame < 4; ++frame)
-                handView();
-            world.mDevice.setCap(sChunk + sChunk / 2);
+            world.texture("textures/world.dds", 1024, HoldTier::Shown);
+            for (std::uint32_t at = 0; at < 4; ++at)
+                frame(true);
+            const auto standing = [&] { return world.mResidency.getTexturePlan(viewSlot, hold.get()).mStanding; };
+            ASSERT_EQ(standing(), std::optional<std::uint8_t>(0));
+            ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
+            ASSERT_FALSE(world.mResidency.holdsRoom(viewSlot));
 
-            for (std::uint32_t at = 0; at < 300; ++at)
-                world.texture("textures/small" + std::to_string(at) + ".dds", 256, HoldTier::Shown);
-            std::uint32_t frames = 0;
-            do
+            world.mDevice.setCap(sChunk);
+            for (std::uint32_t at = 0; at < 8; ++at)
             {
-                ASSERT_LT(++frames, 200u) << "the world's chains waited on the view's drain";
-                world.frame();
-                EXPECT_FALSE(world.mResidency.getReport().mDrainWaitsOnScene)
-                    << "a drain of the view's slots, frame " << frames;
-            } while (!world.mResidency.isSettled(HoldTier::Shown));
-            for (const TextureHold& small : world.mTextures)
-                EXPECT_TRUE(world.standingOf(small.get()).has_value());
+                frame(false);
+                EXPECT_TRUE(world.mResidency.holdsRoom(viewSlot)) << "frame " << at;
+                EXPECT_EQ(standing(), std::optional<std::uint8_t>(0)) << "lowered by a hand-over of another scene";
+            }
+            for (std::uint32_t at = 0; at < 4; ++at)
+                frame(world.mResidency.holdsRoom(viewSlot));
+            EXPECT_EQ(standing(), std::optional<std::uint8_t>(1));
+            EXPECT_FALSE(world.mResidency.holdsRoom(viewSlot));
+            EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u);
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
 
-            for (TextureHold& hold : holds)
-                view.drop(std::move(hold));
+            view.drop(std::move(hold));
             world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
         }
 

@@ -115,6 +115,14 @@ namespace Rtx
             return loose != nullptr && loose->mTightBytes.has_value() && isDemanded(plan.mTier);
         }
 
+        /// The bits of an owner that name its scene, and what they are for the scene at `scene`.
+        constexpr std::uint32_t sSceneOfOwner = 0xffu << 24;
+
+        constexpr std::uint32_t ownersOf(const std::uint8_t scene)
+        {
+            return std::uint32_t{ scene } << 24;
+        }
+
         /// The owner a slot's ledger entry packs: the scene's place, whether a structure, and the row.
         struct OwnerParts
         {
@@ -122,12 +130,6 @@ namespace Rtx
             bool mStructure = false;
             std::uint32_t mRow = 0;
         };
-
-        /// The slots a hand-over of the scene at `scene` may move: its own, by the scene its owner names.
-        MovableOwners movableIn(const std::uint8_t scene)
-        {
-            return MovableOwners{ .mMask = 0xffu << 24, .mValue = std::uint32_t{ scene } << 24 };
-        }
 
         OwnerParts partsOf(const SlotOwner owner)
         {
@@ -147,6 +149,7 @@ namespace Rtx
         , mPlan(mLedger.getLayout())
     {
         mScenes.reserve(sScenesMost);
+        mUnhanded.reserve(sScenesMost);
     }
 
     Residency::Scene* Residency::findScene(const SceneSlot slot)
@@ -178,7 +181,7 @@ namespace Rtx
     SlotOwner Residency::ownerOf(const std::uint8_t scene, const bool structure, const std::uint32_t row)
     {
         assert(row < (1u << 23) && "a row past what an owner packs");
-        return SlotOwner{ (std::uint32_t{ scene } << 24) | (structure ? 1u << 23 : 0u) | row };
+        return SlotOwner{ ownersOf(scene) | (structure ? 1u << 23 : 0u) | row };
     }
 
     void Residency::addScene(const SceneSlot slot)
@@ -205,6 +208,7 @@ namespace Rtx
             mLedger.retire(standing, until);
         };
         Scene& scene = sceneOf(slot);
+        std::erase(mUnhanded, ownersOf(indexOf(scene)));
         for (TextureResident& texture : scene.mTextures)
         {
             if (const auto* arriving = std::get_if<TextureArriving>(&texture.mStanding))
@@ -735,16 +739,19 @@ namespace Rtx
             return false;
         // Where the arena has every chunk the plan stands in, none is asked: content of a class with room to spare
         // moves, out of its emptiest slab (`SlotLedger::drainFor`).
-        // **A drain that could not move a slot this hand-over is no drain**, and the transit chunk is wanted as though
-        // none were: one waiting on another scene's hand-over, or on room its slots' class lost to the arrivals, waited
-        // for good beside a composite the handheld's tour never stood, with half its budget free. One that drains
-        // already (`DrainAnswer::Pending`) is waited on: its room comes at a collect.
+        // **A drain that cannot go on is no drain**, and the transit chunk is wanted as though none were: one waiting
+        // on a scene nobody hands over, or on room its slots' class lost to the arrivals, waited for good beside a
+        // composite the handheld's tour never stood, with half its budget free. One that drains already
+        // (`DrainAnswer::Pending`), a slot of another scene's on its way to that scene's hand-over among them, is
+        // waited on: its room comes at a collect.
         const ArenaIndex arena = mLedger.getArena(of);
         const SlabTier tier = mLedger.getTier(of);
         const std::uint64_t chunks = std::uint64_t{ mLedger.getChunkCount(arena) } * mLedger.getLayout().mChunkBytes;
         const std::size_t place = mLedger.getLayout().placeOf(arena);
         if (tier != SlabTier::Large && chunks >= mPlan.getCounts().chunkBytesIn(arena)
-            && (mDrainStalled[place] || mLedger.drainFor(arena, tier, movableIn(indexOf(scene))) == DrainAnswer::None))
+            && (mDrainStalled[place]
+                || mLedger.drainFor(arena, tier, OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded })
+                    == DrainAnswer::None))
             mBlocks.wantTransit(place, gives ? ArenaBlocks::RoomUse::Gives : ArenaBlocks::RoomUse::Takes);
         return false;
     }
@@ -822,20 +829,17 @@ namespace Rtx
 
     void Residency::issueMoves(Scene& scene, const Shares& shares)
     {
-        // What a drain empties, under the copy share: the same level into a slot of the same class elsewhere. A slot
-        // of another scene waits for that scene's hand-over, which `owes` asks for.
-        while (const std::optional<Slot> moving = mLedger.nextToMove())
+        // What a drain empties, under the copy share: the same level into a slot of the same class elsewhere. **The
+        // scene's own slots, past another's**: a slab of two scenes' slots empties in the frame both are handed over,
+        // where each waited a frame on the other's next slot.
+        const std::array<std::uint32_t, 1> own{ ownersOf(indexOf(scene)) };
+        while (
+            const std::optional<Slot> moving = mLedger.nextToMove(OwnerSet{ .mMask = sSceneOfOwner, .mValues = own }))
         {
             const OwnerParts owner = partsOf(mLedger.getOwnerOf(*moving));
             const ClassIndex of = mLedger.getClassOf(*moving);
             if (mSpent.mCopyBytes >= shares.mCopyBytes)
                 return;
-            if (owner.mScene != indexOf(scene))
-            {
-                mDrainStalled[mLedger.getLayout().placeOf(mLedger.getArena(of))] = true;
-                mReport.mDrainWaitsOnScene = true;
-                return;
-            }
             // **A drain whose class lost its room elsewhere is given up**, its slab's free slots open again: arrivals
             // took the room it was chosen against, and a draining slab's own free slots are no class's, so it waited
             // for good. The next drain is chosen against the room that stands.
@@ -882,6 +886,29 @@ namespace Rtx
             mSpent.mCopyBytes += mLedger.getStrideBytes(of);
             mReport.mBytesCopied += mLedger.getStrideBytes(of);
         }
+
+        // **What is left to move is another scene's, and waits for that scene's hand-over, which its holder owes it**
+        // (`holdsRoom`): the drain is on its way and nothing is asked beside it. **A scene not handed over in
+        // `sSceneWaitsMost` frames of the wait is one nobody hands over**: the drain is given up, and no drain takes
+        // a slab holding a slot of that scene's until it is handed over again, where a drain left waiting kept every
+        // other from starting.
+        const std::optional<Slot> left = mLedger.nextToMove();
+        if (!left.has_value())
+        {
+            mDrainWaitsSince.reset();
+            return;
+        }
+        const std::uint8_t other = partsOf(mLedger.getOwnerOf(*left)).mScene;
+        mReport.mDrainWaitsOnScene = true;
+        if (!mDrainWaitsSince.has_value() || mScenes[other].mHandedAt >= *mDrainWaitsSince)
+            mDrainWaitsSince = mTick;
+        if (mTick - *mDrainWaitsSince <= sSceneWaitsMost)
+            return;
+        mLedger.abandonDrain(*left);
+        mUnhanded.push_back(ownersOf(other));
+        mDrainStalled[mLedger.getLayout().placeOf(mLedger.getArena(mLedger.getClassOf(*left)))] = true;
+        ++mReport.mDrainsAbandoned;
+        mDrainWaitsSince.reset();
     }
 
     std::size_t Residency::describeBake(const SceneDesc& described, const Scene& scene, const TextureIndex row)
@@ -1100,6 +1127,8 @@ namespace Rtx
     DeviceEpoch Residency::handOver(const HandOver& handing)
     {
         Scene& scene = sceneOf(handing.mSlot);
+        scene.mHandedAt = mTick;
+        std::erase(mUnhanded, ownersOf(indexOf(scene)));
         mOps.clear();
         mFreed.clear();
         mReserved.clear();
@@ -1244,13 +1273,34 @@ namespace Rtx
         assert(mLedger.isConsistent() && "the ledger's states and its counts fell apart");
     }
 
+    bool Residency::movesNext(const Scene& scene) const
+    {
+        const std::array<std::uint32_t, 1> own{ ownersOf(indexOf(scene)) };
+        return mLedger.nextToMove(OwnerSet{ .mMask = sSceneOfOwner, .mValues = own }).has_value();
+    }
+
+    bool Residency::holdsRoom(const SceneSlot slot) const
+    {
+        const Scene* const scene = findScene(slot);
+        if (scene == nullptr)
+            return false;
+        if (movesNext(*scene) || !scene->mDropsOwed.empty())
+            return true;
+        if (std::ranges::any_of(scene->mTexturePlans, [](const TexturePlanRow& texture) {
+                return texture.mStanding.has_value()
+                    && (!texture.mPlanned.has_value() || *texture.mPlanned > *texture.mStanding);
+            }))
+            return true;
+        return std::ranges::any_of(scene->mStructurePlans,
+            [](const StructurePlanRow& structure) { return structure.mStands && !structure.mPlanned; });
+    }
+
     bool Residency::owes(const SceneSlot slot) const
     {
         const Scene* const scene = findScene(slot);
         if (scene == nullptr)
             return false;
-        if (const std::optional<Slot> moving = mLedger.nextToMove();
-            moving.has_value() && partsOf(mLedger.getOwnerOf(*moving)).mScene == indexOf(*scene))
+        if (movesNext(*scene))
             return true;
         if (!scene->mDropsOwed.empty() || std::ranges::any_of(scene->mTexturePlans, textureWaits)
             || std::ranges::any_of(scene->mStructurePlans, structureWaits))

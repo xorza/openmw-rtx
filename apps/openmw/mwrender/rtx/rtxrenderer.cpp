@@ -533,8 +533,9 @@ namespace MWRender
         assert(!mViews.isDrawing() && "drawViews inside drawViews");
 
         // A cell asks for its map tile as it loads, the frame before the one that first mirrors it; the
-        // tile waits as a deferred view rather than staying blank until the local map asks again.
-        if (!mViews.hasDeferred())
+        // tile waits as a deferred view rather than staying blank until the local map asks again. And a view not
+        // drawn is handed over where its scene holds room up.
+        if (!mViews.hasDeferred() && !mViews.holdsRoom())
             return 0.0;
 
         const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
@@ -795,6 +796,10 @@ namespace MWRender
             report.mCellsToStand = mMirror.getRing().getCellsToStand();
             report.mResidency = mResidency->getReport();
         }
+        // A covered frame draws no picture and hands a view over all the same where its scene holds room up: a wait
+        // for the world to stand whole is a wait for what a view's slot stands in the way of.
+        mViews.handOverHolding(getFrameStamp(), mPictureReleases);
+        mMirror.release(mPictureReleases);
 
         report.mCellsToShow = mMirror.getRing().getCellsToShow(mStandsAtChange);
 

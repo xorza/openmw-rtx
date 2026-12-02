@@ -266,8 +266,22 @@ namespace Rtx
         /// Once a frame, after the last hand-over: blocks asked and given back.
         void closeFrame(ResidencyDevice& device);
 
+        /// **The most frames a drain waits on a scene not handed over since the wait began**: its holder hands it
+        /// over within the frame it holds room up (`holdsRoom`). Past it the scene is taken for one nobody hands
+        /// over: the drain is given up, room is asked as though nothing drained, and that scene's slots are no
+        /// drain's until it is handed over again.
+        static constexpr std::uint32_t sSceneWaitsMost = 8;
+
         /// Whether a scene has operations queued, so its owner hands it over though nothing in it moved.
         bool owes(SceneSlot slot) const;
+
+        /// Whether the scene's hand-over is what others wait on: a drain has a slot of its own to move, a drop of
+        /// its own is owed, or it stands what the plan lowers or no longer gives. **Whoever holds a scene hands it
+        /// over while this holds, drawn or not, on every frame that hands the world over**, a frame that only
+        /// covers among them: a drain takes a slab whoever owns its slots (`SlotLedger::drainFor`), and a picture's
+        /// scene, handed over only as its picture was redrawn, held a slot in eleven chunks of the handheld's arena
+        /// through a whole flight.
+        bool holdsRoom(SceneSlot slot) const;
 
         /// Whether nothing is queued or on its way for a resident of `atLeast` or a more protected tier.
         bool isSettled(HoldTier atLeast) const;
@@ -344,6 +358,9 @@ namespace Rtx
             /// A dropped scene's entry stands empty until a scene takes it again, so a scene's place, which a slot's
             /// owner names, never moves.
             bool mActive = false;
+
+            /// The frame it was last handed over on, by residency's count of frames opened.
+            std::uint32_t mHandedAt = 0;
             std::vector<OwedDrop> mDropsOwed{};
 
             /// What failed since the scene was last handed over, and why: named as a refusal by the next hand-over,
@@ -383,6 +400,9 @@ namespace Rtx
         /// up once it ran, none for one that only takes: **what it is to the arena's memory is read off the two**,
         /// one that leaves a larger slot than it takes giving memory back (`ArenaBlocks::RoomUse`).
         bool ensureRoom(const Scene& scene, ClassIndex of, std::optional<Slot> leaving);
+
+        /// Whether a drain has a slot of `scene`'s to move.
+        bool movesNext(const Scene& scene) const;
 
         void issueDrops(Scene& scene, TextureFeed& feed);
         void issueLowerings(Scene& scene, TextureFeed& feed, const Shares& shares);
@@ -424,9 +444,17 @@ namespace Rtx
         /// The scenes' rows as the plan is handed them, kept so a plan allocates nothing.
         std::vector<PlanScene> mPlanScenes;
 
-        /// The arenas whose drain this hand-over's moves met a slot of they could not move: another scene's, or one
-        /// whose class had no room left (`issueMoves`). By the arena's place (`SlotLayout::placeOf`).
+        /// The arenas whose drain this hand-over's moves could not go on with: a slot of a scene nobody hands over,
+        /// or one whose class had no room left (`issueMoves`). By the arena's place (`SlotLayout::placeOf`).
         std::array<bool, sSlotKindCount> mDrainStalled{};
+
+        /// The frame a drain was first left with a slot of a scene not handed over since (`issueMoves`), nothing
+        /// where none waits.
+        std::optional<std::uint32_t> mDrainWaitsSince;
+
+        /// The scenes a drain waited on past `sSceneWaitsMost`, by the bits their slots' owners carry: no drain takes a
+        /// slab holding a slot of one until that scene is handed over again, or goes.
+        std::vector<std::uint32_t> mUnhanded;
 
         /// The demanded structures this hand-over's issue found no room for, and of those the ones of a large class.
         std::uint32_t mStructuresRoomless = 0;

@@ -1,11 +1,13 @@
 #include "tracedview.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <span>
+#include <tuple>
 #include <variant>
 
 #include <MyGUI_ITexture.h>
@@ -147,6 +149,12 @@ namespace MWRender
         // The copy, where one is wanted, stays queued and so null: what the backend holds is the
         // trace before, which is not this redraw's.
         mAbandoned = true;
+    }
+
+    void TracedView::handOver(const osg::FrameStamp& posing, Rtx::Released& releasing)
+    {
+        assert(!mTrace.isOfWorld() && "a picture of the world handed over, whose scene is the world's");
+        std::ignore = mTrace.rebuildSubject(posing, releasing);
     }
 
     void TracedView::draw(const Rtx::CellStreamer& ring, const osg::FrameStamp& posing, Rtx::Released& releasing)

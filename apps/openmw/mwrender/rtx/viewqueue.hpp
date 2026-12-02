@@ -47,7 +47,8 @@ namespace MWRender
         /// Queues `view` for the next flush. Asked twice in one frame is drawn once.
         void redraw(TracedView& view);
 
-        /// Draws the pictures asked for since the last flush: every subject's and up to
+        /// Hands over every view that holds room up and is not about to be drawn (`handOverHolding`), then draws the
+        /// pictures asked for since the last flush: every subject's and up to
         /// `worldViews` of the world's, the rest waiting for the next. A fresh load asks for nine
         /// map tiles at once and a cell crossing for a row of three; a picture of a subject is
         /// never held back. A picture of the world whose ground `ring` has not stood yet waits for
@@ -60,6 +61,11 @@ namespace MWRender
         bool isDrawing() const { return mSchedule.isDrawing(); }
 
         bool hasDeferred() const { return mSchedule.hasDeferred(); }
+
+        /// Whether a view alive holds room up (`TracedView::holdsRoom`), and the hand-over of every such view the
+        /// next flush does not draw: once on every frame that hands the world over, drawn or covered.
+        bool holdsRoom() const;
+        void handOverHolding(const osg::FrameStamp& posing, Rtx::Released& releasing);
 
         /// The game has left the scene every picture of the world asked so far shows: the last of
         /// its cells unloaded, as a door, a teleport or a load does (`notifyWorldspaceChanged`).

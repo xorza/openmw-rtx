@@ -65,6 +65,18 @@ namespace MWRender
             mDrawing.clear();
         }
 
+        /// Hands over every view of `alive` whose scene holds room up (`View::holdsRoom`) and that the next flush
+        /// does not draw, which hands it over itself: once a frame, before the flush, each handed `handed`. A view
+        /// is handed over while it holds a slot a drain waits to move, whether or not anything shows it.
+        template <class Alive, class... Handed>
+        void handOverHolding(const Alive& alive, Handed&... handed)
+        {
+            assert(!isDrawing() && "a hand-over inside a flush");
+            for (View* view : alive)
+                if (view->holdsRoom() && std::find(mDeferred.begin(), mDeferred.end(), view) == mDeferred.end())
+                    view->handOver(handed...);
+        }
+
         /// Whether a flush is in progress, which a flush inside a flush must not be.
         bool isDrawing() const { return !mDrawing.empty(); }
 

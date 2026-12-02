@@ -828,9 +828,23 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   leave nothing half made: the plan is then held to what the arena held, and the device asked again after a wait that
   doubles, one block a wait. Refused: an ask every frame, which fails a 64 MiB allocation a frame beside a plan that
   lowers nothing; a throw on the supply's thread, which ends the game for what content was designed to be refused.
-- **A drain chooses only what the hand-over draining may move** (`MovableOwners`), and a drain whose class lost its
-  room elsewhere is given up: one of a picture's slots waited for a hand-over that picture never had again, 2766
-  frames of a handheld leg.
+- **A drain takes a slab whoever owns its slots, and a scene is handed over while it holds room up**
+  (`SlotLedger::drainFor`, `Residency::holdsRoom`), by the user's decision: each scene moves its own slots at its
+  next hand-over, which the view queue gives a picture nothing draws (`ViewSchedule::handOverHolding`) as the world
+  has one a frame, so no slot stands where nothing may move it and a plan that lowers an idle picture's content
+  takes effect. Every frame that hands the world over hands such a picture over, a frame that only covers among
+  them, and each hand-over moves its scene's own slots past another's, so a slab of two scenes' slots empties in
+  one frame. A wait on a scene not handed over in `Residency::sSceneWaitsMost` frames ends: the drain is given up,
+  room is asked as though nothing drained, and that scene's slots are no drain's until it is handed over again
+  (`OwnerSet`); a drain whose class lost its room elsewhere is given up too. Refused: a drain of only what the
+  draining hand-over may move, under which a picture's scene, handed over only as its picture was redrawn, held a
+  slot in eleven chunks of the handheld's arena through a flight
+  (`research/2026-12-02-arena-deadlocks-at-the-cap.md`); a wait with no bound, which on frames that covered and
+  handed no picture over stood seven crossings of a flight their ten seconds, every other drain waiting behind the
+  one; and chunks of a view's own, as .NET groups what is pinned
+  "so they do not interleave with non pinned ones"
+  ([pinned heap](https://github.com/dotnet/runtime/blob/main/docs/design/features/PinnedHeap.md)), which gives a
+  chunk or two to a doll and leaves its slots where they stand.
 - **What a row that rests is, is written once** (`ResidentRows`): the rest, the wake, the settling, the device's word
   and the slot's tenant, for the textures and the meshes alike; a release stays its table's, which alone knows what
   the row gives back, and the three policies that release are one body each over either table. Refused: the same

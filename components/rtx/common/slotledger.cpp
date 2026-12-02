@@ -522,16 +522,16 @@ namespace Rtx
         return free;
     }
 
-    bool SlotLedger::isPinned(const Slab& slab, const MovableOwners movable) const
+    bool SlotLedger::isPinned(const Slab& slab, const OwnerSet& pinned) const
     {
         for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
             if (slab.mSlots[slot] == SlotState::Reserved
-                || (slab.mSlots[slot] == SlotState::Live && !movable.admits(slab.mOwners[slot])))
+                || (slab.mSlots[slot] == SlotState::Live && pinned.holds(slab.mOwners[slot])))
                 return true;
         return false;
     }
 
-    bool SlotLedger::packingEmptiesChunk(const ArenaIndex arena, const MovableOwners movable)
+    bool SlotLedger::packingEmptiesChunk(const ArenaIndex arena, const OwnerSet& pinned)
     {
         std::uint32_t cutChunks = 0;
         bool oneMoves = false;
@@ -552,7 +552,7 @@ namespace Rtx
                 // A slab that drains has moved what it held: `drainFor` answers pending while one still moves.
                 if (slab.mState != SlabState::InClass)
                     continue;
-                if (isPinned(slab, movable))
+                if (isPinned(slab, pinned))
                 {
                     moves = false;
                     ++packed;
@@ -571,7 +571,7 @@ namespace Rtx
         return oneMoves && packed + piecesPerChunk() <= cutChunks * piecesPerChunk();
     }
 
-    DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const SlabTier tier, const MovableOwners movable)
+    DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const SlabTier tier, const OwnerSet& pinned)
     {
         if (tier == SlabTier::Large)
             return DrainAnswer::None;
@@ -620,8 +620,6 @@ namespace Rtx
         if (moving || chunkComes || (pieceComes && tier == SlabTier::Small))
             return DrainAnswer::Pending;
 
-        // No candidate holds a slot reserved, which the hand-over being issued writes, or one `movable` refuses.
-        const auto pinned = [&](const Slab& slab) { return isPinned(slab, movable); };
         const auto mark = [&](const SlabIndex row) {
             Slab& slab = mSlabs[row];
             if (slab.mState != SlabState::InClass)
@@ -644,7 +642,7 @@ namespace Rtx
             if (held.mArena != arena)
                 continue;
             const std::uint32_t live = liveIn(weighed);
-            if (live > freeSlotsOutside(weighed.mClass, SlabIndex(at), sNoRow) || pinned(weighed))
+            if (live > freeSlotsOutside(weighed.mClass, SlabIndex(at), sNoRow) || isPinned(weighed, pinned))
                 continue;
             const std::uint64_t bytes = std::uint64_t{ live } * held.mStride;
             if (!slab.has_value() || bytes < slab->mBytes)
@@ -674,7 +672,7 @@ namespace Rtx
             mDrainClasses.clear();
             slabsOf(block, [&](const SlabIndex row) {
                 const Slab& weighed = mSlabs[row];
-                fits = fits && !pinned(weighed);
+                fits = fits && !isPinned(weighed, pinned);
                 const std::uint32_t live = liveIn(weighed);
                 if (live == 0)
                     return;
@@ -713,7 +711,7 @@ namespace Rtx
             return DrainAnswer::None;
         if (tier == SlabTier::Medium)
         {
-            if (!packingEmptiesChunk(arena, movable))
+            if (!packingEmptiesChunk(arena, pinned))
                 return DrainAnswer::None;
             // A piece on its way is what a chunk wanted waits for: the next weighing counts it free.
             if (pieceComes)
@@ -732,6 +730,20 @@ namespace Rtx
                 continue;
             for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
                 if (slab.mSlots[slot] == SlotState::Live)
+                    return Slot{ .mSlab = SlabIndex(at), .mAt = static_cast<std::uint16_t>(slot) };
+        }
+        return std::nullopt;
+    }
+
+    std::optional<Slot> SlotLedger::nextToMove(const OwnerSet& of) const
+    {
+        for (std::uint32_t at = 0; at < mSlabs.size(); ++at)
+        {
+            const Slab& slab = mSlabs[SlabIndex(at)];
+            if (slab.mState != SlabState::Draining)
+                continue;
+            for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
+                if (slab.mSlots[slot] == SlotState::Live && of.holds(slab.mOwners[slot]))
                     return Slot{ .mSlab = SlabIndex(at), .mAt = static_cast<std::uint16_t>(slot) };
         }
         return std::nullopt;

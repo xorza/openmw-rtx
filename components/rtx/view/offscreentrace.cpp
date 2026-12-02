@@ -105,6 +105,11 @@ namespace Rtx
         return camera;
     }
 
+    bool OffscreenTrace::holdsRoom() const
+    {
+        return mSubject != nullptr && mResidency.holdsRoom(mSubject->mSlot.get());
+    }
+
     bool OffscreenTrace::awaitsImages() const
     {
         // What residency still owes the picture's scene, a texture still arriving, which a redraw stands once it has;

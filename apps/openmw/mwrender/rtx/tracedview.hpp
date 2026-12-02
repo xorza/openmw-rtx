@@ -77,6 +77,12 @@ namespace MWRender
 
         bool isOfWorld() const { return mTrace.isOfWorld(); }
 
+        /// Whether the picture's own scene holds room up, and its hand-over with no picture drawn: what a view not
+        /// being drawn owes the arena (`Rtx::Residency::holdsRoom`). The subject is posed and mirrored as a draw
+        /// poses it, and what was last traced stays what the interface shows.
+        bool holdsRoom() const { return mTrace.holdsRoom(); }
+        void handOver(const osg::FrameStamp& posing, Rtx::Released& releasing);
+
         /// Whether this is a picture of the world taken straight down over `over`: an orthographic world view
         /// whose footprint holds the point. The harness asks it to find a cell's map tile.
         bool coversFromAbove(const osg::Vec2f& over) const;

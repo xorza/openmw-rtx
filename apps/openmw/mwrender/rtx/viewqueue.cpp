@@ -23,9 +23,20 @@ namespace MWRender
         mSchedule.redraw(view);
     }
 
+    bool ViewQueue::holdsRoom() const
+    {
+        return std::ranges::any_of(mViews, [](const TracedView* view) { return view->holdsRoom(); });
+    }
+
+    void ViewQueue::handOverHolding(const osg::FrameStamp& posing, Rtx::Released& releasing)
+    {
+        mSchedule.handOverHolding(mViews, posing, releasing);
+    }
+
     void ViewQueue::draw(const std::uint32_t worldViews, const osg::FrameStamp& posing, const Rtx::CellStreamer& ring,
         Rtx::Released& releasing)
     {
+        handOverHolding(posing, releasing);
         mSchedule.draw(worldViews, ring, posing, releasing);
     }
 

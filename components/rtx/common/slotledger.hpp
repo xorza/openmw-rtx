@@ -1,10 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -103,14 +105,18 @@ namespace Rtx
         None,
     };
 
-    /// The owners whose slots a drain may move now: those whose bits under `mMask` are `mValue`, every owner for a mask
-    /// of nought. A drain of a slab holding a slot it may not move waits for whoever may, and that may be never.
-    struct MovableOwners
+    /// Some of the owners of slots: those whose bits under `mMask` are one of `mValues`, none for an empty list. What
+    /// a drain is told no hand-over moves (`SlotLedger::drainFor`), and whose slots a hand-over asks to move
+    /// (`SlotLedger::nextToMove`).
+    struct OwnerSet
     {
         std::uint32_t mMask = 0;
-        std::uint32_t mValue = 0;
+        std::span<const std::uint32_t> mValues{};
 
-        bool admits(const SlotOwner owner) const { return (static_cast<std::uint32_t>(owner) & mMask) == mValue; }
+        bool holds(const SlotOwner owner) const
+        {
+            return std::ranges::find(mValues, static_cast<std::uint32_t>(owner) & mMask) != mValues.end();
+        }
     };
 
     /// What the ledger holds, by state: what a report says and a test reads. Kept as each transition moves it.
@@ -226,16 +232,20 @@ namespace Rtx
         SlotOwner getOwnerOf(Slot slot) const;
 
         /// Marks draining what must empty for a free slab of `tier` to come in `arena`: of what can be emptied into
-        /// free slots of its classes and free slabs elsewhere, and holds no reserved slot and none `movable` refuses,
-        /// what holds the fewest live bytes. **A small slab and a chunk are weighed for either want**: a piece wanted
-        /// comes of a slab emptied or of a chunk, whichever moves less; a chunk wanted comes of a chunk emptied, and
-        /// where none empties yet, of the small slabs packed a slab at a time, only where their packing empties one.
-        /// **A chunk's slabs are weighed together, a class at a time**: two slabs of one class each fitted the room
-        /// one of them fills, and the drain was given up half way.
-        DrainAnswer drainFor(ArenaIndex arena, SlabTier tier, MovableOwners movable);
+        /// free slots of its classes and free slabs elsewhere, and holds no reserved slot and none of an owner
+        /// `pinned` names, what holds the fewest live bytes. **Whoever else owns its slots**: each owner moves its own
+        /// at its next hand-over, which whoever holds a scene owes it while it holds room up
+        /// (`Residency::holdsRoom`). **A small slab and a chunk are weighed for either want**: a piece wanted comes of
+        /// a slab emptied or of a chunk, whichever moves less; a chunk wanted comes of a chunk emptied, and where none
+        /// empties yet, of the small slabs packed a slab at a time, only where their packing empties one. **A chunk's
+        /// slabs are weighed together, a class at a time**: two slabs of one class each fitted the room one of them
+        /// fills, and the drain was given up half way.
+        DrainAnswer drainFor(ArenaIndex arena, SlabTier tier, const OwnerSet& pinned);
 
-        /// The next live slot of what drains, lowest slab and slot first; none once nothing live is left in it.
+        /// The next live slot of what drains, lowest slab and slot first; none once nothing live is left in it. And
+        /// the next of an owner of `of`, which a hand-over moves past the slots another's must.
         std::optional<Slot> nextToMove() const;
+        std::optional<Slot> nextToMove(const OwnerSet& of) const;
 
         /// Gives the draining slab `slot` stands in back to its class, its free slots open again: a drain whose slots'
         /// class has no room left elsewhere can never end, and its own free slots are room that class lacks.
@@ -346,14 +356,14 @@ namespace Rtx
         std::uint32_t freeSlotsOutside(ClassIndex of, SlabIndex slab, BlockIndex except) const;
 
         /// Whether `slab` holds a slot no drain may move now: one reserved, which the hand-over being issued writes,
-        /// or a live one `movable` refuses.
-        bool isPinned(const Slab& slab, MovableOwners movable) const;
+        /// or a live one of an owner `pinned` names.
+        bool isPinned(const Slab& slab, const OwnerSet& pinned) const;
 
         /// Whether the small slabs of `arena`, packed, leave one of its cut chunks empty: what each class holds in
-        /// slabs that may move, in the fewest slabs of its own, beside the slabs that may not, in a chunk's worth of
+        /// slabs that may drain, in the fewest slabs of its own, beside the slabs that may not, in a chunk's worth of
         /// pieces fewer than the cut chunks have, one of those chunks holding nothing pinned. Short of that, a slab
         /// drained for a chunk frees a piece no chunk comes of.
-        bool packingEmptiesChunk(ArenaIndex arena, MovableOwners movable);
+        bool packingEmptiesChunk(ArenaIndex arena, const OwnerSet& pinned);
 
         /// What `count` answers, counted afresh from every block and slot: what `isConsistent` holds the running
         /// counts to.

@@ -97,6 +97,32 @@ column's frames lacked: one flight outran nothing, the other the same three cell
   (`WorldLack::isWhole`), which a saturated column never shows. By the rule a column is now held to, a frame that
   lacks nothing, this one was covered nineteen times.
 
+## A view's scene handed over while it holds room up
+
+The handheld's legs 1 to 12, three flights a row, with a drain free to take a slab whoever owns its slots and a
+picture's scene handed over while it holds room up. Before: the three flights of the section above's rule at
+`6ad93b9b45`.
+
+| a flight | before | handed over on drawn frames | and on covered frames | and each scene's own slots moved past another's |
+|---|---|---|---|---|
+| crossings given up | 0 | 7 to 9 | 0 | 0 |
+| worst frame, ms | 217 to 275 | 10115 to 10198 | 240 to 268 | 211 to 242 |
+| the legs' p99 median, ms | 94.8 to 95.7 | 95.1 to 95.6 | 94.4 to 95.6 | 94.6 to 94.8 |
+| content held at the most, MiB | 5376 | — | 5312 | 5284 to 5348 |
+| measured frames a mesh stood nothing | 2156 to 2191 | — | 2247 to 2316 | 1859 to 1984 |
+| measured frames a stand-in drew | 2021 to 2094 | — | 2151 to 2187 | 2154 to 2170 |
+| frames a drain waited on another scene | 0 | 614 to 757 | 597 to 809 | 36 to 38 |
+| drains given up | 48 to 64 | 54 to 58 | 56 to 64 | 64 to 90 |
+
+- **A covered frame that hands no picture over stands the crossing its ten seconds**: the wait for the world to stand
+  whole walks and hands the world over with no draw, the drain that had taken a slab of the doll's waited through it,
+  and no other drain started beside it.
+- **A slab of two scenes' slots took a frame an alternation** while each hand-over stopped at the first slot that was
+  the other's: 600 to 800 waited frames a flight, and content standing late more often than before. With each
+  hand-over moving its own slots past the other's, 36 to 38.
+- **As it stands**: a mesh stands nothing on some 12% fewer frames, a stand-in draws on some 5% more, and the most
+  held is 28 to 92 MiB lower. The desk's seven budgets fly with no fault.
+
 ## What a test holds
 
 `RtxResidencyTest.aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit`: two chunks of medium slabs, both full, under

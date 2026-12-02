@@ -131,6 +131,10 @@ namespace Rtx
         ///        the world's goes to, so a doll's retired parts are not destroyed on the frame thread.
         bool rebuildSubject(const osg::FrameStamp& posing, Released& releasing);
 
+        /// Whether the subject's scene holds room up (`Residency::holdsRoom`), so whoever holds this hands it over
+        /// though its picture is not drawn; never, for a picture of the world, whose scene the world hands over.
+        bool holdsRoom() const;
+
         /// Whether residency still owes the subject's scene what it plans, a texture on its way among it, which a
         /// picture drawn again once it stands stands with; for a picture of the world, whether the world's shown
         /// content still waits.

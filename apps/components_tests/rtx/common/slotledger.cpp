@@ -242,7 +242,7 @@ namespace Rtx
             ledger.collect(epoch(1));
             ASSERT_EQ(ledger.getBlockOf(few[0]), other);
 
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::None)
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::None)
                 << "a free slab stands in the other chunk";
             const ClassIndex filler = ledger.classOf(SlotKind::Image, 128 * sKiB, 1);
             const Slot fills = ledger.reserve(filler, SlotOwner{ 500 });
@@ -250,23 +250,35 @@ namespace Rtx
             ASSERT_EQ(ledger.getBlockOf(fills), other);
             ASSERT_EQ(ledger.count().mSlabsFree, 0u);
 
-            // **A drain holds no slot its hand-over may not move**: owners with bit 5 or 6 refused, the three (100 to
-            // 102) are pinned, and the drain is of the full chunk's first slab, ten live of sixteen, which fit the
-            // second's three free slots and the three's slab's thirteen. Given up, the three's slab is the drain again.
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{ .mMask = 0x60u, .mValue = 0 }),
+            // **A drain holds no slot of an owner nobody moves**: owners with bits 5 and 6 pinned, the three (100 to
+            // 102) are, and the drain is of the full chunk's first slab, ten live of sixteen, which fit the second's
+            // three free slots and the three's slab's thirteen. Given up, and no owner pinned, **a drain takes a slab
+            // whoever owns its slots**: the three's, the fewest bytes.
+            constexpr std::array<std::uint32_t, 1> sixtyFour{ 0x60u };
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{ .mMask = 0x60u, .mValues = sixtyFour }),
                 DrainAnswer::Started);
             EXPECT_EQ(ledger.nextToMove(), std::optional(held[1])) << "the first slab's first live slot";
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Pending)
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Pending)
                 << "a second drain started beside one still moving";
             EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
             ledger.abandonDrain(held[1]);
 
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Started);
             EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
             const std::optional<Slot> next = ledger.nextToMove();
             ASSERT_TRUE(next.has_value());
             EXPECT_EQ(*next, few[0]);
             EXPECT_EQ(ledger.getOwnerOf(*next), SlotOwner{ 100 });
+
+            // **A hand-over asks for the next slot of its own owners**, past another's: the second of the three for
+            // owner 101, the first for 100 or 102, and nothing for an owner the drain holds no slot of or for none.
+            constexpr std::array<std::uint32_t, 1> second{ 101 };
+            constexpr std::array<std::uint32_t, 2> outer{ 102, 100 };
+            constexpr std::array<std::uint32_t, 1> elsewhere{ 5 };
+            EXPECT_EQ(ledger.nextToMove(OwnerSet{ .mMask = ~0u, .mValues = second }), std::optional(few[1]));
+            EXPECT_EQ(ledger.nextToMove(OwnerSet{ .mMask = ~0u, .mValues = outer }), std::optional(few[0]));
+            EXPECT_EQ(ledger.nextToMove(OwnerSet{ .mMask = ~0u, .mValues = elsewhere }), std::nullopt);
+            EXPECT_EQ(ledger.nextToMove(OwnerSet{}), std::nullopt);
 
             // **A drain whose class lost its room elsewhere is given up**: the full chunk's nine free slots taken, the
             // three have nowhere to go but their own slab's thirteen, which the drain closed to the class. Given up,
@@ -285,7 +297,7 @@ namespace Rtx
             EXPECT_TRUE(ledger.isConsistent());
             for (const Slot slot : taking)
                 ledger.unreserve(slot);
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Started);
 
             // **A slot left is not moved again** before the epoch it is read in is known: each of the three is the
             // next to move once, and once all three left, nothing is, nor must a drain move them.
@@ -299,7 +311,7 @@ namespace Rtx
             }
             EXPECT_EQ(ledger.nextToMove(), std::nullopt) << "what leaves moves by itself";
             EXPECT_EQ(ledger.count().mSlotsRetiring, 3u) << "a slot leaving counted as retiring";
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Pending)
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Pending)
                 << "its room comes at the collect";
             EXPECT_EQ(ledger.count().mSlabsDraining, 1u) << "another slab marked beside one whose slots all moved";
             for (const Slot slot : few)
@@ -311,7 +323,7 @@ namespace Rtx
 
             // No chunk empties: the full one's two slabs want two free slabs elsewhere and one stands, and the other's
             // filler has no room of its class outside it.
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::None);
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::None);
             EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
         }
 
@@ -341,11 +353,11 @@ namespace Rtx
             ledger.collect(epoch(1));
             ASSERT_NE(slots[16].mSlab, slots[0].mSlab);
 
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Started);
             EXPECT_EQ(ledger.nextToMove(), std::optional(slots[16])) << "the slab of the reserved slot drained";
             ledger.abandonDrain(slots[16]);
             ledger.commit(slots[0]);
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Started);
             EXPECT_EQ(ledger.nextToMove(), std::optional(slots[0]));
             EXPECT_TRUE(ledger.isConsistent());
         }
@@ -381,10 +393,10 @@ namespace Rtx
             ledger.collect(epoch(1));
             ASSERT_FALSE(ledger.hasRoom(medium));
 
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Started);
             EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
             EXPECT_EQ(ledger.nextToMove(), std::optional(two[0])) << "the chunk of the fewer live bytes";
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Pending);
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Pending);
             for (const Slot slot : two)
             {
                 const Slot to = ledger.reserve(of, ledger.getOwnerOf(slot));
@@ -434,13 +446,13 @@ namespace Rtx
                 free(at);
             ledger.collect(epoch(1));
 
-            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::None);
+            EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::None);
             EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
 
             free(36);
             free(37);
             ledger.collect(epoch(1));
-            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+            ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Started);
             EXPECT_EQ(ledger.count().mSlabsDraining, 2u);
             EXPECT_EQ(ledger.nextToMove(), std::optional(slots[0]));
             EXPECT_TRUE(ledger.isConsistent());
@@ -512,7 +524,7 @@ namespace Rtx
                 ledger.collect(epoch(1));
                 ASSERT_FALSE(ledger.hasRoom(other));
 
-                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, MovableOwners{}), DrainAnswer::Started);
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Small, OwnerSet{}), DrainAnswer::Started);
                 EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
                 EXPECT_EQ(ledger.nextToMove(), std::optional(cases[at].mChunkDrains ? inSecond[0] : slabs[16]));
                 while (const std::optional<Slot> moving = ledger.nextToMove())
@@ -590,11 +602,11 @@ namespace Rtx
 
                 if (ninth)
                 {
-                    EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::None);
+                    EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::None);
                     EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
                     continue;
                 }
-                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Started);
                 EXPECT_EQ(ledger.count().mSlabsDraining, 1u);
                 EXPECT_EQ(ledger.nextToMove(), std::optional(quarters[0])) << "the first slab of the fewest bytes";
                 for (std::size_t at = 0; at < 8; ++at)
@@ -605,12 +617,12 @@ namespace Rtx
                     ledger.leave(quarters[at]);
                     ledger.retire(quarters[at], epoch(2));
                 }
-                EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Pending)
+                EXPECT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Pending)
                     << "another slab marked while the first's piece comes";
                 ledger.collect(epoch(2));
                 EXPECT_EQ(ledger.count().mSlabsFree, 3u);
 
-                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, MovableOwners{}), DrainAnswer::Started);
+                ASSERT_EQ(ledger.drainFor(sImages, SlabTier::Medium, OwnerSet{}), DrainAnswer::Started);
                 EXPECT_EQ(ledger.count().mSlabsDraining, 4u) << "the second chunk's four slabs";
                 while (const std::optional<Slot> moving = ledger.nextToMove())
                 {
