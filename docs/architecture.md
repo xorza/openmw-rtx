@@ -816,7 +816,7 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   table owes and one chunk in transit. Refused:
   pools a use, which starved one kind at its ceiling beside another's room; a take a texture, whose holes the
   handheld refused a thousand small takes beside (`research/2026-11-16-handheld-content-pool-fragmentation.md`).
-- **A class's slab is the shortest power-of-two run of 4 MiB pieces that holds eight of its slots, a chunk at the
+- **A class's slab is the shortest power-of-two run of pieces that holds eight of its slots, a chunk at the
   most** (`SlotLayout::slabPiecesFor`), by the user's decision: the rule Linux's slab allocator sizes a slab by
   ([`slab_min_objects`](https://www.kernel.org/doc/html/latest/admin-guide/mm/slab.html), "how many objects must at
   least fit into one slab"). A slab stands at a multiple of its own length, as a buddy allocator places a block, so
@@ -825,6 +825,14 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   slab either a piece or a whole chunk, under which 21 classes of the handheld's arena held 63 chunks for 3414 MiB
   of textures, 618 MiB free inside them and most of it in ten classes of 4 to 39 textures; two lengths, 16 MiB or a
   chunk, which gave back less of it (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
+- **A piece is a mebibyte, sixty-four to a chunk** (`SlotLayout::mPieceBytes`), by the user's decision: the granule
+  under the slabs is small enough that the eight-slot rule sizes the slab of every class from 128 KiB slots up, as
+  mimalloc's 64 KiB slices stand under its 32 MiB segment and a kernel's pages under its slabs. Refused: 4 MiB,
+  sixteen to a chunk, under which 72 classes of a handful of slots each held a piece, 256 MiB of the desk's 655 in
+  no slot under a cap the content filled; 256 KiB, priced at 35 MiB more, whose 256 pieces a chunk want the free
+  runs kept by order as a buddy allocator keeps them, where the ledger walks a chunk's pieces; fewer slots to a
+  slab, whose tails grow; and slabs of an exact length, as jemalloc cuts them, which leave no tail and do not pack
+  by count (`research/2026-12-02-what-the-arena-holds-in-no-slot.md`).
 - **A chunk past the plan is asked where an operation found no room and nothing could drain to make it**, the
   transit chunk where the arena holds the plan's, and more while what is held and one chunk fit the cap: the plan
   counts the slots it gives, and the slabs a class holds past those are holes no drain could empty. None is asked

@@ -23,10 +23,13 @@ namespace Rtx
         constexpr ArenaIndex sImages{ 0 };
         constexpr ArenaIndex sBuffers{ 1 };
 
-        /// Images and buffers in two arenas, as a driver that gives them two memory types has them.
+        /// Images and buffers in two arenas, as a driver that gives them two memory types has them. **Pieces of
+        /// 4 MiB, sixteen to a chunk**, where the layout that ships cuts sixty-four: a chunk's runs are then few
+        /// enough to follow by hand, and the ledger reads the piece's length nowhere but from its layout.
         SlotLayout twoArenas()
         {
             SlotLayout layout;
+            layout.mPieceBytes = 4 * sMiB;
             layout.mArenaOf = { sImages, sBuffers };
             return layout;
         }
@@ -71,7 +74,10 @@ namespace Rtx
         /// 9 MiB for eight, three pieces rounded to four and fourteen slots; 3 MiB, six pieces rounded to eight and ten
         /// slots; 8 MiB, the chunk's sixteen and eight; a byte past it rounds to 9 MiB, eight of which no chunk holds,
         /// and is large, a block of its own. The same size and kind is one class, another kind another, and each
-        /// kind's class stands in its own arena.
+        /// kind's class stands in its own arena. **Of the layout that ships, sixty-four pieces of a mebibyte**: 128
+        /// KiB slots are a piece, where a 4 MiB piece held thirty-two for a class of a handful; 144 KiB, 1152 KiB for
+        /// eight, two; 352 KiB, a 512² chain's, 2.75 MiB for eight, four; 7 MiB, 56 MiB for eight, the chunk's
+        /// sixty-four, as 8 MiB is; and 9 MiB is large.
         TEST(RtxSlotLedgerTest, aClassIsItsKindAndStrideAndItsSlabHoldsEightSlotsAtTheLeast)
         {
             struct Case
@@ -117,6 +123,17 @@ namespace Rtx
             EXPECT_EQ(four.slabPiecesFor(576 * sKiB), 1u);
             EXPECT_EQ(four.slabPiecesFor(9 * sMiB), 16u);
             EXPECT_EQ(four.slabPiecesFor(16 * sMiB + 1), 0u);
+
+            constexpr SlotLayout shipped;
+            EXPECT_EQ(shipped.mPieceBytes, sMiB);
+            EXPECT_EQ(shipped.piecesPerChunk(), 64u);
+            EXPECT_EQ(shipped.slabPiecesFor(256), 1u);
+            EXPECT_EQ(shipped.slabPiecesFor(128 * sKiB), 1u);
+            EXPECT_EQ(shipped.slabPiecesFor(144 * sKiB), 2u);
+            EXPECT_EQ(shipped.slabPiecesFor(352 * sKiB), 4u);
+            EXPECT_EQ(shipped.slabPiecesFor(7 * sMiB), 64u);
+            EXPECT_EQ(shipped.slabPiecesFor(8 * sMiB), 64u);
+            EXPECT_EQ(shipped.slabPiecesFor(9 * sMiB), 0u);
         }
 
         /// **A reserve fills the fullest slab, and a slab goes back to the pool as its last slot is collected**: a

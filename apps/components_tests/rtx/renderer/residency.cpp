@@ -298,9 +298,9 @@ namespace Rtx
 
         /// **A plan over the cap lowers the least protected first, the most bytes first, to floors and no further**:
         /// under a cap of one chunk, a shown 2048² texture and a hidden one stand in a slab a chunk long, and a
-        /// hidden 512² in a piece of another. The hidden 2048² is lowered first, as the most bytes of the lowest
+        /// hidden 512² in 4 MiB of another. The hidden 2048² is lowered first, as the most bytes of the lowest
         /// tier, down to its floor, level 5, 64 texels a side; then the hidden 512² to its floor, level 3; and only
-        /// then the shown one, a level, whose 1024² chain of 1.4 MiB stands in a slab of four pieces: all three in
+        /// then the shown one, a level, whose 1024² chain of 1.4 MiB stands in a slab of 16 MiB: all three in
         /// one chunk.
         TEST(RtxResidencyTest, aPlanOverTheCapLowersTheLeastProtectedMostBytesFirstToFloors)
         {
@@ -510,8 +510,8 @@ namespace Rtx
         /// **At a full arena a bake stands once a lowering's slot retires, the bake planned as one with its source**: a
         /// shown BC3 2048² stands in the cap's one chunk, a slab a chunk long. Its sprite's light bake, RGBA8 at the
         /// source's level, and a BC3 512² are taken beside it. At level 1 the source's 1024² chain takes a slab of
-        /// four pieces (1 MiB × 4/3 a slot) but the bake's, four times the bytes, one a chunk long, two chunks; at
-        /// level 2 the bake's takes the four pieces and the source's one, one chunk with the 512²'s at its want. The
+        /// 16 MiB (1 MiB × 4/3 a slot) but the bake's, four times the bytes, one a chunk long, two chunks; at
+        /// level 2 the bake's takes the 16 MiB and the source's 4, one chunk with the 512²'s at its want. The
         /// arena holds that chunk's worth already, of the wrong slab, so the lowering stands in the transit chunk; the
         /// first chunk goes back once its slot retires, and the bake and the 512² stand: nothing is refused for good,
         /// and the cap is passed by the transit chunk alone.
@@ -566,7 +566,7 @@ namespace Rtx
         /// **A refused block holds the plan to what the arena held, and the device is asked again after a wait that
         /// doubles, one block a wait**: a 512² stands in the arena's one chunk under a cap of four, and a 2048² is
         /// taken, whose slab is a chunk long, a second chunk. That chunk is refused: the frame after, the plan runs
-        /// under the chunk the arena holds and gives the 2048² a level down, a slab of four pieces, and the close asks
+        /// under the chunk the arena holds and gives the 2048² a level down, a slab of 16 MiB, and the close asks
         /// nothing. The frame after that the cap is the device's again and one chunk is asked; refused again, the wait
         /// is two frames, in which the 2048² stands a level down and nothing is asked. Then one is asked, arrives, and
         /// the 2048² stands whole.
@@ -635,9 +635,9 @@ namespace Rtx
 
         /// **Texels made in another shape than planned stand as they are, and a shape the device holds none of fails
         /// the texture**: a 512² BC3 chain the feed answers widened to RGBA8, four times the bytes, a class of
-        /// four pieces a slab where the file's own took one. The resident takes the shape made, its levels are priced
-        /// again, and it stands in a slot of the class that holds what arrived. Another answered in a format the device
-        /// takes none of is failed, standing nothing.
+        /// sixteen pieces a slab where the file's own took four. The resident takes the shape made, its levels are
+        /// priced again, and it stands in a slot of the class that holds what arrived. Another answered in a format the
+        /// device takes none of is failed, standing nothing.
         TEST(RtxResidencyTest, texelsMadeInAnotherShapeStandAsTheyAre)
         {
             World world(8 * sChunk);
@@ -648,7 +648,7 @@ namespace Rtx
             world.mResidency.closeFrame(world.mDevice);
             const SlotLedger& ledger = world.mResidency.getLedger();
             const ClassIndex asked = world.mResidency.getClasses(SceneSlot::world(), widened)[0];
-            ASSERT_EQ(ledger.getSlabPieces(asked), 1u);
+            ASSERT_EQ(ledger.getSlabPieces(asked), 4u);
 
             ImageShape wider = world.residentOf(widened).mShape;
             wider.mFormat = TextureFormat::Rgba8Unorm;
@@ -665,7 +665,7 @@ namespace Rtx
             EXPECT_EQ(stands->mLevel, 0u);
             const ClassIndex stood = ledger.getClassOf(stands->mSlot);
             EXPECT_EQ(stood, world.mResidency.getClasses(SceneSlot::world(), widened)[0]);
-            EXPECT_EQ(ledger.getSlabPieces(stood), 4u) << "the slot of the shape asked, a quarter of what arrived";
+            EXPECT_EQ(ledger.getSlabPieces(stood), 16u) << "the slot of the shape asked, a quarter of what arrived";
 
             EXPECT_TRUE(std::holds_alternative<StandingFailed>(world.residentOf(strange).mStanding));
             EXPECT_EQ(world.planOf(strange).mKind, PlanRowKind::Failed);
@@ -1182,15 +1182,15 @@ namespace Rtx
 
         /// **A cap that falls on a full arena lowers through a chunk in transit, and what is left past the cap drains
         /// into one chunk**: eleven BC3 2048² fill a slab a chunk long, 5.5 MiB a slot, and forty-four 1024² four
-        /// slabs of four pieces, 1.375 MiB a slot; both chunks full, under a wide cap. Under a cap of one chunk the
-        /// plan stands the eleven at 512², then the first eleven 1024² too, twenty-two in two pieces, and leaves
-        /// thirty-three 1024² their three slabs: fourteen pieces. The arena holds two chunks, of slabs no lowering
+        /// slabs of 16 MiB, 1.375 MiB a slot; both chunks full, under a wide cap. Under a cap of one chunk the
+        /// plan stands the eleven at 512², then the first eleven 1024² too, twenty-two in two slabs of 4 MiB, and
+        /// leaves thirty-three 1024² their three slabs: 56 MiB. The arena holds two chunks, of slabs no lowering
         /// has a slot in, nothing to drain and a chunk more than the plan. The first lowering is asked its chunk past
         /// the cap and the twenty-two stand in it; the first chunk, emptied, goes back. **Held to the cap, what gives
         /// memory back waited on the memory it would give**: nothing was lowered and two chunks stood under a cap of
         /// one for good. **And two chunks stand past a plan of one with neither free**: the transit chunk's two
-        /// pieces drain into the other's free four, and one chunk stands, where the two stood for good with nothing
-        /// wanting room.
+        /// slabs drain into the other's free 16 MiB, and one chunk stands with eight pieces free, where the two
+        /// stood for good with nothing wanting room.
         TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit)
         {
             World world(64 * sChunk);
@@ -1223,7 +1223,7 @@ namespace Rtx
             for (std::size_t at = 0; at < narrow.size(); ++at)
                 EXPECT_EQ(world.standingOf(narrow[at]), std::optional<std::uint8_t>(at < 11 ? 1 : 0)) << "1024² " << at;
             EXPECT_EQ(world.mResidency.getLedger().count().mSlotsLive, 55u);
-            EXPECT_EQ(world.mResidency.getLedger().count().mPiecesFree, 2u);
+            EXPECT_EQ(world.mResidency.getLedger().count().mPiecesFree, 8u);
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mResidency.getLedger().count().mBytesHeld, sChunk);
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());

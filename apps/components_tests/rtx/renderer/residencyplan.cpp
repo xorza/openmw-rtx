@@ -31,12 +31,12 @@ namespace Rtx
             return layout;
         }
 
-        /// A 2048-square chain's levels as a device prices them, a quarter each: a slab a chunk long, one of four
-        /// pieces, then one of a piece.
+        /// A 2048-square chain's levels as a device prices them, a quarter each: a slab a chunk long, one of 16 MiB,
+        /// one of 4 MiB, then one of a piece.
         constexpr std::initializer_list<std::uint64_t> sWide{ 5600 * sKiB, 1400 * sKiB, 350 * sKiB, 88 * sKiB,
             22 * sKiB, 6 * sKiB };
 
-        /// A 512-square chain's, a piece a slab from the first.
+        /// A 512-square chain's, a slab of 4 MiB at the first and of a piece from the second.
         constexpr std::initializer_list<std::uint64_t> sNarrow{ 350 * sKiB, 88 * sKiB, 22 * sKiB, 6 * sKiB };
 
         /// One scene's rows, made by hand, and the plan over them.
@@ -99,26 +99,29 @@ namespace Rtx
             return at;
         }
 
-        /// **What a plan stands in is its slabs' pieces packed sixteen a chunk and a block a large slot, an
-        /// arena at a time, kept as each slot is counted**: seventeen of sixteen a slab are two pieces, one of 4 KiB
-        /// one more; nine of a 4 MiB class, eight to a slab of eight pieces, sixteen: nineteen pieces, two chunks,
-        /// 128 MiB. Two of 16 MiB are large, 32 MiB: 160 MiB of images, 128 of them in chunks. A thousand 4 KiB
-        /// buffers are one piece, a chunk of their own arena, 224 MiB in all; where one arena holds both kinds, a
-        /// twentieth piece of the images' two chunks. A 4 MiB slot taken back leaves eight to one slab, eleven pieces
-        /// and one chunk.
+        /// **What a plan stands in is its slabs' pieces packed sixty-four a chunk and a block a large slot, an
+        /// arena at a time, kept as each slot is counted**: seventeen of 256 KiB, eight to a slab of two pieces, are
+        /// three slabs, six pieces, and one of 4 KiB one more; nine of a 4 MiB class, eight to a slab of thirty-two
+        /// pieces, sixty-four: seventy-one pieces, two chunks, 128 MiB. Two of 16 MiB are large, 32 MiB: 160 MiB of
+        /// images, 128 of them in chunks. A thousand 4 KiB buffers, 256 to a piece, are four pieces, a chunk of their
+        /// own arena, 224 MiB in all; where one arena holds both kinds, four more pieces of the images' two chunks.
+        /// A 4 MiB slot taken back leaves eight to one slab, thirty-nine pieces and one chunk.
         TEST(RtxResidencyPlanTest, countsStandInSlabsPackedIntoChunksAndLargeBlocks)
         {
             for (const ArenaIndex buffers : { sBuffers, sImages })
             {
                 SCOPED_TRACE(static_cast<std::uint32_t>(buffers));
                 SlotLedger ledger(layoutOf(buffers));
-                const ClassIndex sixteen = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
+                const ClassIndex quarter = ledger.classOf(SlotKind::Image, 256 * sKiB, 1);
                 const ClassIndex tiny = ledger.classOf(SlotKind::Image, 4 * sKiB, 1);
                 const ClassIndex eight = ledger.classOf(SlotKind::Image, 4 * sMiB, 1);
                 const ClassIndex large = ledger.classOf(SlotKind::Image, 16 * sMiB, 1);
                 const ClassIndex buffer = ledger.classOf(SlotKind::Buffer, 4 * sKiB, 1);
+                ASSERT_EQ(ledger.getSlotsPerSlab(quarter), 8u);
+                ASSERT_EQ(ledger.getSlabPieces(quarter), 2u);
                 ASSERT_EQ(ledger.getSlotsPerSlab(eight), 8u);
-                ASSERT_EQ(ledger.getSlabPieces(eight), 8u);
+                ASSERT_EQ(ledger.getSlabPieces(eight), 32u);
+                ASSERT_EQ(ledger.getSlotsPerSlab(buffer), 256u);
 
                 PlanCounts counts(ledger.getLayout());
                 EXPECT_EQ(counts.total(), 0u);
@@ -126,7 +129,7 @@ namespace Rtx
                     for (std::uint32_t at = 0; at < count; ++at)
                         counts.add(ledger, of);
                 };
-                add(sixteen, 17);
+                add(quarter, 17);
                 add(tiny, 1);
                 EXPECT_EQ(counts.total(), 64 * sMiB);
                 add(eight, 9);
@@ -148,16 +151,16 @@ namespace Rtx
                 EXPECT_EQ(counts.total(), (apart ? 144 : 80) * sMiB);
                 counts.clear();
                 EXPECT_EQ(counts.total(), 0u);
-                EXPECT_EQ(counts.countOf(sixteen), 0u);
+                EXPECT_EQ(counts.countOf(quarter), 0u);
             }
         }
 
         /// **A plan that fits gives every want, and one over the cap lowers the least protected first, the most bytes
         /// first, to floors and no further**: a shown wide chain, a hidden one and a hidden narrow one. Under two
-        /// chunks each stands at its want, the two wide in one slab a chunk long and the narrow in a piece of another.
+        /// chunks each stands at its want, the two wide in one slab a chunk long and the narrow in 4 MiB of another.
         /// Under one, the hidden wide is lowered first, as the most bytes of the lowest tier, down to its floor,
         /// level 5; then the hidden narrow to its own, level 3; and only then the shown one, a level, into a slab of
-        /// four pieces: all three in one chunk.
+        /// 16 MiB: all three in one chunk.
         TEST(RtxResidencyPlanTest, aPlanOverTheCapLowersTheLeastProtectedMostBytesFirstToFloors)
         {
             Rows rows;
@@ -235,9 +238,9 @@ namespace Rtx
         /// standing whole beside a hidden narrow one, under a chunk: the plan that fits takes the narrow one to its
         /// floor and the wide one out of its slab a chunk long, a level down, and no watermark holds either finer.
         ///
-        /// A shown wide chain standing two levels down, in a piece, beside a near one standing whole, under a chunk:
+        /// A shown wide chain standing two levels down, in 4 MiB, beside a near one standing whole, under a chunk:
         /// the plan that fits stands both whole in one slab a chunk long, and continued it floors both. Left where it
-        /// stands, the first would keep a piece of a second chunk beside that slab, two under a cap of one: it rises
+        /// stands, the first would keep 4 MiB of a second chunk beside that slab, two under a cap of one: it rises
         /// to the level the plan that fits gave it.
         TEST(RtxResidencyPlanTest, aPlanSettledBetweenItsWatermarksFitsTheCap)
         {
@@ -279,9 +282,10 @@ namespace Rtx
         }
 
         /// **A bake is planned as one with its source, at the source's level, where the device prices it there**: a
-        /// shown source whose two levels each take a piece, and its bake, a slab a chunk long at the first and a piece
-        /// at the second. Under two chunks both stand at the first level, a chunk and a piece of another. Under one,
-        /// the unit is lowered a level, two pieces of one chunk: the source below its want, and the bake at its own. A
+        /// shown source whose levels take a slab of two pieces and one of a piece, and its bake, a slab a chunk long at
+        /// the first and one of two pieces at the second. Under two chunks both stand at the first level, a chunk and
+        /// two pieces of another. Under one, the unit is lowered a level, three pieces of one chunk: the source below
+        /// its want, and the bake at its own. A
         /// bake the device prices no image of at that level is given nothing, and its source stands without it.
         TEST(RtxResidencyPlanTest, aBakeIsPlannedAsOneWithItsSource)
         {

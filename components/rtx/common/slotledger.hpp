@@ -65,10 +65,15 @@ namespace Rtx
     /// holds fewer of is large**, each slot a block of its own. A piece for the least strides and a chunk for the
     /// greatest are the two ends of the one rule, where a slab was either: fifteen classes of the handheld's arena
     /// each held a chunk for a handful of textures (`docs/research/2026-12-02-arena-deadlocks-at-the-cap.md`).
+    ///
+    /// **A piece is a mebibyte, sixty-four to a chunk**, so the slots and not the piece size the slab of every class
+    /// from 128 KiB slots up, as mimalloc's 64 KiB slices do under its 32 MiB segment. At 4 MiB, seventy-two classes
+    /// of a handful of slots each held a piece and used next to none of it
+    /// (`docs/research/2026-12-02-what-the-arena-holds-in-no-slot.md`).
     struct SlotLayout
     {
         std::uint64_t mChunkBytes = std::uint64_t{ 64 } << 20;
-        std::uint64_t mPieceBytes = std::uint64_t{ 4 } << 20;
+        std::uint64_t mPieceBytes = std::uint64_t{ 1 } << 20;
         std::uint32_t mSlotsLeast = 8;
         std::uint32_t mLadderStepCount = 8;
         std::uint32_t mUnitBytes = 256;
