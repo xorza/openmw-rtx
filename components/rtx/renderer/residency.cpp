@@ -728,6 +728,13 @@ namespace Rtx
 
     bool Residency::ensureRoom(const ClassIndex of, const std::optional<Slot> leaving)
     {
+        // **No operation of a hand-over gives back a slot the hand-over reserved** (`NullDevice::give`,
+        // `SlotLedger::leave`): a drain's move earlier in it wrote what this would leave, a structure whose tight
+        // copy is due or a texture whose arrival came, and the operation waits a hand-over as it would for room.
+        // Issued, it left a slot that was not live: a view's scene handed over while a drain waited on it stopped a
+        // debug build, and a release build's slab counted a live slot too few until the hand-over returned.
+        if (leaving.has_value() && mLedger.isReserved(*leaving))
+            return false;
         if (mLedger.hasRoom(of))
             return true;
         const bool gives

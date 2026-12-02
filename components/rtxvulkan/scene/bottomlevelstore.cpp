@@ -175,8 +175,10 @@ namespace Rtx
 
         grow(scene.meshes().getRows().size());
 
-        // **Drops, then copies, then builds**: a copy reads what stood before this hand-over, never what it builds,
-        // since residency moves and copies only what stood; a build lands in a slot no copy reads.
+        // **Drops, then copies, then builds**: a copy reads what stood before this hand-over, never what it writes,
+        // since residency issues no operation that gives back a slot the hand-over reserved
+        // (`Residency::ensureRoom`): a structure a drain moves is copied tight a hand-over later, so no copy reads
+        // another's, and a build lands in a slot no copy reads.
         mBuilds.clear();
         bool copied = false;
         for (const ResidencyOp& op : ops)
@@ -189,11 +191,8 @@ namespace Rtx
         for (const ResidencyOp& op : ops)
             if (const auto* copying = std::get_if<CopyStructure>(&op))
             {
-                // A barrier between two copies, since a structure moved out of a draining slab may be the one its
-                // compaction reads in the same hand-over.
-                if (std::exchange(copied, true))
-                    barrierAfterRun(executing.mBatch.getCommands());
                 copy(executing.mBatch.getCommands(), executing.mArena, *copying);
+                copied = true;
             }
         if (copied)
             barrierAfterRun(executing.mBatch.getCommands());

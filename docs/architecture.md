@@ -885,6 +885,13 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   leave nothing half made: the plan is then held to what the arena held, and the device asked again after a wait that
   doubles, one block a wait. Refused: an ask every frame, which fails a 64 MiB allocation a frame beside a plan that
   lowers nothing; a throw on the supply's thread, which ends the game for what content was designed to be refused.
+- **No operation of a hand-over gives back a slot the hand-over reserved** (`Residency::ensureRoom`,
+  `NullDevice::give`): a structure a drain moved is copied tight, and a texture it moved replaced by its arrival, a
+  hand-over later, so a copy reads what stood before its hand-over and no copy another's. A bake still reads a source
+  its own hand-over stood, which the arrival records ahead of it. Refused: the move and the tight copy in one hand-over,
+  a barrier between the two copies, which left the clone's slot before it was live: a picture's scene handed over while
+  a drain waited on it stopped a debug build, and a release build's slab counted a live slot too few until the hand-over
+  returned.
 - **A drain takes a slab whoever owns its slots, and a scene is handed over while it holds room up**
   (`SlotLedger::drainFor`, `Residency::holdsRoom`), by the user's decision: each scene moves its own slots at its
   next hand-over, which the view queue gives a picture nothing draws (`ViewSchedule::handOverHolding`) as the world

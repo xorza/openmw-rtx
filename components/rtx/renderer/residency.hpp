@@ -393,10 +393,11 @@ namespace Rtx
         /// `shapeTexture` to before each plan.
         static bool mirrors(const Scene& scene);
 
-        /// Whether `of` has a slot now; where not, a drain is asked where no block can come, and where nothing
-        /// drains, the transit chunk. `leaving` is the slot the operation gives up once it ran, none for one that
-        /// only takes: **what it is to the arena's memory is read off the two**, one that leaves a larger slot than
-        /// it takes giving memory back (`ArenaBlocks::RoomUse`).
+        /// Whether an operation that takes a slot of `of` and gives up `leaving` once it ran, none for one that only
+        /// takes, may be issued now: `of` has a slot, and where it has none, a drain is asked where no block can come,
+        /// and where nothing drains, the transit chunk. **What the operation is to the arena's memory is read off the
+        /// two**, one that leaves a larger slot than it takes giving memory back (`ArenaBlocks::RoomUse`). **Never
+        /// where this hand-over reserved `leaving`**: what it wrote, none of its operations gives back.
         bool ensureRoom(ClassIndex of, std::optional<Slot> leaving);
 
         /// Whether a drain has a slot of `scene`'s to move.

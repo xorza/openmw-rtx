@@ -840,10 +840,122 @@ namespace Rtx
             EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
         }
 
+        /// **A structure a drain moves is copied tight a hand-over later, never in the one that moves it**: no
+        /// operation of a hand-over gives back a slot the hand-over reserved (`Residency::ensureRoom`), where the tight
+        /// copy read the clone's slot and left it before it was live.
+        ///
+        /// Nine meshes of 2000 triangles, each built loose at 128512 bytes, a stride of 128 KiB and eight to a slab
+        /// of one piece: eight in one slab and the ninth in a second. With tight copies withheld but for seven, the
+        /// first seven leave for a slab of their tight class, 64 KiB, and the eighth and the ninth stand loose, each
+        /// alone in its slab, their tight sizes answered. The chunk's other sixty-one pieces are filled: three slabs
+        /// of 1024² chains at sixteen pieces, eleven to a slab, three of 512² chains at four, and one 256² chain's.
+        /// A 128² chain then wants a piece where none is free, and the drain takes one of the two loose slabs, the
+        /// fewest bytes that fit elsewhere. The next hand-over, tight copies allowed, clones that slab's structure
+        /// into the other's and copies the other tight; the one after copies the moved one tight, from the slot its
+        /// clone was given.
+        TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater)
+        {
+            World world(sChunk);
+            const SlotLedger& ledger = world.mResidency.getLedger();
+            std::vector<osg::Vec3f> positions(2002);
+            std::vector<std::uint32_t> indices;
+            for (std::uint32_t at = 0; at < 2000; ++at)
+                indices.insert(indices.end(), { at, at + 1, at + 2 });
+            std::vector<MeshIndex> meshes;
+            for (std::uint32_t mesh = 0; mesh < 9; ++mesh)
+            {
+                // One geometry is one mesh, so each stands at a height of its own.
+                for (std::size_t at = 0; at < positions.size(); ++at)
+                    positions[at]
+                        = osg::Vec3f(static_cast<float>(at), static_cast<float>(at % 2), static_cast<float>(mesh));
+                meshes.push_back(
+                    Testing::addMesh(world.mScene, MeshArrays{ .mPositions = positions, .mIndices = indices }));
+                world.mMeshes.push_back(world.mScene.holdMesh(meshes.back(), HoldTier::Near));
+            }
+            const auto looseOf = [&](const MeshIndex mesh) {
+                return std::get_if<StructureLoose>(&world.mResidency.getStructure(SceneSlot::world(), mesh).mStanding);
+            };
+
+            Residency::Shares withheld;
+            withheld.mTightCopies = 0;
+            world.frames(3, withheld);
+            for (const MeshIndex mesh : meshes)
+            {
+                ASSERT_NE(looseOf(mesh), nullptr);
+                ASSERT_EQ(looseOf(mesh)->mTightBytes, std::optional<std::uint64_t>(64256));
+            }
+            Residency::Shares seven;
+            seven.mTightCopies = 7;
+            world.frame(seven);
+            world.frames(3, withheld);
+            ASSERT_NE(looseOf(meshes[7]), nullptr);
+            ASSERT_NE(looseOf(meshes[8]), nullptr);
+            ASSERT_NE(looseOf(meshes[7])->mSlot.mSlab, looseOf(meshes[8])->mSlot.mSlab);
+            ASSERT_EQ(ledger.count().mPiecesFree, 61u) << "the two loose slabs and the tight one";
+
+            for (std::uint32_t at = 0; at < 23; ++at)
+                world.texture("textures/large" + std::to_string(at) + ".dds", 1024, HoldTier::Shown);
+            for (std::uint32_t at = 0; at < 23; ++at)
+                world.texture("textures/middling" + std::to_string(at) + ".dds", 512, HoldTier::Shown);
+            world.texture("textures/small.dds", 256, HoldTier::Shown);
+            world.frames(12, withheld);
+            ASSERT_EQ(ledger.count().mPiecesFree, 0u);
+            ASSERT_EQ(ledger.count().mSlabsDraining, 0u);
+
+            const TextureIndex wanted = world.texture("textures/smaller.dds", 128, HoldTier::Shown);
+            world.frames(2, withheld);
+            ASSERT_EQ(ledger.count().mSlabsDraining, 1u);
+            const std::optional<Slot> moving = ledger.nextToMove();
+            ASSERT_TRUE(moving.has_value());
+            const MeshIndex moved = *moving == looseOf(meshes[7])->mSlot ? meshes[7] : meshes[8];
+            const MeshIndex stayed = moved == meshes[7] ? meshes[8] : meshes[7];
+            ASSERT_EQ(*moving, looseOf(moved)->mSlot) << "the drain took a slab of neither loose structure";
+            const Slot stood = looseOf(stayed)->mSlot;
+
+            const auto copied = [&] {
+                std::vector<CopyStructure> copies;
+                for (const ResidencyOp& op : world.mDevice.getLastOps())
+                    if (const auto* copy = std::get_if<CopyStructure>(&op))
+                        copies.push_back(*copy);
+                return copies;
+            };
+            world.frame();
+            const std::vector<CopyStructure> first = copied();
+            ASSERT_EQ(first.size(), 2u) << "the clone, and the tight copy of the one that stayed";
+            EXPECT_EQ(first[0].mMesh, moved);
+            EXPECT_EQ(first[0].mKind, StructureCopy::Clone);
+            EXPECT_EQ(first[0].mFrom, *moving);
+            EXPECT_EQ(first[0].mTo.mSlot.mSlab, stood.mSlab) << "into the other loose slab's free slots";
+            EXPECT_EQ(first[1].mMesh, stayed);
+            EXPECT_EQ(first[1].mKind, StructureCopy::Compact);
+            EXPECT_EQ(first[1].mFrom, stood);
+            ASSERT_NE(looseOf(moved), nullptr) << "made tight in the hand-over that moved it";
+            EXPECT_EQ(looseOf(moved)->mSlot, first[0].mTo.mSlot);
+            EXPECT_EQ(looseOf(moved)->mTightBytes, std::optional<std::uint64_t>(64256));
+            EXPECT_TRUE(ledger.isConsistent());
+
+            world.frame();
+            const std::vector<CopyStructure> second = copied();
+            ASSERT_EQ(second.size(), 1u);
+            EXPECT_EQ(second[0].mMesh, moved);
+            EXPECT_EQ(second[0].mKind, StructureCopy::Compact);
+            EXPECT_EQ(second[0].mFrom, first[0].mTo.mSlot);
+            for (const MeshIndex mesh : { moved, stayed })
+                EXPECT_TRUE(std::holds_alternative<StructureTight>(
+                    world.mResidency.getStructure(SceneSlot::world(), mesh).mStanding));
+            EXPECT_TRUE(ledger.isConsistent());
+
+            // The drained piece comes free at its collect, and what wanted it stands in it.
+            world.frames(6);
+            EXPECT_EQ(world.standingOf(wanted), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
+            EXPECT_TRUE(ledger.isConsistent());
+        }
+
         /// **A drain moves each of its slots once, and no slab drains beside one that waits for its collect**: a chunk
-        /// filled with 512² chains, all but two of each slab's dropped, and 300 256² chains taken, 46 to a slab, seven
-        /// slabs' worth where none is free: seven of the 512²s' slabs drain, each moving its two in one hand-over into
-        /// another's free slots, each slot once, and every 256² stands.
+        /// filled with 512² chains, all but two of each slab's dropped, and 300 256² chains taken, eleven to a slab of
+        /// one piece, twenty-eight pieces' worth where none is free: seven of the 512²s' slabs of four drain, each
+        /// moving its two in one hand-over into another's free slots, each slot once, and every 256² stands.
         TEST(RtxResidencyTest, aDrainMovesEachOfItsSlotsOnce)
         {
             World world(sChunk);
@@ -903,7 +1015,8 @@ namespace Rtx
         /// **A drain takes a slab whoever owns its slots, and a scene is handed over while it holds room up**: a view's
         /// scene fills a chunk's sixteen slabs with 512² chains and gives back all but two of each slab's; the world
         /// then takes three hundred 256² chains, whose class has no slab, under a cap of a chunk and a half. The view's
-        /// thirty-two fit three slabs and the world's three hundred seven, forty-six a slab: one chunk holds both.
+        /// thirty-two fit three slabs of four pieces, and the world's three hundred fit twenty-eight slabs of one,
+        /// eleven a slab: one chunk holds both.
         /// A drain picks a slab of the view's and the view holds room up; handed over in the frames it does, as
         /// whoever holds it owes, its slots move in the frame the drain began, and everything stands
         /// in the one chunk with no other asked. **Handed over by nobody, the wait ends at its bound**: the view's

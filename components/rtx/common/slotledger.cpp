@@ -568,6 +568,11 @@ namespace Rtx
         return slabOf(slot).mOwners[slot.mAt];
     }
 
+    bool SlotLedger::isReserved(const Slot slot) const
+    {
+        return slabOf(slot).mSlots[slot.mAt] == SlotState::Reserved;
+    }
+
     bool SlotLedger::isPinned(const Slab& slab, const OwnerSet& pinned) const
     {
         if (slab.mReserved > 0)

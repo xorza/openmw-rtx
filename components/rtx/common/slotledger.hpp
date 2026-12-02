@@ -256,6 +256,9 @@ namespace Rtx
         ClassIndex getClassOf(Slot slot) const;
         SlotOwner getOwnerOf(Slot slot) const;
 
+        /// Whether `slot` is reserved: written by an operation of the hand-over being issued, and not yet committed.
+        bool isReserved(Slot slot) const;
+
         /// Marks draining what must empty for a free run of `pieces` to come in `arena`, a power of two a chunk long
         /// at the most: of every aligned run that size, the slabs standing in it, where what they hold fits the free
         /// slots of its classes elsewhere and new slabs in the free runs outside it, and none holds a reserved slot or
