@@ -561,7 +561,7 @@ namespace RtxTool
         Log(Debug::Info)
             << "Resource caches after stop " << (mAt + 1) << ": "
             << describeResourceCaches(readResourceCaches(resources)) << "; "
-            << describeNavigatorTiles(MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater.mCache)
+            << describeNavigatorTiles(MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater)
             << std::format("; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room finding all in use",
                    Rtx::mebibytes(budget.getHeld()), Rtx::mebibytes(budget.getBytes()), budget.getStarvedLooks());
 

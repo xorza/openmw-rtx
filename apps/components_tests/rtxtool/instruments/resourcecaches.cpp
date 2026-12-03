@@ -11,7 +11,7 @@ namespace RtxTool
     {
         /// **Each cache says what it loaded, how much of that again, of how many asks, and how many waited**, in
         /// the order given; a run whose caches loaded nothing says so; and the navigator's tiles say what they
-        /// found, hold and keep.
+        /// found, what the store answered and what it was handed, and what they hold and keep.
         TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn)
         {
             const std::array caches{
@@ -31,13 +31,17 @@ namespace RtxTool
             EXPECT_EQ(describeResourceCaches({}), "no cache loaded anything");
 
             // 5 * 2^20 + 2^19 bytes are 5.5 MiB.
-            EXPECT_EQ(describeNavigatorTiles(
-                          DetourNavigator::NavMeshTilesCacheStats{ .mNavMeshCacheSize = 5 * 1024 * 1024 + 512 * 1024,
-                              .mUsedNavMeshTiles = 12,
-                              .mCachedNavMeshTiles = 340,
-                              .mHitCount = 70,
-                              .mGetCount = 90 }),
-                "the navigator's tiles 70 found of 90 asks, holds 5.5 MiB in 12 used and 340 kept");
+            DetourNavigator::AsyncNavMeshUpdaterStats updater;
+            updater.mStoreHits = 15;
+            updater.mStoreWrites = 5;
+            updater.mCache = DetourNavigator::NavMeshTilesCacheStats{ .mNavMeshCacheSize = 5 * 1024 * 1024 + 512 * 1024,
+                .mUsedNavMeshTiles = 12,
+                .mCachedNavMeshTiles = 340,
+                .mHitCount = 70,
+                .mGetCount = 90 };
+            EXPECT_EQ(describeNavigatorTiles(updater),
+                "the navigator's tiles 70 found of 90 asks, 15 read from their store and 5 handed to it, holds 5.5 MiB "
+                "in 12 used and 340 kept");
         }
     }
 }

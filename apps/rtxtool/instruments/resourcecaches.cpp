@@ -66,10 +66,13 @@ namespace RtxTool
         return out.empty() ? std::string("no cache loaded anything") : out;
     }
 
-    std::string describeNavigatorTiles(const DetourNavigator::NavMeshTilesCacheStats& tiles)
+    std::string describeNavigatorTiles(const DetourNavigator::AsyncNavMeshUpdaterStats& updater)
     {
-        return std::format("the navigator's tiles {} found of {} asks, holds {:.1f} MiB in {} used and {} kept",
-            tiles.mHitCount, tiles.mGetCount, Rtx::mebibytes(tiles.mNavMeshCacheSize), tiles.mUsedNavMeshTiles,
-            tiles.mCachedNavMeshTiles);
+        const DetourNavigator::NavMeshTilesCacheStats& tiles = updater.mCache;
+        return std::format(
+            "the navigator's tiles {} found of {} asks, {} read from their store and {} handed to it, holds "
+            "{:.1f} MiB in {} used and {} kept",
+            tiles.mHitCount, tiles.mGetCount, updater.mStoreHits, updater.mStoreWrites,
+            Rtx::mebibytes(tiles.mNavMeshCacheSize), tiles.mUsedNavMeshTiles, tiles.mCachedNavMeshTiles);
     }
 }
