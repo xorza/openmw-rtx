@@ -27,8 +27,9 @@ def _release_compile(build: Build) -> int:
     """The release build too, every program: without its asserts the optimizer warns on paths the debug build
     never shows, and a tool only CI linked was a link error only CI found. **The programs and no test binary**:
     a target a test runs is no part of `all` (`cmake/Tests.cmake`), since nothing runs one in this flavour and
-    they were 59% of a release compile's seconds (`docs/research/2026-11-13-gate-step-times.md`). A test source
-    that compiles under `-DNDEBUG` otherwise than in the debug flavour is found by `omw release test`."""
+    they were 59% of a release compile's seconds (`docs/research/2026-11-13-gate-step-times.md`). A test that
+    compiles or holds under `-DNDEBUG` otherwise than in the debug flavour is found by `omw release test`, which
+    a release owes and no step here runs (`AGENTS.md`)."""
     Build("release").build(["all"])
     return 0
 
