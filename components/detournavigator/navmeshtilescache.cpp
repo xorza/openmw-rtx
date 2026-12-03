@@ -12,7 +12,7 @@ namespace DetourNavigator
     NavMeshTilesCache::NavMeshTilesCache(Resource::CacheBudget& budget)
         : mBudget(budget)
     {
-        mBudget.join(*this);
+        mBudget.join(*this, Resource::EvictionTurn::First);
     }
 
     NavMeshTilesCache::~NavMeshTilesCache()
@@ -21,14 +21,13 @@ namespace DetourNavigator
         mBudget.remove(mUsedNavMeshDataSize);
     }
 
-    NavMeshTilesCache::Value NavMeshTilesCache::get(
-        const AgentBounds& agentBounds, const TilePosition& changedTile, const RecastMesh& recastMesh)
+    NavMeshTilesCache::Value NavMeshTilesCache::get(const ContentStore::Key& key)
     {
         const std::scoped_lock lock(mMutex);
 
         ++mGetCount;
 
-        const auto tile = mValues.find(std::tie(agentBounds, changedTile, recastMesh));
+        const auto tile = mValues.find(key);
         if (tile == mValues.end())
             return Value();
 
@@ -39,23 +38,17 @@ namespace DetourNavigator
         return Value(*this, tile->second);
     }
 
-    NavMeshTilesCache::Value NavMeshTilesCache::set(const AgentBounds& agentBounds, const TilePosition& changedTile,
-        const RecastMesh& recastMesh, std::unique_ptr<PreparedNavMeshData>&& value)
+    NavMeshTilesCache::Value NavMeshTilesCache::set(
+        const ContentStore::Key& key, std::unique_ptr<PreparedNavMeshData>&& value)
     {
-        const auto itemSize = sizeof(RecastMesh) + getSize(recastMesh)
-            + (value == nullptr ? 0 : sizeof(PreparedNavMeshData) + getSize(*value));
+        const auto itemSize = sizeof(Item) + (value == nullptr ? 0 : sizeof(PreparedNavMeshData) + getSize(*value));
 
         Value handed;
         {
             const std::scoped_lock lock(mMutex);
 
-            RecastMeshData key{ recastMesh.getMesh(), recastMesh.getWater(), recastMesh.getHeightfields(),
-                recastMesh.getFlatHeightfields() };
-
-            const auto iterator
-                = mFreeItems.emplace(mFreeItems.end(), agentBounds, changedTile, std::move(key), itemSize);
-            const auto emplaced = mValues.emplace(
-                std::make_tuple(agentBounds, changedTile, std::cref(iterator->mRecastMeshData)), iterator);
+            const auto iterator = mFreeItems.emplace(mFreeItems.end(), key, itemSize);
+            const auto emplaced = mValues.emplace(key, iterator);
 
             if (!emplaced.second)
             {
@@ -109,7 +102,7 @@ namespace DetourNavigator
             return false;
 
         const Item& item = mFreeItems.back();
-        const auto value = mValues.find(std::tie(item.mAgentBounds, item.mChangedTile, item.mRecastMeshData));
+        const auto value = mValues.find(item.mKey);
         assert(value != mValues.end() && "a free tile no key names");
         mValues.erase(value);
         mUsedNavMeshDataSize -= item.mSize;

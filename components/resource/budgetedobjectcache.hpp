@@ -51,7 +51,7 @@ namespace Resource
         explicit BudgetedObjectCache(CacheBudget& budget)
             : mBudget(budget)
         {
-            budget.join(*this);
+            budget.join(*this, EvictionTurn::ByUse);
         }
 
         ~BudgetedObjectCache()

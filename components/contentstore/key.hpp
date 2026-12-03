@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -19,6 +20,9 @@ namespace ContentStore
         Misc::DigestWords mHash{};
 
         bool operator==(const Key& other) const = default;
+
+        /// An order for a tree to file keys by, which means nothing beyond being one.
+        auto operator<=>(const Key& other) const = default;
     };
 
     /// A key's hash for a table: its first word, since a key is a hash already.

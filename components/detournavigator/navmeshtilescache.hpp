@@ -1,56 +1,28 @@
 #pragma once
 
-#include <atomic>
-#include <cassert>
+#include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <list>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <vector>
 
+#include <components/contentstore/key.hpp>
 #include <components/resource/cachebudget.hpp>
 
-#include "agentbounds.hpp"
 #include "preparednavmeshdata.hpp"
-#include "recastmesh.hpp"
-#include "tileposition.hpp"
 
 namespace DetourNavigator
 {
-    struct RecastMeshData
-    {
-        Mesh mMesh;
-        std::vector<CellWater> mWater;
-        std::vector<Heightfield> mHeightfields;
-        std::vector<FlatHeightfield> mFlatHeightfields;
-    };
-
-    inline bool operator<(const RecastMeshData& lhs, const RecastMeshData& rhs)
-    {
-        return std::tie(lhs.mMesh, lhs.mWater, lhs.mHeightfields, lhs.mFlatHeightfields)
-            < std::tie(rhs.mMesh, rhs.mWater, rhs.mHeightfields, rhs.mFlatHeightfields);
-    }
-
-    inline bool operator<(const RecastMeshData& lhs, const RecastMesh& rhs)
-    {
-        return std::tie(lhs.mMesh, lhs.mWater, lhs.mHeightfields, lhs.mFlatHeightfields)
-            < std::tie(rhs.getMesh(), rhs.getWater(), rhs.getHeightfields(), rhs.getFlatHeightfields());
-    }
-
-    inline bool operator<(const RecastMesh& lhs, const RecastMeshData& rhs)
-    {
-        return std::tie(lhs.getMesh(), lhs.getWater(), lhs.getHeightfields(), lhs.getFlatHeightfields())
-            < std::tie(rhs.mMesh, rhs.mWater, rhs.mHeightfields, rhs.mFlatHeightfields);
-    }
-
     struct NavMeshTilesCacheStats;
 
-    /// The navigation mesh tiles prepared for recast meshes, kept by the caches' byte budget in their one
-    /// least-recently-used order (`Resource::CacheBudget`): a tile anything uses stays, and one nothing uses stays
-    /// until the caches pass their budget and it is the least recently used of them all.
+    /// The navigation mesh tiles prepared for recast meshes, kept by the caches' byte budget
+    /// (`Resource::CacheBudget`): a tile anything uses stays, and one nothing uses stays until the caches pass their
+    /// budget, when the least recently used of the unused tiles goes before any other cache's entry
+    /// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first"). Each under the
+    /// key the tile store files it by (`NavMeshTileStore::keyOf`), with no copy of the recast mesh it was made from
+    /// (`docs/architecture.md`, "A kept tile is filed under the tile store's key").
     class NavMeshTilesCache final : private Resource::BudgetedCache
     {
     public:
@@ -58,21 +30,16 @@ namespace DetourNavigator
         {
             /// Under the cache's lock, as every count of it is.
             std::int64_t mUseCount;
-            AgentBounds mAgentBounds;
-            TilePosition mChangedTile;
-            RecastMeshData mRecastMeshData;
+            ContentStore::Key mKey;
             std::unique_ptr<PreparedNavMeshData> mPreparedNavMeshData;
             std::size_t mSize;
 
             /// The budget's stamp of when it was last let go of, which orders the free items.
             std::uint64_t mUsed = 0;
 
-            Item(const AgentBounds& agentBounds, const TilePosition& changedTile, RecastMeshData&& recastMeshData,
-                std::size_t size)
+            Item(const ContentStore::Key& key, std::size_t size)
                 : mUseCount(0)
-                , mAgentBounds(agentBounds)
-                , mChangedTile(changedTile)
-                , mRecastMeshData(std::move(recastMeshData))
+                , mKey(key)
                 , mSize(size)
             {
             }
@@ -141,10 +108,9 @@ namespace DetourNavigator
         NavMeshTilesCache(const NavMeshTilesCache&) = delete;
         NavMeshTilesCache& operator=(const NavMeshTilesCache&) = delete;
 
-        Value get(const AgentBounds& agentBounds, const TilePosition& changedTile, const RecastMesh& recastMesh);
+        Value get(const ContentStore::Key& key);
 
-        Value set(const AgentBounds& agentBounds, const TilePosition& changedTile, const RecastMesh& recastMesh,
-            std::unique_ptr<PreparedNavMeshData>&& value);
+        Value set(const ContentStore::Key& key, std::unique_ptr<PreparedNavMeshData>&& value);
 
         NavMeshTilesCacheStats getStats() const;
 
@@ -163,9 +129,8 @@ namespace DetourNavigator
         /// What evictions took since the last `destroyEvicted`, which the budget's worker destroys.
         std::list<Item> mEvictedItems;
 
-        std::map<std::tuple<AgentBounds, TilePosition, std::reference_wrapper<const RecastMeshData>>, ItemIterator,
-            std::less<>>
-            mValues;
+        /// A tree, since a table's rehash is taken under the lock a frame's look for room waits on.
+        std::map<ContentStore::Key, ItemIterator> mValues;
 
         std::optional<std::uint64_t> oldestUnheld() final;
         bool evictOldest(std::uint64_t used) final;

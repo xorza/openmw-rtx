@@ -8,12 +8,14 @@
 #include <deque>
 #include <iosfwd>
 #include <list>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
 #include <thread>
 #include <tuple>
+#include <vector>
 
 #include <boost/geometry/geometries/point.hpp>
 #include <boost/geometry/index/rtree.hpp>
@@ -61,8 +63,8 @@ namespace DetourNavigator
         JobState mState = JobState::Initial;
         std::shared_ptr<RecastMesh> mRecastMesh;
 
-        /// The key the store files the tile under, once the store's reader made it: nothing before, and where
-        /// there is no store.
+        /// The key the cache keeps the tile under and the store files it under, once the job read its recast mesh
+        /// (`processInitialJob`): nothing before.
         std::optional<ContentStore::Key> mKey;
         std::unique_ptr<PreparedNavMeshData> mStoredNavMeshData;
         std::unique_ptr<PreparedNavMeshData> mGeneratedNavMeshData;
@@ -163,7 +165,7 @@ namespace DetourNavigator
     class TileStoreReader
     {
     public:
-        TileStoreReader(AsyncNavMeshUpdater& updater, NavMeshTileStore& store, const RecastSettings& recastSettings);
+        TileStoreReader(AsyncNavMeshUpdater& updater, NavMeshTileStore& store);
 
         ~TileStoreReader();
 
@@ -177,7 +179,6 @@ namespace DetourNavigator
 
     private:
         AsyncNavMeshUpdater& mUpdater;
-        const RecastSettings& mRecastSettings;
         NavMeshTileStore& mStore;
         TileStoreJobQueue mQueue;
         std::atomic_bool mShouldStop{ false };

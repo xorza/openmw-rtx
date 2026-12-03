@@ -1,15 +1,19 @@
 #include <cstddef>
 #include <cstdint>
+#include <memory>
+#include <optional>
 #include <random>
+#include <utility>
 
 #include <gtest/gtest.h>
 
 #include <osg/Vec3f>
 
+#include <components/contentstore/key.hpp>
 #include <components/detournavigator/navmeshtilescache.hpp>
 #include <components/detournavigator/preparednavmeshdata.hpp>
 #include <components/detournavigator/recast.hpp>
-#include <components/detournavigator/recastmesh.hpp>
+#include <components/detournavigator/stats.hpp>
 #include <components/resource/cachebudget.hpp>
 
 #include "generate.hpp"
@@ -68,11 +72,10 @@ namespace
         generate(value.mPolyMeshDetail, size, random);
     }
 
-    std::unique_ptr<PreparedNavMeshData> makePeparedNavMeshData(std::int32_t size)
+    /// A tile of `size`, its values those `seed` draws: two seeds make two tiles of one size.
+    std::unique_ptr<PreparedNavMeshData> makePeparedNavMeshData(std::int32_t size, std::uint32_t seed)
     {
-        // The same sequence each run, on purpose.
-        // NOLINTNEXTLINE(bugprone-random-generator-seed)
-        std::minstd_rand random;
+        std::minstd_rand random(seed);
         auto result = std::make_unique<PreparedNavMeshData>();
         generate(*result, size, random);
         return result;
@@ -83,29 +86,57 @@ namespace
         return std::make_unique<PreparedNavMeshData>(value);
     }
 
-    Mesh makeMesh()
+    /// One entry nothing holds in a cache that goes by its use, as a model's does: stamped as it is made.
+    class ModelCache final : public Resource::BudgetedCache
     {
-        std::vector<std::int32_t> indices{ { 0, 1, 2 } };
-        std::vector<float> vertices{ { 0, 0, 0, 1, 0, 0, 1, 1, 0 } };
-        std::vector<AreaType> areaTypes{ 1, AreaType_ground };
-        return Mesh(std::move(indices), std::move(vertices), std::move(areaTypes));
-    }
+    public:
+        ModelCache(Resource::CacheBudget& budget, const std::uint64_t bytes)
+            : mBudget(budget)
+            , mBytes(bytes)
+            , mUsed(budget.stamp())
+        {
+            mBudget.join(*this, Resource::EvictionTurn::ByUse);
+            mBudget.add(mBytes);
+        }
+
+        ~ModelCache()
+        {
+            mBudget.leave(*this);
+            if (mKept)
+                mBudget.remove(mBytes);
+        }
+
+        std::optional<std::uint64_t> oldestUnheld() override { return mKept ? std::optional(mUsed) : std::nullopt; }
+
+        bool evictOldest(const std::uint64_t used) override
+        {
+            if (!mKept || used != mUsed)
+                return false;
+            mKept = false;
+            mBudget.remove(mBytes);
+            return true;
+        }
+
+        std::uint64_t destroyEvicted() override { return 0; }
+
+        bool isKept() const { return mKept; }
+
+    private:
+        Resource::CacheBudget& mBudget;
+        std::uint64_t mBytes;
+        std::uint64_t mUsed;
+        bool mKept = true;
+    };
 
     struct DetourNavigatorNavMeshTilesCacheTest : Test
     {
-        const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, { 1, 2, 3 } };
-        const TilePosition mTilePosition{ 0, 0 };
-        const Version mVersion{ 0, 0 };
-        const Mesh mMesh{ makeMesh() };
-        const std::vector<CellWater> mWater{};
-        const std::vector<Heightfield> mHeightfields{};
-        const std::vector<FlatHeightfield> mFlatHeightfields{};
-        const RecastMesh mRecastMesh{ mVersion, mMesh, mWater, mHeightfields, mFlatHeightfields };
-        std::unique_ptr<PreparedNavMeshData> mPreparedNavMeshData{ makePeparedNavMeshData(3) };
+        const ContentStore::Key mKey{ { 1, 2 } };
+        const ContentStore::Key mAnotherKey{ { 1, 3 } };
+        const ContentStore::Key mThirdKey{ { 4, 2 } };
+        std::unique_ptr<PreparedNavMeshData> mPreparedNavMeshData{ makePeparedNavMeshData(3, 1) };
 
-        const std::size_t mRecastMeshSize = sizeof(mRecastMesh) + getSize(mRecastMesh);
-        const std::size_t mRecastMeshWithWaterSize = mRecastMeshSize + sizeof(CellWater);
-        const std::size_t mPreparedNavMeshDataSize = sizeof(*mPreparedNavMeshData) + getSize(*mPreparedNavMeshData);
+        const std::size_t mItemSize
+            = sizeof(NavMeshTilesCache::Item) + sizeof(*mPreparedNavMeshData) + getSize(*mPreparedNavMeshData);
     };
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_for_empty_cache_should_return_empty_value)
@@ -113,271 +144,247 @@ namespace
         Resource::CacheBudget budget(0);
         NavMeshTilesCache cache(budget);
 
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
+        EXPECT_FALSE(cache.get(mKey));
     }
 
     /// Past the budget, a tile is handed over and kept while it is used: the budget stands past its bytes until it is
-    /// let go of, and the next insertion lets it go. What the cache held leaves the budget with it.
+    /// let go of, and the next insertion lets it go. What the cache held leaves the budget with it. **A tile is its
+    /// key and its mesh**, and nothing of what it was made from.
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_past_the_budget_hands_the_tile_over_and_keeps_it_while_used)
     {
         Resource::CacheBudget budget(0);
         {
             NavMeshTilesCache cache(budget);
             {
-                const auto result
-                    = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+                const auto result = cache.set(mKey, std::move(mPreparedNavMeshData));
                 EXPECT_TRUE(result);
-                EXPECT_EQ(budget.getHeld(), mRecastMeshSize + mPreparedNavMeshDataSize);
+                EXPECT_EQ(budget.getHeld(), mItemSize);
+                EXPECT_EQ(cache.getStats().mNavMeshCacheSize, mItemSize);
             }
-            EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mRecastMesh)) << "let go of, and nothing asked room";
+            EXPECT_TRUE(cache.get(mKey)) << "let go of, and nothing asked room";
         }
         EXPECT_EQ(budget.getHeld(), 0u) << "the cache's tiles left the budget with it";
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_should_return_cached_value)
     {
-        Resource::CacheBudget budget(mRecastMeshSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
         const auto copy = clone(*mPreparedNavMeshData);
         ASSERT_EQ(*mPreparedNavMeshData, *copy);
 
-        const auto result = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        const auto result = cache.set(mKey, std::move(mPreparedNavMeshData));
         ASSERT_TRUE(result);
         EXPECT_EQ(result.get(), *copy);
     }
 
+    /// A second tile under a key the cache holds is dropped for the first, and counts as an ask it answered.
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_existing_element_should_return_cached_element)
     {
-        Resource::CacheBudget budget(2 * (mRecastMeshSize + mPreparedNavMeshDataSize));
+        Resource::CacheBudget budget(2 * mItemSize);
         NavMeshTilesCache cache(budget);
-        auto copy = clone(*mPreparedNavMeshData);
-        const auto sameCopy = clone(*mPreparedNavMeshData);
+        const auto first = clone(*mPreparedNavMeshData);
 
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        cache.set(mKey, std::move(mPreparedNavMeshData));
         EXPECT_EQ(mPreparedNavMeshData, nullptr);
-        const auto result = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(copy));
+        const auto result = cache.set(mKey, makePeparedNavMeshData(3, 2));
         ASSERT_TRUE(result);
-        EXPECT_EQ(result.get(), *sameCopy);
+        EXPECT_EQ(result.get(), *first);
+        EXPECT_EQ(budget.getHeld(), mItemSize);
+
+        const NavMeshTilesCacheStats stats = cache.getStats();
+        EXPECT_EQ(stats.mGetCount, 1u);
+        EXPECT_EQ(stats.mHitCount, 1u);
+        EXPECT_EQ(stats.mUsedNavMeshTiles, 1u);
+        EXPECT_EQ(stats.mCachedNavMeshTiles, 0u);
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_should_return_cached_value)
     {
-        Resource::CacheBudget budget(mRecastMeshSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
         const auto copy = clone(*mPreparedNavMeshData);
 
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        const auto result = cache.get(mAgentBounds, mTilePosition, mRecastMesh);
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        const auto result = cache.get(mKey);
         ASSERT_TRUE(result);
         EXPECT_EQ(result.get(), *copy);
     }
 
-    TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_for_cache_miss_by_agent_half_extents_should_return_empty_value)
+    /// Each word of the key tells two tiles apart.
+    TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_for_another_key_should_return_empty_value)
     {
-        Resource::CacheBudget budget(1);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
-        const AgentBounds absentAgentBounds{ CollisionShapeType::Aabb, { 1, 1, 1 } };
 
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        EXPECT_FALSE(cache.get(absentAgentBounds, mTilePosition, mRecastMesh));
-    }
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        EXPECT_FALSE(cache.get(mAnotherKey)) << "the second word differs";
+        EXPECT_FALSE(cache.get(mThirdKey)) << "the first word differs";
 
-    TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_for_cache_miss_by_tile_position_should_return_empty_value)
-    {
-        Resource::CacheBudget budget(1);
-        NavMeshTilesCache cache(budget);
-        const TilePosition unexistentTilePosition{ 1, 1 };
-
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        EXPECT_FALSE(cache.get(mAgentBounds, unexistentTilePosition, mRecastMesh));
-    }
-
-    TEST_F(DetourNavigatorNavMeshTilesCacheTest, get_for_cache_miss_by_recast_mesh_should_return_empty_value)
-    {
-        Resource::CacheBudget budget(1);
-        NavMeshTilesCache cache(budget);
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh unexistentRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, unexistentRecastMesh));
+        const NavMeshTilesCacheStats stats = cache.getStats();
+        EXPECT_EQ(stats.mGetCount, 2u);
+        EXPECT_EQ(stats.mHitCount, 0u);
+        EXPECT_EQ(stats.mUsedNavMeshTiles, 0u);
+        EXPECT_EQ(stats.mCachedNavMeshTiles, 1u);
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_should_replace_unused_value)
     {
-        Resource::CacheBudget budget(mRecastMeshWithWaterSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh anotherRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-        auto anotherPreparedNavMeshData = makePeparedNavMeshData(3);
+        auto anotherPreparedNavMeshData = makePeparedNavMeshData(3, 2);
         const auto copy = clone(*anotherPreparedNavMeshData);
+        ASSERT_NE(*copy, *mPreparedNavMeshData);
 
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        const auto result
-            = cache.set(mAgentBounds, mTilePosition, anotherRecastMesh, std::move(anotherPreparedNavMeshData));
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        const auto result = cache.set(mAnotherKey, std::move(anotherPreparedNavMeshData));
         ASSERT_TRUE(result);
         EXPECT_EQ(result.get(), *copy);
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
+        EXPECT_FALSE(cache.get(mKey));
     }
 
     /// A tile in use is never let go of: a second past the budget stands beside it, the budget past its bytes.
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_should_not_replace_used_value)
     {
-        Resource::CacheBudget budget(mRecastMeshWithWaterSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh anotherRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-        auto anotherPreparedNavMeshData = makePeparedNavMeshData(3);
-
-        const auto value = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        EXPECT_TRUE(cache.set(mAgentBounds, mTilePosition, anotherRecastMesh, std::move(anotherPreparedNavMeshData)));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
-        EXPECT_GT(budget.getHeld(), budget.getBytes());
+        const auto value = cache.set(mKey, std::move(mPreparedNavMeshData));
+        EXPECT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(3, 2)));
+        EXPECT_TRUE(cache.get(mKey));
+        EXPECT_EQ(budget.getHeld(), 2 * mItemSize);
+        EXPECT_EQ(budget.getBytes(), mItemSize);
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_should_replace_unused_least_recently_set_value)
     {
-        Resource::CacheBudget budget(2 * (mRecastMeshWithWaterSize + mPreparedNavMeshDataSize));
+        Resource::CacheBudget budget(2 * mItemSize);
         NavMeshTilesCache cache(budget);
         const auto copy = clone(*mPreparedNavMeshData);
 
-        const std::vector<CellWater> leastRecentlySetWater(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh leastRecentlySetRecastMesh(
-            mVersion, mMesh, leastRecentlySetWater, mHeightfields, mFlatHeightfields);
-        auto leastRecentlySetData = makePeparedNavMeshData(3);
+        ASSERT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(3, 2))) << "the least recently set";
+        ASSERT_TRUE(cache.set(mThirdKey, makePeparedNavMeshData(3, 3))) << "the most recently set";
 
-        const std::vector<CellWater> mostRecentlySetWater(1, CellWater{ osg::Vec2i(), Water{ 2, 0.0f } });
-        const RecastMesh mostRecentlySetRecastMesh(
-            mVersion, mMesh, mostRecentlySetWater, mHeightfields, mFlatHeightfields);
-        auto mostRecentlySetData = makePeparedNavMeshData(3);
-
-        ASSERT_TRUE(
-            cache.set(mAgentBounds, mTilePosition, leastRecentlySetRecastMesh, std::move(leastRecentlySetData)));
-        ASSERT_TRUE(cache.set(mAgentBounds, mTilePosition, mostRecentlySetRecastMesh, std::move(mostRecentlySetData)));
-
-        const auto result = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        const auto result = cache.set(mKey, std::move(mPreparedNavMeshData));
         EXPECT_EQ(result.get(), *copy);
 
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, leastRecentlySetRecastMesh));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mostRecentlySetRecastMesh));
+        EXPECT_FALSE(cache.get(mAnotherKey));
+        EXPECT_TRUE(cache.get(mThirdKey));
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, set_should_replace_unused_least_recently_used_value)
     {
-        Resource::CacheBudget budget(2 * (mRecastMeshWithWaterSize + mPreparedNavMeshDataSize));
+        Resource::CacheBudget budget(2 * mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> leastRecentlyUsedWater(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh leastRecentlyUsedRecastMesh(
-            mVersion, mMesh, leastRecentlyUsedWater, mHeightfields, mFlatHeightfields);
-        auto leastRecentlyUsedData = makePeparedNavMeshData(3);
+        auto leastRecentlyUsedData = makePeparedNavMeshData(3, 2);
         const auto leastRecentlyUsedCopy = clone(*leastRecentlyUsedData);
 
-        const std::vector<CellWater> mostRecentlyUsedWater(1, CellWater{ osg::Vec2i(), Water{ 2, 0.0f } });
-        const RecastMesh mostRecentlyUsedRecastMesh(
-            mVersion, mMesh, mostRecentlyUsedWater, mHeightfields, mFlatHeightfields);
-        auto mostRecentlyUsedData = makePeparedNavMeshData(3);
+        auto mostRecentlyUsedData = makePeparedNavMeshData(3, 3);
         const auto mostRecentlyUsedCopy = clone(*mostRecentlyUsedData);
+        ASSERT_NE(*leastRecentlyUsedCopy, *mostRecentlyUsedCopy);
 
-        cache.set(mAgentBounds, mTilePosition, leastRecentlyUsedRecastMesh, std::move(leastRecentlyUsedData));
-        cache.set(mAgentBounds, mTilePosition, mostRecentlyUsedRecastMesh, std::move(mostRecentlyUsedData));
+        cache.set(mAnotherKey, std::move(leastRecentlyUsedData));
+        cache.set(mThirdKey, std::move(mostRecentlyUsedData));
 
         {
-            const auto value = cache.get(mAgentBounds, mTilePosition, leastRecentlyUsedRecastMesh);
+            const auto value = cache.get(mAnotherKey);
             ASSERT_TRUE(value);
             ASSERT_EQ(value.get(), *leastRecentlyUsedCopy);
         }
 
         {
-            const auto value = cache.get(mAgentBounds, mTilePosition, mostRecentlyUsedRecastMesh);
+            const auto value = cache.get(mThirdKey);
             ASSERT_TRUE(value);
             ASSERT_EQ(value.get(), *mostRecentlyUsedCopy);
         }
 
         const auto copy = clone(*mPreparedNavMeshData);
-        const auto result = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        const auto result = cache.set(mKey, std::move(mPreparedNavMeshData));
         EXPECT_EQ(result.get(), *copy);
 
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, leastRecentlyUsedRecastMesh));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mostRecentlyUsedRecastMesh));
+        EXPECT_FALSE(cache.get(mAnotherKey));
+        EXPECT_TRUE(cache.get(mThirdKey));
     }
 
     /// A tile past the whole budget is handed over all the same, and the budget lets go of every unused tile for it.
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, a_tile_past_the_budget_is_handed_over_and_the_unused_tiles_go_for_it)
     {
-        Resource::CacheBudget budget(2 * (mRecastMeshWithWaterSize + mPreparedNavMeshDataSize));
+        Resource::CacheBudget budget(2 * mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh tooLargeRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-        auto tooLargeData = makePeparedNavMeshData(10);
-
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        EXPECT_TRUE(cache.set(mAgentBounds, mTilePosition, tooLargeRecastMesh, std::move(tooLargeData)));
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, mRecastMesh)) << "an unused tile kept past the budget";
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        EXPECT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(10, 2)));
+        EXPECT_FALSE(cache.get(mKey)) << "an unused tile kept past the budget";
     }
 
     /// Of the tiles the budget lets go of for one past it, the used one stays and the unused goes.
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, a_tile_past_the_budget_lets_the_unused_go_and_keeps_the_used)
     {
-        Resource::CacheBudget budget(2 * (mRecastMeshWithWaterSize + mPreparedNavMeshDataSize));
+        Resource::CacheBudget budget(2 * mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> anotherWater(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh anotherRecastMesh(mVersion, mMesh, anotherWater, mHeightfields, mFlatHeightfields);
-        auto anotherData = makePeparedNavMeshData(3);
-
-        const std::vector<CellWater> tooLargeWater(1, CellWater{ osg::Vec2i(), Water{ 2, 0.0f } });
-        const RecastMesh tooLargeRecastMesh(mVersion, mMesh, tooLargeWater, mHeightfields, mFlatHeightfields);
-        auto tooLargeData = makePeparedNavMeshData(10);
-
-        const auto value = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        const auto value = cache.set(mKey, std::move(mPreparedNavMeshData));
         ASSERT_TRUE(value);
-        ASSERT_TRUE(cache.set(mAgentBounds, mTilePosition, anotherRecastMesh, std::move(anotherData)));
-        EXPECT_TRUE(cache.set(mAgentBounds, mTilePosition, tooLargeRecastMesh, std::move(tooLargeData)));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
-        EXPECT_FALSE(cache.get(mAgentBounds, mTilePosition, anotherRecastMesh));
+        ASSERT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(3, 2)));
+        EXPECT_TRUE(cache.set(mThirdKey, makePeparedNavMeshData(10, 3)));
+        EXPECT_TRUE(cache.get(mKey));
+        EXPECT_FALSE(cache.get(mAnotherKey));
+    }
+
+    /// **A tile nothing uses goes before another cache's entry, however much older that is**, and a tile in use
+    /// does not: a model older than every tile and one unused tile fill the budget. The next tile lets the unused
+    /// one go and the model stays; the one after, with every tile in use, takes the model.
+    TEST_F(DetourNavigatorNavMeshTilesCacheTest, an_unused_tile_goes_before_an_older_entry_of_another_cache)
+    {
+        constexpr std::uint64_t modelBytes = 10;
+        Resource::CacheBudget budget(mItemSize + modelBytes);
+        const ModelCache model(budget, modelBytes);
+        NavMeshTilesCache cache(budget);
+
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        ASSERT_EQ(budget.getHeld(), mItemSize + modelBytes);
+
+        const auto used = cache.set(mAnotherKey, makePeparedNavMeshData(3, 2));
+        EXPECT_FALSE(cache.get(mKey)) << "the unused tile";
+        EXPECT_TRUE(model.isKept()) << "older than the tile, and of a cache that goes by use";
+        EXPECT_EQ(budget.getHeld(), mItemSize + modelBytes);
+
+        const auto alsoUsed = cache.set(mThirdKey, makePeparedNavMeshData(3, 3));
+        EXPECT_FALSE(model.isKept()) << "every tile in use";
+        EXPECT_EQ(budget.getHeld(), 2 * mItemSize);
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest,
         release_used_after_set_then_used_by_get_item_should_left_this_item_available)
     {
-        Resource::CacheBudget budget(mRecastMeshWithWaterSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh anotherRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-        auto anotherData = makePeparedNavMeshData(3);
-
-        const auto firstCopy = cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
+        const auto firstCopy = cache.set(mKey, std::move(mPreparedNavMeshData));
         ASSERT_TRUE(firstCopy);
         {
-            const auto secondCopy = cache.get(mAgentBounds, mTilePosition, mRecastMesh);
+            const auto secondCopy = cache.get(mKey);
             ASSERT_TRUE(secondCopy);
         }
-        EXPECT_TRUE(cache.set(mAgentBounds, mTilePosition, anotherRecastMesh, std::move(anotherData)));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
+        EXPECT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(3, 2)));
+        EXPECT_TRUE(cache.get(mKey));
     }
 
     TEST_F(DetourNavigatorNavMeshTilesCacheTest, release_twice_used_item_should_left_this_item_available)
     {
-        Resource::CacheBudget budget(mRecastMeshWithWaterSize + mPreparedNavMeshDataSize);
+        Resource::CacheBudget budget(mItemSize);
         NavMeshTilesCache cache(budget);
 
-        const std::vector<CellWater> water(1, CellWater{ osg::Vec2i(), Water{ 1, 0.0f } });
-        const RecastMesh anotherRecastMesh(mVersion, mMesh, water, mHeightfields, mFlatHeightfields);
-        auto anotherData = makePeparedNavMeshData(3);
-
-        cache.set(mAgentBounds, mTilePosition, mRecastMesh, std::move(mPreparedNavMeshData));
-        const auto firstCopy = cache.get(mAgentBounds, mTilePosition, mRecastMesh);
+        cache.set(mKey, std::move(mPreparedNavMeshData));
+        const auto firstCopy = cache.get(mKey);
         ASSERT_TRUE(firstCopy);
         {
-            const auto secondCopy = cache.get(mAgentBounds, mTilePosition, mRecastMesh);
+            const auto secondCopy = cache.get(mKey);
             ASSERT_TRUE(secondCopy);
         }
-        EXPECT_TRUE(cache.set(mAgentBounds, mTilePosition, anotherRecastMesh, std::move(anotherData)));
-        EXPECT_TRUE(cache.get(mAgentBounds, mTilePosition, mRecastMesh));
+        EXPECT_TRUE(cache.set(mAnotherKey, makePeparedNavMeshData(3, 2)));
+        EXPECT_TRUE(cache.get(mKey));
     }
 }

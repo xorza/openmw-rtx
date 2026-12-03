@@ -9,6 +9,7 @@
 #include <components/esm/refid.hpp>
 #include <components/resource/bulletshape.hpp>
 
+#include "agentbounds.hpp"
 #include "cellgridbounds.hpp"
 #include "heightfieldshape.hpp"
 #include "objectid.hpp"
@@ -37,7 +38,6 @@ namespace Resource
 namespace DetourNavigator
 {
     struct Settings;
-    struct AgentBounds;
     struct Stats;
 
     struct ObjectShapes

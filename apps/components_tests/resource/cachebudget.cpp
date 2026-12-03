@@ -31,10 +31,10 @@ namespace Resource
         class CountedCache final : public BudgetedCache
         {
         public:
-            explicit CountedCache(CacheBudget& budget)
+            explicit CountedCache(CacheBudget& budget, const EvictionTurn turn = EvictionTurn::ByUse)
                 : mBudget(budget)
             {
-                mBudget.join(*this);
+                mBudget.join(*this, turn);
             }
 
             CountedCache(const CountedCache&) = delete;
@@ -84,6 +84,38 @@ namespace Resource
         private:
             CacheBudget& mBudget;
         };
+
+        /// **A cache that yields first is emptied of what nothing holds before any other lets go**: a cache by use
+        /// holds stamps 1, 2 and 6 and one that yields first 3, 4 and 5, sixty bytes. Under a budget of forty the
+        /// yielding cache's two oldest go, though both of the other's are older; under twenty its last and then the
+        /// other's oldest; and with an entry it holds beside them, thirty bytes under twenty, the entry stays and the
+        /// other cache lets its oldest go.
+        TEST(ResourceCacheBudgetTest, aCacheThatYieldsFirstIsEmptiedBeforeTheOthers)
+        {
+            CacheBudget budget(CacheBudget::sUnbounded);
+            CountedCache byUse(budget, EvictionTurn::ByUse);
+            CountedCache first(budget, EvictionTurn::First);
+            byUse.addUnheld();
+            byUse.addUnheld();
+            for (std::uint32_t at = 0; at < 3; ++at)
+                first.addUnheld();
+            byUse.addUnheld();
+            ASSERT_EQ(byUse.mUnheld, (std::deque<std::uint64_t>{ 1, 2, 6 }));
+            ASSERT_EQ(first.mUnheld, (std::deque<std::uint64_t>{ 3, 4, 5 }));
+
+            budget.setBytes(40);
+            EXPECT_EQ(byUse.mUnheld, (std::deque<std::uint64_t>{ 1, 2, 6 }));
+            EXPECT_EQ(first.mUnheld, (std::deque<std::uint64_t>{ 5 }));
+
+            budget.setBytes(20);
+            EXPECT_EQ(byUse.mUnheld, (std::deque<std::uint64_t>{ 2, 6 }));
+            EXPECT_TRUE(first.mUnheld.empty());
+
+            first.addHeld();
+            budget.makeRoom();
+            EXPECT_EQ(byUse.mUnheld, (std::deque<std::uint64_t>{ 6 }));
+            EXPECT_EQ(budget.getHeld(), 20u);
+        }
 
         /// **A look asks each cache once, and again only the one it evicted from; a cache of nothing but held entries
         /// is asked once a tick**: two caches of three unheld entries and one of five held, 110 bytes under a budget

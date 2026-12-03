@@ -38,6 +38,17 @@ namespace Resource
         ~BudgetedCache() = default;
     };
 
+    /// When a cache's entries nothing holds go, of all the caches past the budget together
+    /// (`docs/architecture.md`, "The navigator's tiles stand under the one budget and yield first").
+    enum class EvictionTurn : std::uint8_t
+    {
+        /// Before every `ByUse` cache's, the least recently used of such caches first: entries cheap to bring back
+        /// from where they are kept, as a navigator's tile is from its store.
+        First,
+        /// The least recently used first, across every `ByUse` cache.
+        ByUse,
+    };
+
     /// What the caches destroyed and took in between two asks (`CacheBudget::takeFlows`): what the heap's free memory
     /// is carried by between two reads of it (`SystemSampler`).
     struct CacheFlows
@@ -49,7 +60,8 @@ namespace Resource
     /// **The bytes the caches of what is read from files may keep between them**, and one least-recently-used
     /// order over all of them (`docs/architecture.md`, "Loading"): an entry anything outside its cache holds
     /// stays, and one nothing holds stays until the caches' bytes pass the budget, when whatever was used longest
-    /// ago goes first, whichever cache it is in. The thread whose insertion passed the budget evicts as many bytes
+    /// ago goes first, whichever cache it is in, after the caches that yield first (`EvictionTurn`) have nothing
+    /// left to let go. The thread whose insertion passed the budget evicts as many bytes
     /// as it added, so no frame absorbs a whole cache's eviction, and the worker that derives the budget destroys
     /// what went, so no frame absorbs a destruction either.
     class CacheBudget
@@ -76,8 +88,9 @@ namespace Resource
         CacheBudget(const CacheBudget&) = delete;
         CacheBudget& operator=(const CacheBudget&) = delete;
 
-        /// `cache` is held to this budget until it `leave`s, which it does before it is destroyed.
-        void join(BudgetedCache& cache);
+        /// `cache` is held to this budget until it `leave`s, which it does before it is destroyed, its entries
+        /// going in `turn`.
+        void join(BudgetedCache& cache, EvictionTurn turn);
         void leave(BudgetedCache& cache);
 
         /// The next use stamp, later than every stamp before it.
@@ -155,6 +168,7 @@ namespace Resource
         struct Member
         {
             BudgetedCache* mCache = nullptr;
+            EvictionTurn mTurn = EvictionTurn::ByUse;
 
             /// Its least recently used unheld entry's stamp, within one look: asked once as the look starts and again
             /// only after an eviction from it, where each eviction asked every cache again.

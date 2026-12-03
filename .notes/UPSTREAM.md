@@ -216,6 +216,20 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   it: a `get` between the two found the tile at nought among the busy and raised it, and the release then filed a tile
   in use among the free, where upstream's size limit and the fork's budget both evict. A fix upstream could take.
   Approved with the renderer review's plan (2026-11-20).
+- The navigator's tile cache keyed on the tile store's key (`NavMeshTilesCache::get` and `set` take a
+  `ContentStore::Key`, and `RecastMeshData` is gone): a kept tile held a copy of the recast mesh it was made from as
+  its key, 55 to 61% of its bytes, and a lookup compared whole meshes
+  (`docs/research/2026-12-03-navigator-tiles-and-the-budget.md`). The keys stand in a tree as upstream's did, by
+  the order `ContentStore::Key` gained for it. A job's key is made once, in `processInitialJob` on the updater's
+  worker, where the store's reader made it on its own thread for the jobs it was handed; `TileStoreReader` takes no
+  settings and is made in the updater's initializer. `navigator.hpp` includes `agentbounds.hpp` in place of its
+  forward declaration: `getNavMeshes` returns a map of them, and its callers had the type through the cache's
+  header alone; `asyncnavmeshupdater.hpp` includes `<map>` and `<vector>`, which it had the same way. The cache's
+  tests and its benchmark are on keys. Cost: a conflict with an edit to `navmeshtilescache.{hpp,cpp}`, their tests
+  and benchmark, `processInitialJob`, `TileStoreReader` or the two headers' includes. The user's yes, 2026-12-03.
+- The navigator's tile cache joins the budget to yield first (`Resource::EvictionTurn::First` at its `join`): a tile
+  nothing uses goes before any other cache's entry (`docs/architecture.md`). One line of `navmeshtilescache.cpp`
+  and a test beside its others. The user's yes, 2026-12-03.
 - The navigator's tiles in the content store (`DetourNavigator::NavMeshTileStore`) in place of its SQLite database,
   which leaves the build: one store for what the fork derives from the content, shared across profiles, its key
   versioned (`DetourNavigatorTileVersionTest`). A tile is keyed on its recast mesh's triangles, so `MeshSource` and

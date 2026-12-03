@@ -4,6 +4,7 @@
 #include <cassert>
 #include <mutex>
 #include <shared_mutex>
+#include <utility>
 
 namespace Resource
 {
@@ -33,12 +34,12 @@ namespace Resource
         assert(mMembers.empty() && "a cache outlived the budget it was held to");
     }
 
-    void CacheBudget::join(BudgetedCache& cache)
+    void CacheBudget::join(BudgetedCache& cache, const EvictionTurn turn)
     {
         const std::scoped_lock lock(mMembersMutex);
         assert(std::ranges::find(mMembers, &cache, &Member::mCache) == mMembers.end()
             && "a cache joined its budget twice");
-        mMembers.push_back(Member{ .mCache = &cache });
+        mMembers.push_back(Member{ .mCache = &cache, .mTurn = turn });
     }
 
     void CacheBudget::leave(BudgetedCache& cache)
@@ -140,9 +141,12 @@ namespace Resource
         std::size_t failures = 0;
         while (getHeld() > getBytes() && evicted() < most && failures <= failuresMax)
         {
+            const auto goesBefore = [](const Member& one, const Member& other) {
+                return std::pair(one.mTurn, *one.mOldest) < std::pair(other.mTurn, *other.mOldest);
+            };
             Member* oldest = nullptr;
             for (Member& member : mMembers)
-                if (member.mOldest.has_value() && (oldest == nullptr || *member.mOldest < *oldest->mOldest))
+                if (member.mOldest.has_value() && (oldest == nullptr || goesBefore(member, *oldest)))
                     oldest = &member;
 
             if (oldest == nullptr)

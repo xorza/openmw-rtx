@@ -52,14 +52,6 @@ namespace DetourNavigator
             return std::make_tuple(job.mAgentBounds, job.mChangedTile);
         }
 
-        std::unique_ptr<TileStoreReader> makeStoreReader(
-            AsyncNavMeshUpdater& updater, NavMeshTileStore* store, const Settings& settings)
-        {
-            if (store == nullptr)
-                return nullptr;
-            return std::make_unique<TileStoreReader>(updater, *store, settings.mRecast);
-        }
-
         std::size_t getNextJobId()
         {
             static std::atomic_size_t nextJobId{ 1 };
@@ -273,7 +265,7 @@ namespace DetourNavigator
         , mShouldStop()
         , mNavMeshTilesCache(budget)
         , mStore(std::move(store))
-        , mStoreReader(makeStoreReader(*this, mStore.get(), mSettings))
+        , mStoreReader(mStore == nullptr ? nullptr : std::make_unique<TileStoreReader>(*this, *mStore))
     {
         for (std::size_t i = 0; i < mSettings.get().mAsyncNavMeshUpdaterThreads; ++i)
             mThreads.emplace_back([&] { process(); });
@@ -571,8 +563,9 @@ namespace DetourNavigator
             Log(Debug::Warning) << "Failed to write debug recast mesh: " << e.what();
         }
 
-        NavMeshTilesCache::Value cachedNavMeshData
-            = mNavMeshTilesCache.get(job.mAgentBounds, job.mChangedTile, *recastMesh);
+        job.mKey = NavMeshTileStore::keyOf(
+            mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh);
+        NavMeshTilesCache::Value cachedNavMeshData = mNavMeshTilesCache.get(*job.mKey);
         std::unique_ptr<PreparedNavMeshData> preparedNavMeshData;
         const PreparedNavMeshData* preparedNavMeshDataPtr = nullptr;
 
@@ -603,8 +596,7 @@ namespace DetourNavigator
             }
             else
             {
-                cachedNavMeshData = mNavMeshTilesCache.set(
-                    job.mAgentBounds, job.mChangedTile, *recastMesh, std::move(preparedNavMeshData));
+                cachedNavMeshData = mNavMeshTilesCache.set(*job.mKey, std::move(preparedNavMeshData));
                 preparedNavMeshDataPtr = cachedNavMeshData ? &cachedNavMeshData.get() : preparedNavMeshData.get();
             }
         }
@@ -644,8 +636,7 @@ namespace DetourNavigator
             return markAsEmpty(job, navMeshCacheItem);
         }
 
-        auto cachedNavMeshData = mNavMeshTilesCache.set(
-            job.mAgentBounds, job.mChangedTile, *job.mRecastMesh, std::move(preparedNavMeshData));
+        auto cachedNavMeshData = mNavMeshTilesCache.set(*job.mKey, std::move(preparedNavMeshData));
 
         const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
 
@@ -660,8 +651,7 @@ namespace DetourNavigator
 
         const JobStatus result = handleUpdateNavMeshStatus(status, job, navMeshCacheItem, *job.mRecastMesh);
 
-        if (result == JobStatus::Done && job.mChangeType != ChangeType::update && job.mKey.has_value()
-            && generatedNavMeshData)
+        if (result == JobStatus::Done && job.mChangeType != ChangeType::update && generatedNavMeshData)
             job.mGeneratedNavMeshData = std::make_unique<PreparedNavMeshData>(*preparedNavMeshDataPtr);
 
         return result;
@@ -840,10 +830,8 @@ namespace DetourNavigator
         return mReading.size();
     }
 
-    TileStoreReader::TileStoreReader(
-        AsyncNavMeshUpdater& updater, NavMeshTileStore& store, const RecastSettings& recastSettings)
+    TileStoreReader::TileStoreReader(AsyncNavMeshUpdater& updater, NavMeshTileStore& store)
         : mUpdater(updater)
-        , mRecastSettings(recastSettings)
         , mStore(store)
         , mThread([this] { run(); })
     {
@@ -897,8 +885,6 @@ namespace DetourNavigator
     {
         mReads.fetch_add(1, std::memory_order_relaxed);
         Log(Debug::Debug) << "Processing store read job " << job.mId;
-        job.mKey = NavMeshTileStore::keyOf(
-            mRecastSettings, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *job.mRecastMesh);
         job.mStoredNavMeshData = mStore.read(*job.mKey);
     }
 }

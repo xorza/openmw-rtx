@@ -309,8 +309,18 @@ What the game reads from files (`components/resource`), changed for the handheld
   beside the pool, two admissions for one question.
 - **A preload is a guess, skipped past the budget** (`CellPreloader`), and asked again later, a door's destination
   asked before it is found, which loads its references for good. Refused: waiting for room, which stalls the queue.
-- **The navigator's tiles stand under the one budget** (`NavMeshTilesCache`), with no cap of their own: a tile is a read
-  away in the tile store. Refused: a cap derived once at a start, the fixed share this design refuses.
+- **The navigator's tiles stand under the one budget and yield first** (`NavMeshTilesCache`,
+  `Resource::EvictionTurn`), with no cap of their own: every tile stays while there is room, and past the budget a
+  tile nothing uses goes before any other cache's entry, since it is a read away in the tile store and a model is its
+  file read and built again. Unreal's streamer drops by a retention priority in the same way. Refused: a cap derived
+  once at a start, the fixed share this design refuses; tiles and models in one order by use, which kept 842 MiB of
+  tiles on a handheld's Repack tour beside 8,901 models loaded again
+  (`docs/research/2026-12-03-navigator-tiles-and-the-budget.md`); every entry ordered by its cost over its size, as
+  GreedyDual-Size and Squid's `heap GDSF`, which wants a cost nobody measured for a model and every cache ordered
+  by it.
+- **A kept tile is filed under the tile store's key**, one digest naming it in memory and on disk. Refused: upstream's
+  key, a copy of the recast mesh compared whole, which was 55 to 61% of what a tile kept
+  (`docs/research/2026-12-03-navigator-tiles-and-the-budget.md`).
 
 ## The interface
 
