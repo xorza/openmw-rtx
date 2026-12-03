@@ -79,8 +79,8 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
    handheld's, on a core at 52 to 59% of its nominal clock.
    - Look into: the task made at
      [priority 4](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element),
-     then the three tours flown again; the frame thread's cycles and clock in the record on Windows; the new
-     `Platform::Process::usage` built by MSVC, which only MinGW's syntax check has seen.
+     then the three tours flown again, which now carry the process's counts; the frame thread's cycles and clock
+     in the record on Windows.
    - Whose call: the fork's own tool and code.
 
 7. **A raise reads its whole file into a mapping of its own.** In three PBR legs a loose texture file was read

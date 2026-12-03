@@ -206,4 +206,5 @@ reading is the card's own short window, so an upload's burst is under-read.
 - The AMD iGPU at normal priority.
 - What of a raise's bytes is a first raise by steps, level after level: the count holds only a level that had stood.
 - A row that lost its tenant and took the same file again, which the count calls new.
-- The Windows implementation of `Platform::Process::usage` under MSVC: it was checked for syntax with MinGW alone.
+- The process's counts over a tour on the AMD iGPU: one vanilla land leg flown there at `95498776aa` carries them,
+  and its tours do not.
