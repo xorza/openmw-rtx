@@ -1226,8 +1226,12 @@ is a ray query.
   every frame that compiles them in (`research/2026-11-19-one-kernel-registers.md`). Each class's dispatch waits on
   the one before, which wrote the same images. Refused: a branch on the material in one kernel, which holds the
   maps' registers on every tile.
-- **A chain under a written image is one dispatch**: AMD's single-pass downsampler. Refused: a blit a level, whose
-  drains raised the p99 (`research/2026-11-13-mip-chains-in-one-pass.md`).
+- **A chain under a written image is one dispatch**: AMD's single-pass downsampler, its lanes sharing through
+  shared memory alone (`FFX_SPD_NO_WAVE_OPERATIONS`), in the upscaler's two pyramids as well. Refused: a blit a
+  level, whose drains raised the p99 (`research/2026-11-13-mip-chains-in-one-pass.md`); the downsampler's default,
+  quad swaps between lanes, which stores to shared memory a neighbouring lane loaded with no barrier between them
+  and takes a workgroup's lanes four by four for the quads, neither of which Vulkan promises, for no time a frame
+  shows (`research/2026-12-03-downsampler-shared-memory.md`).
 - **Exact numbers over smaller ones**: no f16 arithmetic, no snorm16 normals.
 - **A surface's normal is a code of two twelve-bit fields** (`packSurfaceNormal`): an octahedral axis steps 0 to
   4094, the code stays under 2^24 and exact as a float. Refused: base 4095, which every tap of every filter took

@@ -8,7 +8,9 @@
 // pass rather than on a command line: GLSL, a frame in HDR radiance, motion vectors at the render extent
 // from the pixel's centre, a reversed depth, and no sharpening. Full floats where the SDK's host takes halves
 // (`FFX_HALF`): the upscale zone's median fell from 0.364 to 0.320 ms, but a still picture moved by 0.30 to
-// 0.58 of a pixel against the quarter `aStillPictureHoldsStillThroughEveryUpscale` allows.
+// 0.58 of a pixel against the quarter `aStillPictureHoldsStillThroughEveryUpscale` allows. The two pyramids'
+// downsampler shares its lanes' texels through shared memory alone (`FFX_SPD_NO_WAVE_OPERATIONS`), as the mip chains'
+// does (`texture/mipchain.comp`).
 
 #define FFX_GPU 1
 #define FFX_GLSL 1
@@ -19,6 +21,7 @@
 #define FFX_FSR3UPSCALER_OPTION_INVERTED_DEPTH 1
 #define FFX_FSR3UPSCALER_OPTION_APPLY_SHARPENING 0
 #define FFX_FSR3UPSCALER_OPTION_REPROJECT_USE_LANCZOS_TYPE 1
+#define FFX_SPD_NO_WAVE_OPERATIONS 1
 
 #include "camera.h"
 #include "shared/fsr.h"

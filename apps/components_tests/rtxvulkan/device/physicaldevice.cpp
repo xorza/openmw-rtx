@@ -323,16 +323,16 @@ namespace Rtx
                 }
             }
             {
-                // Quads in the fragment stage alone, and in compute only the basic operations.
-                Card fragmentQuads(&describeTuring);
-                fragmentQuads.mProperties.mVulkan11.subgroupSupportedStages = VK_SHADER_STAGE_FRAGMENT_BIT;
-                EXPECT_EQ(fragmentQuads.profile().mObstacle, "no quad subgroup operations in compute shaders");
+                // Subgroups in the fragment stage alone, and in compute only the basic operations.
+                Card fragmentAlone(&describeTuring);
+                fragmentAlone.mProperties.mVulkan11.subgroupSupportedStages = VK_SHADER_STAGE_FRAGMENT_BIT;
+                EXPECT_EQ(fragmentAlone.profile().mObstacle, "no ballot subgroup operations in compute shaders");
 
                 Card basic(&describeTuring);
                 basic.mProperties.mVulkan11.subgroupSupportedOperations = VK_SUBGROUP_FEATURE_BASIC_BIT;
-                EXPECT_EQ(basic.profile().mObstacle, "no quad subgroup operations in compute shaders");
+                EXPECT_EQ(basic.profile().mObstacle, "no ballot subgroup operations in compute shaders");
 
-                // Each of the other two the stages lean on, missing alone.
+                // Each of the two the stages lean on, missing alone, and the quads no shader swaps within.
                 Card noBallot(&describeTuring);
                 noBallot.mProperties.mVulkan11.subgroupSupportedOperations
                     &= ~VkSubgroupFeatureFlags{ VK_SUBGROUP_FEATURE_BALLOT_BIT };
@@ -342,6 +342,11 @@ namespace Rtx
                 noArithmetic.mProperties.mVulkan11.subgroupSupportedOperations
                     &= ~VkSubgroupFeatureFlags{ VK_SUBGROUP_FEATURE_ARITHMETIC_BIT };
                 EXPECT_EQ(noArithmetic.profile().mObstacle, "no arithmetic subgroup operations in compute shaders");
+
+                Card noQuads(&describeTuring);
+                noQuads.mProperties.mVulkan11.subgroupSupportedOperations
+                    &= ~VkSubgroupFeatureFlags{ VK_SUBGROUP_FEATURE_QUAD_BIT };
+                EXPECT_EQ(noQuads.profile().mObstacle, "") << "a card was refused for an operation no shader asks";
             }
             {
                 // Subgroups of eight to sixteen lanes, and of 32 a compute stage cannot ask for.
