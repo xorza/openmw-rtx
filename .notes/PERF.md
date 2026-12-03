@@ -35,8 +35,8 @@ commit.
   with Mesa's disk cache off (`MESA_SHADER_CACHE_DISABLE=true`) and the set's pipeline cache folder removed, or it
   is handed the stock driver's kernels (`docs/research/2026-12-03-radv-ray-query-fields.md`).
 - **What a zone reads of the card's memory** is RADV's own counter, `bench --counters` (`VRAM read size`), at the
-  profiling clock: its bytes are the frame's and its times are not. `direct`'s row there is not the stage's
-  (`.notes/ISSUES.md`).
+  profiling clock: its bytes are the frame's and its times are not. A zone a frame opens more than once (a bounce
+  ray's stages past the first ray) reads a run of it and not the frame's sum.
 - **The AMD iGPU's own profile names the PBR stack.** A vanilla leg there reads a profile made for it
   (`--replace=config --config=<folder>`): the PBR profile's `openmw.cfg` with Morrowind's data folder alone.
 - **Build RAM peaks**: the desk's release harness from nothing 16.6 GiB (35 min cold, 4 min on a warm compiler

@@ -690,6 +690,7 @@ target_sources(
                 trace/spritetraces.hpp
                 trace/stage.hpp
                 trace/stages.hpp
+                trace/stagesteps.hpp
                 trace/tracechain.hpp
                 trace/traceinputs.hpp
                 trace/tracekernels.hpp

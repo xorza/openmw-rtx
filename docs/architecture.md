@@ -743,6 +743,10 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   arena's image still discards each frame from where another left its memory.
 - **A frame's timestamps are reset from the host as it begins** (`GpuTimer::beginFrame`), behind the wait for the
   slot's last frame, and not by a command a zone.
+- **A zone states how often a frame opens it, and the timer holds it to that** (`frameOpensMax`): once, a bounce
+  ray's stages a ray, the curve and a placement's zones twice, and the frame's bound is their sum. Refused: a bound
+  on the frame's total alone, by whose slack other work was filed under a zone's name and the tests placed the world
+  ten times into one frame.
 - **A call without a device to lose is spelled so** (`checkVkWithoutDevice`), confined to making the instance and the
   device. Refused: one overload with an optional device, which a caller could leave out.
 - **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`). Refused: a checkpoint a
@@ -1132,6 +1136,11 @@ is a ray query.
   wavefront with queues; every point's light stored. The order is one table (`sStages`), which the record, the
   compile and the kernels' listing walk: how a row's dispatch is sized and which frames record it are the row's, so
   no stage is named where the stages are recorded.
+- **Stages that share a zone open it once**, the hand-overs between them inside it (`recordStages`): a zone a row
+  gave the direct light three queries a frame, and a report read the lamp lists' counters as the zone's
+  (`research/2026-12-03-frame-memory-traffic.md`). Refused: a zone a stage, which splits the `direct` row kept
+  records compare; a frame's queries added up by the harness, exact for a count and wrong for a ratio, which RADV
+  declares in bytes as it does a size.
 - **Set 0 is pushed twice a trace**, for the launches and for the stages (`TraceInputs::push`), where it was pushed
   and three sets bound a dispatch, twelve to thirty times a frame with the same contents: every kernel of a bind
   point is made against the one layout.

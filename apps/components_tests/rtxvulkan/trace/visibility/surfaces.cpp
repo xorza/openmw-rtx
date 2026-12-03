@@ -239,8 +239,10 @@ namespace Rtx::Testing
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, std::span(&first, 1));
 
             // Handed over, as `SceneUploader` ends every hand-over: what arrives next is only what
-            // follows.
+            // follows. In a frame of its own, ended untraced: the two placements below are the next frame's
+            // (`frameOpensMax`).
             scene.clearArrivals();
+            mRenderer.skipFrame();
 
             // Its coordinates run the other way from the far wall's, so it is a mesh of its own; the blue is one texel.
             const std::array<osg::Vec2f, 4> reversedUv{ sQuadUv[2], sQuadUv[3], sQuadUv[0], sQuadUv[1] };

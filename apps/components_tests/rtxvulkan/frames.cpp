@@ -335,10 +335,14 @@ namespace Rtx
         /// the picture's.
         TEST_F(RtxFramesTest, severalPlacementsBeforeATraceAreOneFrame)
         {
+            // The scene's first placement is the frame's before: a frame places the world twice at the most
+            // (`frameOpensMax`), and these two are this one's.
+            mProbe.traceFrame(ahead(), FrameOptions{});
             moveTo(-1000.0f);
             moveTo(200.0f);
             mProbe.traceFrame(ahead(), FrameOptions{});
 
+            EXPECT_EQ(finishedHits(), sEveryPixel) << "the frame before, the wall where it was stood";
             EXPECT_EQ(finishedHits(), sEveryPixel) << "the trace read a placement other than the last";
             EXPECT_FALSE(mRenderer.finishFrame().has_value()) << "a placement came back as a frame of its own";
         }
@@ -536,6 +540,9 @@ namespace Rtx
             constexpr std::size_t centre = std::size_t{ sSize / 2 } * sSize + sSize / 2;
             moveTo(-1000.0f);
 
+            // The fixture's placement and that one are a frame's two (`frameOpensMax`), ended untraced.
+            mRenderer.skipFrame();
+
             for (std::int32_t copy = 0; copy < 2; ++copy)
             {
                 mScene.clearPlacement();
@@ -592,6 +599,9 @@ namespace Rtx
 
             Testing::poseByOneBone(scene, body, Testing::wallAt(200.0f), osg::Matrixf::identity());
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
+
+            // The fixture's placement and that one are a frame's two (`frameOpensMax`), ended untraced.
+            mRenderer.skipFrame();
 
             // Two floats a pixel: the normal's code, then the distance.
             constexpr std::size_t centre = (std::size_t{ sSize / 2 } * sSize + sSize / 2) * 2;
@@ -769,7 +779,8 @@ namespace Rtx
         /// A refitted structure is built whole again on a rota: the posed body built longest ago, on every placement
         /// that poses anything, one a placement, and never one built whole on its own arrival.
         ///
-        /// **Counted through the scene's report and driven through the placements a frame makes.** The wall alone is
+        /// **Counted through the scene's report and driven through the placements a frame makes**, each a frame ended
+        /// untraced, since a frame places the world twice at the most (`frameOpensMax`). The wall alone is
         /// built whole on every posed placement after the one it arrived on. A second body is not built again on the
         /// placement that brings it; the two then share the rota, each placement building exactly one. A placement
         /// that poses neither is not a tick of the rota.
@@ -788,6 +799,7 @@ namespace Rtx
             const std::uint64_t alone = rebuilt();
             for (std::uint64_t placement = 1; placement <= 3; ++placement)
             {
+                mRenderer.skipFrame();
                 deformTo(200.0f + static_cast<float>(placement));
                 EXPECT_EQ(rebuilt(), alone + placement) << "the wall alone, built whole on every posed placement";
             }
@@ -820,12 +832,14 @@ namespace Rtx
             };
             for (std::uint64_t placement = 1; placement <= 4; ++placement)
             {
+                mRenderer.skipFrame();
                 deformBoth(static_cast<float>(placement % 3));
                 EXPECT_EQ(rebuilt(), arrived + placement) << "one built whole a placement, and never two";
             }
 
             // And a placement that poses neither is not a placement of the rota at all, however
             // long it has been.
+            mRenderer.skipFrame();
             mScene.clearPlacement();
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
             EXPECT_EQ(rebuilt(), arrived + 4);

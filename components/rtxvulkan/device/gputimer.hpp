@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -21,9 +22,11 @@ namespace Rtx
     /// Timestamps written into the command stream, so a frame can say where its device time went, where a
     /// wall clock around a submit measures one number for eight pieces of work. Both ends wait for every
     /// stage, so a zone cannot overlap its neighbours, which would distort a renderer whose passes overlap.
-    /// Zones may span several command buffers, because each reserves and resets only the pair of queries
-    /// it writes. Where the device reads its counters (`Device::getZoneCounters`), each zone is also one
-    /// query of them, begun and ended in the command buffer that opens and closes it.
+    /// A frame's zones may stand in several command buffers, because each writes only the pair of queries
+    /// it reserved. Where the device reads its counters (`Device::getZoneCounters`), each zone is also one
+    /// query of them, begun and ended in the command buffer that opens and closes it. A frame opens each
+    /// zone as often as the zone states and no more (`frameOpensMax`): a second piece of work filed under
+    /// a zone's name is a second query, and the zone's counters are then neither's.
     class GpuTimer
     {
     public:
@@ -85,6 +88,9 @@ namespace Rtx
 
         std::vector<Zone> mZones;
         std::uint64_t mFrame = 0;
+
+        /// How often this frame opened each zone, which `open` holds to `frameOpensMax`.
+        std::array<std::uint8_t, sFrameZoneCount> mOpens{};
 
         /// Which of `mZones` is open, or `mZones.size()` for none.
         std::size_t mOpen = 0;

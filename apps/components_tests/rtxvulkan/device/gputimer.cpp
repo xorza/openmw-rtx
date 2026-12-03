@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <optional>
 #include <span>
 
@@ -20,6 +21,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/asserts.hpp>
 #include <components/rtx/common/clock.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -30,6 +32,7 @@
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
@@ -183,6 +186,11 @@ namespace Rtx
             for (const FrameZone pass : { FrameZone::Trace, FrameZone::Direct, FrameZone::Exposure, FrameZone::Tone })
                 EXPECT_GT(spent[static_cast<std::size_t>(pass)], 0.0)
                     << sFrameZoneNames.name(pass) << " took no time at all";
+
+            // **The three stages timed as the direct light are one zone and not three**: the paint, the light and
+            // the lamp lists, whose counters a zone a stage reported as the middle one's, the lamp lists'.
+            EXPECT_EQ(std::ranges::count(drawn.mGpu.spans(), FrameZone::Direct, &GpuSpan::mZone), 1)
+                << "the direct light's stages opened its zone once each";
 
             // **The containment check, which is what makes these numbers rather than noise.** Every
             // zone was recorded inside the submit `draw` waited out, and the zones do not overlap —
@@ -408,22 +416,75 @@ namespace Rtx
             }
         }
 
-        /// **A frame that opens more zones than `sMaxGpuZones` counts ends the process**, where the
-        /// zones past the pool were left out of its report without a word.
-        TEST_F(RtxGpuTimerReadTest, aFrameThatOpensMoreZonesThanCountedDies)
+        /// **A frame opens every zone as often as it states, and one opening more of any ends the process**
+        /// (`frameOpensMax`): the frame's bound is their sum, so the fullest frame fills the pool and the next
+        /// frame fills it again, and a zone opened once more is other work filed under its name, whose counters
+        /// a report read as the zone's.
+        TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies)
         {
             const Device& device = *mHarness.mDevice;
-            Testing::expectAssertDies(
-                [&] {
-                    GpuTimer timer(device, false);
-                    timer.beginFrame();
-                    const LentCommands lent = device.getPool().lend(1);
-                    Recording recording = device.getPool().begin(lent[0]);
-                    for (std::uint32_t zone = 0; zone <= sMaxGpuZones; ++zone)
-                        const GpuZone timed(&timer, recording.get(), FrameZone::Trace);
-                    std::move(recording).end();
-                },
-                "a frame opened more zones than `sMaxGpuZones` counts");
+
+            EXPECT_EQ(frameOpensMax(FrameZone::Direct), 1u);
+            EXPECT_EQ(frameOpensMax(FrameZone::Tone), 2u) << "a summed run's second store";
+            EXPECT_EQ(frameOpensMax(FrameZone::Tlas), 2u) << "a second placement";
+            EXPECT_EQ(frameOpensMax(FrameZone::Landing), Shaders::MAX_BOUNCE_RAYS);
+            EXPECT_EQ(
+                sMaxGpuZones, static_cast<std::uint32_t>(sFrameZoneCount) + 8 + 1 + 2 * (Shaders::MAX_BOUNCE_RAYS - 1))
+                << "every zone once, a placement's eight and the curve again, a ray's two a ray past the first";
+
+            const auto openAll = [&](GpuTimer& timer, const VkCommandBuffer commands, const FrameZone again) {
+                timer.beginFrame();
+                for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone)
+                    for (std::uint32_t open = 0; open < frameOpensMax(static_cast<FrameZone>(zone)); ++open)
+                        const GpuZone timed(&timer, commands, static_cast<FrameZone>(zone));
+                if (again != FrameZone::Count)
+                    const GpuZone timed(&timer, commands, again);
+            };
+
+            {
+                GpuTimer timer(device, false);
+                const LentCommands lent = device.getPool().lend(1);
+                Recording recording = device.getPool().begin(lent[0]);
+                openAll(timer, recording.get(), FrameZone::Count);
+                openAll(timer, recording.get(), FrameZone::Count);
+                std::move(recording).end();
+            }
+
+            for (const FrameZone again : { FrameZone::Direct, FrameZone::Tone, FrameZone::Landing })
+                Testing::expectAssertDies(
+                    [&] {
+                        GpuTimer timer(device, false);
+                        const LentCommands lent = device.getPool().lend(1);
+                        Recording recording = device.getPool().begin(lent[0]);
+                        openAll(timer, recording.get(), again);
+                        std::move(recording).end();
+                    },
+                    std::format("the GPU timer's {} zone was opened more often in a frame than the zone states",
+                        sFrameZoneNames.name(again)));
+        }
+
+        /// **Where asserts are off, the opening past a zone's count is left out of the report**, and the zones
+        /// after it are filed as they come: `trace` twice and `direct` once resolve to `trace` and `direct`.
+        TEST_F(RtxGpuTimerReadTest, anOpeningPastAZonesCountIsLeftOutWhereAssertsAreOff)
+        {
+            if constexpr (sAssertsOn)
+                GTEST_SKIP() << "asserts are on, so the opening dies (`aZoneOpenedMoreOftenThanItStatesDies`)";
+
+            const Device& device = *mHarness.mDevice;
+            if (device.getPhysicalDevice().getTimestampBits() == 0)
+                GTEST_SKIP() << "this device cannot write timestamps";
+
+            GpuTimer timer(device, true);
+            timer.beginFrame();
+            device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+                for (const FrameZone zone : { FrameZone::Trace, FrameZone::Trace, FrameZone::Direct })
+                    const GpuZone timed(&timer, commands, zone);
+            });
+            GpuZones zones;
+            timer.resolve(zones);
+            ASSERT_EQ(zones.spans().size(), 2u);
+            EXPECT_EQ(zones.spans()[0].mZone, FrameZone::Trace);
+            EXPECT_EQ(zones.spans()[1].mZone, FrameZone::Direct);
         }
     }
 }

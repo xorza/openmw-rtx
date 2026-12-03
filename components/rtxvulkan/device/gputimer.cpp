@@ -10,6 +10,7 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/common/asserts.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
 #include "faultreport.hpp"
@@ -83,6 +84,7 @@ namespace Rtx
     void GpuTimer::beginFrame(const std::uint64_t frame)
     {
         mZones.clear();
+        mOpens.fill(0);
         mOpen = 0;
         mFrame = frame;
 
@@ -105,12 +107,20 @@ namespace Rtx
 
         assert(mOpen == mZones.size() && "a zone was opened while another was still open");
 
-        // **A frame that wants more zones than the pool holds broke `sMaxGpuZones`**, which counts what one
-        // frame opens. Left out past the assert rather than written past the pool; the label above still
-        // names it for a capture.
-        assert(mZones.size() < sMaxGpuZones && "a frame opened more zones than `sMaxGpuZones` counts");
-        if (mZones.size() >= sMaxGpuZones)
+        // **A zone opened more often than it states is other work filed under its name** (`frameOpensMax`), and
+        // each zone held to its count holds the frame to the pool, which is their sum (`sMaxGpuZones`). An assert
+        // that names the zone, which `assert` cannot; where asserts are off the zone is left out rather than
+        // written past the pool, and the label above still names it for a capture.
+        std::uint8_t& opens = mOpens[static_cast<std::size_t>(zone)];
+        if (opens >= frameOpensMax(zone))
+        {
+            if constexpr (sAssertsOn)
+                Crash::fatal(
+                    std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name));
             return;
+        }
+        ++opens;
+        assert(mZones.size() < sMaxGpuZones && "the zones' counts come to more than the pool they are summed into");
 
         const auto first = static_cast<std::uint32_t>(mZones.size()) * 2;
         const Zone& opened = mZones.emplace_back(

@@ -358,6 +358,10 @@ namespace Rtx::Testing
         SceneIdentities emptied;
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), SceneDesc(emptied), {});
 
+        // **And no frame a previous test left open**, which that placement joined: a frame places the world twice at
+        // the most (`frameOpensMax`), and a test's two are its own whatever ran before it.
+        mRenderer.skipFrame();
+
         // And none of what a previous test told the renderer: the modes its reserve keeps room for, its gamma, its
         // upscaler, its filtering, its bounces and its sea, as the renderer was made with them, so a test that failed
         // before it put one back leaks nothing into the rest of the shard. The fog's field is put back by the one test

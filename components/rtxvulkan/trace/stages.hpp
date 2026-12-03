@@ -31,8 +31,9 @@ namespace Rtx
         GpuTimer* mTimer = nullptr;
     };
 
-    /// Records the stages of one trace in `sStages`' order, each behind everything the one before wrote, a zone
-    /// each, pushed which bounce ray it is and the list it runs over (`Shaders::StageConstants`). Set 0 stands
-    /// pushed against the stages' layout (`TraceInputs::push`).
+    /// Records the stages of one trace in `sStages`' order, each behind everything the one before wrote, in its
+    /// row's zone, which the rows recorded in a run that share one open once, pushed which bounce ray it is and
+    /// the list it runs over (`Shaders::StageConstants`). Set 0 stands pushed against the stages' layout
+    /// (`TraceInputs::push`).
     void recordStages(VkCommandBuffer commands, const StagesRun& run);
 }

@@ -119,8 +119,9 @@ namespace RtxTool
         /// a number: RADV answers a hit ratio of a zone that touched no cache as NaN, nought over
         /// nought, and such a run is left out of the median rather than sorted.
         ///
-        /// Over each run and not each frame, because a pass recorded in batches opens its zone once a batch
-        /// and a busy percentage summed over two batches is no percentage.
+        /// Over each run and not each frame: a zone a frame opens more than once repeats one piece of work
+        /// (`Rtx::frameOpensMax`), a bounce ray's stages a ray, and a busy percentage summed over two runs
+        /// is no percentage.
         std::array<double, Rtx::sMaxZoneCounters> mCounters{};
 
         /// Whether every measured frame ran it, which is what says the share above is also what

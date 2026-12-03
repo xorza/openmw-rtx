@@ -180,7 +180,6 @@ namespace Rtx
         // (`Residency::ensureRoom`): a structure a drain moves is copied tight a hand-over later, so no copy reads
         // another's, and a build lands in a slot no copy reads.
         mBuilds.clear();
-        bool copied = false;
         for (const ResidencyOp& op : ops)
         {
             if (const auto* dropped = std::get_if<DropStructure>(&op))
@@ -188,14 +187,17 @@ namespace Rtx
             else if (const auto* built = std::get_if<BuildStructure>(&op))
                 mBuilds.push_back(*built);
         }
-        for (const ResidencyOp& op : ops)
-            if (const auto* copying = std::get_if<CopyStructure>(&op))
+        if (std::ranges::any_of(ops, [](const ResidencyOp& op) { return std::holds_alternative<CopyStructure>(op); }))
+        {
+            const VkCommandBuffer commands = executing.mBatch.getCommands();
             {
-                copy(executing.mBatch.getCommands(), executing.mArena, *copying);
-                copied = true;
+                const GpuZone timed(executing.mTimer, commands, FrameZone::Compact);
+                for (const ResidencyOp& op : ops)
+                    if (const auto* copying = std::get_if<CopyStructure>(&op))
+                        copy(commands, executing.mArena, *copying);
             }
-        if (copied)
-            barrierAfterRun(executing.mBatch.getCommands());
+            barrierAfterRun(commands);
+        }
         mRefittable.compact();
 
         if (!mBuilds.empty())

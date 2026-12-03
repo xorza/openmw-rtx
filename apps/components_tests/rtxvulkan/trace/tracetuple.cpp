@@ -3,11 +3,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <span>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
+#include <components/rtx/renderer/framezone.hpp>
+#include <components/rtx/shaders/gbuffer.h>
 #include <components/rtxvulkan/trace/stage.hpp>
+#include <components/rtxvulkan/trace/stagesteps.hpp>
 #include <components/rtxvulkan/trace/tracetuple.hpp>
 
 namespace Rtx
@@ -118,6 +123,83 @@ namespace Rtx
             EXPECT_EQ(rowOf(Stage::Landing).mWhen, StageWhen::EachBounceRay);
             EXPECT_EQ(rowOf(Stage::Landing).mRuns, StageRuns::RayLandings);
             EXPECT_EQ(rowOf(Stage::LampLists).mRuns, StageRuns::LampTiles);
+        }
+
+        /// **A frame's steps are its rows in the table's order, a bounce ray's again a ray, and the steps that
+        /// follow one another in one zone are one opening of it**: the paint, the direct light and the lamp lists
+        /// are `direct`'s one run, where a zone a row read the lamp lists' counters as the zone's, and a ray's
+        /// bounce and landing open theirs once a ray.
+        TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem)
+        {
+            struct Run
+            {
+                FrameZone mZone;
+                std::vector<StageStep> mSteps;
+            };
+            const auto runsOf = [](const StageFrame& frame) {
+                std::vector<Run> runs;
+                const StageSteps recorded = stepsOf(frame);
+                const std::span<const StageStep> steps = recorded.get();
+                for (std::size_t at = 0; at < steps.size();)
+                {
+                    const std::size_t end = zoneRunEnd(steps, at);
+                    const std::span<const StageStep> run = steps.subspan(at, end - at);
+                    runs.push_back(Run{ rowOf(run.front().mStage).mZone, { run.begin(), run.end() } });
+                    at = end;
+                }
+                return runs;
+            };
+            const auto expectRuns = [&](const StageFrame& frame, const std::vector<Run>& expected) {
+                const std::vector<Run> runs = runsOf(frame);
+                ASSERT_EQ(runs.size(), expected.size());
+                for (std::size_t run = 0; run < runs.size(); ++run)
+                {
+                    SCOPED_TRACE("run " + std::to_string(run));
+                    EXPECT_EQ(runs[run].mZone, expected[run].mZone);
+                    ASSERT_EQ(runs[run].mSteps.size(), expected[run].mSteps.size());
+                    for (std::size_t step = 0; step < runs[run].mSteps.size(); ++step)
+                    {
+                        EXPECT_EQ(runs[run].mSteps[step].mStage, expected[run].mSteps[step].mStage);
+                        EXPECT_EQ(runs[run].mSteps[step].mRay, expected[run].mSteps[step].mRay);
+                    }
+                }
+                EXPECT_TRUE(opensZonesAsStated(frame));
+            };
+
+            const std::vector<StageStep> lit{ { Stage::Paint, 0 }, { Stage::Direct, 0 }, { Stage::LampLists, 0 } };
+            {
+                SCOPED_TRACE("a sea under the sun, two bounce rays");
+                expectRuns(StageFrame{ .mTuple = { .mSea = true }, .mSunUp = true, .mBounceRays = 2 },
+                    {
+                        { FrameZone::Trace, { { Stage::Visibility, 0 } } },
+                        { FrameZone::Water, { { Stage::Water, 0 } } },
+                        { FrameZone::Direct, lit },
+                        { FrameZone::Media, { { Stage::Media, 0 } } },
+                        { FrameZone::Panes, { { Stage::Panes, 0 } } },
+                        { FrameZone::Bounce, { { Stage::Bounce, 0 } } },
+                        { FrameZone::Landing, { { Stage::Landing, 0 } } },
+                        { FrameZone::Bounce, { { Stage::Bounce, 1 } } },
+                        { FrameZone::Landing, { { Stage::Landing, 1 } } },
+                    });
+            }
+            {
+                SCOPED_TRACE("dry, no bounce ray");
+                expectRuns(StageFrame{ .mTuple = { .mSea = false }, .mSunUp = true, .mBounceRays = 0 },
+                    {
+                        { FrameZone::Trace, { { Stage::Visibility, 0 } } },
+                        { FrameZone::Direct, lit },
+                        { FrameZone::Panes, { { Stage::Panes, 0 } } },
+                        { FrameZone::Bounce, { { Stage::Unbounced, 0 } } },
+                    });
+            }
+
+            EXPECT_EQ(StageSteps::sMax, 8u + 2u * Shaders::MAX_BOUNCE_RAYS)
+                << "eight rows a frame records once and two it records a bounce ray";
+            EXPECT_EQ(stepsOf(StageFrame{ .mTuple = {}, .mSunUp = true, .mBounceRays = Shaders::MAX_BOUNCE_RAYS })
+                          .get()
+                          .size(),
+                7u + 2u * Shaders::MAX_BOUNCE_RAYS)
+                << "the fullest frame: every row but the ambient's";
         }
     }
 }

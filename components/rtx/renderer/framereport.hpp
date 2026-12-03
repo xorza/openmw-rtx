@@ -27,13 +27,14 @@ namespace Rtx
     /// The most of the device's counters one zone reads (`RunProfile::mZoneCounters`).
     inline constexpr std::uint32_t sMaxZoneCounters = 16;
 
-    /// The most zones one frame may open: every zone there is, the tone pass of a summed run again,
-    /// a second placement's, `Blas` to `Ground`, where a caller places the world again before it
-    /// traces, which the game never does, and the bounce's and the landing's again for each bounce
-    /// ray past the first. A frame that opens more is a broken contract, which `GpuTimer` asserts.
-    inline constexpr std::uint32_t sMaxGpuZones = static_cast<std::uint32_t>(sFrameZoneCount) + 1
-        + (static_cast<std::uint32_t>(FrameZone::Ground) - static_cast<std::uint32_t>(FrameZone::Blas) + 1)
-        + 2 * (Shaders::MAX_BOUNCE_RAYS - 1);
+    /// The most zones one frame may open: every zone as often as it states (`frameOpensMax`), which
+    /// `GpuTimer` holds each to.
+    inline constexpr std::uint32_t sMaxGpuZones = [] {
+        std::uint32_t most = 0;
+        for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone)
+            most += frameOpensMax(static_cast<FrameZone>(zone));
+        return most;
+    }();
 
     /// Where the device spent a frame, in the order the work was recorded, or nothing where it
     /// cannot write timestamps or the renderer was made to play (`RendererOptions::mReporting`).

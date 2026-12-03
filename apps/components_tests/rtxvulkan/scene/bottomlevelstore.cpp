@@ -16,6 +16,8 @@
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/renderer/framereport.hpp>
+#include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/renderer/residencydevice.hpp>
 #include <components/rtx/renderer/residencyop.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -24,6 +26,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
@@ -180,21 +183,49 @@ namespace Rtx
                     .mBytes = price.mBytes };
             }
 
+            /// What a hand-over into `batch` is done with, its zones opened on `timer`.
+            BottomLevelStore::Executing executingInto(Batch& batch, GpuTimer* const timer)
+            {
+                return BottomLevelStore::Executing{ .mBatch = batch,
+                    .mArena = getDevice().getContent(),
+                    .mPoses = mStaged->mPoses.at(FrameSlot{}).getRun(),
+                    .mPositions = mStaged->mPositions,
+                    .mIndices = mStaged->mIndices,
+                    .mTimer = timer };
+            }
+
             /// `ops` done into a batch that waits, or rides the pool's next submit where `deferred`.
             void execute(BottomLevelStore& store, std::span<const ResidencyOp> ops, const bool deferred = false)
             {
                 Batch batch(getPool());
-                store.execute(BottomLevelStore::Executing{ .mBatch = batch,
-                                  .mArena = getDevice().getContent(),
-                                  .mPoses = mStaged->mPoses.at(FrameSlot{}).getRun(),
-                                  .mPositions = mStaged->mPositions,
-                                  .mIndices = mStaged->mIndices },
-                    mScene, ops);
+                store.execute(executingInto(batch, nullptr), mScene, ops);
                 if (deferred)
                     batch.defer();
                 else
                     batch.flush();
             }
+
+            /// `ops` done into a batch that waits, and the zones they opened in a frame's report, in order: none
+            /// where the device cannot write timestamps (`timestamps`).
+            std::vector<FrameZone> zonesOf(BottomLevelStore& store, std::span<const ResidencyOp> ops)
+            {
+                GpuTimer timer(getDevice(), true);
+                timer.beginFrame();
+                {
+                    Batch batch(getPool());
+                    store.execute(executingInto(batch, &timer), mScene, ops);
+                    batch.flush();
+                }
+                GpuZones zones;
+                timer.resolve(zones);
+                std::vector<FrameZone> opened;
+                for (const GpuSpan& span : zones.spans())
+                    opened.push_back(span.mZone);
+                return opened;
+            }
+
+            /// Whether a hand-over's zones are read at all: `zonesOf` answers none where they are not.
+            bool timestamps() { return getDevice().getPhysicalDevice().getTimestampBits() > 0; }
 
             /// Each mesh of `meshes` built.
             std::vector<ResidencyOp> builds(std::span<const MeshIndex> meshes)
@@ -243,7 +274,11 @@ namespace Rtx
 
             BottomLevelStore store(getDevice());
             const std::vector<ResidencyOp> built = builds(std::array{ grid, body });
-            execute(store, built);
+            const std::vector<FrameZone> building = zonesOf(store, built);
+            if (timestamps())
+            {
+                EXPECT_EQ(building, std::vector{ FrameZone::Blas }) << "a hand-over of builds is one zone of them";
+            }
             const VkDeviceSize gridBuilt = std::get<BuildStructure>(built[0]).mBytes;
             const VkDeviceSize bodyBuilt = std::get<BuildStructure>(built[1]).mBytes;
             ASSERT_TRUE(store.stands(grid));
@@ -272,7 +307,11 @@ namespace Rtx
                 .mTo = reserve(answered[0].mBytes, sStructureOffsetAlignment),
                 .mBytes = answered[0].mBytes,
                 .mKind = StructureCopy::Compact };
-            execute(store, std::array{ ResidencyOp(compact) });
+            const std::vector<FrameZone> copying = zonesOf(store, std::array{ ResidencyOp(compact) });
+            if (timestamps())
+            {
+                EXPECT_EQ(copying, std::vector{ FrameZone::Compact }) << "a tight copy recorded in no zone";
+            }
             EXPECT_NE(store.getAddress(grid), loose) << "the copy stood where the loose structure did";
             EXPECT_EQ(store.getLiveBytes(), answered[0].mBytes + bodyBuilt);
             EXPECT_EQ(store.getCompactableBytes(), 0u) << "an answer outlived its copy";
@@ -382,7 +421,11 @@ namespace Rtx
                 .mTo = reserve(build.mBytes, sStructureOffsetAlignment),
                 .mBytes = build.mBytes,
                 .mKind = StructureCopy::Clone };
-            execute(store, std::array{ ResidencyOp(moved) });
+            const std::vector<FrameZone> moving = zonesOf(store, std::array{ ResidencyOp(moved) });
+            if (timestamps())
+            {
+                EXPECT_EQ(moving, std::vector{ FrameZone::Compact }) << "a move recorded in no zone";
+            }
             EXPECT_NE(store.getAddress(grid), loose);
             EXPECT_EQ(store.getLiveBytes(), build.mBytes);
             EXPECT_EQ(store.getMovedOutBytes(), build.mBytes);

@@ -7,6 +7,7 @@
 #include <utility>
 
 #include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/shaders/gbuffer.h>
 
 namespace Rtx
 {
@@ -16,6 +17,9 @@ namespace Rtx
     enum class FrameZone : std::uint8_t
     {
         Blas,
+
+        /// The bottom levels a hand-over copies (`CopyStructure`): made tight, or moved whole out of a
+        /// draining slab.
         Compact,
         Refit,
         Tlas,
@@ -36,9 +40,10 @@ namespace Rtx
         Air,
         Column,
 
-        /// The trace's stages, a zone each (`sStages`): the visibility stage's eye and
-        /// peel, the water's walk, then the solid's direct light, the shafts in the water, the
-        /// layers, the bounce and its landing.
+        /// The trace's stages, each in the zone its row names (`sStages`): the visibility stage's
+        /// eye and peel, the water's walk, then the solid's direct light with its paint and the
+        /// lamp lists made behind it, the shafts in the water, the layers, the bounce and its
+        /// landing.
         Trace,
         Water,
         Direct,
@@ -82,6 +87,34 @@ namespace Rtx
     };
 
     inline constexpr std::size_t sFrameZoneCount = static_cast<std::size_t>(FrameZone::Count);
+
+    /// The most times one frame opens a zone, which the device's timer holds each to: once, since a
+    /// zone is one stretch of a frame's commands and what the device counts over it one query's,
+    /// which no reader adds up from two. More only where a frame repeats the same work whole: a
+    /// bounce ray's stages, once a ray; the curve, again into a summed run's second store; and what
+    /// a placement records, where a caller places the world again before it traces, which the game
+    /// never does.
+    constexpr std::uint32_t frameOpensMax(const FrameZone zone)
+    {
+        switch (zone)
+        {
+            case FrameZone::Blas:
+            case FrameZone::Compact:
+            case FrameZone::Refit:
+            case FrameZone::Tlas:
+            case FrameZone::Skin:
+            case FrameZone::Spread:
+            case FrameZone::Bake:
+            case FrameZone::Ground:
+            case FrameZone::Tone:
+                return 2;
+            case FrameZone::Bounce:
+            case FrameZone::Landing:
+                return Shaders::MAX_BOUNCE_RAYS;
+            default:
+                return 1;
+        }
+    }
 
     /// What the report and a capture's label call each zone. Literals, so a name's `data()` is a C
     /// string.
