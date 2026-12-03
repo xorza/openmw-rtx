@@ -312,10 +312,11 @@ namespace Rtx
             // frame, and a room of one layer a pixel 0.24 ms of its trace
             // (`docs/research/2026-11-30-panes-and-paint-bench.md`). One stack of layers for both eyes holds `panes`
             // at 192 without the maps, five waves, and `direct`, which takes the solid's glow ahead of its gather, at
-            // the rule's 128 with a relief (`docs/research/2026-11-30-stage-records-and-stores.md`).
-            constexpr std::array<Row, 13> sRadv{ {
+            // the rule's 128 with a relief (`docs/research/2026-11-30-stage-records-and-stores.md`). The eye's stage at
+            // 112 with a relief too, since a layer's eye in its relief's frame is made ahead of its sheet's point
+            // (`docs/research/2026-12-03-resolve-order-registers.md`).
+            constexpr std::array<Row, 12> sRadv{ {
                 { "visibility", {}, { 0, 112, 2048 } },
-                { "visibility", { .mRelief = true }, { 0, 128, 2048 } },
                 { "water", {}, { 0, 144, 2048 } },
                 { "water", { .mRelief = true }, { 0, 160, 2048 } },
                 { "direct", { .mMaps = false }, { 0, 96, 2048 } },

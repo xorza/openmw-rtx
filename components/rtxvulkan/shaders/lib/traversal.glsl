@@ -764,14 +764,18 @@ LayerWeight layerWeightOf(SceneAnswer met, SceneQuery asked)
     const bool detailed = asked.mDetailed;
     vec2 uv[3];
     triangleUvs(hit.mCorner, uv);
+    // **The eye in the relief's frame made ahead of the sheet's point**, which the shift takes: the frame reads the
+    // cone's two gradients and the hit's normal, and made past the point they stood through its arithmetic, where the
+    // eye's stage peaks, a wave of it with a relief on RADV (`docs/research/2026-12-03-resolve-order-registers.md`).
+    const bool shifted
+        = readsNormalMap(hit, material, detailed, NORMAL_MAP_MARCHES) && (material.mFlags & MATERIAL_PARALLAX) != 0u;
+    vec3 eye = vec3(0.0);
+    if (shifted)
+        eye = onSheet(reliefFrameOf(uv, material.mTextureTransform, cone, plane, carriedNormalOf(hit, plane)),
+            -asked.mRay.mAlong);
     TexturePoint point = texturePoint(uv, hit.mBary, material.mTextureTransform, cone, hit.mFootprint, detailed);
-    if (readsNormalMap(hit, material, detailed, NORMAL_MAP_MARCHES) && (material.mFlags & MATERIAL_PARALLAX) != 0u)
-    {
-        const ReliefFrame relief
-            = reliefFrameOf(uv, material.mTextureTransform, cone, plane, carriedNormalOf(hit, plane));
-        shiftToRelief(point, hit, material, onSheet(relief, -asked.mRay.mAlong), reliefBoundsOf(material.mRelief),
-            NORMAL_MAP_MARCHES);
-    }
+    if (shifted)
+        shiftToRelief(point, hit, material, eye, reliefBoundsOf(material.mRelief), NORMAL_MAP_MARCHES);
 
     return LayerWeight(sampledOpacity(opacity, material, point)
             * darkAt(material, instance.mMaterial, mesh, hit.mCorner, hit.mBary, point, cone, hit.mFootprint, detailed).a,
