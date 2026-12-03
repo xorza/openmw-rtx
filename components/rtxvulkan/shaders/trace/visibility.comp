@@ -76,7 +76,16 @@ struct TracedLists
 
     /// The eye met the sea, and the pixel is left to the water's stage.
     bool mWater;
+
+    /// The class of the solid the pixel's path ended on (`stageClassOf`), the plain one where it ended on none.
+    uint mSolidClass;
 };
+
+/// The class of the solid `met`, off its material's row alone, as `storedSolidClassOf` reads it off the hit stored.
+uint solidClassOf(SceneAnswer met)
+{
+    return stageClassOf(materialAt(instanceAt(met.mInstance).mMaterial).mFlags);
+}
 
 /// The trace of `pixel`: its channels and what it hands its later stages, and which of their lists
 /// its tile joins.
@@ -204,6 +213,7 @@ TracedLists tracePixel(uvec2 pixel)
     uint waterStep = RUN_IDLE;
     bool waterCut = false;
     bool detailed = true;
+    uint solidClass = STAGE_CLASS_PLAIN;
 
     // **The solid the later stages light, stored as its hit** (`storeSolidHit`): the eye's, or the
     // last a water path resolved, which is the one it found.
@@ -230,6 +240,7 @@ TracedLists tracePixel(uvec2 pixel)
         answer.mHit = true;
         answer.mDistance = met.mDistance;
         storeSolidHit(stored, met, peelAsk(peel, pixel).mQuery);
+        solidClass = solidClassOf(met);
     }
     else
     {
@@ -245,7 +256,7 @@ TracedLists tracePixel(uvec2 pixel)
             storeSolidHit(stored, met, peelAsk(peel, pixel).mQuery);
             RTX_STORE_WORDS(stageRecord, stored,
                 packWaterPending(WaterPending(arms, layer, turns, layerClass, tmin, panesThrough, armsThrough)))
-            return TracedLists(false, false, layerClass, false, true);
+            return TracedLists(false, false, layerClass, false, true, STAGE_CLASS_PLAIN);
         }
 
         // **The walk carries no surface** (`PlacedHit`): it reads where the water stands and whether and
@@ -305,6 +316,7 @@ TracedLists tracePixel(uvec2 pixel)
                 guideDistance = water.mImage.mAway;
                 solid = STAGE_WATER_PATH;
                 mirror = water.mMirror;
+                solidClass = solidClassOf(answered.mMet);
             }
 
             answer.mMotion = motionOf(pixel, origin, direction, met.mDistance, sea.mInstance, sea.mPrimitive,
@@ -476,7 +488,7 @@ TracedLists tracePixel(uvec2 pixel)
     // stage stores the layers' own over the tiles where they stand.
     storePanes(at, width, swap, noPanes(), noNearestPane());
 
-    return TracedLists(marches, layered, layerClass, decal, false);
+    return TracedLists(marches, layered, layerClass, decal, false, solidClass);
 }
 
 void main()
@@ -512,10 +524,14 @@ void main()
             panes = lists.mPanes;
             paint = lists.mPaint;
             layerClass = lists.mLayerClass;
+            solidClass = lists.mSolidClass;
         }
-
-        // **The solid's class off the hit stored for it**, its material's row alone, with no resolve.
-        solidClass = storedSolidClassOf(stored);
+        else
+        {
+            // **A pixel the trace ended keeps its solid's class off the hit stored for it**, its material's row
+            // alone, with no resolve; one traced here names it as it stores the hit, and reads back neither.
+            solidClass = storedSolidClassOf(stored);
+        }
     }
 
     // **The tile appended once a list, by one lane, after every lane's pixel**: a workgroup is a tile of
