@@ -8,6 +8,7 @@
 #include <osg/Stats>
 #include <osg/ref_ptr>
 
+#include <components/detournavigator/stats.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 
@@ -63,5 +64,12 @@ namespace RtxTool
                 Rtx::mebibytes(cache.mStats.mBytes));
         }
         return out.empty() ? std::string("no cache loaded anything") : out;
+    }
+
+    std::string describeNavigatorTiles(const DetourNavigator::NavMeshTilesCacheStats& tiles)
+    {
+        return std::format("the navigator's tiles {} found of {} asks, holds {:.1f} MiB in {} used and {} kept",
+            tiles.mHitCount, tiles.mGetCount, Rtx::mebibytes(tiles.mNavMeshCacheSize), tiles.mUsedNavMeshTiles,
+            tiles.mCachedNavMeshTiles);
     }
 }

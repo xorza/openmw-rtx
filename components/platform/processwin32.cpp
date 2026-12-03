@@ -1,6 +1,7 @@
 #include "process.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -9,6 +10,7 @@
 #include <filesystem>
 #include <iostream>
 #include <optional>
+#include <ratio>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -390,5 +392,51 @@ namespace Platform::Process
         if (count > 0)
             return count;
         return std::max<std::size_t>(1, GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+    }
+
+    std::optional<Usage> usage()
+    {
+        const HANDLE self = GetCurrentProcess();
+        FILETIME created{};
+        FILETIME exited{};
+        FILETIME kernel{};
+        FILETIME user{};
+        IO_COUNTERS io{};
+        PROCESS_MEMORY_COUNTERS memory{};
+        memory.cb = sizeof(memory);
+        if (!GetProcessTimes(self, &created, &exited, &kernel, &user) || !GetProcessIoCounters(self, &io)
+            || !GetProcessMemoryInfo(self, &memory, sizeof(memory)))
+            return std::nullopt;
+
+        // **Lived by the system's clock, which is what stamps a process's start**: a correction that steps the
+        // clock between two readings is in their difference. And the faults are the system's 32-bit count, which
+        // wraps after 16 TiB of pages faulted in.
+        FILETIME now{};
+        GetSystemTimeAsFileTime(&now);
+
+        // A `FILETIME` counts spans of 100 ns in two halves.
+        using FileTicks = std::chrono::duration<std::int64_t, std::ratio<1, 10'000'000>>;
+        const auto ticksOf = [](const FILETIME& time) {
+            return FileTicks(
+                static_cast<std::int64_t>((std::uint64_t{ time.dwHighDateTime } << 32) | time.dwLowDateTime));
+        };
+        return Usage{
+            .mLived = ticksOf(now) - ticksOf(created),
+            .mUser = ticksOf(user),
+            .mSystem = ticksOf(kernel),
+            .mFaults = memory.PageFaultCount,
+            .mReadCalls = io.ReadOperationCount,
+            .mWriteCalls = io.WriteOperationCount,
+            .mReadBytes = io.ReadTransferCount,
+            .mWrittenBytes = io.WriteTransferCount,
+            .mMajorFaults = std::nullopt,
+            .mStorage = std::nullopt,
+            .mSwitches = std::nullopt,
+        };
+    }
+
+    std::optional<MachineStalls> machineStalls()
+    {
+        return std::nullopt;
     }
 }

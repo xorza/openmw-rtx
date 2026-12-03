@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -28,6 +29,45 @@ namespace Platform::LinuxText
     /// How many times the kernel stalled an allocation to compact memory, from its counters as
     /// `/proc/vmstat` writes them (`compact_stall`), or nothing where they name none.
     std::optional<std::uint64_t> compactionStalls(std::string_view vmstat);
+
+    /// What the kernel swapped in and out, from its counters as `/proc/vmstat` writes them (`pswpin`, `pswpout`), in
+    /// pages, or nothing where either is missing or not a number.
+    struct SwappedPages
+    {
+        std::uint64_t mIn = 0;
+        std::uint64_t mOut = 0;
+
+        bool operator==(const SwappedPages&) const = default;
+    };
+    std::optional<SwappedPages> swappedPages(std::string_view vmstat);
+
+    /// How long tasks stood stalled on one resource, from its pressure file as `/proc/pressure/memory` and
+    /// `/proc/pressure/io` write it: the `total=` of its `some` line, at least one task stalled, and of its `full`
+    /// line, every task that could run stalled, in microseconds. Nothing where either line or its total is missing
+    /// or not a number.
+    struct PressureStalls
+    {
+        std::chrono::microseconds mSome{};
+        std::chrono::microseconds mFull{};
+
+        bool operator==(const PressureStalls&) const = default;
+    };
+    std::optional<PressureStalls> pressureStalls(std::string_view pressure);
+
+    /// What a process's read and write calls moved and what of it reached storage, from its I/O accounting as
+    /// `/proc/<pid>/io` writes it: `rchar`, `wchar`, `syscr`, `syscw`, `read_bytes` and `write_bytes`. Nothing where
+    /// one of the six is missing or not a number.
+    struct IoCounts
+    {
+        std::uint64_t mReadBytes = 0;
+        std::uint64_t mWrittenBytes = 0;
+        std::uint64_t mReadCalls = 0;
+        std::uint64_t mWriteCalls = 0;
+        Process::Usage::Storage mStorage;
+
+        bool operator==(const IoCounts&) const = default;
+    };
+    std::optional<IoCounts> ioCounts(std::string_view io);
 
     /// The bytes the kernel estimates it can hand out without swapping, from `/proc/meminfo`
     /// (`MemAvailable`, in kilobytes), or nothing where it names none.

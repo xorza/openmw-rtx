@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdint>
 #include <limits>
 #include <optional>
 #include <string>
@@ -10,6 +12,8 @@
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/model/benchrecord.hpp>
+#include <components/platform/heap.hpp>
+#include <components/platform/process.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
@@ -199,7 +203,9 @@ namespace RtxTool
         /// of 900 MiB with 5 stand-ins, 2 of them come and waiting for room, and holds 512 MiB, 500 of it in slots; the
         /// second issues 12 and uploads 16 MiB under 800 with 1 mesh missing, and holds 256, 200 of it in slots; the
         /// third holds 512 again, 505 in slots. Held at the most on the first and the third, 12 and 7 MiB in no slot:
-        /// 7, and the second's 56 is no figure of an arena at its fullest. And no line for a place that took none.
+        /// 7, and the second's 56 is no figure of an arena at its fullest. **And the frames' work in all beside its
+        /// most**: 30 + 12 operations, 2 + 16 MiB uploaded, 6 of the second's a level that had stood, 4 + 1 MiB
+        /// copied. And no line for a place that took none.
         TEST(RtxBenchRecordTest, theResidencyLineSaysEachFigureAtItsMost)
         {
             constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
@@ -208,6 +214,7 @@ namespace RtxTool
 
             Rtx::ResidencyReport first;
             first.mOpsIssued = 30;
+            first.mBytesUploaded = 2 * sMiB;
             first.mBytesCopied = 4 * sMiB;
             first.mCapBytes = 900 * sMiB;
             first.mMissingShown = Rtx::MissingResidents{ .mAsked = 3, .mArrived = 2 };
@@ -217,6 +224,7 @@ namespace RtxTool
             Rtx::ResidencyReport second;
             second.mOpsIssued = 12;
             second.mBytesUploaded = 16 * sMiB;
+            second.mBytesUploadedAgain = 6 * sMiB;
             second.mCapBytes = 800 * sMiB;
             second.mMissingShown = Rtx::MissingResidents{ .mMeshes = 1 };
             second.mStarvedTextures = 2;
@@ -224,6 +232,7 @@ namespace RtxTool
             second.mSlots.mBytesHeld = 256 * sMiB;
             second.mSlots.mBytesInSlots = 200 * sMiB;
             Rtx::ResidencyReport third;
+            third.mBytesCopied = sMiB;
             third.mCapBytes = 900 * sMiB;
             third.mSlots.mBytesHeld = 512 * sMiB;
             third.mSlots.mBytesInSlots = 505 * sMiB;
@@ -237,7 +246,88 @@ namespace RtxTool
                 "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 5   "
                 "meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held 512.0 MiB, 7.0 of it "
                 "in no slot, under a cap of 800.0 MiB at the least   blocks refused 0   drains given up 0, waiting on "
-                "another scene 0 frames\n");
+                "another scene 0 frames; in all   ops 42   uploaded 18.0 MiB, 6.0 of it a level that had stood   "
+                "copied 5.0 MiB\n");
+        }
+
+        /// **The host line says what is anonymous, what of it is not resident, and the heap where it says**: 1000 +
+        /// 200 = 1200 MiB, and a heap of 300 MiB with 250 in use, 50 free, in no arena apart.
+        TEST(RtxBenchRecordTest, theHostMemoryLineSaysTheAnonymousMemoryAndTheHeap)
+        {
+            constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
+            HostMemory host{ .mAnonymous = { .mResident = 1000 * sMiB, .mNotResident = 200 * sMiB },
+                .mHeap = std::nullopt };
+            EXPECT_EQ(describeHostMemory(host),
+                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it not resident\n");
+            host.mHeap = Platform::HeapHeld{ .mTaken = 300 * sMiB, .mInUse = 250 * sMiB, .mArenas = {} };
+            EXPECT_EQ(describeHostMemory(host),
+                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it not resident; the heap took 300.0 "
+                "MiB, 50.0 MiB of it free\n");
+        }
+
+        /// **What the process took over a span is its counts over the span's length**: 12 s lived on 9 + 9 s of
+        /// processor kept 18 / 12 = 1.50 busy, 9 / 12 = 0.75 in the system, with 3 MiB read and 1 MiB written; and
+        /// what a system tells apart is said where it does: 4 of the 50 faults on storage, 2 MiB of the reads from
+        /// it and 0.5 MiB owed, 30 and 9 switches. A span of no length keeps no processor busy. **And the machine's
+        /// line says what it stalled on and swapped, or nothing where every figure would read as nought**: 250 ms
+        /// on storage alone is a line, and so is 500 us, which reads 0.001 s, or 13 pages swapped, 53248 bytes
+        /// that read 0.1 MiB; 499 us and 12 pages, 49152 bytes, are none.
+        TEST(RtxBenchRecordTest, whatTheProcessTookIsItsCountsOverTheSpansLength)
+        {
+            constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
+            using Platform::Process::MachineStalls;
+            using Platform::Process::Usage;
+            Usage spent{ .mLived = std::chrono::seconds(12),
+                .mUser = std::chrono::seconds(9),
+                .mSystem = std::chrono::seconds(9),
+                .mFaults = 50,
+                .mReadCalls = 15,
+                .mWriteCalls = 1,
+                .mReadBytes = 3 * sMiB,
+                .mWrittenBytes = sMiB };
+            EXPECT_EQ(describeSpent("  since the place before", spent),
+                "  since the place before, over 12.0 s: the process kept 1.50 processors busy, 0.75 of them in the "
+                "system, took 50 faults, read 3.0 MiB in 15 calls and wrote 1.0 MiB in 1 calls\n");
+
+            spent.mMajorFaults = 4;
+            spent.mStorage = Usage::Storage{ .mReadBytes = 2 * sMiB, .mWrittenBytes = sMiB / 2 };
+            spent.mSwitches = Usage::Switches{ .mVoluntary = 30, .mInvoluntary = 9 };
+            EXPECT_EQ(describeSpent("over the run", spent),
+                "over the run, over 12.0 s: the process kept 1.50 processors busy, 0.75 of them in the system, took 50 "
+                "faults, 4 of them waiting on storage, read 3.0 MiB in 15 calls, 2.0 MiB of it from storage and wrote "
+                "1.0 MiB in 1 calls, 0.5 MiB owed to storage, and gave the processor up 30 times and lost it 9\n");
+
+            EXPECT_EQ(describeSpent("at once", Usage{ .mUser = std::chrono::seconds(1) }),
+                "at once, over 0.0 s: the process kept 0.00 processors busy, 0.00 of them in the system, took 0 "
+                "faults, read 0.0 MiB in 0 calls and wrote 0.0 MiB in 0 calls\n");
+
+            EXPECT_EQ(describeStalled("  the machine meanwhile", MachineStalls{}), "");
+            EXPECT_EQ(describeStalled("the machine",
+                          MachineStalls{ .mMemorySome = std::chrono::microseconds(499),
+                              .mMemoryFull = std::chrono::microseconds(499),
+                              .mStorageSome = std::chrono::microseconds(499),
+                              .mStorageFull = std::chrono::microseconds(499),
+                              .mSwappedInBytes = 12 * 4096,
+                              .mSwappedOutBytes = 12 * 4096 }),
+                "");
+            EXPECT_EQ(describeStalled("the machine", MachineStalls{ .mMemoryFull = std::chrono::microseconds(500) }),
+                "the machine stalled 0.000 s on memory, 0.001 of it every task, and 0.000 s on storage, 0.000 of it "
+                "every task, and swapped 0.0 MiB in and 0.0 MiB out\n");
+            EXPECT_EQ(describeStalled("the machine", MachineStalls{ .mSwappedOutBytes = 13 * 4096 }),
+                "the machine stalled 0.000 s on memory, 0.000 of it every task, and 0.000 s on storage, 0.000 of it "
+                "every task, and swapped 0.0 MiB in and 0.1 MiB out\n");
+            EXPECT_EQ(describeStalled("  the machine meanwhile",
+                          MachineStalls{ .mMemorySome = std::chrono::milliseconds(1500),
+                              .mMemoryFull = std::chrono::milliseconds(500),
+                              .mStorageSome = std::chrono::milliseconds(250),
+                              .mStorageFull = std::chrono::milliseconds(10),
+                              .mSwappedInBytes = 8 * sMiB,
+                              .mSwappedOutBytes = 20 * sMiB }),
+                "  the machine meanwhile stalled 1.500 s on memory, 0.500 of it every task, and 0.250 s on storage, "
+                "0.010 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n");
+            EXPECT_EQ(describeStalled("the machine", MachineStalls{ .mStorageSome = std::chrono::milliseconds(250) }),
+                "the machine stalled 0.000 s on memory, 0.000 of it every task, and 0.250 s on storage, 0.000 of it "
+                "every task, and swapped 0.0 MiB in and 0.0 MiB out\n");
         }
 
         /// **The ring by distance, what stands of what it holds**, only the distances holding a placement, the last
@@ -454,6 +544,7 @@ namespace RtxTool
             Rtx::ResidencyReport residency;
             residency.mOpsIssued = 81;
             residency.mBytesUploaded = 82;
+            residency.mBytesUploadedAgain = 67;
             residency.mBytesCopied = 83;
             residency.mBelowWant = 84;
             residency.mMissingShown = Rtx::MissingResidents{ .mAsked = 85, .mMeshes = 86 };
@@ -466,6 +557,26 @@ namespace RtxTool
             residency.mCapBytes = 92;
             place.mResidency.take(residency);
             place.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64, .mStarvedLooks = 65 };
+            place.mHost = HostMemory{ .mAnonymous = { .mResident = 101, .mNotResident = 102 },
+                .mHeap = Platform::HeapHeld{ .mTaken = 103, .mInUse = 104, .mArenas = { {}, {} } } };
+            using namespace std::chrono_literals;
+            place.mProcess = Platform::Process::Usage{ .mLived = 1500ms,
+                .mUser = 250ms,
+                .mSystem = 125ms,
+                .mFaults = 105,
+                .mReadCalls = 107,
+                .mWriteCalls = 108,
+                .mReadBytes = 109,
+                .mWrittenBytes = 110,
+                .mMajorFaults = 106,
+                .mStorage = Platform::Process::Usage::Storage{ .mReadBytes = 111, .mWrittenBytes = 112 },
+                .mSwitches = Platform::Process::Usage::Switches{ .mVoluntary = 113, .mInvoluntary = 114 } };
+            place.mMachine = Platform::Process::MachineStalls{ .mMemorySome = 115us,
+                .mMemoryFull = 116us,
+                .mStorageSome = 117us,
+                .mStorageFull = 118us,
+                .mSwappedInBytes = 119,
+                .mSwappedOutBytes = 120 };
 
             const std::string json = recordPlaceLine(place);
 
@@ -511,11 +622,40 @@ namespace RtxTool
                     R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 1, "opsIssued": 81, )"
                     R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 85, )"
                     R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
-                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31, "blocksRefused": 0, "drainsAbandoned": 0, "drainWaitFrames": 0}, "game": {"loadedCells": 63, )"
+                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31, )"
+                    R"("blocksRefused": 0, "drainsAbandoned": 0, "drainWaitFrames": 0, "opsIssuedInAll": 81, )"
+                    R"("bytesUploadedInAll": 82, "bytesUploadedAgainInAll": 67, "bytesCopiedInAll": 83}, )"
+                    R"("game": {"loadedCells": 63, )"
                     R"("preloadedCells": 64, )"
-                    R"("starvedLooks": 65})"),
+                    R"("starvedLooks": 65}, "host": {"anonymousResident": 101, "anonymousNotResident": 102, )"
+                    R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "process": {"livedSeconds": 1.500, )"
+                    R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, "majorFaults": 106, )"
+                    R"("readCalls": 107, "writeCalls": 108, "readBytes": 109, "writtenBytes": 110, )"
+                    R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
+                    R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
+                    R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
+                    R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, "frames": )"),
                 std::string::npos)
                 << json;
+
+            // **A system that says none of it writes nulls**, and one that tells no storage, major fault or switch
+            // apart a null for each.
+            place.mHost.reset();
+            place.mProcess->mMajorFaults.reset();
+            place.mProcess->mStorage.reset();
+            place.mProcess->mSwitches.reset();
+            place.mMachine.reset();
+            const std::string without = recordPlaceLine(place);
+            EXPECT_NE(without.find(R"("starvedLooks": 65}, "host": null, "process": {"livedSeconds": 1.500, )"
+                                   R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, )"
+                                   R"("majorFaults": null, "readCalls": 107, "writeCalls": 108, "readBytes": 109, )"
+                                   R"("writtenBytes": 110, "storageReadBytes": null, "storageWrittenBytes": null, )"
+                                   R"("voluntarySwitches": null, "involuntarySwitches": null}, "machine": null, )"),
+                std::string::npos)
+                << without;
+            place.mProcess.reset();
+            EXPECT_NE(recordPlaceLine(place).find(R"("host": null, "process": null, "machine": null, "frames": )"),
+                std::string::npos);
         }
     }
 }

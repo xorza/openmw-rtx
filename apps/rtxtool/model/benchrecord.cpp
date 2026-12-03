@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -16,6 +17,7 @@
 
 #include <apps/openmw/mwrender/rtx/mirrorknobs.hpp>
 #include <apps/rtxtool/instruments/jsontext.hpp>
+#include <components/platform/process.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -26,6 +28,8 @@
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
+
+#include "heapdescription.hpp"
 
 namespace RtxTool
 {
@@ -234,11 +238,65 @@ namespace RtxTool
                 R"({{"frames": {}, "opsIssued": {}, "bytesUploaded": {}, "bytesCopied": {}, "belowWant": {}, )"
                 R"("standIns": {}, "meshesMissing": {}, "starvedTextures": {}, "starvedStructures": {}, )"
                 R"("slotsLive": {}, "slotsRetiring": {}, "bytesHeld": {}, "capBytesLeast": {}, )"
-                R"("bytesUnusedAtMost": {}, "blocksRefused": {}, "drainsAbandoned": {}, "drainWaitFrames": {}}})",
+                R"("bytesUnusedAtMost": {}, "blocksRefused": {}, "drainsAbandoned": {}, "drainWaitFrames": {}, )"
+                R"("opsIssuedInAll": {}, "bytesUploadedInAll": {}, "bytesUploadedAgainInAll": {}, )"
+                R"("bytesCopiedInAll": {}}})",
                 most.mFrames, most.mOpsIssued, most.mBytesUploaded, most.mBytesCopied, most.mBelowWant, most.mStandIns,
                 most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
                 most.mSlotsRetiring, most.mBytesHeld, most.mCapBytesLeast, most.mBytesUnusedAtMost, most.mBlocksRefused,
-                most.mDrainsAbandoned, most.mDrainWaitFrames);
+                most.mDrainsAbandoned, most.mDrainWaitFrames, most.mOpsIssuedInAll, most.mBytesUploadedInAll,
+                most.mBytesUploadedAgainInAll, most.mBytesCopiedInAll);
+        }
+
+        /// Null where the system said nothing; the heap null where its allocator says nothing, and its arenas a count.
+        std::string asJson(const std::optional<HostMemory>& host)
+        {
+            if (!host.has_value())
+                return "null";
+            const std::string heap = host->mHeap.has_value()
+                ? std::format(R"({{"taken": {}, "inUse": {}, "arenas": {}}})", host->mHeap->mTaken, host->mHeap->mInUse,
+                      host->mHeap->mArenas.size())
+                : "null";
+            return std::format(R"({{"anonymousResident": {}, "anonymousNotResident": {}, "heap": {}}})",
+                host->mAnonymous.mResident, host->mAnonymous.mNotResident, heap);
+        }
+
+        double secondsOf(const std::chrono::nanoseconds span)
+        {
+            return std::chrono::duration<double>(span).count();
+        }
+
+        /// Null where the system said nothing, and for each count it does not tell apart.
+        std::string asJson(const std::optional<Platform::Process::Usage>& usage)
+        {
+            if (!usage.has_value())
+                return "null";
+            const auto part = [](const auto& value, const auto field) {
+                return value.has_value() ? std::format("{}", (*value).*field) : std::string("null");
+            };
+            using Usage = Platform::Process::Usage;
+            return std::format(
+                R"({{"livedSeconds": {}, "userSeconds": {}, "systemSeconds": {}, "faults": {}, "majorFaults": {}, )"
+                R"("readCalls": {}, "writeCalls": {}, "readBytes": {}, "writtenBytes": {}, "storageReadBytes": {}, )"
+                R"("storageWrittenBytes": {}, "voluntarySwitches": {}, "involuntarySwitches": {}}})",
+                jsonNumber(secondsOf(usage->mLived), 3), jsonNumber(secondsOf(usage->mUser), 3),
+                jsonNumber(secondsOf(usage->mSystem), 3), usage->mFaults, asJson(usage->mMajorFaults),
+                usage->mReadCalls, usage->mWriteCalls, usage->mReadBytes, usage->mWrittenBytes,
+                part(usage->mStorage, &Usage::Storage::mReadBytes),
+                part(usage->mStorage, &Usage::Storage::mWrittenBytes),
+                part(usage->mSwitches, &Usage::Switches::mVoluntary),
+                part(usage->mSwitches, &Usage::Switches::mInvoluntary));
+        }
+
+        std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls)
+        {
+            if (!stalls.has_value())
+                return "null";
+            return std::format(R"({{"memorySomeSeconds": {}, "memoryFullSeconds": {}, "storageSomeSeconds": {}, )"
+                               R"("storageFullSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
+                jsonNumber(secondsOf(stalls->mMemorySome), 6), jsonNumber(secondsOf(stalls->mMemoryFull), 6),
+                jsonNumber(secondsOf(stalls->mStorageSome), 6), jsonNumber(secondsOf(stalls->mStorageFull), 6),
+                stalls->mSwappedInBytes, stalls->mSwappedOutBytes);
         }
 
         std::string asJson(const Arrivals& arrivals)
@@ -489,11 +547,61 @@ namespace RtxTool
             "  residency at most   ops {}   uploaded {:.1f} MiB   copied {:.1f} MiB   below want {}   "
             "stand-ins {}   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
             "retiring   held {:.1f} MiB, {:.1f} of it in no slot, under a cap of {:.1f} MiB at the least   blocks "
-            "refused {}   drains given up {}, waiting on another scene {} frames\n",
+            "refused {}   drains given up {}, waiting on another scene {} frames; in all   ops {}   uploaded {:.1f} "
+            "MiB, {:.1f} of it a level that had stood   copied {:.1f} MiB\n",
             most.mOpsIssued, Rtx::mebibytes(most.mBytesUploaded), Rtx::mebibytes(most.mBytesCopied), most.mBelowWant,
             most.mStandIns, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
             most.mSlotsRetiring, Rtx::mebibytes(most.mBytesHeld), Rtx::mebibytes(most.mBytesUnusedAtMost),
-            Rtx::mebibytes(most.mCapBytesLeast), most.mBlocksRefused, most.mDrainsAbandoned, most.mDrainWaitFrames);
+            Rtx::mebibytes(most.mCapBytesLeast), most.mBlocksRefused, most.mDrainsAbandoned, most.mDrainWaitFrames,
+            most.mOpsIssuedInAll, Rtx::mebibytes(most.mBytesUploadedInAll),
+            Rtx::mebibytes(most.mBytesUploadedAgainInAll), Rtx::mebibytes(most.mBytesCopiedInAll));
+    }
+
+    std::string describeHostMemory(const HostMemory& host)
+    {
+        return std::format("  the process held {:.1f} MiB of anonymous memory, {:.1f} MiB of it not resident{}\n",
+            Rtx::mebibytes(host.anonymousBytes()), Rtx::mebibytes(host.mAnonymous.mNotResident),
+            host.mHeap.has_value() ? "; " + describeHeap(*host.mHeap) : std::string());
+    }
+
+    std::string describeSpent(const std::string_view lead, const Platform::Process::Usage& spent)
+    {
+        const double seconds = secondsOf(spent.mLived);
+        const auto processors
+            = [&](const std::chrono::nanoseconds ran) { return seconds > 0.0 ? secondsOf(ran) / seconds : 0.0; };
+        return std::format(
+            "{}, over {:.1f} s: the process kept {:.2f} processors busy, {:.2f} of them in the system, took {} "
+            "faults{}, read {:.1f} MiB in {} calls{} and wrote {:.1f} MiB in {} calls{}{}\n",
+            lead, seconds, processors(spent.mUser + spent.mSystem), processors(spent.mSystem), spent.mFaults,
+            spent.mMajorFaults.has_value() ? std::format(", {} of them waiting on storage", *spent.mMajorFaults) : "",
+            Rtx::mebibytes(spent.mReadBytes), spent.mReadCalls,
+            spent.mStorage.has_value()
+                ? std::format(", {:.1f} MiB of it from storage", Rtx::mebibytes(spent.mStorage->mReadBytes))
+                : "",
+            Rtx::mebibytes(spent.mWrittenBytes), spent.mWriteCalls,
+            spent.mStorage.has_value()
+                ? std::format(", {:.1f} MiB owed to storage", Rtx::mebibytes(spent.mStorage->mWrittenBytes))
+                : "",
+            spent.mSwitches.has_value() ? std::format(", and gave the processor up {} times and lost it {}",
+                                              spent.mSwitches->mVoluntary, spent.mSwitches->mInvoluntary)
+                                        : "");
+    }
+
+    std::string describeStalled(const std::string_view lead, const Platform::Process::MachineStalls& stalled)
+    {
+        // Half of the last digit each figure is written to: under it every one of them reads as nought.
+        constexpr std::chrono::microseconds stallShown(500);
+        constexpr std::uint64_t swapShown = (std::uint64_t{ 1 } << 20) / 20;
+        if (stalled.mMemorySome < stallShown && stalled.mMemoryFull < stallShown && stalled.mStorageSome < stallShown
+            && stalled.mStorageFull < stallShown && stalled.mSwappedInBytes < swapShown
+            && stalled.mSwappedOutBytes < swapShown)
+            return {};
+        return std::format(
+            "{} stalled {:.3f} s on memory, {:.3f} of it every task, and {:.3f} s on storage, {:.3f} of "
+            "it every task, and swapped {:.1f} MiB in and {:.1f} MiB out\n",
+            lead, secondsOf(stalled.mMemorySome), secondsOf(stalled.mMemoryFull), secondsOf(stalled.mStorageSome),
+            secondsOf(stalled.mStorageFull), Rtx::mebibytes(stalled.mSwappedInBytes),
+            Rtx::mebibytes(stalled.mSwappedOutBytes));
     }
 
     std::string describeTexelReads(const Rtx::TexelReads& reads)
@@ -586,6 +694,8 @@ namespace RtxTool
                 Rtx::mebibytes(place.mDriver->mResidentGtt), Rtx::mebibytes(place.mDriver->mTotalGtt),
                 Rtx::mebibytes(place.mDriver->mResidentCpu));
 
+        if (place.mHost.has_value())
+            out += describeHostMemory(*place.mHost);
         out += describeHostHeld(place.mContent);
         out += describeRingStanding(place.mContent.mRing);
         out += describeGameHeld(place.mGame);
@@ -708,6 +818,8 @@ namespace RtxTool
              << R"(, "texelReads": )" << asJson(place.mTexelReads) << R"(, "residency": )" << asJson(place.mResidency)
              << std::format(R"(, "game": {{"loadedCells": {}, "preloadedCells": {}, "starvedLooks": {}}})",
                     place.mGame.mLoadedCells, place.mGame.mPreloadedCells, place.mGame.mStarvedLooks)
+             << R"(, "host": )" << asJson(place.mHost) << R"(, "process": )" << asJson(place.mProcess)
+             << R"(, "machine": )" << asJson(place.mMachine)
              << std::format(R"(, "frames": {}, "wallSeconds": {}, "hitPercent": {}, )", place.mFrames,
                     jsonNumber(place.mWallSeconds, 4), jsonNumber(place.mHitPercent, 2))
              << R"("crossings": )" << asJson(place.mCrossings) << R"(, "arrivals": )" << asJson(place.mArrivals)

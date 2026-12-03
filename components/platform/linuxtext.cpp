@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <system_error>
@@ -12,50 +13,63 @@ namespace Platform::LinuxText
 {
     namespace
     {
-        /// The bytes a field of the kernel's `<name>:  <number> kB` lines states, or nothing where no line names
-        /// it, or its value is not a number of kilobytes.
-        std::optional<std::uint64_t> kilobytesField(std::string_view text, std::string_view field)
+        /// What follows `field` on the first line of `text` that begins with it, to the line's end, or nothing
+        /// where no line does.
+        std::optional<std::string_view> lineAfter(std::string_view text, std::string_view field)
         {
             for (std::string_view rest = text; !rest.empty();)
             {
                 const std::size_t end = rest.find('\n');
-                std::string_view line = rest.substr(0, end);
+                const std::string_view line = rest.substr(0, end);
                 rest = end == std::string_view::npos ? std::string_view() : rest.substr(end + 1);
-                if (!line.starts_with(field))
-                    continue;
-
-                line.remove_prefix(field.size());
-                line.remove_prefix(std::min(line.find_first_not_of(" \t"), line.size()));
-                std::uint64_t kilobytes = 0;
-                const std::from_chars_result read = std::from_chars(line.data(), line.data() + line.size(), kilobytes);
-                if (read.ec != std::errc{} || std::string_view(read.ptr, line.data() + line.size()) != " kB")
-                    return std::nullopt;
-                return kilobytes * 1024;
+                if (line.starts_with(field))
+                    return line.substr(field.size());
             }
             return std::nullopt;
+        }
+
+        /// The bytes a field of the kernel's `<name>:  <number> kB` lines states, or nothing where no line names
+        /// it, or its value is not a number of kilobytes.
+        std::optional<std::uint64_t> kilobytesField(std::string_view text, std::string_view field)
+        {
+            std::optional<std::string_view> line = lineAfter(text, field);
+            if (!line.has_value())
+                return std::nullopt;
+            line->remove_prefix(std::min(line->find_first_not_of(" \t"), line->size()));
+            std::uint64_t kilobytes = 0;
+            const std::from_chars_result read = std::from_chars(line->data(), line->data() + line->size(), kilobytes);
+            if (read.ec != std::errc{} || std::string_view(read.ptr, line->data() + line->size()) != " kB")
+                return std::nullopt;
+            return kilobytes * 1024;
+        }
+
+        /// The count a line that begins with `field` states, the field's separator in it: a whole number to the
+        /// line's end, or nothing where no line begins with it or what follows is not one.
+        std::optional<std::uint64_t> countField(std::string_view text, std::string_view field)
+        {
+            const std::optional<std::string_view> line = lineAfter(text, field);
+            if (!line.has_value())
+                return std::nullopt;
+            std::uint64_t value = 0;
+            const std::from_chars_result read = std::from_chars(line->data(), line->data() + line->size(), value);
+            if (read.ec != std::errc{} || read.ptr != line->data() + line->size())
+                return std::nullopt;
+            return value;
         }
     }
 
     std::optional<float> hugePageShare(std::string_view rollup)
     {
         const auto kilobytes = [&](std::string_view field) -> std::optional<std::uint64_t> {
-            for (std::string_view rest = rollup; !rest.empty();)
-            {
-                const std::size_t end = rest.find('\n');
-                std::string_view line = rest.substr(0, end);
-                rest = end == std::string_view::npos ? std::string_view() : rest.substr(end + 1);
-                if (!line.starts_with(field))
-                    continue;
-
-                line.remove_prefix(field.size());
-                line.remove_prefix(std::min(line.find_first_not_of(' '), line.size()));
-                std::uint64_t value = 0;
-                const std::from_chars_result read = std::from_chars(line.data(), line.data() + line.size(), value);
-                if (read.ec != std::errc{} || std::string_view(read.ptr, line.data() + line.size()) != " kB")
-                    return std::nullopt;
-                return value;
-            }
-            return std::uint64_t{ 0 };
+            std::optional<std::string_view> line = lineAfter(rollup, field);
+            if (!line.has_value())
+                return std::uint64_t{ 0 };
+            line->remove_prefix(std::min(line->find_first_not_of(' '), line->size()));
+            std::uint64_t value = 0;
+            const std::from_chars_result read = std::from_chars(line->data(), line->data() + line->size(), value);
+            if (read.ec != std::errc{} || std::string_view(read.ptr, line->data() + line->size()) != " kB")
+                return std::nullopt;
+            return value;
         };
 
         const std::optional<std::uint64_t> anonymous = kilobytes("Anonymous:");
@@ -106,23 +120,60 @@ namespace Platform::LinuxText
 
     std::optional<std::uint64_t> compactionStalls(std::string_view vmstat)
     {
-        constexpr std::string_view field = "compact_stall ";
-        for (std::string_view rest = vmstat; !rest.empty();)
-        {
-            const std::size_t end = rest.find('\n');
-            std::string_view line = rest.substr(0, end);
-            rest = end == std::string_view::npos ? std::string_view() : rest.substr(end + 1);
-            if (!line.starts_with(field))
-                continue;
+        return countField(vmstat, "compact_stall ");
+    }
 
-            line.remove_prefix(field.size());
-            std::uint64_t value = 0;
-            const std::from_chars_result read = std::from_chars(line.data(), line.data() + line.size(), value);
-            if (read.ec != std::errc{} || read.ptr != line.data() + line.size())
+    std::optional<SwappedPages> swappedPages(std::string_view vmstat)
+    {
+        const std::optional<std::uint64_t> in = countField(vmstat, "pswpin ");
+        const std::optional<std::uint64_t> out = countField(vmstat, "pswpout ");
+        if (!in.has_value() || !out.has_value())
+            return std::nullopt;
+        return SwappedPages{ .mIn = *in, .mOut = *out };
+    }
+
+    std::optional<PressureStalls> pressureStalls(std::string_view pressure)
+    {
+        // `some avg10=0.00 avg60=0.00 avg300=0.00 total=23007920`: the total is the line's last word.
+        const auto total = [&](const std::string_view kind) -> std::optional<std::chrono::microseconds> {
+            constexpr std::string_view word = " total=";
+            const std::optional<std::string_view> line = lineAfter(pressure, kind);
+            const std::size_t at = line.has_value() ? line->rfind(word) : std::string_view::npos;
+            if (at == std::string_view::npos)
                 return std::nullopt;
-            return value;
-        }
-        return std::nullopt;
+            const std::string_view number = line->substr(at + word.size());
+            std::int64_t microseconds = 0;
+            const std::from_chars_result read
+                = std::from_chars(number.data(), number.data() + number.size(), microseconds);
+            if (read.ec != std::errc{} || read.ptr != number.data() + number.size() || microseconds < 0)
+                return std::nullopt;
+            return std::chrono::microseconds(microseconds);
+        };
+        const std::optional<std::chrono::microseconds> some = total("some");
+        const std::optional<std::chrono::microseconds> full = total("full");
+        if (!some.has_value() || !full.has_value())
+            return std::nullopt;
+        return PressureStalls{ .mSome = *some, .mFull = *full };
+    }
+
+    std::optional<IoCounts> ioCounts(std::string_view io)
+    {
+        const std::optional<std::uint64_t> readBytes = countField(io, "rchar: ");
+        const std::optional<std::uint64_t> writtenBytes = countField(io, "wchar: ");
+        const std::optional<std::uint64_t> readCalls = countField(io, "syscr: ");
+        const std::optional<std::uint64_t> writeCalls = countField(io, "syscw: ");
+        const std::optional<std::uint64_t> storageRead = countField(io, "read_bytes: ");
+        const std::optional<std::uint64_t> storageWritten = countField(io, "write_bytes: ");
+        if (!readBytes.has_value() || !writtenBytes.has_value() || !readCalls.has_value() || !writeCalls.has_value()
+            || !storageRead.has_value() || !storageWritten.has_value())
+            return std::nullopt;
+        return IoCounts{
+            .mReadBytes = *readBytes,
+            .mWrittenBytes = *writtenBytes,
+            .mReadCalls = *readCalls,
+            .mWriteCalls = *writeCalls,
+            .mStorage = { .mReadBytes = *storageRead, .mWrittenBytes = *storageWritten },
+        };
     }
 
     std::optional<DriverClient> driverClient(std::string_view fdinfo)

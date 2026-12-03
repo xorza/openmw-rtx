@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -202,4 +203,111 @@ namespace Platform::Process
 
     /// `DriverMemory` of this process, now.
     std::optional<DriverMemory> driverMemory();
+
+    /// **What a process took of its machine since it started**, every thread's share, those that ended among them:
+    /// how long it has lived, the processor time it ran in its own code and in the system's, the page faults it took,
+    /// and what its read and write calls moved and in how many calls, whatever they read: a file's bytes the system
+    /// held in memory count as those it fetched do, and so do a pipe's. Counts that only grow, so two readings'
+    /// difference (`since`) is what the span between them took.
+    struct Usage
+    {
+        /// What reached the storage under the files, in bytes: what the process caused to be fetched, a page of a
+        /// mapped file among them, and what it dirtied that the system then owes the storage.
+        struct Storage
+        {
+            std::uint64_t mReadBytes = 0;
+            std::uint64_t mWrittenBytes = 0;
+
+            bool operator==(const Storage&) const = default;
+        };
+
+        /// How many times a thread gave the processor up to wait, and how many times the system took it away.
+        struct Switches
+        {
+            std::uint64_t mVoluntary = 0;
+            std::uint64_t mInvoluntary = 0;
+
+            bool operator==(const Switches&) const = default;
+        };
+
+        std::chrono::nanoseconds mLived{};
+        std::chrono::nanoseconds mUser{};
+        std::chrono::nanoseconds mSystem{};
+        std::uint64_t mFaults = 0;
+        std::uint64_t mReadCalls = 0;
+        std::uint64_t mWriteCalls = 0;
+        std::uint64_t mReadBytes = 0;
+        std::uint64_t mWrittenBytes = 0;
+
+        /// **What Linux tells apart and Windows does not**, nothing there: the faults that waited on storage, of
+        /// `mFaults`; the storage's own traffic, of the calls'; and the switches.
+        std::optional<std::uint64_t> mMajorFaults{};
+        std::optional<Storage> mStorage{};
+        std::optional<Switches> mSwitches{};
+
+        bool operator==(const Usage&) const = default;
+
+        /// What the process took between `earlier` and this reading, a later one of the same process: each count's
+        /// difference, and what only one of the two tells apart as nothing.
+        constexpr Usage since(const Usage& earlier) const
+        {
+            Usage spent{
+                .mLived = mLived - earlier.mLived,
+                .mUser = mUser - earlier.mUser,
+                .mSystem = mSystem - earlier.mSystem,
+                .mFaults = mFaults - earlier.mFaults,
+                .mReadCalls = mReadCalls - earlier.mReadCalls,
+                .mWriteCalls = mWriteCalls - earlier.mWriteCalls,
+                .mReadBytes = mReadBytes - earlier.mReadBytes,
+                .mWrittenBytes = mWrittenBytes - earlier.mWrittenBytes,
+            };
+            if (mMajorFaults.has_value() && earlier.mMajorFaults.has_value())
+                spent.mMajorFaults = *mMajorFaults - *earlier.mMajorFaults;
+            if (mStorage.has_value() && earlier.mStorage.has_value())
+                spent.mStorage = Storage{ .mReadBytes = mStorage->mReadBytes - earlier.mStorage->mReadBytes,
+                    .mWrittenBytes = mStorage->mWrittenBytes - earlier.mStorage->mWrittenBytes };
+            if (mSwitches.has_value() && earlier.mSwitches.has_value())
+                spent.mSwitches = Switches{ .mVoluntary = mSwitches->mVoluntary - earlier.mSwitches->mVoluntary,
+                    .mInvoluntary = mSwitches->mInvoluntary - earlier.mSwitches->mInvoluntary };
+            return spent;
+        }
+    };
+
+    /// `Usage` of this process, now: a handful of system calls, asked at a stop's end and never on a frame. Nothing
+    /// where the system does not say all of it, a Linux kernel built without a task's I/O accounting among them.
+    std::optional<Usage> usage();
+
+    /// **What the machine's tasks waited for and what it swapped, since it started**: how long at least one task
+    /// stood stalled for memory, and how long every task that could run did, the same for storage (Linux's pressure
+    /// stall information, `some` and `full`), and the bytes the system moved out to its swap and back. **The
+    /// machine's, and not this process's alone**: what a run on a machine short of memory reads beside its frames,
+    /// since a frame stalled there is the machine's reclaim, compaction or swap, and no zone of the frame holds it.
+    struct MachineStalls
+    {
+        std::chrono::microseconds mMemorySome{};
+        std::chrono::microseconds mMemoryFull{};
+        std::chrono::microseconds mStorageSome{};
+        std::chrono::microseconds mStorageFull{};
+        std::uint64_t mSwappedInBytes = 0;
+        std::uint64_t mSwappedOutBytes = 0;
+
+        bool operator==(const MachineStalls&) const = default;
+
+        /// What the machine stalled and swapped between `earlier` and this reading, a later one.
+        constexpr MachineStalls since(const MachineStalls& earlier) const
+        {
+            return MachineStalls{
+                .mMemorySome = mMemorySome - earlier.mMemorySome,
+                .mMemoryFull = mMemoryFull - earlier.mMemoryFull,
+                .mStorageSome = mStorageSome - earlier.mStorageSome,
+                .mStorageFull = mStorageFull - earlier.mStorageFull,
+                .mSwappedInBytes = mSwappedInBytes - earlier.mSwappedInBytes,
+                .mSwappedOutBytes = mSwappedOutBytes - earlier.mSwappedOutBytes,
+            };
+        }
+    };
+
+    /// `MachineStalls` of this machine, now. Nothing on a system that is not Linux, or on a kernel that accounts no
+    /// pressure (`CONFIG_PSI`, `psi=0`).
+    std::optional<MachineStalls> machineStalls();
 }

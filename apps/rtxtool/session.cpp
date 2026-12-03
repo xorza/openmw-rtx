@@ -27,8 +27,9 @@
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/detournavigator/navigator.hpp>
+#include <components/detournavigator/stats.hpp>
 #include <components/misc/result.hpp>
-#include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
@@ -503,6 +504,13 @@ namespace RtxTool
 
         mRecord.add(
             mMeasurer.finish(stop, context, report, route.has_value() ? mCamera.getTravelled(*route) : 1.0f, mWriter));
+
+        // What the process holds of the system's memory, at every stop's end: a run cut short still says it.
+        if (const std::optional<HostMemory>& host = mRecord.getPlaces().back().mHost; host.has_value())
+            Log(Debug::Info) << std::format(
+                "Host memory after stop {}: {:.1f} MiB anonymous resident, {:.1f} MiB not resident{}", (mAt + 1),
+                Rtx::mebibytes(host->mAnonymous.mResident), Rtx::mebibytes(host->mAnonymous.mNotResident),
+                host->mHeap.has_value() ? "; " + describeHeap(*host->mHeap) : std::string());
         if (mWatch.has_value())
         {
             mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
@@ -550,27 +558,17 @@ namespace RtxTool
         // What the game's resource caches read so far, at every stop's end: a run cut short still says it.
         Resource::ResourceSystem& resources = *MWBase::Environment::get().getResourceSystem();
         const Resource::CacheBudget& budget = resources.getCacheBudget();
-        Log(Debug::Info) << "Resource caches after stop " << (mAt + 1) << ": "
-                         << describeResourceCaches(readResourceCaches(resources))
-                         << std::format(
-                                "; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room finding all in use",
-                                Rtx::mebibytes(budget.getHeld()), Rtx::mebibytes(budget.getBytes()),
-                                budget.getStarvedLooks());
+        Log(Debug::Info)
+            << "Resource caches after stop " << (mAt + 1) << ": "
+            << describeResourceCaches(readResourceCaches(resources)) << "; "
+            << describeNavigatorTiles(MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater.mCache)
+            << std::format("; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room finding all in use",
+                   Rtx::mebibytes(budget.getHeld()), Rtx::mebibytes(budget.getBytes()), budget.getStarvedLooks());
 
-        // And what the process holds of the system's memory beside them, whose peak the report says.
-        if (const std::optional<Platform::Process::AnonymousMemory> anonymous = Platform::Process::anonymousMemory();
-            anonymous.has_value())
-        {
-            const std::optional<Platform::HeapHeld> heap = Platform::heapHeld();
-            const std::chrono::nanoseconds slowest = resources.getMemoryArbiter().takeSlowestRead();
-            Log(Debug::Info) << std::format(
-                "Host memory after stop {}: {:.1f} MiB anonymous resident, {:.1f} MiB not resident{}; the system read "
-                "in {:.2f} ms at the most since the stop before",
-                (mAt + 1), Rtx::mebibytes(anonymous->mResident), Rtx::mebibytes(anonymous->mNotResident),
-                heap.has_value() ? "; " + describeHeap(*heap) : std::string(),
-                std::chrono::duration<double, std::milli>(slowest).count());
-            mRecord.noteHostMemory(currentStop().mName, *anonymous, heap);
-        }
+        // And how long the system took to say what memory it has, at the most: a read the caches' budget waits on.
+        Log(Debug::Info) << std::format(
+            "The system's memory after stop {} read in {:.2f} ms at the most since the stop before", (mAt + 1),
+            std::chrono::duration<double, std::milli>(resources.getMemoryArbiter().takeSlowestRead()).count());
 
         mStarted = false;
         ++mAt;

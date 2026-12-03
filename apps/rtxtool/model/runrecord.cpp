@@ -64,6 +64,15 @@ namespace RtxTool
             return peak == places.end() || key(*peak) == 0 ? nullptr : &*peak;
         }
 
+        /// What the machine stalled on between two places' ends, as `describeStalled` says it under `lead`, or
+        /// nothing where either carries no reading.
+        std::string stalledBetween(const std::string_view lead, const BenchPlace& earlier, const BenchPlace& later)
+        {
+            if (!earlier.mMachine.has_value() || !later.mMachine.has_value())
+                return {};
+            return describeStalled(lead, later.mMachine->since(*earlier.mMachine));
+        }
+
         /// A run's peak of each figure a stop's end measured, a line each, with the stop that found it; the counts
         /// that only grow are the last stop's. A figure no stop found is left out, as a renderer that does not say it.
         std::string describePeaks(const std::vector<BenchPlace>& places)
@@ -199,17 +208,21 @@ namespace RtxTool
             mReport += describeHeader(mHeader);
         }
         mPlaces.push_back(std::move(place));
-        mReport += describePlace(mPlaces.back(), mHeader.mMeasures);
-    }
+        const BenchPlace& added = mPlaces.back();
+        mReport += describePlace(added, mHeader.mMeasures);
 
-    void RunRecord::noteHostMemory(const std::string_view stop, const Platform::Process::AnonymousMemory& anonymous,
-        std::optional<Platform::HeapHeld> heap)
-    {
-        const auto held
-            = [](const Platform::Process::AnonymousMemory& memory) { return memory.mResident + memory.mNotResident; };
-        if (mHostPeak.has_value() && held(anonymous) <= held(mHostPeak->mAnonymous))
+        // **What the place took of the machine**: the first from the program's start, and each after it since the
+        // place before, with what the machine stalled on meanwhile.
+        if (mPlaces.size() == 1)
+        {
+            if (added.mProcess.has_value())
+                mReport += describeSpent("  since the process started", *added.mProcess);
             return;
-        mHostPeak = HostPeak{ .mStop = std::string(stop), .mAnonymous = anonymous, .mHeap = std::move(heap) };
+        }
+        const BenchPlace& before = mPlaces[mPlaces.size() - 2];
+        if (added.mProcess.has_value() && before.mProcess.has_value())
+            mReport += describeSpent("  since the place before", added.mProcess->since(*before.mProcess));
+        mReport += stalledBetween("  the machine meanwhile", before, added);
     }
 
     void RunRecord::checked(const Check check, const bool held)
@@ -267,20 +280,31 @@ namespace RtxTool
                 "a worst frame may be one\n",
                 *stalls - *mCompactionStalls);
 
-        // **What the process held of the system's memory at its peak**: on a machine short of memory what it holds
-        // the system takes from everything else, and the heap's free share says whether it is data or what the
-        // allocator kept of what was freed.
-        if (mHostPeak.has_value())
+        // **What the process held of the system's memory at its peak**, resident and not together, the first place
+        // that held as much.
+        if (const BenchPlace* const peak = peakOf(mPlaces,
+                [](const BenchPlace& place) { return place.mHost.has_value() ? place.mHost->anonymousBytes() : 0; }))
         {
-            const HostPeak& peak = *mHostPeak;
+            const HostMemory& host = *peak->mHost;
             mReport += std::format(
                 "\nthe process held at most {:.1f} MiB of anonymous memory, {:.1f} MiB of it not resident, "
                 "at {}",
-                Rtx::mebibytes(peak.mAnonymous.mResident + peak.mAnonymous.mNotResident),
-                Rtx::mebibytes(peak.mAnonymous.mNotResident), peak.mStop);
-            if (peak.mHeap.has_value())
-                mReport += "; there " + describeHeap(*peak.mHeap);
+                Rtx::mebibytes(host.anonymousBytes()), Rtx::mebibytes(host.mAnonymous.mNotResident), peak->mView);
+            if (host.mHeap.has_value())
+                mReport += "; there " + describeHeap(*host.mHeap);
             mReport += '\n';
+        }
+
+        // **What the whole run took of the machine**, the program's start with it, and what the machine stalled on
+        // from the first place's end, where its counts are first read: a run of one place has said it.
+        if (mPlaces.size() > 1)
+        {
+            std::string spent;
+            if (const std::optional<Platform::Process::Usage>& usage = mPlaces.back().mProcess; usage.has_value())
+                spent += describeSpent("over the run, from the program's start", *usage);
+            spent += stalledBetween("the machine since the first place", mPlaces.front(), mPlaces.back());
+            if (!spent.empty())
+                mReport += '\n' + spent;
         }
 
         // **Each figure a stop's end measured, at the run's peak**, with the stop that found it: the device by use,

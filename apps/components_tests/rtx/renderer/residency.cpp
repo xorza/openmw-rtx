@@ -496,15 +496,92 @@ namespace Rtx
             // **The raise is one level step in view**, counted on the hand-over it stood on: `other` stood at its want
             // all along.
             std::uint32_t steps = world.mResidency.getReport().mLevelSteps;
+            std::uint64_t uploaded = world.mResidency.getReport().mBytesUploaded;
+            std::uint64_t again = world.mResidency.getReport().mBytesUploadedAgain;
             for (std::uint32_t frame = 0; frame < 3; ++frame)
             {
                 world.frame();
                 steps += world.mResidency.getReport().mLevelSteps;
+                uploaded += world.mResidency.getReport().mBytesUploaded;
+                again += world.mResidency.getReport().mBytesUploadedAgain;
             }
             EXPECT_EQ(steps, 1u);
             EXPECT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.standingOf(other), std::optional<std::uint8_t>(0));
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
+
+            // **Lowered for the cap and raised once more, the raise uploads a level that had stood**: the first
+            // raise's bytes over, every one of them counted again, where the first raise counted none.
+            EXPECT_GT(uploaded, 0u);
+            EXPECT_EQ(again, 0u);
+            world.mDevice.setCap(sChunk);
+            world.frames(100);
+            ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1));
+            world.mDevice.setCap(3 * sChunk);
+            std::uint64_t uploadedOnceMore = 0;
+            std::uint64_t againOnceMore = 0;
+            for (std::uint32_t frame = 0; frame < 4; ++frame)
+            {
+                world.frame();
+                uploadedOnceMore += world.mResidency.getReport().mBytesUploaded;
+                againOnceMore += world.mResidency.getReport().mBytesUploadedAgain;
+            }
+            ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(uploadedOnceMore, uploaded);
+            EXPECT_EQ(againOnceMore, uploaded);
+        }
+
+        /// **An upload comes again for a level its tenant had, a coarser one too, and never for a tenant that came**:
+        /// a kept 4096² stands whole in a chunk of its own while it is shown, and is dropped once nothing demands it
+        /// under a cap of the one chunk the shown 512² stands in. Shown again under that cap it arrives two levels
+        /// down, as a 2048² stands one down there, coarser than what it had: every byte of it again. Its row freed
+        /// and taken by the same file, the same arrival is the first of a new tenant: none of it again.
+        TEST(RtxResidencyTest, anUploadComesAgainForALevelItsTenantHad)
+        {
+            World world(3 * sChunk);
+            world.texture("textures/other.dds", 512, HoldTier::Shown);
+            const TextureIndex kept = world.texture("textures/kept.dds", 4096, HoldTier::Kept);
+            world.mExtra.push_back(world.mScene.holdTexture(kept, HoldTier::Shown));
+            const Residency::Shares wide{ .mUploadBytes = 4096 * sMiB };
+            world.frames(4, wide);
+            ASSERT_EQ(world.standingOf(kept), std::optional<std::uint8_t>(0));
+
+            world.mScene.drop(std::move(world.mExtra.back()));
+            world.mExtra.clear();
+            world.mDevice.setCap(sChunk);
+            world.frames(4, wide);
+            ASSERT_EQ(world.standingOf(kept), std::nullopt);
+
+            struct Uploads
+            {
+                std::uint64_t mBytes = 0;
+                std::uint64_t mAgain = 0;
+            };
+            const auto uploadsOver = [&](const std::uint32_t frames) {
+                Uploads uploads;
+                for (std::uint32_t frame = 0; frame < frames; ++frame)
+                {
+                    world.frame(wide);
+                    uploads.mBytes += world.mResidency.getReport().mBytesUploaded;
+                    uploads.mAgain += world.mResidency.getReport().mBytesUploadedAgain;
+                }
+                return uploads;
+            };
+            world.mExtra.push_back(world.mScene.holdTexture(kept, HoldTier::Shown));
+            const Uploads back = uploadsOver(4);
+            ASSERT_EQ(world.standingOf(kept), std::optional<std::uint8_t>(2));
+            EXPECT_GT(back.mBytes, 0u);
+            EXPECT_EQ(back.mAgain, back.mBytes);
+
+            world.mScene.drop(std::move(world.mExtra.back()));
+            world.mExtra.clear();
+            world.mScene.drop(std::move(world.mTextures.back()));
+            world.mTextures.pop_back();
+            ASSERT_EQ(world.texture("textures/kept.dds", 4096, HoldTier::Shown), kept) << "the row freed, taken again";
+            const Uploads anew = uploadsOver(4);
+            ASSERT_EQ(world.standingOf(kept), std::optional<std::uint8_t>(2));
+            EXPECT_EQ(anew.mBytes, back.mBytes);
+            EXPECT_EQ(anew.mAgain, 0u);
         }
 
         /// **At a full arena a bake stands once a lowering's slot retires, the bake planned as one with its source**: a

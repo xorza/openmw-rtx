@@ -89,6 +89,10 @@ namespace Rtx
 
         std::uint32_t mGeneration = 0;
 
+        /// The finest level this tenant's texels were uploaded for, nothing before the first: what an upload is held
+        /// against to count the bytes that come again (`ResidencyReport::mBytesUploadedAgain`).
+        std::optional<std::uint8_t> mFinestUploaded{};
+
         /// Whether it stood as the last hand-over of its scene ended, which a change of is reported, and at what level.
         bool mStoodReported = false;
         std::optional<std::uint8_t> mLevelReported{};
@@ -182,6 +186,11 @@ namespace Rtx
         std::uint64_t mBytesCopied = 0;
         std::uint32_t mTrianglesBuilt = 0;
         std::uint32_t mTightCopies = 0;
+
+        /// Of `mBytesUploaded`, the uploads for a level as fine as one its texture's tenant was uploaded for before, or
+        /// coarser: what a lowering or a drop let go of and a raise brought back, where the rest came for the first
+        /// time. A row that lost its tenant and took the same file again counts as new.
+        std::uint64_t mBytesUploadedAgain = 0;
 
         SlotCounts mSlots;
     };

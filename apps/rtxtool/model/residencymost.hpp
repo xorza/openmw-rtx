@@ -10,7 +10,7 @@ namespace RtxTool
     /// **The most a place's frames' residency came to** (`Rtx::ResidencyReport`), frame by frame, where a sample at the
     /// place's end misses what a frame between did: the work a frame issued, the residents short of what they want, and
     /// the arena's slots and bytes, each its own most, with what of the most bytes stood in no slot; the cap its
-    /// least.
+    /// least; and the frames' work in all.
     struct ResidencyMost
     {
         std::uint32_t mOpsIssued = 0;
@@ -42,6 +42,14 @@ namespace RtxTool
         /// cutting slabs is priced by.
         std::uint64_t mBytesUnusedAtMost = 0;
 
+        /// **What the place's frames issued, uploaded and copied in all**, where the three at the top are one frame's
+        /// most: the traffic a place asks of the bus to the device and of the device's own memory. And what of the
+        /// uploads brought back a level that had stood (`Rtx::ResidencyReport::mBytesUploadedAgain`).
+        std::uint64_t mOpsIssuedInAll = 0;
+        std::uint64_t mBytesUploadedInAll = 0;
+        std::uint64_t mBytesUploadedAgainInAll = 0;
+        std::uint64_t mBytesCopiedInAll = 0;
+
         /// How many frames it took.
         std::uint32_t mFrames = 0;
 
@@ -68,6 +76,10 @@ namespace RtxTool
             mDrainsAbandoned += report.mDrainsAbandoned;
             mDrainWaitFrames += report.mDrainWaitsOnScene ? 1u : 0u;
             mCapBytesLeast = mFrames == 0 ? report.mCapBytes : std::min(mCapBytesLeast, report.mCapBytes);
+            mOpsIssuedInAll += report.mOpsIssued;
+            mBytesUploadedInAll += report.mBytesUploaded;
+            mBytesUploadedAgainInAll += report.mBytesUploadedAgain;
+            mBytesCopiedInAll += report.mBytesCopied;
             ++mFrames;
         }
     };

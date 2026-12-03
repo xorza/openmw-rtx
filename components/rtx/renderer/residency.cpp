@@ -320,6 +320,7 @@ namespace Rtx
         mSpent = Shares{ .mUploadBytes = 0, .mCopyBytes = 0, .mBuildTriangles = 0, .mTightCopies = 0 };
         mReport.mOpsIssued = 0;
         mReport.mBytesUploaded = 0;
+        mReport.mBytesUploadedAgain = 0;
         mReport.mBytesCopied = 0;
         mReport.mTrianglesBuilt = 0;
         mReport.mTightCopies = 0;
@@ -1043,6 +1044,9 @@ namespace Rtx
                     stand(scene, row, TextureStands{ .mLevel = planned, .mSlot = to });
                     mSpent.mUploadBytes += mLedger.getStrideBytes(of);
                     mReport.mBytesUploaded += mLedger.getStrideBytes(of);
+                    if (texture.mFinestUploaded.has_value() && planned >= *texture.mFinestUploaded)
+                        mReport.mBytesUploadedAgain += mLedger.getStrideBytes(of);
+                    texture.mFinestUploaded = std::min(planned, texture.mFinestUploaded.value_or(planned));
                     continue;
                 }
 

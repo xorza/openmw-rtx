@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -61,6 +62,55 @@ namespace
         EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_stall 7"), std::optional<std::uint64_t>(7));
         EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_fail 1\n"), std::nullopt);
         EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_stall many\n"), std::nullopt);
+    }
+
+    /// **What the kernel swapped is its two counters, in pages**: 3 in and 7 out among the others, and nothing
+    /// where either is missing or no number.
+    TEST(RtxPlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters)
+    {
+        using Platform::LinuxText::SwappedPages;
+        EXPECT_EQ(Platform::LinuxText::swappedPages("pgpgout 5\npswpin 3\npswpout 7\npgfault 9\n"),
+            std::optional<SwappedPages>(SwappedPages{ .mIn = 3, .mOut = 7 }));
+        EXPECT_EQ(Platform::LinuxText::swappedPages("pswpin 3\n"), std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::swappedPages("pswpin 3\npswpout many\n"), std::nullopt);
+    }
+
+    /// **A pressure file's stalls are the totals of its two lines, in microseconds**, whatever its averages say:
+    /// 23007920 some and 22273338 full; and nothing where a line is missing, as the processor's file once had no
+    /// `full`, where a line states no total, or where one is no number.
+    TEST(RtxPlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds)
+    {
+        using Platform::LinuxText::PressureStalls;
+        EXPECT_EQ(Platform::LinuxText::pressureStalls("some avg10=0.00 avg60=1.25 avg300=0.40 total=23007920\n"
+                                                      "full avg10=0.00 avg60=0.00 avg300=0.00 total=22273338\n"),
+            std::optional<PressureStalls>(PressureStalls{
+                .mSome = std::chrono::microseconds(23007920), .mFull = std::chrono::microseconds(22273338) }));
+        EXPECT_EQ(
+            Platform::LinuxText::pressureStalls("some avg10=0.00 avg60=0.00 avg300=0.00 total=5\n"), std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::pressureStalls("some avg10=0.00\nfull avg10=0.00 total=1\n"), std::nullopt);
+        EXPECT_EQ(
+            Platform::LinuxText::pressureStalls("some avg10=0.00 total=many\nfull avg10=0.00 total=1\n"), std::nullopt);
+    }
+
+    /// **A process's I/O counts are its six fields**: what its calls moved, how many there were, and what reached
+    /// storage, where the bytes of writes cancelled, 12288, are not the bytes written, 8192; nothing where a field is
+    /// missing, the cancelled writes standing for none, or is no number.
+    TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsSixFields)
+    {
+        using Platform::LinuxText::IoCounts;
+        EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+                                                "write_bytes: 8192\ncancelled_write_bytes: 12288\n"),
+            std::optional<IoCounts>(IoCounts{ .mReadBytes = 100,
+                .mWrittenBytes = 200,
+                .mReadCalls = 3,
+                .mWriteCalls = 4,
+                .mStorage = { .mReadBytes = 4096, .mWrittenBytes = 8192 } }));
+        EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+                                                "cancelled_write_bytes: 12288\n"),
+            std::nullopt);
+        EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: many\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+                                                "write_bytes: 8192\n"),
+            std::nullopt);
     }
 
     /// **The available memory is `MemAvailable`, in bytes**: 2 kB is 2048 bytes among the other fields,

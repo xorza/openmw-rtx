@@ -4,9 +4,11 @@
 #include <array>
 #include <cerrno>
 #include <charconv>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <limits>
 #include <optional>
@@ -21,6 +23,7 @@
 // NOLINTNEXTLINE(modernize-deprecated-headers): POSIX's `kill`, which <csignal> need not declare
 #include <signal.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -277,5 +280,82 @@ namespace Platform::Process
         if (WIFSIGNALED(status))
             return CommandEnd{ .mSignal = WTERMSIG(status) };
         return CommandEnd{ .mExitCode = static_cast<std::uint32_t>(WEXITSTATUS(status)) };
+    }
+
+    std::optional<Usage> usage()
+    {
+        // The times, the faults and the switches by the call that sums every thread, those that ended among them;
+        // the calls' traffic and the storage's by the task's I/O accounting; the start by the process's own stat,
+        // on the clock that counts a suspend, as the kernel stamps a start.
+        rusage spent{};
+        if (getrusage(RUSAGE_SELF, &spent) != 0)
+            return std::nullopt;
+
+        // Each is some ten short fields, and the second is parsed before the buffer is read into again.
+        std::array<char, 2048> buffer{};
+        const std::optional<std::string_view> ioText = KernelFile::read("/proc/self/io", buffer);
+        const std::optional<LinuxText::IoCounts> io = ioText.has_value() ? LinuxText::ioCounts(*ioText) : std::nullopt;
+        const std::optional<std::string_view> statText = KernelFile::read("/proc/self/stat", buffer);
+        const std::optional<LinuxText::ProcessStat> stat
+            = statText.has_value() ? LinuxText::processStat(*statText) : std::nullopt;
+        // NOLINTNEXTLINE(google-runtime-int): sysconf's type
+        const long ticksASecond = sysconf(_SC_CLK_TCK);
+        timespec now{};
+        if (!io.has_value() || !stat.has_value() || ticksASecond <= 0 || clock_gettime(CLOCK_BOOTTIME, &now) != 0)
+            return std::nullopt;
+
+        const auto spanOf = [](const timeval& time) {
+            return std::chrono::nanoseconds(
+                std::chrono::seconds(time.tv_sec) + std::chrono::microseconds(time.tv_usec));
+        };
+        const std::chrono::nanoseconds sinceBoot
+            = std::chrono::seconds(now.tv_sec) + std::chrono::nanoseconds(now.tv_nsec);
+        const auto ticks = static_cast<std::uint64_t>(ticksASecond);
+        const std::chrono::nanoseconds started
+            = std::chrono::seconds(static_cast<std::int64_t>(stat->mStartTicks / ticks))
+            + std::chrono::nanoseconds(static_cast<std::int64_t>(stat->mStartTicks % ticks * 1'000'000'000 / ticks));
+        return Usage{
+            .mLived = sinceBoot - started,
+            .mUser = spanOf(spent.ru_utime),
+            .mSystem = spanOf(spent.ru_stime),
+            .mFaults = static_cast<std::uint64_t>(spent.ru_minflt) + static_cast<std::uint64_t>(spent.ru_majflt),
+            .mReadCalls = io->mReadCalls,
+            .mWriteCalls = io->mWriteCalls,
+            .mReadBytes = io->mReadBytes,
+            .mWrittenBytes = io->mWrittenBytes,
+            .mMajorFaults = static_cast<std::uint64_t>(spent.ru_majflt),
+            .mStorage = io->mStorage,
+            .mSwitches = Usage::Switches{ .mVoluntary = static_cast<std::uint64_t>(spent.ru_nvcsw),
+                .mInvoluntary = static_cast<std::uint64_t>(spent.ru_nivcsw) },
+        };
+    }
+
+    std::optional<MachineStalls> machineStalls()
+    {
+        // The pressure files are two lines each; the counters some hundred and fifty short ones. Each is parsed
+        // before the buffer is read into again.
+        std::array<char, 16384> buffer{};
+        const auto pressure = [&](const char* const path) -> std::optional<LinuxText::PressureStalls> {
+            const std::optional<std::string_view> text = KernelFile::read(path, buffer);
+            return text.has_value() ? LinuxText::pressureStalls(*text) : std::nullopt;
+        };
+        const std::optional<LinuxText::PressureStalls> memory = pressure("/proc/pressure/memory");
+        const std::optional<LinuxText::PressureStalls> storage = pressure("/proc/pressure/io");
+        const std::optional<std::string_view> vmstat = KernelFile::read("/proc/vmstat", buffer);
+        const std::optional<LinuxText::SwappedPages> swapped
+            = vmstat.has_value() ? LinuxText::swappedPages(*vmstat) : std::nullopt;
+        // NOLINTNEXTLINE(google-runtime-int): sysconf's type
+        const long pageBytes = sysconf(_SC_PAGESIZE);
+        if (!memory.has_value() || !storage.has_value() || !swapped.has_value() || pageBytes <= 0)
+            return std::nullopt;
+
+        return MachineStalls{
+            .mMemorySome = memory->mSome,
+            .mMemoryFull = memory->mFull,
+            .mStorageSome = storage->mSome,
+            .mStorageFull = storage->mFull,
+            .mSwappedInBytes = swapped->mIn * static_cast<std::uint64_t>(pageBytes),
+            .mSwappedOutBytes = swapped->mOut * static_cast<std::uint64_t>(pageBytes),
+        };
     }
 }

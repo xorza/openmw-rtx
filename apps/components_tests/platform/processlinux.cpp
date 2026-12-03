@@ -177,4 +177,36 @@ namespace
         EXPECT_LE(available.value(),
             static_cast<std::uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
     }
+
+    /// **Linux tells apart what Windows does not**: the faults that waited on storage, no more than the faults in
+    /// all, the storage's own traffic and the switches, of which a process that has started and read its own
+    /// accounting has given the processor up at least once.
+    TEST(RtxPlatformProcessTest, whatTheProcessTookTellsStorageAndSwitchesApart)
+    {
+        const std::optional<Platform::Process::Usage> usage = Platform::Process::usage();
+        ASSERT_TRUE(usage.has_value());
+        ASSERT_TRUE(usage->mMajorFaults.has_value());
+        EXPECT_LE(*usage->mMajorFaults, usage->mFaults);
+        EXPECT_TRUE(usage->mStorage.has_value());
+        ASSERT_TRUE(usage->mSwitches.has_value());
+        EXPECT_GT(usage->mSwitches->mVoluntary + usage->mSwitches->mInvoluntary, 0u);
+    }
+
+    /// **The machine's stalls are stated where the kernel accounts pressure, and never run back**: a kernel
+    /// with no `/proc/pressure` states none.
+    TEST(RtxPlatformProcessTest, theMachinesStallsAreStatedWhereTheKernelAccountsPressure)
+    {
+        const std::optional<Platform::Process::MachineStalls> before = Platform::Process::machineStalls();
+        ASSERT_EQ(before.has_value(), std::filesystem::exists("/proc/pressure/memory"));
+        if (!before.has_value())
+            return;
+        EXPECT_LE(before->mMemoryFull, before->mMemorySome) << "every task stalled is some task stalled";
+        EXPECT_LE(before->mStorageFull, before->mStorageSome);
+        const std::optional<Platform::Process::MachineStalls> after = Platform::Process::machineStalls();
+        ASSERT_TRUE(after.has_value());
+        EXPECT_GE(after->mMemorySome, before->mMemorySome);
+        EXPECT_GE(after->mStorageSome, before->mStorageSome);
+        EXPECT_GE(after->mSwappedInBytes, before->mSwappedInBytes);
+        EXPECT_GE(after->mSwappedOutBytes, before->mSwappedOutBytes);
+    }
 }

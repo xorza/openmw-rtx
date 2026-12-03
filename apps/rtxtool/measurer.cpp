@@ -36,6 +36,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -468,6 +469,11 @@ namespace RtxTool
         place.mContent = context.mMirror.getContentMemory();
         place.mTexelReads = report.mWalked.mSession.getTexelReads();
         place.mGame = readGameHeld();
+        if (const std::optional<Platform::Process::AnonymousMemory> anonymous = Platform::Process::anonymousMemory();
+            anonymous.has_value())
+            place.mHost = HostMemory{ .mAnonymous = *anonymous, .mHeap = Platform::heapHeld() };
+        place.mProcess = Platform::Process::usage();
+        place.mMachine = Platform::Process::machineStalls();
         place.mGpu.assign(zones.begin(), zones.end());
         place.mCounterNames.assign(mProgress.mGpu.counterNames().begin(), mProgress.mGpu.counterNames().end());
 

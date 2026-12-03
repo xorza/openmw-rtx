@@ -11,6 +11,7 @@ target_sources(
         myguirtx/sharedtexture.cpp
         myguirtx/texture.cpp
         platform/linuxtext.cpp
+        platform/process.cpp
         rtx/common/bufferpool.cpp
         rtx/common/error.cpp
         rtx/common/halffloat.cpp

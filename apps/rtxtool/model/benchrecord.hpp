@@ -16,6 +16,7 @@
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/misc/result.hpp>
+#include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -149,6 +150,17 @@ namespace RtxTool
         std::uint64_t mStarvedLooks = 0;
     };
 
+    /// What the process held of the system's memory as a place ended, and what of it the heap's allocator held, where
+    /// it says: on a machine short of memory what it holds the system takes from everything else, and the heap's free
+    /// share says whether it is data or what the allocator kept of what was freed.
+    struct HostMemory
+    {
+        Platform::Process::AnonymousMemory mAnonymous{};
+        std::optional<Platform::HeapHeld> mHeap{};
+
+        std::uint64_t anonymousBytes() const { return mAnonymous.mResident + mAnonymous.mNotResident; }
+    };
+
     struct BenchPlace
     {
         std::string mView;
@@ -228,6 +240,16 @@ namespace RtxTool
         ResidencyMost mResidency;
 
         GameHeld mGame;
+
+        /// What the process held of the system's memory as the place ended, or nothing where the system does not say.
+        std::optional<HostMemory> mHost;
+
+        /// **What the process took of the machine from its start to the place's end**, and what the machine's tasks
+        /// stalled on from its own: counts that only grow, so a place's share is its difference from the place
+        /// before, its loading with its frames, and the first place's holds the start of the program. Nothing where
+        /// the system does not say.
+        std::optional<Platform::Process::Usage> mProcess;
+        std::optional<Platform::Process::MachineStalls> mMachine;
     };
 
     /// What every place of a run stood under: the premises every figure rests on, so two records
@@ -318,6 +340,19 @@ namespace RtxTool
 
     /// A place's residency at its most, one line; nothing for a place that took no frame.
     std::string describeResidency(const ResidencyMost& most);
+
+    /// What the process held of the system's memory, as the line under a place's heaps says it.
+    std::string describeHostMemory(const HostMemory& host);
+
+    /// **What the process took over a span**, a line that opens with `lead`, the span's name and the line's indent:
+    /// the processors it kept busy, its faults, what its calls read and wrote and what of it reached storage, and its
+    /// switches. `spent` is a reading from the process's start, or two readings' difference (`Usage::since`).
+    std::string describeSpent(std::string_view lead, const Platform::Process::Usage& spent);
+
+    /// What the machine waited on memory and storage for and swapped between two readings, a line that opens with
+    /// `lead`, or nothing where every figure would read as nought: no stall of half a millisecond and no twentieth
+    /// of a MiB swapped.
+    std::string describeStalled(std::string_view lead, const Platform::Process::MachineStalls& stalled);
 
     /// The header as the lines the report opens with.
     std::string describeHeader(const BenchHeader& header);
