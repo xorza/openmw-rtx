@@ -31,6 +31,14 @@ commit.
 - **What a kernel holds** is the driver's own answer, printed a pipeline a line in a run's log; its code is
   `--pipeline-code=<dir>`. The census (`shot`, `--pipeline-code`) runs the modules that count, which hold up to 17
   registers more than the shipped ones `bench` runs.
+- **A patched Mesa beside the stock one** shares its cache UUID where both are one commit: a run under it starts
+  with Mesa's disk cache off (`MESA_SHADER_CACHE_DISABLE=true`) and the set's pipeline cache folder removed, or it
+  is handed the stock driver's kernels (`docs/research/2026-12-03-radv-ray-query-fields.md`).
+- **What a zone reads of the card's memory** is RADV's own counter, `bench --counters` (`VRAM read size`), at the
+  profiling clock: its bytes are the frame's and its times are not. `direct`'s row there is not the stage's
+  (`.notes/ISSUES.md`).
+- **The AMD iGPU's own profile names the PBR stack.** A vanilla leg there reads a profile made for it
+  (`--replace=config --config=<folder>`): the PBR profile's `openmw.cfg` with Morrowind's data folder alone.
 - **Build RAM peaks**: the desk's release harness from nothing 16.6 GiB (35 min cold, 4 min on a warm compiler
   cache), the debug flavour with its tests 16.5 GiB; the AMD iGPU's harness 13.5 GiB. One build at a time.
 
@@ -54,6 +62,30 @@ ms, the handheld one leg a side, the desk three, the AMD iGPU two.
 Since then the fog's scatter asks its rays at one traversal site (`cd7d4b58a9`) and the layers' stage asks a hit's
 opacity before it resolves it; neither moved a picture.
 
+**The branch `perf-rtx-renderer` (`0da2e32e21`) against `178dfed25c`**: three orders of the resolve and the eye's
+stage naming its solid's class without a read back, a shader set a side, two legs a side on the handheld and the
+AMD iGPU and three on the desk (`docs/research/2026-12-03-resolve-order-registers.md`,
+`docs/research/2026-12-03-frame-memory-traffic.md`). Frame median, ms, the orders and then the class's naming:
+
+| content | place | handheld | AMD iGPU |
+|---|---|---|---|
+| vanilla | ship | 82.99 → 82.97 → 82.71 (−0.3%) | 54.24 → 54.22 → 54.26 |
+| vanilla | ship-dawn | 98.36 → 98.46 → 98.23 (−0.1%) | 62.26 → 62.41 → 62.31 |
+| vanilla | guild | 53.00 → 53.00 → 52.79 (−0.4%) | 41.35 → 41.06 → 40.78 (−1.4%) |
+| PBR | ship | 96.37 → 95.56 → 95.35 (−1.1%) | 61.10 → 60.75 → 60.57 (−0.9%) |
+| PBR | ship-dawn | 114.27 → 113.52 → 113.28 (−0.9%) | 70.89 → 70.07 → 69.77 (−1.6%) |
+| PBR | guild | 64.53 → 64.18 → 63.98 (−0.9%) | 47.47 → 46.78 → 46.60 (−1.8%) |
+| M[FR] | ship | 105.67 → 105.59 | 67.85 → 66.77 (−1.6%) |
+| M[FR] | ship-dawn | 121.08 → 120.97 | 79.47 → 78.75 (−0.9%) |
+| M[FR] | guild | 71.21 → 71.15 | 55.48 → 54.64 (−1.5%) |
+
+The third figure is the second less what the naming's own A/B took off, in another session. The desk: every row
+within the spread of its legs but `trace` in the mapped guilds, −2%.
+
+- **The handheld's `trace` with a relief** runs nine waves for eight, −6.1 to −7.1%, and −0.22 to −0.25 ms more on
+  every content for the two loads a pixel the naming took out.
+- **The AMD iGPU's `landing`** is 4.6 to 6.4% shorter on the PBR stack and the Repack and its PBR guild's `panes`
+  13%; its `trace` 1.6 to 4.0% for the naming.
 - **AMD's Windows driver took the maps' change unevenly**: `direct` −3.9 to −7.0% under a sky and +3.2% in the vanilla
   guild (96 → 109 registers), `landing` +1.0 to +4.1% on vanilla and at the ship, `panes` +2.2 to +4.4% on vanilla,
   `water` +4.7% at the Repack's ship; `bounce` and `trace` down elsewhere.
@@ -61,6 +93,21 @@ opacity before it resolves it; neither moved a picture.
   no fault, 1.21 and 77.9 ms; the Repack 155 places, 2.11 and 247.4 ms; the PBR stack 93 places, 1.36 and 71.7 ms.
   Their faults are in `.notes/ISSUES.md`. A vanilla tour names both expansions on its line
   (`--content=Tribunal.esm --content=Bloodmoon.esm`): the profile names Morrowind alone, 81 places.
+- **Tours of the branch's tip** (`d338fdf2cc`), a tour's own sample, 25 legs on vanilla and the PBR stack and 40
+  on the Repack, none with a fault: the median over the legs of a leg's median and of its p99, and the worst frame,
+  ms.
+
+  | machine | vanilla | PBR | Repack |
+  |---|---|---|---|
+  | desk | 1.22, 1.58, 30.0 | 1.38, 1.96, 30.3 | 2.31, 3.29, 230.4 |
+  | handheld | 15.51, 21.26, 126.7 | 18.21, 23.92, 140.3 | 19.39, 26.88, 487.8 |
+  | AMD iGPU | 17.07, 26.05, 144.1 | 19.76, 27.24, 193.4 | 24.36, 36.69, 342.9 |
+
+  Every worst frame is the host's at a land leg, the game's update and the interface and no zone of the device:
+  the handheld's 487.8 ms is interface 276.9, update 144.4 and finish 34.4, the AMD iGPU's 342.9 update 180.7 and
+  interface 123.0. A land leg's p99 runs 71 to 100 ms on the two small machines where a room's runs 17 to 33. The
+  Repack peaks at 6.3 GiB of the handheld's memory with none swapped and at 10.5 GiB on the AMD iGPU with 8.0
+  not resident; its four refusals are the expected ones.
 - **Every host is GPU-bound**: the host's walk, place and upload are under 1 ms on the desk and 5 ms on the handheld.
   The AMD iGPU's host runs at about 3.5 times the handheld's CPU time (update 23.4 ms at the ship), which costs no
   frame under its GPU's 115 ms yet.
@@ -83,6 +130,21 @@ opacity before it resolves it; neither moved a picture.
   at their best (`docs/research/2026-11-14-nvidia-register-spills.md`).
 - **A stage's registers peak in `resolve`, the ground stack's loop and the gather**, not at its rays; what rides the
   stack's loop untouched sets the tier (`docs/research/2026-11-15-mod-maps-registers.md`).
+- **RADV carries a ray query's two intersection records from one traversal into the next**, twelve registers
+  through every loop a traversal stands in, since its lowering of `rayQueryInitializeEXT` resets two of their
+  fields: the eleven of `2026-11-15-radv-wave-tiers.md`. Said dead there, in Mesa's tree, `panes` holds 12 to 18
+  fewer and three of its tuples run five waves for four; no module can say it
+  (`docs/research/2026-12-03-radv-ray-query-fields.md`).
+- **What RADV gives a wave is a register or two past its demand, and not the demand's tier**: `direct` at 93 and
+  at 95 before scheduling is given 96, at 94 with one more value held 112; the landing with a relief at 95 is
+  given 112. A stage within three of a tier's edge is on it.
+- **AMD's Windows driver moves a tier for the order a resolve reads in**: the colours ahead of the rows read past
+  the stack took `panes` with the maps from 233 to 192 and the landing with a relief from 109 to 96, where RADV's
+  demand moved by one or two.
+- **A frame on the handheld reads 1.1 to 1.5 GB of the card's memory outdoors, two thirds of it by the landing, the
+  bounce and the air's rays**, whose first-level cache answers half their loads; the eye's stage reads 11 MB. A
+  load a pixel taken out of a stage was worth its bytes at 60 MB a millisecond
+  (`docs/research/2026-12-03-frame-memory-traffic.md`).
 - **A tuple with maps costs the bounce on both cards, whatever the pixels wear**: vanilla under the whole tuple's
   kernels ran its bounce 26–42% longer.
 
@@ -96,7 +158,10 @@ opacity before it resolves it; neither moved a picture.
 | The one-field shadow filters walk their taps in a loop the driver keeps | 93–95 registers on AMD where the two-field ones hold 40–46 | not tried |
 | The trace's stages over two tile lists, with a mapped solid and without | the Repack runs every stage's `maps` tuple for ten mapped instances: its bounce 12.6 ms where vanilla's runs 8.7 on the AMD iGPU | not spiked; the eye's stage cannot be split, and a scene mapped throughout pays the second dispatch |
 | The direct stage's second lamp ray | `direct` +48% in the guild on the AMD iGPU since the lamps' two strata (`1d7d4140ec`) | not read off the driver's code yet |
-| The material's own texture point made past the ground stack | seven registers ride the stack's loop for the dark, emissive and opacity reads | spiked on NVIDIA with a single-map branch change, not judged: landing +11–16% in the guilds there |
+| RADV's landing with a relief, one register from ten waves | 95 before scheduling, given 112; its peaks stand in the ground stack's loop (95, 94, 93) and the laid maps' point (92) | not found: the colours' and the dark map's orders took it from 96 |
+| `direct` with no sea on AMD's Windows driver | 126 registers where the tuple with a sea holds 112: the guild's largest zone, 7.4 to 9.1 ms | not tried: nothing reads that driver's code |
+| The bounce's and the landing's reads back | the bounce's stage loads its record three times and the landing the bounce's hand-over twice, a load of 16 bytes a pixel each, 0.1 ms of the handheld's frame by the eye's stage's two | not tried: each was put there for a register tier |
+| The air's froxel rays shared between frames | 156 to 295 MB read and 10 to 17 ms of the counters' frame on the handheld, as much as the bounce at dawn | a look's decision, not spiked |
 | A resolve's own registers with a relief | the PBR stack's `direct` at 128 on a demand of 118, its bounce at 112 on 100 | not tried |
 | A guard on `record.mBounceLobe` around the lobe's load and store (`lib/bounced.glsl`) | a tuple without maps compiles the store away already | waits on mapped content on the handheld, whose `bounce` and `landing` decide it |
 | The water stage's scalar spills; the sprites' composite's four spilled registers | 65–70 spilled SGPRs in every water tuple on RADV | not tried: 1.5–2.4 ms and under 0.1 ms on the handheld |
@@ -156,8 +221,26 @@ Each measured unless it says otherwise; not to be tried again without a new reas
 - **The fog's small fetches spared** (analysis): `fogintegrate.comp`'s own texel fetched once, a crossing's rows of
   `lib/medium.glsl` read once, an eye's form of `fogEdgeOver`: a fetch the texture cache serves, as the pass's own
   measurement found of its nine columns, loads through read-only references, and three instructions.
+- **A ground stack's own sheet's point made again past its layers**, which wears no map of its own sheet's
+  (`Rtx::GroundAdopter`): the point is not what rides the layers' loop, `bounce maps relief` 100 → 103 before
+  scheduling on RADV and no kernel fewer. **The peel's queue's last slot cleared as a turn takes its nearest**: the
+  compiler held it constant already (`docs/research/2026-12-03-resolve-order-registers.md`).
+- **The eye's own solid's surface channel left to the direct stage**, a store and a load a pixel fewer: `direct`
+  given 112 registers for 96 on RADV on vanilla, at 94 before scheduling for 93
+  (`docs/research/2026-12-03-frame-memory-traffic.md`).
 - **Declined untried**: `FFX_HALF` in the upscaler (moved a still picture 0.30–0.58 px, `fsrcallbacks.glsl`); `fsr
   accumulate` under 112 registers (AMD's own code, kept as it came); the wavelet's divisions as reciprocals (a few per
   cent of a zone at most, and it rounds otherwise); sorting `SceneDesc::orderLights` (tens of microseconds, and the
   order is the one the frame needs, `docs/research/2026-10-22-light-ordering-share.md`); `[[dont_unroll]]` on the
   clamp's square (the shared memory sets its waves).
+
+## Decisions
+
+- **RADV's ray query records are Mesa's to say dead, and the handheld runs its stock driver**: sixteen lines in
+  `lower_rq_initialize` store the two records' remaining fields undefined, which the Vulkan specification makes
+  unreadable before a traversal writes them; under the drm-shim `panes` runs five waves for four in three tuples
+  and the eye's stage with a relief nine for eight, no kernel more
+  (`docs/research/2026-12-03-radv-ray-query-fields.md`, which holds the diff). A proposal for Mesa's tracker.
+  Refused: a patched driver staged on the handheld for a frame's figure, a driver build nobody plays under; a
+  second query or `rayQueryTerminateEXT` in the modules, neither of which writes the records.
+
