@@ -232,13 +232,14 @@ namespace Rtx
             // (`docs/research/2026-11-15-radv-wave-tiers.md`). With one stack of layers and a solid's glow stored
             // ahead of its gather, `direct` stands under the rule in every tuple, the water's stage at 161 and
             // `panes` at 192 where the frame has neither a sea nor a mod's maps
-            // (`docs/research/2026-11-30-stage-records-and-stores.md`); with the maps and no sea it holds 234, four
-            // waves as the sea's tuples run.
+            // (`docs/research/2026-11-30-stage-records-and-stores.md`). With a hit's colours interpolated ahead of the
+            // rows read past the ground stack, `panes` at 192 in every tuple with no sea, where the maps' held 234
+            // (`docs/research/2026-12-03-resolve-order-registers.md`).
             constexpr std::array<Row, 4> sAmd{ {
                 { "water", {}, { 0, 161, 2048 } },
                 { "media", {}, { 0, 192, 2048 } },
                 { "panes", {}, { 0, 256, 2048 } },
-                { "panes", { .mSea = false, .mMaps = false }, { 0, 192, 2048 } },
+                { "panes", { .mSea = false }, { 0, 192, 2048 } },
             } };
             // Measured on a high-end NVIDIA laptop GPU under driver 620.70.06, in every tuple. Its compiler keeps
             // what a stage's registers do not hold in shared memory, up to a figure its register count sets —

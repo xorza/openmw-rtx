@@ -880,16 +880,6 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     else
         albedo = sampleAt(material.mDiffuse, point).rgb;
 
-    // **The rows read again past the stack, for what only the reads below take**: the material's tints and its
-    // dark, emissive and sheet maps, and the mesh's second coordinates. A row is loaded where it is read, whole,
-    // so read once ahead of the stack its every field stood in a register through each layer's reads, where a
-    // stage's registers peak: fourteen of the material's alone, a wave of every stage on RADV
-    // (`docs/research/2026-11-15-radv-wave-tiers.md`). What the code ahead of the stack read as well is the same
-    // load, which the compiler makes once. Refused: the placement's row read again for its opacity, a register
-    // more in the eye's stage.
-    const GpuMesh meshPast = meshAt(hit.mMesh);
-    const GpuMaterial materialPast = materialAt(instance.mMaterial);
-
     // **Fetched for every hit, and selected between without a branch.** A mesh that brought no colour holds
     // white, so the load answers neutrally rather than needing a case, and the three weights below are one or
     // nought (`MATERIAL_VERTEX_TINT` says why the mode does not survive the trip). Over half of Morrowind's
@@ -903,6 +893,17 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     // read ahead of it the colours held the eye's stage a tier of registers up in a scene with a relief
     // (`docs/research/2026-11-13-amd-integrated-register-tiers.md`).
     const TriangleColour colours = triangleColour(corner, hit.mBary);
+
+    // **The rows read again past the stack, for what only the reads below take**: the material's tints and its
+    // dark, emissive and sheet maps, and the mesh's second coordinates. A row is loaded where it is read, whole,
+    // so read once ahead of the stack its every field stood in a register through each layer's reads, where a
+    // stage's registers peak: fourteen of the material's alone, a wave of every stage on RADV
+    // (`docs/research/2026-11-15-radv-wave-tiers.md`). What the code ahead of the stack read as well is the same
+    // load, which the compiler makes once. Refused: the placement's row read again for its opacity, a register
+    // more in the eye's stage. **Past the colours' mix as well**, through which the row's seventeen words stood
+    // where it was read ahead of it (`docs/research/2026-12-03-resolve-order-registers.md`).
+    const GpuMesh meshPast = meshAt(hit.mMesh);
+    const GpuMaterial materialPast = materialAt(instance.mMaterial);
     const vec3 vertexColour = surface.mGround ? colours.mColour : colours.mTint;
     const float tinted = float((materialPast.mFlags & MATERIAL_VERTEX_TINT) != 0u);
     const float ambientTinted = float((materialPast.mFlags & MATERIAL_VERTEX_AMBIENT) != 0u);
