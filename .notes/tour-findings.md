@@ -1,0 +1,123 @@
+# What the tours of 2026-12-03 leave to look into
+
+Three contents on three machines at `54f89a32f1`; the figures are in
+`docs/research/2026-12-03-tours-of-three-machines.md`. In the order proposed: what a player on the smallest machine
+gains first, then what the desk gains, then the measuring itself. Each item says whose call it is. Nothing here is
+decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s is asked again.
+
+## In order
+
+1. **A texture lowered with room to spare comes back as a read and an upload.** Of the PBR tour's 37.8 GiB of
+   uploads 84% are for a level the texture had already stood at, 58 to 60% of the Repack's 28 GiB, while the desk's
+   arena held 4.8 GiB under a cap of 13.1. A want that falls is taken after half a second whatever room there is
+   (`Residency::sWantHold`), and the raise reads the file and uploads the chain again. The handheld pays it in
+   storage: 19.4 GiB read from its drive over the PBR tour, 2.1 M file pages read back after reclaim, and its
+   upload row at 2.61 ms on PBR's land against vanilla's 1.84.
+   - Look into: a fallen want lowering only what the plan needs for room, the two watermarks of
+     `Rtx::ResidencyPlan` deciding it as they decide a raise; what then happens when the cap falls on a full arena,
+     as the handheld's did on the Repack (1,612 MiB under 3,138 held).
+   - Read first: what Unreal's streamer does with a level nobody wants while its pool has room. Its
+     `r.Streaming.DropMips` defaults to dropping none by a
+     [third party's listing](https://indxzero.github.io/ue544cvarwiki/articles/r.streaming.dropmips) of the
+     variable; the engine's source was not read.
+   - Whose call: the user's. "A texture's level follows its want" and the half second are the user's decisions
+     (`docs/architecture.md`); this reopens them on a figure they were taken without.
+   - Held by: `bytesUploadedAgainInAll` a place, the process's read bytes, `./omw repeat`, and a walk at a
+     player's pace, which no figure here is.
+
+2. **The navigator's tiles take the caches' room and answer one ask in fourteen.** They are 69 to 71% of what the
+   caches hold on every tour: 5,023 MiB of the desk's Repack, 480,303 tiles kept with 714 in use. On the handheld's
+   Repack they held 2,225 MiB of 3,342 when the first model was loaded a second time, and 4,996 models, 4,378 scene
+   templates and 4,339 collision shapes followed; in a room 191,602 tiles were kept for 18 in use. A tile is also
+   in the content store, a file of 1.5 KiB, where a model is a file parsed again.
+   - Look into: a kept tile yielding before a model does, or the tiles' share of the budget bounded; what a tile
+     found saves against what a model loaded again costs, per MiB held.
+   - Whose call: the user's yes, as an upstream change. The tiles came under the budget by an approved one
+     (`.notes/UPSTREAM.md`), which replaced a fixed 256 MiB; this is its second half.
+   - Held by: the caches' line a stop (models loaded again, tiles found of asks), the handheld's Repack tour.
+
+3. **The handheld runs out of memory on the Repack, with a fifth of its heap free.** Available memory fell to
+   862 MiB, 2.7 GiB went to swap and 1.6 GiB came back, tasks stood stalled on storage for 114.5 s and on memory for
+   12.7 s of 3,304, and the read of the system's memory the caches' budget waits on took over 30 ms at 36 stops of
+   155, 86 ms at the most. At stop 100 the heap held 1,929 MiB free of 8,674 taken, 22%, with 1,614 MiB of the
+   process swapped out; the desk's heap holds 3.1% free at the most.
+   - Look into: what the evictions leave free and unreturned, by a heap profile of the legs around stop 100 under a
+     memory cap (`AGENTS.md`); item 2 first, since the evictions are its doing.
+   - Whose call: the user's. `docs/architecture.md` counts the heap's free memory as the caches' room, refuses a
+     trim on a timer, and keeps a second allocator for a heap more than a fifth free: this tour met that.
+   - Held by: the heap's fields a place, `MachineStalls` a place.
+
+4. **Every long frame is the game's change of cells.** It leads 98 to 100% of the frames over three medians on
+   every tour but two Repacks, the desk's (2,334 of 3,014) and the AMD iGPU's (1,207 of 1,286), where the walk leads
+   the rest. On the handheld's Repack they run 112 s past their legs' medians, 215 to 270 ms each at the worst, on
+   the AMD iGPU's 131 s and 321 to 499 ms. The desk's 243.7 ms is three cells loaded in one frame, 23 ms of it the
+   renderer's own hold. Under a profile a load is its objects inserted one by one on the frame thread: a collision
+   object 34%, a scene instance 27%, a levelled creature 8%, an NPC 8%; an unloading is a fifth of the change,
+   mostly the physics letting its objects go.
+   - Look into: the cells of one crossing loaded a frame apart; a collision object made off the frame thread and
+     only inserted on it; the physics removing a cell's objects as one batch.
+   - Whose call: the user's yes for each, as upstream changes with their cost to a merge. Scene instances made by
+     the cell preloader stay refused (`.notes/PERF.md`).
+   - Held by: a tour's `hitch: led by update` findings, and `perf record` over a tour's two legs
+     (`tour --legs=40,43`), since `./omw profile` records `bench` alone.
+
+5. **The mirror's walk is half the desk's frame thread on the Repack.** 49.7% of its samples over two land legs,
+   0.87 ms of a 3.9 ms frame at the median, and the row that leads 677 long frames. The graph's traversal is 59%
+   of it and the cell streamer's collection 35%; a quarter of its leaves are table lookups and an eighth matrix
+   arithmetic. On the handheld the same thread runs 0.6 instructions a cycle against the desk's 1.3 to 1.5, with
+   558,000 cache misses a frame on the Repack, and its walk is 5.1 ms a frame on land; the AMD iGPU's is 11.6 ms,
+   a third of its land frame.
+   - Look into: which lookups a node pays every frame and whether a node that did not move pays them; where the
+     misses fall, by `perf` on the handheld with the cache events.
+   - Whose call: the fork's own code; its decisions in `docs/architecture.md` were not read again for this list.
+   - Held by: the record's thread counters a place, `./omw release bench` on a Repack land view.
+
+6. **A run on the AMD iGPU is a background task, and its record has no counters.** The harness there runs in the
+   below-normal class at low I/O priority and memory priority 2 (`.notes/ISSUES.md`). On the Repack 15,963 MiB of
+   its 18,816 private were not resident with 13,759 MiB of the machine available, and 20,517 MiB were paged back in
+   over 1.2 M hard reads. Its host rows are twice the
+   handheld's, on a core at 52 to 59% of its nominal clock.
+   - Look into: the task made at
+     [priority 4](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element),
+     then the three tours flown again; the frame thread's cycles and clock in the record on Windows; the new
+     `Platform::Process::usage` built by MSVC, which only MinGW's syntax check has seen.
+   - Whose call: the fork's own tool and code.
+
+7. **A raise reads its whole file into a mapping of its own.** In three PBR legs a loose texture file was read
+   2.5 times over and a chain of the content store 2.3 times, one file 17 times and one 36; each buffer of a
+   megabyte or more is a fresh mapping, 7,385 MiB of them, which is the legs' page faults. What item 1 leaves of this
+   is a first raise taken level by level.
+   - Look into, after item 1: what is left, by the same `strace`; a hand keeping its buffer between reads, as
+     `AGENTS.md` asks of a loader; texels held under the caches' budget while it has room.
+   - Whose call: the fork's own for the hands; the reads go through the game's streams, where positioned reads and
+     a larger buffer stay refused (`docs/architecture.md`), and the mapping threshold is decided there too.
+
+8. **Smaller, each a look before a figure.**
+   - The Repack outside the caches grows from 2,519 to 6,232 MiB on the desk: 11,207 cell stores loaded and none let go,
+     about 4 MiB a room. Upstream's.
+   - `tlas` is the AMD iGPU's largest zone on land, 3.25 to 3.70 ms against the handheld's 1.57 to 2.00.
+   - The navigator's tile store is a file a tile: a third of the read calls of three PBR legs, 0.8 KiB each, and
+     161,584 reads of the handheld's drive on a vanilla tour.
+   - A tour's first frame is the interface's: 81 ms on the desk's vanilla, 121 ms on its Repack, and the
+     handheld's worst frame, 286 ms of 498.
+   - The handheld's frame thread makes 1,566 write calls a second of forty bytes, 1.3 M a tour; the desk makes
+     10,026 a tour. Not traced to a descriptor.
+   - Device memory stands at its budget on the handheld's PBR tour, with 408 MiB of structures moved against the
+     desk's 58.
+
+## What a tour says now
+
+A place's record gained `process` (the processor time in the process's code and in the system's, faults, read and
+write calls and their bytes, the storage's own bytes, switches), `machine` (stalls on memory and on storage, bytes
+swapped), `host` (anonymous memory and the heap), and residency's sums over the place: operations, bytes uploaded,
+bytes uploaded again, bytes copied. The log's line of the caches a stop names the navigator's tiles, which were
+70% of its total and in none of its terms. The report prints each under its place and over the run.
+
+## What it does not say yet
+
+- On Windows: the frame thread's counters, the storage's bytes, the switches, the machine's stalls.
+- A raise's bytes split into a first raise and a level that had stood; a row that lost its tenant and took the same
+  file again counts as new.
+- The caches' line in the record: models loaded again and tiles found are the log's alone.
+- Storage by device, the card's draw and the bus's traffic: a sampler beside the tour read them this round.
+- The bytes a frame writes to the device's tables.
