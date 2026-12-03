@@ -3,7 +3,11 @@ it there with MSVC, and runs the verb in the logged-on user's session, the one p
 swapchain takes (`docs/research/2026-11-01-windows-tests-over-ssh.md`). The files the line names are brought back.
 
 **Started by an interactive scheduled task**, since a process SSH starts has no desktop; the task's script writes the
-run's output and its exit status to files this side waits on, a bounded while, as the task has no console to read."""
+run's output and its exit status to files this side waits on, a bounded while, as the task has no console to read.
+
+**The task states its priority**, since the scheduler's default is a background task's: a process in the below-normal
+class at low I/O priority and memory priority 2, where every frame time, working set and paging figure taken is of
+work the system holds back (`task_definition`)."""
 
 import base64
 import subprocess
@@ -12,6 +16,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
+from xml.sax.saxutils import escape
 
 from omw.system import ROOT, Refusal, output, run, status
 
@@ -26,6 +31,11 @@ RUNS = PureWindowsPath(".cache", "omw-remote")
 
 # The interactive task every run is started by, made for each and deleted once it ends.
 TASK = "omw-remote"
+
+# The task's priority, of the scheduler's 0 to 10: the highest that is an interactive program's own, the normal
+# priority class at normal I/O and memory priority, as the desktop's shell runs. Its default 7 is a background task's
+# (https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element).
+TASK_PRIORITY = 4
 
 # How long a run may take before this side stops waiting: the longest tour flown there took about an hour.
 RUN_LIMIT_S = 4 * 60 * 60
@@ -57,6 +67,10 @@ class WindowsRun:
         return self.folder / "run.cmd"
 
     @property
+    def task(self) -> PureWindowsPath:
+        return self.folder / "task.xml"
+
+    @property
     def log(self) -> PureWindowsPath:
         return self.folder / "log.txt"
 
@@ -80,6 +94,28 @@ def windows_script(build: PureWindowsPath, run_: WindowsRun, verb: str, args: li
     lines.append(f"{command} > {cmd_quote(str(run_.log))} 2>&1")
     lines.append(f"echo %ERRORLEVEL% > {cmd_quote(str(run_.done))}")
     return "\r\n".join(lines) + "\r\n"
+
+
+def task_definition(script: PureWindowsPath) -> str:
+    """The task that runs `script`, as `schtasks /create /xml` reads it: in the session of whoever is logged on, at
+    `TASK_PRIORITY`, started by `schtasks /run` alone, so it names no time to fire at. **No XML declaration**:
+    `schtasks` refuses one that names the encoding these bytes are in."""
+    return f"""<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Principals>
+    <Principal id="Author">
+      <LogonType>InteractiveToken</LogonType>
+    </Principal>
+  </Principals>
+  <Settings>
+    <Priority>{TASK_PRIORITY}</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{escape(str(script))}</Command>
+    </Exec>
+  </Actions>
+</Task>
+"""
 
 
 def scp_path(host: str, path: PureWindowsPath) -> str:
@@ -176,7 +212,8 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
 
     line = windows_args(args, [*outputs, *inputs], run_)
     host.write(run_.script, windows_script(tree / "out" / flavour, run_, verb, line, env))
-    host.cmd(f"schtasks /create /tn {TASK} /tr {cmd_quote(str(run_.script))} /sc once /st 23:59 /it /f")
+    host.write(run_.task, task_definition(run_.script))
+    host.cmd(f"schtasks /create /tn {TASK} /xml {cmd_quote(str(run_.task))} /f")
     host.cmd(f"schtasks /run /tn {TASK}")
     print(f"remote: {verb} runs in {host_name}'s session, its output in {run_.log}", flush=True)
 
@@ -188,8 +225,8 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
             time.sleep(POLL_S)
             waited += POLL_S
     finally:
-        # Deleted however the wait ends: a task made to run once still fires at the time it names, and would start
-        # the run again there.
+        # Deleted however the wait ends: the next run makes its own, and one left standing starts this run's script
+        # again for whoever runs it by hand.
         host.cmd(f"schtasks /delete /tn {TASK} /f")
 
     code = int(host.cmd(f"type {cmd_quote(str(run_.done))}").strip() or "1")

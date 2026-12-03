@@ -16,7 +16,7 @@ from omw.remote import (
     split_env,
 )
 from omw import remotewindows
-from omw.remotewindows import WindowsRun, cmd_quote, is_windows, windows_args, windows_script
+from omw.remotewindows import WindowsRun, cmd_quote, is_windows, task_definition, windows_args, windows_script
 from omw.system import WINDOWS, Refusal
 
 
@@ -224,10 +224,29 @@ class WindowsHostTest(unittest.TestCase):
         self.assertTrue(any(line.endswith(" +HEAD:refs/omw/remote") for line in lacking.lines))
         self.assertTrue(lacking.lines[-1].endswith(f"git checkout -q --detach {'a' * 40}"))
 
-    def test_the_task_is_deleted_however_the_wait_ends(self):
-        # A task made to run once still fires at the time it names: a run whose wait ran out would otherwise start
-        # again there.
+    def test_the_task_runs_its_script_in_the_logged_on_session_at_an_interactive_programs_priority(self):
+        # Priority 4 is the normal class at normal I/O and memory priority, where the scheduler's default 7 is a
+        # background task's; a path's ampersand is escaped, and no declaration names an encoding.
+        self.assertEqual(task_definition(PureWindowsPath("C:/Users/me/a & b/run.cmd")),
+                         '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
+                         "  <Principals>\n"
+                         '    <Principal id="Author">\n'
+                         "      <LogonType>InteractiveToken</LogonType>\n"
+                         "    </Principal>\n"
+                         "  </Principals>\n"
+                         "  <Settings>\n"
+                         "    <Priority>4</Priority>\n"
+                         "  </Settings>\n"
+                         '  <Actions Context="Author">\n'
+                         "    <Exec>\n"
+                         "      <Command>C:\\Users\\me\\a &amp; b\\run.cmd</Command>\n"
+                         "    </Exec>\n"
+                         "  </Actions>\n"
+                         "</Task>\n")
+
+    def test_the_task_is_made_from_its_definition_and_deleted_however_the_wait_ends(self):
         lines = []
+        written = {}
 
         class Host:
             host = "win"
@@ -246,8 +265,8 @@ class WindowsHostTest(unittest.TestCase):
             def exists(self, path):
                 return path.name == ".git"
 
-            def write(self, _remote, _text):
-                pass
+            def write(self, remote, text):
+                written[remote.name] = (remote, text)
 
         with (mock.patch.object(remotewindows, "WindowsHost", Host),
               mock.patch.object(remotewindows, "bring_commit", return_value="0" * 40),
@@ -255,8 +274,12 @@ class WindowsHostTest(unittest.TestCase):
               mock.patch("builtins.print"),
               self.assertRaises(Refusal)):
             remotewindows.remote_windows("ssh", "scp", "win", "release", "tour", [], [], [], [], lambda _: "")
-        self.assertEqual(lines[-1], "schtasks /delete /tn omw-remote /f")
-        self.assertIn("schtasks /run /tn omw-remote", lines)
+        task, definition = written["task.xml"]
+        script, _ = written["run.cmd"]
+        self.assertEqual(definition, task_definition(script))
+        self.assertEqual(lines[-3:], [f"schtasks /create /tn omw-remote /xml {task} /f",
+                                      "schtasks /run /tn omw-remote",
+                                      "schtasks /delete /tn omw-remote /f"])
 
     def test_each_tree_builds_in_a_clone_of_its_folders_name_and_one_the_host_lacks_is_refused(self):
         asked = []

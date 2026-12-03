@@ -88,15 +88,17 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
    - Whose call: the fork's own code; its decisions in `docs/architecture.md` were not read again for this list.
    - Held by: the record's thread counters a place, `./omw release bench` on a Repack land view.
 
-6. **A run on the AMD iGPU is a background task, and its record has no counters.** The harness there runs in the
-   below-normal class at low I/O priority and memory priority 2 (`.notes/ISSUES.md`). On the Repack 15,963 MiB of
-   its 18,816 private were not resident with 13,759 MiB of the machine available, and 20,517 MiB were paged back in
-   over 1.2 M hard reads. Its host rows are twice the
-   handheld's, on a core at 52 to 59% of its nominal clock.
-   - Look into: the task made at
-     [priority 4](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element),
-     then the three tours flown again, which now carry the process's counts; the frame thread's cycles and clock
-     in the record on Windows.
+6. **A run on the AMD iGPU was a background task, and its record has no counters.** The harness there ran in the
+   below-normal class at low I/O priority and memory priority 2, the scheduler's default for a task. On the Repack
+   15,963 MiB of its 18,816 private were not resident with 13,759 MiB of the machine available, and 20,517 MiB were
+   paged back in over 1.2 M hard reads. Its host rows are twice the handheld's, on a core at 52 to 59% of its
+   nominal clock.
+   - Done: the task made at
+     [priority 4](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-priority-settingstype-element)
+     (`tools/omw/remotewindows.py`); a leg's harness then runs in the normal class at I/O priority 2 and memory
+     priority 5, as the desktop's shell beside it.
+   - Left: the three tours flown again there, which every figure above waits on and which now carry the process's
+     counts; the frame thread's cycles and clock in the record on Windows.
    - Whose call: the fork's own tool and code.
 
 7. **A raise reads its whole file into a mapping of its own.** In three PBR legs a loose texture file was read
