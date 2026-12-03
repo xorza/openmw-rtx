@@ -88,9 +88,9 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - `./omw gate` once at the end. It runs every suite, the whole clang-tidy and `check` itself, so none of them runs
   again beside it; its `repeat` walks one pair, so the ten a change to what a frame reads owes still run on their own.
   Never a gate beside a build or another gate, and never two runs at once: they share the card.
-- `./omw release test` before a release, on a machine with a card. The gate and CI build the release flavour's
-  programs and none of its tests, and CI has no device: a test that reads what the flavour changes has passed in the
-  debug flavour and failed here.
+- `./omw release test` before a release, on Linux and on Windows, each on a machine with a card. The gate and CI
+  build the release flavour's programs and none of its tests, and CI has no device: a test that reads what the
+  flavour changes has passed in the debug flavour and failed here.
 
 **Checking a rendering change** — through the harness at the places in `files/rtx/views.cfg` and the suites in
 `files/rtx/benches.cfg`, never by opening the game window; `view` is for what only a window shows.
