@@ -28,21 +28,37 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
 2. **The navigator's tiles take the caches' room and answer one ask in fourteen.** They are 69 to 71% of what the
    caches hold on every tour: 5,023 MiB of the desk's Repack, 480,303 tiles kept with 714 in use. On the handheld's
    Repack they held 2,225 MiB of 3,342 when the first model was loaded a second time, and 4,996 models, 4,378 scene
-   templates and 4,339 collision shapes followed; in a room 191,602 tiles were kept for 18 in use. A tile is also
-   in the content store, a file of 1.5 KiB, where a model is a file parsed again.
-   - Look into: a kept tile yielding before a model does, or the tiles' share of the budget bounded; what a tile
-     found saves against what a model loaded again costs, per MiB held.
-   - Whose call: the user's yes, as an upstream change. The tiles came under the budget by an approved one
-     (`.notes/UPSTREAM.md`), which replaced a fixed 256 MiB; this is its second half.
-   - Held by: the caches' line a stop (models loaded again, tiles found of asks), the handheld's Repack tour.
+   templates and 4,339 collision shapes followed. Looked into since
+   (`docs/research/2026-12-03-navigator-tiles-and-the-budget.md`):
+   - A kept tile is 55 to 61% its key, a copy of the mesh it was made from; the tile store names the same tile by
+     a digest of sixteen bytes.
+   - A tile the cache does not hold is a 15 µs read of the store on the navigator's thread; a tile and a model go
+     by the same stamp all the same, and every model of the tour fits the handheld's budget at its least.
+   - With the navigator off the handheld's Repack tour loads no model again, ends 2.1 GiB smaller with 129 MiB of
+     its heap free at the most against 1,929, reads 8.8 GiB from storage against 21.9, and stalls 43 s on storage
+     against 108. Its frames hardly move: the land's p99 96 ms against 104.
+   - Done: the cache keyed on the store's digest, the mesh's copy gone. A tile is 2.7 KiB where it was 9.1; the
+     handheld's Repack tour loads a third fewer models again (8,901 against 13,830), the first by stop 80 where it
+     was 36, ends 0.9 GiB smaller and reads 15.4 GiB from storage against 21.9.
+   - Done: a tile nothing uses goes before any other cache's entry past the budget (`docs/architecture.md`). The
+     same tour loads no model again and holds them all at its end, with as many asks of the tiles answered and its
+     frames where they were; 13.5 GiB read from storage, 2.2 GiB swapped out against 2.7.
+   - Left: nothing of this item. The process ends as large, 8.2 GiB, with 1.3 GiB of its heap free at the most:
+     item 3's.
+   - Held by: the caches' line a stop (models loaded again, tiles found, read and made), the handheld's Repack
+     tour, the heap's fields a place.
 
 3. **The handheld runs out of memory on the Repack, with a fifth of its heap free.** Available memory fell to
    862 MiB, 2.7 GiB went to swap and 1.6 GiB came back, tasks stood stalled on storage for 114.5 s and on memory for
    12.7 s of 3,304, and the read of the system's memory the caches' budget waits on took over 30 ms at 36 stops of
    155, 86 ms at the most. At stop 100 the heap held 1,929 MiB free of 8,674 taken, 22%, with 1,614 MiB of the
    process swapped out; the desk's heap holds 3.1% free at the most.
-   - Look into: what the evictions leave free and unreturned, by a heap profile of the legs around stop 100 under a
-     memory cap (`AGENTS.md`); item 2 first, since the evictions are its doing.
+   - Found since: the free memory is what evicted tiles leave, 129 MiB free at the most with the navigator off,
+     and 1,125 to 1,296 with the tiles a third their size and yielding first; and the machine is short without the
+     navigator too, 1,306 MiB swapped out and 43 s stalled on storage. With item 2 done the tour swaps 2.2 GiB out
+     and stalls 62 s on storage.
+   - Look into: what holds the free memory apart once the tiles go, by a heap profile of the legs around stop 100
+     under a memory cap (`AGENTS.md`); the navigator's 2.1 GiB beside the tiles, which a tour with it off gives back.
    - Whose call: the user's. `docs/architecture.md` counts the heap's free memory as the caches' room, refuses a
      trim on a timer, and keeps a second allocator for a heap more than a fifth free: this tour met that.
    - Held by: the heap's fields a place, `MachineStalls` a place.
@@ -95,6 +111,9 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
 8. **Smaller, each a look before a figure.**
    - The Repack outside the caches grows from 2,519 to 6,232 MiB on the desk: 11,207 cell stores loaded and none let go,
      about 4 MiB a room. Upstream's.
+   - The navigator's worker takes half a processor on the Repack's land, on the desk and on the handheld: a tile
+     that changes while cells load is made again by Recast, 3,426 of two legs' 42,824 asks at some 6 ms each, with
+     no ask of the store; and a tile that comes to no mesh is made again at every ask, 75 of them. Upstream's.
    - `tlas` is the AMD iGPU's largest zone on land, 3.25 to 3.70 ms against the handheld's 1.57 to 2.00.
    - The navigator's tile store is a file a tile: a third of the read calls of three PBR legs, 0.8 KiB each, and
      161,584 reads of the handheld's drive on a vanilla tour.
@@ -111,7 +130,8 @@ A place's record gained `process` (the processor time in the process's code and 
 write calls and their bytes, the storage's own bytes, switches), `machine` (stalls on memory and on storage, bytes
 swapped), `host` (anonymous memory and the heap), and residency's sums over the place: operations, bytes uploaded,
 bytes uploaded again, bytes copied. The log's line of the caches a stop names the navigator's tiles, which were
-70% of its total and in none of its terms. The report prints each under its place and over the run.
+70% of its total and in none of its terms, with what their store answered and what it was handed. The report prints
+each under its place and over the run.
 
 ## What it does not say yet
 
