@@ -975,6 +975,16 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
     surface.mAlbedo *= dark.rgb;
     surface.mAmbientAlbedo *= dark.rgb;
 
+    // And the lobe, for the tint's reason: a dark map is light painted in. **Here and not past the laid maps**,
+    // which read neither the lobe nor the opacity and through whose second point the dark map's four numbers stood.
+    if (HAS_MAPS)
+        surface.mSpecular *= dark.rgb;
+
+    // The alpha only where an alpha is read at all: an opaque surface's is never written to the
+    // frame, and the peel reads `mOpacity` as whether there is a layer to peel.
+    if (seenThrough)
+        surface.mOpacity *= dark.a;
+
     // **Then the detail and the decal maps, in `objects.frag`'s order** (`LaidMaps`): past the dark map, so a decal is
     // not darkened by it, and tinted as the texture is, since there the lighting multiplies both.
     if ((materialPast.mFlags & MATERIAL_MOD_MAPS) != 0u)
@@ -985,15 +995,6 @@ Surface resolve(Hit hit, vec3 origin, vec3 direction, bool detailed, uint normal
         surface.mAmbientAlbedo
             = laidColour(surface.mAmbientAlbedo, mix(materialPast.mAmbientColour, vertexColour, ambientTinted), laid);
     }
-
-    // And the lobe, for the tint's reason: a dark map is light painted in.
-    if (HAS_MAPS)
-        surface.mSpecular *= dark.rgb;
-
-    // The alpha only where an alpha is read at all: an opaque surface's is never written to the
-    // frame, and the peel reads `mOpacity` as whether there is a layer to peel.
-    if (seenThrough)
-        surface.mOpacity *= dark.a;
 
     // **A see-through surface glows by the share a blend in display values draws** (`displayBlendShare`), as
     // every reader weighs a layer's light by its alpha after: a Dunmer Lanterns Replacer glow card, bright
