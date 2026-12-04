@@ -53,10 +53,11 @@ namespace Resource
 
         /// The nodes and drawables themselves, their arrays' and primitive sets' objects and buffer objects, their
         /// callbacks, particle operators, the curves of a system's particles and of an emitter's own, and what their
-        /// user data holds. Not their state sets,
-        /// which templates share (`SharedStateManager`), nor their images, which the image cache counts once however
+        /// user data holds, each with its name past what a string holds in itself. Not their state sets, which
+        /// templates share (`SharedStateManager`), nor their images, which the image cache counts once however
         /// many templates share one, nor the lists a drawable, a buffer object and a texture keep a graphics context
-        /// each, which OpenSceneGraph sizes.
+        /// each, which OpenSceneGraph sizes, nor the lists a node keeps of its parents, a group of its children and
+        /// a geometry of its primitive sets, under a hundredth of a template (`docs/architecture.md`).
         std::uint64_t mObjects = 0;
 
         std::uint64_t total() const { return mGeometry + mHeld + mObjects; }

@@ -192,6 +192,8 @@ namespace SceneUtil
     {
         std::uint64_t bytes = std::uint64_t{ mEmulatedAnimations.capacity() } * sizeof(EmulatedAnimation)
             + std::uint64_t{ mMergedAnimationTracks.capacity() } * sizeof(osg::ref_ptr<Resource::Animation>);
+        for (const EmulatedAnimation& animation : mEmulatedAnimations)
+            bytes += Resource::textBytes(animation.mName);
         for (const osg::ref_ptr<Resource::Animation>& track : mMergedAnimationTracks)
             bytes += Resource::trackBytes(*track);
         return bytes;

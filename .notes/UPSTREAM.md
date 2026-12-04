@@ -209,7 +209,8 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   base and a `getHeldBytes` on `NifOsg`'s `KeyframeController`, `GeomMorpherController`, `UVController`,
   `VisController`, `RollController`, `AlphaController`, `MaterialColorController`, `FlipController`,
   `PathController` and `ParticleColorAffector`, and on `SceneUtil::OsgAnimationController`, which states its tracks
-  through the fork's `Resource::trackBytes`. Cost: some 110 lines in `nifosg/controller.{hpp,cpp}`, 20 in
+  through the fork's `Resource::trackBytes` and its emulated animations' names through `Resource::textBytes`
+  (the user's yes, 2026-12-04). Cost: some 110 lines in `nifosg/controller.{hpp,cpp}`, 22 in
   `sceneutil/osgacontroller.{hpp,cpp}` and 4 in `nifosg/particle.hpp`; a conflict where upstream edits one of
   those classes' base lists, and a controller upstream adds states no keys until it is given the interface.
 - `NifOsg::Emitter` states its targets and its placer, shooter and counter, which no interface of

@@ -179,11 +179,19 @@ What the game reads from files (`components/resource`), changed for the handheld
   [Low-Level Memory Tracker](https://dev.epicgames.com/documentation/unreal-engine/using-the-low-level-memory-tracker-in-unreal-engine)
   tags a scope, which replaces the binary's `operator new` and Bullet's allocator, a count at every allocation,
   and is a diagnostic where Unreal ships it.
+- **A template's count leaves out the lists its nodes and drawables keep of each other** (the user's decision): a
+  node's parents, a group's children and a geometry's primitive sets, at most 2.2 MiB of the 242.3 the templates
+  of a Repack first stop held, where the caches together state 97% and no eviction moves for a hundredth
+  (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the parents and the primitive sets counted by their
+  lists' room and the children left, exact for two lists and silent on the third; the children by their number,
+  since `osg::Group` shows no room of its list; an accessor added to OpenSceneGraph for it.
 - **An object of an entry states what it holds past its own block** (`Resource::HeldBytes`, the user's decision):
   a controller its key lists, an emitter the placer, shooter and counter no interface of its base reaches, a
   deriver's user object what it derived, asked of every node, drawable, callback, user object and particle operator
   the count meets, as each of Firefox's classes has its `SizeOfExcludingThis`; an object it owns that the count
-  cannot reach it states whole (`Resource::wholeBytes`), as their `SizeOfIncludingThis`. Refused: the count reading
+  cannot reach it states whole (`Resource::wholeBytes`), as their `SizeOfIncludingThis`. An `osg::Object` is
+  counted with its name (`Resource::objectBytes`), 0.41 MiB of the Repack's templates, and `blockOf` refuses one,
+  so no count states a graph object's block and forgets its name. Refused: the count reading
   an emitter's parts through accessors added for it, a type's contents listed in the count. What two objects
   of one entry share by a reference count is stated once (`Resource::SeenBlocks`), as Servo's
   [`MallocConditionalSizeOf`](https://github.com/servo/servo/blob/main/components/malloc_size_of/lib.rs) measures

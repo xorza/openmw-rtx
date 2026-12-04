@@ -60,12 +60,6 @@ namespace Resource
 {
     namespace
     {
-        /// The heap a string holds, none while its text fits the string itself.
-        std::uint64_t textBytes(const std::string& text)
-        {
-            return text.capacity() > std::string().capacity() ? std::uint64_t{ text.capacity() } + 1 : 0;
-        }
-
         /// A text key map's two trees, a node a key and a node a group, each with its text.
         std::uint64_t textKeyBytes(const SceneUtil::TextKeyMap& keys)
         {
@@ -98,7 +92,7 @@ namespace Resource
         /// A channel beside its keyframes: itself, its sampler and its target, and its two names.
         std::uint64_t channelBytes(osgAnimation::Channel& channel)
         {
-            return blockOf(&channel) + blockOf(channel.getSampler()) + blockOf(channel.getTarget())
+            return objectBytes(&channel) + blockOf(channel.getSampler()) + blockOf(channel.getTarget())
                 + textBytes(channel.getName()) + textBytes(channel.getTargetName());
         }
 
@@ -196,12 +190,10 @@ namespace Resource
                 }
             }
 
-            /// An object the template holds alone: its block, and what it states it holds past it.
-            template <class Object>
-                requires std::is_polymorphic_v<Object>
-            void addOwned(const Object* const object)
+            /// An object the template holds alone: itself, and what it states it holds past that.
+            void addOwned(const osg::Object* const object)
             {
-                mBytes.mObjects += blockOf(object);
+                mBytes.mObjects += objectBytes(object);
                 mBytes.mHeld += heldBy(object, mSeen);
             }
 
@@ -213,7 +205,7 @@ namespace Resource
                 addCallbacks(node.getEventCallback());
                 if (const osg::UserDataContainer* const user = node.getUserDataContainer())
                 {
-                    mBytes.mObjects += blockOf(user);
+                    mBytes.mObjects += objectBytes(user);
                     for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
                     {
                         const osg::Object* const object = user->getUserObject(at);
@@ -246,7 +238,7 @@ namespace Resource
                     if (animation == nullptr)
                         continue;
                     const osgAnimation::ChannelList& channels = animation->getChannels();
-                    mBytes.mHeld += blockOf(animation.get())
+                    mBytes.mHeld += objectBytes(animation.get())
                         + std::uint64_t{ channels.capacity() } * sizeof(osgAnimation::ChannelList::value_type);
                     for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels)
                     {
@@ -276,7 +268,7 @@ namespace Resource
                 for (const osgParticle::Interpolator* const curve : { particle.getSizeInterpolator(),
                          particle.getAlphaInterpolator(), particle.getColorInterpolator() })
                     if (mSeen.meets(curve))
-                        mBytes.mObjects += blockOf(curve);
+                        mBytes.mObjects += objectBytes(curve);
             }
 
             /// A buffer object stands under every array and index list that names it, and is counted where the
@@ -285,7 +277,7 @@ namespace Resource
             {
                 const osg::BufferObject* const buffer = data.getBufferObject();
                 if (buffer != nullptr && buffer->getBufferData(0) == &data)
-                    mBytes.mObjects += blockOf(buffer);
+                    mBytes.mObjects += objectBytes(buffer);
             }
 
             void addArray(const osg::Array* array)
@@ -293,7 +285,7 @@ namespace Resource
                 if (array == nullptr)
                     return;
                 mBytes.mGeometry += array->getTotalDataSize();
-                mBytes.mObjects += blockOf(array);
+                mBytes.mObjects += objectBytes(array);
                 addBuffer(*array);
             }
 
@@ -310,7 +302,7 @@ namespace Resource
                     addArray(array.get());
                 for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry.getPrimitiveSetList())
                 {
-                    mBytes.mObjects += blockOf(primitives.get());
+                    mBytes.mObjects += objectBytes(primitives.get());
                     addBuffer(*primitives);
                     if (const osg::DrawElements* const elements = primitives->getDrawElements())
                         mBytes.mGeometry += elements->getTotalDataSize();
@@ -390,7 +382,7 @@ namespace Resource
     {
         const std::vector<osg::ref_ptr<osgAnimation::Channel>>& channels = track.getChannels();
         std::uint64_t bytes
-            = blockOf(&track) + std::uint64_t{ channels.capacity() } * sizeof(osg::ref_ptr<osgAnimation::Channel>);
+            = objectBytes(&track) + std::uint64_t{ channels.capacity() } * sizeof(osg::ref_ptr<osgAnimation::Channel>);
         for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels)
             bytes += channelBytes(*channel);
         return bytes;

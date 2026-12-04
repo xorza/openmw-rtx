@@ -1,10 +1,14 @@
 #pragma once
 
 #include <algorithm>
+#include <concepts>
 #include <cstdint>
 #include <functional>
+#include <string>
 #include <type_traits>
 #include <vector>
+
+#include <osg/Object>
 
 #include <components/platform/heap.hpp>
 
@@ -54,12 +58,28 @@ namespace Resource
     };
 
     /// The block of `object`, made by a plain `new` as every reference-counted object of the graph and every NIF
-    /// record is: the cast finds where the whole object begins, whichever base it is held by. Null has none.
+    /// record is: the cast finds where the whole object begins, whichever base it is held by. Null has none. Not
+    /// asked of an `osg::Object`, which holds a name past its block: `objectBytes` states both.
     template <class Object>
-        requires std::is_polymorphic_v<Object>
+        requires std::is_polymorphic_v<Object> && (!std::derived_from<Object, osg::Object>)
     std::uint64_t blockOf(const Object* const object)
     {
         return object == nullptr ? 0 : std::uint64_t{ Platform::blockBytes(dynamic_cast<const void*>(object)) };
+    }
+
+    /// The heap a string holds, none while its text fits the string itself.
+    inline std::uint64_t textBytes(const std::string& text)
+    {
+        return text.capacity() > std::string().capacity() ? std::uint64_t{ text.capacity() } + 1 : 0;
+    }
+
+    /// What an object of the graph is by itself: its block, found as `blockOf` finds one, and its name's text. Null
+    /// is nothing.
+    inline std::uint64_t objectBytes(const osg::Object* const object)
+    {
+        return object == nullptr
+            ? 0
+            : std::uint64_t{ Platform::blockBytes(dynamic_cast<const void*>(object)) } + textBytes(object->getName());
     }
 
     /// What `object` states it holds past its block, nothing where its type states none.
@@ -71,13 +91,11 @@ namespace Resource
         return holder == nullptr ? 0 : holder->getHeldBytes(seen);
     }
 
-    /// What `object` takes whole, its block and what it holds past it, as Firefox's `SizeOfIncludingThis`: how a
+    /// What `object` takes whole, itself and what it holds past that, as Firefox's `SizeOfIncludingThis`: how a
     /// holder states an object it owns that the entry's count cannot reach. Nothing where `seen` met the object
     /// before, since a reference count lets two holders own one, and nothing of null.
-    template <class Object>
-        requires std::is_polymorphic_v<Object>
-    std::uint64_t wholeBytes(const Object* const object, SeenBlocks& seen)
+    inline std::uint64_t wholeBytes(const osg::Object* const object, SeenBlocks& seen)
     {
-        return seen.meets(dynamic_cast<const void*>(object)) ? blockOf(object) + heldBy(object, seen) : 0;
+        return seen.meets(dynamic_cast<const void*>(object)) ? objectBytes(object) + heldBy(object, seen) : 0;
     }
 }

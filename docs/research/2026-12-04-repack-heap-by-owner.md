@@ -177,9 +177,16 @@ The first leg again at `e458b78739`, one flight: KiB at the heap's peak, by the 
 | an emitter's placer, shooter and counter | | 43.5 |
 | the three curves of an emitter's own particle (`osgParticle::Emitter`) | | 30.2 |
 | `NifOsg::UVController`'s set of texture units, the instances' copies among them | | 4.5 |
-| together | 737.3 | 170.9 |
+| the names of a template's nodes and drawables past what a string holds in itself | | 424.4 |
+| together | 737.3 | 595.3 |
 
-- 0.89 MiB of the 550.5 the caches' loads held: 0.72 of the keyframes' 75.8 and 0.17 of the templates' 242.3.
+- 1.30 MiB of the 550.5 the caches' loads held: 0.72 of the keyframes' 75.8 and 0.58 of the templates' 242.3.
+- The names are 285.7 KiB the NIF loader set and 138.7 the optimizer gave the nodes it merged, a name of sixteen
+  characters or more its own block. A state set's uniforms' names, 55.0 KiB, are the state sets', which templates
+  share. The leg loaded no osgAnimation controller, whose emulated animations' names are strings of the same kind.
+- Blocks made under a call that links two objects of a template, the lists inside them among them and not stated:
+  544.5 KiB under `osg::Node::addParent`, 111.1 more under `osg::Group::addChild`, and 1,636.3 under
+  `osg::Geometry::addPrimitiveSet`, the element buffer objects made there, which are counted, among them.
 - The 143 emitters' own blocks, 164.2 KiB, are in the count; the 0.2 MiB first written for their parts was the
   blocks and the parts together.
 - A key list's count is its object and its keys (`NifOsg::ValueInterpolator::getKeyBytes`), not the block
