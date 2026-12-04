@@ -65,7 +65,7 @@ namespace RtxTool
     };
 
     /// **How long a shown texture may stand coarser than it wants before it is a finding**: two seconds of frames at
-    /// sixty, past a raise that waits a chunk's room or a want that fell and holds (`Residency::sWantHoldHandOvers`).
+    /// sixty, past a raise that waits a chunk's room or a want that fell and holds (`Residency::sWantHold`).
     inline constexpr std::uint32_t sBelowWantFramesMost = 120;
 
     /// Where a finding is met, read only where one takes a place: the stop that would put a camera back there and
