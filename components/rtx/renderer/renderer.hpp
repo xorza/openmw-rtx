@@ -20,6 +20,7 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 
+#include "devicetraffic.hpp"
 #include "framereport.hpp"
 #include "framesinflight.hpp"
 #include "guirenderer.hpp"
@@ -227,6 +228,9 @@ namespace Rtx
         /// What the renderer has taken from each of the device's memory heaps. Walks every
         /// allocation, so asked once at a place and never once a frame.
         virtual MemoryReport getMemoryReport() const = 0;
+
+        /// What the host sent the device and read back from it so far: counters read, so cheap at any moment.
+        virtual DeviceTraffic getTraffic() const = 0;
 
         /// What the device charges for what content stands in (`MemoryPrices`): asked of the driver, a few hundred
         /// questions and nothing made, so once and never on a frame.

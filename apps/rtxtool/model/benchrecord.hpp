@@ -2,19 +2,23 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
+#include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/contentstore/store.hpp>
 #include <components/misc/result.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
@@ -23,12 +27,15 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 
+#include "counters.hpp"
 #include "residencymost.hpp"
 
 namespace RtxTool
@@ -139,15 +146,12 @@ namespace RtxTool
         }
     };
 
-    /// What one place came to.
     /// What the game holds beside the renderer at a place's end: its cell stores loaded and preloaded, which none is
-    /// let go of once loaded, and how many looks for room in the caches' budget found everything in use since the run
-    /// began (`Resource::CacheBudget::getStarvedLooks`).
+    /// let go of once loaded.
     struct GameHeld
     {
         std::uint32_t mLoadedCells = 0;
         std::uint32_t mPreloadedCells = 0;
-        std::uint64_t mStarvedLooks = 0;
     };
 
     /// What the process held of the system's memory as a place ended, and what of it the heap's allocator held, where
@@ -155,12 +159,56 @@ namespace RtxTool
     /// share says whether it is data or what the allocator kept of what was freed.
     struct HostMemory
     {
-        Platform::Process::AnonymousMemory mAnonymous{};
+        Platform::Process::MemoryHeld mMemory{};
         std::optional<Platform::HeapHeld> mHeap{};
-
-        std::uint64_t anonymousBytes() const { return mAnonymous.mResident + mAnonymous.mNotResident; }
     };
 
+    /// What the machine had of memory as a place ended, each nothing where the system does not say: what it left the
+    /// process at the caches' last tick, the figure their budget was derived from (`Resource::MemoryArbiter`), and the
+    /// files' pages it held (`Platform::fileCache`), which a place's reads from storage are read beside.
+    struct MachineMemory
+    {
+        std::optional<std::uint64_t> mAvailable{};
+        std::optional<std::uint64_t> mFileCache{};
+    };
+
+    /// **What stood as a place ended**, the figures read together: levels, which the place before's say nothing of.
+    struct PlaceHeld
+    {
+        Rtx::SceneStats mScene;
+
+        /// What the device gave up for that scene, per heap. A place and not a run: allocators reserve a
+        /// high-water mark, and a route arrives at cells the last one did not.
+        Rtx::MemoryReport mDevice;
+
+        /// What the graphics driver held for the process, by region, where the system says
+        /// (`Platform::Process::driverMemory`): what of the device's memory the driver moved out of its reach.
+        std::optional<Platform::Process::DriverMemory> mDriver;
+
+        /// What the content held on the host.
+        Rtx::ContentMemory mContent;
+
+        GameHeld mGame;
+        CachesHeld mCaches;
+
+        /// Nothing where the system does not say.
+        std::optional<HostMemory> mHost;
+
+        MachineMemory mMachine;
+    };
+
+    /// **The most a place came to between its beginning and its end**, which a reading at its end misses.
+    struct PlacePeak
+    {
+        /// Over every frame of the place, its wait among them.
+        ResidencyMost mResidency;
+
+        /// The slowest read of the system's memory since the place before (`Resource::MemoryArbiter::
+        /// takeSlowestRead`): a read the caches' budget waits on, which walks the heap under its locks.
+        std::chrono::nanoseconds mSystemRead{};
+    };
+
+    /// What one place came to.
     struct BenchPlace
     {
         std::string mView;
@@ -220,36 +268,18 @@ namespace RtxTool
         /// measuring a shorter journey than it reads as.
         double mTravelled = 1.0;
 
-        Rtx::SceneStats mScene;
+        /// **Three kinds of figure, each apart** (`docs/architecture.md`, "A place's figures are what stood, the most
+        /// and what was spent"): what stood at its end, the most it came to on the way, and every count that only
+        /// grows as it stood at its end. What the place spent is the counts' difference from the place before's, its
+        /// loading with its frames, and the first place's from the program's start, which the run that holds both
+        /// takes (`RunRecord::spentAt`).
+        PlaceHeld mHeld;
+        PlacePeak mPeak;
+        Counters mCounted;
 
-        /// What the device gave up for that scene, per heap. A place and not a run: allocators reserve a
-        /// high-water mark, and a route arrives at cells the last one did not.
-        Rtx::MemoryReport mMemory;
-
-        /// What the graphics driver held for the process at the same moment, by region, where the system says
-        /// (`Platform::Process::driverMemory`): what of the device's memory the driver moved out of its reach.
-        std::optional<Platform::Process::DriverMemory> mDriver;
-
-        /// What the content held on the host at the same moment, for the same reason.
-        Rtx::ContentMemory mContent;
-
-        /// What every thread asked of the files' headers for their texels since the renderer started, by why.
-        Rtx::TexelReads mTexelReads;
-
-        /// The most every frame of the place, its wait among them, came to in residency.
-        ResidencyMost mResidency;
-
-        GameHeld mGame;
-
-        /// What the process held of the system's memory as the place ended, or nothing where the system does not say.
-        std::optional<HostMemory> mHost;
-
-        /// **What the process took of the machine from its start to the place's end**, and what the machine's tasks
-        /// stalled on from its own: counts that only grow, so a place's share is its difference from the place
-        /// before, its loading with its frames, and the first place's holds the start of the program. Nothing where
-        /// the system does not say.
-        std::optional<Platform::Process::Usage> mProcess;
-        std::optional<Platform::Process::MachineStalls> mMachine;
+        /// How long reading the three took at the place's end, in milliseconds: a flight that goes on from the place
+        /// before pays it ahead of its first frame.
+        double mSampleMs = 0.0;
     };
 
     /// What every place of a run stood under: the premises every figure rests on, so two records
@@ -341,6 +371,16 @@ namespace RtxTool
     /// A place's residency at its most, one line; nothing for a place that took no frame.
     std::string describeResidency(const ResidencyMost& most);
 
+    /// **What crossed to the device and back over a span**, a line that opens with `lead`: what residency's frames
+    /// issued, uploaded and copied in all, what the host staged for the device's buffers and its images, and the
+    /// images read back; nothing where nothing crossed and no frame closed.
+    std::string describeTraffic(
+        std::string_view lead, const Rtx::ResidencyTotals& residency, const Rtx::DeviceTraffic& device);
+
+    /// What the content store read and wrote over a span, a line that opens with `lead`, or nothing where it was
+    /// asked nothing.
+    std::string describeStore(std::string_view lead, const ContentStore::Stats& store);
+
     /// What the process held of the system's memory, as the line under a place's heaps says it.
     std::string describeHostMemory(const HostMemory& host);
 
@@ -348,6 +388,12 @@ namespace RtxTool
     /// the processors it kept busy, its faults, what its calls read and wrote and what of it reached storage, and its
     /// switches. `spent` is a reading from the process's start, or two readings' difference (`Usage::since`).
     std::string describeSpent(std::string_view lead, const Platform::Process::Usage& spent);
+
+    /// **Everything spent over a span, as the lines under a place say it**, the first opening with `lead`, the span's
+    /// name: what the process took and the machine stalled on, what crossed to the device, the texels asked, the
+    /// store's reads and writes and the caches' asks against what they hold (`held`), each only where there is
+    /// something to say. `spent` is two readings' difference (`Counters::since`).
+    std::string describeCounted(std::string_view lead, const Counters& spent, const CachesHeld& held);
 
     /// What the machine waited on memory and storage for and swapped between two readings, a line that opens with
     /// `lead`, or nothing where every figure would read as nought: no stall of half a millisecond and no twentieth
@@ -378,5 +424,13 @@ namespace RtxTool
     /// Hand-written rather than through a library: this is numbers and the names of places, and the
     /// alternative is a dependency for the sake of a page.
     std::string recordHeaderLine(const BenchHeader& header);
-    std::string recordPlaceLine(const BenchPlace& place);
+    ///
+    /// `spent` is what the place's counts grew by since the place before's (`RunRecord::spentAt`): written, and not
+    /// the counts, so that a reader differences nothing and no key means one thing at the first place and another
+    /// after it.
+    std::string recordPlaceLine(const BenchPlace& place, const Counters& spent);
+
+    /// **The record's version**, in its header: raised when a key changes its name, its place or its meaning, so a
+    /// reader holds two records of different versions apart and no tool reads an old one as a new.
+    inline constexpr std::uint32_t sRecordVersion = 2;
 }

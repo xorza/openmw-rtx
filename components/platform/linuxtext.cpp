@@ -156,7 +156,7 @@ namespace Platform::LinuxText
         return PressureStalls{ .mSome = *some, .mFull = *full };
     }
 
-    std::optional<IoCounts> ioCounts(std::string_view io)
+    IoCounts ioCounts(std::string_view io)
     {
         const std::optional<std::uint64_t> readBytes = countField(io, "rchar: ");
         const std::optional<std::uint64_t> writtenBytes = countField(io, "wchar: ");
@@ -164,16 +164,15 @@ namespace Platform::LinuxText
         const std::optional<std::uint64_t> writeCalls = countField(io, "syscw: ");
         const std::optional<std::uint64_t> storageRead = countField(io, "read_bytes: ");
         const std::optional<std::uint64_t> storageWritten = countField(io, "write_bytes: ");
-        if (!readBytes.has_value() || !writtenBytes.has_value() || !readCalls.has_value() || !writeCalls.has_value()
-            || !storageRead.has_value() || !storageWritten.has_value())
-            return std::nullopt;
-        return IoCounts{
-            .mReadBytes = *readBytes,
-            .mWrittenBytes = *writtenBytes,
-            .mReadCalls = *readCalls,
-            .mWriteCalls = *writeCalls,
-            .mStorage = { .mReadBytes = *storageRead, .mWrittenBytes = *storageWritten },
-        };
+        IoCounts counts;
+        if (readBytes.has_value() && writtenBytes.has_value() && readCalls.has_value() && writeCalls.has_value())
+            counts.mCalls = Process::Usage::Calls{ .mReadCalls = *readCalls,
+                .mWriteCalls = *writeCalls,
+                .mReadBytes = *readBytes,
+                .mWrittenBytes = *writtenBytes };
+        if (storageRead.has_value() && storageWritten.has_value())
+            counts.mStorage = Process::Usage::Storage{ .mReadBytes = *storageRead, .mWrittenBytes = *storageWritten };
+        return counts;
     }
 
     std::optional<DriverClient> driverClient(std::string_view fdinfo)
@@ -239,18 +238,33 @@ namespace Platform::LinuxText
         return kilobytesField(meminfo, "MemAvailable:");
     }
 
+    std::optional<std::uint64_t> fileCache(std::string_view meminfo)
+    {
+        const std::optional<std::uint64_t> active = kilobytesField(meminfo, "Active(file):");
+        const std::optional<std::uint64_t> inactive = kilobytesField(meminfo, "Inactive(file):");
+        if (!active.has_value() || !inactive.has_value())
+            return std::nullopt;
+        return *active + *inactive;
+    }
+
     std::uint64_t lessSwap(const std::uint64_t room, std::string_view status)
     {
         return room - std::min(room, kilobytesField(status, "VmSwap:").value_or(0));
     }
 
-    std::optional<Process::AnonymousMemory> anonymousMemory(std::string_view status)
+    std::optional<Process::MemoryHeld> memoryHeld(std::string_view status)
     {
-        const std::optional<std::uint64_t> resident = kilobytesField(status, "RssAnon:");
+        const std::optional<std::uint64_t> anonymous = kilobytesField(status, "RssAnon:");
         const std::optional<std::uint64_t> swapped = kilobytesField(status, "VmSwap:");
-        if (!resident.has_value() || !swapped.has_value())
+        const std::optional<std::uint64_t> resident = kilobytesField(status, "VmRSS:");
+        const std::optional<std::uint64_t> most = kilobytesField(status, "VmHWM:");
+        if (!anonymous.has_value() || !swapped.has_value() || !resident.has_value() || !most.has_value())
             return std::nullopt;
-        return Process::AnonymousMemory{ .mResident = *resident, .mNotResident = *swapped };
+        return Process::MemoryHeld{ .mAnonymousResident = *anonymous,
+            .mAnonymousElsewhere = *swapped,
+            .mElsewhereIs = Process::MemoryHeld::Elsewhere::SwappedOut,
+            .mResident = *resident,
+            .mResidentMost = *most };
     }
 
     std::optional<std::string_view> unifiedCgroup(std::string_view cgroup)

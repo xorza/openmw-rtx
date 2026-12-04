@@ -1,7 +1,9 @@
 import json
+import re
 import unittest
 
-from omw.record import Record, read_record
+from omw.record import VERSION, Record, read_record
+from omw.system import ROOT, read_text
 
 
 class ReadRecordTest(unittest.TestCase):
@@ -27,3 +29,7 @@ class ReadRecordTest(unittest.TestCase):
         self.assertEqual(read_record(died), Record({}, ({"view": "leg-1"},), None))
         with self.assertRaises(json.JSONDecodeError):
             read_record('{"header": {}}\n{"place": {"vi\n{"place": {"view": "leg-2"}}\n')
+
+    def test_the_version_is_the_one_the_harness_writes(self):
+        text = read_text(ROOT / "apps" / "rtxtool" / "model" / "benchrecord.hpp")
+        self.assertEqual([int(version) for version in re.findall(r"sRecordVersion = (\d+);", text)], [VERSION])

@@ -247,7 +247,7 @@ namespace Platform::Process
         return std::nullopt;
     }
 
-    std::optional<AnonymousMemory> anonymousMemory()
+    std::optional<MemoryHeld> memoryHeld()
     {
         PROCESS_MEMORY_COUNTERS_EX2 counters{};
         counters.cb = sizeof(counters);
@@ -257,7 +257,11 @@ namespace Platform::Process
             return std::nullopt;
         const std::uint64_t resident = counters.PrivateWorkingSetSize;
         const std::uint64_t committed = counters.PrivateUsage;
-        return AnonymousMemory{ .mResident = resident, .mNotResident = committed - std::min(resident, committed) };
+        return MemoryHeld{ .mAnonymousResident = resident,
+            .mAnonymousElsewhere = committed - std::min(resident, committed),
+            .mElsewhereIs = MemoryHeld::Elsewhere::CommittedNotResident,
+            .mResident = counters.WorkingSetSize,
+            .mResidentMost = counters.PeakWorkingSetSize };
     }
 
     std::optional<DriverMemory> driverMemory()
@@ -425,10 +429,10 @@ namespace Platform::Process
             .mUser = ticksOf(user),
             .mSystem = ticksOf(kernel),
             .mFaults = memory.PageFaultCount,
-            .mReadCalls = io.ReadOperationCount,
-            .mWriteCalls = io.WriteOperationCount,
-            .mReadBytes = io.ReadTransferCount,
-            .mWrittenBytes = io.WriteTransferCount,
+            .mCalls = Usage::Calls{ .mReadCalls = io.ReadOperationCount,
+                .mWriteCalls = io.WriteOperationCount,
+                .mReadBytes = io.ReadTransferCount,
+                .mWrittenBytes = io.WriteTransferCount },
             .mMajorFaults = std::nullopt,
             .mStorage = std::nullopt,
             .mSwitches = std::nullopt,

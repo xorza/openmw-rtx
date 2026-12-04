@@ -151,21 +151,39 @@ namespace Platform::Process
     /// Nothing on a system that is not Linux, or where the counters cannot be read.
     std::optional<std::uint64_t> compactionStalls();
 
-    /// What a process holds of anonymous memory, as the system counts it: resident, and not resident. **Not resident is
-    /// not the same on every system, and is named for what both are**: on Linux what is swapped out (`VmSwap`); on
+    /// **What a process holds of the system's memory, as the system counts it**: its anonymous memory resident and
+    /// kept elsewhere, and every page it has resident, a mapped file's and shared memory's with the anonymous, now and
+    /// at the most since it started, which the system keeps and a reading at a stop's end misses.
+    ///
+    /// **Elsewhere is not the same on every system, and says which it is**: on Linux what is swapped out (`VmSwap`); on
     /// Windows the private memory committed and not in the working set, which counts what the page file holds, what the
     /// system trimmed onto its standby list and an integrated GPU's pages alike. The Windows machine's Repack tour
     /// called 13.3 GiB of 15.9 not resident with its device held under 4 GiB, its frames as fast as with 7.2 GiB
     /// (`docs/research/2026-11-18-device-memory-as-the-system-counts-it.md`).
-    struct AnonymousMemory
+    struct MemoryHeld
     {
+        enum class Elsewhere : std::uint8_t
+        {
+            SwappedOut,
+            CommittedNotResident,
+        };
+
+        std::uint64_t mAnonymousResident = 0;
+        std::uint64_t mAnonymousElsewhere = 0;
+        Elsewhere mElsewhereIs = Elsewhere::SwappedOut;
+
+        /// Every resident page, and the most there were at once (`VmRSS` and `VmHWM`; the working set and its peak).
         std::uint64_t mResident = 0;
-        std::uint64_t mNotResident = 0;
+        std::uint64_t mResidentMost = 0;
+
+        bool operator==(const MemoryHeld&) const = default;
+
+        std::uint64_t anonymousBytes() const { return mAnonymousResident + mAnonymousElsewhere; }
     };
 
-    /// `AnonymousMemory` of this process, now: what a run on a machine short of memory reads at every stop, since
+    /// `MemoryHeld` of this process, now: what a run on a machine short of memory reads at every stop, since
     /// what it holds the system takes from everything else. Nothing where the system does not say.
-    std::optional<AnonymousMemory> anonymousMemory();
+    std::optional<MemoryHeld> memoryHeld();
 
     /// **What holds a process's committed private memory**, split by who keeps it: the regions of the heaps the
     /// process's allocators keep, and every other private region, with how many there are, the largest of them and how
@@ -181,7 +199,7 @@ namespace Platform::Process
 
     /// `PrivateMemoryHeld` of this process, now, walked region by region and every heap block by block under the heap's
     /// lock, so asked once a run, at its end: what names the memory a Windows process holds past its heap. Nothing on
-    /// Linux, where `anonymousMemory` and the heap's own report (`Platform::heapHeld`) already part the two, and where
+    /// Linux, where `memoryHeld` and the heap's own report (`Platform::heapHeld`) already part the two, and where
     /// the system does not say.
     std::optional<PrivateMemoryHeld> privateMemoryHeld();
 
@@ -205,12 +223,30 @@ namespace Platform::Process
     std::optional<DriverMemory> driverMemory();
 
     /// **What a process took of its machine since it started**, every thread's share, those that ended among them:
-    /// how long it has lived, the processor time it ran in its own code and in the system's, the page faults it took,
-    /// and what its read and write calls moved and in how many calls, whatever they read: a file's bytes the system
-    /// held in memory count as those it fetched do, and so do a pipe's. Counts that only grow, so two readings'
-    /// difference (`since`) is what the span between them took.
+    /// how long it has lived, the processor time it ran in its own code and in the system's, and the page faults it
+    /// took. Counts that only grow, so two readings' difference (`since`) is what the span between them took.
     struct Usage
     {
+        /// What its read and write calls moved and in how many calls, whatever they read: a file's bytes the system
+        /// held in memory count as those it fetched do, and so do a pipe's.
+        struct Calls
+        {
+            std::uint64_t mReadCalls = 0;
+            std::uint64_t mWriteCalls = 0;
+            std::uint64_t mReadBytes = 0;
+            std::uint64_t mWrittenBytes = 0;
+
+            bool operator==(const Calls&) const = default;
+
+            constexpr Calls since(const Calls& earlier) const
+            {
+                return Calls{ .mReadCalls = mReadCalls - earlier.mReadCalls,
+                    .mWriteCalls = mWriteCalls - earlier.mWriteCalls,
+                    .mReadBytes = mReadBytes - earlier.mReadBytes,
+                    .mWrittenBytes = mWrittenBytes - earlier.mWrittenBytes };
+            }
+        };
+
         /// What reached the storage under the files, in bytes: what the process caused to be fetched, a page of a
         /// mapped file among them, and what it dirtied that the system then owes the storage.
         struct Storage
@@ -219,6 +255,12 @@ namespace Platform::Process
             std::uint64_t mWrittenBytes = 0;
 
             bool operator==(const Storage&) const = default;
+
+            constexpr Storage since(const Storage& earlier) const
+            {
+                return Storage{ .mReadBytes = mReadBytes - earlier.mReadBytes,
+                    .mWrittenBytes = mWrittenBytes - earlier.mWrittenBytes };
+            }
         };
 
         /// How many times a thread gave the processor up to wait, and how many times the system took it away.
@@ -228,19 +270,23 @@ namespace Platform::Process
             std::uint64_t mInvoluntary = 0;
 
             bool operator==(const Switches&) const = default;
+
+            constexpr Switches since(const Switches& earlier) const
+            {
+                return Switches{ .mVoluntary = mVoluntary - earlier.mVoluntary,
+                    .mInvoluntary = mInvoluntary - earlier.mInvoluntary };
+            }
         };
 
         std::chrono::nanoseconds mLived{};
         std::chrono::nanoseconds mUser{};
         std::chrono::nanoseconds mSystem{};
         std::uint64_t mFaults = 0;
-        std::uint64_t mReadCalls = 0;
-        std::uint64_t mWriteCalls = 0;
-        std::uint64_t mReadBytes = 0;
-        std::uint64_t mWrittenBytes = 0;
 
-        /// **What Linux tells apart and Windows does not**, nothing there: the faults that waited on storage, of
-        /// `mFaults`; the storage's own traffic, of the calls'; and the switches.
+        /// **What a system may not say, each nothing there and apart from the rest**: the calls, on a Linux kernel
+        /// built without their accounting (`CONFIG_TASK_XACCT`); and what Linux tells apart and Windows does not, the
+        /// faults that waited on storage, of `mFaults`, the storage's own traffic, of the calls', and the switches.
+        std::optional<Calls> mCalls{};
         std::optional<std::uint64_t> mMajorFaults{};
         std::optional<Storage> mStorage{};
         std::optional<Switches> mSwitches{};
@@ -256,25 +302,21 @@ namespace Platform::Process
                 .mUser = mUser - earlier.mUser,
                 .mSystem = mSystem - earlier.mSystem,
                 .mFaults = mFaults - earlier.mFaults,
-                .mReadCalls = mReadCalls - earlier.mReadCalls,
-                .mWriteCalls = mWriteCalls - earlier.mWriteCalls,
-                .mReadBytes = mReadBytes - earlier.mReadBytes,
-                .mWrittenBytes = mWrittenBytes - earlier.mWrittenBytes,
             };
+            if (mCalls.has_value() && earlier.mCalls.has_value())
+                spent.mCalls = mCalls->since(*earlier.mCalls);
             if (mMajorFaults.has_value() && earlier.mMajorFaults.has_value())
                 spent.mMajorFaults = *mMajorFaults - *earlier.mMajorFaults;
             if (mStorage.has_value() && earlier.mStorage.has_value())
-                spent.mStorage = Storage{ .mReadBytes = mStorage->mReadBytes - earlier.mStorage->mReadBytes,
-                    .mWrittenBytes = mStorage->mWrittenBytes - earlier.mStorage->mWrittenBytes };
+                spent.mStorage = mStorage->since(*earlier.mStorage);
             if (mSwitches.has_value() && earlier.mSwitches.has_value())
-                spent.mSwitches = Switches{ .mVoluntary = mSwitches->mVoluntary - earlier.mSwitches->mVoluntary,
-                    .mInvoluntary = mSwitches->mInvoluntary - earlier.mSwitches->mInvoluntary };
+                spent.mSwitches = mSwitches->since(*earlier.mSwitches);
             return spent;
         }
     };
 
     /// `Usage` of this process, now: a handful of system calls, asked at a stop's end and never on a frame. Nothing
-    /// where the system does not say all of it, a Linux kernel built without a task's I/O accounting among them.
+    /// where the system does not say its times or when it started.
     std::optional<Usage> usage();
 
     /// **What the machine's tasks waited for and what it swapped, since it started**: how long at least one task

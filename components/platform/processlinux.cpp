@@ -145,14 +145,14 @@ namespace Platform::Process
         return LinuxText::compactionStalls(*vmstat);
     }
 
-    std::optional<AnonymousMemory> anonymousMemory()
+    std::optional<MemoryHeld> memoryHeld()
     {
         // The status is some sixty short lines.
         std::array<char, 8192> buffer{};
         const std::optional<std::string_view> status = KernelFile::read("/proc/self/status", buffer);
         if (!status.has_value())
             return std::nullopt;
-        return LinuxText::anonymousMemory(*status);
+        return LinuxText::memoryHeld(*status);
     }
 
     std::optional<PrivateMemoryHeld> privateMemoryHeld()
@@ -294,14 +294,14 @@ namespace Platform::Process
         // Each is some ten short fields, and the second is parsed before the buffer is read into again.
         std::array<char, 2048> buffer{};
         const std::optional<std::string_view> ioText = KernelFile::read("/proc/self/io", buffer);
-        const std::optional<LinuxText::IoCounts> io = ioText.has_value() ? LinuxText::ioCounts(*ioText) : std::nullopt;
+        const LinuxText::IoCounts io = ioText.has_value() ? LinuxText::ioCounts(*ioText) : LinuxText::IoCounts{};
         const std::optional<std::string_view> statText = KernelFile::read("/proc/self/stat", buffer);
         const std::optional<LinuxText::ProcessStat> stat
             = statText.has_value() ? LinuxText::processStat(*statText) : std::nullopt;
         // NOLINTNEXTLINE(google-runtime-int): sysconf's type
         const long ticksASecond = sysconf(_SC_CLK_TCK);
         timespec now{};
-        if (!io.has_value() || !stat.has_value() || ticksASecond <= 0 || clock_gettime(CLOCK_BOOTTIME, &now) != 0)
+        if (!stat.has_value() || ticksASecond <= 0 || clock_gettime(CLOCK_BOOTTIME, &now) != 0)
             return std::nullopt;
 
         const auto spanOf = [](const timeval& time) {
@@ -319,12 +319,9 @@ namespace Platform::Process
             .mUser = spanOf(spent.ru_utime),
             .mSystem = spanOf(spent.ru_stime),
             .mFaults = static_cast<std::uint64_t>(spent.ru_minflt) + static_cast<std::uint64_t>(spent.ru_majflt),
-            .mReadCalls = io->mReadCalls,
-            .mWriteCalls = io->mWriteCalls,
-            .mReadBytes = io->mReadBytes,
-            .mWrittenBytes = io->mWrittenBytes,
+            .mCalls = io.mCalls,
             .mMajorFaults = static_cast<std::uint64_t>(spent.ru_majflt),
-            .mStorage = io->mStorage,
+            .mStorage = io.mStorage,
             .mSwitches = Usage::Switches{ .mVoluntary = static_cast<std::uint64_t>(spent.ru_nvcsw),
                 .mInvoluntary = static_cast<std::uint64_t>(spent.ru_nivcsw) },
         };

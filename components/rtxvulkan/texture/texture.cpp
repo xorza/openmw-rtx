@@ -217,7 +217,7 @@ namespace Rtx
         make(device, shapeOf(data, first), name, place);
         mWrap = data.mWrap;
 
-        const StagingLend staged = batch.reserve(laid);
+        const StagingLend staged = batch.reserve(laid, StagedFor::Image);
         for (std::uint32_t level = 0; level < levels; ++level)
             std::ranges::copy(data.bytesOf(first + level),
                 staged.mBytes.begin() + static_cast<std::ptrdiff_t>(regions[level].bufferOffset));
@@ -294,7 +294,7 @@ namespace Rtx
 
         const std::array<float, 4> texel{ colour.x(), colour.y(), colour.z(), colour.w() };
         const std::array<VkBufferImageCopy, 1> regions{ wholeLevel(0, 0, VkExtent3D{ 1, 1, 1 }) };
-        arrival.upload(batch.stage(std::as_bytes(std::span<const float>(texel))), mImage, regions);
+        arrival.upload(batch.stage(std::as_bytes(std::span<const float>(texel)), StagedFor::Image), mImage, regions);
 
         mBytes = priceColour().standing();
     }

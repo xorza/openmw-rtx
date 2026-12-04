@@ -92,25 +92,25 @@ namespace
             Platform::LinuxText::pressureStalls("some avg10=0.00 total=many\nfull avg10=0.00 total=1\n"), std::nullopt);
     }
 
-    /// **A process's I/O counts are its six fields**: what its calls moved, how many there were, and what reached
-    /// storage, where the bytes of writes cancelled, 12288, are not the bytes written, 8192; nothing where a field is
-    /// missing, the cancelled writes standing for none, or is no number.
-    TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsSixFields)
+    /// **A process's I/O counts are its calls' four fields and the storage's two, each apart**: 100 and 200 bytes in
+    /// 3 and 4 calls, and 4096 and 8192 bytes of storage, where the bytes of writes cancelled, 12288, are not the bytes
+    /// written; a kernel that writes no `write_bytes` states the calls and no storage, one whose `rchar` is no number
+    /// the storage and no calls.
+    TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsCallsAndItsStorageEachApart)
     {
         using Platform::LinuxText::IoCounts;
+        using Platform::Process::Usage;
+        constexpr Usage::Calls calls{ .mReadCalls = 3, .mWriteCalls = 4, .mReadBytes = 100, .mWrittenBytes = 200 };
+        constexpr Usage::Storage storage{ .mReadBytes = 4096, .mWrittenBytes = 8192 };
         EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
                                                 "write_bytes: 8192\ncancelled_write_bytes: 12288\n"),
-            std::optional<IoCounts>(IoCounts{ .mReadBytes = 100,
-                .mWrittenBytes = 200,
-                .mReadCalls = 3,
-                .mWriteCalls = 4,
-                .mStorage = { .mReadBytes = 4096, .mWrittenBytes = 8192 } }));
+            (IoCounts{ .mCalls = calls, .mStorage = storage }));
         EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
                                                 "cancelled_write_bytes: 12288\n"),
-            std::nullopt);
+            (IoCounts{ .mCalls = calls, .mStorage = std::nullopt }));
         EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: many\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
                                                 "write_bytes: 8192\n"),
-            std::nullopt);
+            (IoCounts{ .mCalls = std::nullopt, .mStorage = storage }));
     }
 
     /// **The available memory is `MemAvailable`, in bytes**: 2 kB is 2048 bytes among the other fields,
@@ -172,18 +172,36 @@ namespace
         EXPECT_EQ(Platform::LinuxText::lessSwap(8192, ""), 8192u) << "a status that would not read";
     }
 
-    /// **The anonymous memory is `RssAnon` and `VmSwap`, in bytes**, from a status's tab-separated lines: 2 kB
-    /// resident is 2048 bytes and 3 kB swapped 3072; nothing where either is missing or not in kilobytes.
-    TEST(RtxPlatformLinuxTextTest, theAnonymousMemoryIsRssAnonAndVmSwapInBytes)
+    /// **The memory held is `RssAnon`, `VmSwap`, `VmRSS` and `VmHWM`, in bytes**, from a status's tab-separated
+    /// lines: 2 kB of anonymous memory resident is 2048 bytes and 3 kB swapped 3072, of 9000 kB resident now and
+    /// 9500 at the most; nothing where one is missing or not in kilobytes.
+    TEST(RtxPlatformLinuxTextTest, theMemoryHeldIsFourFieldsOfTheStatusInBytes)
     {
-        const std::optional<Platform::Process::AnonymousMemory> memory = Platform::LinuxText::anonymousMemory(
-            "Name:\topenmw\nVmRSS:\t     9000 kB\nRssAnon:\t       2 kB\nRssFile:\t     100 kB\nVmSwap:\t       3 "
-            "kB\n");
-        ASSERT_TRUE(memory.has_value());
-        EXPECT_EQ(memory->mResident, 2048u);
-        EXPECT_EQ(memory->mNotResident, 3072u);
-        EXPECT_EQ(Platform::LinuxText::anonymousMemory("RssAnon:\t2 kB\n"), std::nullopt) << "no swap line";
-        EXPECT_EQ(Platform::LinuxText::anonymousMemory("RssAnon:\t2 MB\nVmSwap:\t3 kB\n"), std::nullopt);
+        using Platform::Process::MemoryHeld;
+        EXPECT_EQ(Platform::LinuxText::memoryHeld("Name:\topenmw\nVmHWM:\t    9500 kB\nVmRSS:\t     9000 kB\n"
+                                                  "RssAnon:\t       2 kB\nRssFile:\t     100 kB\nVmSwap:\t       3 "
+                                                  "kB\n"),
+            (MemoryHeld{ .mAnonymousResident = 2048,
+                .mAnonymousElsewhere = 3072,
+                .mElsewhereIs = MemoryHeld::Elsewhere::SwappedOut,
+                .mResident = 9000 * 1024,
+                .mResidentMost = 9500 * 1024 }));
+        EXPECT_EQ(Platform::LinuxText::memoryHeld("VmHWM:\t2 kB\nVmRSS:\t2 kB\nRssAnon:\t2 kB\n"), std::nullopt)
+            << "no swap line";
+        EXPECT_EQ(Platform::LinuxText::memoryHeld("VmRSS:\t2 kB\nRssAnon:\t2 kB\nVmSwap:\t3 kB\n"), std::nullopt)
+            << "no line of the most";
+        EXPECT_EQ(Platform::LinuxText::memoryHeld("VmHWM:\t2 kB\nVmRSS:\t2 kB\nRssAnon:\t2 MB\nVmSwap:\t3 kB\n"),
+            std::nullopt);
+    }
+
+    /// **The file cache is the files' pages on both lists, in bytes**: 5 kB active and 7 inactive are 12288 bytes,
+    /// the anonymous lists left out; nothing where either is missing.
+    TEST(RtxPlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists)
+    {
+        EXPECT_EQ(Platform::LinuxText::fileCache("Active(anon):     900 kB\nInactive(anon):   800 kB\n"
+                                                 "Active(file):       5 kB\nInactive(file):     7 kB\n"),
+            std::optional<std::uint64_t>(12288));
+        EXPECT_EQ(Platform::LinuxText::fileCache("Active(file):       5 kB\n"), std::nullopt);
     }
 
     /// **The cgroup is the v2 line's path, and its bytes a number or no limit**: `/user.slice/app` from a

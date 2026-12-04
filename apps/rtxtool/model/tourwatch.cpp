@@ -226,7 +226,7 @@ namespace RtxTool
         for (const Check check : failed)
             add(FindingKind::CheckFailed, checkName(check), places);
 
-        const ResidencyMost& residency = place.mResidency;
+        const ResidencyMost& residency = place.mPeak.mResidency;
         if (residency.mStarvedTextures + residency.mStarvedStructures > 0)
             add(FindingKind::Starved,
                 std::format("{}: {} textures and {} meshes fitted nowhere at their floors, at the most", mLeg,

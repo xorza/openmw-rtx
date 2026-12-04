@@ -95,6 +95,7 @@ namespace Rtx
         SceneHeld describeHeld(SceneSlot slot) const override;
         SceneStats getSceneStats() const override;
         MemoryReport getMemoryReport() const override;
+        DeviceTraffic getTraffic() const override;
         MemoryPrices priceMemory() const override;
         std::vector<CopyRate> measureCopies() override;
         std::optional<std::uint64_t> getSystemHeld() const override;

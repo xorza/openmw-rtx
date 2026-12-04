@@ -537,6 +537,7 @@ namespace MWRender
             .mRenderer = *this,
             .mMirror = mMirror,
             .mBackend = *mRenderer,
+            .mResidencyTotals = mResidency->getTotals(),
             .mResources = getResources(),
         };
     }

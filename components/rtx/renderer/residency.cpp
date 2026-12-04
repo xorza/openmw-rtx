@@ -1297,6 +1297,7 @@ namespace Rtx
             .mCapBytes = mReport.mCapBytes,
             .mPinned = OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded } });
         assert(mLedger.isConsistent() && "the ledger's states and its counts fell apart");
+        mTotals.add(mReport);
     }
 
     bool Residency::movesNext(const Scene& scene) const

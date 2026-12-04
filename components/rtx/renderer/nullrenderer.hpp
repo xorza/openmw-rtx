@@ -106,6 +106,7 @@ namespace Rtx
         UpscalerInput getUpscalerInput() const override { return UpscalerInput::Filtered; }
         bool isValidating() const override { return false; }
         MemoryReport getMemoryReport() const override { return {}; }
+        DeviceTraffic getTraffic() const override { return {}; }
         MemoryPrices priceMemory() const override;
         std::vector<CopyRate> measureCopies() override { return {}; }
         std::optional<std::uint64_t> getSystemHeld() const override { return std::nullopt; }

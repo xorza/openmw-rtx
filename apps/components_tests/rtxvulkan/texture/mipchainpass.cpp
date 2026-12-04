@@ -38,7 +38,7 @@ namespace Rtx
                 const VkCommandBuffer commands = batch.getCommands();
                 for (const auto& [image, texels] : images)
                 {
-                    const StagingRun run = batch.stage(texels);
+                    const StagingRun run = batch.stage(texels, StagedFor::Image);
                     image->transition(commands, Use::sUndefined, Use::sCopyWrite);
                     const VkBufferImageCopy region{
                         .bufferOffset = run.mOffset,

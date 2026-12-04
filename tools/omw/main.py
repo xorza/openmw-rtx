@@ -24,6 +24,7 @@ from omw import (
     noise,
     package,
     perf,
+    recordtable,
     remote,
     repeat,
     testing,
@@ -94,6 +95,10 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                (5 unless named), each zone's and host row's median and p99 over
                                the legs beside the spread of their medians
 
+  record <record> [--against=<record>]
+                               what a run's record says of memory, of what crossed to the device and
+                               of storage, a place a line and the run under them; against another
+                               record, each figure's difference a place; no flavour
   crash <dump> [symbols]       a player's crash dump or package, every thread named and lined,
                                against the symbols of the build that wrote it: a -symbols.zip, the
                                build folder, or the newest in out/dist/ that holds them; no flavour
@@ -210,6 +215,7 @@ def _help(args: list[str]) -> int:
 # Verbs no build is configured for, so reading a dump fetches no dependency set and starts no MSVC.
 BUILDLESS_VERBS: dict[str, Callable[[list[str]], int]] = {
     "help": _help,
+    "record": recordtable.record,
     "crash": crash.read_crash,
     "format": formatting.format_tree,
     "merge-file": formatting.merge_file,

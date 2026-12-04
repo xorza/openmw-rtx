@@ -66,7 +66,7 @@ namespace RtxTool
             SessionRequest keeping;
             keeping.mKeepsPictures = true;
             RunRecord kept;
-            kept.begin(keeping);
+            kept.begin(keeping, std::nullopt);
             ASSERT_NE(kept.getShelf(), nullptr);
             kept.getShelf()->keep(file, 1, 1, pixel);
             const Rtx::FrameExtents made{
@@ -82,7 +82,7 @@ namespace RtxTool
             EXPECT_EQ(result.mTraced->mOutputHeight, 539u);
 
             RunRecord unkept;
-            unkept.begin(SessionRequest{});
+            unkept.begin(SessionRequest{}, std::nullopt);
             EXPECT_EQ(unkept.getShelf(), nullptr);
             const SessionResult none = unkept.conclude(nullptr);
             EXPECT_EQ(none.mShelf.find(file), nullptr);
@@ -123,7 +123,7 @@ namespace RtxTool
             SessionRequest touring;
             touring.mWatching = SessionRequest::Watching{};
             RunRecord watched;
-            watched.begin(touring);
+            watched.begin(touring, std::nullopt);
             watched.checked(Check::TexturesReadable, false);
             EXPECT_EQ(watched.conclude(nullptr).mExitStatus, ExitStatus::Passed) << "the record judged a finding";
             EXPECT_EQ(watched.takeFailedChecks(), (std::vector<Check>{ Check::TexturesReadable }));
@@ -177,8 +177,9 @@ namespace RtxTool
             request.mSetup.mCacheBudget = 256ull * 1024 * 1024;
             request.mPlayed = true;
 
+            // The machine had stalled 100 ms on memory as the run began, which is no stop's.
             RunRecord record;
-            record.begin(request);
+            record.begin(request, Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) });
             BenchHeader& header = record.getHeader();
             header.mExtents = Rtx::FrameExtents{
                 .mRenderWidth = 960, .mRenderHeight = 540, .mOutputWidth = 1920, .mOutputHeight = 1080
@@ -205,12 +206,19 @@ namespace RtxTool
                 .mSoftEdgeDither = false };
             header.mValidating = true;
 
-            // The first place reads the machine and not the process: what the run's stalls are counted from.
+            // The first place reads the machine and not the process: its stalls are counted from the run's beginning,
+            // 0.5 - 0.1 s on memory.
             BenchPlace place;
             place.mView = "seyda-neen";
-            place.mMachine = Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(500),
+            place.mCounted.mMachine = Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(500),
                 .mSwappedOutBytes = 2 * (std::uint64_t{ 1 } << 20) };
             record.add(place);
+            EXPECT_NE(record.getReport().find(
+                          "  since the program started:\n  the machine meanwhile stalled 0.400 s on memory, 0.000 of "
+                          "it every task, and 0.000 s on storage, 0.000 of it every task, and swapped 0.0 MiB in and "
+                          "2.0 MiB out\n"),
+                std::string::npos)
+                << record.getReport();
 
             const std::string build = Rtx::sAssertsOn ? "a build with asserts, not one to quote" : "a release build";
             const std::string expected = "\nrun  " + build
@@ -236,40 +244,46 @@ namespace RtxTool
 
             // A session nobody plays names its maps by the shipped patterns, so two machines trace one scene.
             RunRecord unplayed;
-            unplayed.begin(SessionRequest{});
+            unplayed.begin(SessionRequest{}, std::nullopt);
             unplayed.add(BenchPlace{});
             EXPECT_NE(unplayed.getReport().find(", maps shipped, "), std::string::npos) << unplayed.getReport();
+            EXPECT_EQ(unplayed.getReport().find("since the program started"), std::string::npos)
+                << "a place that counted nothing";
 
             // **The process's peak, resident and swapped together**: 1000 + 200 = 1200 MiB at balmora over vivec's
             // 900 + 100 = 1000, with the heap there 300 MiB taken and 250 in use, 50 free, of which the
             // five arenas keep 2, 30, 0, 10 and 8: the four keeping the most, 30, 10, 8 and 2.
             constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
-            const HostMemory balmoraHost{ .mAnonymous = { .mResident = 1000 * sMiB, .mNotResident = 200 * sMiB },
+            const HostMemory balmoraHost{ .mMemory = { .mAnonymousResident = 1000 * sMiB,
+                                              .mAnonymousElsewhere = 200 * sMiB,
+                                              .mResident = 1100 * sMiB,
+                                              .mResidentMost = 1300 * sMiB },
                 .mHeap = Platform::HeapHeld{ .mTaken = 300 * sMiB,
                     .mInUse = 250 * sMiB,
                     .mArenas = { { .mTaken = 40 * sMiB, .mFree = 2 * sMiB },
                         { .mTaken = 100 * sMiB, .mFree = 30 * sMiB }, { .mTaken = 20 * sMiB, .mFree = 0 },
                         { .mTaken = 60 * sMiB, .mFree = 10 * sMiB }, { .mTaken = 80 * sMiB, .mFree = 8 * sMiB } } } };
-            const HostMemory vivecHost{ .mAnonymous = { .mResident = 900 * sMiB, .mNotResident = 100 * sMiB },
+            const HostMemory vivecHost{ .mMemory
+                = { .mAnonymousResident = 900 * sMiB, .mAnonymousElsewhere = 100 * sMiB },
                 .mHeap = std::nullopt };
 
             // **The device's peak by use**: balmora's 100 + 50 + 900 = 1050 MiB over seyda-neen's nought and vivec's
             // 100 + 50 + 850 = 1000; what is kept for the frame is no use.
             BenchPlace balmora;
             balmora.mView = "balmora";
-            balmora.mMemory.mUses = Rtx::MemoryUses{
+            balmora.mHeld.mDevice.mUses = Rtx::MemoryUses{
                 .mFrame = 100 * sMiB, .mFrameReserve = 400 * sMiB, .mEssential = 50 * sMiB, .mContent = 900 * sMiB
             };
             BenchPlace vivec;
             vivec.mView = "vivec";
-            vivec.mMemory.mUses = Rtx::MemoryUses{
+            vivec.mHeld.mDevice.mUses = Rtx::MemoryUses{
                 .mFrame = 100 * sMiB, .mFrameReserve = 4000 * sMiB, .mEssential = 50 * sMiB, .mContent = 850 * sMiB
             };
             // **The geometry's peak**, host and device together: vivec's 40 + 60 MiB over balmora's 30 + 50.
-            balmora.mContent
+            balmora.mHeld.mContent
                 = Rtx::ContentMemory{ .mVertexEnd = 1'000'000, .mGeometryBytes = 30 * sMiB, .mReader = {} };
-            balmora.mScene.mGeometryBytes = 50 * sMiB;
-            vivec.mContent = Rtx::ContentMemory{ .mVertexEnd = 1'600'000,
+            balmora.mHeld.mScene.mGeometryBytes = 50 * sMiB;
+            vivec.mHeld.mContent = Rtx::ContentMemory{ .mVertexEnd = 1'600'000,
                 .mVerticesUsed = 1'500'000,
                 .mIndexEnd = 3'000'000,
                 .mIndicesUsed = 2'400'000,
@@ -280,74 +294,79 @@ namespace RtxTool
                 .mGeometryBytes = 40 * sMiB,
                 .mReader = {},
                 .mRing = {} };
-            vivec.mScene.mGeometryBytes = 60 * sMiB;
-            // **The ring, the reader and the game at their peaks**, and what only grows at the last stop: vivec's
+            vivec.mHeld.mScene.mGeometryBytes = 60 * sMiB;
+            // **The ring, the reader and the game at their peaks**: vivec's
             // 10 - 4 = 6 meshes standing nowhere over balmora's 3 - 3; balmora's reader room of 10 MiB over vivec's 8;
             // vivec's 40 cell stores over 30.
             constexpr std::uint64_t sVertices = 1'000'000;
-            vivec.mContent.mRing.mByDistance[2] = Rtx::RingDistance{ .mPlacements = 20,
+            vivec.mHeld.mContent.mRing.mByDistance[2] = Rtx::RingDistance{ .mPlacements = 20,
                 .mPlacementsStanding = 9,
                 .mMeshes = 10,
                 .mMeshesStanding = 4,
                 .mVertices = sVertices,
                 .mVerticesStanding = 4 * sVertices / 10 };
-            balmora.mContent.mRing.mByDistance[0]
+            balmora.mHeld.mContent.mRing.mByDistance[0]
                 = Rtx::RingDistance{ .mPlacements = 3, .mPlacementsStanding = 3, .mMeshes = 3, .mMeshesStanding = 3 };
-            balmora.mContent.mReader = Rtx::ReaderMemory{ .mLentBytes = 10 * sMiB, .mLentContentBytes = 5 * sMiB };
-            vivec.mContent.mReader = Rtx::ReaderMemory{ .mSpareBytes = 8 * sMiB };
-            balmora.mGame = GameHeld{ .mLoadedCells = 30, .mStarvedLooks = 2 };
-            vivec.mGame = GameHeld{ .mLoadedCells = 40, .mPreloadedCells = 1, .mStarvedLooks = 7 };
-            balmora.mHost = balmoraHost;
-            vivec.mHost = vivecHost;
+            balmora.mHeld.mContent.mReader
+                = Rtx::ReaderMemory{ .mLentBytes = 10 * sMiB, .mLentContentBytes = 5 * sMiB };
+            vivec.mHeld.mContent.mReader = Rtx::ReaderMemory{ .mSpareBytes = 8 * sMiB };
+            balmora.mHeld.mGame = GameHeld{ .mLoadedCells = 30 };
+            vivec.mHeld.mGame = GameHeld{ .mLoadedCells = 40, .mPreloadedCells = 1 };
+            balmora.mHeld.mHost = balmoraHost;
+            vivec.mHeld.mHost = vivecHost;
             // **What the run took is the last place's reading, from the program's start**: 40 s lived with 30 + 10
             // = 40 s of processor is 1.00 of them busy, 10 / 40 = 0.25 in the system; and vivec's own share is its
             // difference from balmora's: 40 - 30 = 10 s, (30 - 21) + (10 - 9) = 10 s of processor, 1.00 and 0.10,
             // 500 - 200 faults, 3 - 1 of them on storage, 64 - 16 MiB read in 70 - 30 calls, 24 - 8 from storage,
             // 6 - 2 MiB written in 9 - 4 calls, 5 - 1 owed, 80 - 50 and 12 - 5 switches; the machine stalled
             // 2.5 - 1 s on memory, 0.75 - 0.25 of it whole, 0.4 - 0.1 s on storage, 0.05 of it whole, and swapped
-            // 12 - 4 MiB in and 30 - 10 out. Balmora follows seyda-neen, which read the machine alone: 1 - 0.5 s on
-            // memory and 10 - 2 MiB out, and no line of the process. And over the run the machine stalled from
-            // seyda-neen's end to vivec's: 2.5 - 0.5 s on memory, 30 - 2 MiB out.
+            // 12 - 4 MiB in and 30 - 10 out, with 25 - 10 asks of the navigator's tiles and 7 - 2 looks finding every
+            // cache in use. Balmora follows seyda-neen, which read the machine alone: 1 - 0.5 s on memory and 10 - 2
+            // MiB out, and no line of the process. And over the run the machine stalled from the run's beginning to
+            // vivec's end: 2.5 - 0.1 s on memory, 30 MiB out, and the caches were asked from the program's start.
             using Platform::Process::MachineStalls;
             using Platform::Process::Usage;
-            balmora.mProcess = Usage{ .mLived = std::chrono::seconds(30),
+            balmora.mCounted.mProcess = Usage{ .mLived = std::chrono::seconds(30),
                 .mUser = std::chrono::seconds(21),
                 .mSystem = std::chrono::seconds(9),
                 .mFaults = 200,
-                .mReadCalls = 30,
-                .mWriteCalls = 4,
-                .mReadBytes = 16 * sMiB,
-                .mWrittenBytes = 2 * sMiB,
+                .mCalls = Usage::Calls{ .mReadCalls = 30,
+                    .mWriteCalls = 4,
+                    .mReadBytes = 16 * sMiB,
+                    .mWrittenBytes = 2 * sMiB },
                 .mMajorFaults = 1,
                 .mStorage = Usage::Storage{ .mReadBytes = 8 * sMiB, .mWrittenBytes = sMiB },
                 .mSwitches = Usage::Switches{ .mVoluntary = 50, .mInvoluntary = 5 } };
-            vivec.mProcess = Usage{ .mLived = std::chrono::seconds(40),
+            vivec.mCounted.mProcess = Usage{ .mLived = std::chrono::seconds(40),
                 .mUser = std::chrono::seconds(30),
                 .mSystem = std::chrono::seconds(10),
                 .mFaults = 500,
-                .mReadCalls = 70,
-                .mWriteCalls = 9,
-                .mReadBytes = 64 * sMiB,
-                .mWrittenBytes = 6 * sMiB,
+                .mCalls = Usage::Calls{ .mReadCalls = 70,
+                    .mWriteCalls = 9,
+                    .mReadBytes = 64 * sMiB,
+                    .mWrittenBytes = 6 * sMiB },
                 .mMajorFaults = 3,
                 .mStorage = Usage::Storage{ .mReadBytes = 24 * sMiB, .mWrittenBytes = 5 * sMiB },
                 .mSwitches = Usage::Switches{ .mVoluntary = 80, .mInvoluntary = 12 } };
-            balmora.mMachine = MachineStalls{ .mMemorySome = std::chrono::seconds(1),
+            balmora.mCounted.mMachine = MachineStalls{ .mMemorySome = std::chrono::seconds(1),
                 .mMemoryFull = std::chrono::milliseconds(250),
                 .mStorageSome = std::chrono::milliseconds(100),
                 .mStorageFull = std::chrono::milliseconds(0),
                 .mSwappedInBytes = 4 * sMiB,
                 .mSwappedOutBytes = 10 * sMiB };
-            vivec.mMachine = MachineStalls{ .mMemorySome = std::chrono::milliseconds(2500),
+            vivec.mCounted.mMachine = MachineStalls{ .mMemorySome = std::chrono::milliseconds(2500),
                 .mMemoryFull = std::chrono::milliseconds(750),
                 .mStorageSome = std::chrono::milliseconds(400),
                 .mStorageFull = std::chrono::milliseconds(50),
                 .mSwappedInBytes = 12 * sMiB,
                 .mSwappedOutBytes = 30 * sMiB };
+            balmora.mCounted.mCaches = CacheAsks{ .mNavigatorAsks = 10, .mStarvedLooks = 2 };
+            vivec.mCounted.mCaches = CacheAsks{ .mNavigatorAsks = 25, .mStarvedLooks = 7 };
             record.add(balmora);
-            EXPECT_EQ(record.getReport().find("  since the place before"), std::string::npos)
+            EXPECT_EQ(record.getReport().find("  since the place before, over"), std::string::npos)
                 << "balmora follows a place with no reading of the process";
             EXPECT_NE(record.getReport().find(
+                          "  since the place before:\n"
                           "  the machine meanwhile stalled 0.500 s on memory, 0.250 of it every task, and 0.100 s on "
                           "storage, 0.000 of it every task, and swapped 4.0 MiB in and 8.0 MiB out\n"),
                 std::string::npos)
@@ -360,7 +379,10 @@ namespace RtxTool
                     "of it from storage and wrote 4.0 MiB in 5 calls, 4.0 MiB owed to storage, and gave the processor "
                     "up 30 times and lost it 7\n"
                     "  the machine meanwhile stalled 1.500 s on memory, 0.500 of it every task, and 0.300 s on "
-                    "storage, 0.050 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n"),
+                    "storage, 0.050 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n"
+                    "  caches  no cache loaded anything; the navigator's tiles 0 found of 15 asks, 0 read from their "
+                    "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
+                    "0.0 MiB, 5 looks for room finding all in use\n"),
                 std::string::npos)
                 << record.getReport();
 
@@ -378,7 +400,7 @@ namespace RtxTool
                 record.getReport().find("\nthe ring held at most 6 meshes standing in no placement, 0.60 M "
                                         "vertices, at vivec\nthe reader held at most 10.0 MiB of room for 5.0 MiB "
                                         "of models, at balmora\nthe game held at most 40 cell stores loaded, at "
-                                        "vivec\n7 looks for room in the caches found all in use\n"),
+                                        "vivec\n"),
                 std::string::npos)
                 << record.getReport();
             unplayed.add(BenchPlace{});
@@ -387,8 +409,10 @@ namespace RtxTool
             EXPECT_EQ(unplayed.getReport().find("the device held"), std::string::npos)
                 << "a renderer that said nothing";
             EXPECT_NE(record.getReport().find(
-                          "\nthe process held at most 1200.0 MiB of anonymous memory, 200.0 MiB of it "
-                          "not resident, at balmora; there the heap took 300.0 MiB, 50.0 MiB of it free, in "
+                          "\nthe process's anonymous memory at its most, at balmora:\n  the process held 1200.0 MiB of "
+                          "anonymous memory, 200.0 MiB of it swapped out, with 1100.0 MiB of every kind resident, "
+                          "1300.0 at the most since it "
+                          "started; the heap took 300.0 MiB, 50.0 MiB of it free, in "
                           "5 arenas, the most free 30.0 of 100.0 MiB, 10.0 of 60.0 MiB, 8.0 of 80.0 MiB, "
                           "2.0 of 40.0 MiB\n"),
                 std::string::npos)
@@ -399,8 +423,11 @@ namespace RtxTool
                     "0.25 of them in the system, took 500 faults, 3 of them waiting on storage, read 64.0 MiB in 70 "
                     "calls, 24.0 MiB of it from storage and wrote 6.0 MiB in 9 calls, 5.0 MiB owed to storage, and "
                     "gave the processor up 80 times and lost it 12\n"
-                    "the machine since the first place stalled 2.000 s on memory, 0.750 of it every task, and 0.400 s "
-                    "on storage, 0.050 of it every task, and swapped 12.0 MiB in and 28.0 MiB out\n"),
+                    "  the machine meanwhile stalled 2.400 s on memory, 0.750 of it every task, and 0.400 s on "
+                    "storage, 0.050 of it every task, and swapped 12.0 MiB in and 30.0 MiB out\n"
+                    "  caches  no cache loaded anything; the navigator's tiles 0 found of 25 asks, 0 read from their "
+                    "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
+                    "0.0 MiB, 7 looks for room finding all in use\n"),
                 std::string::npos)
                 << record.getReport();
             EXPECT_EQ(unplayed.getReport().find("the process"), std::string::npos) << "a system that said nothing";
@@ -420,6 +447,12 @@ namespace RtxTool
             EXPECT_NE(json.find(premises), std::string::npos) << json;
             EXPECT_NE(json.find(setup), std::string::npos) << json;
             EXPECT_NE(json.find(mirror), std::string::npos) << json;
+
+            // **The record writes what each place spent, never its counts**: vivec's its difference from balmora's.
+            EXPECT_NE(json.find(R"("spent": {"process": {"livedSeconds": 10.000, "userSeconds": 9.000, )"
+                                R"("systemSeconds": 1.000, "faults": 300, "majorFaults": 2, "readCalls": 40, )"),
+                std::string::npos)
+                << json;
             EXPECT_NE(
                 json.find(R"("antilag": true, "historySeconds": 0.500, "layerHistorySeconds": 0.125, )"
                           R"("historyFix": false, "dualMotion": true, )"
@@ -471,13 +504,13 @@ namespace RtxTool
                     << record.getReport();
             }
             EXPECT_EQ(linesOf(request.mJson),
-                (std::vector<std::string>{ R"({"header": {"suite)", R"({"place": {"view":)", R"({"findings": {"fau)",
+                (std::vector<std::string>{ R"({"header": {"recor)", R"({"place": {"view":)", R"({"findings": {"fau)",
                     R"({"place": {"view":)", R"({"place": {"view":)", R"({"findings": {"fau)" }));
 
             request.mJson = folder / "nothing.jsonl";
             RunRecord nothing;
             nothing.finish(request);
-            EXPECT_EQ(linesOf(request.mJson), (std::vector<std::string>{ R"({"header": {"suite)" }));
+            EXPECT_EQ(linesOf(request.mJson), (std::vector<std::string>{ R"({"header": {"recor)" }));
         }
 
         /// **A record that cannot be written fails the run and keeps its report.** The close runs inside
@@ -576,7 +609,7 @@ namespace RtxTool
                     std::ofstream(folder / name) << "the run before\n";
 
             RunRecord record;
-            record.begin(request);
+            record.begin(request, std::nullopt);
 
             for (const std::string& name : earlier)
                 EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";

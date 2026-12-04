@@ -11,11 +11,16 @@
 
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
+#include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/model/benchrecord.hpp>
+#include <apps/rtxtool/model/counters.hpp>
+#include <components/contentstore/store.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/framespend.hpp>
+#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
@@ -137,11 +142,11 @@ namespace RtxTool
             place.mCell = "-3,-2";
             place.mFrames = 1;
             place.mWallSeconds = 1.0;
-            place.mScene.mTextureCount = 737;
+            place.mHeld.mScene.mTextureCount = 737;
 
             EXPECT_EQ(describePlace(place).find("smaller"), std::string::npos) << describePlace(place);
 
-            place.mScene.mReducedTextureCount = 212;
+            place.mHeld.mScene.mReducedTextureCount = 212;
             EXPECT_NE(describePlace(place).find("737 textures, 0.0 MiB, 212 of them held smaller"), std::string::npos)
                 << describePlace(place);
         }
@@ -203,9 +208,7 @@ namespace RtxTool
         /// of 900 MiB with 5 stand-ins, 2 of them come and waiting for room, and holds 512 MiB, 500 of it in slots; the
         /// second issues 12 and uploads 16 MiB under 800 with 1 mesh missing, and holds 256, 200 of it in slots; the
         /// third holds 512 again, 505 in slots. Held at the most on the first and the third, 12 and 7 MiB in no slot:
-        /// 7, and the second's 56 is no figure of an arena at its fullest. **And the frames' work in all beside its
-        /// most**: 30 + 12 operations, 2 + 16 MiB uploaded, 6 of the second's a level that had stood, 4 + 1 MiB
-        /// copied. And no line for a place that took none.
+        /// 7, and the second's 56 is no figure of an arena at its fullest. And no line for a place that took none.
         TEST(RtxBenchRecordTest, theResidencyLineSaysEachFigureAtItsMost)
         {
             constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
@@ -245,30 +248,39 @@ namespace RtxTool
             EXPECT_EQ(describeResidency(most),
                 "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 5   "
                 "meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held 512.0 MiB, 7.0 of it "
-                "in no slot, under a cap of 800.0 MiB at the least   blocks refused 0   drains given up 0, waiting on "
-                "another scene 0 frames; in all   ops 42   uploaded 18.0 MiB, 6.0 of it a level that had stood   "
-                "copied 5.0 MiB\n");
+                "in no slot, under a cap of 800.0 MiB at the least\n");
         }
 
-        /// **The host line says what is anonymous, what of it is not resident, and the heap where it says**: 1000 +
-        /// 200 = 1200 MiB, and a heap of 300 MiB with 250 in use, 50 free, in no arena apart.
+        /// **The host line says what is anonymous, what of it is kept elsewhere and how, every resident page now and
+        /// at the most, and the heap where it says**: 1000 + 200 = 1200 MiB, swapped out on one system and committed
+        /// and not resident on the other, of 1100 MiB resident and 1300 at the most, and a heap of 300 MiB with 250 in
+        /// use, 50 free, in no arena apart.
         TEST(RtxBenchRecordTest, theHostMemoryLineSaysTheAnonymousMemoryAndTheHeap)
         {
             constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
-            HostMemory host{ .mAnonymous = { .mResident = 1000 * sMiB, .mNotResident = 200 * sMiB },
+            using Platform::Process::MemoryHeld;
+            HostMemory host{ .mMemory = { .mAnonymousResident = 1000 * sMiB,
+                                 .mAnonymousElsewhere = 200 * sMiB,
+                                 .mElsewhereIs = MemoryHeld::Elsewhere::SwappedOut,
+                                 .mResident = 1100 * sMiB,
+                                 .mResidentMost = 1300 * sMiB },
                 .mHeap = std::nullopt };
             EXPECT_EQ(describeHostMemory(host),
-                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it not resident\n");
+                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it swapped out, with 1100.0 MiB of "
+                "every kind resident, 1300.0 at the most since it started\n");
+            host.mMemory.mElsewhereIs = MemoryHeld::Elsewhere::CommittedNotResident;
             host.mHeap = Platform::HeapHeld{ .mTaken = 300 * sMiB, .mInUse = 250 * sMiB, .mArenas = {} };
             EXPECT_EQ(describeHostMemory(host),
-                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it not resident; the heap took 300.0 "
-                "MiB, 50.0 MiB of it free\n");
+                "  the process held 1200.0 MiB of anonymous memory, 200.0 MiB of it committed and not resident, with "
+                "1100.0 MiB of every kind resident, 1300.0 at the most since it started; the heap took 300.0 MiB, 50.0 "
+                "MiB of it free\n");
         }
 
         /// **What the process took over a span is its counts over the span's length**: 12 s lived on 9 + 9 s of
         /// processor kept 18 / 12 = 1.50 busy, 9 / 12 = 0.75 in the system, with 3 MiB read and 1 MiB written; and
         /// what a system tells apart is said where it does: 4 of the 50 faults on storage, 2 MiB of the reads from
-        /// it and 0.5 MiB owed, 30 and 9 switches. A span of no length keeps no processor busy. **And the machine's
+        /// it and 0.5 MiB owed, 30 and 9 switches. A span of no length keeps no processor busy, and a system that
+        /// counts no calls says none. **And the machine's
         /// line says what it stalled on and swapped, or nothing where every figure would read as nought**: 250 ms
         /// on storage alone is a line, and so is 500 us, which reads 0.001 s, or 13 pages swapped, 53248 bytes
         /// that read 0.1 MiB; 499 us and 12 pages, 49152 bytes, are none.
@@ -281,10 +293,8 @@ namespace RtxTool
                 .mUser = std::chrono::seconds(9),
                 .mSystem = std::chrono::seconds(9),
                 .mFaults = 50,
-                .mReadCalls = 15,
-                .mWriteCalls = 1,
-                .mReadBytes = 3 * sMiB,
-                .mWrittenBytes = sMiB };
+                .mCalls
+                = Usage::Calls{ .mReadCalls = 15, .mWriteCalls = 1, .mReadBytes = 3 * sMiB, .mWrittenBytes = sMiB } };
             EXPECT_EQ(describeSpent("  since the place before", spent),
                 "  since the place before, over 12.0 s: the process kept 1.50 processors busy, 0.75 of them in the "
                 "system, took 50 faults, read 3.0 MiB in 15 calls and wrote 1.0 MiB in 1 calls\n");
@@ -297,9 +307,14 @@ namespace RtxTool
                 "faults, 4 of them waiting on storage, read 3.0 MiB in 15 calls, 2.0 MiB of it from storage and wrote "
                 "1.0 MiB in 1 calls, 0.5 MiB owed to storage, and gave the processor up 30 times and lost it 9\n");
 
+            // A system that counts no calls says none, and the storage's own traffic alone where it counts that.
             EXPECT_EQ(describeSpent("at once", Usage{ .mUser = std::chrono::seconds(1) }),
                 "at once, over 0.0 s: the process kept 0.00 processors busy, 0.00 of them in the system, took 0 "
-                "faults, read 0.0 MiB in 0 calls and wrote 0.0 MiB in 0 calls\n");
+                "faults\n");
+            EXPECT_EQ(describeSpent("at once",
+                          Usage{ .mStorage = Usage::Storage{ .mReadBytes = 2 * sMiB, .mWrittenBytes = sMiB / 2 } }),
+                "at once, over 0.0 s: the process kept 0.00 processors busy, 0.00 of them in the system, took 0 "
+                "faults, read 2.0 MiB from storage and owed it 0.5 MiB\n");
 
             EXPECT_EQ(describeStalled("  the machine meanwhile", MachineStalls{}), "");
             EXPECT_EQ(describeStalled("the machine",
@@ -353,12 +368,59 @@ namespace RtxTool
                 "vertices   15 and past: placements 2 of 40, meshes 1 of 30, 0.01 of 0.09 M vertices\n");
         }
 
-        /// **The game's cell stores and the caches' starved looks**, and nothing where the game holds no cell.
-        TEST(RtxBenchRecordTest, theGameLineSaysTheCellStoresAndTheStarvedLooks)
+        /// **The game's cell stores**, and nothing where the game holds no cell.
+        TEST(RtxBenchRecordTest, theGameLineSaysTheCellStores)
         {
             EXPECT_EQ(describeGameHeld(GameHeld{}), "");
-            EXPECT_EQ(describeGameHeld(GameHeld{ .mLoadedCells = 412, .mPreloadedCells = 9, .mStarvedLooks = 31 }),
-                "  game  cell stores 412 loaded, 9 preloaded   caches 31 looks for room finding all in use\n");
+            EXPECT_EQ(describeGameHeld(GameHeld{ .mLoadedCells = 412, .mPreloadedCells = 9 }),
+                "  game  cell stores 412 loaded, 9 preloaded\n");
+        }
+
+        /// **What crossed to the device over a span is residency's work in all and the bytes staged**, the bytes in
+        /// MiB: 42 operations over 2 frames, 18 MiB uploaded with 6 of them a level that had stood, 5 copied, 9000
+        /// triangles built and 3 structures copied tight, 1 block refused, 2 drains given up and 4 frames waiting; 7
+        /// MiB staged for buffers, 20 for images and 1.5 read back. Nothing where nothing crossed and no frame closed,
+        /// and a line for bytes staged in a span that closed none. **And the store's line is its reads and writes**,
+        /// nothing where it was asked nothing.
+        TEST(RtxBenchRecordTest, whatCrossedToTheDeviceIsResidencysWorkAndTheBytesStaged)
+        {
+            constexpr std::uint64_t sMiB = std::uint64_t{ 1 } << 20;
+            EXPECT_EQ(describeTraffic("  to the device", Rtx::ResidencyTotals{}, Rtx::DeviceTraffic{}), "");
+            EXPECT_EQ(
+                describeTraffic("  to the device", Rtx::ResidencyTotals{}, Rtx::DeviceTraffic{ .mImageBytes = sMiB }),
+                "  to the device over 0 frames: residency issued 0 ops, uploaded 0.0 MiB, 0.0 of it a level that had "
+                "stood, copied 0.0 MiB, built 0 triangles and copied 0 structures tight, with 0 blocks refused and 0 "
+                "drains given up, 0 frames waiting on another scene; the host staged 0.0 MiB for buffers and 1.0 MiB "
+                "for images, and read back 0.0 MiB\n");
+            EXPECT_EQ(describeTraffic("  to the device",
+                          Rtx::ResidencyTotals{ .mFrames = 2,
+                              .mOpsIssued = 42,
+                              .mBytesUploaded = 18 * sMiB,
+                              .mBytesUploadedAgain = 6 * sMiB,
+                              .mBytesCopied = 5 * sMiB,
+                              .mTrianglesBuilt = 9000,
+                              .mTightCopies = 3,
+                              .mBlocksRefused = 1,
+                              .mDrainsAbandoned = 2,
+                              .mDrainWaitFrames = 4 },
+                          Rtx::DeviceTraffic{
+                              .mBufferBytes = 7 * sMiB, .mImageBytes = 20 * sMiB, .mReadBackBytes = sMiB + sMiB / 2 }),
+                "  to the device over 2 frames: residency issued 42 ops, uploaded 18.0 MiB, 6.0 of it a level that had "
+                "stood, copied 5.0 MiB, built 9000 triangles and copied 3 structures tight, with 1 blocks refused and "
+                "2 drains given up, 4 frames waiting on another scene; the host staged 7.0 MiB for buffers and 20.0 "
+                "MiB for images, and read back 1.5 MiB\n");
+
+            EXPECT_EQ(describeStore("  the content store", ContentStore::Stats{}), "");
+            EXPECT_EQ(describeStore("  the content store",
+                          ContentStore::Stats{ .mFound = 12,
+                              .mReadBytes = 3 * sMiB,
+                              .mMissed = 4,
+                              .mRefused = 1,
+                              .mWritten = 5,
+                              .mWrittenBytes = 2 * sMiB,
+                              .mDropped = 6 }),
+                "  the content store found 12 entries and read 3.0 MiB of them, missed 4, wrote 5 of 2.0 MiB, dropped "
+                "6 and refused 1\n");
         }
 
         TEST(RtxBenchRecordTest, theRecordWritesEveryNameAsAJsonString)
@@ -373,8 +435,8 @@ namespace RtxTool
             // **A line each, ending in its line break and holding no other**, a name's own written as its escape: what
             // lets a run add a place to its record without writing the record again.
             const std::string headerLine = recordHeaderLine(BenchHeader{ .mSuite = "a\nb" });
-            const std::string placeLine = recordPlaceLine(place);
-            constexpr std::string_view headerOpens = R"({"header": {"suite": "a\nb", "output": [0, 0], )";
+            const std::string placeLine = recordPlaceLine(place, Counters{});
+            constexpr std::string_view headerOpens = R"({"header": {"record": 2, "suite": "a\nb", "output": [0, 0], )";
             constexpr std::string_view headerCloses = R"("cacheBudget": null}})"
                                                       "\n";
             constexpr std::string_view placeOpens = R"({"place": {"view": "say \"hi\"", )";
@@ -423,7 +485,7 @@ namespace RtxTool
                 .mTwoKinds = true,
                 .mRead = true };
 
-            const std::string json = recordPlaceLine(places[0]) + recordPlaceLine(places[1]);
+            const std::string json = recordPlaceLine(places[0], Counters{}) + recordPlaceLine(places[1], Counters{});
 
             constexpr std::string_view clock = R"("clock": {"core": {"meanMhz": 1945, "lowestMhz": 1785, )"
                                                R"("highestMhz": 2070, "readings": 3}, "memory": {"meanMhz": 8500, )"
@@ -450,7 +512,7 @@ namespace RtxTool
             BenchHeader header;
             header.mHugePageShare = std::numeric_limits<float>::quiet_NaN();
 
-            const std::string json = recordHeaderLine(header) + recordPlaceLine(places[0]);
+            const std::string json = recordHeaderLine(header) + recordPlaceLine(places[0], Counters{});
 
             EXPECT_NE(json.find(R"("wallSeconds": null, "hitPercent": null, )"), std::string::npos) << json;
             EXPECT_NE(json.find(R"("travelled": 0.5000, )"), std::string::npos) << json;
@@ -466,15 +528,15 @@ namespace RtxTool
         TEST(RtxBenchRecordTest, theRecordWritesThePlacesSceneMemoryAndContentWhole)
         {
             BenchPlace place;
-            place.mScene = Rtx::SceneStats{ .mInstances = Rtx::InstanceCounts{ .mPlaced = 41,
-                                                .mCutout = 42,
-                                                .mWater = 43,
-                                                .mMedium = 44,
-                                                .mAdditive = 45,
-                                                .mFirstPerson = 46,
-                                                .mMapped = 47,
-                                                .mModMapped = 65,
-                                                .mRelief = 49 },
+            place.mHeld.mScene = Rtx::SceneStats{ .mInstances = Rtx::InstanceCounts{ .mPlaced = 41,
+                                                      .mCutout = 42,
+                                                      .mWater = 43,
+                                                      .mMedium = 44,
+                                                      .mAdditive = 45,
+                                                      .mFirstPerson = 46,
+                                                      .mMapped = 47,
+                                                      .mModMapped = 65,
+                                                      .mRelief = 49 },
                 .mInstanceSlots = 50,
                 .mStructureBytes = 51,
                 .mStructureLiveBytes = 52,
@@ -493,18 +555,18 @@ namespace RtxTool
                     .mGroundComposites = 62,
                     .mGroundGloss = 63 },
                 .mReducedTextureCount = 64 };
-            place.mDriver = Platform::Process::DriverMemory{
+            place.mHeld.mDriver = Platform::Process::DriverMemory{
                 .mTotalVram = 71, .mResidentVram = 72, .mTotalGtt = 73, .mResidentGtt = 74, .mResidentCpu = 75
             };
-            place.mMemory.mHeapCount = 2;
-            place.mMemory.mHeaps[0] = Rtx::HeapUse{
+            place.mHeld.mDevice.mHeapCount = 2;
+            place.mHeld.mDevice.mHeaps[0] = Rtx::HeapUse{
                 .mSize = 1, .mBudget = 2, .mHeld = 3, .mReserved = 4, .mLive = 5, .mBlocks = 6, .mDeviceLocal = true
             };
-            place.mMemory.mHeaps[1] = Rtx::HeapUse{ .mSize = 7 };
-            place.mMemory.mUses = Rtx::MemoryUses{
+            place.mHeld.mDevice.mHeaps[1] = Rtx::HeapUse{ .mSize = 7 };
+            place.mHeld.mDevice.mUses = Rtx::MemoryUses{
                 .mFrame = 10, .mFrameReserve = 11, .mEssential = 12, .mEssentialGrowth = 17, .mContent = 13
             };
-            place.mContent = Rtx::ContentMemory{ .mVertexEnd = 21,
+            place.mHeld.mContent = Rtx::ContentMemory{ .mVertexEnd = 21,
                 .mVerticesUsed = 22,
                 .mIndexEnd = 23,
                 .mIndicesUsed = 24,
@@ -530,17 +592,17 @@ namespace RtxTool
                     .mLentContentBytes = 61,
                     .mFiledContentBytes = 62 },
                 .mRing = {} };
-            place.mContent.mRing.mByDistance[1] = Rtx::RingDistance{ .mPlacements = 55,
+            place.mHeld.mContent.mRing.mByDistance[1] = Rtx::RingDistance{ .mPlacements = 55,
                 .mPlacementsStanding = 56,
                 .mMeshes = 57,
                 .mMeshesStanding = 58,
                 .mVertices = 59,
                 .mVerticesStanding = 60 };
 
-            place.mTexelReads.mCounts = { 47, 48, 49 };
-            place.mTexelReads.mBytes = { 51, 52, 53 };
-            place.mTexelReads.mChainsFoundWhole = 54;
-            place.mTexelReads.mCancelled = 66;
+            place.mCounted.mTexelReads.mCounts = { 47, 48, 49 };
+            place.mCounted.mTexelReads.mBytes = { 51, 52, 53 };
+            place.mCounted.mTexelReads.mChainsFoundWhole = 54;
+            place.mCounted.mTexelReads.mCancelled = 66;
             Rtx::ResidencyReport residency;
             residency.mOpsIssued = 81;
             residency.mBytesUploaded = 82;
@@ -555,30 +617,81 @@ namespace RtxTool
             residency.mSlots.mBytesHeld = 91;
             residency.mSlots.mBytesInSlots = 60;
             residency.mCapBytes = 92;
-            place.mResidency.take(residency);
-            place.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64, .mStarvedLooks = 65 };
-            place.mHost = HostMemory{ .mAnonymous = { .mResident = 101, .mNotResident = 102 },
+            place.mPeak.mResidency.take(residency);
+            place.mPeak.mSystemRead = std::chrono::microseconds(2500);
+            place.mSampleMs = 1.25;
+            place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };
+            place.mHeld.mCaches = CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 121, .mBytes = 122 } },
+                .mNavigatorBytes = 123,
+                .mNavigatorUsedTiles = 124,
+                .mNavigatorKeptTiles = 125,
+                .mBudgetHeld = 126,
+                .mBudgetBytes = 127 };
+            place.mHeld.mMachine = MachineMemory{ .mAvailable = 128, .mFileCache = 129 };
+            place.mHeld.mHost = HostMemory{ .mMemory = { .mAnonymousResident = 101,
+                                                .mAnonymousElsewhere = 102,
+                                                .mElsewhereIs = Platform::Process::MemoryHeld::Elsewhere::SwappedOut,
+                                                .mResident = 130,
+                                                .mResidentMost = 131 },
                 .mHeap = Platform::HeapHeld{ .mTaken = 103, .mInUse = 104, .mArenas = { {}, {} } } };
+            place.mCounted.mResidency = Rtx::ResidencyTotals{ .mFrames = 141,
+                .mOpsIssued = 142,
+                .mBytesUploaded = 143,
+                .mBytesUploadedAgain = 144,
+                .mBytesCopied = 145,
+                .mTrianglesBuilt = 146,
+                .mTightCopies = 147,
+                .mBlocksRefused = 148,
+                .mDrainsAbandoned = 149,
+                .mDrainWaitFrames = 150 };
+            place.mCounted.mDevice
+                = Rtx::DeviceTraffic{ .mBufferBytes = 151, .mImageBytes = 152, .mReadBackBytes = 153 };
+            place.mCounted.mStore = ContentStore::Stats{ .mFound = 154,
+                .mReadBytes = 155,
+                .mMissed = 156,
+                .mHeld = 157,
+                .mUnheld = 158,
+                .mRefused = 159,
+                .mWritten = 160,
+                .mWrittenBytes = 161,
+                .mDropped = 162,
+                .mSuperseded = 173,
+                .mStale = 174,
+                .mOutdated = 175 };
+            place.mCounted.mCaches = CacheAsks{ .mResources = { { .mName = "Node",
+                                                    .mAsks = 163,
+                                                    .mHits = 164,
+                                                    .mLoaded = 165,
+                                                    .mReloaded = 166,
+                                                    .mCoalesced = 167,
+                                                    .mExpired = 168 } },
+                .mNavigatorAsks = 169,
+                .mNavigatorHits = 170,
+                .mNavigatorStoreReads = 171,
+                .mNavigatorStoreWrites = 172,
+                .mStarvedLooks = 65 };
             using namespace std::chrono_literals;
-            place.mProcess = Platform::Process::Usage{ .mLived = 1500ms,
+            place.mCounted.mProcess = Platform::Process::Usage{ .mLived = 1500ms,
                 .mUser = 250ms,
                 .mSystem = 125ms,
                 .mFaults = 105,
-                .mReadCalls = 107,
-                .mWriteCalls = 108,
-                .mReadBytes = 109,
-                .mWrittenBytes = 110,
+                .mCalls = Platform::Process::Usage::Calls{ .mReadCalls = 107,
+                    .mWriteCalls = 108,
+                    .mReadBytes = 109,
+                    .mWrittenBytes = 110 },
                 .mMajorFaults = 106,
                 .mStorage = Platform::Process::Usage::Storage{ .mReadBytes = 111, .mWrittenBytes = 112 },
                 .mSwitches = Platform::Process::Usage::Switches{ .mVoluntary = 113, .mInvoluntary = 114 } };
-            place.mMachine = Platform::Process::MachineStalls{ .mMemorySome = 115us,
+            place.mCounted.mMachine = Platform::Process::MachineStalls{ .mMemorySome = 115us,
                 .mMemoryFull = 116us,
                 .mStorageSome = 117us,
                 .mStorageFull = 118us,
                 .mSwappedInBytes = 119,
                 .mSwappedOutBytes = 120 };
 
-            const std::string json = recordPlaceLine(place);
+            // What the place spent is handed in (`RunRecord::spentAt`): here its counts whole, as the first place's
+            // are.
+            const std::string json = recordPlaceLine(place, place.mCounted);
 
             constexpr std::string_view scene
                 = R"("scene": {"instances": 41, "instanceSlots": 50, "cutoutInstances": 42, "waterInstances": 43, )"
@@ -591,7 +704,7 @@ namespace RtxTool
                   R"("reducedTextureCount": 64, "textureBytesBySource": {"files": 60, "spriteBakes": 61, )"
                   R"("groundComposites": 62, "groundGloss": 63}})";
             constexpr std::string_view memory
-                = R"("memory": {"heaps": [{"size": 1, "budget": 2, "held": 3, "reserved": 4, "live": 5, "blocks": 6, )"
+                = R"("device": {"heaps": [{"size": 1, "budget": 2, "held": 3, "reserved": 4, "live": 5, "blocks": 6, )"
                   R"("deviceLocal": true}, {"size": 7, "budget": 0, "held": 0, "reserved": 0, "live": 0, )"
                   R"("blocks": 0, "deviceLocal": false}], "uses": {"frame": 10, "frameReserve": 11, "essential": 12, )"
                   R"("essentialGrowth": 17, "content": 13}})";
@@ -615,46 +728,74 @@ namespace RtxTool
                 std::string::npos)
                 << json;
             EXPECT_NE(json.find(content), std::string::npos) << json;
+            // **The three groups, each figure under the group it is of**: what stood, the most, and what was spent.
+            EXPECT_NE(json.find(R"("weather": "", "held": {"scene": {)"), std::string::npos) << json;
             EXPECT_NE(
                 json.find(
-                    R"(, "texelReads": {"file": 47, "fileBytes": 51, )"
-                    R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
-                    R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 1, "opsIssued": 81, )"
+                    R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
+                    R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorUsedTiles": 124, )"
+                    R"("navigatorKeptTiles": 125, "budgetHeld": 126, "budgetBytes": 127}, "host": )"
+                    R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
+                    R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "machine": {"available": 128, )"
+                    R"("fileCache": 129}}, "peak": {"residency": {"frames": 1, "opsIssued": 81, )"
                     R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 85, )"
                     R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
-                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31, )"
-                    R"("blocksRefused": 0, "drainsAbandoned": 0, "drainWaitFrames": 0, "opsIssuedInAll": 81, )"
-                    R"("bytesUploadedInAll": 82, "bytesUploadedAgainInAll": 67, "bytesCopiedInAll": 83}, )"
-                    R"("game": {"loadedCells": 63, )"
-                    R"("preloadedCells": 64, )"
-                    R"("starvedLooks": 65}, "host": {"anonymousResident": 101, "anonymousNotResident": 102, )"
-                    R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "process": {"livedSeconds": 1.500, )"
+                    R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31}, )"
+                    R"("systemReadMs": 2.500, "hostResidentSinceStart": 131}, "spent": {"process": )"
+                    R"({"livedSeconds": 1.500, )"
                     R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, "majorFaults": 106, )"
                     R"("readCalls": 107, "writeCalls": 108, "readBytes": 109, "writtenBytes": 110, )"
                     R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
                     R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
                     R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
-                    R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, "frames": )"),
+                    R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
+                    R"("texelReads": {"file": 47, "fileBytes": 51, )"
+                    R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
+                    R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"
+                    R"("opsIssued": 142, "bytesUploaded": 143, "bytesUploadedAgain": 144, "bytesCopied": 145, )"
+                    R"("trianglesBuilt": 146, "tightCopies": 147, "blocksRefused": 148, )"
+                    R"("drainsAbandoned": 149, "drainWaitFrames": 150}, "device": {"bufferBytes": 151, )"
+                    R"("imageBytes": 152, "readBackBytes": 153}, "store": {"found": 154, "readBytes": 155, )"
+                    R"("missed": 156, "held": 157, "unheld": 158, "refused": 159, "written": 160, )"
+                    R"("writtenBytes": 161, "dropped": 162, "superseded": 173, "stale": 174, "outdated": 175}, )"
+                    R"("caches": {"resources": [{"name": "Node", )"
+                    R"("asks": 163, "hits": 164, "loaded": 165, "loadedAgain": 166, "waited": 167, )"
+                    R"("expired": 168}], "navigatorAsks": 169, "navigatorHits": 170, )"
+                    R"("navigatorStoreReads": 171, "navigatorStoreWrites": 172, "starvedLooks": 65}}, )"
+                    R"("sampleMs": 1.250, "frames": )"),
                 std::string::npos)
                 << json;
 
-            // **A system that says none of it writes nulls**, and one that tells no storage, major fault or switch
-            // apart a null for each.
-            place.mHost.reset();
-            place.mProcess->mMajorFaults.reset();
-            place.mProcess->mStorage.reset();
-            place.mProcess->mSwitches.reset();
-            place.mMachine.reset();
-            const std::string without = recordPlaceLine(place);
-            EXPECT_NE(without.find(R"("starvedLooks": 65}, "host": null, "process": {"livedSeconds": 1.500, )"
+            // **A system that keeps what is not resident committed says so under its own key**, the other null.
+            place.mHeld.mHost->mMemory.mElsewhereIs = Platform::Process::MemoryHeld::Elsewhere::CommittedNotResident;
+            EXPECT_NE(recordPlaceLine(place, place.mCounted)
+                          .find(R"("anonymousResident": 101, "swapped": null, "committedNotResident": 102, )"),
+                std::string::npos);
+
+            // **A system that says none of it writes nulls**, and one that tells no call, storage, major fault or
+            // switch apart a null for each.
+            place.mHeld.mHost.reset();
+            place.mHeld.mMachine = MachineMemory{};
+            place.mCounted.mProcess->mCalls.reset();
+            place.mCounted.mProcess->mMajorFaults.reset();
+            place.mCounted.mProcess->mStorage.reset();
+            place.mCounted.mProcess->mSwitches.reset();
+            place.mCounted.mMachine.reset();
+            place.mCounted.mStore.reset();
+            const std::string without = recordPlaceLine(place, place.mCounted);
+            EXPECT_NE(without.find(R"("host": null, "machine": {"available": null, "fileCache": null}}, )"),
+                std::string::npos)
+                << without;
+            EXPECT_NE(without.find(R"("hostResidentSinceStart": null}, "spent": {"process": {"livedSeconds": 1.500, )"
                                    R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, )"
-                                   R"("majorFaults": null, "readCalls": 107, "writeCalls": 108, "readBytes": 109, )"
-                                   R"("writtenBytes": 110, "storageReadBytes": null, "storageWrittenBytes": null, )"
+                                   R"("majorFaults": null, "readCalls": null, "writeCalls": null, "readBytes": null, )"
+                                   R"("writtenBytes": null, "storageReadBytes": null, "storageWrittenBytes": null, )"
                                    R"("voluntarySwitches": null, "involuntarySwitches": null}, "machine": null, )"),
                 std::string::npos)
                 << without;
-            place.mProcess.reset();
-            EXPECT_NE(recordPlaceLine(place).find(R"("host": null, "process": null, "machine": null, "frames": )"),
+            EXPECT_NE(without.find(R"("store": null, "caches": )"), std::string::npos) << without;
+            place.mCounted.mProcess.reset();
+            EXPECT_NE(recordPlaceLine(place, place.mCounted).find(R"("spent": {"process": null, "machine": null, )"),
                 std::string::npos);
         }
     }

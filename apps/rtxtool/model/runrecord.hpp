@@ -31,8 +31,10 @@ namespace RtxTool
 
         /// Takes the premises the run states before its first frame into the header: the build,
         /// what the command measures and hashes, and what the renderer is made with. What only a
-        /// frame says — the extents, the reconstruction resolved — the first stop adds.
-        void begin(const SessionRequest& request);
+        /// frame says — the extents, the reconstruction resolved — the first stop adds. `machine` is what the machine
+        /// had stalled on as the run began (`Platform::Process::machineStalls`), which the first place's is counted
+        /// from.
+        void begin(const SessionRequest& request, const std::optional<Platform::Process::MachineStalls>& machine);
 
         /// Whether no place has been measured yet, which is what says the header is still to be
         /// taken.
@@ -82,6 +84,10 @@ namespace RtxTool
 
         /// Writes `text` as the whole of `path` beside the record, on the writer's thread: a tour's findings.
         void writeBeside(const std::filesystem::path& path, std::string text);
+
+        /// What the place at `place` spent: its counts' growth since the place before's, and the first's since the
+        /// program's start (`Counters::atStart`).
+        Counters spentAt(std::size_t place) const;
 
         /// The places recorded so far, the last the stop that just ended.
         const std::vector<BenchPlace>& getPlaces() const { return mPlaces; }
@@ -140,6 +146,9 @@ namespace RtxTool
         /// The kernel's compaction stalls when the first place loaded (`Platform::Process::compactionStalls`):
         /// a run on huge pages whose count rose has frames a compaction stalled.
         std::optional<std::uint64_t> mCompactionStalls;
+
+        /// What the first place's counts are taken from (`Counters::atStart`).
+        Counters mStart;
 
         ExitStatus mStatus = ExitStatus::Passed;
 

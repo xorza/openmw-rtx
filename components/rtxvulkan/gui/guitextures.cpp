@@ -85,7 +85,7 @@ namespace Rtx
             && region.mY + region.mHeight <= mImages[slot.at()].getHeight() && "a region past the edge of the texture");
 
         const VkDeviceSize bytes = VkDeviceSize{ region.mWidth } * region.mHeight * 4;
-        const StagingLend lent = mBatch.reserve(bytes);
+        const StagingLend lent = mBatch.reserve(bytes, StagedFor::Image);
 
         mLentSlot = slot;
         mLentRegion = region;

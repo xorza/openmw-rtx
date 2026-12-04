@@ -151,6 +151,7 @@ namespace ContentStore
 
             const Stats stats = again.getStats();
             EXPECT_EQ(stats.mFound, 1u);
+            EXPECT_EQ(stats.mReadBytes, payload.size()) << "the one entry read whole";
             EXPECT_EQ(stats.mMissed, 3u);
             EXPECT_EQ(stats.mRefused, 0u);
         }
@@ -494,6 +495,7 @@ namespace ContentStore
             store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } });
             store.flush();
             EXPECT_EQ(store.getStats().mWritten, 2u);
+            EXPECT_EQ(store.getStats().mWrittenBytes, 4u) << "the entry's one byte and the file's three";
             const auto read = [&] {
                 std::ifstream file(store.getDirectory() / "kept.records", std::ios::binary);
                 return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
@@ -507,6 +509,7 @@ namespace ContentStore
             EXPECT_EQ(read(), "\x04");
             EXPECT_EQ(store.getStats().mWritten, 3u);
             EXPECT_EQ(store.getStats().mDropped, 1u);
+            EXPECT_EQ(store.getStats().mWrittenBytes, 5u) << "a write dropped wrote nothing";
             EXPECT_TRUE(std::filesystem::is_directory(store.getDirectory() / "taken"));
             EXPECT_EQ(store.getStats().mSuperseded, 0u) << "each was written before the next of its name was handed";
 
@@ -683,6 +686,11 @@ namespace ContentStore
             Misc::ByteBuffer tail(5000);
             ASSERT_TRUE(store.readSegments(*opened, 1, 2, tail));
             EXPECT_EQ(tail, Misc::ByteBuffer(payload.begin() + 1000, payload.end()));
+
+            // **The bytes are counted as they are read and written**: the entry's 6000 written once, and the two
+            // runs of segments read, 4000 and 5000.
+            EXPECT_EQ(store.getStats().mWrittenBytes, 6000u);
+            EXPECT_EQ(store.getStats().mReadBytes, 9000u);
 
             const std::filesystem::path path = store.pathOf(sKey, sFact, 3);
             std::vector<char> bytes = readAll(path);

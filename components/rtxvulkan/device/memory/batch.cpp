@@ -64,15 +64,17 @@ namespace Rtx
         mPool.holdAt(mHold).mImages.push_back(std::move(image));
     }
 
-    StagingRun Batch::stage(std::span<const std::byte> bytes)
+    StagingRun Batch::stage(std::span<const std::byte> bytes, const StagedFor staged)
     {
-        const StagingLend lent = reserve(bytes.size());
+        const StagingLend lent = reserve(bytes.size(), staged);
         std::copy(bytes.begin(), bytes.end(), lent.mBytes.begin());
         return lent.mRun;
     }
 
-    StagingLend Batch::reserve(const VkDeviceSize bytes)
+    StagingLend Batch::reserve(const VkDeviceSize bytes, const StagedFor staged)
     {
+        DeviceTraffic& traffic = mPool.getTraffic();
+        (staged == StagedFor::Buffer ? traffic.mBufferBytes : traffic.mImageBytes) += bytes;
         VkDeviceSize at = alignUp(mFilled, sStagingAlignment);
 
         std::vector<std::size_t>& blocks = mPool.holdAt(mHold).mBlocks;
@@ -105,7 +107,7 @@ namespace Rtx
         if (bytes == 0)
             return;
 
-        const StagingLend lent = reserve(bytes);
+        const StagingLend lent = reserve(bytes, StagedFor::Buffer);
         std::vector<VkBufferCopy>& regions = mPool.holdAt(mHold).mRegions;
         regions.clear();
         VkDeviceSize packed = 0;
@@ -181,7 +183,7 @@ namespace Rtx
         if (bytes.empty())
             return;
 
-        const StagingRun staged = batch.stage(bytes);
+        const StagingRun staged = batch.stage(bytes, StagedFor::Buffer);
         const VkBufferCopy region{
             .srcOffset = staged.mOffset,
             .dstOffset = offset,
@@ -212,7 +214,7 @@ namespace Rtx
 
     void uploadImage(Batch& batch, Image& image, std::span<const std::byte> bytes, std::span<VkBufferImageCopy> regions)
     {
-        const StagingRun staged = batch.stage(bytes);
+        const StagingRun staged = batch.stage(bytes, StagedFor::Image);
         for (VkBufferImageCopy& region : regions)
             region.bufferOffset += staged.mOffset;
 

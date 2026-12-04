@@ -41,8 +41,14 @@ namespace Rtx
             const std::vector<std::byte> hundred(100, std::byte{ 1 });
             const std::vector<std::byte> fifty(50, std::byte{ 2 });
 
-            const StagingRun first = batch.stage(hundred);
-            const StagingRun second = batch.stage(fifty);
+            const DeviceTraffic before = getPool().getTraffic();
+            const StagingRun first = batch.stage(hundred, StagedFor::Buffer);
+            const StagingRun second = batch.stage(fifty, StagedFor::Image);
+
+            // **Each run is counted under what it was staged for, by its own bytes** and not the sixteen its start
+            // is rounded to: what the host handed the device, which is the one place every write of it passes.
+            EXPECT_EQ(getPool().getTraffic().since(before),
+                (DeviceTraffic{ .mBufferBytes = 100, .mImageBytes = 50, .mReadBackBytes = 0 }));
 
             EXPECT_EQ(first.mOffset, 0u);
             EXPECT_EQ(second.mBuffer, first.mBuffer) << "a second upload took a buffer of its own";
@@ -56,8 +62,8 @@ namespace Rtx
             // test before this one can leave a block of 36 MiB spare, larger than a block, and the upload
             // after it is held to the same rule.
             const std::vector<std::byte> past(sStagingBlock + 1, std::byte{ 3 });
-            const StagingRun alone = batch.stage(past);
-            const StagingRun after = batch.stage(fifty);
+            const StagingRun alone = batch.stage(past, StagedFor::Buffer);
+            const StagingRun after = batch.stage(fifty, StagedFor::Buffer);
 
             // The fifty end at 162, and the next run starts on the sixteen after it.
             const CommandPool& pool = getPool();
@@ -296,7 +302,7 @@ namespace Rtx
                 Batch batch(pool);
                 static_cast<void>(batch.getCommands());
                 for (const VkDeviceSize size : sizes)
-                    static_cast<void>(batch.reserve(size));
+                    static_cast<void>(batch.reserve(size, StagedFor::Buffer));
                 batch.flush();
             };
             stage({ sStagingBlock, sStagingBlock, sStagingBlock, 20 << 20 });

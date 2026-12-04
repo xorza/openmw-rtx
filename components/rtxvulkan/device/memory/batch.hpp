@@ -24,6 +24,13 @@ namespace Rtx
         VkDeviceSize mOffset = 0;
     };
 
+    /// What staged bytes are copied into: one of the device's buffers, or one of its images.
+    enum class StagedFor : std::uint8_t
+    {
+        Buffer,
+        Image,
+    };
+
     /// Room a batch lent out of its staging: where it is, and the bytes to write there. See
     /// `Batch::reserve`.
     struct StagingLend
@@ -92,14 +99,14 @@ namespace Rtx
 
         /// Writes `bytes` into the batch's staging and says where they landed. One block serves every
         /// upload of a batch, where a buffer apiece was three driver calls per upload. Appended and never
-        /// rewound, because nothing has run yet.
-        StagingRun stage(std::span<const std::byte> bytes);
+        /// rewound, because nothing has run yet. Counted as what they are `staged` for (`CommandPool::getTraffic`).
+        StagingRun stage(std::span<const std::byte> bytes, StagedFor staged);
 
         /// The same room, `bytes` long, lent empty for a caller that produces the bytes where they
         /// land — a picture the interface fills through `lock`, which then crosses main memory
         /// once. Writable until the batch ends; write it and do not read it back, because it is
         /// write-combined memory.
-        StagingLend reserve(VkDeviceSize bytes);
+        StagingLend reserve(VkDeviceSize bytes, StagedFor staged);
 
         /// Stages `runs` of `source`, packed one after another, and copies each into `into` where
         /// it says, as one copy command with a region a run: a table's rows owed apiece are hundreds

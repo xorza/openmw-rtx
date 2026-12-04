@@ -19,8 +19,6 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
-#include "heapdescription.hpp"
-
 namespace RtxTool
 {
     namespace
@@ -64,31 +62,22 @@ namespace RtxTool
             return peak == places.end() || key(*peak) == 0 ? nullptr : &*peak;
         }
 
-        /// What the machine stalled on between two places' ends, as `describeStalled` says it under `lead`, or
-        /// nothing where either carries no reading.
-        std::string stalledBetween(const std::string_view lead, const BenchPlace& earlier, const BenchPlace& later)
-        {
-            if (!earlier.mMachine.has_value() || !later.mMachine.has_value())
-                return {};
-            return describeStalled(lead, later.mMachine->since(*earlier.mMachine));
-        }
-
-        /// A run's peak of each figure a stop's end measured, a line each, with the stop that found it; the counts
-        /// that only grow are the last stop's. A figure no stop found is left out, as a renderer that does not say it.
+        /// A run's peak of each figure a stop's end measured, a line each, with the stop that found it. A figure no
+        /// stop found is left out, as a renderer that does not say it.
         std::string describePeaks(const std::vector<BenchPlace>& places)
         {
             std::string out;
             if (const BenchPlace* const peak
-                = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mMemory.mUses); }))
+                = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mHeld.mDevice.mUses); }))
                 out += std::format("the device held at most {:.1f} MiB by use, at {}: {}\n",
-                    Rtx::mebibytes(heldByUse(peak->mMemory.mUses)), peak->mView,
-                    Rtx::describeUses(peak->mMemory.mUses));
+                    Rtx::mebibytes(heldByUse(peak->mHeld.mDevice.mUses)), peak->mView,
+                    Rtx::describeUses(peak->mHeld.mDevice.mUses));
 
             if (const BenchPlace* const peak = peakOf(places, [](const BenchPlace& place) {
-                    return place.mContent.mGeometryBytes + place.mScene.mGeometryBytes;
+                    return place.mHeld.mContent.mGeometryBytes + place.mHeld.mScene.mGeometryBytes;
                 }))
             {
-                const Rtx::ContentMemory& content = peak->mContent;
+                const Rtx::ContentMemory& content = peak->mHeld.mContent;
                 out += std::format(
                     "the geometry reached at most {:.2f} M vertices and {:.2f} M indices, at {}: {:.2f} M and {:.2f} M "
                     "of them resting, {:.2f} M and {:.2f} M in {} and {} holes; {:.1f} MiB on the host, {:.1f} MiB "
@@ -96,47 +85,39 @@ namespace RtxTool
                     content.mVertexEnd / 1e6, content.mIndexEnd / 1e6, peak->mView, content.mRestingVertices / 1e6,
                     content.mRestingIndices / 1e6, (content.mVertexEnd - content.mVerticesUsed) / 1e6,
                     (content.mIndexEnd - content.mIndicesUsed) / 1e6, content.mVertexHoles, content.mIndexHoles,
-                    Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(peak->mScene.mGeometryBytes));
+                    Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(peak->mHeld.mScene.mGeometryBytes));
             }
 
             if (const BenchPlace* const peak
-                = peakOf(places, [](const BenchPlace& place) { return unstoodOf(place.mContent.mRing).mMeshes; }))
+                = peakOf(places, [](const BenchPlace& place) { return unstoodOf(place.mHeld.mContent.mRing).mMeshes; }))
             {
-                const Unstood unstood = unstoodOf(peak->mContent.mRing);
+                const Unstood unstood = unstoodOf(peak->mHeld.mContent.mRing);
                 out += std::format(
                     "the ring held at most {} meshes standing in no placement, {:.2f} M vertices, at {}\n",
                     unstood.mMeshes, static_cast<double>(unstood.mVertices) / 1e6, peak->mView);
             }
 
             if (const BenchPlace* const peak
-                = peakOf(places, [](const BenchPlace& place) { return readerRoomOf(place.mContent.mReader); }))
+                = peakOf(places, [](const BenchPlace& place) { return readerRoomOf(place.mHeld.mContent.mReader); }))
             {
-                const Rtx::ReaderMemory& reader = peak->mContent.mReader;
+                const Rtx::ReaderMemory& reader = peak->mHeld.mContent.mReader;
                 out += std::format("the reader held at most {:.1f} MiB of room for {:.1f} MiB of models, at {}\n",
                     Rtx::mebibytes(readerRoomOf(reader)),
                     Rtx::mebibytes(reader.mLentContentBytes + reader.mFiledContentBytes), peak->mView);
             }
 
             if (const BenchPlace* const peak
-                = peakOf(places, [](const BenchPlace& place) { return place.mGame.mLoadedCells; }))
-                out += std::format(
-                    "the game held at most {} cell stores loaded, at {}\n", peak->mGame.mLoadedCells, peak->mView);
+                = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; }))
+                out += std::format("the game held at most {} cell stores loaded, at {}\n",
+                    peak->mHeld.mGame.mLoadedCells, peak->mView);
 
-            // What only grows, at the run's end.
-            if (!places.empty())
-            {
-                const BenchPlace& last = places.back();
-                if (last.mGame.mStarvedLooks > 0)
-                    out += std::format("{} looks for room in the caches found all in use\n", last.mGame.mStarvedLooks);
-                if (const std::string reads = describeTexelReads(last.mTexelReads); !reads.empty())
-                    out += "over the run" + reads.substr(1);
-            }
             return out.empty() ? out : "\n" + out;
         }
     }
 
-    void RunRecord::begin(const SessionRequest& request)
+    void RunRecord::begin(const SessionRequest& request, const std::optional<Platform::Process::MachineStalls>& machine)
     {
+        mStart = Counters::atStart(machine);
         mHeader.mSuite = request.mSuite;
         mHeader.mAsserts = Rtx::sAssertsOn;
         mHeader.mMeasures = request.mMeasures;
@@ -211,18 +192,16 @@ namespace RtxTool
         const BenchPlace& added = mPlaces.back();
         mReport += describePlace(added, mHeader.mMeasures);
 
-        // **What the place took of the machine**: the first from the program's start, and each after it since the
-        // place before, with what the machine stalled on meanwhile.
-        if (mPlaces.size() == 1)
-        {
-            if (added.mProcess.has_value())
-                mReport += describeSpent("  since the process started", *added.mProcess);
-            return;
-        }
-        const BenchPlace& before = mPlaces[mPlaces.size() - 2];
-        if (added.mProcess.has_value() && before.mProcess.has_value())
-            mReport += describeSpent("  since the place before", added.mProcess->since(*before.mProcess));
-        mReport += stalledBetween("  the machine meanwhile", before, added);
+        // **What the place spent**, its loading with its frames: the first from the program's start, and each after
+        // it since the place before.
+        mReport += describeCounted(mPlaces.size() == 1 ? "  since the program started" : "  since the place before",
+            spentAt(mPlaces.size() - 1), added.mHeld.mCaches);
+    }
+
+    Counters RunRecord::spentAt(const std::size_t place) const
+    {
+        assert(place < mPlaces.size() && "a place the run has not measured");
+        return mPlaces[place].mCounted.since(place == 0 ? mStart : mPlaces[place - 1].mCounted);
     }
 
     void RunRecord::checked(const Check check, const bool held)
@@ -280,32 +259,19 @@ namespace RtxTool
                 "a worst frame may be one\n",
                 *stalls - *mCompactionStalls);
 
-        // **What the process held of the system's memory at its peak**, resident and not together, the first place
-        // that held as much.
-        if (const BenchPlace* const peak = peakOf(mPlaces,
-                [](const BenchPlace& place) { return place.mHost.has_value() ? place.mHost->anonymousBytes() : 0; }))
-        {
-            const HostMemory& host = *peak->mHost;
-            mReport += std::format(
-                "\nthe process held at most {:.1f} MiB of anonymous memory, {:.1f} MiB of it not resident, "
-                "at {}",
-                Rtx::mebibytes(host.anonymousBytes()), Rtx::mebibytes(host.mAnonymous.mNotResident), peak->mView);
-            if (host.mHeap.has_value())
-                mReport += "; there " + describeHeap(*host.mHeap);
-            mReport += '\n';
-        }
+        // **What the process held of the system's memory at its peak**, resident and elsewhere together, the first
+        // place that held as much.
+        if (const BenchPlace* const peak = peakOf(mPlaces, [](const BenchPlace& place) {
+                return place.mHeld.mHost.has_value() ? place.mHeld.mHost->mMemory.anonymousBytes() : 0;
+            }))
+            mReport += std::format("\nthe process's anonymous memory at its most, at {}:\n{}", peak->mView,
+                describeHostMemory(*peak->mHeld.mHost));
 
-        // **What the whole run took of the machine**, the program's start with it, and what the machine stalled on
-        // from the first place's end, where its counts are first read: a run of one place has said it.
+        // **What the whole run spent**, the program's start with it: a run of one place has said it.
         if (mPlaces.size() > 1)
-        {
-            std::string spent;
-            if (const std::optional<Platform::Process::Usage>& usage = mPlaces.back().mProcess; usage.has_value())
-                spent += describeSpent("over the run, from the program's start", *usage);
-            spent += stalledBetween("the machine since the first place", mPlaces.front(), mPlaces.back());
-            if (!spent.empty())
-                mReport += '\n' + spent;
-        }
+            mReport += '\n'
+                + describeCounted("over the run, from the program's start", mPlaces.back().mCounted.since(mStart),
+                    mPlaces.back().mHeld.mCaches);
 
         // **Each figure a stop's end measured, at the run's peak**, with the stop that found it: the device by use,
         // the geometry, the ring, the prepared images, the reader and the game.
@@ -352,7 +318,8 @@ namespace RtxTool
             mHeaderSaved = true;
         }
         for (; mPlacesSaved < mPlaces.size(); ++mPlacesSaved)
-            mFiles.write(request.mJson, recordPlaceLine(mPlaces[mPlacesSaved]), FileWriter::As::Appended);
+            mFiles.write(
+                request.mJson, recordPlaceLine(mPlaces[mPlacesSaved], spentAt(mPlacesSaved)), FileWriter::As::Appended);
         if (mFindingCounts.has_value() && mFindingCounts != mCountsSaved)
         {
             mFiles.write(request.mJson, recordFindingsLine(*mFindingCounts), FileWriter::As::Appended);

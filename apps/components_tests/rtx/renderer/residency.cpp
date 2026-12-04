@@ -679,6 +679,7 @@ namespace Rtx
             world.frames(100);
             ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(1));
             world.mDevice.setCap(3 * sChunk);
+            const ResidencyTotals before = world.mResidency.getTotals();
             std::uint64_t uploadedOnceMore = 0;
             std::uint64_t againOnceMore = 0;
             for (std::uint32_t frame = 0; frame < 4; ++frame)
@@ -690,6 +691,13 @@ namespace Rtx
             ASSERT_EQ(world.standingOf(shown), std::optional<std::uint8_t>(0));
             EXPECT_EQ(uploadedOnceMore, uploaded);
             EXPECT_EQ(againOnceMore, uploaded);
+
+            // **The totals grew by those four frames' work, each added as it closed.**
+            const ResidencyTotals spent = world.mResidency.getTotals().since(before);
+            EXPECT_EQ(spent.mFrames, 4u);
+            EXPECT_EQ(spent.mBytesUploaded, uploaded);
+            EXPECT_EQ(spent.mBytesUploadedAgain, uploaded);
+            EXPECT_GT(spent.mOpsIssued, 0u);
         }
 
         /// **An upload comes again for a level its tenant had, a coarser one too, and never for a tenant that came**:

@@ -195,6 +195,56 @@ namespace Rtx
         SlotCounts mSlots;
     };
 
+    /// **What residency's frames came to since it was made**, each frame's work added as the frame closes, a frame the
+    /// game stood covered for among them (`RtxRenderer::standWhole`), which no measured frame is: the traffic content
+    /// asks of the bus to the device and of the device's own memory. Counts that only grow, so two readings' difference
+    /// (`since`) is what the frames between them issued.
+    struct ResidencyTotals
+    {
+        std::uint64_t mFrames = 0;
+        std::uint64_t mOpsIssued = 0;
+        std::uint64_t mBytesUploaded = 0;
+        std::uint64_t mBytesUploadedAgain = 0;
+        std::uint64_t mBytesCopied = 0;
+        std::uint64_t mTrianglesBuilt = 0;
+        std::uint64_t mTightCopies = 0;
+        std::uint64_t mBlocksRefused = 0;
+        std::uint64_t mDrainsAbandoned = 0;
+
+        /// The frames a drain waited on another scene's hand-over (`ResidencyReport::mDrainWaitsOnScene`).
+        std::uint64_t mDrainWaitFrames = 0;
+
+        bool operator==(const ResidencyTotals&) const = default;
+
+        constexpr void add(const ResidencyReport& frame)
+        {
+            ++mFrames;
+            mOpsIssued += frame.mOpsIssued;
+            mBytesUploaded += frame.mBytesUploaded;
+            mBytesUploadedAgain += frame.mBytesUploadedAgain;
+            mBytesCopied += frame.mBytesCopied;
+            mTrianglesBuilt += frame.mTrianglesBuilt;
+            mTightCopies += frame.mTightCopies;
+            mBlocksRefused += frame.mBlocksRefused;
+            mDrainsAbandoned += frame.mDrainsAbandoned;
+            mDrainWaitFrames += frame.mDrainWaitsOnScene ? 1u : 0u;
+        }
+
+        constexpr ResidencyTotals since(const ResidencyTotals& earlier) const
+        {
+            return ResidencyTotals{ .mFrames = mFrames - earlier.mFrames,
+                .mOpsIssued = mOpsIssued - earlier.mOpsIssued,
+                .mBytesUploaded = mBytesUploaded - earlier.mBytesUploaded,
+                .mBytesUploadedAgain = mBytesUploadedAgain - earlier.mBytesUploadedAgain,
+                .mBytesCopied = mBytesCopied - earlier.mBytesCopied,
+                .mTrianglesBuilt = mTrianglesBuilt - earlier.mTrianglesBuilt,
+                .mTightCopies = mTightCopies - earlier.mTightCopies,
+                .mBlocksRefused = mBlocksRefused - earlier.mBlocksRefused,
+                .mDrainsAbandoned = mDrainsAbandoned - earlier.mDrainsAbandoned,
+                .mDrainWaitFrames = mDrainWaitFrames - earlier.mDrainWaitFrames };
+        }
+    };
+
     /// **The one owner of what content stands on the device** (`docs/architecture.md`, "Residency"): it turns what
     /// each scene's rows want into a plan that fits the device's cap, by lowering the least protected a level at a
     /// time, and only then issues operations, each with its destination reserved, under a fixed share a frame. Nothing
@@ -300,6 +350,9 @@ namespace Rtx
         bool hasFailed(SceneSlot slot, TextureIndex texture) const;
 
         const ResidencyReport& getReport() const { return mReport; }
+
+        /// Every frame closed so far, added up.
+        const ResidencyTotals& getTotals() const { return mTotals; }
 
         /// What the last hand-over found the renderer cannot use, for the scene's owner to report with the rest of
         /// what content was refused (`SceneDesc::refusals`).
@@ -518,5 +571,6 @@ namespace Rtx
         std::vector<StructureStandingChange> mStructureStandingChanges;
 
         ResidencyReport mReport;
+        ResidencyTotals mTotals;
     };
 }

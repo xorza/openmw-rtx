@@ -28,10 +28,7 @@ namespace
             .mUser = std::chrono::seconds(6),
             .mSystem = std::chrono::seconds(2),
             .mFaults = 40,
-            .mReadCalls = 5,
-            .mWriteCalls = 6,
-            .mReadBytes = 200,
-            .mWrittenBytes = 300,
+            .mCalls = Usage::Calls{ .mReadCalls = 5, .mWriteCalls = 6, .mReadBytes = 200, .mWrittenBytes = 300 },
             .mMajorFaults = 2,
             .mStorage = Usage::Storage{ .mReadBytes = 16, .mWrittenBytes = 40 },
             .mSwitches = Usage::Switches{ .mVoluntary = 10, .mInvoluntary = 4 } };
@@ -39,10 +36,7 @@ namespace
             .mUser = std::chrono::seconds(9),
             .mSystem = std::chrono::seconds(5),
             .mFaults = 90,
-            .mReadCalls = 20,
-            .mWriteCalls = 7,
-            .mReadBytes = 500,
-            .mWrittenBytes = 400,
+            .mCalls = Usage::Calls{ .mReadCalls = 20, .mWriteCalls = 7, .mReadBytes = 500, .mWrittenBytes = 400 },
             .mMajorFaults = 7,
             .mStorage = Usage::Storage{ .mReadBytes = 64, .mWrittenBytes = 48 },
             .mSwitches = Usage::Switches{ .mVoluntary = 30, .mInvoluntary = 9 } };
@@ -52,20 +46,19 @@ namespace
                 .mUser = std::chrono::seconds(3),
                 .mSystem = std::chrono::seconds(3),
                 .mFaults = 50,
-                .mReadCalls = 15,
-                .mWriteCalls = 1,
-                .mReadBytes = 300,
-                .mWrittenBytes = 100,
+                .mCalls = Usage::Calls{ .mReadCalls = 15, .mWriteCalls = 1, .mReadBytes = 300, .mWrittenBytes = 100 },
                 .mMajorFaults = 5,
                 .mStorage = Usage::Storage{ .mReadBytes = 48, .mWrittenBytes = 8 },
                 .mSwitches = Usage::Switches{ .mVoluntary = 20, .mInvoluntary = 5 } }));
 
         Usage coarse = earlier;
+        coarse.mCalls.reset();
         coarse.mMajorFaults.reset();
         coarse.mStorage.reset();
         coarse.mSwitches.reset();
         const Usage fromCoarse = later.since(coarse);
         EXPECT_EQ(fromCoarse.mFaults, 50u);
+        EXPECT_EQ(fromCoarse.mCalls, std::nullopt);
         EXPECT_EQ(fromCoarse.mMajorFaults, std::nullopt);
         EXPECT_EQ(fromCoarse.mStorage, std::nullopt);
         EXPECT_EQ(fromCoarse.mSwitches, std::nullopt);
@@ -118,10 +111,11 @@ namespace
         const std::optional<Usage> after = Platform::Process::usage();
         ASSERT_TRUE(after.has_value());
         const Usage spent = after->since(*before);
-        EXPECT_GE(spent.mWrittenBytes, sBytes);
-        EXPECT_GE(spent.mReadBytes, sBytes);
-        EXPECT_GE(spent.mWriteCalls, 1u);
-        EXPECT_GE(spent.mReadCalls, 1u);
+        ASSERT_TRUE(spent.mCalls.has_value());
+        EXPECT_GE(spent.mCalls->mWrittenBytes, sBytes);
+        EXPECT_GE(spent.mCalls->mReadBytes, sBytes);
+        EXPECT_GE(spent.mCalls->mWriteCalls, 1u);
+        EXPECT_GE(spent.mCalls->mReadCalls, 1u);
         EXPECT_GE(spent.mUser + spent.mSystem, std::chrono::milliseconds(40));
         EXPECT_GE(spent.mLived, std::chrono::milliseconds(40));
         EXPECT_GE(after->mFaults, before->mFaults);

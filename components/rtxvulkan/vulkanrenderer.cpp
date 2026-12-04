@@ -670,6 +670,11 @@ namespace Rtx
         return mDevice.getMemory().report();
     }
 
+    DeviceTraffic VulkanRenderer::getTraffic() const
+    {
+        return mDevice.getPool().getTraffic();
+    }
+
     void VulkanRenderer::setVerticalSync(VerticalSync mode)
     {
         // Headless: `shot`, `bench` and `check` present to nothing, and a run with no surface has

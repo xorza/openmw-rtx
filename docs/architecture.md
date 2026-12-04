@@ -891,6 +891,11 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   decision: the game answers by loading the room, 1,038 MiB of the Repack before the first stop
   (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the place read off the doors, a second copy of the game's
   rule.
+- **A place's figures are what stood, the most and what was spent** (`RtxTool::BenchPlace`): a level read at the
+  place's end, a peak over its frames, and counts that only grow, each read at its owner and differenced between two
+  places (`RtxTool::Counters`), so the loading between them is counted; what the host hands the device is counted
+  where every write of it is staged (`Batch::reserve`). Refused: sums over the frames a stop measures, which left out
+  every frame the game stood covered for; a peak of the device's memory by use, whose report walks every allocation.
 - **A content's known findings fail no tour** (`files/rtx/expected/`), by the user's decision, as web-platform-tests'
   expectation files. Refused: every refusal a fault, under which no mod list's tour could pass.
 - **The harness digests a mesh only where the host asks for digests** (`MeshTable::keepDigests`). Refused: a digest of

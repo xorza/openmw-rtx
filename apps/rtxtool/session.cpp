@@ -1,6 +1,7 @@
 #include "session.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <exception>
 #include <format>
@@ -19,21 +20,15 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/rtxtool/instruments/resourcecaches.hpp>
+#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/finding.hpp>
-#include <apps/rtxtool/model/heapdescription.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/stats.hpp>
 #include <components/misc/result.hpp>
 #include <components/platform/process.hpp>
-#include <components/resource/cachebudget.hpp>
-#include <components/resource/memoryarbiter.hpp>
-#include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 
@@ -49,7 +44,7 @@ namespace RtxTool
             mRecord.readReference(mRequest.mAgainst);
 
         mRecord.reserve(mRequest.mStops.size());
-        mRecord.begin(mRequest);
+        mRecord.begin(mRequest, Platform::Process::machineStalls());
 
         if (mRequest.mStops.empty() && !mRequest.mPlanWhereTheWorldStands)
             mDone = true;
@@ -202,7 +197,7 @@ namespace RtxTool
             }
             if (mTraced.has_value())
                 mRequest.settleUnder(*mTraced);
-            mRecord.begin(mRequest);
+            mRecord.begin(mRequest, Platform::Process::machineStalls());
             mRecord.reserve(mRequest.mStops.size());
             mMeasurer.reserve();
 
@@ -505,12 +500,15 @@ namespace RtxTool
         mRecord.add(
             mMeasurer.finish(stop, context, report, route.has_value() ? mCamera.getTravelled(*route) : 1.0f, mWriter));
 
-        // What the process holds of the system's memory, at every stop's end: a run cut short still says it.
-        if (const std::optional<HostMemory>& host = mRecord.getPlaces().back().mHost; host.has_value())
-            Log(Debug::Info) << std::format(
-                "Host memory after stop {}: {:.1f} MiB anonymous resident, {:.1f} MiB not resident{}", (mAt + 1),
-                Rtx::mebibytes(host->mAnonymous.mResident), Rtx::mebibytes(host->mAnonymous.mNotResident),
-                host->mHeap.has_value() ? "; " + describeHeap(*host->mHeap) : std::string());
+        // What the process holds and what the stop spent, at every stop's end: a run cut short still says it, where
+        // the report is printed at the run's end.
+        const BenchPlace& ended = mRecord.getPlaces().back();
+        Log(Debug::Info)
+            << "After stop " << (mAt + 1) << ":\n"
+            << (ended.mHeld.mHost.has_value() ? describeHostMemory(*ended.mHeld.mHost) : std::string())
+            << describeCounted("  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches)
+            << std::format("  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
+                   std::chrono::duration<double, std::milli>(ended.mPeak.mSystemRead).count(), ended.mSampleMs);
         if (mWatch.has_value())
         {
             mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
@@ -555,21 +553,6 @@ namespace RtxTool
 
     void Session::advance()
     {
-        // What the game's resource caches read so far, at every stop's end: a run cut short still says it.
-        Resource::ResourceSystem& resources = *MWBase::Environment::get().getResourceSystem();
-        const Resource::CacheBudget& budget = resources.getCacheBudget();
-        Log(Debug::Info)
-            << "Resource caches after stop " << (mAt + 1) << ": "
-            << describeResourceCaches(readResourceCaches(resources)) << "; "
-            << describeNavigatorTiles(MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater)
-            << std::format("; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room finding all in use",
-                   Rtx::mebibytes(budget.getHeld()), Rtx::mebibytes(budget.getBytes()), budget.getStarvedLooks());
-
-        // And how long the system took to say what memory it has, at the most: a read the caches' budget waits on.
-        Log(Debug::Info) << std::format(
-            "The system's memory after stop {} read in {:.2f} ms at the most since the stop before", (mAt + 1),
-            std::chrono::duration<double, std::milli>(resources.getMemoryArbiter().takeSlowestRead()).count());
-
         mStarted = false;
         ++mAt;
 

@@ -29,6 +29,7 @@
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -197,7 +198,10 @@ namespace Rtx
             // Only the translucent batch: over the picture, and not over the blue the last frame
             // drew. A channel `p` of the picture is left `p × 127/255` of itself, and red gains 128.
             mRenderer.drawGui(over, std::array<GuiBatch, 1>{ GuiBatch{ white, 0, 6 } });
+            const std::uint64_t readBackBefore = mRenderer.getTraffic().mReadBackBytes;
             const std::array<std::uint8_t, 4> picture = inPicture(1, 4);
+            EXPECT_EQ(mRenderer.getTraffic().mReadBackBytes - readBackBefore, std::uint64_t{ sExtent } * sExtent * 4)
+                << "a picture read back is counted to the byte";
             const auto left = [&](std::size_t channel) {
                 return static_cast<std::uint8_t>(std::lround(static_cast<float>(picture[channel]) * 127.0f / 255.0f));
             };
@@ -247,6 +251,7 @@ namespace Rtx
                 red[at] = 255;
                 red[at + 3] = 255;
             }
+            const DeviceTraffic before = mRenderer.getTraffic();
             Testing::writeTexture(mRenderer, texture, GuiRegion{ 0, 0, side, side }, red);
 
             // Two texels wide and one tall, at the second column of the second row: a write that
@@ -254,6 +259,11 @@ namespace Rtx
             // below looks.
             constexpr std::array<std::uint8_t, 8> green{ 0, 255, 0, 255, 0, 255, 0, 255 };
             Testing::writeTexture(mRenderer, texture, GuiRegion{ 1, 2, 2, 1 }, green);
+
+            // **What the two writes staged is counted as an image's, to the byte**: 4 x 4 texels of four bytes and
+            // 2 x 1, 64 + 8 = 72, with no buffer written and no picture read back.
+            EXPECT_EQ(mRenderer.getTraffic().since(before),
+                (DeviceTraffic{ .mBufferBytes = 0, .mImageBytes = 72, .mReadBackBytes = 0 }));
 
             for (std::uint32_t row = 0; row < side; ++row)
                 for (std::uint32_t column = 0; column < side; ++column)

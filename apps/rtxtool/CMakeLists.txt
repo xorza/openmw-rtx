@@ -31,6 +31,7 @@ target_sources(
         model/blockfile.cpp
         model/camerapath.cpp
         model/cameratrack.cpp
+        model/counters.cpp
         model/cruise.cpp
         model/film.cpp
         model/expectations.cpp
@@ -89,6 +90,7 @@ target_sources(
                 model/blockfile.hpp
                 model/camerapath.hpp
                 model/cameratrack.hpp
+                model/counters.hpp
                 model/cruise.hpp
                 model/exitstatus.hpp
                 model/film.hpp

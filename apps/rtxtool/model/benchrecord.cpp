@@ -238,27 +238,93 @@ namespace RtxTool
                 R"({{"frames": {}, "opsIssued": {}, "bytesUploaded": {}, "bytesCopied": {}, "belowWant": {}, )"
                 R"("standIns": {}, "meshesMissing": {}, "starvedTextures": {}, "starvedStructures": {}, )"
                 R"("slotsLive": {}, "slotsRetiring": {}, "bytesHeld": {}, "capBytesLeast": {}, )"
-                R"("bytesUnusedAtMost": {}, "blocksRefused": {}, "drainsAbandoned": {}, "drainWaitFrames": {}, )"
-                R"("opsIssuedInAll": {}, "bytesUploadedInAll": {}, "bytesUploadedAgainInAll": {}, )"
-                R"("bytesCopiedInAll": {}}})",
+                R"("bytesUnusedAtMost": {}}})",
                 most.mFrames, most.mOpsIssued, most.mBytesUploaded, most.mBytesCopied, most.mBelowWant, most.mStandIns,
                 most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
-                most.mSlotsRetiring, most.mBytesHeld, most.mCapBytesLeast, most.mBytesUnusedAtMost, most.mBlocksRefused,
-                most.mDrainsAbandoned, most.mDrainWaitFrames, most.mOpsIssuedInAll, most.mBytesUploadedInAll,
-                most.mBytesUploadedAgainInAll, most.mBytesCopiedInAll);
+                most.mSlotsRetiring, most.mBytesHeld, most.mCapBytesLeast, most.mBytesUnusedAtMost);
         }
 
-        /// Null where the system said nothing; the heap null where its allocator says nothing, and its arenas a count.
+        /// What the process held, or null where the system said nothing: what is kept elsewhere under the key of
+        /// what it is on this system, the other null, so that no key means two things.
         std::string asJson(const std::optional<HostMemory>& host)
         {
             if (!host.has_value())
                 return "null";
+            using Platform::Process::MemoryHeld;
+            const MemoryHeld& memory = host->mMemory;
+            const auto elsewhere = [&](const MemoryHeld::Elsewhere is) {
+                return memory.mElsewhereIs == is ? std::format("{}", memory.mAnonymousElsewhere) : std::string("null");
+            };
             const std::string heap = host->mHeap.has_value()
                 ? std::format(R"({{"taken": {}, "inUse": {}, "arenas": {}}})", host->mHeap->mTaken, host->mHeap->mInUse,
                       host->mHeap->mArenas.size())
                 : "null";
-            return std::format(R"({{"anonymousResident": {}, "anonymousNotResident": {}, "heap": {}}})",
-                host->mAnonymous.mResident, host->mAnonymous.mNotResident, heap);
+            return std::format(R"({{"anonymousResident": {}, "swapped": {}, "committedNotResident": {}, )"
+                               R"("resident": {}, "heap": {}}})",
+                memory.mAnonymousResident, elsewhere(MemoryHeld::Elsewhere::SwappedOut),
+                elsewhere(MemoryHeld::Elsewhere::CommittedNotResident), memory.mResident, heap);
+        }
+
+        std::string asJson(const MachineMemory& machine)
+        {
+            return std::format(
+                R"({{"available": {}, "fileCache": {}}})", asJson(machine.mAvailable), asJson(machine.mFileCache));
+        }
+
+        std::string asJson(const CachesHeld& caches)
+        {
+            std::string out = R"({"resources": [)";
+            for (const CachesHeld::Cache& cache : caches.mResources)
+                out += std::format(R"({}{{"name": {}, "entries": {}, "bytes": {}}})",
+                    &cache == caches.mResources.data() ? "" : ", ", asJson(cache.mName), cache.mEntries, cache.mBytes);
+            return out
+                + std::format(R"(], "navigatorBytes": {}, "navigatorUsedTiles": {}, "navigatorKeptTiles": {}, )"
+                              R"("budgetHeld": {}, "budgetBytes": {}}})",
+                    caches.mNavigatorBytes, caches.mNavigatorUsedTiles, caches.mNavigatorKeptTiles, caches.mBudgetHeld,
+                    caches.mBudgetBytes);
+        }
+
+        std::string asJson(const CacheAsks& asked)
+        {
+            std::string out = R"({"resources": [)";
+            for (const CacheAsks::Cache& cache : asked.mResources)
+                out += std::format(R"({}{{"name": {}, "asks": {}, "hits": {}, "loaded": {}, "loadedAgain": {}, )"
+                                   R"("waited": {}, "expired": {}}})",
+                    &cache == asked.mResources.data() ? "" : ", ", asJson(cache.mName), cache.mAsks, cache.mHits,
+                    cache.mLoaded, cache.mReloaded, cache.mCoalesced, cache.mExpired);
+            return out
+                + std::format(R"(], "navigatorAsks": {}, "navigatorHits": {}, "navigatorStoreReads": {}, )"
+                              R"("navigatorStoreWrites": {}, "starvedLooks": {}}})",
+                    asked.mNavigatorAsks, asked.mNavigatorHits, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
+                    asked.mStarvedLooks);
+        }
+
+        std::string asJson(const Rtx::ResidencyTotals& totals)
+        {
+            return std::format(R"({{"frames": {}, "opsIssued": {}, "bytesUploaded": {}, "bytesUploadedAgain": {}, )"
+                               R"("bytesCopied": {}, "trianglesBuilt": {}, "tightCopies": {}, "blocksRefused": {}, )"
+                               R"("drainsAbandoned": {}, "drainWaitFrames": {}}})",
+                totals.mFrames, totals.mOpsIssued, totals.mBytesUploaded, totals.mBytesUploadedAgain,
+                totals.mBytesCopied, totals.mTrianglesBuilt, totals.mTightCopies, totals.mBlocksRefused,
+                totals.mDrainsAbandoned, totals.mDrainWaitFrames);
+        }
+
+        std::string asJson(const Rtx::DeviceTraffic& traffic)
+        {
+            return std::format(R"({{"bufferBytes": {}, "imageBytes": {}, "readBackBytes": {}}})", traffic.mBufferBytes,
+                traffic.mImageBytes, traffic.mReadBackBytes);
+        }
+
+        std::string asJson(const std::optional<ContentStore::Stats>& store)
+        {
+            if (!store.has_value())
+                return "null";
+            return std::format(R"({{"found": {}, "readBytes": {}, "missed": {}, "held": {}, "unheld": {}, )"
+                               R"("refused": {}, "written": {}, "writtenBytes": {}, "dropped": {}, )"
+                               R"("superseded": {}, "stale": {}, "outdated": {}}})",
+                store->mFound, store->mReadBytes, store->mMissed, store->mHeld, store->mUnheld, store->mRefused,
+                store->mWritten, store->mWrittenBytes, store->mDropped, store->mSuperseded, store->mStale,
+                store->mOutdated);
         }
 
         double secondsOf(const std::chrono::nanoseconds span)
@@ -281,7 +347,8 @@ namespace RtxTool
                 R"("storageWrittenBytes": {}, "voluntarySwitches": {}, "involuntarySwitches": {}}})",
                 jsonNumber(secondsOf(usage->mLived), 3), jsonNumber(secondsOf(usage->mUser), 3),
                 jsonNumber(secondsOf(usage->mSystem), 3), usage->mFaults, asJson(usage->mMajorFaults),
-                usage->mReadCalls, usage->mWriteCalls, usage->mReadBytes, usage->mWrittenBytes,
+                part(usage->mCalls, &Usage::Calls::mReadCalls), part(usage->mCalls, &Usage::Calls::mWriteCalls),
+                part(usage->mCalls, &Usage::Calls::mReadBytes), part(usage->mCalls, &Usage::Calls::mWrittenBytes),
                 part(usage->mStorage, &Usage::Storage::mReadBytes),
                 part(usage->mStorage, &Usage::Storage::mWrittenBytes),
                 part(usage->mSwitches, &Usage::Switches::mVoluntary),
@@ -297,6 +364,37 @@ namespace RtxTool
                 jsonNumber(secondsOf(stalls->mMemorySome), 6), jsonNumber(secondsOf(stalls->mMemoryFull), 6),
                 jsonNumber(secondsOf(stalls->mStorageSome), 6), jsonNumber(secondsOf(stalls->mStorageFull), 6),
                 stalls->mSwappedInBytes, stalls->mSwappedOutBytes);
+        }
+
+        /// What stood at a place's end, every reading of it.
+        std::string asJson(const PlaceHeld& held)
+        {
+            return std::format(R"({{"scene": {}, "device": {}, "driver": {}, "content": {}, )"
+                               R"("game": {{"loadedCells": {}, "preloadedCells": {}}}, "caches": {}, "host": {}, )"
+                               R"("machine": {}}})",
+                asJson(held.mScene), asJson(held.mDevice), asJson(held.mDriver), asJson(held.mContent),
+                held.mGame.mLoadedCells, held.mGame.mPreloadedCells, asJson(held.mCaches), asJson(held.mHost),
+                asJson(held.mMachine));
+        }
+
+        /// The most a place came to: its frames' residency, the slowest read of the system's memory, and the most the
+        /// process had resident since it started, which the system keeps and never lowers, so a place it rose at is
+        /// the place that set it.
+        std::string asJson(const PlacePeak& peak, const std::optional<HostMemory>& host)
+        {
+            return std::format(R"({{"residency": {}, "systemReadMs": {}, "hostResidentSinceStart": {}}})",
+                asJson(peak.mResidency),
+                jsonNumber(std::chrono::duration<double, std::milli>(peak.mSystemRead).count(), 3),
+                host.has_value() ? std::format("{}", host->mMemory.mResidentMost) : std::string("null"));
+        }
+
+        /// What a place spent, each count's growth since the place before.
+        std::string asJson(const Counters& spent)
+        {
+            return std::format(R"({{"process": {}, "machine": {}, "texelReads": {}, "residency": {}, "device": {}, )"
+                               R"("store": {}, "caches": {}}})",
+                asJson(spent.mProcess), asJson(spent.mMachine), asJson(spent.mTexelReads), asJson(spent.mResidency),
+                asJson(spent.mDevice), asJson(spent.mStore), asJson(spent.mCaches));
         }
 
         std::string asJson(const Arrivals& arrivals)
@@ -517,9 +615,7 @@ namespace RtxTool
     {
         if (game.mLoadedCells + game.mPreloadedCells == 0)
             return {};
-        return std::format(
-            "  game  cell stores {} loaded, {} preloaded   caches {} looks for room finding all in use\n",
-            game.mLoadedCells, game.mPreloadedCells, game.mStarvedLooks);
+        return std::format("  game  cell stores {} loaded, {} preloaded\n", game.mLoadedCells, game.mPreloadedCells);
     }
 
     std::string describeRingStanding(const Rtx::RingStanding& ring)
@@ -546,22 +642,52 @@ namespace RtxTool
         return std::format(
             "  residency at most   ops {}   uploaded {:.1f} MiB   copied {:.1f} MiB   below want {}   "
             "stand-ins {}   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
-            "retiring   held {:.1f} MiB, {:.1f} of it in no slot, under a cap of {:.1f} MiB at the least   blocks "
-            "refused {}   drains given up {}, waiting on another scene {} frames; in all   ops {}   uploaded {:.1f} "
-            "MiB, {:.1f} of it a level that had stood   copied {:.1f} MiB\n",
+            "retiring   held {:.1f} MiB, {:.1f} of it in no slot, under a cap of {:.1f} MiB at the least\n",
             most.mOpsIssued, Rtx::mebibytes(most.mBytesUploaded), Rtx::mebibytes(most.mBytesCopied), most.mBelowWant,
             most.mStandIns, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
             most.mSlotsRetiring, Rtx::mebibytes(most.mBytesHeld), Rtx::mebibytes(most.mBytesUnusedAtMost),
-            Rtx::mebibytes(most.mCapBytesLeast), most.mBlocksRefused, most.mDrainsAbandoned, most.mDrainWaitFrames,
-            most.mOpsIssuedInAll, Rtx::mebibytes(most.mBytesUploadedInAll),
-            Rtx::mebibytes(most.mBytesUploadedAgainInAll), Rtx::mebibytes(most.mBytesCopiedInAll));
+            Rtx::mebibytes(most.mCapBytesLeast));
     }
 
     std::string describeHostMemory(const HostMemory& host)
     {
-        return std::format("  the process held {:.1f} MiB of anonymous memory, {:.1f} MiB of it not resident{}\n",
-            Rtx::mebibytes(host.anonymousBytes()), Rtx::mebibytes(host.mAnonymous.mNotResident),
+        using Platform::Process::MemoryHeld;
+        const MemoryHeld& memory = host.mMemory;
+        return std::format(
+            "  the process held {:.1f} MiB of anonymous memory, {:.1f} MiB of it {}, with {:.1f} MiB of every kind "
+            "resident, {:.1f} at the most since it started{}\n",
+            Rtx::mebibytes(memory.anonymousBytes()), Rtx::mebibytes(memory.mAnonymousElsewhere),
+            memory.mElsewhereIs == MemoryHeld::Elsewhere::SwappedOut ? "swapped out" : "committed and not resident",
+            Rtx::mebibytes(memory.mResident), Rtx::mebibytes(memory.mResidentMost),
             host.mHeap.has_value() ? "; " + describeHeap(*host.mHeap) : std::string());
+    }
+
+    std::string describeTraffic(
+        const std::string_view lead, const Rtx::ResidencyTotals& residency, const Rtx::DeviceTraffic& device)
+    {
+        if (residency == Rtx::ResidencyTotals{} && device == Rtx::DeviceTraffic{})
+            return {};
+        return std::format(
+            "{} over {} frames: residency issued {} ops, uploaded {:.1f} MiB, {:.1f} of it a level that had stood, "
+            "copied {:.1f} MiB, built {} triangles and copied {} structures tight, with {} blocks refused and {} "
+            "drains given up, {} frames waiting on another scene; the host staged {:.1f} MiB for buffers and {:.1f} "
+            "MiB for images, and read back {:.1f} MiB\n",
+            lead, residency.mFrames, residency.mOpsIssued, Rtx::mebibytes(residency.mBytesUploaded),
+            Rtx::mebibytes(residency.mBytesUploadedAgain), Rtx::mebibytes(residency.mBytesCopied),
+            residency.mTrianglesBuilt, residency.mTightCopies, residency.mBlocksRefused, residency.mDrainsAbandoned,
+            residency.mDrainWaitFrames, Rtx::mebibytes(device.mBufferBytes), Rtx::mebibytes(device.mImageBytes),
+            Rtx::mebibytes(device.mReadBackBytes));
+    }
+
+    std::string describeStore(const std::string_view lead, const ContentStore::Stats& store)
+    {
+        if (store.mFound + store.mMissed + store.mWritten + store.mDropped + store.mRefused == 0)
+            return {};
+        return std::format(
+            "{} found {} entries and read {:.1f} MiB of them, missed {}, wrote {} of {:.1f} MiB, dropped {} and "
+            "refused {}\n",
+            lead, store.mFound, Rtx::mebibytes(store.mReadBytes), store.mMissed, store.mWritten,
+            Rtx::mebibytes(store.mWrittenBytes), store.mDropped, store.mRefused);
     }
 
     std::string describeSpent(const std::string_view lead, const Platform::Process::Usage& spent)
@@ -569,22 +695,53 @@ namespace RtxTool
         const double seconds = secondsOf(spent.mLived);
         const auto processors
             = [&](const std::chrono::nanoseconds ran) { return seconds > 0.0 ? secondsOf(ran) / seconds : 0.0; };
+        using Platform::Process::Usage;
+        const auto storage = [&](const std::string_view what, const std::uint64_t Usage::Storage::* const field) {
+            return spent.mStorage.has_value()
+                ? std::format(", {:.1f} MiB {}", Rtx::mebibytes((*spent.mStorage).*field), what)
+                : std::string();
+        };
+        // Each of the two a system may say without the other: the storage's own traffic stands alone where no call
+        // is counted.
+        const auto traffic = [&]() -> std::string {
+            if (spent.mCalls.has_value())
+                return std::format(", read {:.1f} MiB in {} calls{} and wrote {:.1f} MiB in {} calls{}",
+                    Rtx::mebibytes(spent.mCalls->mReadBytes), spent.mCalls->mReadCalls,
+                    storage("of it from storage", &Usage::Storage::mReadBytes),
+                    Rtx::mebibytes(spent.mCalls->mWrittenBytes), spent.mCalls->mWriteCalls,
+                    storage("owed to storage", &Usage::Storage::mWrittenBytes));
+            if (spent.mStorage.has_value())
+                return std::format(", read {:.1f} MiB from storage and owed it {:.1f} MiB",
+                    Rtx::mebibytes(spent.mStorage->mReadBytes), Rtx::mebibytes(spent.mStorage->mWrittenBytes));
+            return {};
+        };
         return std::format(
-            "{}, over {:.1f} s: the process kept {:.2f} processors busy, {:.2f} of them in the system, took {} "
-            "faults{}, read {:.1f} MiB in {} calls{} and wrote {:.1f} MiB in {} calls{}{}\n",
+            "{}, over {:.1f} s: the process kept {:.2f} processors busy, {:.2f} of them in the system, "
+            "took {} faults{}{}{}\n",
             lead, seconds, processors(spent.mUser + spent.mSystem), processors(spent.mSystem), spent.mFaults,
             spent.mMajorFaults.has_value() ? std::format(", {} of them waiting on storage", *spent.mMajorFaults) : "",
-            Rtx::mebibytes(spent.mReadBytes), spent.mReadCalls,
-            spent.mStorage.has_value()
-                ? std::format(", {:.1f} MiB of it from storage", Rtx::mebibytes(spent.mStorage->mReadBytes))
-                : "",
-            Rtx::mebibytes(spent.mWrittenBytes), spent.mWriteCalls,
-            spent.mStorage.has_value()
-                ? std::format(", {:.1f} MiB owed to storage", Rtx::mebibytes(spent.mStorage->mWrittenBytes))
-                : "",
+            traffic(),
             spent.mSwitches.has_value() ? std::format(", and gave the processor up {} times and lost it {}",
                                               spent.mSwitches->mVoluntary, spent.mSwitches->mInvoluntary)
                                         : "");
+    }
+
+    std::string describeCounted(const std::string_view lead, const Counters& spent, const CachesHeld& held)
+    {
+        std::string under;
+        if (spent.mMachine.has_value())
+            under += describeStalled("  the machine meanwhile", *spent.mMachine);
+        under += describeTraffic("  to the device", spent.mResidency, spent.mDevice);
+        under += describeTexelReads(spent.mTexelReads);
+        if (spent.mStore.has_value())
+            under += describeStore("  the content store", *spent.mStore);
+        if (!spent.mCaches.mResources.empty() || spent.mCaches.mNavigatorAsks > 0)
+            under += "  caches  " + describeCaches(held, spent.mCaches) + '\n';
+
+        // The span is named once, by the process's line or alone above what a system that says no process spent.
+        if (spent.mProcess.has_value())
+            return describeSpent(lead, *spent.mProcess) + under;
+        return under.empty() ? under : std::format("{}:\n", lead) + under;
     }
 
     std::string describeStalled(const std::string_view lead, const Platform::Process::MachineStalls& stalled)
@@ -680,27 +837,30 @@ namespace RtxTool
 
         if (!place.mCell.empty())
             out += std::format("  cell {} at {} in {}   {}\n", place.mCell, describeHour(place.mHour), place.mWeather,
-                Rtx::describeSceneHeld(place.mScene));
+                Rtx::describeSceneHeld(place.mHeld.mScene));
 
         // Under the scene's line, because it is the same fact from the device's side: the line above says what the
         // content came to, this what the card gave up for it, which a card with a small host-visible heap runs out
         // of first.
-        out += Rtx::describeMemory(place.mMemory);
-        if (place.mDriver.has_value())
+        const PlaceHeld& held = place.mHeld;
+        out += Rtx::describeMemory(held.mDevice);
+        if (held.mDriver.has_value())
             out += std::format(
                 "  the driver: vram {:.1f} of {:.1f} MiB standing, gtt {:.1f} of {:.1f}, moved out of the device's "
                 "reach {:.1f}\n",
-                Rtx::mebibytes(place.mDriver->mResidentVram), Rtx::mebibytes(place.mDriver->mTotalVram),
-                Rtx::mebibytes(place.mDriver->mResidentGtt), Rtx::mebibytes(place.mDriver->mTotalGtt),
-                Rtx::mebibytes(place.mDriver->mResidentCpu));
+                Rtx::mebibytes(held.mDriver->mResidentVram), Rtx::mebibytes(held.mDriver->mTotalVram),
+                Rtx::mebibytes(held.mDriver->mResidentGtt), Rtx::mebibytes(held.mDriver->mTotalGtt),
+                Rtx::mebibytes(held.mDriver->mResidentCpu));
 
-        if (place.mHost.has_value())
-            out += describeHostMemory(*place.mHost);
-        out += describeHostHeld(place.mContent);
-        out += describeRingStanding(place.mContent.mRing);
-        out += describeGameHeld(place.mGame);
-        out += describeTexelReads(place.mTexelReads);
-        out += describeResidency(place.mResidency);
+        if (held.mHost.has_value())
+            out += describeHostMemory(*held.mHost);
+        if (held.mMachine.mAvailable.has_value() || held.mMachine.mFileCache.has_value())
+            out += std::format("  the machine left the process {} and held {} of files' pages\n",
+                describeBudget(held.mMachine.mAvailable), describeBudget(held.mMachine.mFileCache));
+        out += describeHostHeld(held.mContent);
+        out += describeRingStanding(held.mContent.mRing);
+        out += describeGameHeld(held.mGame);
+        out += describeResidency(place.mPeak.mResidency);
 
         // How much of the frame hit something is what tells "the cell rendered" from "the camera faced away".
         if (place.mHitPercent > 0.0)
@@ -776,7 +936,8 @@ namespace RtxTool
     {
         std::ostringstream line;
 
-        line << R"({"header": {)" << std::format(R"("suite": {}, )", asJson(header.mSuite))
+        line << R"({"header": {)"
+             << std::format(R"("record": {}, "suite": {}, )", sRecordVersion, asJson(header.mSuite))
              << std::format(R"("output": [{}, {}], )", header.mExtents.mOutputWidth, header.mExtents.mOutputHeight)
              << std::format(R"("render": [{}, {}], )", header.mExtents.mRenderWidth, header.mExtents.mRenderHeight)
              << std::format(R"("upscale": "{}", "lightFilter": "{}", "jittered": {}, )",
@@ -808,18 +969,13 @@ namespace RtxTool
         return std::move(line).str();
     }
 
-    std::string recordPlaceLine(const BenchPlace& place)
+    std::string recordPlaceLine(const BenchPlace& place, const Counters& spent)
     {
         std::ostringstream file;
         file << std::format(R"({{"place": {{"view": {}, "cell": {}, "hour": {}, "weather": {}, )", asJson(place.mView),
             asJson(place.mCell), jsonNumber(place.mHour, 4), asJson(place.mWeather))
-             << R"("scene": )" << asJson(place.mScene) << R"(, "memory": )" << asJson(place.mMemory)
-             << R"(, "driver": )" << asJson(place.mDriver) << R"(, "content": )" << asJson(place.mContent)
-             << R"(, "texelReads": )" << asJson(place.mTexelReads) << R"(, "residency": )" << asJson(place.mResidency)
-             << std::format(R"(, "game": {{"loadedCells": {}, "preloadedCells": {}, "starvedLooks": {}}})",
-                    place.mGame.mLoadedCells, place.mGame.mPreloadedCells, place.mGame.mStarvedLooks)
-             << R"(, "host": )" << asJson(place.mHost) << R"(, "process": )" << asJson(place.mProcess)
-             << R"(, "machine": )" << asJson(place.mMachine)
+             << R"("held": )" << asJson(place.mHeld) << R"(, "peak": )" << asJson(place.mPeak, place.mHeld.mHost)
+             << R"(, "spent": )" << asJson(spent) << std::format(R"(, "sampleMs": {})", jsonNumber(place.mSampleMs, 3))
              << std::format(R"(, "frames": {}, "wallSeconds": {}, "hitPercent": {}, )", place.mFrames,
                     jsonNumber(place.mWallSeconds, 4), jsonNumber(place.mHitPercent, 2))
              << R"("crossings": )" << asJson(place.mCrossings) << R"(, "arrivals": )" << asJson(place.mArrivals)

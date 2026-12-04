@@ -283,6 +283,7 @@ namespace Rtx
 
         into.orderForHostRead(commands);
         transition(commands, Use::sCopyRead, after);
+        mDevice->getPool().getTraffic().mReadBackBytes += getReadBytes(level);
     }
 
     void Image::read(const VkImageLayout layout, GrowableBuffer& landing, const std::span<std::byte> pixels,

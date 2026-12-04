@@ -78,7 +78,7 @@ namespace Rtx
         if (size == 0)
             return {};
 
-        const StagingLend lent = mBatch.reserve(size);
+        const StagingLend lent = mBatch.reserve(size, StagedFor::Buffer);
         const VkBufferCopy region{ .srcOffset = lent.mRun.mOffset, .dstOffset = offset, .size = size };
         vkCmdCopyBuffer(mBatch.getCommands(), lent.mRun.mBuffer, into.getHandle(), 1, &region);
         into.nameForNext();

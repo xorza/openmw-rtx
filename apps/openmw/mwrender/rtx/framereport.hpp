@@ -135,6 +135,9 @@ namespace MWRender
         /// The backend the frames and the pictures are traced into: the profile, and the reads.
         Rtx::Renderer& mBackend;
 
+        /// What residency's frames issued so far, the frames the game stood covered for among them.
+        const Rtx::ResidencyTotals& mResidencyTotals;
+
         /// The world's, because a frame is reported only while there is a world.
         Resource::ResourceSystem& mResources;
     };

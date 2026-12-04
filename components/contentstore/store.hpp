@@ -50,8 +50,10 @@ namespace ContentStore
     /// What a store did since it was made, for a report and a test.
     struct Stats
     {
-        /// Entries read whole, or opened, from their files.
+        /// Entries read whole, or opened, from their files, and the bytes of payload read out of them: an entry's
+        /// whole, and each run of segments of an opened one.
         std::uint64_t mFound = 0;
+        std::uint64_t mReadBytes = 0;
 
         /// Asks no entry answered: no file, or one this refused.
         std::uint64_t mMissed = 0;
@@ -65,8 +67,10 @@ namespace ContentStore
         /// read (`discard`).
         std::uint64_t mRefused = 0;
 
-        /// Entries written, and writes dropped because the write failed.
+        /// Files written, the entries and those handed to stand beside them, with the bytes of their payloads, and
+        /// writes dropped because the write failed.
         std::uint64_t mWritten = 0;
+        std::uint64_t mWrittenBytes = 0;
         std::uint64_t mDropped = 0;
 
         /// Files handed to stand beside the entries that a later one of the same name took the place of in the
@@ -79,6 +83,25 @@ namespace ContentStore
         /// Files deleted so far with a folder a start retired: the entries of a version no build kept makes
         /// (`Policy::mVersions`), and what an older format's folder held.
         std::uint64_t mOutdated = 0;
+
+        bool operator==(const Stats&) const = default;
+
+        /// What the store did between `earlier` and this reading, a later one of the same store.
+        constexpr Stats since(const Stats& earlier) const
+        {
+            return Stats{ .mFound = mFound - earlier.mFound,
+                .mReadBytes = mReadBytes - earlier.mReadBytes,
+                .mMissed = mMissed - earlier.mMissed,
+                .mHeld = mHeld - earlier.mHeld,
+                .mUnheld = mUnheld - earlier.mUnheld,
+                .mRefused = mRefused - earlier.mRefused,
+                .mWritten = mWritten - earlier.mWritten,
+                .mWrittenBytes = mWrittenBytes - earlier.mWrittenBytes,
+                .mDropped = mDropped - earlier.mDropped,
+                .mSuperseded = mSuperseded - earlier.mSuperseded,
+                .mStale = mStale - earlier.mStale,
+                .mOutdated = mOutdated - earlier.mOutdated };
+        }
     };
 
     /// An entry `write` files: its key, its kind and its version, its payload, and where the payload's segments end,
@@ -256,8 +279,8 @@ namespace ContentStore
         void retireSome();
         void writeFile(const Filed& task);
 
-        /// Counts a write that ended, and says so the first time one `failed`.
-        void noteWritten(const std::filesystem::path& path, const std::error_code& failed);
+        /// Counts a write of `bytes` that ended, and says so the first time one `failed`.
+        void noteWritten(const std::filesystem::path& path, std::uint64_t bytes, const std::error_code& failed);
 
         /// Says once a session that `path` would not read, `failed` the system's word: a miss after it is counted.
         void noteReadFailure(const std::filesystem::path& path, const std::error_code& failed);

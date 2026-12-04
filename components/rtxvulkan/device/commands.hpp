@@ -12,6 +12,7 @@
 
 #include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/common/retiring.hpp>
+#include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 
@@ -65,6 +66,12 @@ namespace Rtx
         /// The device's staging, which a batch writes its uploads into.
         StagingRing& getStaging() { return mStaging; }
         const StagingRing& getStaging() const { return mStaging; }
+
+        /// **What crossed between the host and the device since the pool was made**, added to at the one call each
+        /// way passes: where a batch stages (`Batch::reserve`), and where an image's read is recorded
+        /// (`Image::recordRead`).
+        DeviceTraffic& getTraffic() { return mTraffic; }
+        const DeviceTraffic& getTraffic() const { return mTraffic; }
 
     private:
         friend class Batch;
@@ -182,6 +189,7 @@ namespace Rtx
         std::vector<VkCommandBuffer> mSpare;
 
         StagingRing mStaging;
+        DeviceTraffic mTraffic;
 
         /// What each batch holds until it ends, lent to each batch in turn, emptied and never freed, so an
         /// arrival's batch allocates nothing once as many batches have been open at once as ever will be —

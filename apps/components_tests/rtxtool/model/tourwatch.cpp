@@ -230,7 +230,7 @@ namespace RtxTool
             Rtx::ResidencyReport starved;
             starved.mStarvedTextures = 2;
             starved.mStarvedStructures = 1;
-            place.mResidency.take(starved);
+            place.mPeak.mResidency.take(starved);
             watch.endLeg(leg, place, {}, places);
             const Finding* const standIn = find(watch.getTable(), FindingKind::StandInDrawn, "leg-1");
             ASSERT_NE(standIn, nullptr);

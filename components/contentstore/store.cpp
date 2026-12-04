@@ -363,7 +363,11 @@ namespace ContentStore
             found = false;
         }
 
-        mMonitor.under([&] { ++(found ? mStats.mFound : mStats.mMissed); });
+        mMonitor.under([&] {
+            ++(found ? mStats.mFound : mStats.mMissed);
+            if (found)
+                mStats.mReadBytes += payload.size();
+        });
         return found;
     }
 
@@ -474,6 +478,8 @@ namespace ContentStore
                 refuse(entry.mPath, read == Read::Short ? "its length" : "its digest");
             entry.mFile = Platform::File::ScopedHandle();
         }
+        else
+            mMonitor.under([&] { mStats.mReadBytes += into.size(); });
         return whole;
     }
 
@@ -602,7 +608,7 @@ namespace ContentStore
                     const Result<void, Platform::IoError> written
                         = Platform::writeWhole(path, std::array{ std::span<const std::byte>(one.mBytes) },
                             Platform::Durability::Whole, mTemporaries);
-                    noteWritten(path, written.isOk() ? std::error_code{} : written.error().mCode);
+                    noteWritten(path, one.mBytes.size(), written.isOk() ? std::error_code{} : written.error().mCode);
                 }
                 else
                     refuse(pathOf(one.mKey, one.mKind, one.mVersion), "a payload its owner could not read");
@@ -801,12 +807,16 @@ namespace ContentStore
             !written.isOk())
             failed = written.error().mCode;
 
-        noteWritten(path, failed);
+        noteWritten(path, whole, failed);
     }
 
-    void Store::noteWritten(const std::filesystem::path& path, const std::error_code& failed)
+    void Store::noteWritten(const std::filesystem::path& path, const std::uint64_t bytes, const std::error_code& failed)
     {
-        mMonitor.under([&] { ++(failed ? mStats.mDropped : mStats.mWritten); });
+        mMonitor.under([&] {
+            ++(failed ? mStats.mDropped : mStats.mWritten);
+            if (!failed)
+                mStats.mWrittenBytes += bytes;
+        });
         if (!failed)
             return;
         if (!mWriteFailureLogged)

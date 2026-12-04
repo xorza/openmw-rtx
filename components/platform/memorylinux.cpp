@@ -69,4 +69,11 @@ namespace Platform
         const std::optional<std::string_view> status = KernelFile::read("/proc/self/status", buffer);
         return LinuxText::lessSwap(least, status.value_or(std::string_view()));
     }
+
+    std::optional<std::uint64_t> fileCache()
+    {
+        std::array<char, 65536> buffer{};
+        const std::optional<std::string_view> meminfo = KernelFile::read("/proc/meminfo", buffer);
+        return meminfo.has_value() ? LinuxText::fileCache(*meminfo) : std::nullopt;
+    }
 }

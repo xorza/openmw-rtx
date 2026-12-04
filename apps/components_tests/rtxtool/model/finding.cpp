@@ -306,17 +306,17 @@ namespace RtxTool
 
             // What the place has in use, and none of the room held for the flight's peak.
             BenchPlace place;
-            place.mMemory.mHeapCount = 1;
-            place.mMemory.mHeaps[0] = Rtx::HeapUse{ .mLive = 7 * mebibyte, .mDeviceLocal = true };
-            place.mContent.mVerticesUsed = 42;
-            place.mContent.mVertexEnd = 4200;
-            place.mContent.mIndicesUsed = 126;
-            place.mScene.mInstances.mPlaced = 9;
-            place.mScene.mInstanceSlots = 900;
-            place.mScene.mStructureLiveBytes = 5;
-            place.mScene.mStructureBytes = 50;
-            place.mScene.mTextureCount = 11;
-            place.mContent.mRestingTextures = 4;
+            place.mHeld.mDevice.mHeapCount = 1;
+            place.mHeld.mDevice.mHeaps[0] = Rtx::HeapUse{ .mLive = 7 * mebibyte, .mDeviceLocal = true };
+            place.mHeld.mContent.mVerticesUsed = 42;
+            place.mHeld.mContent.mVertexEnd = 4200;
+            place.mHeld.mContent.mIndicesUsed = 126;
+            place.mHeld.mScene.mInstances.mPlaced = 9;
+            place.mHeld.mScene.mInstanceSlots = 900;
+            place.mHeld.mScene.mStructureLiveBytes = 5;
+            place.mHeld.mScene.mStructureBytes = 50;
+            place.mHeld.mScene.mTextureCount = 11;
+            place.mHeld.mContent.mRestingTextures = 4;
             place.at(Rtx::Timing::Frame).mMedian = 5.5;
             const SoakFigures read = SoakFigures::of(place);
             EXPECT_EQ(read.mVerticesUsed, 42u);

@@ -55,33 +55,35 @@ namespace Platform::LinuxText
     std::optional<PressureStalls> pressureStalls(std::string_view pressure);
 
     /// What a process's read and write calls moved and what of it reached storage, from its I/O accounting as
-    /// `/proc/<pid>/io` writes it: `rchar`, `wchar`, `syscr`, `syscw`, `read_bytes` and `write_bytes`. Nothing where
-    /// one of the six is missing or not a number.
+    /// `/proc/<pid>/io` writes it: the calls' four (`rchar`, `wchar`, `syscr`, `syscw`) and the storage's two
+    /// (`read_bytes`, `write_bytes`), each nothing where one of its fields is missing or not a number, as a kernel
+    /// built with one accounting and not the other leaves them.
     struct IoCounts
     {
-        std::uint64_t mReadBytes = 0;
-        std::uint64_t mWrittenBytes = 0;
-        std::uint64_t mReadCalls = 0;
-        std::uint64_t mWriteCalls = 0;
-        Process::Usage::Storage mStorage;
+        std::optional<Process::Usage::Calls> mCalls;
+        std::optional<Process::Usage::Storage> mStorage;
 
         bool operator==(const IoCounts&) const = default;
     };
-    std::optional<IoCounts> ioCounts(std::string_view io);
+    IoCounts ioCounts(std::string_view io);
 
     /// The bytes the kernel estimates it can hand out without swapping, from `/proc/meminfo`
     /// (`MemAvailable`, in kilobytes), or nothing where it names none.
     std::optional<std::uint64_t> availableMemory(std::string_view meminfo);
+
+    /// The bytes of files' pages on the kernel's lists, from `/proc/meminfo` (`Active(file)` and `Inactive(file)`,
+    /// in kilobytes), or nothing where it names either not.
+    std::optional<std::uint64_t> fileCache(std::string_view meminfo);
 
     /// `room` less what of the process is in swap, from its status (`VmSwap`): the memory is the process's to take
     /// back, and the kernel counts it as room once it freed it by swapping it out, in the system's figure and in a
     /// cgroup's alike, so it comes off the least of them once. `room` where the status names no swap.
     std::uint64_t lessSwap(std::uint64_t room, std::string_view status);
 
-    /// What a process holds of anonymous memory, from its status as `/proc/<pid>/status` writes it: resident
-    /// (`RssAnon`) and swapped out (`VmSwap`), in bytes, or nothing where either field is missing or not a number of
-    /// kilobytes.
-    std::optional<Process::AnonymousMemory> anonymousMemory(std::string_view status);
+    /// What a process holds of the system's memory, from its status as `/proc/<pid>/status` writes it: its anonymous
+    /// memory resident (`RssAnon`) and swapped out (`VmSwap`), and every resident page now and at the most (`VmRSS`,
+    /// `VmHWM`), in bytes, or nothing where a field is missing or not a number of kilobytes.
+    std::optional<Process::MemoryHeld> memoryHeld(std::string_view status);
 
     /// The process's cgroup v2, from `/proc/self/cgroup` (its `0::` line), as a path under the cgroup
     /// file system's root, `/` for the root itself; nothing where it is in no v2 group.

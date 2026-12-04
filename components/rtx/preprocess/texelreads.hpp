@@ -42,7 +42,24 @@ namespace Rtx
         std::uint32_t count(TexelRead why) const { return mCounts[static_cast<std::size_t>(why)]; }
         std::uint64_t bytes(TexelRead why) const { return mBytes[static_cast<std::size_t>(why)]; }
 
+        bool operator==(const TexelReads&) const = default;
+
         TexelReads& operator+=(const TexelReads& other);
+
+        /// What was asked between `earlier` and this reading, a later one of the same counts.
+        constexpr TexelReads since(const TexelReads& earlier) const
+        {
+            TexelReads asked{ .mCounts = {},
+                .mBytes = {},
+                .mChainsFoundWhole = mChainsFoundWhole - earlier.mChainsFoundWhole,
+                .mCancelled = mCancelled - earlier.mCancelled };
+            for (std::size_t at = 0; at < sTexelReadCount; ++at)
+            {
+                asked.mCounts[at] = mCounts[at] - earlier.mCounts[at];
+                asked.mBytes[at] = mBytes[at] - earlier.mBytes[at];
+            }
+            return asked;
+        }
     };
 
     /// `image`'s texels (`Resource::texelsOf`), the ask counted in `reads` as `why` where `image` is a header: an image

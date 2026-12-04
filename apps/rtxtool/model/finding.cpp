@@ -218,12 +218,12 @@ namespace RtxTool
 
     SoakFigures SoakFigures::of(const BenchPlace& place)
     {
-        return SoakFigures{ .mVerticesUsed = place.mContent.mVerticesUsed,
-            .mIndicesUsed = place.mContent.mIndicesUsed,
-            .mInstances = place.mScene.mInstances.mPlaced,
-            .mStructureLiveBytes = place.mScene.mStructureLiveBytes,
-            .mTextures
-            = place.mScene.mTextureCount - std::min(place.mScene.mTextureCount, place.mContent.mRestingTextures),
+        return SoakFigures{ .mVerticesUsed = place.mHeld.mContent.mVerticesUsed,
+            .mIndicesUsed = place.mHeld.mContent.mIndicesUsed,
+            .mInstances = place.mHeld.mScene.mInstances.mPlaced,
+            .mStructureLiveBytes = place.mHeld.mScene.mStructureLiveBytes,
+            .mTextures = place.mHeld.mScene.mTextureCount
+                - std::min(place.mHeld.mScene.mTextureCount, place.mHeld.mContent.mRestingTextures),
             .mMedianMs = place.at(Rtx::Timing::Frame).mMedian };
     }
 
