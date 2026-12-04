@@ -16,6 +16,7 @@
 #include <MyGUI_ITexture.h>
 #include <SDL3/SDL_video.h>
 #include <osg/Camera>
+#include <osg/DisplaySettings>
 #include <osg/FrameStamp>
 #include <osg/Group>
 #include <osg/Image>
@@ -354,6 +355,17 @@ namespace MWRender
             replaced = WorldAttachment();
             EXPECT_EQ(renderer.mDetached, 4u) << "an assignment over it";
             EXPECT_EQ(renderer.mAttached, 4u);
+        }
+
+        /// **A renderer states the one graphics context a window draws through**, whatever OpenSceneGraph was told
+        /// before it: every drawable, buffer object and texture made from then on keeps a list of one slot where
+        /// it kept 32.
+        TEST(RendererTest, aRendererStatesOneGraphicsContext)
+        {
+            osg::DisplaySettings::instance()->setMaxNumberOfGraphicsContexts(32);
+            Misc::LoopClock wall;
+            const RecordingRenderer renderer(wall);
+            EXPECT_EQ(osg::DisplaySettings::instance()->getMaxNumberOfGraphicsContexts(), 1u);
         }
 
         /// The two kinds by the words the log and a crash report have always named them by.

@@ -11,6 +11,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 #include <osg/Camera>
+#include <osg/DisplaySettings>
 #include <osg/FrameStamp>
 #include <osg/Group>
 #include <osg/Stats>
@@ -54,6 +55,11 @@ namespace MWRender
     Renderer::Renderer(const RendererSpec& spec)
         : mPacer(spec.mClock, spec.mFrameRateLimit, std::chrono::steady_clock::now())
     {
+        // OpenSceneGraph's own setting, which is global: every drawable, buffer object and texture keeps lists a
+        // graphics context each and makes them this long, 32 unless told, growing one past its length at the
+        // context that asks. A window draws through one context under either renderer, and the 31 slots nothing
+        // asked were 12 MiB of a large content's first cells (`docs/research/2026-12-04-repack-heap-by-owner.md`).
+        osg::DisplaySettings::instance()->setMaxNumberOfGraphicsContexts(1);
     }
 
     Renderer::~Renderer()

@@ -187,6 +187,12 @@ What the game reads from files (`components/resource`), changed for the handheld
   its first use (`RigTransformSoftware`). Cost: an instance's first pose allocates, on the frame that first draws
   it under the rasterizer and on the frame a ray of the game's first reaches it under the trace
   (`Rtx::DrawablePoser`). Refused: an accessor through which the count states them, which keeps the bytes.
+- **OpenSceneGraph is told of one graphics context** (`MWRender::Renderer`'s constructor): every drawable, buffer
+  object and texture keeps lists a context each, made 32 long unless told and grown at the context that asks
+  (`osg/buffered_value`,
+  [`DisplaySettings`](https://sources.debian.org/src/openscenegraph/3.6.5%2Bdfsg1-9/src/osg/DisplaySettings.cpp)),
+  and a window draws through one under either renderer; the 31 slots nothing asked were 12 MiB of the Repack's
+  first stop. Refused: counting them, which OpenSceneGraph shows through no interface.
 - **What the game builds from memory keeps the timer**: the land, the chunks, the physics instances, the materials.
 - **A model holds a texture's header, not its texels** (`Resource::ImageHeader`): where the renderer reads texels itself
   they are read through the header when wanted and let go of once the device has its copy, as Unity's textures that are
