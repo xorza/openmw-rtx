@@ -45,7 +45,7 @@ namespace Rtx
                 return false;
             if (ContentCodec<typename Pass::Output>::decode(mPayload, output) && fits<Pass>(input, output))
                 return true;
-            mStore->discard(key, storeKindOf(Pass::sPass));
+            mStore->discard(key, storeKindOf(Pass::sPass), Pass::sVersion);
             return false;
         }
 
@@ -67,14 +67,14 @@ namespace Rtx
         template <ContentPass Pass>
         void discard(const ContentStore::Key& key)
         {
-            mStore->discard(key, storeKindOf(Pass::sPass));
+            mStore->discard(key, storeKindOf(Pass::sPass), Pass::sVersion);
         }
 
         /// Whether an entry for `Pass` stands under `key`, nothing of it read (`ContentStore::holds`).
         template <ContentPass Pass>
         bool stands(const ContentStore::Key& key)
         {
-            return mStore->holds(key, storeKindOf(Pass::sPass));
+            return mStore->holds(key, storeKindOf(Pass::sPass), Pass::sVersion);
         }
 
         /// Keeps what `Pass` computed from `input`, filed under `key`: encoded into a payload of its

@@ -149,13 +149,13 @@ namespace DetourNavigator
         {
             Log(Debug::Warning) << "A stored navmesh tile could not be read, and is made again: " << e.what();
         }
-        mStore.discard(key, sTileKind);
+        mStore.discard(key, sTileKind, sTileVersion);
         return nullptr;
     }
 
     bool NavMeshTileStore::holds(const ContentStore::Key& key)
     {
-        return mStore.holds(key, sTileKind);
+        return mStore.holds(key, sTileKind, sTileVersion);
     }
 
     void NavMeshTileStore::write(const ContentStore::Key& key, const PreparedNavMeshData& data)

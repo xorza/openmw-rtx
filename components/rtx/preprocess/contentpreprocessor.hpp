@@ -50,6 +50,12 @@ namespace Rtx
     static_assert(std::ranges::none_of(sContentPassVersions, [](const std::uint32_t version) { return version == 0; }),
         "a pass whose version nothing states: every `ContentPassId` is in `sContentPassVersions`");
 
+    /// The version `pass` files its entries at.
+    constexpr std::uint32_t storeVersionOf(const ContentPassId pass)
+    {
+        return sContentPassVersions[static_cast<std::size_t>(pass)];
+    }
+
     /// Each store kind's version (`ContentStore::Policy::mVersions`): its pass's, and nought for a kind retired,
     /// which no entry was written at.
     inline constexpr std::array<std::uint32_t, sStoreKindCount> sStoreKindVersions = [] {

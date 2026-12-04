@@ -30,15 +30,16 @@ namespace ContentStore
         std::uint32_t mKindCount{};
 
         /// **Each kind's version its owner makes now**, by kind, or none for an owner whose entries never outlive a
-        /// version: an entry of a version none of the last builds makes (`mGenerationsKept`) is one no ask reaches
-        /// again, swept by the first start of a build the marker beside the kinds does not hold
-        /// (`Stats::mOutdated`).
+        /// version: the entries of a version none of the last builds makes (`mGenerationsKept`) are ones no ask
+        /// reaches again, their folder retired by the first start of a build the marker beside the kinds does not
+        /// hold (`Stats::mOutdated`). An owner that states them files and asks every entry at its kind's.
         std::span<const std::uint32_t> mVersions{};
 
         /// **How many builds' versions stand side by side**: the marker holds the version tables of the last that
-        /// many builds to start on the store, the newest first, and the sweep removes an entry only where its version
-        /// is its kind's in none of them. Two, so an A/B of two trees, whose keys hold their versions already, sweeps
-        /// nothing at either's start, where one table had each build delete the other's entries at every switch.
+        /// many builds to start on the store, the newest first, and a start retires a version's folder only where
+        /// the version is its kind's in none of them. Two, so an A/B of two trees, whose keys hold their versions
+        /// already, retires nothing at either's start, where one table had each build delete the other's entries at
+        /// every switch.
         std::uint32_t mGenerationsKept = 2;
 
         /// The most bytes of payload the queue holds, past which a writer waits (`Store::write`). Tens of megabytes
@@ -68,10 +69,15 @@ namespace ContentStore
         std::uint64_t mWritten = 0;
         std::uint64_t mDropped = 0;
 
+        /// Files handed to stand beside the entries that a later one of the same name took the place of in the
+        /// queue, unwritten (`Store::writeBeside`).
+        std::uint64_t mSuperseded = 0;
+
         /// Temporary files the start's sweep removed that a killed process left.
         std::uint64_t mStale = 0;
 
-        /// Entries of a version their owner makes no more, removed by a start's sweep (`Policy::mVersions`).
+        /// Files deleted so far with a folder a start retired: the entries of a version no build kept makes
+        /// (`Policy::mVersions`), and what an older format's folder held.
         std::uint64_t mOutdated = 0;
     };
 
@@ -115,19 +121,22 @@ namespace ContentStore
     };
 
     /// What is derived from the content, kept on disk across sessions: one file per entry under its key, in a folder
-    /// of its kind and in 256 folders under it named by the key's first byte, as ccache and Bazel's disk cache keep
-    /// theirs (`docs/architecture.md`, "One file an entry, and every entry untrusted"). The kind's folder lets the
-    /// start load a kind's entries and pass another's by without opening a file. Every file is untrusted data: its
-    /// own trailer states its kind, its version, its key, its payload's length and its segments' table, each segment
-    /// with its digest, and a file that does not match is a miss and is deleted. No cap, by the user's decision: an
-    /// entry stays until its file is refused or deleted by hand, or its version is one its owner makes no more.
+    /// of its kind, a folder of its version under it, and 256 folders under that named by the key's first byte, as
+    /// ccache and Bazel's disk cache keep theirs (`docs/architecture.md`, "One file an entry, and every entry
+    /// untrusted"). **What a build makes no more is a folder by its name**, a version's or an older format's, which
+    /// a start finds by listing a few names, opening no entry, and retires by a rename; the store's thread deletes it
+    /// a few files a turn whenever nothing waits to be written (`docs/architecture.md`, "An entry's file stands in
+    /// its version's folder"). Every file is untrusted data: its own trailer states its kind, its version, its key,
+    /// its payload's length and its segments' table, each segment with its digest, and a file that does not match is
+    /// a miss and is deleted. No cap, by the user's decision: an entry stays until its file is refused or deleted by
+    /// hand, or its version or its format is one its owner makes no more.
     /// **Nothing held in memory**: what a frame needs of the content its owner keeps where it is used, as a geometry
     /// keeps its fold (`Rtx::ModelFold`) and a header its facts, so every ask reaches the disk and none comes from the
     /// frame's thread. Nothing here fails loudly: a directory that cannot be made or written is a store that misses.
     ///
     /// One for an owner's folder in a process, shared by every thread that asks it. Reads run on the asking thread;
-    /// writes and the start's sweep run on a thread of the store's own, behind a queue bounded in bytes. Pinned: the
-    /// thread reaches every member.
+    /// writes, the start's sweep and the deleting of what it retired run on a thread of the store's own, the writes
+    /// behind a queue bounded in bytes. Pinned: the thread reaches every member.
     class Store
     {
     public:
@@ -136,15 +145,21 @@ namespace ContentStore
         static constexpr std::uint64_t sPayloadMost = std::uint64_t{ 1 } << 30;
 
         /// The file format's version, in every trailer, and **the folder of the store's that holds its
-        /// files** (`v3`): two builds of different formats on one machine keep apart, and neither deletes
-        /// the other's entries as files it cannot read.
-        static constexpr std::uint32_t sFormat = 3;
+        /// files** (`v4`): two builds of different formats on one machine keep apart, and neither reads the other's
+        /// entries as files to refuse. A start retires the folder of every older format beside its own, by the
+        /// user's decision, and never a newer one's.
+        static constexpr std::uint32_t sFormat = 4;
 
-        /// @param directory where the store stands, made if it is not there; its files are in the folder
-        ///        of its format under it.
+        /// The most files and emptied folders one turn of the store's thread deletes of a retired folder: what a
+        /// write handed meanwhile, or the store's going, waits for at the most.
+        static constexpr std::uint32_t sRetiredMostATurn = 64;
+
+        /// @param directory where the store stands, made if it is not there and the store's own: its files are in
+        ///        the folder of its format under it, and every folder there named as an older format's is retired.
         Store(const std::filesystem::path& directory, const Policy& policy);
 
-        /// Finishes every write handed so far, then stops its thread.
+        /// Finishes every write handed so far, then stops its thread: what is left of a retired folder stays where
+        /// it was moved to, for the next start to go on with.
         ~Store();
 
         Store(const Store&) = delete;
@@ -164,10 +179,11 @@ namespace ContentStore
         /// deletes it, and where the system failed the read, which leaves it; `into` is then unspecified.
         bool readSegments(Opened& entry, std::uint32_t first, std::uint32_t count, std::span<std::byte> into);
 
-        /// Whether an entry stands under `key` as a file, by one `stat` and nothing opened: what a preparation asks
-        /// of every entry a manifest names at every start, which needs the entry stored and not its bytes. A file a
-        /// fault cut short or changed is found by the read that reaches it, which refuses and deletes it.
-        bool holds(const Key& key, std::uint32_t kind);
+        /// Whether an entry stands under `key` as a file of `kind` at `version`, by one `stat` and nothing opened:
+        /// what a preparation asks of every entry a manifest names at every start, which needs the entry stored and
+        /// not its bytes. A file a fault cut short or changed is found by the read that reaches it, which refuses
+        /// and deletes it.
+        bool holds(const Key& key, std::uint32_t kind, std::uint32_t version);
 
         /// Files `entry` on the store's thread, **in the order it came**: it joins the queue at once, and its writer
         /// waits there while the queue holds more than `Policy::mQueuedBytesMost`, as no writer is the frame's thread.
@@ -178,29 +194,33 @@ namespace ContentStore
         /// Files `bytes` whole as the file `name` beside the entries (`getDirectory`), on the store's thread and in its
         /// turn among the entries' writes: a file of records of them (`Rtx::StampedRecords`) lands after every entry
         /// handed before it. Its caller never waits, as a loader on the frame's thread may be one, and its bytes are
-        /// no part of the queue's bound: an owner hands one file at most an interval. A write that failed is logged
-        /// and counted as an entry's is.
+        /// no part of the queue's bound: **one file of a name waits at the most**, a later one taking the place of
+        /// one still in the queue (`Stats::mSuperseded`), so the queue holds a file a name however long its thread
+        /// is held. A write that failed is logged and counted as an entry's is.
         void writeBeside(std::string_view name, Misc::ByteBuffer bytes);
 
-        /// Deletes the entry `key` filed as `kind`, whose payload its owner could not read, on the store's thread:
-        /// a write of the entry made again in its place finds no file and writes it.
-        void discard(const Key& key, std::uint32_t kind);
+        /// Deletes the entry `key` filed as `kind` at `version`, whose payload its owner could not read, on the
+        /// store's thread: a write of the entry made again in its place finds no file and writes it.
+        void discard(const Key& key, std::uint32_t kind, std::uint32_t version);
 
-        /// Waits until every write and the start's sweep handed so far are done.
+        /// Waits until every write and the start's sweep handed so far are done. **Never for what the start
+        /// retired**, which is deleted behind every write and waited for by nothing in play.
         void flush();
 
         /// `flush` for `patience` at most, answering how many of them are still to do, nought once none is or none
-        /// can be done: what a start waits out under its loading screen, where a sweep after the versions moved
-        /// reads every entry's trailer, thousands of them.
+        /// can be done: what a start waits out under its loading screen.
         std::size_t flushFor(std::chrono::milliseconds patience);
+
+        /// `flush`, and then until every folder a start retired is deleted or will not go: a test's wait.
+        void flushRetired();
 
         /// The folder the store's files are in: its format's under the directory it was made at.
         const std::filesystem::path& getDirectory() const { return mDirectory; }
 
         Stats getStats();
 
-        /// Where the entry `key` of `kind` stands.
-        std::filesystem::path pathOf(const Key& key, std::uint32_t kind) const;
+        /// Where the entry `key` of `kind` at `version` stands.
+        std::filesystem::path pathOf(const Key& key, std::uint32_t kind, std::uint32_t version) const;
 
     private:
         /// What the store's thread is handed: the start's sweep, an entry to write, a file to write beside them, or
@@ -219,6 +239,7 @@ namespace ContentStore
         {
             Key mKey;
             std::uint32_t mKind = 0;
+            std::uint32_t mVersion = 0;
         };
 
         using Task = std::variant<StartTask, Filed, BesideTask, DiscardTask>;
@@ -226,8 +247,13 @@ namespace ContentStore
         void serve(const std::stop_token& stop);
         void run(Task& task);
 
-        /// The start's work: the sweep of stale temporaries, and of the entries of versions no build kept makes.
+        /// The start's work: the sweep of stale temporaries, and the retiring of the folders no build kept makes, an
+        /// older format's and a version's, each by a rename into the temporaries.
         void start();
+
+        /// One turn at the last retired folder, taken where nothing was handed: `sRetiredMostATurn` of its files
+        /// at the most.
+        void retireSome();
         void writeFile(const Filed& task);
 
         /// Counts a write that ended, and says so the first time one `failed`.
@@ -251,7 +277,8 @@ namespace ContentStore
 
         const std::filesystem::path mDirectory;
 
-        /// Where every write's temporary stands, one folder the start sweeps, where it listed every shard for them.
+        /// Where every write's temporary stands, and every retired folder until it is deleted: one folder the start
+        /// sweeps.
         const std::filesystem::path mTemporaries;
         const Policy mPolicy;
 
@@ -261,6 +288,13 @@ namespace ContentStore
         std::size_t mQueuedBytes = 0;
         std::int32_t mInFlight = 0;
         Stats mStats;
+
+        /// Whether `mRetired` holds a folder, as the store's thread last left it.
+        bool mRetiring = false;
+
+        /// The retired folders still to delete, the last the one in hand: what a start found in the temporaries and
+        /// what it moved there, so no more than the folders a start lists. The store's thread alone.
+        std::vector<std::filesystem::path> mRetired;
 
         /// Whether a failed write was logged: the first is, and the rest are counted (`mDropped`), as a
         /// full disk fails every write after it. The store's thread alone.

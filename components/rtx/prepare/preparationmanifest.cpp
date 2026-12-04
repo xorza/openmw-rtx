@@ -14,6 +14,7 @@
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/preprocess/contentcodec.hpp>
+#include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "filestamps.hpp"
@@ -181,7 +182,7 @@ namespace Rtx
             const std::span<const std::uint32_t> keys = std::span(mKeyRuns).subspan(runs.mKeysFirst, runs.mKeysCount);
             const bool held = std::ranges::all_of(keys, [&](const std::uint32_t at) {
                 const StoredKey& key = mKeys[at];
-                return store.holds(key.mKey, storeKindOf(key.mPass));
+                return store.holds(key.mKey, storeKindOf(key.mPass), storeVersionOf(key.mPass));
             });
             if (held)
                 return filed.mStamp;

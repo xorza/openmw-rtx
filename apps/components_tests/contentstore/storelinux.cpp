@@ -10,6 +10,8 @@
 
 #include <gtest/gtest.h>
 
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <components/contentstore/key.hpp>
@@ -33,14 +35,14 @@ namespace ContentStore
         constexpr std::size_t sTableDigestAt = sRecordBytes + 32;
         constexpr std::size_t sLengthAt = sRecordBytes + 48;
 
-        /// One entry of 5000 bytes, past what the store holds in memory, written and on the disk.
+        /// One entry of 5000 bytes, written and on the disk.
         std::filesystem::path writeEntry(const std::filesystem::path& folder)
         {
             Store store(folder, sPolicy);
             store.write(Filed{
                 .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = Misc::ByteBuffer(5000), .mSegmentEnds = {} });
             store.flush();
-            return store.pathOf(sKey, 0);
+            return store.pathOf(sKey, 0, 1);
         }
 
         /// **A payload is bounded on the ranged read's path as on the whole one's**: a file whose trailer and length
@@ -99,6 +101,72 @@ namespace ContentStore
 
             std::filesystem::permissions(path, std::filesystem::perms::owner_all);
             EXPECT_TRUE(store.open(sKey, 0, 1).has_value()) << "the entry stands for the next ask";
+        }
+
+        /// **A folder the system will not let go is looked for again by the next start**: an entry of version 1 and
+        /// a store that states 2, whose start cannot move the version's folder out of a kind's folder it may not
+        /// write. The folder stands, nothing is deleted, and no marker is written, so the next start of the same
+        /// build, the kind's folder writable again, retires it, where a marker written at the first had it met.
+        TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNextStart)
+        {
+            if (geteuid() == 0)
+                GTEST_SKIP() << "the superuser writes a folder of no permissions";
+
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
+            const std::filesystem::path path = writeEntry(folder);
+            const std::filesystem::path kind = folder / "v4" / "0";
+            constexpr std::array<std::uint32_t, 1> sNext{ 2 };
+            const Policy stated{ .mKindCount = 1, .mVersions = sNext };
+
+            std::filesystem::permissions(kind, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
+            {
+                Store held(folder, stated);
+                held.flushRetired();
+                EXPECT_TRUE(std::filesystem::exists(path));
+                EXPECT_EQ(held.getStats().mOutdated, 0u);
+                EXPECT_FALSE(std::filesystem::exists(folder / "v4" / "versions"));
+            }
+
+            std::filesystem::permissions(kind, std::filesystem::perms::owner_all);
+            Store store(folder, stated);
+            store.flushRetired();
+            EXPECT_FALSE(std::filesystem::exists(path));
+            EXPECT_EQ(store.getStats().mOutdated, 1u);
+            EXPECT_TRUE(std::filesystem::exists(folder / "v4" / "versions"));
+        }
+
+        /// **One file of a name waits at the most**: the store's thread is held at its start, on a marker that is a
+        /// pipe nothing has opened to write, while four files are handed, three of one name. Let go, it writes two:
+        /// the last of the three and the one of the other name, the two before passed over unwritten.
+        TEST(ContentStoreLinuxTest, aLaterFileOfANameTakesThePlaceOfOneStillWaiting)
+        {
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
+            const std::filesystem::path marker = folder / "v4" / "versions";
+            std::filesystem::create_directories(marker.parent_path());
+            ASSERT_EQ(mkfifo(marker.c_str(), 0600), 0);
+            constexpr std::array<std::uint32_t, 1> sVersions{ 1 };
+
+            Store store(folder, Policy{ .mKindCount = 1, .mVersions = sVersions });
+            store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 } });
+            store.writeBeside("other.records", Misc::ByteBuffer{ std::byte{ 2 } });
+            store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 3 } });
+            store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 4 } });
+
+            // Opened to write, which waits for the store's thread to have it open to read, and closed with nothing
+            // written: the marker reads as none.
+            const std::int32_t let = open(marker.c_str(), O_WRONLY | O_CLOEXEC);
+            ASSERT_GE(let, 0);
+            close(let);
+            store.flush();
+
+            const auto byteOf = [&](const char* const name) {
+                std::ifstream file(store.getDirectory() / name, std::ios::binary);
+                return file.get();
+            };
+            EXPECT_EQ(store.getStats().mSuperseded, 2u);
+            EXPECT_EQ(store.getStats().mWritten, 2u);
+            EXPECT_EQ(byteOf("kept.records"), 4);
+            EXPECT_EQ(byteOf("other.records"), 2);
         }
     }
 }

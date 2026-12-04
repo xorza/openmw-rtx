@@ -15,7 +15,6 @@
 #include <span>
 #include <string>
 #include <thread>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -58,7 +57,6 @@ namespace ContentStore
         /// Where a large entry's trailer starts, past its payload and its one record.
         constexpr std::size_t sTrailerAt = 5000 + sRecordBytes;
 
-        /// Past `Store::sResidentMost`, so the store reads it from its file and not from memory.
         constexpr std::size_t sLarge = 5000;
 
         Misc::ByteBuffer payloadOf(std::size_t bytes, std::uint32_t seed)
@@ -91,10 +89,22 @@ namespace ContentStore
             return count;
         }
 
+        /// How many retired folders stand in the temporaries of the store at `folder`.
+        std::size_t countRetired(const std::filesystem::path& folder)
+        {
+            std::size_t count = 0;
+            for (const std::filesystem::directory_entry& entry :
+                std::filesystem::directory_iterator(folder / "v4" / "tmp"))
+                if (Files::pathToUnicodeString(entry.path().filename()).ends_with(".retired"))
+                    ++count;
+            return count;
+        }
+
         /// One entry written and read back: the file stands where the key names it, as long as its payload, its one
         /// segment's record and its trailer, 5000 + 24 + 64 = 5088 bytes, in the folder of the key's first byte, `01`,
-        /// in the folder of its kind, `0`, in the folder of the format, `v3`, and another store on the same folder
-        /// reads it whole.
+        /// in the folder of its version, `3`, in the folder of its kind, `0`, in the folder of the format, `v4`, and
+        /// another store on the same folder reads it whole. Asked at another version it is another folder's, a miss
+        /// that refuses nothing.
         TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolder)
         {
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
@@ -105,10 +115,11 @@ namespace ContentStore
                     Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
                 store.flush();
                 EXPECT_EQ(store.getStats().mWritten, 1u);
-                EXPECT_EQ(store.pathOf(sKey, sFact), folder / "v3" / "0" / "01" / "0123456789abcdeffedcba9876543210");
-                EXPECT_EQ(Store::sFormat, 3u);
+                EXPECT_EQ(store.pathOf(sKey, sFact, 3),
+                    folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210");
+                EXPECT_EQ(Store::sFormat, 4u);
             }
-            EXPECT_EQ(std::filesystem::file_size(folder / "v3" / "0" / "01" / "0123456789abcdeffedcba9876543210"),
+            EXPECT_EQ(std::filesystem::file_size(folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210"),
                 sTailBytes + sLarge);
             EXPECT_EQ(countFiles(folder, ".partial"), 0u) << "the temporary was renamed into place";
 
@@ -133,16 +144,20 @@ namespace ContentStore
             ASSERT_TRUE(again.read(sKey, sFact, 3, read));
             EXPECT_EQ(read, payload);
             EXPECT_FALSE(again.read(sOther, sFact, 3, read)) << "no file";
+            EXPECT_FALSE(again.read(sKey, sFact, 4, read)) << "another version's folder";
+            EXPECT_FALSE(again.holds(sKey, sFact, 4));
+            EXPECT_FALSE(again.open(sKey, sFact, 4).has_value());
+            EXPECT_TRUE(again.holds(sKey, sFact, 3));
 
             const Stats stats = again.getStats();
             EXPECT_EQ(stats.mFound, 1u);
-            EXPECT_EQ(stats.mMissed, 1u);
+            EXPECT_EQ(stats.mMissed, 3u);
             EXPECT_EQ(stats.mRefused, 0u);
         }
 
         /// **Every file is untrusted**: a file shorter than its trailer, one whose magic, format, key,
-        /// kind, length or digest is not what it should be, and one the ask holds against another
-        /// version, are each a miss, and the file is gone after. **`holds` is one `stat`**, which opens
+        /// kind, length or digest is not what it should be, and one that names another version than the
+        /// folder it stands in, are each a miss, and the file is gone after. **`holds` is one `stat`**, which opens
         /// nothing and refuses nothing: a file as long as a trailer is held, whatever a fault did to it,
         /// and the read that reaches it finds the fault.
         TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted)
@@ -151,7 +166,6 @@ namespace ContentStore
             {
                 const char* mName;
                 std::function<void(std::vector<char>&)> mSpoil;
-                std::uint32_t mAskedVersion = 3;
             };
             const std::vector<Fault> faults{
                 { "shorter than its trailer", [](std::vector<char>& bytes) { bytes.resize(30); } },
@@ -166,7 +180,7 @@ namespace ContentStore
                 { "its payload", [](std::vector<char>& bytes) { bytes[100] ^= 1; } },
                 { "a length past the file", [](std::vector<char>& bytes) { bytes[sTrailerAt + 48] += 1; } },
                 { "a length short of the file", [](std::vector<char>& bytes) { bytes.push_back(0); } },
-                { "asked at another version", [](std::vector<char>&) {}, 4 },
+                { "another version than its folder's", [](std::vector<char>& bytes) { bytes[sTrailerAt + 12] ^= 1; } },
             };
 
             for (const Fault& fault : faults)
@@ -183,20 +197,20 @@ namespace ContentStore
 
                 Store again(folder, sPolicy);
                 again.flush();
-                const std::filesystem::path path = again.pathOf(sKey, sFact);
+                const std::filesystem::path path = again.pathOf(sKey, sFact, 3);
                 std::vector<char> bytes = readAll(path);
                 fault.mSpoil(bytes);
                 writeAll(path, bytes);
 
                 const bool held = bytes.size() >= 64;
-                EXPECT_EQ(again.holds(sKey, sFact), held) << fault.mName;
+                EXPECT_EQ(again.holds(sKey, sFact, 3), held) << fault.mName;
                 EXPECT_TRUE(std::filesystem::exists(path)) << fault.mName << ": a `stat` refused a file";
                 EXPECT_EQ(again.getStats().mHeld, held ? 1u : 0u) << fault.mName;
                 EXPECT_EQ(again.getStats().mUnheld, held ? 0u : 1u) << fault.mName;
-                EXPECT_FALSE(again.holds(sOther, sFact)) << "an entry never written";
+                EXPECT_FALSE(again.holds(sOther, sFact, 3)) << "an entry never written";
 
                 Misc::ByteBuffer read;
-                EXPECT_FALSE(again.read(sKey, sFact, fault.mAskedVersion, read)) << fault.mName;
+                EXPECT_FALSE(again.read(sKey, sFact, 3, read)) << fault.mName;
                 EXPECT_FALSE(std::filesystem::exists(path)) << fault.mName;
                 EXPECT_EQ(again.getStats().mRefused, 1u) << fault.mName;
             }
@@ -205,75 +219,67 @@ namespace ContentStore
         /// **The sweep removes stale temporaries and no entry**: the store has no cap, so three entries
         /// last used three, two and one hours ago all stay. A temporary file two days old is one a killed
         /// process left and goes; one written now is a live write and stays. **Every temporary stands in
-        /// one folder**, the only one a start lists: one an older build left beside an entry stays until
-        /// the builds kept change, when every shard is listed anyway.
+        /// one folder**, the only one of the store's own a start lists.
         TEST(ContentStoreTest, theSweepRemovesStaleTemporariesAndNoEntry)
         {
-            for (const auto& [name, policy] : { std::pair{ "once", sPolicy }, std::pair{ "again", sPolicy } })
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
+            const auto now = std::filesystem::file_time_type::clock::now();
+            std::filesystem::path oldest;
+            std::filesystem::path middle;
+            std::filesystem::path newest;
             {
-                const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
-                const auto now = std::filesystem::file_time_type::clock::now();
-                std::filesystem::path oldest;
-                std::filesystem::path middle;
-                std::filesystem::path newest;
-                {
-                    Store store(folder, sPolicy);
-                    store.write(Filed{ .mKey = sKey,
-                        .mKind = sFact,
-                        .mVersion = 3,
-                        .mPayload = payloadOf(sLarge, 1),
-                        .mSegmentEnds = {} });
-                    store.write(Filed{ .mKey = sOther,
-                        .mKind = sFact,
-                        .mVersion = 3,
-                        .mPayload = payloadOf(sLarge, 2),
-                        .mSegmentEnds = {} });
-                    store.write(Filed{ .mKey = sThird,
-                        .mKind = sFact,
-                        .mVersion = 3,
-                        .mPayload = payloadOf(sLarge, 3),
-                        .mSegmentEnds = {} });
-                    store.flush();
-                    oldest = store.pathOf(sKey, sFact);
-                    middle = store.pathOf(sOther, sFact);
-                    newest = store.pathOf(sThird, sFact);
-                }
-                std::filesystem::last_write_time(oldest, now - std::chrono::hours(3));
-                std::filesystem::last_write_time(middle, now - std::chrono::hours(2));
-                std::filesystem::last_write_time(newest, now - std::chrono::hours(1));
-
-                const std::filesystem::path stale
-                    = folder / "v3" / "tmp" / "0123456789abcdeffedcba9876543210.9-1.partial";
-                const std::filesystem::path live
-                    = folder / "v3" / "tmp" / "0123456789abcdeffedcba9876543210.9-2.partial";
-                const std::filesystem::path beside
-                    = folder / "v3" / "0" / "01" / "0123456789abcdeffedcba9876543210.9-3.partial";
-                writeAll(stale, { 'x' });
-                writeAll(live, { 'x' });
-                writeAll(beside, { 'x' });
-                std::filesystem::last_write_time(stale, now - std::chrono::hours(48));
-                std::filesystem::last_write_time(beside, now - std::chrono::hours(48));
-
-                Store swept(folder, policy);
-                swept.flush();
-                EXPECT_TRUE(std::filesystem::exists(oldest)) << name;
-                EXPECT_TRUE(std::filesystem::exists(middle)) << name;
-                EXPECT_TRUE(std::filesystem::exists(newest)) << name;
-                EXPECT_FALSE(std::filesystem::exists(stale)) << name;
-                EXPECT_TRUE(std::filesystem::exists(live)) << name;
-                EXPECT_TRUE(std::filesystem::exists(beside)) << name << ": a shard listed at a start that sweeps none";
-                EXPECT_EQ(swept.getStats().mStale, 1u) << name;
+                Store store(folder, sPolicy);
+                store.write(Filed{ .mKey = sKey,
+                    .mKind = sFact,
+                    .mVersion = 3,
+                    .mPayload = payloadOf(sLarge, 1),
+                    .mSegmentEnds = {} });
+                store.write(Filed{ .mKey = sOther,
+                    .mKind = sFact,
+                    .mVersion = 3,
+                    .mPayload = payloadOf(sLarge, 2),
+                    .mSegmentEnds = {} });
+                store.write(Filed{ .mKey = sThird,
+                    .mKind = sFact,
+                    .mVersion = 3,
+                    .mPayload = payloadOf(sLarge, 3),
+                    .mSegmentEnds = {} });
+                store.flush();
+                oldest = store.pathOf(sKey, sFact, 3);
+                middle = store.pathOf(sOther, sFact, 3);
+                newest = store.pathOf(sThird, sFact, 3);
             }
+            std::filesystem::last_write_time(oldest, now - std::chrono::hours(3));
+            std::filesystem::last_write_time(middle, now - std::chrono::hours(2));
+            std::filesystem::last_write_time(newest, now - std::chrono::hours(1));
+
+            const std::filesystem::path stale = folder / "v4" / "tmp" / "0123456789abcdeffedcba9876543210.9-1.partial";
+            const std::filesystem::path live = folder / "v4" / "tmp" / "0123456789abcdeffedcba9876543210.9-2.partial";
+            writeAll(stale, { 'x' });
+            writeAll(live, { 'x' });
+            std::filesystem::last_write_time(stale, now - std::chrono::hours(48));
+
+            Store swept(folder, sPolicy);
+            swept.flushRetired();
+            EXPECT_TRUE(std::filesystem::exists(oldest));
+            EXPECT_TRUE(std::filesystem::exists(middle));
+            EXPECT_TRUE(std::filesystem::exists(newest));
+            EXPECT_FALSE(std::filesystem::exists(stale));
+            EXPECT_TRUE(std::filesystem::exists(live));
+            EXPECT_EQ(swept.getStats().mStale, 1u);
+            EXPECT_EQ(swept.getStats().mOutdated, 0u);
         }
 
-        /// **An entry of a version none of the last two builds makes is swept, once as a build the store has not met
-        /// starts**: a fact of version 3, a mean of version 1 and a small fact of version 3, each written by a store
-        /// that states no versions. A store stating 3, 2 and 2 removes the mean alone; one stating the same again,
-        /// after the mean is written once more, reads no trailer and keeps it. A second build, stating 4, keeps the
-        /// first's facts beside its own and removes the mean, which neither makes; the two started in turn sweep
-        /// nothing, as an A/B of two trees does. A third build, stating 5, takes the place of the one started
-        /// longest ago, and the facts of version 3 go. **Kept one build deep**, each switch sweeps the other's.
-        TEST(ContentStoreTest, anEntryOfAVersionItsOwnerMakesNoMoreIsSweptOnceTheVersionsChange)
+        /// **The folder of a version none of the last two builds makes is retired, once as a build the store has not
+        /// met starts, and no entry is opened for it**: a fact of version 3, a mean of version 1 and a small fact of
+        /// version 3, each written by a store that states no versions, and beside the mean a file of three bytes no
+        /// trailer could be read from. A store stating 3, 2 and 2 has the mean's folder out of its place by the time
+        /// its start is done, and deleted behind it, the mean and the three bytes both; one stating the same again,
+        /// after the mean is written once more, lists nothing and keeps it. A second build, stating 4, keeps the
+        /// first's facts beside its own and retires the mean's folder, which neither makes; the two started in turn
+        /// retire nothing, as an A/B of two trees does. A third build, stating 5, takes the place of the one started
+        /// longest ago, and the facts of version 3 go. **Kept one build deep**, each switch retires the other's.
+        TEST(ContentStoreTest, theFolderOfAVersionItsOwnerMakesNoMoreIsRetiredOnceTheVersionsChange)
         {
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
             const auto writeOne
@@ -285,29 +291,42 @@ namespace ContentStore
                           .mPayload = payloadOf(bytes, 1),
                           .mSegmentEnds = {} });
                       store.flush();
-                      return store.pathOf(key, kind);
+                      return store.pathOf(key, kind, version);
                   };
             const std::filesystem::path fact = writeOne(sKey, sFact, 3, sLarge);
             const std::filesystem::path mean = writeOne(sOther, sMean, 1, sLarge);
             const std::filesystem::path small = writeOne(sThird, sFact, 3, 16);
+            EXPECT_EQ(mean, folder / "v4" / "1" / "1" / "11" / "11111111111111112222222222222222");
+            writeAll(mean.parent_path() / "33333333333333334444444444444444", { 'x', 'y', 'z' });
+
+            // No version's folder: a name that is no number as the store writes one, and a file under one.
+            const std::filesystem::path means = folder / "v4" / "1";
+            for (const char* const name : { "x", "01", "1x" })
+                std::filesystem::create_directories(means / name);
+            writeAll(means / "9", { 'x' });
 
             constexpr std::array<std::uint32_t, 3> sNow{ 3, 2, 2 };
             {
                 Store swept(folder, Policy{ .mKindCount = 3, .mVersions = sNow });
                 swept.flush();
-                EXPECT_EQ(swept.getStats().mOutdated, 1u);
+                EXPECT_FALSE(std::filesystem::exists(folder / "v4" / "1" / "1")) << "retired by the start itself";
                 EXPECT_TRUE(std::filesystem::exists(fact));
-                EXPECT_FALSE(std::filesystem::exists(mean));
                 EXPECT_TRUE(std::filesystem::exists(small));
                 Misc::ByteBuffer read;
                 EXPECT_TRUE(swept.read(sThird, sFact, 3, read)) << "an entry kept reads";
+
+                swept.flushRetired();
+                EXPECT_EQ(swept.getStats().mOutdated, 2u) << "the mean, and three bytes no trailer was read from";
+                EXPECT_EQ(countRetired(folder), 0u);
+                for (const char* const name : { "x", "01", "1x", "9" })
+                    EXPECT_TRUE(std::filesystem::exists(means / name)) << name;
             }
 
             EXPECT_EQ(writeOne(sOther, sMean, 1, sLarge), mean);
             {
                 Store again(folder, Policy{ .mKindCount = 3, .mVersions = sNow });
-                again.flush();
-                EXPECT_EQ(again.getStats().mOutdated, 0u) << "the versions swept already";
+                again.flushRetired();
+                EXPECT_EQ(again.getStats().mOutdated, 0u) << "the versions retired already";
                 EXPECT_TRUE(std::filesystem::exists(mean));
             }
 
@@ -315,11 +334,11 @@ namespace ContentStore
             constexpr std::array<std::uint32_t, 3> sLater{ 5, 2, 2 };
             const auto outdatedAt = [&](const std::span<const std::uint32_t> versions, const std::uint32_t kept = 2) {
                 Store started(folder, Policy{ .mKindCount = 3, .mVersions = versions, .mGenerationsKept = kept });
-                started.flush();
+                started.flushRetired();
                 return started.getStats().mOutdated;
             };
             EXPECT_EQ(outdatedAt(sNext), 1u) << "the mean alone, of a version neither build makes";
-            EXPECT_TRUE(std::filesystem::exists(fact)) << "the build before's entry swept by the next";
+            EXPECT_TRUE(std::filesystem::exists(fact)) << "the build before's entry retired by the next";
             EXPECT_FALSE(std::filesystem::exists(mean));
             EXPECT_TRUE(std::filesystem::exists(small));
 
@@ -334,6 +353,53 @@ namespace ContentStore
             const std::filesystem::path again = writeOne(sKey, sFact, 5, sLarge);
             EXPECT_EQ(outdatedAt(sNext, 1), 1u) << "kept one build deep, the build before's goes";
             EXPECT_FALSE(std::filesystem::exists(again));
+            EXPECT_EQ(countRetired(folder), 0u);
+        }
+
+        /// **An older format's folder is retired by a start, a newer one's is left, and what a killed process left
+        /// retired is deleted by the next start**: beside the store's own folder stand `v3`, holding an entry in
+        /// its kind's shard and its marker, and `v5`, holding one file; in the temporaries stands `0.retired`, three
+        /// shards of 50 files, 150 against the 64 one turn deletes. The start moves `v3` out of its place, under a
+        /// number past the folder standing, and an entry handed to the store is written whatever is left to delete.
+        /// Deleted behind it: 150 files and `v3`'s two, 152, with every folder that held them.
+        TEST(ContentStoreTest, anOlderFormatsFolderAndARetiredOneLeftBehindAreDeletedBehindTheWrites)
+        {
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
+            const std::filesystem::path older = folder / "v3";
+            std::filesystem::create_directories(older / "0" / "01");
+            writeAll(older / "0" / "01" / "0123456789abcdeffedcba9876543210", { 'x' });
+            writeAll(older / "versions", { 'x' });
+            std::filesystem::create_directories(folder / "v5");
+            writeAll(folder / "v5" / "kept", { 'x' });
+            // No format's folder: a name that is no "v" and a number as the store writes one, and a file under one.
+            for (const char* const name : { "v03", "v3x", "3", "v" })
+                std::filesystem::create_directories(folder / name);
+            writeAll(folder / "v2", { 'x' });
+
+            const std::filesystem::path left = folder / "v4" / "tmp" / "0.retired";
+            for (const char* const shard : { "aa", "bb", "cc" })
+            {
+                std::filesystem::create_directories(left / shard);
+                for (std::uint32_t at = 0; at < 50; ++at)
+                    writeAll(left / shard / std::to_string(at), { 'x' });
+            }
+            ASSERT_GT(150u, Store::sRetiredMostATurn) << "more than one turn deletes";
+
+            Store store(folder, sPolicy);
+            store.write(
+                Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
+            store.flush();
+            EXPECT_FALSE(std::filesystem::exists(older)) << "retired by the start itself";
+            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
+            EXPECT_EQ(store.getStats().mWritten, 1u);
+
+            store.flushRetired();
+            EXPECT_EQ(store.getStats().mOutdated, 152u);
+            EXPECT_EQ(countRetired(folder), 0u);
+            EXPECT_TRUE(std::filesystem::exists(folder / "v5" / "kept")) << "a newer format's folder";
+            for (const char* const name : { "v03", "v3x", "3", "v", "v2" })
+                EXPECT_TRUE(std::filesystem::exists(folder / name)) << name;
+            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
         }
 
         /// **A write of a key whose file stands writes nothing**: a key is its entry's whole input, so the file holds
@@ -351,7 +417,7 @@ namespace ContentStore
 
             Store again(folder, sPolicy);
             again.flush();
-            const std::filesystem::path path = again.pathOf(sKey, sFact);
+            const std::filesystem::path path = again.pathOf(sKey, sFact, 3);
             std::filesystem::last_write_time(path, now - std::chrono::hours(48));
             again.write(
                 Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(16, 2), .mSegmentEnds = {} });
@@ -372,12 +438,12 @@ namespace ContentStore
             store.write(
                 Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
             store.flush();
-            ASSERT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
+            ASSERT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
 
-            store.discard(sKey, sFact);
+            store.discard(sKey, sFact, 3);
             store.flush();
             Misc::ByteBuffer read;
-            EXPECT_FALSE(std::filesystem::exists(store.pathOf(sKey, sFact)));
+            EXPECT_FALSE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
             EXPECT_FALSE(store.read(sKey, sFact, 3, read));
             EXPECT_EQ(store.getStats().mRefused, 1u);
         }
@@ -398,7 +464,7 @@ namespace ContentStore
             store.flush();
             EXPECT_EQ(store.getStats().mWritten, 1u);
             EXPECT_EQ(store.getStats().mDropped, 0u);
-            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
+            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
 
             const std::size_t half = sSmallQueue.mQueuedBytesMost / 2 + 1;
             store.write(Filed{
@@ -410,7 +476,7 @@ namespace ContentStore
             const Stats stats = store.getStats();
             EXPECT_EQ(stats.mWritten, 3u);
             EXPECT_EQ(stats.mDropped, 0u);
-            EXPECT_TRUE(std::filesystem::exists(store.pathOf(third, sFact)));
+            EXPECT_TRUE(std::filesystem::exists(store.pathOf(third, sFact, 3)));
         }
 
         /// **A file beside the entries is written whole on the store's thread and counted as an entry's write is**: an
@@ -442,6 +508,17 @@ namespace ContentStore
             EXPECT_EQ(store.getStats().mWritten, 3u);
             EXPECT_EQ(store.getStats().mDropped, 1u);
             EXPECT_TRUE(std::filesystem::is_directory(store.getDirectory() / "taken"));
+            EXPECT_EQ(store.getStats().mSuperseded, 0u) << "each was written before the next of its name was handed";
+
+            // **One file of a name waits at the most**: 1000 of one name handed back to back, each a byte, are each
+            // written or passed over by a later one, never both and never neither, and the file is the last handed.
+            const Stats before = store.getStats();
+            for (std::uint32_t at = 0; at < 1000; ++at)
+                store.writeBeside("kept.records", Misc::ByteBuffer{ static_cast<std::byte>(at & 0xffu) });
+            store.flush();
+            const Stats after = store.getStats();
+            EXPECT_EQ((after.mWritten - before.mWritten) + (after.mSuperseded - before.mSuperseded), 1000u);
+            EXPECT_EQ(read(), std::string(1, static_cast<char>(999 & 0xff)));
         }
 
         /// **A payload past the queue's bound is filed in its turn, whatever comes behind it**: a writer of small
@@ -481,7 +558,7 @@ namespace ContentStore
             }
             EXPECT_TRUE(filed) << "a payload past the bound waited behind the writers that came after it";
             store.flush();
-            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
+            EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact, 3)));
             EXPECT_EQ(store.getStats().mDropped, 0u);
         }
 
@@ -561,25 +638,27 @@ namespace ContentStore
                 untouched.flush();
                 Misc::ByteBuffer read;
                 EXPECT_FALSE(untouched.read(sKey, sFact, 1, read));
-                EXPECT_TRUE(std::filesystem::exists(untouched.pathOf(sKey, sShape))) << "a folder it never opens";
+                const std::filesystem::path written
+                    = folder / "v4" / "2" / "1" / "01" / "0123456789abcdeffedcba9876543210";
+                EXPECT_TRUE(std::filesystem::exists(written)) << "a folder it never opens";
                 EXPECT_EQ(untouched.getStats().mRefused, 0u);
-                std::filesystem::create_directories(untouched.pathOf(sKey, sFact).parent_path());
-                std::filesystem::rename(untouched.pathOf(sKey, sShape), untouched.pathOf(sKey, sFact));
+                std::filesystem::create_directories(untouched.pathOf(sKey, sFact, 1).parent_path());
+                std::filesystem::rename(written, untouched.pathOf(sKey, sFact, 1));
             }
 
             Store fewer(folder, twoKinds);
             fewer.flush();
             Misc::ByteBuffer read;
             EXPECT_FALSE(fewer.read(sKey, sFact, 1, read));
-            EXPECT_FALSE(std::filesystem::exists(fewer.pathOf(sKey, sFact))) << "the file stands";
+            EXPECT_FALSE(std::filesystem::exists(fewer.pathOf(sKey, sFact, 1))) << "the file stands";
             EXPECT_EQ(fewer.getStats().mRefused, 1u) << "refused at its start's load, or at the read";
         }
 
         /// **An entry's segments read alone, each checked against its digest** (`Store::open`): a 6000-byte payload
         /// filed in three segments ending at 1000, 5000 and 6000 opens with its table and no payload read; its middle
         /// segment reads alone as the payload's bytes 1000 to 5000, and its last two together. One byte of the middle
-        /// segment changed on disk fails that read, refuses and deletes the file. An entry the store holds in memory
-        /// opens as one segment, its whole payload; asked at another version, its file is a fault, as a read finds it.
+        /// segment changed on disk fails that read, refuses and deletes the file. An entry filed with no segment ends
+        /// opens as one segment, its whole payload.
         TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest)
         {
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
@@ -605,7 +684,7 @@ namespace ContentStore
             ASSERT_TRUE(store.readSegments(*opened, 1, 2, tail));
             EXPECT_EQ(tail, Misc::ByteBuffer(payload.begin() + 1000, payload.end()));
 
-            const std::filesystem::path path = store.pathOf(sKey, sFact);
+            const std::filesystem::path path = store.pathOf(sKey, sFact, 3);
             std::vector<char> bytes = readAll(path);
             bytes[2000] ^= 1;
             writeAll(path, bytes);
@@ -626,19 +705,13 @@ namespace ContentStore
             Misc::ByteBuffer read(16);
             ASSERT_TRUE(store.readSegments(*held, 0, 1, read));
             EXPECT_EQ(read, small);
-
-            store.write(
-                Filed{ .mKey = sThird, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
-            store.flush();
-            EXPECT_FALSE(store.open(sThird, sFact, 4).has_value()) << "another version";
-            EXPECT_FALSE(std::filesystem::exists(store.pathOf(sThird, sFact)));
         }
 
         /// **The file format, byte for byte**: a payload of 8 bytes in two segments of 3 and 5, each segment's
-        /// record, its end and its digest, then the trailer: the magic "RTXC" read as a little-endian word, format 3,
+        /// record, its end and its digest, then the trailer: the magic "RTXC" read as a little-endian word, format 4,
         /// the kind, the version, the key, the table's digest, the payload's length, the count of segments and a word
-        /// of nought, 8 + 2 × 24 + 64 = 120 bytes, in the folder of its kind. A file a store wrote before is read by
-        /// every store after, whichever owner it moved to; one segment's byte changed is refused.
+        /// of nought, 8 + 2 × 24 + 64 = 120 bytes, in the folder of its version under its kind's. A file a store wrote
+        /// before is read by every store after, whichever owner it moved to; one segment's byte changed is refused.
         TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten)
         {
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
@@ -673,7 +746,7 @@ namespace ContentStore
             };
             static_assert(sizeof(Trailer) == sTrailerBytes);
             const Trailer trailer{ .mMagic = 0x43585452u,
-                .mFormat = 3,
+                .mFormat = 4,
                 .mKind = sMean,
                 .mVersion = 7,
                 .mKey = sKey.mHash,
@@ -691,16 +764,17 @@ namespace ContentStore
             {
                 Store store(folder, sPolicy);
                 store.flush();
-                EXPECT_EQ(store.pathOf(sKey, sMean), folder / "v3" / "1" / "01" / "0123456789abcdeffedcba9876543210");
-                std::filesystem::create_directories(store.pathOf(sKey, sMean).parent_path());
-                writeAll(store.pathOf(sKey, sMean), bytes);
+                EXPECT_EQ(store.pathOf(sKey, sMean, 7),
+                    folder / "v4" / "1" / "7" / "01" / "0123456789abcdeffedcba9876543210");
+                std::filesystem::create_directories(store.pathOf(sKey, sMean, 7).parent_path());
+                writeAll(store.pathOf(sKey, sMean, 7), bytes);
 
                 Misc::ByteBuffer read;
                 ASSERT_TRUE(store.read(sKey, sMean, 7, read));
                 EXPECT_EQ(read, Misc::ByteBuffer(payload.begin(), payload.end()));
 
                 // And what a store writes for the same entry in two segments is this file, byte for byte.
-                store.discard(sKey, sMean);
+                store.discard(sKey, sMean, 7);
                 store.flush();
                 store.write(Filed{ .mKey = sKey,
                     .mKind = sMean,
@@ -708,12 +782,12 @@ namespace ContentStore
                     .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
                     .mSegmentEnds = { 3, 8 } });
                 store.flush();
-                EXPECT_EQ(readAll(store.pathOf(sKey, sMean)), bytes);
+                EXPECT_EQ(readAll(store.pathOf(sKey, sMean, 7)), bytes);
             }
 
             // Spoiled before the next store starts, which would hold the small entry in memory from its start.
             bytes[5] ^= 1;
-            writeAll(folder / "v3" / "1" / "01" / "0123456789abcdeffedcba9876543210", bytes);
+            writeAll(folder / "v4" / "1" / "7" / "01" / "0123456789abcdeffedcba9876543210", bytes);
             Store again(folder, sPolicy);
             again.flush();
             Misc::ByteBuffer read;

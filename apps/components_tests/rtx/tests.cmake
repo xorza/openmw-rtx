@@ -282,6 +282,7 @@ elseif(LINUX)
             contentstore/storelinux.cpp
             files/constrainedfilestreamlinux.cpp
             platform/filelinux.cpp
+            platform/folderlinux.cpp
             platform/gpulinux.cpp
             platform/kernelfilelinux.cpp
             platform/processholdlinux.cpp

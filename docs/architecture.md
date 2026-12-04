@@ -705,7 +705,8 @@ filled on the loading screen (`research/2026-11-08-normal-map-chains.md`).
   size and time, which a file inside a BSA makes quietly wrong.
 - **One file an entry, and every entry untrusted**, as ccache and Bazel's disk cache keep theirs: a trailer states what
   the entry is with its digest, a file that does not match is a miss and deleted, and a write is a rename out of the
-  one folder its temporaries stand in, the only one a start lists. Whether an entry stands is one `stat`
+  one folder its temporaries stand in, which a start lists, and beside it only the formats' folders the store's own
+  stands among. Whether an entry stands is one `stat`
   (`Store::holds`), and the read that reaches a faulted one finds it. Writes are filed in the order they came, a
   payload past the queue's bound in its turn. Refused: SQLite, by the user's decision; a pack file a pass; a sync
   before each rename, where the digest finds what a power loss left; a trailer read for every entry a preparation's
@@ -715,6 +716,24 @@ filled on the loading screen (`research/2026-11-08-normal-map-chains.md`).
   level, its form's byte last, so a range of its levels can be read and checked alone, as KTX 2 indexes its levels.
   Refused: the kind read off each file's trailer at the start; one digest over the payload, which a ranged read
   cannot check.
+- **An entry's file stands in its version's folder under its kind's, and what no build kept makes is a folder retired by
+  a rename** (format 4, `Store::start`), by the user's decision: a version none of the last two builds to start makes,
+  and every older format beside the store's own, are found by listing a few names, moved into the temporaries in one
+  step whatever they hold, and deleted there by the store's thread a bounded turn at a time whenever nothing waits to be
+  written (`Store::sRetiredMostATurn`), a turn no `flush` counts, so neither a write, the loading screen nor the exit
+  waits for a deletion, and one a kill stopped is taken up by the next start. Chromium's disk cache moves a stale cache
+  aside under an `old_` name and deletes it from a background task
+  ([`DelayedCacheCleanup`](https://chromium.googlesource.com/chromium/src/+/master/net/disk_cache/cache_util.cc)).
+  Refused: the sweep that read every entry's trailer once the builds kept changed, first in the store's queue, 463 s
+  over a player's 200,000 entries with every write, the loading screen and the exit waiting behind it, begun again by
+  every start that ended first, and 5.1 s over the desk's 152,723 where the kinds' folders list in 0.2 ms (GitHub issue
+  95, `research/2026-12-04-content-store-sweep.md`); that sweep a shard a turn with its place kept in the marker, as
+  ccache cleans one subdirectory at a time ([ccache](https://lists.samba.org/archive/ccache/2021q2/001640.html)), which
+  still opens every entry at every change of a version; an older format's folder left beside the new one, as format 2's
+  was, 31 GB on that store; its entries moved over, a second number beside the format's and a path to delete in a later
+  release.
+- **One file of a name waits beside the entries** (`Store::writeBeside`): a later one takes the place of one still
+  in the queue, so a store whose thread is held queues a file a name and not one an interval.
 - **One store, in a component of its own**, which any owner may hold one of, with its kinds and their versions stated
   by the owner (`ContentStore::Policy`).
 - **The navigator's tiles in the content store** (`DetourNavigator::NavMeshTileStore`), by the user's decision, shared

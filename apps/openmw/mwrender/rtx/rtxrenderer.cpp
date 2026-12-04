@@ -274,7 +274,7 @@ namespace MWRender
                              << store.mMissed << ", held " << store.mHeld << " of " << store.mHeld + store.mUnheld
                              << " asked whether it held them; wrote " << store.mWritten << ", dropped "
                              << store.mDropped << ", refused " << store.mRefused << ", and swept " << store.mStale
-                             << " temporaries and " << store.mOutdated << " outdated entries";
+                             << " temporaries and " << store.mOutdated << " outdated files";
         }
     }
 

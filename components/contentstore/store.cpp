@@ -3,10 +3,16 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <deque>
+#include <filesystem>
 #include <format>
+#include <limits>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -120,8 +126,8 @@ namespace ContentStore
             return Read::Failed;
         }
 
-        /// **The one read of a trailer off a file**, an opened entry's and the sweep's: the last
-        /// `sizeof(EntryTrailer)` bytes of `file`, `fileBytes` long.
+        /// The read of a trailer off an opened entry's file: the last `sizeof(EntryTrailer)` bytes of `file`,
+        /// `fileBytes` long.
         Read readTail(const Platform::File::ScopedHandle& file, const std::uint64_t fileBytes, EntryTrailer& trailer,
             std::error_code& failed)
         {
@@ -178,19 +184,41 @@ namespace ContentStore
             return {};
         }
 
-        /// Whether `name` is an entry's: the key's 32 hexadecimal digits.
-        bool isEntryName(std::string_view name)
+        /// What stands in the temporaries beside a write's own file: a retired folder, by its name's end.
+        constexpr std::string_view sRetiredSuffix = ".retired";
+
+        /// The number `name` is in decimal digits, as `std::to_string` writes it, after `prefix`: a version's
+        /// folder, a format's after its "v", and a retired folder's before its suffix. Nothing for any other name.
+        std::optional<std::uint32_t> numberOf(std::string_view name, const std::string_view prefix)
         {
-            return name.size() == 32 && std::all_of(name.begin(), name.end(), [](char c) {
-                return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
-            });
+            if (!name.starts_with(prefix))
+                return std::nullopt;
+            name.remove_prefix(prefix.size());
+            std::uint32_t number = 0;
+            const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + name.size(), number);
+            if (parsed.ec != std::errc() || parsed.ptr != name.data() + name.size() || std::to_string(number) != name)
+                return std::nullopt;
+            return number;
         }
 
-        /// How many temporaries and entries of another version a sweep took away.
-        struct Swept
+        /// Whether `entry` is a folder and no link to one.
+        bool isFolder(const std::filesystem::directory_entry& entry)
         {
+            std::error_code failed;
+            return entry.symlink_status(failed).type() == std::filesystem::file_type::directory && !failed;
+        }
+
+        /// What a start found in the folder of the temporaries.
+        struct Temporaries
+        {
+            /// Temporaries a killed process left, removed.
             std::uint64_t mStale = 0;
-            std::uint64_t mOutdated = 0;
+
+            /// The retired folders an earlier start left undeleted.
+            std::vector<std::filesystem::path> mRetired;
+
+            /// The number the next retired folder takes: past every one standing.
+            std::uint32_t mNextRetired = 0;
         };
 
         /// The most version tables a marker holds, past any `Policy::mGenerationsKept`: a marker that states more is
@@ -230,75 +258,58 @@ namespace ContentStore
             std::ignore = Platform::writeWhole(path, parts, Platform::Durability::Whole);
         }
 
-        /// Removes every temporary under `folder` older than `Platform::sPartialStaleAfter`, counting each.
-        void sweepTemporaries(const std::filesystem::path& folder, Swept& swept)
+        /// The folders under `directory` of the versions that are their kind's in none of `kept`'s tables, `kinds`
+        /// versions each: each kind's folder listed, a few names, and no entry opened.
+        std::vector<std::filesystem::path> foldersNoBuildMakes(const std::filesystem::path& directory,
+            const std::uint32_t kinds, const std::span<const std::uint32_t> kept)
         {
-            const std::optional<std::vector<std::filesystem::directory_entry>> files = Platform::listFolder(folder);
-            if (!files.has_value())
-                return;
-            const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
-            for (const std::filesystem::directory_entry& file : *files)
-                swept.mStale += Platform::sweepStalePartial(file, now) == Platform::Partial::Removed ? 1 : 0;
-        }
-
-        /// **The sweep after the builds kept changed**: removes every entry under `folder`, one kind's, whose version
-        /// is none of `kept`, each read by its trailer, and every temporary an older build left beside the entries,
-        /// counting each into `swept`.
-        void sweepFolder(const std::filesystem::path& folder, const std::span<const std::uint32_t> kept, Swept& swept)
-        {
-            const std::optional<std::vector<std::filesystem::directory_entry>> folders = Platform::listFolder(folder);
-            if (!folders.has_value())
-                return;
-
-            const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
-            for (const std::filesystem::directory_entry& shard : *folders)
+            std::vector<std::filesystem::path> folders;
+            for (std::uint32_t kind = 0; kind < kinds; ++kind)
             {
-                std::error_code failed;
-                if (!shard.is_directory(failed) || shard.path().filename().native().size() != 2)
+                const std::optional<std::vector<std::filesystem::directory_entry>> versions
+                    = Platform::listFolder(directory / std::to_string(kind));
+                if (!versions.has_value())
                     continue;
-
-                const std::optional<std::vector<std::filesystem::directory_entry>> files
-                    = Platform::listFolder(shard.path());
-                if (!files.has_value())
-                    continue;
-
-                for (const std::filesystem::directory_entry& file : *files)
+                for (const std::filesystem::directory_entry& entry : *versions)
                 {
-                    if (!file.is_regular_file(failed))
+                    const std::optional<std::uint32_t> version
+                        = numberOf(Files::pathToUnicodeString(entry.path().filename()), {});
+                    if (!version.has_value() || !isFolder(entry))
                         continue;
-
-                    if (const Platform::Partial partial = Platform::sweepStalePartial(file, now);
-                        partial != Platform::Partial::None)
-                    {
-                        swept.mStale += partial == Platform::Partial::Removed ? 1 : 0;
-                        continue;
-                    }
-
-                    if (!isEntryName(Files::pathToUnicodeString(file.path().filename())))
-                        continue;
-
-                    // **An entry of a version no build kept makes is one no ask reaches again**: removed, read by
-                    // its trailer, once after the builds kept changed. One that does not open or read stays.
-                    EntryTrailer trailer{};
-                    try
-                    {
-                        const Platform::File::ScopedHandle opened = Platform::File::open(file.path());
-                        std::error_code unread;
-                        if (readTail(opened, Platform::File::size(opened), trailer, unread) != Read::Whole)
-                            continue;
-                    }
-                    // Either system's: POSIX throws `std::system_error` and Windows its base.
-                    catch (const std::runtime_error&)
-                    {
-                        continue;
-                    }
-                    if (std::ranges::find(kept, trailer.mVersion) == kept.end())
-                    {
-                        std::error_code removed;
-                        swept.mOutdated += std::filesystem::remove(file.path(), removed) ? 1 : 0;
-                    }
+                    bool made = false;
+                    for (std::size_t table = 0; table < kept.size() / kinds && !made; ++table)
+                        made = kept[table * kinds + kind] == *version;
+                    if (!made)
+                        folders.push_back(entry.path());
                 }
             }
+            return folders;
+        }
+
+        /// Removes every temporary under `folder` older than `Platform::sPartialStaleAfter`, and finds the retired
+        /// folders standing there.
+        Temporaries sweepTemporaries(const std::filesystem::path& folder)
+        {
+            Temporaries found;
+            const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
+            if (!listed.has_value())
+                return found;
+            const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
+            for (const std::filesystem::directory_entry& entry : *listed)
+            {
+                const std::string name = Files::pathToUnicodeString(entry.path().filename());
+                if (name.ends_with(sRetiredSuffix) && isFolder(entry))
+                {
+                    found.mRetired.push_back(entry.path());
+                    if (const std::optional<std::uint32_t> number
+                        = numberOf(std::string_view(name).substr(0, name.size() - sRetiredSuffix.size()), {});
+                        number.has_value() && *number < std::numeric_limits<std::uint32_t>::max())
+                        found.mNextRetired = std::max(found.mNextRetired, *number + 1);
+                }
+                else
+                    found.mStale += Platform::sweepStalePartial(entry, now) == Platform::Partial::Removed ? 1 : 0;
+            }
+            return found;
         }
     }
 
@@ -328,23 +339,24 @@ namespace ContentStore
         mWorker = std::jthread();
     }
 
-    std::filesystem::path Store::pathOf(const Key& key, const std::uint32_t kind) const
+    std::filesystem::path Store::pathOf(const Key& key, const std::uint32_t kind, const std::uint32_t version) const
     {
+        assert(kind < mPolicy.mKindCount && "a kind the store's owner does not have");
+        assert((mPolicy.mVersions.empty() || mPolicy.mVersions[kind] == version)
+            && "an entry of a version its owner's policy does not state, whose folder a start retires");
         const std::string name = std::format("{:016x}{:016x}", key.mHash[0], key.mHash[1]);
-        return mDirectory / std::to_string(kind) / name.substr(0, 2) / name;
+        return mDirectory / std::to_string(kind) / std::to_string(version) / name.substr(0, 2) / name;
     }
 
     bool Store::read(const Key& key, const std::uint32_t kind, const std::uint32_t version, Misc::ByteBuffer& payload)
     {
-        assert(kind < mPolicy.mKindCount && "a kind the store's owner does not have");
-
         std::uint32_t readKind = 0;
         std::uint32_t readVersion = 0;
-        const std::filesystem::path path = pathOf(key, kind);
+        const std::filesystem::path path = pathOf(key, kind, version);
         bool found = readFile(path, key, readKind, readVersion, payload);
 
-        // The key is made of its maker's name and version, so a file under it that names another kind is a fault in
-        // the file, and not another kind's entry.
+        // The key is made of its maker's name and version and the file stands in their folders, so a file that
+        // names another kind or version is a fault in the file, and not another's entry.
         if (found && (readKind != kind || readVersion != version))
         {
             refuse(path, readKind != kind ? "the kind asked for" : "the version asked for");
@@ -357,12 +369,10 @@ namespace ContentStore
 
     std::optional<Opened> Store::open(const Key& key, const std::uint32_t kind, const std::uint32_t version)
     {
-        assert(kind < mPolicy.mKindCount && "a kind the store's owner does not have");
-
         // The file opened only where it stands: a miss is the common case at a content's first sessions, and opening
         // a missing file throws.
         Opened opened;
-        opened.mPath = pathOf(key, kind);
+        opened.mPath = pathOf(key, kind, version);
         std::error_code missing;
         const bool found
             = std::filesystem::is_regular_file(opened.mPath, missing) && openFile(opened, key, kind, version);
@@ -467,11 +477,9 @@ namespace ContentStore
         return whole;
     }
 
-    bool Store::holds(const Key& key, const std::uint32_t kind)
+    bool Store::holds(const Key& key, const std::uint32_t kind, const std::uint32_t version)
     {
-        assert(kind < mPolicy.mKindCount && "a kind the store's owner does not have");
-
-        const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(pathOf(key, kind));
+        const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(pathOf(key, kind, version));
         const bool found = stat.isOk() && stat.value().mSize >= sizeof(EntryTrailer);
         mMonitor.under([&] { ++(found ? mStats.mHeld : mStats.mUnheld); });
         return found;
@@ -504,15 +512,21 @@ namespace ContentStore
         assert(
             name.find_first_of("/\\") == std::string_view::npos && "a file beside the entries, in no folder of them");
         mMonitor.give([&] {
+            // **The later bytes are the file**: one of the name still waiting would be written and written over, so
+            // it leaves the queue where it stands, and the file still lands after every entry handed before it.
+            mStats.mSuperseded += std::erase_if(mQueue, [&](const Task& task) {
+                const BesideTask* const waiting = std::get_if<BesideTask>(&task);
+                return waiting != nullptr && waiting->mName == name;
+            });
             mQueue.emplace_back(BesideTask{ .mName = std::string(name), .mBytes = std::move(bytes) });
             return true;
         });
     }
 
-    void Store::discard(const Key& key, const std::uint32_t kind)
+    void Store::discard(const Key& key, const std::uint32_t kind, const std::uint32_t version)
     {
         mMonitor.give([&] {
-            mQueue.emplace_back(DiscardTask{ .mKey = key, .mKind = kind });
+            mQueue.emplace_back(DiscardTask{ .mKey = key, .mKind = kind, .mVersion = version });
             return true;
         });
     }
@@ -520,6 +534,11 @@ namespace ContentStore
     void Store::flush()
     {
         mMonitor.await([&] { return mQueue.empty() && mInFlight == 0; });
+    }
+
+    void Store::flushRetired()
+    {
+        mMonitor.await([&] { return mQueue.empty() && mInFlight == 0 && !mRetiring; });
     }
 
     std::size_t Store::flushFor(const std::chrono::milliseconds patience)
@@ -539,10 +558,17 @@ namespace ContentStore
 
     void Store::serve(const std::stop_token& stop)
     {
+        // **What was handed goes first, and a retired folder is deleted a turn at a time between**: a turn at one
+        // is taken only from an empty queue, counted by no `flush`, and as short as `sRetiredMostATurn` files, so a
+        // write waits behind one turn at the most and the store's going behind no more.
         Task task = StartTask{};
+        bool handed = false;
         mMonitor.serve(
-            stop, [&] { return !mQueue.empty(); },
+            stop, [&] { return !mQueue.empty() || mRetiring; },
             [&] {
+                handed = !mQueue.empty();
+                if (!handed)
+                    return;
                 task = std::move(mQueue.front());
                 mQueue.pop_front();
                 if (const Filed* const write = std::get_if<Filed>(&task))
@@ -550,6 +576,11 @@ namespace ContentStore
                 ++mInFlight;
             },
             [&](const std::stop_token&) {
+                if (!handed)
+                {
+                    retireSome();
+                    return;
+                }
                 run(task);
                 // Let go of the payload, so an idle store holds no write's bytes.
                 task = StartTask{};
@@ -574,61 +605,98 @@ namespace ContentStore
                     noteWritten(path, written.isOk() ? std::error_code{} : written.error().mCode);
                 }
                 else
-                    refuse(pathOf(one.mKey, one.mKind), "a payload its owner could not read");
+                    refuse(pathOf(one.mKey, one.mKind, one.mVersion), "a payload its owner could not read");
             },
             task);
     }
 
     void Store::start()
     {
-        // **The entries of versions no build kept makes, swept once as a build the marker does not hold starts**: the
-        // marker beside the kinds holds the last builds' version tables, the newest first, every entry's trailer is
-        // read then, and none at a start after. A build the marker holds already moves to its front and sweeps
-        // nothing, its entries and the others' standing side by side.
+        Temporaries found = sweepTemporaries(mTemporaries);
+
+        // **A folder no build kept makes is retired by a rename into the temporaries**, one step whatever it holds,
+        // and deleted behind the writes (`retireSome`). A rename the system refused leaves the folder where it is,
+        // for the next start that looks.
+        const auto retire = [&](const std::filesystem::path& folder) {
+            std::filesystem::path to = mTemporaries / std::to_string(found.mNextRetired);
+            to += sRetiredSuffix;
+            std::error_code failed;
+            std::filesystem::rename(folder, to, failed);
+            if (failed)
+                return false;
+            ++found.mNextRetired;
+            found.mRetired.push_back(std::move(to));
+            return true;
+        };
+
+        // **An older format's folder beside this one's is no build's that still starts here**, by the user's
+        // decision: looked for at every start, as no marker says a format was met. A newer format's is left.
+        if (const std::optional<std::vector<std::filesystem::directory_entry>> beside
+            = Platform::listFolder(mDirectory.parent_path());
+            beside.has_value())
+            for (const std::filesystem::directory_entry& entry : *beside)
+                if (const std::optional<std::uint32_t> format
+                    = numberOf(Files::pathToUnicodeString(entry.path().filename()), "v");
+                    format.has_value() && *format < sFormat && isFolder(entry))
+                    retire(entry.path());
+
+        // **The folders of versions no build kept makes, retired once as a build the marker does not hold starts**:
+        // the marker beside the kinds holds the last builds' version tables, the newest first; each kind's folder is
+        // listed then, a few names and no entry opened, and none at a start after. A build the marker holds already
+        // moves to its front and retires nothing, its entries and the others' standing side by side.
         const std::span<const std::uint32_t> now = mPolicy.mVersions;
         const std::uint32_t kinds = mPolicy.mKindCount;
         assert((now.empty() || now.size() == kinds) && "a version for every kind, or none");
-
-        Swept swept;
-        sweepTemporaries(mTemporaries, swept);
         if (!now.empty())
         {
             const std::filesystem::path marker = mDirectory / "versions";
             const std::vector<std::uint32_t> held = readMarker(marker, kinds);
             const auto tableAt = [&](const std::size_t table) { return std::span(held).subspan(table * kinds, kinds); };
-            std::optional<std::size_t> found;
-            for (std::size_t table = 0; table < held.size() / kinds && !found.has_value(); ++table)
+            std::optional<std::size_t> met;
+            for (std::size_t table = 0; table < held.size() / kinds && !met.has_value(); ++table)
                 if (std::ranges::equal(tableAt(table), now))
-                    found = table;
+                    met = table;
 
             // This build's table first, then the others the marker held, as many as are kept.
             std::vector<std::uint32_t> kept(now.begin(), now.end());
             for (std::size_t table = 0;
                 table < held.size() / kinds && kept.size() < std::size_t{ mPolicy.mGenerationsKept } * kinds; ++table)
-                if (table != found)
+                if (table != met)
                     kept.insert(kept.end(), tableAt(table).begin(), tableAt(table).end());
 
             if (kept != held)
             {
                 // A build the marker did not hold, or fewer kept than it held: some build's entries are no build's
-                // now.
-                if (!found.has_value() || kept.size() < held.size())
-                {
-                    std::vector<std::uint32_t> ofKind(kept.size() / kinds);
-                    for (std::uint32_t kind = 0; kind < kinds; ++kind)
-                    {
-                        for (std::size_t table = 0; table < ofKind.size(); ++table)
-                            ofKind[table] = kept[table * kinds + kind];
-                        sweepFolder(mDirectory / std::to_string(kind), ofKind, swept);
-                    }
-                }
-                writeMarker(marker, kinds, kept);
+                // now. The marker is written once every such folder is retired, so a start that could not retire
+                // one looks again.
+                bool retired = true;
+                if (!met.has_value() || kept.size() < held.size())
+                    for (const std::filesystem::path& folder : foldersNoBuildMakes(mDirectory, kinds, kept))
+                        retired = retire(folder) && retired;
+                if (retired)
+                    writeMarker(marker, kinds, kept);
             }
         }
 
+        mRetired = std::move(found.mRetired);
         mMonitor.under([&] {
-            mStats.mStale += swept.mStale;
-            mStats.mOutdated += swept.mOutdated;
+            mStats.mStale += found.mStale;
+            mRetiring = !mRetired.empty();
+        });
+    }
+
+    void Store::retireSome()
+    {
+        assert(!mRetired.empty() && "a turn at a retired folder with none to delete");
+        const Platform::RemovedSome removed = Platform::removeSome(mRetired.back(), sRetiredMostATurn);
+
+        // **A folder that will not go is left where it stands**, for the next start to try: a turn that removed
+        // nothing removes nothing the next time, and would be taken for ever.
+        if (removed.mGone || removed.mFiles + removed.mFolders == 0)
+            mRetired.pop_back();
+        mMonitor.hand([&] {
+            mStats.mOutdated += removed.mFiles;
+            mRetiring = !mRetired.empty();
         });
     }
 
@@ -688,7 +756,7 @@ namespace ContentStore
 
     void Store::writeFile(const Filed& task)
     {
-        const std::filesystem::path path = pathOf(task.mKey, task.mKind);
+        const std::filesystem::path path = pathOf(task.mKey, task.mKind, task.mVersion);
         std::error_code failed;
 
         // A key whose file stands is not written again: a key is its entry's whole input, so the file holds these

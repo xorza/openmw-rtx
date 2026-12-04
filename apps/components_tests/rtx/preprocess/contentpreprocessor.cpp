@@ -856,7 +856,8 @@ namespace Rtx
             ASSERT_TRUE(made.has_value());
             ASSERT_EQ(made->mForm, ChainForm::Bc7);
             store.flush();
-            const std::filesystem::path path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
+            const std::filesystem::path path = store.pathOf(
+                digest.getKey(), storeKindOf(ContentPassId::Chain), storeVersionOf(ContentPassId::Chain));
             ASSERT_TRUE(std::filesystem::exists(path)) << "filed under the key the pass makes";
             EXPECT_EQ(std::filesystem::file_size(path), 113u + 5u * 24u + 64u);
         }
@@ -961,7 +962,8 @@ namespace Rtx
                 ASSERT_TRUE(content.chain(input, 0, room5, made));
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
                 store.flush();
-                path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
+                path = store.pathOf(
+                    digest.getKey(), storeKindOf(ContentPassId::Chain), storeVersionOf(ContentPassId::Chain));
             }
             {
                 std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary);
