@@ -14,6 +14,7 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/uploads.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
+#include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 
 namespace Rtx
@@ -107,6 +108,15 @@ namespace Rtx
         rested.flush();
 
         mPrepared = false;
+    }
+
+    void GuiDrawer::present(Presenter& presenter, const Image& picture, const Image& shown)
+    {
+        // **Left where the blit reads it**, so the draw's last barrier is the one the blit needs.
+        const bool presented = presenter.present(shown, Use::sBlitRead,
+            [&](const VkCommandBuffer commands) { record(commands, picture, shown, Use::sBlitRead); });
+        if (!presented)
+            submit(picture, shown);
     }
 
     void GuiDrawer::submit(const Image& picture, const Image& shown)

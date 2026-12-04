@@ -52,15 +52,19 @@ namespace Rtx
         /// `frame` goes in the one submit with what shows it. It is handed the open buffer, and
         /// called only where an image was taken. It may leave `frame` where the blit reads it,
         /// `Use::sBlitRead`, which saves the blit a barrier of its own.
+        ///
+        /// @return whether an image was taken. Where none was, nothing was recorded and **nothing submitted**: what
+        ///         the caller deferred for this submit still waits for one, which is the caller's to make.
         template <class First>
-        void present(const Image& frame, const ImageUse& frameAt, First&& first)
+        [[nodiscard]] bool present(const Image& frame, const ImageUse& frameAt, First&& first)
         {
             std::optional<Taken> taken = take();
             if (!taken.has_value())
-                return;
+                return false;
 
             first(taken->mRecording.get());
             hand(std::move(*taken), frame, frameAt);
+            return true;
         }
 
         /// Holds the next frame's input to two presents behind the screen (`Swapchain::awaitLatency`),

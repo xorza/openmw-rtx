@@ -53,7 +53,6 @@
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
-#include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 #include <components/rtxvulkan/device/memory/uploads.hpp>
@@ -796,8 +795,8 @@ namespace Rtx
         // After the frame's submit, and not waited for; drawn with no batches too, since what is shown is
         // the picture under them either way.
         //
-        // **Recorded into the present's own submit where one follows**, ahead of its blit, to save a second
-        // head barrier and queue trip every frame. A renderer with no window submits it here.
+        // **Recorded into the present's own submit where one follows** (`GuiDrawer::present`). A renderer with no
+        // window submits it here.
         mGui.prepare(vertices, batches);
         if (mPresenter == nullptr)
             mGui.submit(mTarget.getPicture(), mTarget.getShown());
@@ -812,10 +811,7 @@ namespace Rtx
         if (!mTarget.isShownCurrent())
             mGui.prepare({}, {});
 
-        // **Left where the blit reads it**, so the GUI's last barrier is the one the blit needs.
-        mPresenter->present(mTarget.getShown(), Use::sBlitRead, [&](const VkCommandBuffer commands) {
-            mGui.record(commands, mTarget.getPicture(), mTarget.getShown(), Use::sBlitRead);
-        });
+        mGui.present(*mPresenter, mTarget.getPicture(), mTarget.getShown());
         mTarget.spendShown();
     }
 

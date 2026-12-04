@@ -19,6 +19,7 @@ namespace Rtx
 {
     class Device;
     class Image;
+    class Presenter;
 
     /// The interface over the frame: its pass, the textures it samples, and a ring of its own beside
     /// the frame's. Taken after the frame is submitted, recorded into the present's submit or one of
@@ -39,16 +40,23 @@ namespace Rtx
         /// Whether a draw was taken and not yet recorded.
         bool isPrepared() const { return mPrepared; }
 
+        /// Draws what was taken into `shown` and shows it through `presenter`: recorded into the present's own
+        /// submit, ahead of its blit, which saves a second head barrier and queue trip every frame. **Into a submit of
+        /// its own where the presenter takes no image**, a window minimised, a surface stale through a resize, an
+        /// acquire that gave nothing or a surface lost: `prepare` deferred the draw's vertices for this submit, and
+        /// a frame with no world makes no other (`docs/architecture.md`, "The interface is drawn in the present's
+        /// submit, and in one of its own where the present takes no image").
+        void present(Presenter& presenter, const Image& picture, const Image& shown);
+
+        /// The draw taken, into a submit of its own and not waited for, where nothing presents.
+        void submit(const Image& picture, const Image& shown);
+
+    private:
         /// Records the draw taken into `commands`: `picture` into `shown` whole, and the batches
         /// over it. Both are taken from `PresentTarget::sResting`, `shown` rewritten whole; `picture`
         /// is left there and `shown` in `shownAfter`, the use what comes next reads it in.
         void record(VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter);
 
-        /// `record`, into a submit of its own and not waited for, where nothing else is about to
-        /// submit it.
-        void submit(const Image& picture, const Image& shown);
-
-    private:
         /// What one draw records into and draws out of. The vertices carry the submit that bound
         /// them, which is what says the slot is free again.
         struct Slot

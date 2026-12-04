@@ -3,6 +3,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -16,12 +17,14 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
+#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/device/validation.hpp>
+#include <components/rtxvulkan/gui/guidrawer.hpp>
 #include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/present/surface.hpp>
@@ -147,17 +150,17 @@ namespace Rtx
             Presenter presenter(
                 *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
             const auto show
-                = [&] { presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {}); };
+                = [&] { return presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {}); };
 
-            show();
-            show();
+            std::ignore = show();
+            std::ignore = show();
             EXPECT_FALSE(presenter.wantsResize(extent));
 
             for (std::int32_t loss = 0; loss < 2; ++loss)
             {
                 presenter.surfaceLost();
                 EXPECT_TRUE(presenter.wantsResize(extent)) << "a lost surface asks for its rebuild";
-                show();
+                EXPECT_FALSE(show()) << "a frame took an image from a lost surface";
                 EXPECT_TRUE(presenter.wantsResize(extent)) << "a frame took nothing from a lost surface";
 
                 // A setting changed while the surface is lost rebuilds nothing, and the rebuild that
@@ -170,10 +173,43 @@ namespace Rtx
                 EXPECT_TRUE(presenter.setVerticalSync(VerticalSync::Off, [&] { drained = true; }));
                 EXPECT_TRUE(drained);
                 EXPECT_FALSE(presenter.wantsResize(extent));
-                show();
-                show();
+                std::ignore = show();
+                std::ignore = show();
                 EXPECT_FALSE(presenter.wantsResize(extent)) << "a present on the new surface was refused";
             }
+        }
+
+        /// **An interface taken is submitted whether or not its present takes an image** (GitHub issue 94): on a
+        /// lost surface, which takes none, 300 frames each leave nothing deferred and no draw unrecorded, past the 256
+        /// batches the pool lets wait for a submit, and the ring stands at two staging blocks, a frame's and the one
+        /// before it, where each frame left one more. On the surface made again the frames go on the same, whichever
+        /// way the hidden window's acquire answers.
+        TEST_F(RtxPresenterTest, anInterfaceTakenIsSubmittedWhereItsPresentTakesNoImage)
+        {
+            const VkExtent2D extent{ 64, 32 };
+            const Device& device = *mPresenting->mDevice;
+            PresentTarget target;
+            target.resize(device, extent.width, extent.height);
+            Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
+            GuiDrawer gui(device);
+            const CommandPool& pool = device.getPool();
+            const auto frame = [&] {
+                gui.prepare({}, {});
+                gui.present(presenter, target.getPicture(), target.getShown());
+                EXPECT_FALSE(pool.hasDeferred());
+                EXPECT_FALSE(gui.isPrepared());
+            };
+            ASSERT_EQ(pool.getStaging().getBlockCount(), 0u);
+
+            presenter.surfaceLost();
+            for (std::int32_t at = 0; at < 300; ++at)
+                frame();
+            EXPECT_EQ(pool.getStaging().getBlockCount(), 2u);
+
+            presenter.rebuild(extent);
+            for (std::int32_t at = 0; at < 4; ++at)
+                frame();
+            EXPECT_EQ(pool.getStaging().getBlockCount(), 2u);
         }
 
         /// **A surface lost again before a frame showed on the one made after it ends the process**, where a rebuild
@@ -203,7 +239,7 @@ namespace Rtx
             target.resize(*mPresenting->mDevice, extent.width, extent.height);
             Presenter presenter(
                 *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
-            presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {});
+            std::ignore = presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {});
             EXPECT_FALSE(presenter.wantsResize(extent));
 
             presenter.suboptimal();
@@ -241,9 +277,9 @@ namespace Rtx
                 presenter.awaitLatency();
                 const Image& shown = target.getShown();
                 if (frame % 2 == 0)
-                    presenter.present(shown, PresentTarget::sResting, [](VkCommandBuffer) {});
+                    std::ignore = presenter.present(shown, PresentTarget::sResting, [](VkCommandBuffer) {});
                 else
-                    presenter.present(shown, Use::sBlitRead, [&](VkCommandBuffer commands) {
+                    std::ignore = presenter.present(shown, Use::sBlitRead, [&](VkCommandBuffer commands) {
                         shown.transition(commands, PresentTarget::sResting, Use::sBlitRead);
                     });
             }

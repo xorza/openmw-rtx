@@ -414,6 +414,13 @@ textures and one call that draws triangles. A picture inside the interface is tr
 history; pictures the game writes in memory reach the renderer through `shareTexture`, which sends what changed. The
 settings pages and the launcher take their menu orders from the core.
 
+- **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
+  (`GuiDrawer::present`): one submit a frame where the window shows, and never a frame that defers the interface's
+  vertices for a submit nothing makes, as a minimised window's did at a menu, a staging block a frame until the
+  device refused one (GitHub issue 94). Refused: the swapchain image taken before the interface is prepared, which
+  splits the present in two for every frame to spare an unshown one a submit; no interface on an unshown frame,
+  which leaves a screenshot and a frozen frame without it.
+
 ### A live scale and font size
 
 `[GUI] scaling factor` and `[GUI] font size` apply while the game runs (`research/2026-10-31-mygui-font-lifetimes.md`,
