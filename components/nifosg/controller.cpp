@@ -220,6 +220,12 @@ namespace NifOsg
         return out;
     }
 
+    std::uint64_t KeyframeController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mRotations.getKeyBytes(seen) + mXRotations.getKeyBytes(seen) + mYRotations.getKeyBytes(seen)
+            + mZRotations.getKeyBytes(seen) + mTranslations.getKeyBytes(seen) + mScales.getKeyBytes(seen);
+    }
+
     GeomMorpherController::GeomMorpherController() {}
 
     GeomMorpherController::GeomMorpherController(const GeomMorpherController& copy, const osg::CopyOp& copyop)
@@ -283,6 +289,15 @@ namespace NifOsg
         }
     }
 
+    std::uint64_t GeomMorpherController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        std::uint64_t bytes = std::uint64_t{ mKeyFrames.capacity() } * sizeof(FloatInterpolator)
+            + std::uint64_t{ mWeights.capacity() } * sizeof(float);
+        for (const FloatInterpolator& keys : mKeyFrames)
+            bytes += keys.getKeyBytes(seen);
+        return bytes;
+    }
+
     UVController::UVController(const Nif::NiUVData* data, const std::set<std::uint32_t>& textureUnits)
         : mUTrans(data->mKeyList[0], 0.f)
         , mVTrans(data->mKeyList[1], 0.f)
@@ -330,6 +345,12 @@ namespace NifOsg
             for (std::uint32_t unit : mTextureUnits)
                 SceneUtil::setupTexMatForStateSet(*stateset, unit, mat);
         }
+    }
+
+    std::uint64_t UVController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mUTrans.getKeyBytes(seen) + mVTrans.getKeyBytes(seen) + mUScale.getKeyBytes(seen)
+            + mVScale.getKeyBytes(seen);
     }
 
     VisController::VisController(const Nif::NiVisController* ctrl, std::uint32_t mask)
@@ -382,6 +403,15 @@ namespace NifOsg
         traverse(node, nv);
     }
 
+    std::uint64_t VisController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        std::uint64_t bytes = mInterpolator.getKeyBytes(seen);
+        if (seen.meets(mData.get()))
+            bytes += sizeof(std::vector<std::pair<float, bool>>)
+                + std::uint64_t{ mData->capacity() } * sizeof(std::pair<float, bool>);
+        return bytes;
+    }
+
     RollController::RollController(const Nif::NiRollController* ctrl)
     {
         if (!ctrl->mInterpolator.empty())
@@ -425,6 +455,11 @@ namespace NifOsg
         }
     }
 
+    std::uint64_t RollController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mData.getKeyBytes(seen);
+    }
+
     AlphaController::AlphaController() {}
 
     AlphaController::AlphaController(const Nif::NiAlphaController* ctrl)
@@ -457,6 +492,11 @@ namespace NifOsg
             float value = mData.interpKey(getInputValue(nv));
             stateset->getUniform("alpha")->set(value);
         }
+    }
+
+    std::uint64_t AlphaController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mData.getKeyBytes(seen);
     }
 
     MaterialColorController::MaterialColorController() = default;
@@ -532,6 +572,11 @@ namespace NifOsg
         }
     }
 
+    std::uint64_t MaterialColorController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mData.getKeyBytes(seen);
+    }
+
     FlipController::FlipController(
         const Nif::NiFlipController* ctrl, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
         : mTexSlot(0) // always affects diffuse
@@ -575,6 +620,11 @@ namespace NifOsg
             stateset->setTextureAttribute(
                 static_cast<std::uint32_t>(mTexSlot), mTextures[static_cast<std::size_t>(curTexture)]);
         }
+    }
+
+    std::uint64_t FlipController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return std::uint64_t{ mTextures.capacity() } * sizeof(osg::ref_ptr<osg::Texture2D>) + mData.getKeyBytes(seen);
     }
 
     ParticleSystemController::ParticleSystemController(const Nif::NiParticleSystemController* ctrl)
@@ -643,6 +693,11 @@ namespace NifOsg
         node->setTranslation(mPath.interpKey(percent));
 
         traverse(node, nv);
+    }
+
+    std::uint64_t PathController::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return mPath.getKeyBytes(seen) + mPercent.getKeyBytes(seen);
     }
 
     LookAtController::LookAtController(const Nif::NiLookAtController& ctrl)

@@ -1,11 +1,14 @@
 #pragma once
 
+#include <cstdint>
+
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/ref_ptr>
 #include <osgAnimation/UpdateMatrixTransform>
 
 #include <components/resource/animation.hpp>
+#include <components/resource/heldbytes.hpp>
 
 #include "keyframe.hpp"
 #include "nodecallback.hpp"
@@ -43,7 +46,8 @@ namespace SceneUtil
 #pragma warning(disable : 4250)
 #endif
     class OsgAnimationController : public SceneUtil::KeyframeController,
-                                   public SceneUtil::NodeCallback<OsgAnimationController>
+                                   public SceneUtil::NodeCallback<OsgAnimationController>,
+                                   public Resource::HeldBytes
     {
     public:
         /// @brief Handles the animation for osgAnimation formats
@@ -72,6 +76,9 @@ namespace SceneUtil
 
         /// @brief Adds an animation track to a model
         void addMergedAnimationTrack(const osg::ref_ptr<Resource::Animation>& animationTrack);
+
+        /// Its tracks without their keyframes, which its channels share with the animations of the model's template.
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
     private:
         bool mNeedToLink = true;

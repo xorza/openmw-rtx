@@ -1,9 +1,12 @@
 #include "entrybytes.hpp"
 
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 #include <BulletCollision/BroadphaseCollision/btBroadphaseProxy.h>
 #include <BulletCollision/BroadphaseCollision/btDbvt.h>
@@ -25,16 +28,29 @@
 #include <osg/PrimitiveSet>
 #include <osg/UserDataContainer>
 #include <osg/ref_ptr>
+#include <osgAnimation/Animation>
+#include <osgAnimation/AnimationManagerBase>
+#include <osgAnimation/Channel>
+#include <osgAnimation/Keyframe>
+#include <osgAnimation/Sampler>
+#include <osgAnimation/Target>
+#include <osgParticle/Interpolator>
+#include <osgParticle/ModularProgram>
+#include <osgParticle/Operator>
+#include <osgParticle/Particle>
+#include <osgParticle/ParticleSystem>
 
-#include <components/nif/data.hpp>
 #include <components/nif/niffile.hpp>
 #include <components/nif/record.hpp>
 #include <components/platform/heap.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
+#include <components/sceneutil/statesetupdater.hpp>
 
+#include "animation.hpp"
 #include "bulletshape.hpp"
+#include "heldbytes.hpp"
 
 namespace Resource
 {
@@ -47,6 +63,15 @@ namespace Resource
         std::uint64_t blockOf(const Object* const object)
         {
             return object == nullptr ? 0 : std::uint64_t{ Platform::blockBytes(dynamic_cast<const void*>(object)) };
+        }
+
+        /// What `object` states it holds past its block, nothing where its type states none.
+        template <class Object>
+            requires std::is_polymorphic_v<Object>
+        std::uint64_t heldBy(const Object* const object, SeenBlocks& seen)
+        {
+            const auto* const holder = dynamic_cast<const HeldBytes*>(object);
+            return holder == nullptr ? 0 : holder->getHeldBytes(seen);
         }
 
         /// The heap a string holds, none while its text fits the string itself.
@@ -69,6 +94,39 @@ namespace Resource
             return bytes;
         }
 
+        /// A channel beside its keyframes: itself, its sampler and its target, and its two names.
+        std::uint64_t channelBytes(osgAnimation::Channel& channel)
+        {
+            return blockOf(&channel) + blockOf(channel.getSampler()) + blockOf(channel.getTarget())
+                + textBytes(channel.getName()) + textBytes(channel.getTargetName());
+        }
+
+        /// The room `keys` has for its keys where it is one of `Container`, nothing where it is none.
+        template <std::derived_from<osgAnimation::KeyframeContainer>... Container>
+        std::uint64_t keysInOneOf(const osgAnimation::KeyframeContainer& keys)
+        {
+            const auto room = []<class Typed>(const Typed* const typed) {
+                return typed == nullptr ? 0 : std::uint64_t{ typed->capacity() } * sizeof(typename Typed::value_type);
+            };
+            return (room(dynamic_cast<const Container*>(&keys)) + ...);
+        }
+
+        /// A sampler's keyframes. osgAnimation's base states a container's count and not its keys' size, so each
+        /// kind the library declares (`osgAnimation/Keyframe`) is asked in turn; a kind of another's making states
+        /// its block alone.
+        std::uint64_t containerBytes(const osgAnimation::KeyframeContainer& keys)
+        {
+            return blockOf(&keys)
+                + keysInOneOf<osgAnimation::FloatKeyframeContainer, osgAnimation::DoubleKeyframeContainer,
+                    osgAnimation::Vec2KeyframeContainer, osgAnimation::Vec3KeyframeContainer,
+                    osgAnimation::Vec3usKeyframeContainer, osgAnimation::Vec4KeyframeContainer,
+                    osgAnimation::QuatKeyframeContainer, osgAnimation::MatrixKeyframeContainer,
+                    osgAnimation::Vec3PackedKeyframeContainer, osgAnimation::FloatCubicBezierKeyframeContainer,
+                    osgAnimation::DoubleCubicBezierKeyframeContainer, osgAnimation::Vec2CubicBezierKeyframeContainer,
+                    osgAnimation::Vec3CubicBezierKeyframeContainer, osgAnimation::Vec4CubicBezierKeyframeContainer>(
+                    keys);
+        }
+
         /// `templateBytes`'s walk.
         class TemplateBytesVisitor final : public osg::NodeVisitor
         {
@@ -79,10 +137,24 @@ namespace Resource
                 setNodeMaskOverride(~0u);
             }
 
+            /// A node that is neither a group nor a drawable, of which a particle program holds its operators.
             void apply(osg::Node& node) override
             {
                 addObject(node);
+                if (const auto* const program = dynamic_cast<const osgParticle::ModularProgram*>(&node))
+                    for (std::int32_t at = 0; at < program->numOperators(); ++at)
+                    {
+                        const osgParticle::Operator* const step = program->getOperator(at);
+                        mBytes.mObjects += blockOf(step);
+                        mBytes.mHeld += heldBy(step, mSeen);
+                    }
                 traverse(node);
+            }
+
+            void apply(osg::Group& group) override
+            {
+                addObject(group);
+                traverse(group);
             }
 
             void apply(osg::Drawable& drawable) override
@@ -102,18 +174,35 @@ namespace Resource
                     for (const SceneUtil::MorphGeometry::MorphTarget& target : morph->getMorphTargetList())
                         addArray(target.getOffsets());
                 }
+                else if (const auto* const particles = dynamic_cast<const osgParticle::ParticleSystem*>(&drawable))
+                    add(*particles);
             }
 
             TemplateBytes mBytes;
 
         private:
-            void addCallbacks(const osg::Callback* callback)
+            void addCallbacks(osg::Callback* callback)
             {
                 for (; callback != nullptr; callback = callback->getNestedCallback())
-                    mBytes.mObjects += blockOf(callback);
+                {
+                    addCallback(*callback);
+                    // The loader gathers a state set's controllers under one updater, which shows them itself.
+                    if (auto* const composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback))
+                        for (std::size_t at = 0; at < composite->getNumControllers(); ++at)
+                            addCallback(*composite->getController(at));
+                    else if (const auto* const manager
+                        = dynamic_cast<const osgAnimation::AnimationManagerBase*>(callback))
+                        add(*manager);
+                }
             }
 
-            void addObject(const osg::Node& node)
+            void addCallback(const osg::Callback& callback)
+            {
+                mBytes.mObjects += blockOf(&callback);
+                mBytes.mHeld += heldBy(&callback, mSeen);
+            }
+
+            void addObject(osg::Node& node)
             {
                 mBytes.mObjects += blockOf(&node);
                 addCallbacks(node.getUpdateCallback());
@@ -123,7 +212,10 @@ namespace Resource
                 {
                     mBytes.mObjects += blockOf(user);
                     for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
+                    {
                         mBytes.mObjects += blockOf(user->getUserObject(at));
+                        mBytes.mHeld += heldBy(user->getUserObject(at), mSeen);
+                    }
                 }
             }
 
@@ -133,6 +225,51 @@ namespace Resource
                     return;
                 addObject(*source);
                 add(*source);
+            }
+
+            /// The animations a model read through osgAnimation keeps, each channel with the keyframes its sampler
+            /// holds: the template's are the ones read, and a keyframe entry's channels are clones that share them.
+            void add(const osgAnimation::AnimationManagerBase& manager)
+            {
+                const osgAnimation::AnimationList& animations = manager.getAnimationList();
+                mBytes.mHeld
+                    += std::uint64_t{ animations.capacity() } * sizeof(osgAnimation::AnimationList::value_type);
+                for (const osg::ref_ptr<osgAnimation::Animation>& animation : animations)
+                {
+                    if (animation == nullptr)
+                        continue;
+                    const osgAnimation::ChannelList& channels = animation->getChannels();
+                    mBytes.mHeld += blockOf(animation.get())
+                        + std::uint64_t{ channels.capacity() } * sizeof(osgAnimation::ChannelList::value_type);
+                    for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels)
+                    {
+                        mBytes.mHeld += channelBytes(*channel);
+                        const osgAnimation::Sampler* const sampler = channel->getSampler();
+                        const osgAnimation::KeyframeContainer* const keys
+                            = sampler == nullptr ? nullptr : sampler->getKeyframeContainer();
+                        if (mSeen.meets(keys))
+                            mBytes.mHeld += containerBytes(*keys);
+                    }
+                }
+            }
+
+            /// A particle system's particles, by their count: the list's capacity is the system's own.
+            void add(const osgParticle::ParticleSystem& particles)
+            {
+                mBytes.mGeometry
+                    += static_cast<std::uint64_t>(particles.numParticles()) * sizeof(osgParticle::Particle);
+                addCurves(particles.getDefaultParticleTemplate());
+                for (std::int32_t at = 0; at < particles.numParticles(); ++at)
+                    addCurves(*particles.getParticle(at));
+            }
+
+            /// A particle shares its three curves with the one it was copied from.
+            void addCurves(const osgParticle::Particle& particle)
+            {
+                for (const osgParticle::Interpolator* const curve : { particle.getSizeInterpolator(),
+                         particle.getAlphaInterpolator(), particle.getColorInterpolator() })
+                    if (mSeen.meets(curve))
+                        mBytes.mObjects += blockOf(curve);
             }
 
             /// A buffer object stands under every array and index list that names it, and is counted where the
@@ -171,23 +308,11 @@ namespace Resource
                     if (const osg::DrawElements* const elements = primitives->getDrawElements())
                         mBytes.mGeometry += elements->getTotalDataSize();
                 }
-                if (const osg::UserDataContainer* const user = geometry.getUserDataContainer())
-                    for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
-                        if (const auto* const derived = dynamic_cast<const DerivedBytes*>(user->getUserObject(at)))
-                            mBytes.mGeometry += derived->getBytes();
             }
-        };
 
-        /// A list no controller took dies with its file: its record's is then the one pointer to it, as it is
-        /// counted on the loader's thread before anything else sees the file.
-        template <class Keys>
-            requires requires(const Keys& keys) { keys.mKeys.capacity(); }
-        std::uint64_t keyListBytes(const std::shared_ptr<Keys>& keys)
-        {
-            if (keys == nullptr || keys.use_count() == 1)
-                return 0;
-            return sizeof(Keys) + std::uint64_t{ keys->mKeys.capacity() } * sizeof(typename Keys::MapType::value_type);
-        }
+            /// One count's: a key list two controllers of the template hold is stated once.
+            SeenBlocks mSeen;
+        };
 
         std::uint64_t collisionBytes(btCollisionShape& shape)
         {
@@ -254,19 +379,22 @@ namespace Resource
         return bytes;
     }
 
-    std::uint64_t keyframeBytes(const Nif::NIFFile& file, const SceneUtil::KeyframeHolder& holder)
+    std::uint64_t trackBytes(const Animation& track)
     {
+        const std::vector<osg::ref_ptr<osgAnimation::Channel>>& channels = track.getChannels();
+        std::uint64_t bytes
+            = blockOf(&track) + std::uint64_t{ channels.capacity() } * sizeof(osg::ref_ptr<osgAnimation::Channel>);
+        for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels)
+            bytes += channelBytes(*channel);
+        return bytes;
+    }
+
+    std::uint64_t keyframeBytes(const SceneUtil::KeyframeHolder& holder)
+    {
+        SeenBlocks seen;
         std::uint64_t bytes = 0;
-        for (const std::unique_ptr<Nif::Record>& record : file.mRecords)
-        {
-            if (record == nullptr || record->mRecordType != Nif::RC_NiKeyframeData)
-                continue;
-            const auto& data = static_cast<const Nif::NiKeyframeData&>(*record);
-            bytes += keyListBytes(data.mRotations) + keyListBytes(data.mXRotations) + keyListBytes(data.mYRotations)
-                + keyListBytes(data.mZRotations) + keyListBytes(data.mTranslations) + keyListBytes(data.mScales);
-        }
         for (const auto& [node, controller] : holder.mKeyframeControllers)
-            bytes += blockOf(controller.get());
+            bytes += blockOf(controller.get()) + heldBy(controller.get(), seen);
         return bytes;
     }
 

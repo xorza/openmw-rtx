@@ -12,6 +12,7 @@
 #include <components/nif/controller.hpp>
 #include <components/nif/data.hpp>
 #include <components/nif/nifkey.hpp>
+#include <components/resource/heldbytes.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
@@ -86,6 +87,14 @@ namespace NifOsg
                 mLastLowKey = mKeys->mKeys.end();
                 mLastHighKey = mKeys->mKeys.end();
             }
+        }
+
+        /// The heap its key list takes, at the list's capacity, where `seen` meets the list for the first time.
+        std::uint64_t getKeyBytes(Resource::SeenBlocks& seen) const
+        {
+            if (!seen.meets(mKeys.get()))
+                return 0;
+            return sizeof(MapT) + std::uint64_t{ mKeys->mKeys.capacity() } * sizeof(typename MapT::MapType::value_type);
         }
 
         ValueT interpKey(float time) const
@@ -202,7 +211,8 @@ namespace NifOsg
     };
 
     class GeomMorpherController : public SceneUtil::Controller,
-                                  public SceneUtil::NodeCallback<GeomMorpherController, SceneUtil::MorphGeometry*>
+                                  public SceneUtil::NodeCallback<GeomMorpherController, SceneUtil::MorphGeometry*>,
+                                  public Resource::HeldBytes
     {
     public:
         explicit GeomMorpherController(const Nif::NiGeomMorpherController* ctrl);
@@ -212,6 +222,8 @@ namespace NifOsg
         META_Object(NifOsg, GeomMorpherController)
 
         void operator()(SceneUtil::MorphGeometry*, osg::NodeVisitor*);
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
     private:
         std::vector<FloatInterpolator> mKeyFrames;
@@ -227,7 +239,8 @@ namespace NifOsg
 #pragma warning(disable : 4250)
 #endif
     class KeyframeController : public SceneUtil::KeyframeController,
-                               public SceneUtil::NodeCallback<KeyframeController, NifOsg::MatrixTransform*>
+                               public SceneUtil::NodeCallback<KeyframeController, NifOsg::MatrixTransform*>,
+                               public Resource::HeldBytes
     {
     public:
         KeyframeController();
@@ -242,6 +255,8 @@ namespace NifOsg
         KfTransform getCurrentTransformation(osg::NodeVisitor* nv) override;
 
         void operator()(NifOsg::MatrixTransform*, osg::NodeVisitor*);
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
     private:
         QuaternionInterpolator mRotations;
@@ -261,7 +276,7 @@ namespace NifOsg
 #pragma warning(pop)
 #endif
 
-    class UVController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller
+    class UVController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
     {
     public:
         UVController() = default;
@@ -273,6 +288,8 @@ namespace NifOsg
         void setDefaults(osg::StateSet* stateset) override;
         void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override;
 
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
+
     private:
         FloatInterpolator mUTrans;
         FloatInterpolator mVTrans;
@@ -281,7 +298,9 @@ namespace NifOsg
         std::set<std::uint32_t> mTextureUnits;
     };
 
-    class VisController : public SceneUtil::NodeCallback<VisController>, public SceneUtil::Controller
+    class VisController : public SceneUtil::NodeCallback<VisController>,
+                          public SceneUtil::Controller,
+                          public Resource::HeldBytes
     {
     private:
         std::shared_ptr<std::vector<std::pair<float, bool>>> mData;
@@ -298,10 +317,13 @@ namespace NifOsg
         META_Object(NifOsg, VisController)
 
         void operator()(osg::Node* node, osg::NodeVisitor* nv);
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
     };
 
     class RollController : public SceneUtil::NodeCallback<RollController, osg::MatrixTransform*>,
-                           public SceneUtil::Controller
+                           public SceneUtil::Controller,
+                           public Resource::HeldBytes
     {
     private:
         FloatInterpolator mData;
@@ -314,10 +336,12 @@ namespace NifOsg
 
         void operator()(osg::MatrixTransform* node, osg::NodeVisitor* nv);
 
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
+
         META_Object(NifOsg, RollController)
     };
 
-    class AlphaController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller
+    class AlphaController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
     {
     private:
         FloatInterpolator mData;
@@ -331,10 +355,14 @@ namespace NifOsg
 
         void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override;
 
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
+
         META_Object(NifOsg, AlphaController)
     };
 
-    class MaterialColorController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller
+    class MaterialColorController : public SceneUtil::StateSetUpdater,
+                                    public SceneUtil::Controller,
+                                    public Resource::HeldBytes
     {
     public:
         MaterialColorController(const Nif::NiMaterialColorController* ctrl, const SceneUtil::Material* baseMaterial);
@@ -347,6 +375,8 @@ namespace NifOsg
 
         void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override;
 
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
+
     private:
         Vec3Interpolator mData;
         Nif::NiMaterialColorController::TargetColor mTargetColor{
@@ -355,7 +385,7 @@ namespace NifOsg
         osg::ref_ptr<const SceneUtil::Material> mBaseMaterial;
     };
 
-    class FlipController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller
+    class FlipController : public SceneUtil::StateSetUpdater, public SceneUtil::Controller, public Resource::HeldBytes
     {
     private:
         std::int32_t mTexSlot{ 0 };
@@ -374,6 +404,8 @@ namespace NifOsg
         std::vector<osg::ref_ptr<osg::Texture2D>>& getTextures() { return mTextures; }
 
         void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override;
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
     };
 
     class ParticleSystemController
@@ -395,7 +427,8 @@ namespace NifOsg
     };
 
     class PathController : public SceneUtil::NodeCallback<PathController, NifOsg::MatrixTransform*>,
-                           public SceneUtil::Controller
+                           public SceneUtil::Controller,
+                           public Resource::HeldBytes
     {
     public:
         explicit PathController(const Nif::NiPathController* ctrl);
@@ -405,6 +438,8 @@ namespace NifOsg
         META_Object(NifOsg, PathController)
 
         void operator()(NifOsg::MatrixTransform*, osg::NodeVisitor*);
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
     private:
         Vec3Interpolator mPath;

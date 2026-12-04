@@ -8,7 +8,7 @@
 namespace Rtx
 {
     ModelFold::ModelFold(const ModelFold& copy, const osg::CopyOp& op)
-        : Resource::DerivedBytes(copy, op)
+        : osg::Object(copy, op)
         , mInput(copy.mInput)
         , mKept(copy.mKept)
         , mNormals(copy.mNormals)
@@ -34,7 +34,7 @@ namespace Rtx
         geometry.getOrCreateUserDataContainer()->addUserObject(fold.get());
     }
 
-    std::uint64_t ModelFold::getBytes() const
+    std::uint64_t ModelFold::getHeldBytes(Resource::SeenBlocks& /*seen*/) const
     {
         return mKept.size() * sizeof(std::uint32_t) + mNormals.size() * sizeof(osg::Vec3f)
             + mSources.size() * sizeof(std::uint32_t);

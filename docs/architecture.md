@@ -172,12 +172,24 @@ What the game reads from files (`components/resource`), changed for the handheld
   (`Platform::blockBytes`), as Firefox's
   [memory reporters](https://firefox-source-docs.mozilla.org/performance/memory/memory_reporting.html) ask the
   allocator and compute no size. The caches stated 64% of what their loads held on the Repack, a `.kf` file's bytes
-  for keys 4.5 times as large, and state 90% (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the keyframes
+  for keys 4.5 times as large, and state 97% with the three decisions below
+  (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the keyframes
   and the shapes alone, half of what went unseen; allocations counted around a load by a counter a thread, as
   Unreal's
   [Low-Level Memory Tracker](https://dev.epicgames.com/documentation/unreal-engine/using-the-low-level-memory-tracker-in-unreal-engine)
   tags a scope, which replaces the binary's `operator new` and Bullet's allocator, a count at every allocation,
   and is a diagnostic where Unreal ships it.
+- **An object of an entry states what it holds past its own block** (`Resource::HeldBytes`, the user's decision):
+  a controller its key lists, a deriver's user object what it derived, asked of every callback, user object and
+  particle operator the count meets, as each of Firefox's classes has its `SizeOfExcludingThis`. What two objects
+  of one entry share by a reference count is stated once (`Resource::SeenBlocks`), as Servo's
+  [`MallocConditionalSizeOf`](https://github.com/servo/servo/blob/main/components/malloc_size_of/lib.rs) measures
+  an `Rc` "only if it hasn't been seen before"; what two entries share is the one's that Servo calls the primary
+  reference: a NIF model's key lists are its template's, which holds them once the file is let go, and a COLLADA
+  model's keyframes its template's, whose keyframe entry holds clones that share them. Cost: the NIF file's entry
+  still counts those keys at their bytes in the file, a fifth of them twice. Refused: a table of the NIF record
+  types that hold keys, read where a template is built, which misses a type until it learns it and leaves
+  osgAnimation's uncounted; a list's reference count (`use_count`), which says that it is shared and not by whom.
 - **A skinned or a morphed drawable makes the geometries it poses into at its first cull**
   (`SceneUtil::RigGeometry`, `MorphGeometry`, the user's yes), and an intersection before one reads its source,
   the bind pose the copies held. Each deep-copied its source's vertices, normals and tangents twice where it was

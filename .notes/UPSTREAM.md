@@ -193,15 +193,25 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
 - A model is handed to the renderer where it is loaded (`SceneManager::setModelDeriver`, `Resource::ModelDeriver`),
   once a template on its loader's thread before any other thread sees it, as the image manager hands each image
   read, so the renderer keeps each geometry's fold on it and no reader asks the store for one; what a deriver keeps
-  among a geometry's user objects is counted in the template's bytes (`Resource::DerivedBytes`, `templateBytes`, both
-  in `resource/entrybytes.hpp`). Cost: some twenty lines in `scenemanager.{hpp,cpp}`, a conflict with an edit to
-  `loadTemplate`'s end. Approved with the renderer review's plan (2026-11-20).
+  among a geometry's user objects is counted in the template's bytes (`Resource::HeldBytes`, which the object
+  implements, and `templateBytes` in `resource/entrybytes.hpp`). Cost: some twenty lines in
+  `scenemanager.{hpp,cpp}`, a conflict with an edit to `loadTemplate`'s end. Approved with the renderer review's
+  plan (2026-11-20).
 - What a load states of its entry is counted in a file of the fork's own (`resource/entrybytes.{hpp,cpp}`, the user's
   decision, 2026-12-04), which the four loads call in a line each: the template's walk left `scenemanager.cpp` and the
   shape's `bulletshapemanager.cpp`, and the NIF files' and the keyframes' loads state what was parsed in place of
-  their files' bytes. It reads `Nif::NIFFile::mRecords`, `Nif::NiKeyframeData`'s key lists and
-  `SceneUtil::RigGeometry::getInfluenceData`. Cost: a conflict with a change to those types, none with an edit to a
-  manager but at its load's last lines.
+  their files' bytes. It reads `Nif::NIFFile::mRecords`, `SceneUtil::RigGeometry::getInfluenceData` and
+  `SceneUtil::CompositeStateSetUpdater`'s controllers. Cost: a conflict with a change to those types, none with an
+  edit to a manager but at its load's last lines.
+- What holds animation keys states them (`Resource::HeldBytes` in the fork's `resource/heldbytes.hpp`, the user's
+  yes, 2026-12-04), so a template counts the key lists its controllers share with its NIF file and a keyframe entry
+  asks its controllers in place of the file's records: `NifOsg::ValueInterpolator::getKeyBytes`, the interface as a
+  base and a `getHeldBytes` on `NifOsg`'s `KeyframeController`, `GeomMorpherController`, `UVController`,
+  `VisController`, `RollController`, `AlphaController`, `MaterialColorController`, `FlipController`,
+  `PathController` and `ParticleColorAffector`, and on `SceneUtil::OsgAnimationController`, which states its tracks
+  through the fork's `Resource::trackBytes`. Cost: some 110 lines in `nifosg/controller.{hpp,cpp}`, 20 in
+  `sceneutil/osgacontroller.{hpp,cpp}` and 4 in `nifosg/particle.hpp`; a conflict where upstream edits one of
+  those classes' base lists, and a controller upstream adds states no keys until it is given the interface.
 - `SceneUtil::RigGeometry` and `MorphGeometry` make the two geometries they pose into at their first cull
   (`makePoseGeometries`), not where they are given their source, and `accept(osg::PrimitiveFunctor&)` reads the
   source until then (the user's yes, 2026-12-04): a template and an instance the ray tracer skins on the device

@@ -127,6 +127,43 @@ objects and with a skinned drawable's bones and influences. A block is what the 
   which templates share; 2.6 are particles; and some 10 are the mesh reader's scratch on the loaders' threads,
   under a load's stack and no entry's.
 
+## What a template held and did not state
+
+The three items of the last bullet above, by the same profiles, MiB: the Repack's first stop, its 55 land legs
+with the caches held to 512 MiB, vanilla's first stop.
+
+| under the templates' loads | Repack, first stop | Repack, land | vanilla |
+|---|---:|---:|---:|
+| a skinned drawable's two copies to pose into | 22.5 | 72.2 | 1.7 |
+| a morphed drawable's | 0.65 | 2.2 | 0.07 |
+| the lists a graphics context each | 14.4 | 35.6 | 5.3 |
+| particles and their curves | 2.6 | 5.4 | 1.9 |
+| key lists a NIF model's controllers share with its file | 2.6 | 15.0 | 0.2 |
+
+- Live instances held 4.7, 1.2 and 0.5 MiB of skinned copies more, and 0.37, 0.64 and 0.27 of morphed.
+- No profile of the nine installed has a model read through osgAnimation (a loose `.dae`, `.osgt`, `.osgb` or
+  `.osg`; the same search finds the Repack's 48,547 loose NIF files).
+- With `OSG_MAX_NUMBER_OF_GRAPHICS_CONTEXTS=1` the Repack's first leg holds 12.1 MiB less of its heap in use and
+  with 0, 13.2; its checks pass and its frames stand, a run each.
+
+With the copies made at the first cull, one graphics context stated, and the keys, the particles and their
+operators in the template's count (`Resource::HeldBytes`), the same first legs:
+
+| cache | Repack: stated, held | | vanilla: stated, held | |
+|---|---:|---:|---:|---:|
+| keyframes | 75.0 | 75.8 | 32.5 | 27.9 |
+| collision shapes | 55.5 | 57.4 | 6.0 | 5.3 |
+| scene templates | 232.4 | 242.3 | 58.0 | 60.1 |
+| NIF files | 172.5 | 175.1 | 49.0 | 48.5 |
+| together | 535.4 | 550.5 | 145.5 | 141.8 |
+
+- A Repack template's load holds 35.7 MiB less and states 5.1 more, 96% of it where it stated 82%; the caches
+  together state 97%. No copy to pose into is made over the leg, and the lists a context each come to 0.4 MiB.
+- Flown without the profiler, the leg ends at 1,942.3 MiB of heap in use where it ended at 1,979.4, and at
+  1,893.0 MiB of anonymous memory for 1,936.7; its eleven checks pass and its hit rate stands at 79.48%.
+- What a template's load still holds past its count is the loaders' scratch (the mesh reader's, 5 MiB) and state
+  sets, which templates share.
+
 ## The handheld's tour with the heap in one arena
 
 `GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.mmap_threshold=1048576`, one flight, against the four arenas'

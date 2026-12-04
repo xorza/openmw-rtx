@@ -10,7 +10,7 @@
 #include <osg/Vec3f>
 
 #include <components/contentstore/key.hpp>
-#include <components/resource/entrybytes.hpp>
+#include <components/resource/heldbytes.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 
 namespace Rtx
@@ -19,7 +19,7 @@ namespace Rtx
     /// kept, the normals where the split changed any and what each added vertex copies (`ShapePass::Output`), kept
     /// among the geometry's user objects, which a clone shares, so every reader of the drawable reads its shape off it
     /// and asks nothing of the store. Made once, before any reader sees its template, and never changed.
-    class ModelFold final : public Resource::DerivedBytes
+    class ModelFold final : public osg::Object, public Resource::HeldBytes
     {
     public:
         ModelFold() = default;
@@ -37,7 +37,7 @@ namespace Rtx
         /// Keeps `fold` on `geometry`, which carries none yet.
         static void keep(osg::Geometry& geometry, const osg::ref_ptr<ModelFold>& fold);
 
-        std::uint64_t getBytes() const override;
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
         /// The key of what the fold read (`ShapePass::digest`): a reader whose read keys otherwise folds it itself.
         ContentStore::Key mInput{};

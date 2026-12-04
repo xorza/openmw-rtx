@@ -216,8 +216,6 @@ namespace Resource
     Loaded<std::shared_ptr<const SceneUtil::KeyframeHolder>> KeyframeManager::load(VFS::Path::NormalizedView name)
     {
         auto loaded = std::make_shared<SceneUtil::KeyframeHolder>();
-        // An animation read off a model's template shares the template's, and states nothing here.
-        std::uint64_t bytes = 0;
         constexpr VFS::Path::ExtensionView kf("kf");
         if (name.extension() == kf)
         {
@@ -225,7 +223,6 @@ namespace Resource
             Nif::Reader reader(*file, mEncoder);
             reader.parse(mVFS->get(name));
             NifOsg::Loader::loadKf(*file, *loaded);
-            bytes = keyframeBytes(*file, *loaded);
         }
         else
         {
@@ -238,6 +235,7 @@ namespace Resource
                 scene->accept(rav);
             }
         }
+        const std::uint64_t bytes = keyframeBytes(*loaded);
         return { .mValue = std::move(loaded), .mBytes = bytes };
     }
 

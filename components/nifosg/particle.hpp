@@ -177,7 +177,7 @@ namespace NifOsg
         float mCachedDefaultSize;
     };
 
-    class ParticleColorAffector : public osgParticle::Operator
+    class ParticleColorAffector : public osgParticle::Operator, public Resource::HeldBytes
     {
     public:
         explicit ParticleColorAffector(const Nif::NiColorData* clrdata);
@@ -190,6 +190,8 @@ namespace NifOsg
         META_Object(NifOsg, ParticleColorAffector)
 
         void operate(osgParticle::Particle* particle, double dt) override;
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override { return mData.getKeyBytes(seen); }
 
     private:
         Vec4Interpolator mData;

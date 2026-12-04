@@ -72,12 +72,11 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
    - Left, the user's call: the cell placer's rows, which keep their vectors when a cell goes (`CellRows`), 131 MiB
      at the first stop and 640 at the land's end holding fewer than half the placements; `docs/architecture.md`
      refuses a held row's trim on a one-place figure of 59 to 104 MB.
-   - Left, upstream's, each a proposal and a yes: a skinned drawable makes two copies of its source's vertices,
-     normals and tangents to pose into, in its template and in every instance, which the ray tracer never writes
-     (21 MiB of the Repack's templates at the first stop, the instances not measured); cell stores are never let go,
-     679 MiB over the land; local scripts and their Lua containers made as an object enters the scene, 386 MiB.
-   - Left, the fork's: OpenSceneGraph keeps a list an entry a graphics context in every drawable, buffer object and
-     texture, 11 MiB of the Repack's templates at the first stop, with no context made under the ray tracer.
+   - Done: a skinned or a morphed drawable makes the copies it poses into at its first cull, OpenSceneGraph is told
+     of one graphics context, and a template counts its controllers' keys and its particles. The Repack's first
+     leg holds 37 MiB less of its heap in use, and the caches state 97% of what their loads hold.
+   - Left, upstream's, each a proposal and a yes: cell stores are never let go, 679 MiB over the land; local
+     scripts and their Lua containers made as an object enters the scene, 386 MiB.
    - Held by: the heap's fields a place, `MachineStalls` a place, the caches' line a stop against a heap profile of
      the same leg (`heaptrack` in a capped cgroup).
 

@@ -1171,6 +1171,7 @@ target_sources(
                 resource/bulletshapemanager.hpp
                 resource/cachestats.hpp
                 resource/entrybytes.hpp
+                resource/heldbytes.hpp
                 resource/errormarker.hpp
                 resource/foreachbulletobject.hpp
                 resource/imageheader.hpp

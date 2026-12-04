@@ -1,4 +1,5 @@
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -21,7 +22,16 @@
 #include <osg/Image>
 #include <osg/PrimitiveSet>
 #include <osg/Texture2D>
+#include <osg/Vec3>
 #include <osg/ref_ptr>
+#include <osgAnimation/Animation>
+#include <osgAnimation/BasicAnimationManager>
+#include <osgAnimation/Channel>
+#include <osgAnimation/Keyframe>
+#include <osgAnimation/Sampler>
+#include <osgParticle/ModularProgram>
+#include <osgParticle/Particle>
+#include <osgParticle/ParticleSystem>
 
 #include <components/nif/controller.hpp>
 #include <components/nif/data.hpp>
@@ -30,12 +40,17 @@
 #include <components/nif/node.hpp>
 #include <components/nif/record.hpp>
 #include <components/nifosg/controller.hpp>
+#include <components/nifosg/particle.hpp>
 #include <components/platform/heap.hpp>
+#include <components/resource/animation.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/entrybytes.hpp>
+#include <components/resource/heldbytes.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
+#include <components/sceneutil/osgacontroller.hpp>
 #include <components/sceneutil/riggeometry.hpp>
+#include <components/sceneutil/statesetupdater.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource
@@ -49,6 +64,129 @@ namespace Resource
             return Platform::blockBytes(dynamic_cast<const void*>(object));
         }
 
+        /// The controller a loader makes of a keyframe record, sharing the record's lists.
+        osg::ref_ptr<NifOsg::KeyframeController> keyframeControllerOf(Nif::NiKeyframeData& data)
+        {
+            Nif::NiKeyframeController record;
+            record.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
+            record.mData = Nif::NiKeyframeDataPtr(&data);
+            return new NifOsg::KeyframeController(&record);
+        }
+
+        /// **A block is met once, and null never**, in whatever order blocks come.
+        TEST(ResourceHeldBytesTest, aBlockIsMetOnceAndNullNever)
+        {
+            const std::array<std::int32_t, 3> blocks{};
+            SeenBlocks seen;
+            EXPECT_TRUE(seen.meets(&blocks[1]));
+            EXPECT_TRUE(seen.meets(blocks.data()));
+            EXPECT_TRUE(seen.meets(&blocks[2]));
+            for (const std::int32_t& block : blocks)
+                EXPECT_FALSE(seen.meets(&block)) << &block - blocks.data();
+            EXPECT_FALSE(seen.meets(nullptr));
+            EXPECT_FALSE(seen.meets(nullptr));
+        }
+
+        /// **Each controller states every list it holds, at its capacity beside the list itself**, shown by lists of
+        /// different lengths a member: a key of a float is 16 bytes, of a vector 40, of a flag 8, and a visibility
+        /// record's own list a time and a flag, 8. A list of interpolators or of textures is its room.
+        TEST(ResourceHeldBytesTest, eachControllerStatesEveryListItHolds)
+        {
+            const auto floats = [](const std::size_t room) {
+                auto keys = std::make_shared<Nif::FloatKeyMap>();
+                keys->mKeys.reserve(room);
+                return keys;
+            };
+            const auto vectors = [](const std::size_t room) {
+                auto keys = std::make_shared<Nif::Vector3KeyMap>();
+                keys->mKeys.reserve(room);
+                return keys;
+            };
+            const auto held = [](const HeldBytes& holder) {
+                SeenBlocks seen;
+                return holder.getHeldBytes(seen);
+            };
+            constexpr std::uint64_t floatList = sizeof(Nif::FloatKeyMap);
+            constexpr std::uint64_t vectorList = sizeof(Nif::Vector3KeyMap);
+            ASSERT_EQ(sizeof(Nif::BoolKeyMap::MapType::value_type), 8u) << "4 of time, 3 x 1, rounded to four";
+
+            Nif::NiUVData scrolling;
+            for (std::size_t list = 0; list < scrolling.mKeyList.size(); ++list)
+                scrolling.mKeyList[list] = floats(list + 1);
+            const osg::ref_ptr<NifOsg::UVController> scrolls = new NifOsg::UVController(&scrolling, { 0 });
+            EXPECT_EQ(held(*scrolls), 4 * floatList + (1 + 2 + 3 + 4) * 16);
+
+            Nif::NiFloatData rolling;
+            rolling.mKeyList = floats(2);
+            Nif::NiRollController roll;
+            roll.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
+            roll.mData = Nif::NiFloatDataPtr(&rolling);
+            const osg::ref_ptr<NifOsg::RollController> rolls = new NifOsg::RollController(&roll);
+            EXPECT_EQ(held(*rolls), floatList + 2 * 16);
+
+            Nif::NiPosData colouring;
+            colouring.mKeyList = vectors(3);
+            Nif::NiMaterialColorController colour;
+            colour.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
+            colour.mData = Nif::NiPosDataPtr(&colouring);
+            const osg::ref_ptr<NifOsg::MaterialColorController> colours
+                = new NifOsg::MaterialColorController(&colour, nullptr);
+            EXPECT_EQ(held(*colours), vectorList + 3 * 40);
+
+            Nif::NiPosData along;
+            along.mKeyList = vectors(2);
+            Nif::NiFloatData percent;
+            percent.mKeyList = floats(5);
+            Nif::NiPathController path;
+            path.mPathData = Nif::NiPosDataPtr(&along);
+            path.mPercentData = Nif::NiFloatDataPtr(&percent);
+            const osg::ref_ptr<NifOsg::PathController> follows = new NifOsg::PathController(&path);
+            EXPECT_EQ(held(*follows), vectorList + 2 * 40 + floatList + 5 * 16);
+
+            // A visibility controller holds its record's own list, or its interpolator's keys.
+            Nif::NiVisData showing;
+            showing.mKeys = std::make_shared<std::vector<std::pair<float, bool>>>();
+            showing.mKeys->reserve(3);
+            Nif::NiVisController show;
+            show.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
+            show.mData = Nif::NiVisDataPtr(&showing);
+            const osg::ref_ptr<NifOsg::VisController> shows = new NifOsg::VisController(&show, 0);
+            EXPECT_EQ(held(*shows), sizeof(std::vector<std::pair<float, bool>>) + 3 * 8);
+
+            Nif::NiBoolData flags;
+            flags.mKeyList = std::make_shared<Nif::BoolKeyMap>();
+            flags.mKeyList->mKeys.reserve(4);
+            Nif::NiBoolInterpolator flagged;
+            flagged.mRecordType = Nif::RC_NiBoolInterpolator;
+            flagged.mData = Nif::NiBoolDataPtr(&flags);
+            Nif::NiVisController blink;
+            blink.mInterpolator = Nif::NiInterpolatorPtr(&flagged);
+            const osg::ref_ptr<NifOsg::VisController> blinks = new NifOsg::VisController(&blink, 0);
+            EXPECT_EQ(held(*blinks), sizeof(Nif::BoolKeyMap) + 4 * 8);
+
+            // Two morphs' lists, and the room for their two interpolators.
+            Nif::NiMorphData morphing;
+            morphing.mMorphs.resize(2);
+            morphing.mMorphs[0].mKeyFrames = floats(2);
+            morphing.mMorphs[1].mKeyFrames = floats(1);
+            Nif::NiGeomMorpherController morph;
+            morph.mData = Nif::NiMorphDataPtr(&morphing);
+            const osg::ref_ptr<NifOsg::GeomMorpherController> morphs = new NifOsg::GeomMorpherController(&morph);
+            EXPECT_EQ(held(*morphs), 2 * sizeof(NifOsg::FloatInterpolator) + 2 * floatList + (2 + 1) * 16);
+
+            // Three textures to flip through, and the keys of the interpolator that times them.
+            Nif::NiFloatData timing;
+            timing.mKeyList = floats(6);
+            Nif::NiFloatInterpolator timed;
+            timed.mRecordType = Nif::RC_NiFloatInterpolator;
+            timed.mData = Nif::NiFloatDataPtr(&timing);
+            Nif::NiFlipController flip;
+            flip.mInterpolator = Nif::NiInterpolatorPtr(&timed);
+            const std::vector<osg::ref_ptr<osg::Texture2D>> textures(3);
+            const osg::ref_ptr<NifOsg::FlipController> flips = new NifOsg::FlipController(&flip, textures);
+            EXPECT_EQ(held(*flips), 3 * sizeof(osg::ref_ptr<osg::Texture2D>) + floatList + 6 * 16);
+        }
+
         /// **A template is kept by its geometry's bytes and by the blocks of what holds them, and not by its
         /// images'**, which the image cache counts once however many templates share one. The geometry: three
         /// vertices (36 bytes), their normals (36) and one set of coordinates (24), three 16-bit indices (6), and a
@@ -58,7 +196,10 @@ namespace Resource
         /// with no weight in neither; a morphed drawable adds its source's two vertices (24) and a target's two
         /// offsets (24). The objects: each node and drawable, each array and primitive set, a buffer object once
         /// for the arrays that share it, each callback of a chain of each kind and each user object, and no state
-        /// set.
+        /// set. What its callbacks and operators hold: the three rotation keys (104 bytes each) of a keyframe record
+        /// two controllers share, once; the two alpha keys (16) of a controller under a state set's composite
+        /// updater; the two colour keys (52) of a particle program's operator. Two particles, copies of one, are
+        /// their two bodies and the three curves they share, beside the three of their system's own template.
         TEST(ResourceEntryBytesTest, aTemplateIsKeptByItsGeometryAndTheObjectsThatHoldIt)
         {
             osg::ref_ptr<osg::Image> image = new osg::Image;
@@ -153,6 +294,118 @@ namespace Resource
                 + blockOf(geometry->getUserDataContainer()->getUserObject(0));
             EXPECT_EQ(templateBytes(*root).mGeometry, 198u + skinBytes);
             EXPECT_EQ(templateBytes(*root).mObjects, objects);
+            EXPECT_EQ(templateBytes(*root).mHeld, 0u) << "a callback or a value that states nothing";
+
+            Nif::NiKeyframeData turning;
+            turning.mRotations = std::make_shared<Nif::QuaternionKeyMap>();
+            turning.mRotations->mKeys.reserve(3);
+            const osg::ref_ptr<NifOsg::KeyframeController> turns = keyframeControllerOf(turning);
+            const osg::ref_ptr<NifOsg::KeyframeController> turnsToo = keyframeControllerOf(turning);
+            osg::ref_ptr<osg::Group> arm = new osg::Group;
+            osg::ref_ptr<osg::Group> hand = new osg::Group;
+            arm->setUpdateCallback(turns.get());
+            hand->setUpdateCallback(turnsToo.get());
+            arm->addChild(hand);
+            root->addChild(arm);
+            objects += blockOf(arm.get()) + blockOf(hand.get()) + blockOf(turns.get()) + blockOf(turnsToo.get());
+            std::uint64_t held = sizeof(Nif::QuaternionKeyMap) + 3 * 104;
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "a list two controllers share";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
+            Nif::NiFloatData fading;
+            fading.mKeyList = std::make_shared<Nif::FloatKeyMap>();
+            fading.mKeyList->mKeys.reserve(2);
+            Nif::NiAlphaController fade;
+            fade.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
+            fade.mData = Nif::NiFloatDataPtr(&fading);
+            const osg::ref_ptr<NifOsg::AlphaController> fades = new NifOsg::AlphaController(&fade);
+            osg::ref_ptr<SceneUtil::CompositeStateSetUpdater> composite = new SceneUtil::CompositeStateSetUpdater;
+            composite->addController(fades);
+            geometry->setUpdateCallback(composite.get());
+            objects += blockOf(composite.get()) + blockOf(fades.get());
+            held += sizeof(Nif::FloatKeyMap) + 2 * 16;
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "a controller under a composite";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
+            Nif::NiColorData colours;
+            colours.mKeyMap = std::make_shared<Nif::Vector4KeyMap>();
+            colours.mKeyMap->mKeys.reserve(2);
+            ASSERT_EQ(sizeof(Nif::Vector4KeyMap::MapType::value_type), 52u) << "4 of time, 3 x 16";
+            osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
+            const osg::ref_ptr<NifOsg::ParticleColorAffector> tint = new NifOsg::ParticleColorAffector(&colours);
+            program->addOperator(tint);
+            root->addChild(program);
+            objects += blockOf(program.get()) + blockOf(tint.get());
+            held += sizeof(Nif::Vector4KeyMap) + 2 * 52;
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "a particle program's operator";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
+            osg::ref_ptr<osgParticle::ParticleSystem> sparks = new osgParticle::ParticleSystem;
+            const osgParticle::Particle spark;
+            sparks->createParticle(&spark);
+            sparks->createParticle(&spark);
+            root->addChild(sparks);
+            ASSERT_EQ(sparks->numParticles(), 2);
+            const osgParticle::Particle& own = sparks->getDefaultParticleTemplate();
+            objects += blockOf(sparks.get()) + blockOf(spark.getSizeInterpolator())
+                + blockOf(spark.getAlphaInterpolator()) + blockOf(spark.getColorInterpolator())
+                + blockOf(own.getSizeInterpolator()) + blockOf(own.getAlphaInterpolator())
+                + blockOf(own.getColorInterpolator());
+            EXPECT_EQ(templateBytes(*root).mGeometry, 198u + skinBytes + 2 * sizeof(osgParticle::Particle));
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+            EXPECT_EQ(
+                templateBytes(*root).total(), 198u + skinBytes + 2 * sizeof(osgParticle::Particle) + held + objects);
+        }
+
+        /// **An animation read through osgAnimation is its template's, keyframes and all, and its keyframe entry's
+        /// channels are clones without them**: the template's animation manager holds its list of one animation, the
+        /// animation its list of one channel, and the channel itself, its sampler, its target, a name past what a
+        /// string holds in itself, and the container with room for four keys of a time and a vector. The entry's
+        /// controller holds one track of the channel's clone, which shares the container and states none of it.
+        TEST(ResourceEntryBytesTest, anOsgAnimationsKeyframesAreItsTemplatesAndItsClonesTheEntrys)
+        {
+            osg::ref_ptr<osgAnimation::Vec3LinearChannel> channel = new osgAnimation::Vec3LinearChannel;
+            channel->setName("translate");
+            channel->setTargetName("Bip01 L UpperArm Twist");
+            osgAnimation::Vec3KeyframeContainer* const keys
+                = channel->getOrCreateSampler()->getOrCreateKeyframeContainer();
+            keys->reserve(4);
+            keys->push_back(osgAnimation::Vec3Keyframe(0.0, osg::Vec3(1.0f, 2.0f, 3.0f)));
+            osg::ref_ptr<osgAnimation::Animation> animation = new osgAnimation::Animation;
+            animation->addChannel(channel);
+            osg::ref_ptr<osgAnimation::BasicAnimationManager> manager = new osgAnimation::BasicAnimationManager;
+            manager->registerAnimation(animation);
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            root->setUpdateCallback(manager.get());
+
+            const auto beside = [](osgAnimation::Channel& of) {
+                return blockOf(&of) + blockOf(of.getSampler()) + blockOf(of.getTarget()) + of.getTargetName().capacity()
+                    + 1;
+            };
+            ASSERT_GE(channel->getTargetName().capacity(), 22u);
+            const std::uint64_t keyframes = blockOf(keys) + 4 * sizeof(osgAnimation::Vec3Keyframe);
+            EXPECT_EQ(templateBytes(*root).mHeld,
+                manager->getAnimationList().capacity() * sizeof(osg::ref_ptr<osgAnimation::Animation>)
+                    + blockOf(animation.get())
+                    + animation->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>)
+                    + beside(*channel) + keyframes);
+            EXPECT_EQ(templateBytes(*root).mObjects, blockOf(root.get()) + blockOf(manager.get()));
+
+            const osg::ref_ptr<osgAnimation::Channel> clone = channel->clone();
+            ASSERT_EQ(clone->getSampler()->getKeyframeContainer(), keys) << "a clone with keyframes of its own";
+            ASSERT_NE(clone->getSampler(), channel->getSampler());
+            osg::ref_ptr<Animation> track = new Animation;
+            track->addChannel(clone);
+            osg::ref_ptr<SceneUtil::OsgAnimationController> controller = new SceneUtil::OsgAnimationController;
+            controller->addMergedAnimationTrack(track);
+            controller->setEmulatedAnimations({ SceneUtil::EmulatedAnimation{} });
+            SceneUtil::KeyframeHolder holder;
+            holder.mKeyframeControllers.emplace("bip01", controller);
+            // A list of one made by one push or copied from a list of one has room for one.
+            EXPECT_EQ(keyframeBytes(holder),
+                blockOf(controller.get()) + sizeof(SceneUtil::EmulatedAnimation) + sizeof(osg::ref_ptr<Animation>)
+                    + blockOf(track.get())
+                    + track->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>) + beside(*clone));
         }
 
         /// **A NIF file's records are counted by their blocks**, a record of each type its own, and a record the
@@ -168,12 +421,11 @@ namespace Resource
             EXPECT_EQ(recordBytes(file), blockOf(file.mRecords[0].get()) + blockOf(file.mRecords[2].get()));
         }
 
-        /// **A keyframe file is kept by the keys its controllers took, as they stand in memory, and by its
-        /// controllers**: a rotation key is a time and three quaternions of doubles, 104 bytes, a translation key a
-        /// time and three vectors, 40, a scale's 16, each list at its capacity beside the list itself. A list no
-        /// controller took goes with the file and adds nothing, nor do keys of another kind of record or a list a
-        /// record has none of.
-        TEST(ResourceEntryBytesTest, aKeyframeFileIsKeptByItsKeysAndItsControllers)
+        /// **A keyframe entry is kept by its controllers and by the key lists they hold, as the lists stand in
+        /// memory**: a rotation key is a time and three quaternions of doubles, 104 bytes, a translation key a time
+        /// and three vectors, 40, a scale's 16, each list at its capacity beside the list itself. A list two
+        /// controllers hold is stated once.
+        TEST(ResourceEntryBytesTest, aKeyframeEntryIsKeptByItsControllersAndTheKeysTheyHold)
         {
             using Rotation = Nif::QuaternionKeyMap::MapType::value_type;
             using Translation = Nif::Vector3KeyMap::MapType::value_type;
@@ -182,55 +434,32 @@ namespace Resource
             ASSERT_EQ(sizeof(Translation), 40u) << "4 of time, 3 x 12";
             ASSERT_EQ(sizeof(Scale), 16u) << "4 of time, 3 x 4";
 
-            constexpr VFS::Path::NormalizedView path("meshes/held.kf");
-            Nif::NIFFile file(path);
             SceneUtil::KeyframeHolder holder;
-            EXPECT_EQ(keyframeBytes(file, holder), 0u);
+            EXPECT_EQ(keyframeBytes(holder), 0u);
 
-            // The controller a loader makes of a keyframe record, sharing the record's lists.
-            const auto controllerOf = [](Nif::NiKeyframeData& data) {
-                Nif::NiKeyframeController record;
-                record.mInterpolator = Nif::NiInterpolatorPtr(nullptr);
-                record.mData = Nif::NiKeyframeDataPtr(&data);
-                return osg::ref_ptr<NifOsg::KeyframeController>(new NifOsg::KeyframeController(&record));
-            };
-
-            auto data = std::make_unique<Nif::NiKeyframeData>();
-            data->mRecordType = Nif::RC_NiKeyframeData;
-            data->mRotations = std::make_shared<Nif::QuaternionKeyMap>();
-            data->mRotations->mKeys.reserve(3);
-            data->mTranslations = std::make_shared<Nif::Vector3KeyMap>();
-            data->mTranslations->mKeys.reserve(2);
-            Nif::NiKeyframeData& moved = *data;
-            file.mRecords.push_back(std::move(data));
-            EXPECT_EQ(keyframeBytes(file, holder), 0u) << "lists no controller took, which go with the file";
-
-            const osg::ref_ptr<NifOsg::KeyframeController> first = controllerOf(moved);
+            Nif::NiKeyframeData moved;
+            moved.mRotations = std::make_shared<Nif::QuaternionKeyMap>();
+            moved.mRotations->mKeys.reserve(3);
+            moved.mTranslations = std::make_shared<Nif::Vector3KeyMap>();
+            moved.mTranslations->mKeys.reserve(2);
+            const osg::ref_ptr<NifOsg::KeyframeController> first = keyframeControllerOf(moved);
             holder.mKeyframeControllers.emplace("Bip01", first);
             const std::uint64_t keys = sizeof(Nif::QuaternionKeyMap) + 3 * 104 + sizeof(Nif::Vector3KeyMap) + 2 * 40;
-            EXPECT_EQ(keyframeBytes(file, holder), keys + blockOf(first.get()));
+            EXPECT_EQ(keyframeBytes(holder), keys + blockOf(first.get()));
 
-            auto floats = std::make_unique<Nif::NiFloatData>();
-            floats->mRecordType = Nif::RC_NiFloatData;
-            floats->mKeyList = std::make_shared<Nif::FloatKeyMap>();
-            floats->mKeyList->mKeys.reserve(100);
-            const Nif::FloatKeyMapPtr shared = floats->mKeyList;
-            file.mRecords.push_back(std::move(floats));
-            file.mRecords.push_back(nullptr);
-            ASSERT_EQ(shared.use_count(), 2);
-            EXPECT_EQ(keyframeBytes(file, holder), keys + blockOf(first.get()))
-                << "a float controller's keys counted as a keyframe's";
+            const osg::ref_ptr<NifOsg::KeyframeController> again = keyframeControllerOf(moved);
+            holder.mKeyframeControllers.emplace("Bip01 Spine", again);
+            EXPECT_EQ(keyframeBytes(holder), keys + blockOf(first.get()) + blockOf(again.get()))
+                << "the lists two controllers share";
 
-            auto scaled = std::make_unique<Nif::NiKeyframeData>();
-            scaled->mRecordType = Nif::RC_NiKeyframeData;
-            scaled->mScales = std::make_shared<Nif::FloatKeyMap>();
-            scaled->mScales->mKeys.reserve(5);
-            Nif::NiKeyframeData& grown = *scaled;
-            file.mRecords.push_back(std::move(scaled));
-            const osg::ref_ptr<NifOsg::KeyframeController> second = controllerOf(grown);
+            Nif::NiKeyframeData grown;
+            grown.mScales = std::make_shared<Nif::FloatKeyMap>();
+            grown.mScales->mKeys.reserve(5);
+            const osg::ref_ptr<NifOsg::KeyframeController> second = keyframeControllerOf(grown);
             holder.mKeyframeControllers.emplace("Bip01 Head", second);
             const std::uint64_t scales = sizeof(Nif::FloatKeyMap) + 5 * 16;
-            EXPECT_EQ(keyframeBytes(file, holder), keys + scales + blockOf(first.get()) + blockOf(second.get()));
+            EXPECT_EQ(keyframeBytes(holder),
+                keys + scales + blockOf(first.get()) + blockOf(again.get()) + blockOf(second.get()));
         }
 
         /// **A shape is kept by its triangles and the tree over them**: two triangles of a mesh with a vector a

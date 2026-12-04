@@ -1,5 +1,7 @@
 #include "osgacontroller.hpp"
 
+#include <cstdint>
+
 #include <osg/MatrixTransform>
 #include <osg/Node>
 #include <osg/NodeVisitor>
@@ -11,6 +13,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/resource/animation.hpp>
+#include <components/resource/entrybytes.hpp>
 
 #include "keyframe.hpp"
 
@@ -183,5 +186,14 @@ namespace SceneUtil
     void OsgAnimationController::addMergedAnimationTrack(const osg::ref_ptr<Resource::Animation>& animationTrack)
     {
         mMergedAnimationTracks.emplace_back(animationTrack);
+    }
+
+    std::uint64_t OsgAnimationController::getHeldBytes(Resource::SeenBlocks& /*seen*/) const
+    {
+        std::uint64_t bytes = std::uint64_t{ mEmulatedAnimations.capacity() } * sizeof(EmulatedAnimation)
+            + std::uint64_t{ mMergedAnimationTracks.capacity() } * sizeof(osg::ref_ptr<Resource::Animation>);
+        for (const osg::ref_ptr<Resource::Animation>& track : mMergedAnimationTracks)
+            bytes += Resource::trackBytes(*track);
+        return bytes;
     }
 }
