@@ -82,8 +82,9 @@ handheld at 1280x800 over 300 with its clock held, the AMD iGPU at 1280x720 over
 - **The AMD iGPU's Repack stands 19 to 20% over them outdoors and where it stood indoors**: the ship 79.54 against
   66.77, the ship at dawn 94.69 against 78.75, the guild 54.65 against 54.64, the three legs within 0.4% of each
   other. The card's zones sum to 78.2 and 90.3 ms there, so the time is the card's, under a host whose update and
-  walk take 17 ms each outdoors and 5 and 1.5 in the guild. The earlier figures were taken as a background task and
-  these at an interactive program's priority; whether that is the difference was not measured.
+  walk take 17 ms each outdoors and 5 and 1.5 in the guild. The two are of two profiles of the Repack on that
+  machine, the earlier one without the grass these ran with: 38,677 instances at the ship against 68,870
+  (`2026-12-04-the-amd-igpus-repack-outdoors.md`).
 
 ## The desk's checks
 
