@@ -423,7 +423,8 @@ namespace Rtx
         /// rate, and one that rises is taken at once**: a 2048² read at a footprint step of 21 asks level 0
         /// (21 − 32 + log2 2048 = 0); asked at 24 instead it asks level 3. At a step of a sixty-fourth the fall is seen
         /// on one frame and taken on the thirty-second after it, half a second on; at a thirty-second, on the
-        /// sixteenth; and under frames of no step, a stop's, never. Asked at 21 again, level 0 at once.
+        /// sixteenth; and under frames of no step, a stop's, never. The plan keeps the level that stands, under a cap
+        /// with room for it. Asked at 21 again, level 0 at once.
         TEST(RtxResidencyTest, aWantThatFallsIsHeldHalfASecondAndOneThatRisesIsTakenAtOnce)
         {
             for (const std::uint32_t perSecond : { 64u, 32u })
@@ -449,7 +450,8 @@ namespace Rtx
                 EXPECT_EQ(world.planOf(texture).mWanted, 0u) << "a fallen want taken before half a second";
                 world.frame();
                 EXPECT_EQ(world.planOf(texture).mWanted, 3u);
-                EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(3));
+                EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(0))
+                    << "a want that fell lowered with room to spare";
 
                 world.mScene.unask(std::move(asked));
                 asked = world.mScene.askMaterial(material, 21);
@@ -458,6 +460,165 @@ namespace Rtx
                 world.mScene.unask(std::move(asked));
                 world.mScene.drop(std::move(held));
             }
+        }
+
+        /// **A want that falls where nothing finer stands or is on its way is taken at once**: the hold keeps a level
+        /// from being lowered and raised again, and here there is none to lower. A 2048² first asked at a step of 24
+        /// asks level 3, and the feed is asked for level 3 and never for level 0, which a row's want reads as before
+        /// its first. Kept once nothing asks or demands it, it stands on at level 3 with a want of 0, as a texture
+        /// nobody asks reads; asked at 23 it wants level 2 on that frame, finer than what stands, and the feed is
+        /// asked for level 2. Kept again and asked at 23 again, it wants the level it stands at on that frame, and the
+        /// feed is asked nothing more.
+        /// **A level on its way counts as one that stands**: a second 2048² asked at 21, its level 0 asked of the feed,
+        /// and at 24 before the texels came keeps its want of 0 and stands level 0.
+        TEST(RtxResidencyTest, aWantThatFallsWhereNothingFinerStandsIsTakenAtOnce)
+        {
+            World world(1024 * sMiB);
+            const TextureIndex texture = world.texture("textures/far.dds", 2048, HoldTier::Kept);
+            MaterialIndex material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
+            MaterialHold held = world.mScene.holdMaterial(material, HoldTier::Shown);
+            MaterialAsk asked = world.mScene.askMaterial(material, 24);
+            world.frame();
+            EXPECT_EQ(world.planOf(texture).mWanted, 3u) << "a first want held as a fall from level 0";
+            ASSERT_EQ(world.mFeed.getAsked().size(), 1u);
+            EXPECT_EQ(world.mFeed.getAsked()[0].mLevel, 3u);
+            world.frames(2);
+            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(3));
+
+            world.mScene.unask(std::move(asked));
+            world.mScene.drop(std::move(held));
+            world.frames(3);
+            ASSERT_EQ(world.planOf(texture).mTier, HoldTier::Kept);
+            ASSERT_EQ(world.planOf(texture).mWanted, 0u);
+            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(3));
+
+            material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
+            held = world.mScene.holdMaterial(material, HoldTier::Shown);
+            asked = world.mScene.askMaterial(material, 23);
+            world.frame();
+            EXPECT_EQ(world.planOf(texture).mWanted, 2u) << "a want after nobody asked held as a fall from level 0";
+            ASSERT_EQ(world.mFeed.getAsked().size(), 2u);
+            EXPECT_EQ(world.mFeed.getAsked()[1].mLevel, 2u);
+            world.frames(2);
+            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
+
+            world.mScene.unask(std::move(asked));
+            world.mScene.drop(std::move(held));
+            world.frames(3);
+            ASSERT_EQ(world.planOf(texture).mWanted, 0u);
+            material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
+            held = world.mScene.holdMaterial(material, HoldTier::Shown);
+            asked = world.mScene.askMaterial(material, 23);
+            world.frame();
+            EXPECT_EQ(world.planOf(texture).mWanted, 2u) << "a want of the level that stands held as a fall";
+            EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(2));
+            world.frames(2);
+            EXPECT_EQ(world.mFeed.getAsked().size(), 2u) << "texels asked for a level finer than any reader's";
+            EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
+
+            const TextureIndex near = world.texture("textures/near.dds", 2048, HoldTier::Shown);
+            const MaterialIndex nearMaterial = world.mScene.addMaterial(Material{ .mDiffuse = near });
+            MaterialHold nearHeld = world.mScene.holdMaterial(nearMaterial, HoldTier::Shown);
+            MaterialAsk nearAsked = world.mScene.askMaterial(nearMaterial, 21);
+            world.frame();
+            const auto* arriving = std::get_if<TextureArriving>(&world.residentOf(near).mStanding);
+            ASSERT_NE(arriving, nullptr);
+            ASSERT_EQ(arriving->mToLevel, 0u);
+            world.mScene.unask(std::move(nearAsked));
+            nearAsked = world.mScene.askMaterial(nearMaterial, 24);
+            world.frame();
+            EXPECT_EQ(world.planOf(near).mWanted, 0u) << "a fall taken under texels on their way to a finer level";
+            EXPECT_EQ(world.standingOf(near), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(world.mFeed.getAsked().size(), 3u);
+
+            world.mScene.unask(std::move(nearAsked));
+            world.mScene.drop(std::move(nearHeld));
+            world.mScene.unask(std::move(asked));
+            world.mScene.drop(std::move(held));
+        }
+
+        /// **A want that fell lowers nothing while there is room, and its rise then uploads nothing**: a shown 2048²
+        /// asked at its level 0 stands whole beside a 512², under a cap of a gigabyte. Asked at level 3, its want is 3
+        /// half a second on and it stands whole still, nothing copied; from the frame the want was taken it is held
+        /// no longer as it stands (`TexturePlanRow::mLastHeld`), which the 512² is on every frame. Asked at level 0
+        /// again it is held as it stands on that frame, the feed is asked nothing and nothing is uploaded.
+        ///
+        /// **With no room it comes down to the finest level that fits**: asked at level 3 under a cap of one chunk,
+        /// the 512²'s slab of 4 MiB in it, its slab a chunk long has no room and its second level's, 16 MiB, has. It
+        /// stands a level down, and asked at level 0 under three chunks every byte of the raise is uploaded again.
+        TEST(RtxResidencyTest, aWantThatFellLowersNothingWhileThereIsRoom)
+        {
+            World world(1024 * sMiB);
+            const TextureIndex wall = world.texture("textures/wall.dds", 2048, HoldTier::Shown);
+            const TextureIndex other = world.texture("textures/other.dds", 512, HoldTier::Shown);
+            const MaterialIndex material = world.mScene.addMaterial(Material{ .mDiffuse = wall });
+            MaterialHold held = world.mScene.holdMaterial(material, HoldTier::Shown);
+            MaterialAsk asked = world.mScene.askMaterial(material, 21);
+            world.frames(3);
+            ASSERT_EQ(world.standingOf(wall), std::optional<std::uint8_t>(0));
+            ASSERT_EQ(world.mFeed.getAsked().size(), 2u);
+            EXPECT_EQ(world.planOf(wall).mLastHeld, world.planOf(other).mLastHeld);
+
+            struct Work
+            {
+                std::uint64_t mUploaded = 0;
+                std::uint64_t mAgain = 0;
+                std::uint64_t mCopied = 0;
+            };
+            const auto workOver = [&](const std::uint32_t frames) {
+                Work work;
+                for (std::uint32_t frame = 0; frame < frames; ++frame)
+                {
+                    world.frame();
+                    work.mUploaded += world.mResidency.getReport().mBytesUploaded;
+                    work.mAgain += world.mResidency.getReport().mBytesUploadedAgain;
+                    work.mCopied += world.mResidency.getReport().mBytesCopied;
+                }
+                return work;
+            };
+
+            // Seen on the first frame and taken on the thirty-second after it, at a sixty-fourth a frame.
+            world.mScene.unask(std::move(asked));
+            asked = world.mScene.askMaterial(material, 24);
+            const Work fallen = workOver(33);
+            ASSERT_EQ(world.planOf(wall).mWanted, 3u);
+            EXPECT_EQ(world.planOf(wall).mPlanned, std::optional<std::uint8_t>(0));
+            EXPECT_EQ(world.planOf(wall).mLastHeld + 1, world.planOf(other).mLastHeld);
+            const Work kept = workOver(10);
+            EXPECT_EQ(world.standingOf(wall), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(fallen.mCopied + kept.mCopied, 0u) << "a level lowered with room to spare";
+            EXPECT_EQ(world.planOf(wall).mLastHeld + 11, world.planOf(other).mLastHeld);
+
+            world.mScene.unask(std::move(asked));
+            asked = world.mScene.askMaterial(material, 21);
+            const Work risen = workOver(3);
+            EXPECT_EQ(world.planOf(wall).mWanted, 0u);
+            EXPECT_EQ(world.planOf(wall).mLastHeld, world.planOf(other).mLastHeld);
+            EXPECT_EQ(risen.mUploaded, 0u) << "texels uploaded for a level that stood";
+            EXPECT_EQ(world.mFeed.getAsked().size(), 2u);
+
+            world.mScene.unask(std::move(asked));
+            asked = world.mScene.askMaterial(material, 24);
+            world.frames(33);
+            ASSERT_EQ(world.planOf(wall).mWanted, 3u);
+            world.mDevice.setCap(sChunk);
+            const Work lowered = workOver(100);
+            ASSERT_EQ(world.standingOf(wall), std::optional<std::uint8_t>(1));
+            EXPECT_EQ(lowered.mCopied,
+                world.mResidency.getLedger().getStrideBytes(world.mResidency.getClasses(SceneSlot::world(), wall)[1]));
+            EXPECT_EQ(lowered.mUploaded, 0u);
+
+            world.mDevice.setCap(3 * sChunk);
+            world.mScene.unask(std::move(asked));
+            asked = world.mScene.askMaterial(material, 21);
+            const Work raised = workOver(4);
+            ASSERT_EQ(world.standingOf(wall), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(raised.mUploaded,
+                world.mResidency.getLedger().getStrideBytes(world.mResidency.getClasses(SceneSlot::world(), wall)[0]));
+            EXPECT_EQ(raised.mAgain, raised.mUploaded);
+
+            world.mScene.unask(std::move(asked));
+            world.mScene.drop(std::move(held));
         }
 
         /// **A texture between its watermarks stays where it stands, however long it waited, and what stood stays

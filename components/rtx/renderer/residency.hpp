@@ -83,7 +83,7 @@ namespace Rtx
 
         /// The coarser want its readers ask (`TextureTable::getWant`) while it waits to be taken: a want rises at
         /// once and falls only once the coarser one has stood `Residency::sWantHold`, since `mFellAt` on residency's
-        /// clock.
+        /// clock, or at once where the texture neither stands nor has on its way a level finer than it.
         std::optional<std::uint8_t> mFallingTo;
         std::chrono::duration<double> mFellAt{};
 
@@ -381,6 +381,10 @@ namespace Rtx
         std::uint8_t indexOf(const Scene& scene) const;
 
         void syncTextures(Scene& scene, const HandOver& handing);
+
+        /// Takes the level a row's readers ask as its want: at once where it rose, or fell and lowers nothing the
+        /// texture stands or has on its way, else once the fall has stood `sWantHold`.
+        void takeWant(TextureResident& texture, TexturePlanRow& plan, std::uint8_t want);
         void syncStructures(Scene& scene, const HandOver& handing);
         void resetTexture(Scene& scene, TextureIndex row, TextureFeed& feed);
         void resetStructure(Scene& scene, MeshIndex row);

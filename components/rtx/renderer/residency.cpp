@@ -79,6 +79,16 @@ namespace Rtx
             return stands.has_value() ? std::optional(stands->mLevel) : std::nullopt;
         }
 
+        /// The finest level a texture stands at or has texels on their way for, nothing where neither.
+        std::optional<std::uint8_t> finestLevelOf(const TextureResident& texture)
+        {
+            const std::optional<std::uint8_t> standing = standingLevelOf(texture);
+            const auto* arriving = std::get_if<TextureArriving>(&texture.mStanding);
+            if (arriving == nullptr)
+                return standing;
+            return std::min(arriving->mToLevel, standing.value_or(arriving->mToLevel));
+        }
+
         std::optional<Slot> slotOf(const StructureResident& structure)
         {
             return std::visit(
@@ -593,37 +603,17 @@ namespace Rtx
                 plan.mTier = tier;
                 mPlanStale = true;
             }
-            if (tier != HoldTier::Unheld)
-                plan.mLastHeld = mTick;
-            if (plan.mLevels == 0)
-                continue;
+            // A composite stands whole.
+            if (plan.mLevels != 0)
+                takeWant(texture, plan,
+                    texture.mGroundOf != sNoRow
+                        ? std::uint8_t{ 0 }
+                        : static_cast<std::uint8_t>(std::min<std::size_t>(table.getWant(row), plan.mLevels - 1u)));
 
-            // A want rises at once and falls only once it has stood; a composite stands whole.
-            const auto want = texture.mGroundOf != sNoRow
-                ? std::uint8_t{ 0 }
-                : static_cast<std::uint8_t>(std::min<std::size_t>(table.getWant(row), plan.mLevels - 1u));
-            if (want < plan.mWanted)
-            {
-                plan.mWanted = want;
-                texture.mFallingTo.reset();
-                mPlanStale = true;
-            }
-            else if (want > plan.mWanted)
-            {
-                if (texture.mFallingTo != want)
-                {
-                    texture.mFallingTo = want;
-                    texture.mFellAt = mClock;
-                }
-                if (mClock - texture.mFellAt >= sWantHold)
-                {
-                    plan.mWanted = want;
-                    texture.mFallingTo.reset();
-                    mPlanStale = true;
-                }
-            }
-            else
-                texture.mFallingTo.reset();
+            // What a demanded texture stands finer than its want is the cache's, by when the want last reached it.
+            const bool pastItsWant = isDemanded(tier) && plan.mStanding.has_value() && *plan.mStanding < plan.mWanted;
+            if (tier != HoldTier::Unheld && !pastItsWant)
+                plan.mLastHeld = mTick;
         }
 
         // **A sprite's light bake is shaped as its source stands**, read once every source is synced: a bake whose
@@ -656,6 +646,32 @@ namespace Rtx
             bake.mWanted = shape.mLevels - 1;
             mPlanStale = true;
         }
+    }
+
+    void Residency::takeWant(TextureResident& texture, TexturePlanRow& plan, const std::uint8_t want)
+    {
+        if (want == plan.mWanted)
+        {
+            texture.mFallingTo.reset();
+            return;
+        }
+        if (want > plan.mWanted)
+        {
+            if (texture.mFallingTo != want)
+            {
+                texture.mFallingTo = want;
+                texture.mFellAt = mClock;
+            }
+            // A fall that lowers nothing has nothing to hold: a row's first want, and one that comes after nobody
+            // asked, fall from the level 0 a row reads as before either.
+            const std::optional<std::uint8_t> finest = finestLevelOf(texture);
+            const bool lowersNothing = !finest.has_value() || *finest >= want;
+            if (!lowersNothing && mClock - texture.mFellAt < sWantHold)
+                return;
+        }
+        plan.mWanted = want;
+        texture.mFallingTo.reset();
+        mPlanStale = true;
     }
 
     void Residency::syncStructures(Scene& scene, const HandOver& handing)

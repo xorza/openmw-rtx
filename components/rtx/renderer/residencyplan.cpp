@@ -202,15 +202,16 @@ namespace Rtx
         if (mCounts.total() + chunkBytes > capBytes && !mLowering.empty())
             settleBetweenWatermarks(planning, capBytes, capBytes > chunkBytes ? capBytes - chunkBytes : 0);
 
-        // 3. A bake at the level its source is planned at, where the device prices it there.
+        // 3. What the demand leaves room for is kept.
+        result.mDemandedBytes = mCounts.total();
+        keepCache(planning, capBytes);
+
+        // 4. A bake at the level its source is planned at, where the device prices it there.
         for (const PlanScene& scene : scenes)
             for (const TexturePlanRow& source : scene.mTextures)
                 if (source.mBake != sNoRow && source.mPlanned.has_value()
                     && !classAt(scene, source.mBake, *source.mPlanned).isNone())
                     scene.mTextures[source.mBake].mPlanned = source.mPlanned;
-
-        result.mDemandedBytes = mCounts.total();
-        keepCache(planning, capBytes);
 
         result.mPlannedBytes = mCounts.total();
         for (const PlanScene& scene : scenes)
@@ -354,8 +355,11 @@ namespace Rtx
 
     void ResidencyPlan::keepCache(const Planning& planning, const std::uint64_t capBytes)
     {
-        // What nothing demands is kept while it fits the cache's share of what the demand leaves: the most lately
-        // held first, at the level it stands, else a level coarser, else dropped.
+        // What nothing demands, and what a demanded texture stands finer than its plan, is kept while it fits the
+        // cache's share of what the demand leaves: the most protected first and the most lately held among them, at
+        // the level it stands, else a level coarser, else dropped, or left at its plan. **A want that fell lowers
+        // nothing while there is room** (`docs/architecture.md`, "Residency"): the levels come back as a read and an
+        // upload, and the room they stood in was nobody's.
         const std::uint64_t demanded = mCounts.total();
         const std::uint64_t limit
             = demanded + (capBytes > demanded ? (capBytes - demanded) * sCacheNumerator / sCacheDenominator : 0);
@@ -365,10 +369,18 @@ namespace Rtx
             const PlanScene& scene = planning.mScenes[sceneAt];
             const auto at = static_cast<std::uint8_t>(sceneAt);
             for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size()))
-                if (const TexturePlanRow& texture = scene.mTextures[row];
-                    texture.mKind != PlanRowKind::Empty && !isDemanded(texture.mTier) && texture.mStanding.has_value())
-                    mWeighed.push_back(
-                        Weighed{ .mTier = texture.mTier, .mKey = texture.mLastHeld, .mScene = at, .mRow = row.at() });
+            {
+                const TexturePlanRow& texture = scene.mTextures[row];
+                if (texture.mKind == PlanRowKind::Empty || !texture.mStanding.has_value())
+                    continue;
+                // A bake follows its source.
+                if (isDemanded(texture.mTier)
+                    && (!texture.mPlanned.has_value() || texture.mBakedFrom != sNoRow
+                        || *texture.mStanding >= *texture.mPlanned))
+                    continue;
+                mWeighed.push_back(
+                    Weighed{ .mTier = texture.mTier, .mKey = texture.mLastHeld, .mScene = at, .mRow = row.at() });
+            }
             for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size()))
                 if (const StructurePlanRow& structure = scene.mStructures[row];
                     structure.mKind != PlanRowKind::Empty && !isDemanded(structure.mTier) && structure.mStands)
@@ -398,19 +410,27 @@ namespace Rtx
             const TextureIndex row(kept.mRow);
             TexturePlanRow& texture = scene.mTextures[row];
             const std::uint8_t standing = *texture.mStanding;
-            const std::uint8_t coarsest = std::min<std::uint8_t>(standing + 1, texture.mLevels - 1);
-            for (std::uint8_t level = standing; level <= coarsest; ++level)
+            // A demanded row's plan, which it is left at where nothing finer fits; nothing for a row nobody demands.
+            const std::optional<std::uint8_t> planned = texture.mPlanned;
+            const std::uint8_t coarsest
+                = std::min<std::uint8_t>(standing + 1, planned.has_value() ? *planned - 1 : texture.mLevels - 1);
+            if (planned.has_value())
+                removeUnit(planning, scene, row, *planned);
+            texture.mPlanned.reset();
+            for (std::uint8_t level = standing; level <= coarsest && !texture.mPlanned.has_value(); ++level)
             {
-                const ClassIndex of = classAt(scene, row, level);
-                if (of.isNone())
+                if (classAt(scene, row, level).isNone())
                     continue;
-                mCounts.add(planning.mClasses, of);
+                addUnit(planning, scene, row, level);
                 if (mCounts.total() <= limit)
-                {
                     texture.mPlanned = level;
-                    break;
-                }
-                mCounts.remove(planning.mClasses, of);
+                else
+                    removeUnit(planning, scene, row, level);
+            }
+            if (!texture.mPlanned.has_value() && planned.has_value())
+            {
+                addUnit(planning, scene, row, *planned);
+                texture.mPlanned = planned;
             }
         }
     }

@@ -296,9 +296,9 @@ What the game reads from files (`components/resource`), changed for the handheld
   or a quit under the loading screen never reached; a journal appended a record at a time, a second format and a
   compaction for a file that is megabytes a half minute while a first preparation runs and nothing after.
 - **Residency plans every texture, and the device stands what it is told** (`Rtx::Residency`, `ResidencyDevice`),
-  by the user's decision: a texture's level follows its want, its tier and the arena's cap, the least protected and the
-  most bytes lowered first, each to a floor of 64 texels a side, as Unreal's streamer takes a level off the textures
-  it needs least. The backend chooses nothing: it stands an image in the slot it is handed. A lowering copies the
+  by the user's decision: a texture rises to its want and comes down for the arena's cap, by its tier, the least
+  protected and the most bytes lowered first, each to a floor of 64 texels a side, as Unreal's streamer takes a level
+  off the textures it needs least. The backend chooses nothing: it stands an image in the slot it is handed. A lowering copies the
   shared levels on the device, a raise asks the feed for every level from the one it rises to, as an arrival does, by
   the user's decision, and what stood stays until the operation rides: one route through the feed, the pool and the
   device. Refused: the backend choosing levels as its pools allowed, which allocated before it freed and
@@ -313,6 +313,18 @@ What the game reads from files (`components/resource`), changed for the handheld
   continuation reaches are held, the least protected. Refused: no raise while the plan stands within a chunk of the
   cap, which is every plan a lowering made, so the nearest texture waited behind the farthest; the demanded tiers
   from `Near` up let past that veto, which leaves the nearest content no hysteresis at all.
+- **A want that fell lowers nothing while there is room** (`ResidencyPlan::keepCache`), by the user's decision: what
+  a demanded texture stands finer than its plan is the cache's, as what nothing demands is, in the same share of what
+  the demand leaves, the most protected first and the most lately wanted among them, and it goes before anything
+  demanded comes down. Unreal keeps such levels unless told not to, `r.Streaming.DropMips` being "a debug option
+  used to prevent keeping mips in memory even if the streaming pool allows it"
+  ([Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/texture-streaming-configuration-in-unreal-engine)),
+  and Unity "keeps higher-resolution mipmap levels loaded" where "there is spare memory within the limit"
+  ([Unity](https://docs.unity.com/en-us/engine/current/manual/materials-and-shaders/textures/texture-loading/texture-streaming/introduction)).
+  Refused: a level lowered to its want with room to spare, which came back as a read and an upload, 84% of a PBR
+  tour's 37.8 GiB of uploads under an arena at 4.9 GiB of 12.9, and the same over a cell at a run as at a tour's
+  flight (`research/2026-12-04-textures-raised-again.md`); a share of its own beside the cache's, a second number to
+  tune; a longer hold, which a run outlasts at any length a player would bear, a cell being sixteen seconds of it.
 - **A texture slot is room the content never reaches, and not a budget** (`TEXTURE_SLOTS`), by the user's decision:
   memory is residency's, and a slot is two descriptors, so the array holds seven times the most a Repack-sized land
   under a PBR pack names at thirty cells (`research/2026-11-24-texture-slots-by-reach.md`), laid out so no binding's
@@ -337,9 +349,13 @@ What the game reads from files (`components/resource`), changed for the handheld
   finest, the ring's cells ask by distance in bands that double from a cell's size, one band nearer than their own
   (`CellPlacer::askByDistance`), and a holder that reads a texture itself asks level 0 (`ReadingHold`). A want that
   rises is taken at once, one that falls once it has stood half a second of the host's time
-  (`Residency::sWantHold`), by the user's decision, so a step back and forth lowers nothing: as `Rtx::HistoryLength`
-  sizes a history from seconds after NRD's "maxAccumulatedFrameNum = accumulationPeriodInSeconds * FPS"
-  ([NRD](https://github.com/NVIDIA-RTX/NRD/blob/master/README.md)). Refused: a scan of the placements each frame,
+  (`Residency::sWantHold`), by the user's decision, so a step back and forth lowers nothing where the arena has no
+  room to keep it: as `Rtx::HistoryLength` sizes a history from seconds after NRD's "maxAccumulatedFrameNum =
+  accumulationPeriodInSeconds * FPS" ([NRD](https://github.com/NVIDIA-RTX/NRD/blob/master/README.md)). A fall that
+  lowers nothing is taken at once, the texture neither standing nor having on its way a level finer than it: a
+  row's first want and one that comes after nobody asked read as a fall from level 0, and a distant cell's textures
+  stood whole for half a second, 2.3 of a PBR flight's 10.7 GiB of uploads
+  (`research/2026-12-04-textures-raised-again.md`). Refused: a scan of the placements each frame,
   which the frame rule forbids; a feedback pass, which measures what a derived bound already states; thirty
   hand-overs of the row's scene, half a second only at sixty frames a second and spent in milliseconds under a
   loading screen's cover frames; a count of frames, a second at thirty.

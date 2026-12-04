@@ -21,29 +21,25 @@ without a figure they were taken without.
    - Held by: a tour's `hitch: led by update` findings, and `perf record` over a tour's two legs
      (`tour --legs=40,43`), since `./omw profile` records `bench` alone.
 
-2. **A texture lowered with room to spare comes back as a read and an upload.** Of the PBR tour's 37.8 GiB of
-   uploads 84% are for a level the texture had already stood at, 58 to 60% of the Repack's 28 GiB, while the desk's
-   arena held 4.8 GiB under a cap of 13.1. A want that falls is taken after half a second whatever room there is
-   (`Residency::sWantHold`), and the raise reads the file and uploads the chain again: in three PBR legs a loose
-   texture file was read 2.5 times over and a chain of the content store 2.3 times, one file 36 times, each buffer
-   of a megabyte or more a fresh mapping. The handheld pays it in storage: 19.4 GiB read from its drive over the
-   PBR tour, 2.1 M file pages read back after reclaim, and its upload row at 2.61 ms on PBR's land against
-   vanilla's 1.84.
-   - First: a walk at a player's pace, which no figure here is. A tour flies, and a want falls and rises faster
-     under it than under a player.
-   - Then look into: a fallen want lowering only what the plan needs for room, the two watermarks of
-     `Rtx::ResidencyPlan` deciding it as they decide a raise; what then happens when the cap falls on a full arena,
-     as the handheld's did on the Repack (1,612 MiB under 3,138 held). After it, what is left of the reads by the
-     same `strace`, and a hand keeping its buffer between reads, as `AGENTS.md` asks of a loader.
-   - Read first: what Unreal's streamer does with a level nobody wants while its pool has room. Its
-     `r.Streaming.DropMips` defaults to dropping none by a
-     [third party's listing](https://indxzero.github.io/ue544cvarwiki/articles/r.streaming.dropmips) of the
-     variable; the engine's source was not read.
-   - Whose call: the user's. "A texture's level follows its want" and the half second are the user's decisions
-     (`docs/architecture.md`); this reopens them on a figure they were taken without.
-   - Held by: `bytesUploadedAgainInAll` a place, the process's read bytes, `./omw repeat`. A raise's bytes are not
-     yet split into a first raise and a level that had stood: a row that lost its tenant and took the same file
-     again counts as new.
+2. **What is left of the textures raised again.** A want that fell now lowers nothing while there is room, and a
+   fall that lowers nothing is taken at once (`docs/architecture.md`, "A want that fell lowers nothing while there
+   is room"; `docs/research/2026-12-04-textures-raised-again.md`): the desk's PBR tour uploads 3.6 GiB where it
+   uploaded 37.8, none of it again, the same at a player's pace as at a flight's.
+   - A full arena: the handheld's PBR tour still uploads 3.7 GiB again of 11.7, and copies 8.4 GiB on the card where
+     it copied 1.5, a kept level given up for room and asked back. Look into: what the cache gives up first there,
+     and whether a level a copy lowered is one a near want is about to raise.
+   - The reads: the desk's Repack tour reads 18.5 GiB of files in 48,571 reads for 6.4 GiB uploaded, and its PBR
+     tour 5.1 GiB in 5,659 for 3.6. Look into: what a read takes of a file beside the levels asked, by `strace`
+     over three legs as before, and a hand keeping its buffer between reads, as `AGENTS.md` asks of a loader.
+   - A row with no want yet reads as wanting level 0 (`TexturePlanRow::mWanted`, `TextureTable::getWant`), which
+     the rule for a fall that lowers nothing answers and does not remove: 27 MiB of a PBR tour's uploads were
+     still finer than anything asked. A state of its own would reach the scene's texture table.
+   - One cell change on the PBR tour's eleventh leg is 42 to 61 ms under the change against 33 at a flight's pace,
+     and the same at a player's; the leg flies 4% sooner, and whether the preloader had less time was not measured.
+     It belongs with item 1.
+   - Whose call: the user's for the state of its own and for what a full arena gives up; the reads are the fork's
+     own code.
+   - Held by: `bytesUploadedAgainInAll` and `bytesCopiedInAll` a place, the feed's read counts, `./omw repeat`.
 
 3. **The cell placer's rows keep their vectors when a cell goes** (`Rtx::CellRows`): 131 MiB at the Repack's first
    stop and 640 at the land's end, holding fewer than half the placements, on a handheld whose tour ends at

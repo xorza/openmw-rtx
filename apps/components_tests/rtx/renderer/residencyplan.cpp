@@ -237,6 +237,8 @@ namespace Rtx
         /// watermarks stand in a chunk more than the cap, each takes the level that plan gave it**. A shown wide chain
         /// standing whole beside a hidden narrow one, under a chunk: the plan that fits takes the narrow one to its
         /// floor and the wide one out of its slab a chunk long, a level down, and no watermark holds either finer.
+        /// The wide one comes down; the narrow one stays whole, kept as the cache keeps: its slab of 4 MiB stands in
+        /// the chunk the plan stands in already.
         ///
         /// A shown wide chain standing two levels down, in 4 MiB, beside a near one standing whole, under a chunk:
         /// the plan that fits stands both whole in one slab a chunk long, and continued it floors both. Left where it
@@ -250,7 +252,7 @@ namespace Rtx
             EXPECT_EQ(
                 down.run(sChunk), (PlanResult{ .mPlannedBytes = sChunk, .mDemandedBytes = sChunk, .mBelowWant = 1 }));
             EXPECT_EQ(down.plannedOf(wide), level(1));
-            EXPECT_EQ(down.plannedOf(narrow), level(3));
+            EXPECT_EQ(down.plannedOf(narrow), level(0));
 
             Rows up;
             const TextureIndex low = up.texture(HoldTier::Shown, sWide, 5, level(2));
@@ -337,6 +339,108 @@ namespace Rtx
                 EXPECT_EQ(rows.plannedOf(kept[at]), level(at < 16 ? 1 : 0)) << at;
             EXPECT_EQ(rows.plannedOf(unstood), std::nullopt);
             EXPECT_EQ(rows.plannedOf(gone), std::nullopt);
+        }
+
+        /// **What a demanded texture stands finer than its plan is kept as the cache is, at the level it stands, else
+        /// a level coarser, else left at its plan**: a shown 256 KiB anchor, a chunk, and a texture of 32 MiB, 16 MiB
+        /// and 256 KiB a level, the first two each a block of its own, that stands whole and wants its third level, in
+        /// the anchor's chunk: 64 MiB demanded. Under 100 MiB the cache's share is 64 + 36 × 9/10 = 96.4, which the
+        /// block of 32 fits: kept whole. Under 99 it is 95.5: a level coarser, 80. Under 81 it is 79.3: left at its
+        /// plan.
+        ///
+        /// **The most protected first, the most lately held among them, and before what nothing demands**: two of them
+        /// under 110, a share of 105.4, which one block of 32 fits and no block of 16 beside it. The one held later is
+        /// kept whole; held earlier it is the other; a near one held earliest of all is kept before a shown one; and
+        /// a kept one nothing demands, held latest of all, is dropped behind them.
+        ///
+        /// **Nothing demanded comes down for it**: beside a hidden one that stands nothing and wants its first level,
+        /// 96 MiB demanded under 100, the share is 99.6 and the near one is left at its plan.
+        ///
+        /// **A source is kept as one with its bake**: a bake of the same levels beside its source, 64 MiB a unit at
+        /// the first level and 32 at the second. Under 136 the share is 128.8: both whole. Under 135, 127.9: both a
+        /// level coarser, 96. Under 99, 95.5, which the source alone would stand a level coarser in: both left at the
+        /// plan.
+        TEST(RtxResidencyPlanTest, theCacheKeepsWhatADemandedTextureStandsFinerThanItsPlan)
+        {
+            const std::initializer_list<std::uint64_t> blocks{ 32 * sMiB, 16 * sMiB, 256 * sKiB };
+            const auto standsWhole = [&](Rows& rows, const HoldTier tier, const std::uint32_t lastHeld) {
+                const TextureIndex texture = rows.texture(tier, blocks, 2, level(0));
+                rows.mTextures[texture.at()].mWanted = 2;
+                rows.mTextures[texture.at()].mLastHeld = lastHeld;
+                return texture;
+            };
+            struct Case
+            {
+                std::uint64_t mCapMiB;
+                std::uint8_t mLevel;
+                std::uint64_t mPlannedMiB;
+            };
+
+            {
+                Rows rows;
+                rows.texture(HoldTier::Shown, { 256 * sKiB }, 0);
+                const TextureIndex texture = standsWhole(rows, HoldTier::Shown, 1);
+                for (const Case& each : { Case{ 100, 0, 96 }, Case{ 99, 1, 80 }, Case{ 81, 2, 64 } })
+                {
+                    SCOPED_TRACE(each.mCapMiB);
+                    EXPECT_EQ(rows.run(each.mCapMiB * sMiB),
+                        (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk }));
+                    EXPECT_EQ(rows.plannedOf(texture), level(each.mLevel));
+                }
+            }
+
+            {
+                Rows rows;
+                rows.texture(HoldTier::Shown, { 256 * sKiB }, 0);
+                const TextureIndex first = standsWhole(rows, HoldTier::Shown, 10);
+                const TextureIndex second = standsWhole(rows, HoldTier::Shown, 20);
+                const PlanResult oneWhole{ .mPlannedBytes = 96 * sMiB, .mDemandedBytes = sChunk };
+                EXPECT_EQ(rows.run(110 * sMiB), oneWhole);
+                EXPECT_EQ(rows.plannedOf(first), level(2));
+                EXPECT_EQ(rows.plannedOf(second), level(0));
+
+                rows.mTextures[first.at()].mLastHeld = 30;
+                EXPECT_EQ(rows.run(110 * sMiB), oneWhole);
+                EXPECT_EQ(rows.plannedOf(first), level(0));
+                EXPECT_EQ(rows.plannedOf(second), level(2));
+
+                rows.mTextures[first.at()].mLastHeld = 30;
+                rows.mTextures[second.at()].mTier = HoldTier::Near;
+                rows.mTextures[second.at()].mLastHeld = 5;
+                const TextureIndex kept = rows.texture(HoldTier::Kept, blocks, 2, level(0));
+                rows.mTextures[kept.at()].mLastHeld = 99;
+                EXPECT_EQ(rows.run(110 * sMiB), oneWhole);
+                EXPECT_EQ(rows.plannedOf(first), level(2));
+                EXPECT_EQ(rows.plannedOf(second), level(0));
+                EXPECT_EQ(rows.plannedOf(kept), std::nullopt);
+            }
+
+            {
+                Rows rows;
+                rows.texture(HoldTier::Shown, { 256 * sKiB }, 0);
+                const TextureIndex hidden = rows.texture(HoldTier::Hidden, blocks, 2);
+                const TextureIndex near = standsWhole(rows, HoldTier::Near, 1);
+                EXPECT_EQ(
+                    rows.run(100 * sMiB), (PlanResult{ .mPlannedBytes = 96 * sMiB, .mDemandedBytes = 96 * sMiB }));
+                EXPECT_EQ(rows.plannedOf(hidden), level(0));
+                EXPECT_EQ(rows.plannedOf(near), level(2));
+            }
+
+            {
+                Rows rows;
+                rows.texture(HoldTier::Shown, { 256 * sKiB }, 0);
+                const TextureIndex source = standsWhole(rows, HoldTier::Shown, 1);
+                const TextureIndex bake = standsWhole(rows, HoldTier::Shown, 1);
+                rows.mTextures[bake.at()].mBakedFrom = source;
+                for (const Case& each : { Case{ 136, 0, 128 }, Case{ 135, 1, 96 }, Case{ 99, 2, 64 } })
+                {
+                    SCOPED_TRACE(each.mCapMiB);
+                    EXPECT_EQ(rows.run(each.mCapMiB * sMiB),
+                        (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk }));
+                    EXPECT_EQ(rows.plannedOf(source), level(each.mLevel));
+                    EXPECT_EQ(rows.plannedOf(bake), level(each.mLevel));
+                }
+            }
         }
     }
 }

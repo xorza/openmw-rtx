@@ -51,8 +51,9 @@ namespace Rtx
         /// What the plan gives it, nothing where it drops it: written by each plan.
         std::optional<std::uint8_t> mPlanned;
 
-        /// The frame a hold last stood on it, by residency's count of frames opened, one for every scene: what the
-        /// cache keeps the most lately held by.
+        /// The frame a hold last stood on it that asked a level no coarser than it stands, by residency's count of
+        /// frames opened, one for every scene: every hold of a row nothing demands, and a demanded row's while its
+        /// want reaches what stands. What the cache keeps the most lately held by.
         std::uint32_t mLastHeld = 0;
 
         /// A bake's source row, which the bake follows a level at a time: none for a file and a composite.
@@ -154,7 +155,8 @@ namespace Rtx
     class ResidencyPlan
     {
     public:
-        /// The share of what the demand leaves that what nothing demands is kept in.
+        /// The share of what the demand leaves that the cache keeps in: what nothing demands, and what a demanded
+        /// texture stands finer than its plan.
         static constexpr std::uint64_t sCacheNumerator = 9;
         static constexpr std::uint64_t sCacheDenominator = 10;
 
