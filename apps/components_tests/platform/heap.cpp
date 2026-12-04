@@ -56,7 +56,9 @@ namespace Platform
 
         /// **A block states what the allocator gave it**: no less than was asked, and no more than the allocator's
         /// rounding adds. glibc gives no block under 24 bytes and rounds a larger one up to sixteen with eight of
-        /// its header inside, fifteen more at the most; Windows' heap and a sanitizer's allocator state the request.
+        /// its header inside, fifteen more at the most, and gives a free chunk whole where what a split would leave
+        /// is under its smallest chunk of 32, sixteen more; Windows' heap and a sanitizer's allocator state the
+        /// request.
         TEST(PlatformHeapTest, aBlockStatesWhatTheAllocatorGaveIt)
         {
             for (const std::size_t asked : { std::size_t{ 1 }, std::size_t{ 100 }, std::size_t{ 4096 } })
@@ -64,7 +66,7 @@ namespace Platform
                 const std::unique_ptr<std::byte[]> block = std::make_unique_for_overwrite<std::byte[]>(asked);
                 const std::size_t given = blockBytes(block.get());
                 EXPECT_GE(given, asked) << asked;
-                EXPECT_LE(given, std::max(std::size_t{ 24 }, asked + 15)) << asked;
+                EXPECT_LE(given, std::max(std::size_t{ 24 }, asked + 15) + 16) << asked;
             }
         }
     }
