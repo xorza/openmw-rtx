@@ -93,6 +93,13 @@ namespace SceneUtil
         light.setQuadraticAttenuation(quadraticAttenuation);
     }
 
+    bool isEmptyOfBody(osg::Node& node)
+    {
+        CheckEmptyLightVisitor emptyVisitor;
+        node.accept(emptyVisitor);
+        return emptyVisitor.mEmpty;
+    }
+
     osg::ref_ptr<LightSource> addLight(
         osg::Group* node, const SceneUtil::LightCommon& esmLight, std::uint32_t lightMask, bool isExterior)
     {
@@ -108,10 +115,7 @@ namespace SceneUtil
         // lantern stands beside that node and never under it.
         LampBody::mark(*node, *lightSource);
 
-        CheckEmptyLightVisitor emptyVisitor;
-        node->accept(emptyVisitor);
-
-        lightSource->setEmpty(emptyVisitor.mEmpty);
+        lightSource->setEmpty(isEmptyOfBody(*node));
 
         return lightSource;
     }

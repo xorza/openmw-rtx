@@ -145,6 +145,9 @@ namespace Rtx
 
         SceneUtil::LightCommon mRecord;
         ReferenceState mState;
+
+        /// `PreparedLight::mBodiless`.
+        bool mBodiless = false;
     };
 
     /// **What a held cell asks of one material it holds**: the finest footprint its placements wearing the material

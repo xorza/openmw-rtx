@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <limits>
 #include <numbers>
 #include <optional>
@@ -479,7 +480,8 @@ namespace Rtx::Testing
             const osg::Vec3f middle(0.0f, -0.5f * distance, 0.0f);
             const float delivered = lampDelivered((lamp - middle).length(), reach);
 
-            const auto look = [&](bool lit, bool shaded = false, std::uint32_t lampClass = Shaders::MASK_EVERY_CLASS) {
+            // The traits of each lamp standing there, one lamp a trait.
+            const auto look = [&](std::initializer_list<std::uint32_t> lamps, bool shaded = false) {
                 SceneDesc scene = makeWall(identities);
 
                 // A lid between the ray and the lamp, high enough to be nowhere near what the eye
@@ -487,14 +489,14 @@ namespace Rtx::Testing
                 if (shaded)
                     addQuad(scene, sheetAt(40000.0f, 1000.0f));
 
-                if (lit)
+                for (const std::uint32_t traits : lamps)
                     scene.addLight(Light{
                         .mPosition = lamp,
                         // Scaled so the lamp delivers exactly one unit of irradiance to the ray,
                         // which is what lets the expectation below be written without it.
                         .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f) / delivered,
                         .mReach = reach,
-                        .mTraits = Shaders::lightTraits(false, lampClass),
+                        .mTraits = traits,
                     });
 
                 Shaders::VisibilityConstants camera = Testing::makeCamera(
@@ -515,7 +517,8 @@ namespace Rtx::Testing
             // With no lamp the air scatters nothing, because the fog's own colour is black here: the
             // wall is all there is, at half of it.
             constexpr float wall = 0.5f * sFoggySky;
-            EXPECT_EQ(look(false), std::int32_t{ encodeSrgb(0.5f * wall) }) << "black air over a lit wall";
+            const std::int32_t dark = look({});
+            EXPECT_EQ(dark, std::int32_t{ encodeSrgb(0.5f * wall) }) << "black air over a lit wall";
 
             // And with it, one unit of irradiance turned toward the eye by the fog's phase, over the half of the
             // ray's light the fog took. The lamp stands square to the ray, `cos` 200 / 20001 = 0.01 at the
@@ -523,20 +526,35 @@ namespace Rtx::Testing
             // 0.0020416 of it a steradian (0.0020258 to 0.0020592, flat to a byte): 0.15 + 0.0020416 * 0.5.
             constexpr float sideways = 0.0020416f;
             const float scattered = sideways * 0.5f;
-            EXPECT_NEAR(look(true), std::int32_t{ encodeSrgb(0.5f * wall + scattered) }, 1) << "the lamp in the air";
+            const std::int32_t glowing{ encodeSrgb(0.5f * wall + scattered) };
+            const std::uint32_t shown = Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
+            EXPECT_NEAR(look({ shown }), glowing, 1) << "the lamp in the air";
 
             // And nothing at all through a lid, the whole of what the march's one ray buys: every lamp at every
             // step is weighed into one reservoir and the one held is traced to, so a lantern behind something
             // stops lighting the air in front of it. Against the same lid with no lamp, because the lid also
             // stands over the wall: the wall's light is one bounce, which the lid stops, and the lamp lights
             // only the lid's upper face, so the frames differ only where the lid failed to stop the lamp.
-            EXPECT_EQ(look(true, true), look(false, true)) << "a lamp behind a lid still lit the air";
+            EXPECT_EQ(look({ shown }, true), look({}, true)) << "a lamp behind a lid still lit the air";
 
             // **And nothing from a lamp whose class the view hides**, as the surfaces' walk drops it:
             // an actor's lamp under a view of the statics.
-            EXPECT_EQ(look(true, false, Shaders::MASK_ACTOR), look(false)) << "a hidden lamp lit the air";
-            EXPECT_NEAR(look(true, false, Shaders::MASK_STATIC), std::int32_t{ encodeSrgb(0.5f * wall + scattered) }, 1)
+            EXPECT_EQ(look({ Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_ACTOR) }), dark)
+                << "a hidden lamp lit the air";
+            EXPECT_NEAR(look({ Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC) }), glowing, 1)
                 << "a shown lamp left the air";
+
+            // **And nothing from a lamp with no body** (`Shaders::lightSeenInAir`), which lights a wall as any lamp
+            // does (`aLampLightsAWallByItsFalloffAndAnObstacleTakesItAway`) and a puff
+            // (`aLampLightsAPuffAsTheOriginalLitItsParticles`); a fill is seen in the air as a lamp is. **Beside a
+            // lamp it leaves the lamp's glow as it was**: the two stand in one place and deliver alike, so the air
+            // holds twice the light and turns half the share of it toward the eye.
+            const std::uint32_t bodiless = Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS);
+            EXPECT_EQ(look({ bodiless }), dark) << "a lamp with no body was seen in the air";
+            EXPECT_NEAR(look({ shown, bodiless }), glowing, 1)
+                << "a lamp with no body changed the glow of the lamp beside it";
+            EXPECT_EQ(look({ Shaders::lightTraits(Shaders::LIGHT_FILL, Shaders::MASK_EVERY_CLASS) }), look({ shown }))
+                << "a fill left the air";
         }
 
         /// Where the volume's own air stands, how thick it is, and what lights it.

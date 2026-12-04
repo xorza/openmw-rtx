@@ -1243,6 +1243,44 @@ namespace Rtx::Testing
             walk(mWalked++);
         }
 
+        /// **A lamp the ring stands is the kind the game's graph would make it**: one whose model holds nothing drawn
+        /// is a lamp with no body (`Shaders::LIGHT_BODILESS`), by the game's own rule for the light it hangs on one
+        /// (`SceneUtil::isEmptyOfBody`), or its glow in the air would change on the frame its cell loads. Three lamps
+        /// in one cell: `flame`, whose lantern is a sheet; `lit`, whose model no file stands for; and `bare`, whose
+        /// model is a group of nothing. Each of every class, as the ring's lamps are.
+        TEST_F(RtxCellStreamerTest, aLampTheRingStandsHasNoBodyWhereItsModelHoldsNothingDrawn)
+        {
+            const osg::Vec3f far(4.5f * sCellSize, 0.5f * sCellSize, 40.0f);
+            const osg::Vec3f beside = far + osg::Vec3f(500.0f, 0.0f, 0.0f);
+            const osg::Vec3f beyond = far + osg::Vec3f(1000.0f, 0.0f, 0.0f);
+            mStorage.mRecords.emplace("bare", describeLamp(0));
+            mContent.mMore["meshes/bare"] = new osg::Group;
+            mStorage.mLit = {
+                Lit{ .mCell = osg::Vec2i(4, 0), .mRecord = "flame", .mRefNum = ESM::RefNum{ 7, 0 }, .mPosition = far },
+                Lit{ .mCell = osg::Vec2i(4, 0), .mRecord = "lit", .mRefNum = ESM::RefNum{ 8, 0 }, .mPosition = beside },
+                Lit{
+                    .mCell = osg::Vec2i(4, 0), .mRecord = "bare", .mRefNum = ESM::RefNum{ 9, 0 }, .mPosition = beyond },
+            };
+            start();
+            fill();
+
+            const auto kindAt = [this](const osg::Vec3f& position) -> std::optional<std::uint32_t> {
+                for (const Light& lamp : mScene.lights())
+                    if (lamp.mPosition == position)
+                        return lamp.mTraits;
+                return std::nullopt;
+            };
+            ASSERT_EQ(mScene.lights().size(), std::size_t{ 3 });
+            EXPECT_EQ(kindAt(far + sLanternAnchor),
+                std::optional(Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS)));
+            EXPECT_EQ(
+                kindAt(beside), std::optional(Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS)))
+                << "a lamp of no model";
+            EXPECT_EQ(
+                kindAt(beyond), std::optional(Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS)))
+                << "a lamp whose model draws nothing";
+        }
+
         /// The lamps of the cells the game has not loaded stand with their cells: outside the active grid only,
         /// because inside it the game's own graph carries them and a lantern must not be counted twice; where the
         /// record casts at all; and as the light the walk would build from the graph's own node at the same hour,

@@ -1130,6 +1130,12 @@ namespace Rtx::Testing
 
             EXPECT_EQ(render(lamp, osg::Vec3f(), false), 138) << "lit by the lamp alone";
 
+            // **A lamp with no body lights a surface as any lamp does**: it is the air's glow toward the eye it is
+            // left out of (`aLampLightsTheAirItStandsInByTheFogsPhaseOfWhatItDelivers`).
+            Light bodiless = lamp;
+            bodiless.mTraits = Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS);
+            EXPECT_EQ(render(bodiless, osg::Vec3f(), false), 138) << "a lamp with no body";
+
             // The same lamp with something in the way. Nothing else lights the wall, so the pixel
             // goes to black rather than merely dimmer — which is what tells a shadow from a falloff.
             EXPECT_EQ(render(lamp, osg::Vec3f(), true), 0) << "and shadowed by the quad between them";
@@ -1173,10 +1179,10 @@ namespace Rtx::Testing
             // an actor's lamp lights nothing and a static's lights the wall as before. And under one
             // with the actors too, the actor's lamp is back. The wall is a static.
             Light carried = lamp;
-            carried.mTraits = Shaders::lightTraits(false, Shaders::MASK_STATIC);
+            carried.mTraits = Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC);
             const std::uint32_t statics = Shaders::MASK_STATIC;
             EXPECT_EQ(render(carried, osg::Vec3f(), false, 0, {}, statics), 138) << "a static's lamp went dark";
-            carried.mTraits = Shaders::lightTraits(false, Shaders::MASK_ACTOR);
+            carried.mTraits = Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_ACTOR);
             EXPECT_EQ(render(carried, osg::Vec3f(), false, 0, {}, statics), 0) << "a hidden actor's lamp lit the wall";
             EXPECT_EQ(render(carried, osg::Vec3f(), false, 0, {}, statics | Shaders::MASK_ACTOR), 138)
                 << "a shown actor's lamp went dark";
@@ -1184,8 +1190,8 @@ namespace Rtx::Testing
             // A hidden lamp that takes light away takes none: the static's lamp keeps its 138.
             Light hiddenTaking = lamp;
             hiddenTaking.mIntensity = osg::Vec3f(-2000.0f, -2000.0f, -2000.0f);
-            hiddenTaking.mTraits = Shaders::lightTraits(false, Shaders::MASK_ACTOR);
-            carried.mTraits = Shaders::lightTraits(false, Shaders::MASK_STATIC);
+            hiddenTaking.mTraits = Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_ACTOR);
+            carried.mTraits = Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC);
             EXPECT_EQ(render(carried, osg::Vec3f(), false, 0, std::span(&hiddenTaking, 1), statics), 138)
                 << "a hidden lamp took light away";
 
@@ -2730,7 +2736,7 @@ namespace Rtx::Testing
             Light fill = makeLamp();
             fill.mSourceRadius = 200.0f;
             fill.mClearance = 200.0f;
-            fill.mTraits = Shaders::lightTraits(true, Shaders::MASK_EVERY_CLASS);
+            fill.mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, Shaders::MASK_EVERY_CLASS);
             const Shaders::VisibilityConstants camera = lookAtTheWall();
             constexpr float depth = -100.0f;
 
@@ -2778,7 +2784,8 @@ namespace Rtx::Testing
                     .mReach = 1600.0f,
                     .mSourceRadius = 400.0f,
                     .mClearance = 400.0f,
-                    .mTraits = Shaders::lightTraits(fill, Shaders::MASK_EVERY_CLASS),
+                    .mTraits
+                    = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
                 });
 
                 Shaders::VisibilityConstants camera = Testing::makeCamera(
@@ -2814,7 +2821,8 @@ namespace Rtx::Testing
                     .mReach = 1600.0f,
                     .mSourceRadius = 400.0f,
                     .mClearance = 400.0f,
-                    .mTraits = Shaders::lightTraits(fill, Shaders::MASK_EVERY_CLASS),
+                    .mTraits
+                    = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
                 });
 
                 Shaders::VisibilityConstants camera = Testing::makeCamera(

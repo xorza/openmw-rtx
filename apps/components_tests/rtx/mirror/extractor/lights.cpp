@@ -23,6 +23,7 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
+#include <osgParticle/ParticleSystem>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/graphlight.hpp>
@@ -94,8 +95,8 @@ namespace Rtx::Testing
             EXPECT_FLOAT_EQ(lights[0].mIntensity.x(), sWhiteLampAtHundred);
             EXPECT_NEAR(lights[1].mReach, 260.0f, 0.01f) << "the bolt's own sixty-six";
 
-            EXPECT_EQ(lights[0].mTraits, Shaders::lightTraits(false, Shaders::MASK_STATIC));
-            EXPECT_EQ(lights[1].mTraits, Shaders::lightTraits(false, Shaders::MASK_ACTOR));
+            EXPECT_EQ(lights[0].mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC));
+            EXPECT_EQ(lights[1].mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_ACTOR));
         }
 
         /// A magic effect's glowing sheets light the world as one fill lamp of their own size and
@@ -161,7 +162,8 @@ namespace Rtx::Testing
             EXPECT_FLOAT_EQ(lamp.mSourceRadius, 50.0f);
             EXPECT_EQ(lamp.mClearance, lamp.mSourceRadius);
             EXPECT_FLOAT_EQ(lamp.mReach, 800.0f);
-            EXPECT_EQ(lamp.mTraits, Shaders::lightTraits(true, Shaders::MASK_EFFECT)) << "a fill, the effect's";
+            EXPECT_EQ(lamp.mTraits, Shaders::lightTraits(Shaders::LIGHT_FILL, Shaders::MASK_EFFECT))
+                << "a fill, the effect's";
 
             // The map was averaged once and every sheet that adds reads that mean, the one
             // outside the effect included, which lights nothing with it.
@@ -314,11 +316,11 @@ namespace Rtx::Testing
             EXPECT_NEAR(mScene.lights().front().mIntensity.x(), 416.0f, 1e-2f) << "the flames' glow, once";
         }
 
-        /// **What the walk asks a `LightSource` is what it radiates, and nothing else.**
+        /// **What the walk asks a `LightSource` is what it radiates, and of what it hangs on only its kind.**
         ///
-        /// Two things it does not ask. `getEmpty` means the model this light hangs on has no
-        /// geometry — a rasterizer's reason to skip drawing one, not a statement that the light is
-        /// off — and a `LIGH` whose mesh is empty still burns. And the diffuse alone is not a light's
+        /// `getEmpty` means the model this light hangs on has no geometry — a rasterizer's reason to skip
+        /// drawing one, not a statement that the light is off — and a `LIGH` whose mesh is empty still burns
+        /// as brightly, a lamp with no body (`Shaders::LIGHT_BODILESS`). And the diffuse alone is not a light's
         /// colour: `Animation::setLightEffect` puts a glow light's whole colour in the ambient, so a
         /// Light spell read that way lit nothing at all.
         TEST_F(RtxSceneExtractorTest, aLightIsMirroredForWhatItRadiatesRatherThanForWhatItHangsOn)
@@ -351,6 +353,10 @@ namespace Rtx::Testing
 
             EXPECT_NEAR(lights[0].mIntensity.x(), sWhiteLampAtHundred, 0.01f);
             EXPECT_EQ(lights[1].mIntensity, lights[0].mIntensity) << "an empty model dimmed the light hanging on it";
+            EXPECT_EQ(lights[1].mReach, lights[0].mReach);
+            EXPECT_EQ(lights[1].mSourceRadius, lights[0].mSourceRadius);
+            EXPECT_EQ(lights[0].mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC));
+            EXPECT_EQ(lights[1].mTraits, Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_STATIC));
 
             // The same white lamp and no brighter, although 1.5 of ambient decodes to 2.54, because
             // the ambient is the whole of what it radiates and so it is a Light spell's: stood 64
@@ -363,6 +369,51 @@ namespace Rtx::Testing
 
             EXPECT_EQ(Shaders::lightFill(lights[0].mTraits), 0.0f) << "a lamp with a diffuse is no fill";
             EXPECT_EQ(lights[0].mSourceRadius, 100.0f / 16.0f);
+        }
+
+        /// **A lamp whose model holds nothing drawn is a lamp with no body** (`Shaders::LIGHT_BODILESS`), by the mark
+        /// the game leaves on the light it hangs on one (`SceneUtil::addLight`, `LightSource::getEmpty`).
+        ///
+        /// A group of nothing but its `AttachLight`, as the content's lights with no model stand, against a lantern
+        /// whose paper is a quad: one lamp each, of the two kinds. A model of a particle system alone is a body by
+        /// the same rule, a flame's. What else the mark leaves alone is
+        /// `aLightIsMirroredForWhatItRadiatesRatherThanForWhatItHangsOn`'s.
+        TEST_F(RtxSceneExtractorTest, aLampWhoseModelHoldsNothingDrawnIsALampWithNoBody)
+        {
+            const auto modelOf = [](const osg::ref_ptr<osg::Node>& drawn) {
+                osg::ref_ptr<osg::Group> group = new osg::Group;
+                if (drawn != nullptr)
+                    group->addChild(drawn);
+                osg::ref_ptr<osg::MatrixTransform> attach = new osg::MatrixTransform(osg::Matrix::translate(0, 0, 30));
+                attach->setName("AttachLight");
+                group->addChild(attach);
+                return group;
+            };
+            const auto hung = [](const osg::ref_ptr<osg::Group>& model) {
+                ESM::Light record;
+                record.mData.mRadius = 100;
+                record.mData.mColor = 0x00FFFFFF;
+                record.mData.mFlags = 0;
+                SceneUtil::addLight(model.get(), SceneUtil::LightCommon(record), sLightMask, /*isExterior=*/false);
+                return model;
+            };
+
+            const osg::ref_ptr<osg::Group> bare = modelOf(nullptr);
+            const osg::ref_ptr<osg::Group> papered = modelOf(makeQuad());
+            const osg::ref_ptr<osg::Group> flame = modelOf(new osgParticle::ParticleSystem);
+            EXPECT_TRUE(SceneUtil::isEmptyOfBody(*bare));
+            EXPECT_FALSE(SceneUtil::isEmptyOfBody(*papered));
+            EXPECT_FALSE(SceneUtil::isEmptyOfBody(*flame)) << "a flame of particles is a body";
+
+            walk(*hung(bare));
+            ASSERT_EQ(mScene.lights().size(), 1u);
+            EXPECT_EQ(
+                mScene.lights().front().mTraits, Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_STATIC));
+
+            mScene.clearPlacement();
+            walk(*hung(papered));
+            ASSERT_EQ(mScene.lights().size(), 1u);
+            EXPECT_EQ(mScene.lights().front().mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC));
         }
 
         /// **A light's own model is a lamp body, and nothing else is** (`SceneUtil::LampBody`).
@@ -488,7 +539,7 @@ namespace Rtx::Testing
 
             ASSERT_EQ(mScene.lights().size(), 1u);
             const Rtx::Light shared = mScene.lights().front();
-            EXPECT_EQ(shared.mTraits, Shaders::lightTraits(true, Shaders::MASK_ACTOR));
+            EXPECT_EQ(shared.mTraits, Shaders::lightTraits(Shaders::LIGHT_FILL, Shaders::MASK_ACTOR));
 
             // The same flames under an effect are the same lamp: a creature's are not priced apart.
             constexpr osg::Node::NodeMask sEffect = 1u << 5;

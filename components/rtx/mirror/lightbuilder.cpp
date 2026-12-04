@@ -339,7 +339,7 @@ namespace Rtx
             .mReach = radius * sGlowReachScale,
             .mSourceRadius = radius,
             .mClearance = radius,
-            .mTraits = Shaders::lightTraits(true, mClasses),
+            .mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, mClasses),
         });
     }
 

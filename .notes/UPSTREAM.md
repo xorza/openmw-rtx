@@ -194,6 +194,11 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   again for either, and reads none of a file whose record stands; the headers are a `BudgetedObjectCache` under a
   budget of their own nothing passes, so loaders that meet a file at once derive it once (`getOrLoad`). Cost: the fork's own lines in upstream's
   file. Approved with item 12 of the tree and content memory plan (2026-11-17).
+- The check `SceneUtil::addLight` marks a light source empty by is a function by name, `SceneUtil::isEmptyOfBody`
+  (`components/sceneutil/lightutil.{hpp,cpp}`), which `addLight` calls and the cell reader calls on a lamp's
+  template: a lamp the ring stands before its cell loads is then the kind the game's graph makes it, one rule and
+  not two (`docs/architecture.md`, "A lamp with no body is not seen in the air"). Cost: one declaration and a hunk of
+  `addLight` to merge around. Approved 2026-12-04.
 - The textures the game hangs on a model at run time are a model's textures as well: `getModelImage` in place of
   `getImage` in `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`, and `SceneUtil::getGlowTextureNames`,
   the glow's sheet names for the loading screen's preparation to read. Asked as images, the 32 sheets and an effect's

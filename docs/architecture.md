@@ -641,6 +641,16 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   hill, and a mirror's leg by the same ranges from the eye. Refused: the air ended at the volume, sized when the reach
   was four cells, under which clear weather over ten let through 0.68 of everything past 3.7 cells; the band read once
   for the stretch, which drew plumes across the sky.
+- **A lamp with no body is not seen in the air** (`Shaders::lightSeenInAir`, `LIGHT_BODILESS`), by the user's
+  decision: a light whose model holds nothing drawn, by the mark upstream leaves on it (`SceneUtil::isEmptyOfBody`),
+  lights surfaces and what stands in the air, and the fog turns none of it toward the eye. The content stands one
+  where it wants a wall lit with nothing to show for it, the glint off a cave's pool for one, and a point's light in
+  fog draws the point: a ball of light hanging over the water (GitHub #92). As a fill light is taken out of Unreal's
+  volumetric fog by its volumetric scattering intensity. Refused: such a lamp out of the air's field whole, which
+  took its light off a cave's crystal and off smoke with the ball; every lamp out of the air, which leaves a town's
+  fog unlit at night and a tomb's mist unseen; an even phase for such a lamp, which left a haze where the ball
+  stood; a source as wide as what the light stands in for, which no record states
+  (`research/2026-12-04-lamps-with-no-body-in-the-air.md`).
 
 ### Materials
 

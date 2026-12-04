@@ -34,6 +34,7 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "cellgrid.hpp"
@@ -380,6 +381,7 @@ namespace Rtx
                 .mContent = lamp.mTransform,
                 .mRecord = lamp.mRecord,
                 .mState = mWord.heard(lamp.mRefNum, lamp.mGate),
+                .mBodiless = lamp.mBodiless,
             });
 
         // By where each is met within a reference, so a change reaches a reference's placements in
@@ -776,7 +778,11 @@ namespace Rtx
             if (!light.value().has_value())
                 continue;
 
-            mScene.addLight(*light.value());
+            // Of every class, as a light made by hand is: the ring stands under no node whose class a view hides.
+            Light stood = *light.value();
+            stood.mTraits = Shaders::lightTraits(
+                lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
+            mScene.addLight(stood);
             ++lit;
         }
 

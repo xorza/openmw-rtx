@@ -487,7 +487,10 @@ vec3 lampsInAir(inout Reservoir kept, inout Reservoir eyeward, inout uint state,
             const float away = length(toLamp);
             const float limb = away / sqrt(away * away + held.mSourceRadius * held.mSourceRadius);
             const float cosine = away > 0.0 ? min(dot(toLamp, direction) / away, limb) : 0.0;
-            const float phase = fogPhase(cosine) / INV_FOUR_PI;
+
+            // **Nothing of a lamp with no body is turned toward the eye** (`lightSeenInAir`): it stays in the sum a
+            // puff reads and leaves the eye's share and the eye's draw, a lamp whose phase is nought.
+            const float phase = fogPhase(cosine) / INV_FOUR_PI * lightSeenInAir(held.mTraits);
             const float weight = dot(share, LUMINANCE_WEIGHTS);
             phased += weight * phase;
             lit += weight;

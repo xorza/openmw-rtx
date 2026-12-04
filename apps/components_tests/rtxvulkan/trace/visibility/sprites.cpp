@@ -985,7 +985,8 @@ namespace Rtx::Testing
         /// lamp a hundred times as bright brings `99.6776`, whose quarter `7.92` stands past it: the puff reads
         /// one, the fill of `pi`. A streak of rain, a cylinder and not a cloud, takes the card's `E / pi`, as the
         /// fill: the two read alike. The froxel averages the falloff over its stretch of the ray, which a puff 40
-        /// across holds to within a few per cent.
+        /// across holds to within a few per cent. **A lamp with no body lights it as any lamp does**: the air's glow
+        /// toward the eye is all it is left out of (`Shaders::lightSeenInAir`).
         TEST_F(RtxSettlingTest, aLampLightsAPuffAsTheOriginalLitItsParticles)
         {
             SceneIdentities identities;
@@ -996,7 +997,7 @@ namespace Rtx::Testing
             const std::array<TextureData, 1> puff{ describeTexel(white) };
 
             // A streak's width against its upright axis, or nought for a puff of smoke.
-            const auto render = [&](float lamp, float fill, float streak) {
+            const auto render = [&](float lamp, float fill, float streak, std::uint32_t kind = Shaders::LIGHT_LAMP) {
                 SceneDesc scene(identities);
                 const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
                 const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),
@@ -1010,6 +1011,7 @@ namespace Rtx::Testing
                         .mPosition = osg::Vec3f(0.0f, 0.0f, 200.0f),
                         .mIntensity = osg::Vec3f(lamp, lamp, lamp),
                         .mReach = 1000.0f,
+                        .mTraits = Shaders::lightTraits(kind, Shaders::MASK_EVERY_CLASS),
                     });
 
                 Shaders::VisibilityConstants camera = Testing::makeCamera(
@@ -1032,6 +1034,7 @@ namespace Rtx::Testing
             const float lit = render(40000.0f, 0.0f, 0.0f);
             ASSERT_GT(filled, 0.01f) << "the fill did not light the puff at all";
             EXPECT_NEAR(lit / filled, 0.25f, 0.0125f) << "a lamp's puff against the fill of its irradiance over pi";
+            EXPECT_EQ(render(40000.0f, 0.0f, 0.0f, Shaders::LIGHT_BODILESS), lit) << "a lamp with no body";
 
             const float full = render(0.0f, Shaders::PUFF_LAMPS_MOST, 0.0f);
             const float bright = render(4000000.0f, 0.0f, 0.0f);

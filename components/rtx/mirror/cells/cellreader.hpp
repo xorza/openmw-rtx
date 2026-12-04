@@ -91,6 +91,15 @@ namespace Rtx
         /// read but the pool's part.
         void fill(PreparedCell& prepared, const osg::Vec2i& cell, const std::stop_token& stop);
 
+        /// What a lamp's model says of its light: where the light stands in its reference's own space, the origin
+        /// for a lamp with no model, and whether the model holds nothing drawn (`PreparedLight::mBodiless`), as none
+        /// does.
+        struct LampModel
+        {
+            osg::Vec3f mAnchor;
+            bool mBodiless = true;
+        };
+
         /// What `readLamp` carried of a reference.
         struct CarriedLamp
         {
@@ -113,8 +122,8 @@ namespace Rtx
         /// The model path `record` names, as `readModel` files it — empty where it names none.
         const VFS::Path::Normalized& modelPathOf(const ESM::RefId& record);
 
-        /// Where the light of a lamp record stands in its reference's own space — `anchorIn`.
-        osg::Vec3f anchorOf(const ESM::RefId& lamp);
+        /// What a lamp record's model says of its light, and a model that does not read as none.
+        const LampModel& lampModelOf(const ESM::RefId& lamp);
 
         /// The model at `path`, read whole where this holds none under that path. Null where nothing stands for the
         /// path. Refused, with no part and `PreparedModel::mRefused` saying why, where the template describes a mesh
@@ -185,9 +194,9 @@ namespace Rtx
         /// `CellHolds` is: a sorted vector shifted its paths at each of the thousands of records a session meets.
         boost::unordered_flat_map<ESM::RefId, VFS::Path::Normalized, std::hash<ESM::RefId>> mModelPaths;
 
-        /// Where each lamp record's light stands, found the first time a reference to it is met
+        /// What each lamp record's model says of its light, found the first time a reference to it is met
         /// and kept for the same reason: apart from the model's reading, because the light is
         /// carried whether or not the statics are read.
-        boost::unordered_flat_map<ESM::RefId, osg::Vec3f, std::hash<ESM::RefId>> mAnchors;
+        boost::unordered_flat_map<ESM::RefId, LampModel, std::hash<ESM::RefId>> mLampModels;
     };
 }

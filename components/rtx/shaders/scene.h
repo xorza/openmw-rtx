@@ -607,8 +607,11 @@ namespace Rtx::Shaders
         vec4 mToObject[3];
     };
 
-    /// `GpuLight::mTraits`' fill bit, and where the class bits start above it.
+    /// What kind of light one is, `GpuLight::mTraits`' low bits, and where the class bits start above them: a lamp,
+    /// a fill, or a lamp with no body.
+    const uint LIGHT_LAMP = 0u;
     const uint LIGHT_FILL = 1u;
+    const uint LIGHT_BODILESS = 2u;
     const uint LIGHT_CLASS_SHIFT = 8u;
 
     /// One light placed in the world — a lamp, or the fill a magic effect glows with — with
@@ -642,24 +645,35 @@ namespace Rtx::Shaders
         /// nothing casts a shadow (`Rtx::Glow::makeLight`).
         float mClearance RTX_ZERO;
 
-        /// Whether this light is a fill, and the classes it answers to, as `lightTraits` packs them:
+        /// What kind of light this is, and the classes it answers to, as `lightTraits` packs them:
         /// one word, not a bool, because the record is hashed whole and a bool leaves bytes nothing
         /// wrote. **A fill** is a lamp whose flame is a ball `mSourceRadius` wide, lit from every side
-        /// inside it (`Rtx::Glow::makeLight`). **A lamp lights only a view that shows its class**
+        /// inside it (`Rtx::Glow::makeLight`). **A lamp with no body** is one whose model holds nothing
+        /// drawn, and is not seen in the air (`lightSeenInAir`). **A lamp lights only a view that shows its class**
         /// (`lightShown`): the rasterizer collects no light from a node its cull does not reach.
         uint mTraits RTX_INIT(MASK_EVERY_CLASS << LIGHT_CLASS_SHIFT);
     };
 
-    /// A light's traits: whether it is a fill, and the class bits of the placement it hangs under.
-    RTX_SHADER uint lightTraits(bool fill, uint classes)
+    /// A light's traits: its kind (`LIGHT_LAMP`, `LIGHT_FILL` or `LIGHT_BODILESS`), and the class bits of the
+    /// placement it hangs under.
+    RTX_SHADER uint lightTraits(uint kind, uint classes)
     {
-        return (fill ? LIGHT_FILL : 0u) | (classes << LIGHT_CLASS_SHIFT);
+        return kind | (classes << LIGHT_CLASS_SHIFT);
     }
 
     /// One for a fill and nought for a lamp: a factor, so a lamp's arithmetic stays a lamp's.
     RTX_SHADER float lightFill(uint traits)
     {
         return float(traits & LIGHT_FILL);
+    }
+
+    /// Nought for a lamp with no body and one for every other light: a factor on what the air turns of a lamp's
+    /// light toward the eye.
+    ///
+    /// `docs/architecture.md`, "A lamp with no body is not seen in the air".
+    RTX_SHADER float lightSeenInAir(uint traits)
+    {
+        return 1.0f - float((traits & LIGHT_BODILESS) / LIGHT_BODILESS);
     }
 
     /// One where a view with the ray mask `rayMask` shows a class the light answers to, and nought

@@ -819,9 +819,9 @@ namespace Rtx
         double simulationTime, WalkGlows& glows, const InstanceClass owner)
     {
         // The recorded colours and this frame's scalars, never the colours the rasterizer draws
-        // from (`lightColour`). `LightSource::getEmpty` is not asked: it means the model this light
+        // from (`lightColour`). `LightSource::getEmpty` drops no light: it means the model this light
         // hangs on has no geometry, which is a rasterizer's reason to skip a light, and a `LIGH`
-        // whose mesh is empty still burns.
+        // whose mesh is empty still burns, as a lamp with no body.
         const osg::Vec3f colour = lightColour(source, simulationTime);
 
         // The radius the content states, and not the cut-off the rasterizer widened it to: a
@@ -845,7 +845,8 @@ namespace Rtx
             mGlows[*glow].mLit = true;
 
         Light lamp = *made.value();
-        lamp.mTraits = Shaders::lightTraits(false, classBit(owner));
+        lamp.mTraits
+            = Shaders::lightTraits(source.getEmpty() ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, classBit(owner));
         mScene.addLight(lamp);
         ++mPass.getStats().mLights;
     }

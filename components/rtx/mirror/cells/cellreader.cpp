@@ -30,6 +30,7 @@
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/lightcommon.hpp>
+#include <components/sceneutil/lightutil.hpp>
 #include <components/sceneutil/visitor.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
@@ -79,6 +80,14 @@ namespace Rtx
             const osg::NodePathList paths = find.mFoundNode->getParentalNodePaths(&walked);
             assert(!paths.empty() && "a node the walk found that no path leads to");
             return osg::Vec3f() * osg::computeLocalToWorld(paths.front());
+        }
+
+        /// Whether the model at `root` holds nothing drawn, by the game's own rule for the light it hangs on one
+        /// (`SceneUtil::addLight`), so a lamp is one kind whether the ring stands it or the game's graph does.
+        bool holdsNothingDrawn(const osg::Node& root)
+        {
+            // OSG's visitor API is non-const throughout, and the walk writes nothing.
+            return SceneUtil::isEmptyOfBody(const_cast<osg::Node&>(root));
         }
     }
 
@@ -177,17 +186,22 @@ namespace Rtx
         return named->second;
     }
 
-    osg::Vec3f CellReader::anchorOf(const ESM::RefId& lamp)
+    const CellReader::LampModel& CellReader::lampModelOf(const ESM::RefId& lamp)
     {
-        auto anchored = mAnchors.find(lamp);
-        if (anchored == mAnchors.end())
+        auto found = mLampModels.find(lamp);
+        if (found == mLampModels.end())
         {
             const VFS::Path::Normalized& model = modelPathOf(lamp);
             const osg::ref_ptr<const osg::Node> node = model.empty() ? nullptr : mContent.getTemplate(model);
-            anchored = mAnchors.emplace(lamp, node != nullptr ? anchorIn(*node) : osg::Vec3f()).first;
+            found = mLampModels
+                        .emplace(lamp,
+                            node != nullptr
+                                ? LampModel{ .mAnchor = anchorIn(*node), .mBodiless = holdsNothingDrawn(*node) }
+                                : LampModel{})
+                        .first;
         }
 
-        return anchored->second;
+        return found->second;
     }
 
     PreparedCell& CellReader::read(const osg::Vec2i& cell, const std::stop_token& stop)
@@ -247,10 +261,10 @@ namespace Rtx
         // Made once here to be judged, and again every walk to be stood, because a flame is a
         // function of the hour and whether a lamp is refused is not. A record off by default
         // casts nothing wherever it is placed, so it is not carried.
-        const osg::Vec3f anchor = anchorOf(ref.mRefId);
+        const LampModel& model = lampModelOf(ref.mRefId);
         const osg::Matrixf transform = transformOf(ref);
         const Result<std::optional<Light>, std::string_view> made
-            = makeLight(*record, anchor * transform, 0.0, static_cast<std::int32_t>(ref.mRefNum.mIndex));
+            = makeLight(*record, model.mAnchor * transform, 0.0, static_cast<std::int32_t>(ref.mRefNum.mIndex));
         if (!made.isOk())
         {
             prepared.mRefusals.push_back(Refusal{
@@ -261,11 +275,12 @@ namespace Rtx
             return {};
 
         prepared.mLights.push_back(PreparedLight{
-            .mAnchor = anchor,
+            .mAnchor = model.mAnchor,
             .mTransform = transform,
             .mRefNum = ref.mRefNum,
             .mGate = ref.mGate,
             .mRecord = *record,
+            .mBodiless = model.mBodiless,
         });
         return CarriedLamp{ .mCarried = true, .mGivesLight = givesLight(*record) };
     }

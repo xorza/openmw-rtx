@@ -405,6 +405,10 @@ namespace Rtx
         std::uint32_t mGate = Terrain::sNoGate;
 
         SceneUtil::LightCommon mRecord;
+
+        /// Whether the lamp's model holds nothing drawn, as the game marks the light it hangs on one
+        /// (`SceneUtil::isEmptyOfBody`): a lamp with no body (`Shaders::LIGHT_BODILESS`).
+        bool mBodiless = false;
     };
 
     /// What a thread hands the frame for one cell: its ground, the references that page, reduced
