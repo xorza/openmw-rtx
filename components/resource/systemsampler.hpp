@@ -32,7 +32,7 @@ namespace Resource
     public:
         /// **How often the heap is read**: glibc's report walks every arena under its locks, which every thread
         /// that allocates meanwhile waits on, and a read of the system with it took up to 11 ms on the handheld's
-        /// Repack heap, a hitch a second where a frame allocates (`research/2026-11-20-handheld-open-issues.md`).
+        /// Repack heap, a hitch a second where a frame allocates (`research/2026-11-20-heap-report-read-time.md`).
         static constexpr std::chrono::seconds sHeapPeriod{ 30 };
 
         /// Where the two figures are read: the system's (`Platform::availableMemory`, `Platform::heapHeld`), or a

@@ -11,7 +11,8 @@ Release builds differing in the host-write transport alone, `bench --window=fals
 
 - **On the NVIDIA card with resizable BAR, mapped writes are 0.04 to 0.10 ms a frame faster** at the median, 1–2% of a
   frame: staged writes cost the host less, since the staging is cached and the window write-combined, and the device
-  more, the frame waiting 0.04–0.2 ms longer on the copy (`2026-11-10-staged-host-writes-cost.md`).
+  more, the frame waiting 0.04–0.2 ms longer on the copy. On the island's crossing, which writes the most rows,
+  each written twice, staged costs 0.1 to 0.2 ms at the median.
 - **On the AMD handheld the two are one figure**: medians within 0.2 ms of 53 to 98, the crossing's order flipping
   between rounds; only the guild's p99 held 5 ms worse staged in both rounds, its median and worst unmoved.
 - **On the AMD integrated graphics under Windows the two are one figure too**, inside what two runs of one transport

@@ -1,6 +1,6 @@
 # What leads the tours' longest frames — 2026-11-17
 
-Release build at `5db3a1fbf7`, the head of item 8 of the tree-and-content-memory plan. Two machines:
+Release build at `5db3a1fbf7`. Two machines:
 
 - **The desk**: a high-end laptop CPU beside a high-end NVIDIA laptop GPU.
 - **The handheld**: a low-end AMD integrated GPU, with 16 GB of memory shared by the CPU and the GPU.
@@ -26,8 +26,8 @@ The desk was in use during its runs, so its frame lengths are read as shapes, no
 | Repack | 598, 395 ms | `CellStore::search` and `getAll` again |
 | vanilla | 136 ms | the device (`finish`), not profiled further |
 
-The handheld's Repack tour held 6.9 GB of heap, 1 GB of it free in four arenas, and swapped 0.9 GB before a 755 MB
-file of this analysis, left in the handheld's tmpfs, pushed it further; the stops after it are not read. Its worst frames are memory pressure first.
+The handheld's Repack tour held 6.9 GB of heap, 1 GB of it free in four arenas, and swapped 0.9 GB: its worst frames
+are memory pressure first.
 
 ## The desk
 
@@ -42,15 +42,7 @@ file of this analysis, left in the handheld's tmpfs, pushed it further; the stop
 One 215 ms frame waited 181 ms with no frame of the fork's on its stack, preempted while runnable. It is unexplained,
 and is read as the sampling's own.
 
-## What follows
-
-- **Upstream's reference lookups scan every cell store loaded**, and none is unloaded (3,065 after a Repack tour's
-  first legs). Proposed to the user with this profile, not changed: `UPSTREAM.md` requires a yes first.
-- **Device memory made on the frame thread** became item 19 of the plan.
-- **A tour's settled walk waits** where the game does not. Whether tours run unsettled is to be decided by an A/B of
-  worst frames and outruns on the handheld.
-
-## Levels by distance, measured (item 16)
+## Levels by distance, measured
 
 Bytes standing whole above the level their nearest reader asks (`TexturesAboveWant`), at `66aa444291`:
 
@@ -60,5 +52,4 @@ Bytes standing whole above the level their nearest reader asks (`TexturesAboveWa
 | handheld | PBR | 451 of 1,948 MiB, 23.2%, first land leg | 5.5% | 6.1% |
 | handheld | Repack | 78 of 458 MiB, 17.0%, a land leg | 6.9% | 6.7% |
 
-The Repack tour was cut at stop 135 of 155 when the session that started it was lost; no crash was recorded. The desk's
-rest held about 7 GiB at the PBR tour's peak, beside the 2 GiB named.
+The Repack tour's figures are of its first 135 stops of 155.

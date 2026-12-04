@@ -26,8 +26,8 @@ targets take 1,331 MiB at 3840x2160).
 
 ## Why Ubuntu ran
 
-Inferred: the Linux driver gives the process room in the window (about 246 MiB on an RTX 20,
-`2026-10-22-host-written-window.md`), or resizes BAR1 itself (`NVreg_EnableResizableBar`). Unknown whether every Windows
+Inferred: the Linux driver gives the process room in the window (about 246 MiB of an RTX 20's 256, measured
+2026-10-22), or resizes BAR1 itself (`NVreg_EnableResizableBar`). Unknown whether every Windows
 NVIDIA card without resizable BAR does this.
 
 ## What it meant

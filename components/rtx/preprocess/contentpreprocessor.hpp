@@ -128,11 +128,11 @@ namespace Rtx
         /// **A chain as the device is handed it, from level `first` down, into a buffer `credit` is spent on**: read
         /// from the store's entry a segment a level, from the first asked, where it holds one that fits `input`, every
         /// level's digest checked, and made and copied in otherwise, so a hand-over allocates nothing once the pool is
-        /// warm and reads none of a level finer than its plan (`docs/architecture.md`, "A texture's levels are read by
-        /// position, into a buffer the reader owns"). False where its run is not admitted. `credit` holds room for
-        /// what any form of `input` makes from `first` (`pooledBytesOf`), so nothing here waits for a buffer: spent
-        /// where a chain's bytes are handed back, and left whole with the caller where none are, the file standing as
-        /// it is or its run not made, for the file's own texels to be held with.
+        /// warm and reads none of a level finer than its plan (`docs/architecture.md`, "A made chain is handed over in
+        /// a buffer of a bounded pool, read a segment at a time"). False where its run is not admitted. `credit` holds
+        /// room for what any form of `input` makes from `first` (`pooledBytesOf`), so nothing here waits for a buffer:
+        /// spent where a chain's bytes are handed back, and left whole with the caller where none are, the file
+        /// standing as it is or its run not made, for the file's own texels to be held with.
         bool chain(const ChainPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// `ConversionPass` as the device is handed it, as `chain` answers.

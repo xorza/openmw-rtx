@@ -245,10 +245,11 @@ namespace Rtx
             std::uint64_t signature, Misc::ByteBuffer& bytes);
     }
 
-    /// **A file of records is written as its session goes** (`docs/architecture.md`, "What a session derives is
-    /// written as it goes"): whole, on the store's thread (`ContentStore::Store::writeBeside`), by whichever thread
-    /// filed into it once an interval passed since the last, so a crash, a kill or a quit under the loading screen
-    /// loses what the last interval learned and not the session's. Asked from any thread.
+    /// **A file of records is written as its session goes** (`docs/architecture.md`, "The source index and the manifest
+    /// are one mechanism, and written as the session goes"): whole, on the store's thread
+    /// (`ContentStore::Store::writeBeside`), by whichever thread filed into it once an interval passed since the last,
+    /// so a crash, a kill or a quit under the loading screen loses what the last interval learned and not the
+    /// session's. Asked from any thread.
     class RecordWrites
     {
     public:

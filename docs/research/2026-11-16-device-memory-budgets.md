@@ -1,24 +1,7 @@
-# Rest reuse and device memory budgets — 2026-11-16
+# What a device's memory budget is — 2026-11-16
 
-## Rest reuse over the tours
-
-`RestReuse` (Mattson et al. 1970's stack distance) counts, for each content woken from rest, the
-least-recently-rested cache that would still have held it, so one tour gives every cache size at once. The table gives
-the share of the woken bytes each cache size kept. The desk's tours ran before static meshes rested, so they count
-textures alone; the handheld's ran on a tree taken while that change was in progress, so whether its meshes rested is
-not recorded.
-
-| Tour | Woke | 64 MiB | 128 MiB | 256 MiB | 512 MiB | 1 GiB | 2 GiB | 4 GiB | 8 GiB |
-|---|---|---|---|---|---|---|---|---|---|
-| High-end NVIDIA laptop GPU, repack | 34.3 GiB | 20.0% | 32.9% | 49.8% | 72.0% | 92.5% | 97.5% | 100% | 100% |
-| High-end NVIDIA laptop GPU, PBR replacers | 43.8 GiB | 9.4% | 17.0% | 26.8% | 45.9% | 67.2% | 88.4% | 95.5% | 100% |
-| Handheld AMD APU (RADV), repack | 33.3 GiB | 20.2% | 33.3% | 50.3% | 72.6% | 93.2% | 98.2% | 100% | 100% |
-| Handheld AMD APU (RADV), PBR replacers | 25.0 GiB | 12.8% | 24.4% | 42.3% | 67.5% | 91.6% | 100% | 100% | 100% |
-
-The handheld's video heap is 6,144 MiB of system memory; it ended an earlier repack tour, before the rest was bounded,
-with 2,981 MiB of its 3,545 MiB of textures resting.
-
-## What a device's budget is
+What each API, driver and engine states of the memory a process may take of a device, read for the content
+arena's cap.
 
 - **Vulkan.** `VkPhysicalDeviceMemoryBudgetPropertiesEXT::heapBudget` is "a guideline for how much total memory the
   current process can use at any given time", which "may change based on other activity in the system";
