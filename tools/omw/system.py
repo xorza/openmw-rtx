@@ -45,6 +45,12 @@ def build_dir(flavour: str) -> Path:
     return OUT / flavour
 
 
+def named_path(text: str) -> Path:
+    """A folder a verb's switch names, as its `type`: **from the directory the driver was started in**, whole, since
+    the programs a verb runs read a relative path from the build directory."""
+    return Path(text).resolve()
+
+
 class Switches(argparse.ArgumentParser):
     """A driver verb's own switches: `parse_known_args` leaves the rest for the program the verb runs. **No
     abbreviations**, or a prefix of a harness switch would be taken for the verb's; a switch spelled wrong is a

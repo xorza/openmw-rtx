@@ -5,11 +5,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from typing import cast
 
 from omw.build import Build
 from omw.perf import Measured, _record_offcpu, measured_window, profile
 from omw.record import Record
-from omw.system import WINDOWS, Refusal
+from omw.system import WINDOWS, Refusal, on_path
+from omw.tests.fixtures import Asked, AskedBuild
 
 
 class MeasuredWindowTest(unittest.TestCase):
@@ -26,6 +28,18 @@ class MeasuredWindowTest(unittest.TestCase):
         with self.assertRaises(Refusal) as refused:
             profile(Build("release"), ["--json=mine.json"])
         self.assertIn("--json", str(refused.exception))
+
+
+@unittest.skipIf(on_path("perf") is None, "profile is perf's")
+class ProfileOutTest(unittest.TestCase):
+    def test_a_folder_named_from_the_drivers_directory_reaches_the_harness_whole(self):
+        with tempfile.TemporaryDirectory() as started, contextlib.chdir(started):
+            here = Path(started).resolve()
+            with self.assertRaises(Asked) as asked:
+                profile(cast(Build, AskedBuild(here / "build")), ["--out=mine"])
+            self.assertIn(f"--json={here / 'mine' / 'bench.jsonl'}", asked.exception.args)
+            self.assertIn(f"--perf-control={here / 'mine' / 'control.fifo'}", asked.exception.args)
+            self.assertEqual([path.name for path in (here / "mine").iterdir()], [], "the fifo, taken away again")
 
 
 @unittest.skipIf(WINDOWS, "profile is Linux's")

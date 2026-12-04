@@ -14,7 +14,7 @@ from pathlib import Path
 from omw.build import Build
 from omw.exitstatus import ExitStatus
 from omw.record import Record, read_record
-from omw.system import Refusal, Switches, read_text, temporary_folder
+from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
 
 # What a tour names the record it adds to after every leg (`RtxTool::planTour`), its findings' counts in it.
 RECORD = "tour.jsonl"
@@ -55,7 +55,7 @@ def plan(args: list[str]) -> Plan:
     switches = Switches("tour", "a tour of each content, one after another; the rest of the line goes to every tour")
     switches.add_argument("--each", action="append", required=True,
                           help="<label>:<args>, the line that loads one content")
-    switches.add_argument("--out", type=Path, help="where the tours go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the tours go, a directory of their own if not given")
     asked, rest = switches.parse_known_args(args)
     contents: list[Content] = []
     for each in asked.each:
@@ -65,8 +65,7 @@ def plan(args: list[str]) -> Plan:
         if any(content.label == label for content in contents):
             raise Refusal(f"--each names {label} twice")
         contents.append(Content(label, tuple(shlex.split(line))))
-    # Absolute, as each tour's `--out` names it and the harness runs from the build directory.
-    return Plan(tuple(contents), asked.out.resolve() if asked.out else None, tuple(rest))
+    return Plan(tuple(contents), asked.out, tuple(rest))
 
 
 def read_counts(record: Record) -> tuple[int, int] | None:

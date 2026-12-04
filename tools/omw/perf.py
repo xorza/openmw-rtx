@@ -13,7 +13,7 @@ from typing import IO
 
 from omw.build import Build
 from omw.record import Record, read_record
-from omw.system import WINDOWS, Refusal, Switches, on_path, read_text, require, status, user_and_group
+from omw.system import WINDOWS, Refusal, Switches, named_path, on_path, read_text, require, status, user_and_group
 
 SAMPLES_A_SECOND = "5999"
 
@@ -24,7 +24,8 @@ def profile(build: Build, args: list[str]) -> int:
     switches = Switches("profile", "the renderer's CPU side under perf, over the frames `bench` measures; the "
                                    "rest of the line goes to `bench`, `--views=` or `--suite=` among it")
     switches.add_argument("--offcpu", action="store_true", help="where the frame waits, and not where it works")
-    switches.add_argument("--out", type=Path, default=build.dir / "perf", help="where the recording and its reports go")
+    switches.add_argument("--out", type=named_path, default=build.dir / "perf",
+                          help="where the recording and its reports go")
     asked, extra = switches.parse_known_args(args)
     if any(arg.split("=", 1)[0] == "--json" for arg in extra):
         raise Refusal("profile reads the frames it measured off bench's record, so it names --json itself")

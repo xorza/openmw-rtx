@@ -14,6 +14,7 @@ from omw.system import (
     environment_key,
     fetch_upstream,
     files_upstream_lacks,
+    named_path,
     on_path,
     parse_set_output,
     refuse_unsupported,
@@ -85,6 +86,12 @@ class SystemTest(unittest.TestCase):
             with self.assertRaises(Refusal) as refused:
                 refuse_unsupported(platform)
             self.assertIn(platform, str(refused.exception))
+
+    def test_a_folder_a_switch_names_is_whole_from_the_directory_the_driver_started_in(self):
+        self.assertEqual(named_path("tours"), Path.cwd() / "tours")
+        self.assertEqual(named_path("../tours/"), Path.cwd().parent / "tours")
+        whole = Path.cwd().resolve() / "tours"
+        self.assertEqual(named_path(str(whole)), whole)
 
     def test_a_relative_program_is_read_from_the_directory_it_runs_in(self):
         build = Path("out/release")

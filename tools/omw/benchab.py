@@ -14,7 +14,7 @@ from pathlib import Path
 from omw.build import Build
 from omw.noise import Side, sides_of
 from omw.record import Record, read_record
-from omw.system import Refusal, Switches, read_text, temporary_folder
+from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
 
 # How many legs a side runs where the line names none: enough that the median of their medians is not one
 # leg's luck, few enough that the run stays minutes.
@@ -42,15 +42,13 @@ def plan(args: list[str]) -> Plan:
     switches = Switches("bench", "one switch's timing A/B on `bench`; the rest of the line goes to every leg")
     switches.add_argument("--ab", required=True, help="the switch, or `<switch>=<a>,<b>` for two values")
     switches.add_argument("--legs", type=int, default=DEFAULT_LEGS, help="how many legs each side runs")
-    switches.add_argument("--out", type=Path, help="where the legs go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the legs go, a directory of their own if not given")
     asked, rest = switches.parse_known_args(args)
     if asked.legs < 2:
         raise Refusal(f"--legs={asked.legs} gives no spread to read a difference against: two or more")
     if any(arg == "--json" or arg.startswith("--json=") for arg in rest):
         raise Refusal("--json is the A/B's own, a record a leg")
-    # Absolute, as each leg's `--json` names a file in it and the harness runs from the build directory.
-    out = asked.out.resolve() if asked.out else None
-    return Plan(sides_of(asked.ab), asked.legs, out, tuple(rest))
+    return Plan(sides_of(asked.ab), asked.legs, asked.out, tuple(rest))
 
 
 def read_rows(record: Record) -> dict[str, dict[str, tuple[float, float]]]:

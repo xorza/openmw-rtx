@@ -15,7 +15,7 @@ from pathlib import Path
 
 from omw.build import Build
 from omw.exitstatus import ExitStatus
-from omw.system import Refusal, Switches, read_text, temporary_folder
+from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
 
 # The distance `look.h` quotes the moving legs at.
 DEFAULT_DISTANCE = "150"
@@ -86,7 +86,7 @@ def plan(args: list[str]) -> Plan:
     switches.add_argument("--walk", default=DEFAULT_DISTANCE, help="how far the walked leg walks in")
     switches.add_argument("--cut", type=int, action="append", default=[],
                           help="a leg of the frame this many frames after a cut; named again, one more")
-    switches.add_argument("--out", type=Path, help="where the runs go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the runs go, a directory of their own if not given")
     asked, rest = switches.parse_known_args(args)
     if any(frames < 1 for frames in asked.cut):
         raise Refusal(f"--cut={min(asked.cut)} is not a frame after the cut: one or more")
@@ -96,9 +96,7 @@ def plan(args: list[str]) -> Plan:
              for leg, distance in (("strafe", asked.strafe), ("walk", asked.walk)) if not _nought(distance)]
     if not legs:
         raise Refusal("no leg is left to run: name --still, --cut=N, or a distance that is not nought")
-    # Absolute, as each leg's `--out` names a folder in it and the harness runs from the build directory.
-    out = asked.out.resolve() if asked.out else None
-    return Plan(sides_of(asked.ab), tuple(legs), out, tuple(rest))
+    return Plan(sides_of(asked.ab), tuple(legs), asked.out, tuple(rest))
 
 
 def _nought(distance: str) -> bool:
