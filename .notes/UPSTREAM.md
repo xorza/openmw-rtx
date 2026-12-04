@@ -194,6 +194,13 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   again for either, and reads none of a file whose record stands; the headers are a `BudgetedObjectCache` under a
   budget of their own nothing passes, so loaders that meet a file at once derive it once (`getOrLoad`). Cost: the fork's own lines in upstream's
   file. Approved with item 12 of the tree and content memory plan (2026-11-17).
+- The textures the game hangs on a model at run time are a model's textures as well: `getModelImage` in place of
+  `getImage` in `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`, and `SceneUtil::getGlowTextureNames`,
+  the glow's sheet names for the loading screen's preparation to read. Asked as images, the 32 sheets and an effect's
+  particle texture held their texels, stood outside the source index, and were read on the game's thread where first
+  hung and again at a cast after the texture hands let go of the same file
+  (`docs/research/2026-12-04-flipbook-frames-and-the-preparation.md`). No change under the rasterizer, where the two
+  calls are one. Cost: one word at each of two sites and one accessor to merge around. Approved 2026-12-04.
 - A model is handed to the renderer where it is loaded (`SceneManager::setModelDeriver`, `Resource::ModelDeriver`),
   once a template on its loader's thread before any other thread sees it, as the image manager hands each image
   read, so the renderer keeps each geometry's fold on it and no reader asks the store for one; what a deriver keeps

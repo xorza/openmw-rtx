@@ -105,6 +105,20 @@ namespace Rtx
         std::string mNormal{};
     };
 
+    /// What a preparation reads of the content: every file whose derivations play asks.
+    struct PreparationContent
+    {
+        /// The models, each a normalised path, walked as the cell reader walks them.
+        std::vector<std::string> mModels{};
+
+        /// The ground's layers.
+        std::vector<PreparationLayer> mLayers{};
+
+        /// The textures the game hangs on a model at run time, each a normalised path, read as a colour: an effect's
+        /// particle texture, the enchanted glow's sheets. No template states one, so no walk meets it.
+        std::vector<std::string> mTextures{};
+    };
+
     /// What a preparation took, once `finish` returned.
     struct PreparationTimes
     {
@@ -123,9 +137,10 @@ namespace Rtx
 
     /// The game's import step, run on its loading screen (`docs/architecture.md`, "The store is
     /// filled on the loading screen, in the game's own process"): every model the content names walked
-    /// as the cell reader walks it, and every ground layer's maps read as the ground reader reads them,
-    /// on threads of their own, so the store holds every pass and chain before play. A model or layer
-    /// whose files stand as the last preparation found them is not read again (`PreparationManifest`).
+    /// as the cell reader walks it, every ground layer's maps read as the ground reader reads them, and every
+    /// texture the game hangs on a model at run time read as a colour, on threads of their own, so the store
+    /// holds every pass and chain before play. A model, layer or texture whose files stand as the last
+    /// preparation found them is not read again (`PreparationManifest`).
     /// **A walk is filed in the manifest as its last chain ends, and the manifest written as the run goes**
     /// (`RecordWrites`), so a run that was killed, or stopped by a quit under its screen, is taken up where it
     /// stood and not from its start.
@@ -135,10 +150,8 @@ namespace Rtx
     class ContentPreparation
     {
     public:
-        /// Starts walking `models`, each a normalised path, and reading `layers`, on `setup.mHands`
-        /// threads.
-        ContentPreparation(
-            const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers);
+        /// Starts walking `content`'s models and reading its layers and textures, on `setup.mHands` threads.
+        ContentPreparation(const PreparationSetup& setup, PreparationContent content);
 
         /// Stops every thread, the models not yet walked left as they are, and hands the store the manifest of those
         /// that were.
@@ -147,7 +160,7 @@ namespace Rtx
         ContentPreparation(const ContentPreparation&) = delete;
         ContentPreparation& operator=(const ContentPreparation&) = delete;
 
-        /// How many of the models and layers are done, read or found as they were, once they are all
+        /// How many of the models, layers and textures are done, read or found as they were, once they are all
         /// done or `patience` passed: a waiter that sleeps between the workers' reports, as
         /// `Renderer::awaitKernels` waits.
         JobProgress awaitProgress(std::chrono::milliseconds patience);
@@ -159,14 +172,19 @@ namespace Rtx
         /// What the threads computed and found, once `finish` returned.
         ContentStats getStats() const { return mStats; }
 
-        /// How many models and layers were read, the rest found as they were, once `finish` returned.
+        /// How many models, layers and textures were read, the rest found as they were, once `finish` returned.
         std::size_t getWalked() const { return mWalkedCount; }
 
         /// What it took, once `finish` returned.
         PreparationTimes getTimes() const { return mTimes; }
 
-        /// What the preparation computes and how, which a manifest is kept under: a pass whose
-        /// version moved, another mask or another layout is every model walked again.
+        /// The version of what a preparation asks of what a walk read (`walk`, `read`): moved, every model is walked
+        /// again, as with the walk's own (`TemplateWalk::sVersion`). Two since a flipbook's frames are each asked as
+        /// the map they turn.
+        static constexpr std::uint32_t sVersion = 2;
+
+        /// What the preparation computes and how, which a manifest is kept under: its version or a pass's
+        /// moved, another mask or another layout is every model walked again.
         static std::uint64_t signatureOf(const PreparationSetup& setup);
 
         /// The manifest's file's name beside `store`'s entries, and where that is.
@@ -264,6 +282,8 @@ namespace Rtx
         const std::uint64_t mSignature;
 
         const std::vector<std::string> mModels;
+
+        /// The ground's layers, and after them each run-time texture as the layer of its diffuse alone.
         const std::vector<PreparationLayer> mLayers;
 
         /// Each layer's name in the manifest: its diffuse and its normal map, so a normal map a mod

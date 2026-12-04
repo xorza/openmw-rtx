@@ -30,4 +30,9 @@ namespace MWRender
     /// storage's own rule, under the settings the game's terrain storage is made with.
     std::vector<Rtx::PreparationLayer> contentLayers(
         const MWWorld::ESMStore& store, Resource::ResourceSystem& resources);
+
+    /// Every texture the game hangs on a model at run time, each once by its corrected path, sorted: the particle
+    /// texture of every magic effect, as `overrideTexture` resolves it, and the enchanted glow's sheets
+    /// (`SceneUtil::getGlowTextureNames`).
+    std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resource::ResourceSystem& resources);
 }

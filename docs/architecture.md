@@ -236,8 +236,12 @@ What the game reads from files (`components/resource`), changed for the handheld
 - **What the game builds from memory keeps the timer**: the land, the chunks, the physics instances, the materials.
 - **A model holds a texture's header, not its texels** (`Resource::ImageHeader`): where the renderer reads texels itself
   they are read through the header when wanted and let go of once the device has its copy, as Unity's textures that are
-  not readable drop their host copy (`research/2026-11-16-texture-uploads-and-host-memory.md`). Refused: freeing a
-  shared image's texels in place, which every reader would race.
+  not readable drop their host copy (`research/2026-11-16-texture-uploads-and-host-memory.md`). The textures the game
+  hangs on a model at run time, the enchanted glow's sheets and an effect's particle texture, are held the same way,
+  and the preparation reads them from a list, since no template states one
+  (`research/2026-12-04-flipbook-frames-and-the-preparation.md`). Refused: freeing a shared image's texels in place,
+  which every reader would race; an image with its texels for what is hung at run time, read on the game's thread at
+  each first hang.
 - **A file is keyed once, where its texels are first read** (`Rtx::ImageDerivation`, `Rtx::FileKeys`): the image
   manager hands a renderer the texels before it makes the header, and the header is made carrying the file's key, a
   hash of its levels as described, and every fact a material asks, read in one pass keyed from the file's key
@@ -575,8 +579,9 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   and asks it as the map it turns is asked, so a change of cells waits for them all and a turn shows a texture that
   stands. The map a flipbook turns is the one its own state set states at the unit it writes (`flippedMaps`), which a
   model at rest answers as one under its clock does: what the game preloads and what the ring stands hold the frames
-  before a walk meets the model. A flipbook is resident as one thing wherever one is shipped as one texture, Unity's a
-  grid of sub-images
+  before a walk meets the model, and the loading screen's preparation makes each frame's chain and files each frame
+  among its model's files (`research/2026-12-04-flipbook-frames-and-the-preparation.md`). A flipbook is resident as
+  one thing wherever one is shipped as one texture, Unity's a grid of sub-images
   ([Unity](https://docs.unity.com/en-us/engine/current/manual/visual-effects/particle-systems/particle-system-modules/part-sys-tex-sheet-anim-module));
   a `NiFlipController`'s is a file a frame. It costs a slot and a file a frame for as long as the material stands, 37
   and 12.3 MiB for the flipbook reported, and a material holds 256 at the most (`MaterialTable::sFramesMost`). A frame
@@ -816,7 +821,7 @@ filled on the loading screen (`research/2026-11-08-normal-map-chains.md`).
   waiting never makes wrong; an ask with a failed layer dropped, which leaves its chunk summing its stack at every
   hit for good.
 - **The store is filled on the loading screen, in the game's own process** (`Rtx::ContentPreparation`), by the user's
-  decision: every model and land texture the content list names, walked as the cell reader walks them. Refused: a
+  decision: every model, land texture and run-time texture the content names, read as play reads them. Refused: a
   child tool behind a pipe protocol; a launcher tab, a second route.
 - **The preparation's memory is dispatched**, by the user's decisions: the largest queued chain that fits a budget of
   the available memory goes to the thread whose scratch it grows least, as Ray schedules by stated memory, a chain's

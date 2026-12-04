@@ -55,7 +55,7 @@ namespace MWRender
             = Misc::ResourceHelpers::correctTexturePath(texture, *resourceSystem->getVFS());
         // Not sure if wrap settings should be pulled from the overridden texture?
         osg::ref_ptr<osg::Texture2D> tex
-            = new osg::Texture2D(resourceSystem->getImageManager()->getImage(correctedTexture));
+            = new osg::Texture2D(resourceSystem->getImageManager()->getModelImage(correctedTexture));
         tex->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
         tex->setWrap(osg::Texture::WRAP_T, osg::Texture::CLAMP_TO_EDGE);
         resourceSystem->getSceneManager()->applyFilterSettings(tex);

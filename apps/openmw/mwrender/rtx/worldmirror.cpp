@@ -226,8 +226,8 @@ namespace MWRender
     /// the run holds its sources by reference.
     struct WorldMirror::Preparing
     {
-        Preparing(Resource::ResourceSystem& resources, ContentStore::Store& store, std::vector<std::string> models,
-            std::vector<Rtx::PreparationLayer> layers, const std::size_t hands)
+        Preparing(Resource::ResourceSystem& resources, ContentStore::Store& store, Rtx::PreparationContent content,
+            const std::size_t hands)
             : mContent(*resources.getSceneManager())
             , mStamps(*resources.getVFS())
             // With the world's own mask and with no state set above them: the scene's root is the
@@ -245,7 +245,7 @@ namespace MWRender
                            std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())
                                .time_since_epoch()
                                .count()) },
-                  std::move(models), std::move(layers))
+                  std::move(content))
         {
         }
 
@@ -254,12 +254,12 @@ namespace MWRender
         Rtx::ContentPreparation mRun;
     };
 
-    void WorldMirror::startPreparing(Resource::ResourceSystem& resources, std::vector<std::string> models,
-        std::vector<Rtx::PreparationLayer> layers, const std::size_t hands)
+    void WorldMirror::startPreparing(
+        Resource::ResourceSystem& resources, Rtx::PreparationContent content, const std::size_t hands)
     {
         assert(mPreparing == nullptr && "a preparation started over one that runs");
         if (mStore != nullptr)
-            mPreparing = std::make_unique<Preparing>(resources, *mStore, std::move(models), std::move(layers), hands);
+            mPreparing = std::make_unique<Preparing>(resources, *mStore, std::move(content), hands);
     }
 
     Rtx::JobProgress WorldMirror::awaitPreparing(const std::chrono::milliseconds patience)
@@ -280,7 +280,7 @@ namespace MWRender
         const Rtx::PreparationTimes times = mPreparing->mRun.getTimes();
         using Seconds = std::chrono::duration<double>;
         Log(Debug::Info) << std::format(
-            "Prepared {} of {} models and ground layers in {:.2f} s, {:.1f} s of CPU on {} threads; the rest "
+            "Prepared {} of {} models, ground layers and textures in {:.2f} s, {:.1f} s of CPU on {} threads; the rest "
             "stood as the last preparation found them",
             mPreparing->mRun.getWalked(), mPreparing->mRun.awaitProgress(std::chrono::milliseconds::zero()).mCount,
             Seconds(times.mWall).count(), Seconds(times.mThreadsCpu).count(), times.mThreads);

@@ -7,8 +7,10 @@
 
 #include <apps/openmw/mwrender/rtx/contentmodels.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <components/esm/refid.hpp>
 #include <components/esm3/loadarmo.hpp>
 #include <components/esm3/loadbody.hpp>
+#include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
@@ -81,6 +83,37 @@ namespace MWRender
                 (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif",
                     "meshes/a/shield_part_sh.nif", "meshes/a/shield_sh.nif", "meshes/sky_atmosphere.nif",
                     "meshes/sky_clouds_01.nif", "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif" }));
+        }
+
+        /// **The textures the game hangs on a model at run time are listed for the preparation**: each magic
+        /// effect's particle texture as `overrideTexture` resolves it, a `.tga` the content names being the `.dds`
+        /// that stands, once however many effects name it and none for an effect that names none, and the enchanted
+        /// glow's thirty-two sheets.
+        TEST(RtxContentModelsTest, theTexturesHungAtRunTimeAreAnEffectsParticlesAndTheGlowsSheets)
+        {
+            TestingOpenMW::VFSTestFile file("");
+            const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({
+                { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file },
+            });
+            Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
+
+            MWWorld::ESMStore store;
+            const auto effect = [&](const ESM::RefId id, std::string_view particle) {
+                ESM::MagicEffect record;
+                record.blank();
+                record.mId = id;
+                record.mParticle = std::string(particle);
+                store.insertStatic(record);
+            };
+            effect(ESM::MagicEffect::FireDamage, "vfx_fire.tga");
+            effect(ESM::MagicEffect::FireShield, "vfx_fire.tga");
+            effect(ESM::MagicEffect::WaterBreathing, "");
+
+            const std::vector<std::string> textures = contentTextures(store, resources);
+            ASSERT_EQ(textures.size(), 33u);
+            EXPECT_EQ(textures.front(), "textures/magicitem/caust00.dds");
+            EXPECT_EQ(textures[31], "textures/magicitem/caust31.dds");
+            EXPECT_EQ(textures.back(), "textures/vfx_fire.dds");
         }
     }
 }

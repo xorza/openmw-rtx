@@ -635,12 +635,15 @@ namespace MWRender
         // otherwise compute (`Rtx::ContentPreparation`). Every CPU but the main thread's, which draws the
         // screen and sleeps: 64 s on 31 threads against 80 on 16
         // (`docs/research/2026-11-09-content-preparation-cost.md`, "Threads").
-        std::vector<std::string> models = contentModels(store, getResources());
-        std::vector<Rtx::PreparationLayer> layers = contentLayers(store, getResources());
+        Rtx::PreparationContent content{ .mModels = contentModels(store, getResources()),
+            .mLayers = contentLayers(store, getResources()),
+            .mTextures = contentTextures(store, getResources()) };
         // How much content the session holds, which a report reads beside what it crashed on.
-        Crash::annotate("content", std::format("{} models, {} land texture layers", models.size(), layers.size()));
-        mMirror.startPreparing(getResources(), std::move(models), std::move(layers),
-            std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1));
+        Crash::annotate("content",
+            std::format("{} models, {} land texture layers, {} run-time textures", content.mModels.size(),
+                content.mLayers.size(), content.mTextures.size()));
+        mMirror.startPreparing(
+            getResources(), std::move(content), std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1));
 
         // **Whatever leaves here stops the preparation first**, which a finished one has no more of to stop: the wait
         // below rethrows what a kernel's compile threw, and the hands, which load models through the managers this

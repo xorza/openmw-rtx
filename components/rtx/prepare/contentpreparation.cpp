@@ -7,11 +7,14 @@
 #include <mutex>
 #include <optional>
 #include <shared_mutex>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <osg/Image>
+#include <osg/Texture2D>
+#include <osg/ref_ptr>
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
@@ -28,6 +31,7 @@
 #include <components/rtx/mirror/cells/cellworld.hpp>
 #include <components/rtx/mirror/cells/prepared.hpp>
 #include <components/rtx/mirror/cells/templatewalk.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
@@ -83,6 +87,13 @@ namespace Rtx
 
     namespace
     {
+        /// Whether `image` is a file's of its own, which a walk that read it stands or falls with: one a model
+        /// carries inside it is its model's file's, which the model's stamp stands for.
+        bool standsInAFile(const osg::Image& image)
+        {
+            return SceneUtil::EmbeddedImage::find(image) == nullptr && !image.getFileName().empty();
+        }
+
         /// How long a chain of `image` read as `encoding` is estimated to take on one thread: its texels,
         /// the chain's a third past the finest's, at what one thread builds and encodes a second, from the
         /// benches (`docs/research/2026-11-09-content-preparation-cost.md`): BC1 at rgbcx's level 10
@@ -123,6 +134,21 @@ namespace Rtx
                 .mSeconds = estimatedSeconds(image, encoding) };
         }
 
+        /// `layers`, and after them each of `textures` as the layer of its diffuse alone, which is how it is read: a
+        /// colour with no normal map beside it. One that is such a layer already is left out, so no two jobs file
+        /// their entries under one name.
+        std::vector<PreparationLayer> layersWith(
+            std::vector<PreparationLayer> layers, const std::span<const std::string> textures)
+        {
+            layers.reserve(layers.size() + textures.size());
+            for (const std::string& texture : textures)
+                if (std::ranges::none_of(layers, [&](const PreparationLayer& layer) {
+                        return layer.mDiffuse == texture && layer.mNormal.empty();
+                    }))
+                    layers.push_back(PreparationLayer{ .mDiffuse = texture, .mNormal = {} });
+            return layers;
+        }
+
         std::vector<std::string> namesOf(const std::vector<PreparationLayer>& layers)
         {
             std::vector<std::string> names;
@@ -133,16 +159,15 @@ namespace Rtx
         }
     }
 
-    ContentPreparation::ContentPreparation(
-        const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers)
+    ContentPreparation::ContentPreparation(const PreparationSetup& setup, PreparationContent content)
         : mContent(setup.mContent)
         , mStamps(setup.mStamps)
         , mStore(setup.mStore)
         , mMask(setup.mMask)
         , mAutoMaps(setup.mAutoMaps)
         , mSignature(signatureOf(setup))
-        , mModels(std::move(models))
-        , mLayers(std::move(layers))
+        , mModels(std::move(content.mModels))
+        , mLayers(layersWith(std::move(content.mLayers), content.mTextures))
         , mLayerNames(namesOf(mLayers))
         , mManifest(PreparationManifest::read(manifestOf(setup.mStore), mSignature))
         , mManifestWrites(setup.mStore, sManifestName, std::chrono::steady_clock::now(), setup.mManifestEvery)
@@ -227,7 +252,8 @@ namespace Rtx
     {
         // Every pass's version and the file key's, so whichever of them moves leaves no model standing: written out
         // pass by pass, the list left a fact pass and the file key out.
-        ContentStore::Digest digest("preparation", TemplateWalk::sVersion);
+        ContentStore::Digest digest("preparation", sVersion);
+        digest.add(TemplateWalk::sVersion);
         digest.add(std::span<const std::uint32_t>(sContentPassVersions));
         digest.add(sFileKeyVersion);
         digest.add(setup.mMask);
@@ -483,7 +509,6 @@ namespace Rtx
             hand.mModel.reuse();
             hand.mWalk.read(*node, mMask, hand.mModel, hand.mContent);
 
-            // Each map its surface reads, as the material resolver binds it (`SurfaceDescription::encodingOf`).
             for (const PreparedPart& part : hand.mModel.mParts)
             {
                 if (!part.mMaterial.mDescribed.has_value())
@@ -496,30 +521,42 @@ namespace Rtx
                     = specular != nullptr && !SceneUtil::EmbeddedImage::nameOf(*specular).empty()
                     ? hand.mContent.factsOf(*specular).mSpecularLayout
                     : SpecularLayout::MetalRoughness;
-                for (std::size_t map = 0; map < sSurfaceMapCount; ++map)
+
+                // An image read as `map`, as the material resolver binds the map (`SurfaceDescription::encodingOf`,
+                // `partnerOf`): its file among the model's, and its chain claimed.
+                const auto take = [&](const osg::Image& image, const SurfaceMap map) {
+                    meet(hand, image);
+                    if (standsInAFile(image))
+                        hand.mFiles.push_back(VFS::Path::Normalized(image.getFileName()).value());
+
+                    const TextureEncoding encoding = described.encodingOf(map, layout);
+                    if (const osg::Image* const partner = described.partnerOf(map, layout))
+                        convert(hand,
+                            ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding });
+                    else
+                        chain(hand, ChainPass::Input{ .mImage = image, .mEncoding = encoding });
+                };
+
+                for (std::size_t which = 0; which < sSurfaceMapCount; ++which)
                 {
-                    const osg::Image* const image = described.getTexture(static_cast<SurfaceMap>(map));
+                    const auto map = static_cast<SurfaceMap>(which);
+                    const osg::Image* const image = described.getTexture(map);
                     if (image == nullptr)
                         continue;
-                    meet(hand, *image);
+                    take(*image, map);
 
-                    // An image the model carries inside it is its file's, which the model's stamp
-                    // stands for. And beside a diffuse, every companion the loader would look for.
-                    const auto surfaceMap = static_cast<SurfaceMap>(map);
-                    if (SceneUtil::EmbeddedImage::find(*image) == nullptr && !image->getFileName().empty())
-                    {
-                        hand.mFiles.push_back(VFS::Path::Normalized(image->getFileName()).value());
-                        if (surfaceMap == SurfaceMap::Diffuse)
-                            Shader::appendCompanionPaths(mAutoMaps, image->getFileName(), hand.mFiles);
-                    }
-
-                    const TextureEncoding encoding = described.encodingOf(surfaceMap, layout);
-                    if (const osg::Image* const partner = described.partnerOf(surfaceMap, layout))
-                        convert(hand,
-                            ConversionPass::Input{ .mImage = *image, .mPartner = *partner, .mEncoding = encoding });
-                    else
-                        chain(hand, ChainPass::Input{ .mImage = *image, .mEncoding = encoding });
+                    // Beside a diffuse, every companion the loader would look for.
+                    if (map == SurfaceMap::Diffuse && standsInAFile(*image))
+                        Shader::appendCompanionPaths(mAutoMaps, image->getFileName(), hand.mFiles);
                 }
+
+                // **A flipbook's every frame, as the map it turns**: a material holds them all from its first frame
+                // (`docs/architecture.md`, "A flipbook's every frame stands with its material"), and the template
+                // states one texture at rest, which need be no frame.
+                for (const FlippedMap& flipped : hand.mModel.flippedOf(part))
+                    for (const osg::ref_ptr<osg::Texture2D>& frame : flipped.mFlipbook.frames())
+                        if (frame != nullptr && frame->getImage(0) != nullptr)
+                            take(*frame->getImage(0), flipped.mMap);
             }
 
             // The template and its images let go of, so the loader's cache may drop them: a queued chain

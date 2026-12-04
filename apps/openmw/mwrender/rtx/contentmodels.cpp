@@ -19,6 +19,7 @@
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadlock.hpp>
 #include <components/esm3/loadltex.hpp>
+#include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/esm3/loadprob.hpp>
@@ -27,6 +28,7 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/resource/resourcesystem.hpp>
+#include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -151,5 +153,21 @@ namespace MWRender
                          }),
             layers.end());
         return layers;
+    }
+
+    std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resource::ResourceSystem& resources)
+    {
+        const VFS::Manager& vfs = *resources.getVFS();
+        std::vector<std::string> textures;
+        for (const ESM::MagicEffect& effect : store.get<ESM::MagicEffect>())
+            if (!effect.mParticle.empty())
+                textures.emplace_back(
+                    Misc::ResourceHelpers::correctTexturePath(effect.mParticle.getNormalized(), vfs).value());
+        for (const VFS::Path::Normalized& sheet : SceneUtil::getGlowTextureNames())
+            textures.emplace_back(sheet.value());
+
+        std::sort(textures.begin(), textures.end());
+        textures.erase(std::unique(textures.begin(), textures.end()), textures.end());
+        return textures;
     }
 }

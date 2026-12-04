@@ -63,7 +63,7 @@ namespace Rtx
     {
     public:
         /// @param threads how many threads ask.
-        /// @param walks how many walks there are, models and ground layers.
+        /// @param walks how many walks there are: models, ground layers and run-time textures.
         /// @param budget the bytes the jobs may hold together, or nothing for no bound: the threads alone.
         PreparationDispatcher(std::size_t threads, std::size_t walks, std::optional<std::uint64_t> budget);
 

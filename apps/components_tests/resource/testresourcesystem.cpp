@@ -1,10 +1,12 @@
 #include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <latch>
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -14,9 +16,13 @@
 
 #include <osg/CopyOp>
 #include <osg/Drawable>
+#include <osg/Group>
 #include <osg/Image>
 #include <osg/NodeVisitor>
 #include <osg/Referenced>
+#include <osg/Texture2D>
+#include <osg/Vec4f>
+#include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/ddsfile.hpp>
 #include <components/files/configurationmanager.hpp>
@@ -28,10 +34,12 @@
 #include <components/resource/sptfilemanager.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/shadow.hpp>
+#include <components/sceneutil/util.hpp>
 #include <components/spt/file.hpp>
 #include <components/testing/util.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
+#include <components/vfs/pathutil.hpp>
 
 namespace
 {
@@ -289,6 +297,26 @@ namespace
         ASSERT_TRUE(Resource::isHeader(*gone)) << "known by the deriver, with no read";
         EXPECT_EQ(unreadOf(*gone), std::optional(Resource::TexelsUnread::Unreadable));
         Resource::releaseTexels(*header);
+
+        // **And the enchanted glow's sheets are headers, as a model's own textures are**, each by its name and
+        // none read: asked as an image each held its texels for as long as the glow stood.
+        const osg::ref_ptr<osg::Group> sword = new osg::Group;
+        const osg::ref_ptr<SceneUtil::GlowUpdater> glow
+            = SceneUtil::addEnchantedGlow(sword, &resources, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f), -1.0f);
+        const std::span<const VFS::Path::Normalized> sheets = SceneUtil::getGlowTextureNames();
+        ASSERT_EQ(sheets.size(), 32u);
+        EXPECT_EQ(sheets.front().value(), "textures/magicitem/caust00.dds");
+        EXPECT_EQ(sheets.back().value(), "textures/magicitem/caust31.dds");
+        ASSERT_EQ(glow->getTextures().size(), sheets.size());
+        for (std::size_t at = 0; at < sheets.size(); ++at)
+        {
+            const osg::Image* const sheet = glow->getTextures()[at]->getImage();
+            ASSERT_NE(sheet, nullptr) << "sheet " << at;
+            EXPECT_TRUE(Resource::isHeader(*sheet)) << "sheet " << at;
+            EXPECT_EQ(sheet->getFileName(), sheets[at].value());
+        }
+        EXPECT_EQ(deriver.mDerived.load(), 0u);
+        EXPECT_EQ(resources.getCacheBudget().getHeld(), 0u) << "a sheet's file read";
 
         deriver.mKnown.reset();
         const osg::ref_ptr<osg::Image> read = images.getModelImage(unknown);

@@ -89,12 +89,10 @@ namespace MWRender
         /// manager is kept, which is all a frame reaches for.
         void attach(Resource::ResourceSystem& resources, SceneUtil::UnrefQueue& released);
 
-        /// The content's import step, on the loading screen: every model in `models`, each a corrected
-        /// path, and every ground layer in `layers`, read on `hands` threads into the store, as the
-        /// cell reader reads them (`Rtx::ContentPreparation`). Nothing where there is no store. Once,
-        /// before the world.
-        void startPreparing(Resource::ResourceSystem& resources, std::vector<std::string> models,
-            std::vector<Rtx::PreparationLayer> layers, std::size_t hands);
+        /// The content's import step, on the loading screen: `content`'s every model, ground layer and run-time
+        /// texture read on `hands` threads into the store, as play reads them (`Rtx::ContentPreparation`). Nothing
+        /// where there is no store. Once, before the world.
+        void startPreparing(Resource::ResourceSystem& resources, Rtx::PreparationContent content, std::size_t hands);
 
         /// How far the preparation came, once it is done or `patience` passed: done where none runs.
         Rtx::JobProgress awaitPreparing(std::chrono::milliseconds patience);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 #include <osg/Camera>
 #include <osg/Matrixf>
@@ -8,6 +9,7 @@
 #include <osg/Vec4f>
 
 #include <components/resource/resourcesystem.hpp>
+#include <components/vfs/pathutil.hpp>
 
 #include "statesetupdater.hpp"
 
@@ -101,6 +103,9 @@ namespace SceneUtil
     float makeOsgColorComponent(std::uint32_t value, std::uint32_t shift);
 
     bool hasUserDescription(const osg::Node* node, std::string_view pattern);
+
+    /// The sheets `addEnchantedGlow` turns, in their order.
+    std::span<const VFS::Path::Normalized> getGlowTextureNames();
 
     osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
         Resource::ResourceSystem* resourceSystem, const osg::Vec4f& glowColor, float glowDuration = -1);

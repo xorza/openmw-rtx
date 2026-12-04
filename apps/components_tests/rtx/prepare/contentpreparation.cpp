@@ -21,12 +21,15 @@
 #include <osg/GL>
 #include <osg/Geode>
 #include <osg/Geometry>
+#include <osg/Group>
 #include <osg/Image>
+#include <osg/Texture2D>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/nifosg/controller.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/mirror/cells/cellworld.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
@@ -42,7 +45,7 @@ namespace Rtx
 {
     namespace
     {
-        /// Two models and the stamps of their files, which a test moves.
+        /// Two models, any a test adds, and the stamps of their files, which a test moves.
         class TwoModels final : public ContentSource, public FileStamps
         {
         public:
@@ -78,7 +81,8 @@ namespace Rtx
                     return mA;
                 if (path.value() == "meshes/b.nif")
                     return mB;
-                return nullptr;
+                const auto added = mAdded.find(std::string(path.value()));
+                return added != mAdded.end() ? added->second : nullptr;
             }
 
             Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override
@@ -110,6 +114,9 @@ namespace Rtx
 
             std::map<std::string, std::uint64_t> mStamps;
 
+            /// A test's own models, by their paths: added before a preparation reads them.
+            std::map<std::string, osg::ref_ptr<const osg::Node>> mAdded;
+
         private:
             std::mutex mLetGoMutex;
             std::set<std::string> mLetGo;
@@ -134,6 +141,9 @@ namespace Rtx
             std::size_t mWalked = 0;
             std::uint32_t mShapes = 0;
             std::uint32_t mChains = 0;
+
+            /// How many of the chains asked the store held.
+            std::uint32_t mChainsFound = 0;
             PreparationTimes mTimes;
 
             /// From before the preparation was made to after `finish` returned, which its times lie within.
@@ -153,11 +163,10 @@ namespace Rtx
                 }
         }
 
-        Prepared prepare(
-            const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers = {})
+        Prepared prepareContent(const PreparationSetup& setup, PreparationContent content)
         {
             const auto began = std::chrono::steady_clock::now();
-            ContentPreparation preparation(setup, std::move(models), std::move(layers));
+            ContentPreparation preparation(setup, std::move(content));
             awaitDone(preparation);
             preparation.finish();
             const std::chrono::nanoseconds around = std::chrono::steady_clock::now() - began;
@@ -167,8 +176,16 @@ namespace Rtx
             return Prepared{ .mWalked = preparation.getWalked(),
                 .mShapes = preparation.getStats().at(ContentPassId::Shape).mAsked,
                 .mChains = preparation.getStats().at(ContentPassId::Chain).mAsked,
+                .mChainsFound = preparation.getStats().at(ContentPassId::Chain).mHits,
                 .mTimes = preparation.getTimes(),
                 .mAround = around };
+        }
+
+        Prepared prepare(
+            const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers = {})
+        {
+            return prepareContent(
+                setup, PreparationContent{ .mModels = std::move(models), .mLayers = std::move(layers) });
         }
 
         /// **A model is walked once, and again only once a file it read moved.** Two quads, each with a diffuse of its
@@ -287,6 +304,76 @@ namespace Rtx
             EXPECT_EQ(prepare(data, both).mWalked, 2u);
         }
 
+        /// A loose image of one level, two texels a side, every byte `value`: one whose chain is made.
+        osg::ref_ptr<osg::Image> makeLoose(const char* file, const std::uint8_t value)
+        {
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
+            std::memset(image->data(), value, image->getTotalSizeInBytes());
+            image->setFileName(file);
+            return image;
+        }
+
+        /// **A flipbook's every frame is prepared as the map it turns.** A model whose diffuse a
+        /// `NifOsg::FlipController` turns through two frames and a hole, neither the texture it states at rest, which
+        /// was all a walk met: a frame's chain was made where play first asked it, and a frame's file moved walked
+        /// nothing. Walked, both frames' chains are made and both files stand among the model's, so the model is
+        /// walked again once a frame's stamp moves, and a frame's chain is found there. A second model turns the same
+        /// two frames as its normal map: two chains more, the store holding neither, as a colour's chain is not a
+        /// normal map's.
+        TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns)
+        {
+            ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+            TwoModels content;
+            const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
+
+            const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
+                new osg::Texture2D(makeLoose("textures/tx_frame0.dds", 100)),
+                nullptr,
+                new osg::Texture2D(makeLoose("textures/tx_frame1.dds", 150)),
+            };
+            osg::ref_ptr<osg::Group> colour = new osg::Group;
+            Testing::paint(*colour->getOrCreateStateSet(), "textures/tx_rest.dds");
+            colour->addUpdateCallback(new NifOsg::FlipController(0, 1.0f, frames));
+            colour->addChild(Testing::makeQuad());
+            content.mAdded["meshes/colour.nif"] = colour;
+
+            osg::ref_ptr<osg::Group> normal = new osg::Group;
+            Testing::paint(*normal->getOrCreateStateSet(), "textures/tx_rest.dds");
+            Testing::paint(*normal->getOrCreateStateSet(), "textures/tx_rest_n.dds", TextureRole::Normal);
+            normal->addUpdateCallback(new NifOsg::FlipController(1, 1.0f, frames));
+            normal->addChild(Testing::makeQuad());
+            content.mAdded["meshes/normal.nif"] = normal;
+
+            const Prepared first = prepare(setup, { "meshes/colour.nif" });
+            EXPECT_EQ(first.mWalked, 1u);
+            EXPECT_EQ(first.mChains, 2u) << "each frame's, the texture at rest being a name alone";
+            EXPECT_EQ(first.mChainsFound, 0u);
+
+            const PreparationManifest filed = PreparationManifest::read(
+                ContentPreparation::manifestOf(store), ContentPreparation::signatureOf(setup));
+            const std::vector<PreparationManifest::Entry> entries = filed.entriesOf("meshes/colour.nif");
+            ASSERT_EQ(entries.size(), 1u);
+            EXPECT_EQ(entries[0].mFiles,
+                (std::vector<std::string>{
+                    "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds", "textures/tx_rest.dds" }));
+            const std::set<std::string> letGo = content.takeLetGo();
+            for (const char* file : { "textures/tx_frame0.dds", "textures/tx_frame1.dds" })
+                EXPECT_TRUE(letGo.contains(file)) << file << ", a frame's file let go of with the model's others";
+
+            EXPECT_EQ(prepare(setup, { "meshes/colour.nif" }).mWalked, 0u);
+            content.mStamps["textures/tx_frame1.dds"] = 2;
+            const Prepared moved = prepare(setup, { "meshes/colour.nif" });
+            EXPECT_EQ(moved.mWalked, 1u) << "the model whose flipbook's frame moved";
+            EXPECT_EQ(moved.mChains, 2u);
+            EXPECT_EQ(moved.mChainsFound, 2u) << "the frames' texels stand as they were, so their chains do";
+
+            const Prepared asNormals = prepare(setup, { "meshes/normal.nif" });
+            EXPECT_EQ(asNormals.mWalked, 1u);
+            EXPECT_EQ(asNormals.mChains, 2u);
+            EXPECT_EQ(asNormals.mChainsFound, 0u) << "a frame asked as a colour where its flipbook turns a normal map";
+        }
+
         /// Another's content, the second model's template held back until a test lets it go.
         class Gated final : public ContentSource
         {
@@ -340,7 +427,7 @@ namespace Rtx
                     .mStore = store,
                     .mHands = 1,
                     .mManifestEvery = std::chrono::seconds::zero() };
-                ContentPreparation preparation(setup, both, {});
+                ContentPreparation preparation(setup, PreparationContent{ .mModels = both });
                 gated.mReached.wait();
                 store.flush();
                 const PreparationManifest midway
@@ -362,7 +449,7 @@ namespace Rtx
                 .mHands = 1,
                 .mManifestEvery = std::chrono::hours(1) };
             {
-                ContentPreparation preparation(hourly, both, {});
+                ContentPreparation preparation(hourly, PreparationContent{ .mModels = both });
                 awaitDone(preparation);
                 store.flush();
                 EXPECT_FALSE(std::filesystem::exists(manifest)) << "no write is due for an hour";
@@ -398,6 +485,43 @@ namespace Rtx
             EXPECT_EQ(prepare(setup, {}, { bare }).mWalked, 1u);
             EXPECT_EQ(prepare(setup, {}, { bare }).mWalked, 0u);
             EXPECT_EQ(prepare(setup, {}, layers).mWalked, 0u) << "the layer with its normal map stood";
+        }
+
+        /// **A texture the game hangs on a model at run time is read as a colour**: no template states an effect's
+        /// particle texture or a sheet of the enchanted glow, so no walk met one, and each was read and keyed where
+        /// play first hung it. Two textures, one of two levels and one no file stands for: both are read, the first's
+        /// chain made, and neither again until its file moves. The same file as a ground layer's normal map has
+        /// another chain, a normal map's, which the store does not hold. And a texture that is a ground layer of
+        /// its diffuse alone as well is one job, filed once.
+        TEST(RtxContentPreparationTest, aTextureHungAtRunTimeIsReadAsAColour)
+        {
+            ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+            TwoModels content;
+            const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 1 };
+            const PreparationContent hung{ .mTextures = { "textures/tx_rock_n.dds", "textures/tx_none.dds" } };
+
+            const Prepared first = prepareContent(setup, hung);
+            EXPECT_EQ(first.mWalked, 2u);
+            EXPECT_EQ(first.mChains, 1u) << "the one a file stands for";
+            EXPECT_EQ(first.mChainsFound, 0u);
+            EXPECT_TRUE(content.takeLetGo().contains("textures/tx_rock_n.dds")) << "let go of once its job ended";
+
+            EXPECT_EQ(prepareContent(setup, hung).mWalked, 0u);
+            content.mStamps["textures/tx_rock_n.dds"] = 2;
+            EXPECT_EQ(prepareContent(setup, hung).mWalked, 1u) << "the texture whose file moved";
+
+            const Prepared asNormals = prepare(setup, {},
+                { PreparationLayer{ .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } });
+            EXPECT_EQ(asNormals.mChains, 2u);
+            EXPECT_EQ(asNormals.mChainsFound, 0u)
+                << "the texture's chain was a normal map's, where it is read a colour";
+
+            const Prepared both = prepareContent(setup,
+                PreparationContent{ .mLayers = { PreparationLayer{ .mDiffuse = "textures/tx_ground.dds" } },
+                    .mTextures = { "textures/tx_ground.dds", "textures/tx_ground.dds" } });
+            EXPECT_EQ(both.mWalked, 1u) << "a layer and a texture of one file, and the texture named twice";
+            EXPECT_EQ(both.mChains, 1u);
+            EXPECT_EQ(both.mChainsFound, 1u) << "the ground's colour, made with the layer above";
         }
     }
 }

@@ -41,6 +41,7 @@ target_sources(
         mwrender/tracedground.cpp
         mwrender/tracedgroundcover.cpp
         mwrender/tracedterrain.cpp
+        mwrender/util.cpp
         mwrender/vfsstamps.cpp
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp

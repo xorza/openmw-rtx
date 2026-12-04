@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <iomanip>
+#include <span>
 #include <sstream>
 
 #include <osg/FrameBufferObject>
@@ -200,13 +201,18 @@ namespace SceneUtil
         return false;
     }
 
+    std::span<const VFS::Path::Normalized> getGlowTextureNames()
+    {
+        return glowTextureNames;
+    }
+
     osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
         Resource::ResourceSystem* resourceSystem, const osg::Vec4f& glowColor, float glowDuration)
     {
         std::vector<osg::ref_ptr<osg::Texture2D>> textures;
         for (const VFS::Path::Normalized& name : glowTextureNames)
         {
-            osg::ref_ptr<osg::Image> image = resourceSystem->getImageManager()->getImage(name);
+            osg::ref_ptr<osg::Image> image = resourceSystem->getImageManager()->getModelImage(name);
             osg::ref_ptr<osg::Texture2D> tex(new osg::Texture2D(image));
             tex->setWrap(osg::Texture::WRAP_S, osg::Texture2D::REPEAT);
             tex->setWrap(osg::Texture::WRAP_T, osg::Texture2D::REPEAT);
