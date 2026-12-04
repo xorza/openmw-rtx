@@ -13,7 +13,18 @@ from typing import IO
 
 from omw.build import Build
 from omw.record import Record, read_record
-from omw.system import WINDOWS, Refusal, Switches, named_path, on_path, read_text, require, status, user_and_group
+from omw.system import (
+    WINDOWS,
+    Refusal,
+    Switches,
+    named_path,
+    on_path,
+    read_text,
+    require,
+    status,
+    tee,
+    user_and_group,
+)
 
 SAMPLES_A_SECOND = "5999"
 
@@ -72,7 +83,7 @@ def profile(build: Build, args: list[str]) -> int:
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8",
                                       errors="replace") as recorded:
                     try:
-                        _tee(recorded, log)
+                        tee(recorded, log)
                         code = status(recorded.wait())
                     finally:
                         # perf takes the harness it started down with it.
@@ -195,14 +206,6 @@ def _report(data: Path, out: Path, slug: str, blocked: bool) -> None:
         print("  (no flame graph: install inferno)")
 
 
-def _tee(process: subprocess.Popen, log: IO[str]) -> None:
-    """What the run prints, to the terminal as it comes and to `bench.txt`."""
-    assert process.stdout is not None
-    for line in process.stdout:
-        sys.stdout.write(line)
-        log.write(line)
-
-
 def _elevation() -> list[str]:
     """**Off-CPU sampling is BPF, which is privileged**: a `perf` carrying `cap_bpf` (`sudo setcap
     cap_perfmon,cap_bpf,cap_sys_ptrace+ep "$(command -v perf)"`) needs nothing more, one without runs under sudo.
@@ -227,7 +230,7 @@ def _record_offcpu(cwd: Path, env: dict[str, str], record: list[str], bench: lis
                            encoding="utf-8", errors="replace") as harness,
           subprocess.Popen([*record, "-p", str(harness.pid)]) as recorder):
         try:
-            _tee(harness, log)
+            tee(harness, log)
             code = status(harness.wait())
         finally:
             if harness.poll() is None:

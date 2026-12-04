@@ -1440,6 +1440,15 @@ Data the world supplies is never an assert. Configuration the renderer cannot ru
 machine that cannot run the backend throws `Rtx::Unsupported`, naming what is missing; a device that refuses throws
 `Rtx::DeviceError`. A lost device or a wait that never ends crashes where it was found, so the report shows it.
 
+- **A run under a tool that holds the game up names its own hang limit** (`--hang-seconds`, which `omw heap` passes
+  as nought, the user's decision), as Chromium's
+  [debugging notes](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/debugging.md) pass
+  `--disable-hang-monitor` to a run under gdb or rr: heaptrack held a start's second without a frame for twenty
+  (`research/2026-12-04-repack-heap-by-owner.md`). Refused: a pause over the start
+  (`Crash::HangPause`, as Unreal's
+  [`FDisableHitchDetectorScope`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FDisableHitchDetectorScope)
+  scopes a known wait), which hides a real hang of the world's or the scripts' start for a tool's sake; the recipe
+  written down alone, which one run got wrong three ways.
 - **A hang's dump is taken by the monitor from outside the game**, as Crashpad's `generate_dump` and Firefox's
   `HangMonitorParent` take one. Refused: the game dumping itself through a simulated crash; a signal or thread the
   monitor starts in the game, which waited on a loader lock the stall could hold.

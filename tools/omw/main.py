@@ -15,6 +15,7 @@ from omw import (
     formatting,
     game,
     gate,
+    heap,
     inert,
     integration,
     kernels,
@@ -69,6 +70,8 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
   archive [name]               the release archive into out/dist/, with its symbols: the release flavour,
                                on Linux in an AlmaLinux 8 container where the system is another
   profile [args]               the harness's CPU side under perf: the release flavour
+  heap [args]                  the harness's heap under heaptrack, over a tour's first leg, in a cgroup
+                               with a memory cap and with the hang watch off: the release flavour
   remote <host> [--env NAME=VALUE]... <verb> [args]
                                openmw-rtxtool's verb on another machine over SSH, under the environment
                                named, and the files the line names brought back. Linux: built where a
@@ -182,6 +185,7 @@ BUILD_VERBS = {
     "exec": Verb(_exec),
     "archive": Verb(package.archive, flavour="release"),
     "profile": Verb(perf.profile, flavour="release"),
+    "heap": Verb(heap.heap, flavour="release"),
     "remote": Verb(_remote),
 }
 

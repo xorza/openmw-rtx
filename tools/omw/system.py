@@ -133,6 +133,14 @@ def report(findings: list[str]) -> int:
     return 1 if findings else 0
 
 
+def tee(process: subprocess.Popen, log: IO[str]) -> None:
+    """What a run prints, to the terminal as it comes and to `log`."""
+    assert process.stdout is not None
+    for line in process.stdout:
+        sys.stdout.write(line)
+        log.write(line)
+
+
 def status(code: int) -> int:
     """A child's `returncode` as the shell spells an exit status: a death by signal N is `128 + N`, where an exit
     of Python's `-N` wraps to `256 - N`."""

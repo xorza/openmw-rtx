@@ -1,4 +1,5 @@
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -13,6 +14,7 @@
 
 #include <gtest/gtest.h>
 
+#include <boost/program_options/errors.hpp>
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
@@ -248,6 +250,13 @@ namespace RtxTool
             EXPECT_EQ(lineOf(options, { "--transparent-huge-pages=off" }, Verb::Tour).mFrame.mTransparentHugePages,
                 TransparentHugePages::Off);
             EXPECT_THROW(lineOf(options, { "--transparent-huge-pages=never" }, Verb::Tour), std::runtime_error);
+            EXPECT_EQ(plain.mFrame.mHangLimit, std::nullopt);
+            EXPECT_EQ(lineOf(options, { "--hang-seconds=0" }, Verb::Tour).mFrame.mHangLimit,
+                std::optional(std::chrono::seconds(0)));
+            EXPECT_EQ(lineOf(options, { "--hang-seconds=86400" }, Verb::Bench).mFrame.mHangLimit,
+                std::optional(std::chrono::seconds(86400)));
+            EXPECT_THROW(lineOf(options, { "--hang-seconds=86401" }, Verb::Tour), boost::program_options::error);
+            EXPECT_THROW(lineOf(options, { "--hang-seconds=-1" }, Verb::Tour), boost::program_options::error);
 
             // Each named apart, so a window takes the other from the player's settings.
             const ToolLine rays = lineOf(options, { "--bounce-rays=3" }, Verb::View);

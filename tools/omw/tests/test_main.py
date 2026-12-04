@@ -18,6 +18,7 @@ class ParseTest(unittest.TestCase):
             (["archive", "v1"], Line("release", "archive", ["v1"])),
             (["release", "archive"], Line("release", "archive", [])),
             (["profile", "--offcpu"], Line("release", "profile", ["--offcpu"])),
+            (["heap", "--legs=2"], Line("release", "heap", ["--legs=2"])),
             (["crash", "a.dmp"], Line(None, "crash", ["a.dmp"])),
             (["format"], Line(None, "format", [])),
             (["help"], Line(None, "help", [])),

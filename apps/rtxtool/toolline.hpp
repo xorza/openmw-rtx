@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -109,6 +110,10 @@ namespace RtxTool
             std::optional<std::uint64_t> mCacheBudget;
 
             TransparentHugePages mTransparentHugePages = TransparentHugePages::System;
+
+            /// `--hang-seconds`: how long without a frame is a hang over this run, nought for never. Not named, the
+            /// profile's `crash hang seconds`.
+            std::optional<std::chrono::seconds> mHangLimit;
 
             std::filesystem::path mPipelineCode;
 

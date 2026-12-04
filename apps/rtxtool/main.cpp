@@ -144,6 +144,9 @@ namespace RtxTool
                 && !Platform::Process::refuseTransparentHugePages())
                 throw std::runtime_error(
                     "--transparent-huge-pages=off: the system would not take the process off them");
+            // Over the profile's, which the catcher was handed with the settings.
+            if (line.mHangLimit.has_value())
+                Crash::setHangLimit(*line.mHangLimit);
             framed.mSetup.mRun.mPipelineCode = line.mPipelineCode;
             framed.mSetup.mContentStore = std::visit(
                 [&](const auto& choice) -> std::optional<std::filesystem::path> {

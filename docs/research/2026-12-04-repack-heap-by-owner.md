@@ -201,6 +201,17 @@ The first leg again at `e458b78739`, one flight: KiB at the heap's peak, by the 
   than its smallest chunk, sixteen bytes more (`PlatformHeapTest.aBlockStatesWhatTheAllocatorGaveIt` met one, 4,120
   bytes for 4,096 asked).
 
+## The run under heaptrack
+
+- heaptrack holds a thread that allocates at its write to the interpreter's pipe. The start's stretch between the
+  preparation's end under the start screen and the world's first frame took 21.0 s under it and 0.9 s without,
+  17.5 s of it between two of the Lua scripts' language files, 7 ms apart without: past the 20 s of
+  `crash hang seconds`, so the run left a hang report, the thread that draws found in `LineWriter::flush`.
+- The run's exit code of 1 was the tour's: the Repack's known finding (`files/rtx/expected/mfr.cfg`), which the
+  line did not name with `--expected=mfr`.
+- `./omw heap` over the same leg, the hang watch off and the line naming `--expected=mfr`: exit code 0, no report,
+  the start as long.
+
 ## The handheld's tour with the heap in one arena
 
 `GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.mmap_threshold=1048576`, one flight, against the four arenas'

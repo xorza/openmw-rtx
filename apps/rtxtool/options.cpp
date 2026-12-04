@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -549,6 +550,11 @@ namespace RtxTool
             "them more: how a machine short of memory loads, its models and images let go and read "
             "again, on one that is not. Not given, what the system leaves them less a GiB");
 
+        option(sFramed, "hang-seconds", number(between<std::uint32_t>(0, 86400)),
+            "how many seconds without a frame the crash catcher reports as a hang over this run, 0 for "
+            "never, which a run under a tool that holds the game up asks, as `omw heap` does: a heap "
+            "profiler holds it at every allocation. Not given, the profile's `crash hang seconds`");
+
         option(sFramed, "transparent-huge-pages", bpo::value<std::string>()->default_value("system"),
             "system, or off to take the process off transparent huge pages before it loads anything: what a "
             "kernel that gives every mapping huge pages adds to the heap's free memory, which a tour's report "
@@ -1027,6 +1033,8 @@ namespace RtxTool
             frame.mMemoryBudget = variables["memory-budget"].as<std::uint64_t>() * 1024 * 1024;
         if (named("cache-budget"))
             frame.mCacheBudget = variables["cache-budget"].as<std::uint64_t>() * 1024 * 1024;
+        if (named("hang-seconds"))
+            frame.mHangLimit = std::chrono::seconds(variables["hang-seconds"].as<std::uint32_t>());
         if (const std::string& pages = text("transparent-huge-pages"); pages == "off")
             frame.mTransparentHugePages = TransparentHugePages::Off;
         else if (pages != "system")
