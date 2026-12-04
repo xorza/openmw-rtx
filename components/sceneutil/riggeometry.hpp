@@ -17,7 +17,6 @@ namespace SceneUtil
     // TODO: This class has a lot of issues.
     // - We require too many workarounds to ensure safety.
     // - mSourceGeometry should be const, but can not be const because of a use case in shadervisitor.cpp.
-    // - We create useless mGeometry clones in template RigGeometries.
     // - We do not support compileGLObjects.
     // - We duplicate some code in MorphGeometry.
 
@@ -90,8 +89,11 @@ namespace SceneUtil
         void cull(osg::NodeVisitor* nv);
         void updateBounds(osg::NodeVisitor* nv);
 
+        /// Null until the first cull poses this (`makePoseGeometries`): a template is never culled, and a renderer
+        /// that skins elsewhere culls only what an intersection reads, so neither holds two copies of its source.
         osg::ref_ptr<osg::Geometry> mGeometry[2];
         osg::Geometry* getGeometry(std::uint32_t frame) const;
+        void makePoseGeometries();
 
         osg::ref_ptr<osg::Geometry> mSourceGeometry;
         osg::ref_ptr<const osg::Vec4Array> mSourceTangents;

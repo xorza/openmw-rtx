@@ -81,8 +81,10 @@ namespace SceneUtil
 
         osg::ref_ptr<osg::Geometry> mSourceGeometry;
 
+        /// Null until the first cull morphs this (`makePoseGeometries`), as `RigGeometry`'s.
         osg::ref_ptr<osg::Geometry> mGeometry[2];
         osg::Geometry* getGeometry(std::uint32_t frame) const;
+        void makePoseGeometries();
 
         std::uint32_t mLastFrameNumber;
         bool mDirty; // Have any morph targets changed?

@@ -31,7 +31,10 @@ namespace SceneUtil
             entry = nullptr;
 
         mSourceGeometry = sourceGeom;
+    }
 
+    void MorphGeometry::makePoseGeometries()
+    {
         for (auto& entry : mGeometry)
         {
             // DO NOT COPY AND PASTE THIS CODE. Cloning osg::Geometry without also cloning its contained Arrays is
@@ -111,7 +114,9 @@ namespace SceneUtil
 
     void MorphGeometry::accept(osg::PrimitiveFunctor& func) const
     {
-        getGeometry(mLastFrameNumber)->accept(func);
+        // No cull morphed it yet: the source.
+        const osg::Geometry* const morphed = getGeometry(mLastFrameNumber);
+        (morphed == nullptr ? mSourceGeometry.get() : morphed)->accept(func);
     }
 
     osg::BoundingBox MorphGeometry::computeBoundingBox() const
@@ -172,6 +177,9 @@ namespace SceneUtil
 
     void MorphGeometry::cull(osg::NodeVisitor* nv)
     {
+        if (mGeometry[0] == nullptr)
+            makePoseGeometries();
+
         if (mLastFrameNumber == nv->getTraversalNumber() || !mDirty || mMorphTargets.empty())
         {
             osg::Geometry& geom = *getGeometry(mLastFrameNumber);

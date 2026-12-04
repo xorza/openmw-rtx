@@ -35,10 +35,14 @@ namespace SceneUtil
             entry = nullptr;
 
         mSourceGeometry = sourceGeometry;
+        mSourceTangents = dynamic_cast<const osg::Vec4Array*>(sourceGeometry->getTexCoordArray(7));
+    }
 
+    void RigGeometry::makePoseGeometries()
+    {
         for (auto& entry : mGeometry)
         {
-            const osg::Geometry& from = *sourceGeometry;
+            const osg::Geometry& from = *mSourceGeometry;
 
             // DO NOT COPY AND PASTE THIS CODE. Cloning osg::Geometry without also cloning its contained Arrays is
             // generally unsafe. In this specific case the operation is safe under the following two assumptions:
@@ -53,8 +57,13 @@ namespace SceneUtil
             to.setSupportsDisplayList(false);
             to.setUseVertexBufferObjects(true);
             to.setCullingActive(false); // make sure to disable culling since that's handled by this class
-            to.setComputeBoundingBoxCallback(new CopyBoundingBoxCallback());
-            to.setComputeBoundingSphereCallback(new CopyBoundingSphereCallback());
+            // The bounds `updateBounds` last wrote, which it writes again only once they change.
+            osg::ref_ptr<CopyBoundingBoxCallback> box = new CopyBoundingBoxCallback();
+            box->boundingBox = _boundingBox;
+            to.setComputeBoundingBoxCallback(box);
+            osg::ref_ptr<CopyBoundingSphereCallback> sphere = new CopyBoundingSphereCallback();
+            sphere->boundingSphere = _boundingSphere;
+            to.setComputeBoundingSphereCallback(sphere);
 
             // vertices and normals are modified every frame, so we need to deep copy them.
             // assign a dedicated VBO to make sure that modifications don't interfere with source geometry's VBO.
@@ -80,16 +89,13 @@ namespace SceneUtil
                 }
             }
 
-            if (const auto* tangents = dynamic_cast<const osg::Vec4Array*>(from.getTexCoordArray(7)))
+            if (mSourceTangents)
             {
-                mSourceTangents = tangents;
                 osg::ref_ptr<osg::Array> tangentArray
-                    = static_cast<osg::Array*>(tangents->clone(osg::CopyOp::DEEP_COPY_ALL));
+                    = static_cast<osg::Array*>(mSourceTangents->clone(osg::CopyOp::DEEP_COPY_ALL));
                 tangentArray->setVertexBufferObject(vbo);
                 to.setTexCoordArray(7, tangentArray, osg::Array::BIND_PER_VERTEX);
             }
-            else
-                mSourceTangents = nullptr;
         }
     }
 
@@ -146,6 +152,9 @@ namespace SceneUtil
             if (!initFromParentSkeleton(nv))
                 return;
         }
+
+        if (mGeometry[0] == nullptr)
+            makePoseGeometries();
 
         std::uint32_t traversalNumber = nv->getTraversalNumber();
         if (mLastFrameNumber == traversalNumber || (mLastFrameNumber != 0 && !mSkeleton->getActive()))
@@ -278,6 +287,8 @@ namespace SceneUtil
 
             for (const auto& entry : mGeometry)
             {
+                if (entry == nullptr)
+                    continue;
                 osg::Geometry& geom = *entry;
                 static_cast<CopyBoundingBoxCallback*>(geom.getComputeBoundingBoxCallback())->boundingBox = _boundingBox;
                 static_cast<CopyBoundingSphereCallback*>(geom.getComputeBoundingSphereCallback())->boundingSphere
@@ -390,7 +401,9 @@ namespace SceneUtil
 
     void RigGeometry::accept(osg::PrimitiveFunctor& func) const
     {
-        getGeometry(mLastFrameNumber)->accept(func);
+        // No cull posed it yet: the bind pose, which is the source.
+        const osg::Geometry* const posed = getGeometry(mLastFrameNumber);
+        (posed == nullptr ? mSourceGeometry.get() : posed)->accept(func);
     }
 
     osg::Geometry* RigGeometry::getGeometry(std::uint32_t frame) const

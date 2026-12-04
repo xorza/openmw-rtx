@@ -202,6 +202,14 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   their files' bytes. It reads `Nif::NIFFile::mRecords`, `Nif::NiKeyframeData`'s key lists and
   `SceneUtil::RigGeometry::getInfluenceData`. Cost: a conflict with a change to those types, none with an edit to a
   manager but at its load's last lines.
+- `SceneUtil::RigGeometry` and `MorphGeometry` make the two geometries they pose into at their first cull
+  (`makePoseGeometries`), not where they are given their source, and `accept(osg::PrimitiveFunctor&)` reads the
+  source until then (the user's yes, 2026-12-04): a template and an instance the ray tracer skins on the device
+  each held two copies of the source's vertices, normals and tangents for nothing, which upstream's own note on
+  `RigGeometry` listed. A rig's source tangents are found where the source is set. Cost: some 30 lines in
+  `riggeometry.{hpp,cpp}` and 12 in `morphgeometry.{hpp,cpp}`, a conflict with an upstream edit to
+  `setSourceGeometry`, the head of `cull` or `updateBounds`; an instance's first pose allocates, the rasterizer's at
+  its first draw and the ray tracer's where a ray of the game's first reaches it.
 - `VFS::File::getStat` and `VFS::Manager::getStat` (`VFS::FileStat`, the user's yes, 2026-12-01): a file's size and
   both its times through `Platform::statOf`, an archive entry's with its offset and its size in the archive, which a
   content file's stamp is made of (`MWRender::VfsStamps`). By its archive's name and the time it was written alone, a

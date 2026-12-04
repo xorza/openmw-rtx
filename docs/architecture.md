@@ -178,6 +178,15 @@ What the game reads from files (`components/resource`), changed for the handheld
   [Low-Level Memory Tracker](https://dev.epicgames.com/documentation/unreal-engine/using-the-low-level-memory-tracker-in-unreal-engine)
   tags a scope, which replaces the binary's `operator new` and Bullet's allocator, a count at every allocation,
   and is a diagnostic where Unreal ships it.
+- **A skinned or a morphed drawable makes the geometries it poses into at its first cull**
+  (`SceneUtil::RigGeometry`, `MorphGeometry`, the user's yes), and an intersection before one reads its source,
+  the bind pose the copies held. Each deep-copied its source's vertices, normals and tangents twice where it was
+  given the source: in a template, which nothing culls, and in every instance under a renderer that skins on the
+  device, 23 MiB of the Repack's first stop and 74 over its land. Upstream's note on the class lists the
+  "useless mGeometry clones in template RigGeometries", and osgAnimation's software skinning prepares itself at
+  its first use (`RigTransformSoftware`). Cost: an instance's first pose allocates, on the frame that first draws
+  it under the rasterizer and on the frame a ray of the game's first reaches it under the trace
+  (`Rtx::DrawablePoser`). Refused: an accessor through which the count states them, which keeps the bytes.
 - **What the game builds from memory keeps the timer**: the land, the chunks, the physics instances, the materials.
 - **A model holds a texture's header, not its texels** (`Resource::ImageHeader`): where the renderer reads texels itself
   they are read through the header when wanted and let go of once the device has its copy, as Unity's textures that are

@@ -3,8 +3,12 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/BoundingBox>
 #include <osg/BoundingSphere>
+#include <osg/CopyOp>
+#include <osg/Drawable>
 #include <osg/FrameStamp>
+#include <osg/Geometry>
 #include <osg/Group>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
@@ -17,6 +21,8 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/rtx/mirror/drawableposer.hpp>
 #include <components/rtx/mirror/mirrorpass.hpp>
+#include <components/rtx/mirror/posecull.hpp>
+#include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/skeleton.hpp>
 
@@ -122,6 +128,79 @@ namespace Rtx
             frame->setFrameNumber(2);
             poser.pose(*rig.mRig, *frame);
             EXPECT_TRUE(rig.hitAt(10.0f)) << "posed once an update bound it";
+        }
+
+        /// A pose's cull that keeps the bounds of the geometry a drawable hands it to draw.
+        struct BoundsCull final : PoseCull
+        {
+            osg::BoundingBox mBounds;
+
+            void apply(osg::Drawable& posed) override { mBounds = posed.getBoundingBox(); }
+        };
+
+        /// **The geometry a body is first posed into stands at the bounds its updates had come to**: an update
+        /// writes a rig's bounds to the geometries it poses into only when they change, so one made at the first
+        /// cull takes them as they stand. A bone at ten along x carries its sphere of radius one about (0.5, 0.5, 0)
+        /// to a box from 9.5 to 11.5, which the geometry handed to the cull states as the rig does.
+        TEST(RtxDrawablePoserTest, aGeometryFirstPosedIntoStandsAtTheBoundsItsBodyHadComeTo)
+        {
+            Rig rig;
+            rig.moveTo(10.0f, 1);
+            BoundsCull cull;
+            cull.setTraversalNumber(2);
+            rig.mRig->accept(cull);
+            ASSERT_TRUE(cull.mBounds.valid()) << "a geometry made without its body's bounds";
+            EXPECT_EQ(cull.mBounds.xMin(), 9.5f);
+            EXPECT_EQ(cull.mBounds.xMax(), 11.5f);
+            EXPECT_EQ(cull.mBounds._min, rig.mRig->getBoundingBox()._min);
+            EXPECT_EQ(cull.mBounds._max, rig.mRig->getBoundingBox()._max);
+        }
+
+        /// **A body holds no copy of its source until a cull poses it**: the two geometries a skinned or a morphed
+        /// drawable poses into by turns each hold its source, so the source's two holders, the test and the
+        /// drawable, become four at the first pose and not before. A model's template is never posed, and neither
+        /// is an instance the trace skins on the device, a copy of which adds the one holder; each held two copies
+        /// of its source's vertices for nothing. Unposed, a ray meets the source, which is the bind pose the copy
+        /// held.
+        TEST(RtxDrawablePoserTest, aBodyHoldsNoCopyOfItsSourceUntilItIsPosed)
+        {
+            Traversals traversals;
+            DrawablePoser poser(traversals);
+            osg::ref_ptr<osg::FrameStamp> frame = new osg::FrameStamp;
+            frame->setFrameNumber(1);
+
+            Rig rig;
+            const osg::ref_ptr<osg::Geometry> skin = rig.mRig->getSourceGeometry();
+            EXPECT_EQ(skin->referenceCount(), 2) << "a rig that copied its source when it was given it";
+            {
+                const osg::ref_ptr<SceneUtil::RigGeometry> instance
+                    = osg::clone(rig.mRig.get(), osg::CopyOp::SHALLOW_COPY);
+                EXPECT_EQ(skin->referenceCount(), 3) << "an instance that copied its source when it was made";
+            }
+            rig.moveTo(0.0f, 1);
+            EXPECT_TRUE(rig.hitAt(0.0f)) << "unposed, a ray meets the source";
+            EXPECT_EQ(skin->referenceCount(), 2) << "an update or a ray that made the copies";
+            poser.pose(*rig.mRig, *frame);
+            EXPECT_EQ(skin->referenceCount(), 4) << "the two geometries it poses into";
+            EXPECT_TRUE(rig.hitAt(0.0f)) << "posed where it was bound";
+
+            const osg::ref_ptr<osg::Geometry> face = Testing::makeQuad();
+            osg::ref_ptr<SceneUtil::MorphGeometry> morph = new SceneUtil::MorphGeometry;
+            morph->setSourceGeometry(face);
+            morph->addMorphTarget(new osg::Vec3Array(*static_cast<const osg::Vec3Array*>(face->getVertexArray())));
+            const auto hit = [&] {
+                osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector
+                    = new osgUtil::LineSegmentIntersector(osg::Vec3d(0.5, 0.5, 5.0), osg::Vec3d(0.5, 0.5, -5.0));
+                osgUtil::IntersectionVisitor visitor(intersector);
+                morph->accept(visitor);
+                return intersector->containsIntersections();
+            };
+            EXPECT_EQ(face->referenceCount(), 2) << "a morph that copied its source when it was given it";
+            EXPECT_TRUE(hit()) << "unposed, a ray meets the source";
+            EXPECT_EQ(face->referenceCount(), 2) << "a ray that made the copies";
+            poser.pose(*morph, *frame);
+            EXPECT_EQ(face->referenceCount(), 4) << "the two geometries it poses into";
+            EXPECT_TRUE(hit()) << "posed where its one target holds it";
         }
     }
 }
