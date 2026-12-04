@@ -10,7 +10,6 @@
 
 #include <gtest/gtest.h>
 
-#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -154,9 +153,7 @@ namespace ContentStore
 
             // Opened to write, which waits for the store's thread to have it open to read, and closed with nothing
             // written: the marker reads as none.
-            const std::int32_t let = open(marker.c_str(), O_WRONLY | O_CLOEXEC);
-            ASSERT_GE(let, 0);
-            close(let);
+            ASSERT_TRUE(std::ofstream(marker).is_open());
             store.flush();
 
             const auto byteOf = [&](const char* const name) {
