@@ -62,6 +62,12 @@ _MSVC_IN_CLANG = {"/arch:SSE4.2": "-march=x86-64-v2"}
 # findings in the allocation counter the tests link, none in the tree's own declarations.
 _OFF_UNDER_MSVC = "-bugprone-exception-escape,-readability-inconsistent-declaration-parameter-name"
 
+# `_FORTIFY_SOURCE` off for the lint of a compile under GCC's driver. With it on, the C library's headers put inline
+# wrappers over its own functions, and which ones is the library's release: the desk's glibc 2.44 gives Clang an `open`
+# of two fixed arguments beside the variadic one, CI's container's library does not, and
+# `cppcoreguidelines-pro-type-vararg` passed on the desk a call CI refused. The lint reads the source's own calls.
+_UNFORTIFIED = "--extra-arg=-U_FORTIFY_SOURCE"
+
 # The digest of a file that is not there, which no SHA-256 spells.
 ABSENT = "-"
 
@@ -138,9 +144,10 @@ class Compile:
     def flags(self) -> list[str]:
         """What clang-tidy's run of the compile adds to its command besides where its dependency file goes: under
         MSVC's driver, Clang's spelling of each flag of MSVC's it does not take (`_MSVC_IN_CLANG`), and the checks
-        that misread MSVC's library off (`_OFF_UNDER_MSVC`)."""
+        that misread MSVC's library off (`_OFF_UNDER_MSVC`); under GCC's, the C library's wrappers off
+        (`_UNFORTIFIED`)."""
         if not self._msvc:
-            return []
+            return [_UNFORTIFIED]
         flags = self.command.split()
         return [*(f"--extra-arg=/clang:{clang}" for msvc_flag, clang in _MSVC_IN_CLANG.items() if msvc_flag in flags),
                 f"--checks={_OFF_UNDER_MSVC}"]

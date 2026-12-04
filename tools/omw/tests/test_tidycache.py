@@ -67,10 +67,11 @@ class KeyTest(FolderTest):
         self.assertEqual(digests[a], "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb")
 
         compile = Compile("/build", "c++ -c a.cpp")
-        # SHA-256 of "<the digest of the port the clang-tidy is built from>\n/build\nc++ -c a.cpp\n".
+        # SHA-256 of "<the digest of the port the clang-tidy is built from>\n/build\nc++ -c a.cpp\n" and what the
+        # run adds to a compile under GCC's driver, "--extra-arg=-U_FORTIFY_SOURCE\n".
         with mock.patch.object(tidycache.deps, "clang_tidy_digest", return_value="pin"):
             self.assertEqual(tidycache.command_digest(compile),
-                             "5ce5ddca420ba0a97aca33c6f0ea51a605fcdf86ef2101fe12db875d0c16c2a4")
+                             "5effa78d9fd1bec160961ee0b7bbd3a07ae36bd5a38849a9ffecf8b969923605")
             pinned = tidycache.command_digest(compile)
         self.assertNotEqual(tidycache.command_digest(compile), pinned, "another clang-tidy")
         self.assertNotEqual(tidycache.command_digest(Compile("/other", compile.command)),
@@ -98,7 +99,7 @@ class KeyTest(FolderTest):
 
     def test_the_dependency_file_by_the_driver_s_mode_which_the_program_s_name_says(self):
         into = Path("/scratch/0.d")
-        gcc = [f"--extra-arg=-Wp,-MD,{into}"]
+        gcc = [f"--extra-arg=-Wp,-MD,{into}", "--extra-arg=-U_FORTIFY_SOURCE"]
         msvc = [f"--extra-arg=/clang:-Wp,-MD,{into}",
                 "--checks=-bugprone-exception-escape,-readability-inconsistent-declaration-parameter-name"]
         for command, wanted in (("/usr/bin/clang++ -c a.cpp", gcc), ("c++ -c a.cpp", gcc), ("g++ -c a.cpp", gcc),
@@ -118,7 +119,7 @@ class KeyTest(FolderTest):
         # Another `/arch:`, which clang-cl takes, and one GCC's driver is given, which is not MSVC's: as they are.
         self.assertEqual(Compile("/b", "cl.exe /arch:AVX2 /c a.cpp").extra_args(into), [written, off])
         self.assertEqual(Compile("/b", "clang++ /arch:SSE4.2 -c a.cpp").extra_args(into),
-                         [f"--extra-arg=-Wp,-MD,{into}"])
+                         [f"--extra-arg=-Wp,-MD,{into}", "--extra-arg=-U_FORTIFY_SOURCE"])
 
 
 class StoreTest(FolderTest):
