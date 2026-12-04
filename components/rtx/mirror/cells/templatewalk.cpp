@@ -138,7 +138,8 @@ namespace Rtx
         const std::size_t count = mFlipbookFinder.find(node, found);
         const Run flipbooks{ .mOffset = static_cast<std::uint32_t>(mFlipbooks.size()),
             .mCount = static_cast<std::uint32_t>(count) };
-        mFlipbooks.insert(mFlipbooks.end(), found.begin(), found.begin() + count);
+        const std::span<const Flipbook> taken = std::span<const Flipbook>(found).first(count);
+        mFlipbooks.insert(mFlipbooks.end(), taken.begin(), taken.end());
 
         mShading.push_back(Shading::under(mShading, stateSet, Shading::Controlled{ .mFlipbooks = flipbooks }, nullptr));
     }
@@ -162,7 +163,8 @@ namespace Rtx
         const std::size_t count = flippedMaps(mShading, mFlipbooks, *reading.mDescribed, flipped);
         const Run run{ .mOffset = static_cast<std::uint32_t>(into.size()),
             .mCount = static_cast<std::uint32_t>(count) };
-        into.insert(into.end(), flipped.begin(), flipped.begin() + count);
+        const std::span<const FlippedMap> taken = std::span<const FlippedMap>(flipped).first(count);
+        into.insert(into.end(), taken.begin(), taken.end());
         return run;
     }
 
