@@ -111,11 +111,13 @@ namespace Rtx
         }
 
         /// **Every stored pass's version is held to what it computes**: each runs over fixed inputs,
-        /// and the digest of what its codec files is recorded beside its `sVersion`. An output that
-        /// moves while the version stays fails here, so a forgotten bump cannot hand a store's old
-        /// output to a new build (`docs/architecture.md`, "A pass's version is held by a test").
-        /// **Where this fails, raise the pass's `sVersion` and record both again**: the store files
-        /// every output of the new version apart from the old.
+        /// and the digest of what its codec files is recorded beside the version it is filed under, its
+        /// pass's or its encoding's. An output that moves while the version stays fails here, so a
+        /// forgotten bump cannot hand a store's old output to a new build (`docs/architecture.md`, "A
+        /// pass's version is held by a test"). **Where this fails, raise the version of what moved, a
+        /// texture pass's to one past the highest of its encodings', and record both again**: the store
+        /// files every output of the new version apart from the old, and leaves the other encodings'
+        /// where they are.
         TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords)
         {
             ContentPreprocessor content;
@@ -155,6 +157,14 @@ namespace Rtx
                     .mPartner = *makeImage(heights),
                     .mEncoding = TextureEncoding::ConvertedSpecular });
             ASSERT_EQ(converted.mForm, ChainForm::Bc7);
+            const MadeChain colour = *Testing::chainOf(
+                content, ChainPass::Input{ .mImage = *painted, .mEncoding = TextureEncoding::Colour });
+            ASSERT_EQ(colour.mForm, ChainForm::Bc7) << "a colour that carried no chain";
+            const MadeChain convertedColour = *Testing::chainOf(content,
+                ConversionPass::Input{ .mImage = *painted,
+                    .mPartner = *makeImage(heights),
+                    .mEncoding = TextureEncoding::ConvertedColour });
+            ASSERT_EQ(convertedColour.mForm, ChainForm::Bc7);
 
             struct Recorded
             {
@@ -165,20 +175,24 @@ namespace Rtx
             const std::array computed{
                 Recorded{ "shape", ShapePass::sVersion, digestOf(shape) },
                 Recorded{ "file facts", FileFactsPass::sVersion, digestOf(facts) },
-                Recorded{ "chain in BC7", ChainPass::sVersion, digestOf(chain) },
-                Recorded{ "data chain", ChainPass::sVersion, digestOf(data) },
+                Recorded{ "normal chain", ChainPass::sVersions[2], digestOf(chain) },
+                Recorded{ "data chain", ChainPass::sVersions[1], digestOf(data) },
                 Recorded{ "heights' facts", FileFactsPass::sVersion, digestOf(heightFacts) },
                 Recorded{ "BC7 facts", FileFactsPass::sVersion, digestOf(bc7Facts) },
-                Recorded{ "conversion", ConversionPass::sVersion, digestOf(converted) },
+                Recorded{ "converted specular", ConversionPass::sVersions[1], digestOf(converted) },
+                Recorded{ "colour chain", ChainPass::sVersions[0], digestOf(colour) },
+                Recorded{ "converted colour", ConversionPass::sVersions[0], digestOf(convertedColour) },
             };
             const std::array recorded{
                 Recorded{ "shape", 5, 0xfe8b49f90aed1c6d },
                 Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
-                Recorded{ "chain in BC7", 8, 0x49e28ea38c0ba847 },
+                Recorded{ "normal chain", 8, 0x49e28ea38c0ba847 },
                 Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },
                 Recorded{ "heights' facts", 4, 0xb0b083362a51583c },
                 Recorded{ "BC7 facts", 4, 0xc9d168acff85c765 },
-                Recorded{ "conversion", 6, 0xed492221331d8e6e },
+                Recorded{ "converted specular", 6, 0xed492221331d8e6e },
+                Recorded{ "colour chain", 8, 0xe658dfe00eb42eca },
+                Recorded{ "converted colour", 6, 0xa36abf8ab8b23d14 },
             };
             for (std::size_t at = 0; at < computed.size(); ++at)
             {
@@ -188,6 +202,51 @@ namespace Rtx
                     << computed[at].mPass << ": the output moved under version " << computed[at].mVersion << ", 0x"
                     << std::hex << computed[at].mDigest;
             }
+        }
+
+        /// A pass of one version, and one that states a version a class, as a texture pass states one an encoding.
+        struct OneVersion
+        {
+            struct Input
+            {
+            };
+            using Output = std::uint32_t;
+
+            static constexpr ContentPassId sPass = ContentPassId::Shape;
+            static constexpr std::uint32_t sVersion = 5;
+
+            void digest(const Input& /*input*/, ContentStore::Digest& /*digest*/) {}
+            void run(const Input& /*input*/, Output& /*output*/) {}
+        };
+
+        struct AVersionAClass
+        {
+            struct Input
+            {
+                std::size_t mClass = 0;
+            };
+            using Output = std::uint32_t;
+
+            static constexpr ContentPassId sPass = ContentPassId::Chain;
+            static constexpr std::array<std::uint32_t, 2> sVersions{ 3, 7 };
+            static constexpr std::uint32_t sVersion = 7;
+            static constexpr std::uint32_t versionOf(const Input& input) { return sVersions[input.mClass]; }
+
+            void digest(const Input& /*input*/, ContentStore::Digest& /*digest*/) {}
+            void run(const Input& /*input*/, Output& /*output*/) {}
+        };
+
+        /// **An output is filed under its class's version where its pass states a version a class**, and under the
+        /// pass's one where it states one: 3 for the first class and 7 for the second, beside a pass at 5; and the
+        /// versions that stand for the two together are every one of them, 5, 3 and 7, where the passes' own, 5 and
+        /// 7, said nothing of a class that moved under the highest.
+        TEST(RtxPassVersionsTest, anOutputIsFiledUnderItsClasssVersion)
+        {
+            EXPECT_EQ(entryVersionOf<OneVersion>(OneVersion::Input{}), 5u);
+            EXPECT_EQ(entryVersionOf<AVersionAClass>(AVersionAClass::Input{ .mClass = 0 }), 3u);
+            EXPECT_EQ(entryVersionOf<AVersionAClass>(AVersionAClass::Input{ .mClass = 1 }), 7u);
+            constexpr auto both = ContentPassVersions<OneVersion, AVersionAClass>::sOfEntries;
+            EXPECT_EQ(both, (std::array<std::uint32_t, 3>{ 5, 3, 7 }));
         }
     }
 }

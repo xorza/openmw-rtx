@@ -652,6 +652,7 @@ namespace RtxTool
                 .mHeld = 157,
                 .mUnheld = 158,
                 .mRefused = 159,
+                .mAdopted = 176,
                 .mWritten = 160,
                 .mWrittenBytes = 161,
                 .mDropped = 162,
@@ -756,7 +757,7 @@ namespace RtxTool
                     R"("trianglesBuilt": 146, "tightCopies": 147, "blocksRefused": 148, )"
                     R"("drainsAbandoned": 149, "drainWaitFrames": 150}, "device": {"bufferBytes": 151, )"
                     R"("imageBytes": 152, "readBackBytes": 153}, "store": {"found": 154, "readBytes": 155, )"
-                    R"("missed": 156, "held": 157, "unheld": 158, "refused": 159, "written": 160, )"
+                    R"("missed": 156, "held": 157, "unheld": 158, "refused": 159, "adopted": 176, "written": 160, )"
                     R"("writtenBytes": 161, "dropped": 162, "superseded": 173, "stale": 174, "outdated": 175}, )"
                     R"("caches": {"resources": [{"name": "Node", )"
                     R"("asks": 163, "hits": 164, "loaded": 165, "loadedAgain": 166, "waited": 167, )"

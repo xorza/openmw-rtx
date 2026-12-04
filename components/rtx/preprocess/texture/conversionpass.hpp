@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
+#include <cassert>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -82,7 +85,19 @@ namespace Rtx
         }
 
         static constexpr ContentPassId sPass = ContentPassId::Conversion;
-        static constexpr std::uint32_t sVersion = 6;
+
+        /// **A version an encoding**, the converted colour's and the converted specular's, as a chain's
+        /// (`ChainPass::sVersions`).
+        static constexpr std::array<std::uint32_t, 2> sVersions{ 6, 6 };
+        static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
+
+        static constexpr std::uint32_t versionOf(const Input& input)
+        {
+            assert((input.mEncoding == TextureEncoding::ConvertedColour
+                       || input.mEncoding == TextureEncoding::ConvertedSpecular)
+                && "a file's own chain, which the chain pass makes");
+            return sVersions[input.mEncoding == TextureEncoding::ConvertedColour ? 0 : 1];
+        }
 
         void digest(const Input& input, ContentStore::Digest& digest);
         void run(const Input& input, Output& output);

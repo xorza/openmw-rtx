@@ -55,7 +55,7 @@ namespace Rtx
         std::chrono::steady_clock::time_point keyed = started;
         if (mCache.holds())
         {
-            ContentStore::Digest digest(sContentPasses.name(Pass::sPass), Pass::sVersion);
+            ContentStore::Digest digest(sContentPasses.name(Pass::sPass), entryVersionOf<Pass>(input));
             pass.digest(input, digest);
             key = digest.getKey();
             keyed = std::chrono::steady_clock::now();
@@ -114,7 +114,7 @@ namespace Rtx
     bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typename Pass::Input& input,
         const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
-        std::optional<ContentStore::Opened> opened = mCache.open<Pass>(key);
+        std::optional<ContentStore::Opened> opened = mCache.open<Pass>(key, input);
         if (!opened.has_value())
             return false;
 

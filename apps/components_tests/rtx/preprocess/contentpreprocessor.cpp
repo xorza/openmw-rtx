@@ -849,15 +849,14 @@ namespace Rtx
             ContentStore::Store store(folder, sContentStorePolicy);
             ContentPreprocessor content(&store);
             TexelScratch scratch;
-            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::sVersion);
+            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
             digest.add(hashFile(*single, scratch));
             digest.add(TextureEncoding::Colour);
             const std::optional<MadeChain> made = Testing::chainOf(content, input);
             ASSERT_TRUE(made.has_value());
             ASSERT_EQ(made->mForm, ChainForm::Bc7);
             store.flush();
-            const std::filesystem::path path = store.pathOf(
-                digest.getKey(), storeKindOf(ContentPassId::Chain), storeVersionOf(ContentPassId::Chain));
+            const std::filesystem::path path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
             ASSERT_TRUE(std::filesystem::exists(path)) << "filed under the key the pass makes";
             EXPECT_EQ(std::filesystem::file_size(path), 113u + 5u * 24u + 64u);
         }
@@ -936,6 +935,42 @@ namespace Rtx
             EXPECT_EQ(held[2].mWidth, 16u);
         }
 
+        /// **A chain filed before its kind's version went up is found, and not made again**: a build files a colour's
+        /// chain, and the same build but for its chains' kind standing one version on, as after a change to what a
+        /// run makes of a normal map, asks for it under the key it was filed under, a colour's version being its own,
+        /// and is handed it from the folder the first left it in: one ask, one hit, one entry taken over and none
+        /// written.
+        TEST(RtxContentPreprocessorTest, aChainFiledBeforeItsKindsVersionWentUpIsFoundAndNotMadeAgain)
+        {
+            const osg::ref_ptr<osg::Image> file = makeBc1(8, 8, 1);
+            const ChainPass::Input input{ .mImage = *file, .mEncoding = TextureEncoding::Colour };
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
+            std::optional<MadeChain> made;
+            {
+                ContentStore::Store store(folder, sContentStorePolicy);
+                ContentPreprocessor content(&store);
+                made = Testing::chainOf(content, input);
+                ASSERT_TRUE(made.has_value());
+            }
+
+            static constexpr std::array<std::uint32_t, sStoreKindCount> sMoved = [] {
+                std::array<std::uint32_t, sStoreKindCount> versions = sStoreKindVersions;
+                ++versions[storeKindOf(ContentPassId::Chain)];
+                return versions;
+            }();
+            ContentStore::Store store(folder, ContentStore::Policy{ .mVersions = sMoved });
+            ContentPreprocessor content(&store);
+            const std::optional<MadeChain> found = Testing::chainOf(content, input);
+            ASSERT_TRUE(found.has_value());
+            EXPECT_EQ(found->mBytes, made->mBytes);
+            const PassStats stats = content.takeStats().at(ContentPassId::Chain);
+            EXPECT_EQ(stats.mAsked, 1u);
+            EXPECT_EQ(stats.mHits, 1u);
+            store.flush();
+            EXPECT_EQ(store.getStats().mAdopted, 1u);
+            EXPECT_EQ(store.getStats().mWritten, 0u);
+        }
+
         /// **A level that fails its digest gives its buffer back and keeps its room for the run made instead**: the
         /// 8 by 8 chain's file with its first byte flipped opens and reads its form's byte, its credit is spent on the
         /// 112 bytes of its levels, and the first level's digest is wrong, which the store refuses once. Refunded, the
@@ -947,7 +982,7 @@ namespace Rtx
             const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
             const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
             TexelScratch scratch;
-            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::sVersion);
+            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
             digest.add(hashFile(*single, scratch));
             digest.add(TextureEncoding::Colour);
             BufferPool pool(std::size_t{ 1 } << 20);
@@ -962,8 +997,7 @@ namespace Rtx
                 ASSERT_TRUE(content.chain(input, 0, room5, made));
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
                 store.flush();
-                path = store.pathOf(
-                    digest.getKey(), storeKindOf(ContentPassId::Chain), storeVersionOf(ContentPassId::Chain));
+                path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
             }
             {
                 std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary);
@@ -997,7 +1031,7 @@ namespace Rtx
         {
             const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
             const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
-            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::sVersion);
+            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
             {
                 ChainBuild build;
                 TexelScratch scratch;
@@ -1014,7 +1048,7 @@ namespace Rtx
             ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
             store.write(ContentStore::Filed{ .mKey = digest.getKey(),
                 .mKind = storeKindOf(ContentPassId::Chain),
-                .mVersion = ChainPass::sVersion,
+                .mVersion = ChainPass::versionOf(input),
                 .mPayload = payload,
                 .mSegmentEnds = {} });
             store.flush();
@@ -1041,7 +1075,7 @@ namespace Rtx
         {
             const osg::ref_ptr<osg::Image> single = makeBc1(8, 8, 1);
             const ChainPass::Input input{ .mImage = *single, .mEncoding = TextureEncoding::Colour };
-            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::sVersion);
+            ContentStore::Digest digest(sContentPasses.name(ContentPassId::Chain), ChainPass::versionOf(input));
             {
                 ChainBuild build;
                 TexelScratch scratch;
@@ -1083,7 +1117,7 @@ namespace Rtx
                     TestingOpenMW::currentTestDirPath() / ("store" + std::to_string(at)), sContentStorePolicy);
                 store.write(ContentStore::Filed{ .mKey = digest.getKey(),
                     .mKind = storeKindOf(ContentPassId::Chain),
-                    .mVersion = ChainPass::sVersion,
+                    .mVersion = ChainPass::versionOf(input),
                     .mPayload = payload,
                     .mSegmentEnds = misfit.mSegmentEnds });
                 store.flush();

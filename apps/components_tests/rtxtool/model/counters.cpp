@@ -46,6 +46,7 @@ namespace RtxTool
                 .mHeld = 19 * wide,
                 .mUnheld = 20 * wide,
                 .mRefused = 21 * wide,
+                .mAdopted = 29 * wide,
                 .mWritten = 22 * wide,
                 .mWrittenBytes = 23 * wide,
                 .mDropped = 24 * wide,

@@ -1,7 +1,7 @@
 # The content store's sweep — 2026-12-04
 
 What the start of a build the store's marker did not hold cost before the version stood in an entry's path, for
-`architecture.md`, "An entry's file stands in its version's folder under its kind's". The report is GitHub issue 95.
+`architecture.md`, "An entry's file stands in its kind's version's folder". The report is GitHub issue 95.
 
 - **A player's store**, 200,000 entries and 31 GB, by the report: the sweep read every entry's trailer in 463 s, 274 s
   of it one kind's 124,000 files, 2.2 ms a file. It ran first in the store's queue, so `prepared.manifest` and

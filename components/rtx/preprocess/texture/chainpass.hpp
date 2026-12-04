@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -114,7 +117,23 @@ namespace Rtx
         }
 
         static constexpr ContentPassId sPass = ContentPassId::Chain;
-        static constexpr std::uint32_t sVersion = 8;
+
+        /// **A version an encoding**, the colour's, the data map's and the normal map's in `TextureEncoding`'s order:
+        /// what a run makes of each changes apart, and a chain is filed under its own encoding's version, so a change
+        /// to one leaves the others' chains found (`docs/architecture.md`, "A texture pass states a version an
+        /// encoding"). One goes up whenever what `run` computes of that encoding from the same input changes, **to
+        /// one past the highest here**, which takes the pass's own with it: the store files the kind in a new folder,
+        /// takes over the chains still asked for, and retires what the encoding left with the old one. Raised to the
+        /// highest and no further, its old chains stood in the kind's folder for as long as that kept its number.
+        static constexpr std::array<std::uint32_t, 3> sVersions{ 8, 8, 8 };
+        static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
+
+        static constexpr std::uint32_t versionOf(const Input& input)
+        {
+            const auto encoding = static_cast<std::size_t>(input.mEncoding);
+            assert(encoding < sVersions.size() && "a converted map's chain, which the conversion makes");
+            return sVersions[encoding];
+        }
 
         void digest(const Input& input, ContentStore::Digest& digest);
         void run(const Input& input, Output& output);

@@ -54,7 +54,7 @@ namespace Rtx
     /// **The kind a pass files its entries as in the ray tracer's store, a number the store's folders keep across
     /// builds**, apart from the pass's place in `ContentPassId`: a pass's chains stand under the kind they were made
     /// under however the passes beside it change, and the kinds no pass files under any more (`sStoreKindCount`) are
-    /// emptied by the store's sweep, their version nought.
+    /// emptied by the store's start, their version nought.
     inline constexpr std::array<std::uint32_t, sContentPassCount> sStoreKinds{ 0, 1, 4, 6 };
 
     /// Every kind the store has a folder of: the passes' and those retired between them, the four fact passes'
@@ -80,7 +80,10 @@ namespace Rtx
     ///
     /// **`digest` states everything `run` reads.** An input `run` reads and `digest` leaves out is
     /// two inputs filed under one key. `sVersion` goes up whenever what `run` computes from the same
-    /// input changes, which files every older output apart from the new ones.
+    /// input changes, which files every older output apart from the new ones. **A pass whose inputs fall into
+    /// classes that change apart states a version a class** (`sVersions`, `versionOf`), `sVersion` the highest of
+    /// them: an output is filed under its class's, so a change to one class leaves the others' found
+    /// (`entryVersionOf`).
     ///
     /// **`run` reads its input whether or not `digest` came first**, because no key is made where there is no
     /// store. Where `digest` did come first, on the same input, `run` may use what it read. `run` is not called where
@@ -93,4 +96,25 @@ namespace Rtx
         pass.digest(input, digest);
         pass.run(input, output);
     };
+
+    /// The version `Pass` makes its output of `input` under, which the output's key holds and its file states: its
+    /// class's where the pass states a version a class, or the pass's one.
+    template <ContentPass Pass>
+    constexpr std::uint32_t entryVersionOf(const typename Pass::Input& input)
+    {
+        if constexpr (requires { Pass::versionOf(input); })
+            return Pass::versionOf(input);
+        else
+            return Pass::sVersion;
+    }
+
+    /// Every version `Pass` makes an output under: a version a class, or its one.
+    template <ContentPass Pass>
+    constexpr auto entryVersionsOf()
+    {
+        if constexpr (requires { Pass::sVersions; })
+            return Pass::sVersions;
+        else
+            return std::array<std::uint32_t, 1>{ Pass::sVersion };
+    }
 }

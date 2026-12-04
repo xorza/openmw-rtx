@@ -448,13 +448,32 @@ screen.
   size and time, which a file inside a BSA makes quietly wrong.
 - **A pass's version is held by a test** (`RtxPassVersionsTest`). Refused: the build's revision in every key, which
   empties the store at every build.
+- **A texture pass states a version an encoding** (`ChainPass::sVersions`), and a chain's key holds its own
+  encoding's: a change to what is made of a normal map leaves every colour's chain found. Refused: one version a
+  pass, which made every chain again; a store kind an encoding, which leaves the chains filed under one kind
+  unfound.
 - **One file an entry, and every entry untrusted**, as ccache and Bazel's disk cache: a trailer with a digest, a
   mismatch a miss, a write a rename. Refused: SQLite, by the user's decision; a pack file a pass; a sync before each
   rename.
-- **An entry's file stands in its version's folder under its kind's, and what no build kept makes is a folder retired
-  by a rename** (`Store::start`), by the user's decision, as Chromium's disk cache moves a stale cache aside. Refused:
-  a sweep that read every entry's trailer, 463 s on a player's store (GitHub #95,
-  `research/2026-12-04-content-store-sweep.md`).
+- **An entry's file stands in its kind's version's folder, and what no build kept makes is a folder retired by a
+  rename** (`Store::start`), by the user's decision, as Chromium's disk cache moves a stale cache aside. A kind's
+  version is the highest of its entries'. Refused: a sweep that read every entry's trailer, 463 s on a player's store
+  (GitHub #95, `research/2026-12-04-content-store-sweep.md`).
+- **A change of layout or of a kind's version takes over what it left as it was** (`Store::adopt`): an entry missed is
+  looked for in the folder of each other kept build's version and linked into this build's, and the first store made
+  in a layout moves the one before's folders into it under its own versions, as Chromium's simple cache upgrades in
+  place and clears only with no path. Refused: an upgrade that opens every entry, the sweep again; a copy, which
+  doubles the store; a move alone, which has an A/B make the entry twice; the layout moved by the store's thread,
+  which a reader of a file beside the entries runs ahead of; the layout moved under the versions its marker states,
+  which a store of 26.11 and one whose sweep under 26.12.0 never ended have none of. The stores of the two releases
+  before read whole: `research/2026-12-05-the-last-releases-store-taken-over.md`.
+- **The layout's version and an entry's format are two numbers** (`Store::sLayout`, `Store::sEntryFormat`), every
+  format back to the oldest known read, as Chromium keeps its entries' version apart from its index's. Refused: one
+  number, which had the move from 3 to 4 refuse files it did not change; leaving an entry of a newer format
+  standing, which had the older build make it again at every start, where the newer reads the older's.
+- **No hook converts a payload of the version before**: the build that changes a payload brings its converter and
+  finds the older entries in the folder the store keeps, so nothing has to stand ready. Refused: a hook with no
+  converter behind it.
 - **The store keeps the entries of the last two builds' versions**, by the user's decision, so an A/B of two trees
   sweeps nothing; **a store kind is a number its folders keep** (`Rtx::sStoreKinds`), apart from a pass's order.
 - **The frame asks the store nothing, and the store holds nothing in memory**: what a frame needs rides what it reads.

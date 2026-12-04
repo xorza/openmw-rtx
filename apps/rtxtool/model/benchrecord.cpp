@@ -320,11 +320,11 @@ namespace RtxTool
             if (!store.has_value())
                 return "null";
             return std::format(R"({{"found": {}, "readBytes": {}, "missed": {}, "held": {}, "unheld": {}, )"
-                               R"("refused": {}, "written": {}, "writtenBytes": {}, "dropped": {}, )"
+                               R"("refused": {}, "adopted": {}, "written": {}, "writtenBytes": {}, "dropped": {}, )"
                                R"("superseded": {}, "stale": {}, "outdated": {}}})",
                 store->mFound, store->mReadBytes, store->mMissed, store->mHeld, store->mUnheld, store->mRefused,
-                store->mWritten, store->mWrittenBytes, store->mDropped, store->mSuperseded, store->mStale,
-                store->mOutdated);
+                store->mAdopted, store->mWritten, store->mWrittenBytes, store->mDropped, store->mSuperseded,
+                store->mStale, store->mOutdated);
         }
 
         double secondsOf(const std::chrono::nanoseconds span)

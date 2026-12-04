@@ -32,45 +32,56 @@ namespace osg
 
 namespace Rtx
 {
-    /// Each of `Pass`'s versions at its id, nought at an id none of them has.
-    template <ContentPass... Pass>
-    constexpr std::array<std::uint32_t, sContentPassCount> contentPassVersionsOf()
-    {
-        std::array<std::uint32_t, sContentPassCount> versions{};
-        ((versions[static_cast<std::size_t>(Pass::sPass)] = Pass::sVersion), ...);
-        return versions;
-    }
-
-    /// **Every pass's version, by its id**: what stands for the passes as a whole wherever all of them decide an
-    /// answer, as a preparation's signature does (`ContentPreparation::signatureOf`). A pass with no entry here does
+    /// The versions of `Pass`, every pass there is, stated once for whatever needs all of them: a pass left out does
     /// not compile, where a list written out at its reader left one out.
-    inline constexpr std::array<std::uint32_t, sContentPassCount> sContentPassVersions
-        = contentPassVersionsOf<ShapePass, FileFactsPass, ChainPass, ConversionPass>();
-
-    static_assert(std::ranges::none_of(sContentPassVersions, [](const std::uint32_t version) { return version == 0; }),
-        "a pass whose version nothing states: every `ContentPassId` is in `sContentPassVersions`");
-
-    /// The version `pass` files its entries at.
-    constexpr std::uint32_t storeVersionOf(const ContentPassId pass)
+    template <ContentPass... Pass>
+    struct ContentPassVersions
     {
-        return sContentPassVersions[static_cast<std::size_t>(pass)];
-    }
+        static_assert(((std::ranges::max(entryVersionsOf<Pass>()) == Pass::sVersion) && ...),
+            "a pass's version is the highest of its classes', the folder its kind's entries stand in");
+
+        /// Each pass's version at its id.
+        static constexpr std::array<std::uint32_t, sContentPassCount> sOfPasses = [] {
+            std::array<std::uint32_t, sContentPassCount> versions{};
+            ((versions[static_cast<std::size_t>(Pass::sPass)] = Pass::sVersion), ...);
+            return versions;
+        }();
+
+        /// Every version an output is made under, pass after pass as they are listed, a pass's classes in its order.
+        static constexpr std::array<std::uint32_t, (entryVersionsOf<Pass>().size() + ...)> sOfEntries = [] {
+            std::array<std::uint32_t, (entryVersionsOf<Pass>().size() + ...)> versions{};
+            std::size_t at = 0;
+            const auto add = [&](const auto& ofPass) {
+                for (const std::uint32_t version : ofPass)
+                    versions[at++] = version;
+            };
+            (add(entryVersionsOf<Pass>()), ...);
+            return versions;
+        }();
+    };
+
+    using AllContentPassVersions = ContentPassVersions<ShapePass, FileFactsPass, ChainPass, ConversionPass>;
+
+    static_assert(std::ranges::none_of(
+                      AllContentPassVersions::sOfPasses, [](const std::uint32_t version) { return version == 0; }),
+        "a pass whose version nothing states: every `ContentPassId` is in `AllContentPassVersions`");
+
+    /// **Every version an output is made under**: what stands for the passes as a whole wherever all of them decide
+    /// an answer, as a preparation's signature does (`ContentPreparation::signatureOf`).
+    inline constexpr auto sContentEntryVersions = AllContentPassVersions::sOfEntries;
 
     /// Each store kind's version (`ContentStore::Policy::mVersions`): its pass's, and nought for a kind retired,
-    /// which no entry was written at.
+    /// which no entry is written at.
     inline constexpr std::array<std::uint32_t, sStoreKindCount> sStoreKindVersions = [] {
         std::array<std::uint32_t, sStoreKindCount> versions{};
         for (std::size_t pass = 0; pass < sContentPassCount; ++pass)
-            versions[sStoreKinds[pass]] = sContentPassVersions[pass];
+            versions[sStoreKinds[pass]] = AllContentPassVersions::sOfPasses[pass];
         return versions;
     }();
 
     /// The ray tracer's store: a kind a pass, each at its version, and nothing held in memory: a geometry carries its
     /// fold (`ModelFold`) and a header its facts, so the frame asks the store for nothing.
-    inline constexpr ContentStore::Policy sContentStorePolicy{
-        .mKindCount = sStoreKindCount,
-        .mVersions = sStoreKindVersions,
-    };
+    inline constexpr ContentStore::Policy sContentStorePolicy{ .mVersions = sStoreKindVersions };
 
     /// A made chain as the device is handed it: its form, and its bytes in a buffer of a `BufferPool`, empty where it
     /// stands.

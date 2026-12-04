@@ -250,11 +250,12 @@ namespace Rtx
 
     std::uint64_t ContentPreparation::signatureOf(const PreparationSetup& setup)
     {
-        // Every pass's version and the file key's, so whichever of them moves leaves no model standing: written out
-        // pass by pass, the list left a fact pass and the file key out.
+        // Every version an output is made under and the file key's, so whichever of them moves leaves no model
+        // standing, a manifest naming the keys it was walked to: written out pass by pass, the list left a fact pass
+        // and the file key out.
         ContentStore::Digest digest("preparation", sVersion);
         digest.add(TemplateWalk::sVersion);
-        digest.add(std::span<const std::uint32_t>(sContentPassVersions));
+        digest.add(std::span<const std::uint32_t>(sContentEntryVersions));
         digest.add(sFileKeyVersion);
         digest.add(setup.mMask);
         digest.add(setup.mAutoMaps.mNormalMaps);

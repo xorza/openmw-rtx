@@ -272,7 +272,8 @@ namespace MWRender
             const ContentStore::Stats store = mContentStore->getStats();
             Log(Debug::Info) << "Rtx: the content store found " << store.mFound << " entries and missed "
                              << store.mMissed << ", held " << store.mHeld << " of " << store.mHeld + store.mUnheld
-                             << " asked whether it held them; wrote " << store.mWritten << ", dropped "
+                             << " asked whether it held them, took " << store.mAdopted
+                             << " over from another build's folder; wrote " << store.mWritten << ", dropped "
                              << store.mDropped << ", refused " << store.mRefused << ", and swept " << store.mStale
                              << " temporaries and " << store.mOutdated << " outdated files";
         }

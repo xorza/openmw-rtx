@@ -26,7 +26,7 @@ namespace DetourNavigator
         constexpr std::uint32_t sTileKind = 0;
 
         constexpr std::array<std::uint32_t, 1> sTileVersions{ NavMeshTileStore::sTileVersion };
-        constexpr ContentStore::Policy sTilePolicy{ .mKindCount = 1, .mVersions = sTileVersions };
+        constexpr ContentStore::Policy sTilePolicy{ .mVersions = sTileVersions };
 
         /// The most an LZ4 block expands by: a literal run of one byte and a match of 255 at a time.
         constexpr std::size_t sLz4ExpansionMost = 255;
@@ -149,13 +149,13 @@ namespace DetourNavigator
         {
             Log(Debug::Warning) << "A stored navmesh tile could not be read, and is made again: " << e.what();
         }
-        mStore.discard(key, sTileKind, sTileVersion);
+        mStore.discard(key, sTileKind);
         return nullptr;
     }
 
     bool NavMeshTileStore::holds(const ContentStore::Key& key)
     {
-        return mStore.holds(key, sTileKind, sTileVersion);
+        return mStore.holds(key, sTileKind);
     }
 
     void NavMeshTileStore::write(const ContentStore::Key& key, const PreparedNavMeshData& data)

@@ -236,7 +236,7 @@ namespace Rtx
             for (const StoredKey& key : { sShared, sOwn })
                 store.write(ContentStore::Filed{ .mKey = key.mKey,
                     .mKind = storeKindOf(ContentPassId::FileFacts),
-                    .mVersion = storeVersionOf(ContentPassId::FileFacts),
+                    .mVersion = FileFactsPass::sVersion,
                     .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
                     .mSegmentEnds = {} });
             store.flush();
@@ -250,7 +250,7 @@ namespace Rtx
                 0);
             EXPECT_TRUE(manifest.standingDigest("meshes/m.nif", stamps, store).has_value());
 
-            std::filesystem::remove(store.pathOf(sOwn.mKey, storeKindOf(sOwn.mPass), storeVersionOf(sOwn.mPass)));
+            std::filesystem::remove(store.pathOf(sOwn.mKey, storeKindOf(sOwn.mPass)));
             ContentStore::Store reopened(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
             EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value())
                 << "a key the store lost";
@@ -310,7 +310,7 @@ namespace Rtx
             // Re-walked from the vanilla files, now with a key the store holds: that entry is replaced, not added.
             store.write(ContentStore::Filed{ .mKey = sOwn.mKey,
                 .mKind = storeKindOf(ContentPassId::FileFacts),
-                .mVersion = storeVersionOf(ContentPassId::FileFacts),
+                .mVersion = FileFactsPass::sVersion,
                 .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
                 .mSegmentEnds = {} });
             store.flush();

@@ -206,10 +206,10 @@ namespace RtxTool
         {
             const ContentStore::Stats& store = *walked.mStore;
             out
-                += (std::format("  store   {:>7} found, {:>7} missed, {:>7} written, {:>7} dropped, "
+                += (std::format("  store   {:>7} found, {:>7} missed, {:>7} taken over, {:>7} written, {:>7} dropped, "
                                 "{:>7} refused, {:>7} stale, {:>7} outdated\n",
-                    store.mFound, store.mMissed, store.mWritten, store.mDropped, store.mRefused, store.mStale,
-                    store.mOutdated));
+                    store.mFound, store.mMissed, store.mAdopted, store.mWritten, store.mDropped, store.mRefused,
+                    store.mStale, store.mOutdated));
         }
 
         if (walked.mAgain.has_value())

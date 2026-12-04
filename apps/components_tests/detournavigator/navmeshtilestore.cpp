@@ -261,7 +261,8 @@ namespace DetourNavigator
             // write one: the store's own file, under the key and the version.
             const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / "spoilt";
             {
-                ContentStore::Store raw(spoilt, ContentStore::Policy{ .mKindCount = 1 });
+                static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sTileVersion };
+                ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
                 raw.write(ContentStore::Filed{ .mKey = key,
                     .mKind = 0,
                     .mVersion = NavMeshTileStore::sTileVersion,

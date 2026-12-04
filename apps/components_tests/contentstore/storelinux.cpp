@@ -5,8 +5,10 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -24,7 +26,8 @@ namespace ContentStore
 {
     namespace
     {
-        constexpr Policy sPolicy{ .mKindCount = 1 };
+        constexpr std::array<std::uint32_t, 1> sVersions{ 1 };
+        constexpr Policy sPolicy{ .mVersions = sVersions };
         constexpr Key sKey{ { 0x0123456789abcdefull, 0xfedcba9876543210ull } };
 
         /// An entry's tail: its one segment's record, 24 bytes whose first eight are the segment's end, and its
@@ -41,7 +44,7 @@ namespace ContentStore
             store.write(Filed{
                 .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = Misc::ByteBuffer(5000), .mSegmentEnds = {} });
             store.flush();
-            return store.pathOf(sKey, 0, 1);
+            return store.pathOf(sKey, 0);
         }
 
         /// **A payload is bounded on the ranged read's path as on the whole one's**: a file whose trailer and length
@@ -103,9 +106,10 @@ namespace ContentStore
         }
 
         /// **A folder the system will not let go is looked for again by the next start**: an entry of version 1 and
-        /// a store that states 2, whose start cannot move the version's folder out of a kind's folder it may not
-        /// write. The folder stands, nothing is deleted, and no marker is written, so the next start of the same
-        /// build, the kind's folder writable again, retires it, where a marker written at the first had it met.
+        /// a store that states 2 and keeps one build, whose start cannot move the version's folder out of a kind's
+        /// folder it may not write. The folder stands, nothing is deleted, and the marker stays as the first build
+        /// wrote it, so the next start of the same build, the kind's folder writable again, retires it, where a
+        /// marker written at the first had it met.
         TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNextStart)
         {
             if (geteuid() == 0)
@@ -115,7 +119,14 @@ namespace ContentStore
             const std::filesystem::path path = writeEntry(folder);
             const std::filesystem::path kind = folder / "v4" / "0";
             constexpr std::array<std::uint32_t, 1> sNext{ 2 };
-            const Policy stated{ .mKindCount = 1, .mVersions = sNext };
+            const Policy stated{ .mVersions = sNext, .mGenerationsKept = 1 };
+            const std::filesystem::path marker = folder / "v4" / "versions";
+            const auto markerBytes = [&] {
+                std::ifstream file(marker, std::ios::binary);
+                return std::vector<char>(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+            };
+            const std::vector<char> first = markerBytes();
+            ASSERT_EQ(first.size(), 16u) << "the first build's one table of one kind";
 
             std::filesystem::permissions(kind, std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec);
             {
@@ -123,7 +134,7 @@ namespace ContentStore
                 held.flushRetired();
                 EXPECT_TRUE(std::filesystem::exists(path));
                 EXPECT_EQ(held.getStats().mOutdated, 0u);
-                EXPECT_FALSE(std::filesystem::exists(folder / "v4" / "versions"));
+                EXPECT_EQ(markerBytes(), first);
             }
 
             std::filesystem::permissions(kind, std::filesystem::perms::owner_all);
@@ -131,7 +142,7 @@ namespace ContentStore
             store.flushRetired();
             EXPECT_FALSE(std::filesystem::exists(path));
             EXPECT_EQ(store.getStats().mOutdated, 1u);
-            EXPECT_TRUE(std::filesystem::exists(folder / "v4" / "versions"));
+            EXPECT_NE(markerBytes(), first);
         }
 
         /// **One file of a name waits at the most**: the store's thread is held at its start, on a marker that is a
@@ -143,9 +154,7 @@ namespace ContentStore
             const std::filesystem::path marker = folder / "v4" / "versions";
             std::filesystem::create_directories(marker.parent_path());
             ASSERT_EQ(mkfifo(marker.c_str(), 0600), 0);
-            constexpr std::array<std::uint32_t, 1> sVersions{ 1 };
-
-            Store store(folder, Policy{ .mKindCount = 1, .mVersions = sVersions });
+            Store store(folder, sPolicy);
             store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 } });
             store.writeBeside("other.records", Misc::ByteBuffer{ std::byte{ 2 } });
             store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 3 } });
