@@ -100,6 +100,11 @@ namespace Rtx
         mPlacements.rewriteWearing(material, what.getTraversed());
     }
 
+    void SceneDesc::setFrames(const MaterialIndex material, const std::span<const MaterialFrame> frames)
+    {
+        mMaterials.setFrames(mTextures, material, frames);
+    }
+
     void SceneDesc::addLight(const Light& light)
     {
         mTurn.expect(Turn::Open, Turn::Walked);

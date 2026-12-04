@@ -142,11 +142,11 @@ namespace Rtx
         void descend(osg::Node& node, NodeKind kind);
 
         /// Puts `stateSet` at the near end of the chain, with the fade resolved through it.
-        void pushShading(const osg::StateSet& stateSet, bool animated);
+        void pushShading(const osg::StateSet& stateSet, std::optional<Run> controlled);
 
         /// A node's or a drawable's own state set, or where a controller rewrites it, the mirror's
         /// copy `animated` in its place: what a rasterizing cull would apply over what is above.
-        void pushOwnShading(const osg::StateSet* own, const osg::StateSet* animated);
+        void pushOwnShading(const osg::StateSet* own, const MaterialResolver::Animation& animated);
 
         /// Runs one node of an `osgParticle` simulation, if that is what this node is. See below.
         bool stepParticles(osg::Node& node, NodeKind kind);
@@ -549,20 +549,21 @@ namespace Rtx
         enterTransform(node, identityOf(node), mKinds.of(node));
     }
 
-    void SceneExtractor::Traversal::pushShading(const osg::StateSet& stateSet, const bool animated)
+    void SceneExtractor::Traversal::pushShading(const osg::StateSet& stateSet, const std::optional<Run> controlled)
     {
-        mShading.push_back(Shading::under(mShading, stateSet, animated, &mExtractor.mChainKeys));
+        mShading.push_back(Shading::under(mShading, stateSet, controlled, &mExtractor.mChainKeys));
     }
 
-    void SceneExtractor::Traversal::pushOwnShading(const osg::StateSet* const own, const osg::StateSet* const animated)
+    void SceneExtractor::Traversal::pushOwnShading(
+        const osg::StateSet* const own, const MaterialResolver::Animation& animated)
     {
-        if (animated != nullptr)
+        if (animated.mStateSet != nullptr)
         {
-            pushShading(*animated, true);
+            pushShading(*animated.mStateSet, animated.mFlipbooks);
             mChangeable = true;
         }
         else if (own != nullptr)
-            pushShading(*own, false);
+            pushShading(*own, std::nullopt);
     }
 
     void SceneExtractor::Traversal::apply(osg::Drawable& drawable)
@@ -808,7 +809,7 @@ namespace Rtx
         return MaterialResolver::Resolved{ .mIndex = mMaterials.adopt(key, reading), .mKey = key };
     }
 
-    const osg::StateSet* SceneExtractor::animate(osg::Node& node, const std::size_t placement)
+    MaterialResolver::Animation SceneExtractor::animate(osg::Node& node, const std::size_t placement)
     {
         return mMaterials.animate(node, placement, mWalk.get());
     }

@@ -2,9 +2,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -38,8 +40,10 @@
 #include <apps/components_tests/rtx/support/graphlight.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
+#include <components/nifosg/controller.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
@@ -55,6 +59,7 @@
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
+#include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -62,6 +67,7 @@
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
+#include <components/sceneutil/controller.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
@@ -956,6 +962,217 @@ namespace Rtx::Testing
 
             for (const TextureIndex slot : everyRow<TextureIndex>(33))
                 EXPECT_FALSE(mScene.textures().isLive(slot)) << "slot " << slot.at() << " outlived the material";
+        }
+
+        /// A flipbook as `NifOsg` builds one from a `NiFlipController`: `count` frames, each a file `name` numbers,
+        /// turned on `unit` once a second of the walk's clock, so a walk a second shows the next frame.
+        struct Flipbook
+        {
+            std::vector<osg::ref_ptr<osg::Texture2D>> mFrames;
+            osg::ref_ptr<NifOsg::FlipController> mController;
+
+            Flipbook(const std::int32_t unit, const std::size_t count, const std::string& name)
+            {
+                for (std::size_t frame = 0; frame < count; ++frame)
+                {
+                    osg::ref_ptr<osg::Image> image = new osg::Image;
+                    image->setFileName("textures/" + name + std::to_string(frame) + ".dds");
+                    osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(image);
+                    texture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
+                    texture->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
+                    mFrames.push_back(texture);
+                }
+                mController = new NifOsg::FlipController(unit, 1.0f, mFrames);
+                mController->setSource(std::make_shared<SceneUtil::FrameTimeSource>());
+
+                // Each frame bound once already, as a played flipbook's are after its first lap: OpenSceneGraph grows
+                // a texture's list of the state sets it is bound in at its first binding, off the heap.
+                const osg::ref_ptr<osg::StateSet> bound = new osg::StateSet;
+                for (const osg::ref_ptr<osg::Texture2D>& frame : mFrames)
+                    bound->setTextureAttribute(0, frame);
+            }
+        };
+
+        /// **A flipbook's every frame is held from its material's first frame**, by the scene's material, at its tier
+        /// and asked as the map it turns is, so each stands before the flipbook turns to it (GitHub issue 93: a
+        /// replacer's 37 lightning sheets, each met as the flipbook reached it, drew the stand-in's grey over an
+        /// additive surface until its file was read).
+        ///
+        /// 48 frames, more than an animated material keeps of what it has worn (`Worn::sMost`, 41): met as worn, the
+        /// 42nd dropped the first, counted, and the second lap took it up again. Two laps and four frames, a frame a
+        /// walk; then the controller swapped for one of three frames, whose own the material holds in their place;
+        /// then the material gone, and every frame with it.
+        TEST_F(RtxSceneExtractorTest, aFlipbooksEveryFrameIsHeldFromItsMaterialsFirstFrame)
+        {
+            constexpr std::size_t count = 48;
+            const Flipbook lightning(0, count, "lightning_");
+
+            osg::ref_ptr<osg::StateSet> state = new osg::StateSet;
+            paint(*state, *lightning.mFrames.front()->getImage());
+            state->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+            osg::ref_ptr<osg::Group> node = makeShape(state);
+            node->addUpdateCallback(lightning.mController);
+
+            const TextureTable& textures = mScene.textures();
+            const MaterialIndex material(0);
+            for (std::uint32_t frame = 1; frame <= 2 * count + 4; ++frame)
+            {
+                SCOPED_TRACE("frame " + std::to_string(frame));
+                mScene.clearPlacement();
+
+                ExtractionStats stats;
+                const std::size_t spent = Testing::allocationsIn([&] { stats = walk(*node, 0, frame); });
+                if (frame > 1)
+                {
+                    EXPECT_EQ(spent, 0u) << "a flipbook turning reached the heap";
+                }
+                EXPECT_EQ(stats.mWornBeyondKept, 0u);
+
+                // The frames in the controller's order, taken before the map that shows one of them: slot `n` is
+                // frame `n`, and the diffuse is the one the clock stands on.
+                ASSERT_EQ(mScene.materials().getRows().size(), 1u);
+                EXPECT_EQ(mScene.materials().getRows()[material].mDiffuse,
+                    TextureIndex(static_cast<std::uint32_t>((frame - 1) % count)));
+                EXPECT_EQ(textures.getRows().size(), count);
+                EXPECT_EQ(textures.getLiveCount(), count);
+
+                const std::span<const MaterialFrame> held = mScene.materials().getFrames(material);
+                ASSERT_EQ(held.size(), count);
+                for (std::uint32_t at = 0; at < count; ++at)
+                {
+                    EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 0 } }))
+                        << "frame " << at;
+                    // The placement's tier, and asked: at level 0, an image of no size.
+                    EXPECT_EQ(textures.getTier(TextureIndex(at)), HoldTier::Shown) << "frame " << at;
+                    EXPECT_FALSE(textures.getRows()[TextureIndex(at)].mAsks.empty()) << "frame " << at;
+                }
+                if (frame > 1)
+                {
+                    EXPECT_TRUE(textures.getArrived().empty()) << "a frame arrived as the flipbook turned to it";
+                    EXPECT_TRUE(textures.getFreed().empty());
+                }
+
+                mExtractor.retire();
+                mScene.clearArrivals();
+                runWorld(1.0);
+            }
+
+            // **Another controller's frames in their place**, the new taken before the old are given back: three
+            // slots past the 48, the old all gone. The clock stands on 100 seconds, frame 100 mod 3.
+            const Flipbook sparks(0, 3, "sparks_");
+            node->removeUpdateCallback(lightning.mController);
+            node->addUpdateCallback(sparks.mController);
+            mScene.clearPlacement();
+            walk(*node, 0, 2 * count + 5);
+            mExtractor.retire();
+
+            ASSERT_EQ(mScene.materials().getRows().size(), 1u);
+            EXPECT_EQ(mScene.materials().getRows()[material].mDiffuse, TextureIndex(count + 1));
+            const std::span<const MaterialFrame> swapped = mScene.materials().getFrames(material);
+            ASSERT_EQ(swapped.size(), 3u);
+            for (std::uint32_t at = 0; at < 3; ++at)
+                EXPECT_EQ(
+                    swapped[at], (MaterialFrame{ .mTexture = TextureIndex(count + at), .mUnit = std::uint8_t{ 0 } }));
+            EXPECT_EQ(textures.getLiveCount(), 3u);
+            for (const TextureIndex slot : everyRow<TextureIndex>(count))
+                EXPECT_FALSE(textures.isLive(slot)) << "slot " << slot.at() << " outlived its flipbook";
+
+            // The material goes, and every frame with it.
+            node->removeChild(0, 1);
+            mScene.clearPlacement();
+            walk(*node, 0, 2 * count + 6);
+            mExtractor.retire();
+            EXPECT_EQ(textures.getLiveCount(), 0u);
+        }
+
+        /// **A frame is asked through the unit its map is read through, and one read by direction through none**: a
+        /// flipbook that turns a dark map bound at unit one, one that turns an environment map there, and one that
+        /// turns a normal map there, which is read at the diffuse's place, unit nought. Each material's four frames
+        /// ahead of its diffuse: slots 0 to 3 and 4, 5 to 8 and 9, 10 to 13 and 14.
+        TEST_F(RtxSceneExtractorTest, aFlipbooksFramesAreReadThroughTheUnitOfTheMapItTurns)
+        {
+            const Flipbook dark(1, 4, "dark_");
+            const Flipbook sheet(1, 4, "sheet_");
+            const Flipbook relief(1, 4, "relief_");
+
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            const auto add = [&](const Flipbook& flipbook, const TextureRole role, const std::string_view diffuse) {
+                osg::ref_ptr<osg::StateSet> state = new osg::StateSet;
+                paint(*state, diffuse);
+                paint(*state, *flipbook.mFrames.front()->getImage(), role);
+                state->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+                osg::ref_ptr<osg::Group> node = makeShape(state);
+                node->addUpdateCallback(flipbook.mController);
+                root->addChild(node);
+            };
+            add(dark, TextureRole::Dark, "textures/tx_wall.dds");
+            add(sheet, TextureRole::Environment, "textures/w_sword.dds");
+            add(relief, TextureRole::Normal, "textures/tx_rock.dds");
+
+            walk(*root);
+
+            const auto materials = mScene.materials().getRows();
+            ASSERT_EQ(materials.size(), 3u);
+            EXPECT_EQ(materials[MaterialIndex(0)].mDark, TextureIndex(0));
+            EXPECT_EQ(materials[MaterialIndex(0)].mDiffuse, TextureIndex(4));
+            EXPECT_EQ(materials[MaterialIndex(1)].mEnvironment, TextureIndex(5));
+            EXPECT_EQ(materials[MaterialIndex(1)].mDiffuse, TextureIndex(9));
+            EXPECT_EQ(materials[MaterialIndex(2)].mNormal, TextureIndex(10));
+            EXPECT_EQ(materials[MaterialIndex(2)].mDiffuse, TextureIndex(14));
+
+            const std::span<const MaterialFrame> darks = mScene.materials().getFrames(MaterialIndex(0));
+            const std::span<const MaterialFrame> sheets = mScene.materials().getFrames(MaterialIndex(1));
+            const std::span<const MaterialFrame> reliefs = mScene.materials().getFrames(MaterialIndex(2));
+            ASSERT_EQ(darks.size(), 4u);
+            ASSERT_EQ(sheets.size(), 4u);
+            ASSERT_EQ(reliefs.size(), 4u);
+            for (std::uint32_t at = 0; at < 4; ++at)
+            {
+                EXPECT_EQ(darks[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 1 } }))
+                    << "frame " << at;
+                EXPECT_EQ(sheets[at], (MaterialFrame{ .mTexture = TextureIndex(5 + at), .mUnit = std::nullopt }))
+                    << "frame " << at;
+                EXPECT_EQ(reliefs[at], (MaterialFrame{ .mTexture = TextureIndex(10 + at), .mUnit = std::uint8_t{ 0 } }))
+                    << "frame " << at;
+            }
+        }
+
+        /// **A material holds 256 frames ahead and says the first it does not**: a flipbook of 257, whose last
+        /// arrives as the flipbook turns to it, as every frame did before any was held ahead.
+        TEST_F(RtxSceneExtractorTest, aFlipbookPastWhatAMaterialHoldsAheadIsSaidOnce)
+        {
+            constexpr std::size_t count = MaterialTable::sFramesMost + 1;
+            const Flipbook lengthy(0, count, "lengthy_");
+
+            osg::ref_ptr<osg::StateSet> state = new osg::StateSet;
+            paint(*state, *lengthy.mFrames.front()->getImage());
+            state->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+            osg::ref_ptr<osg::Group> node = makeShape(state);
+            node->addUpdateCallback(lengthy.mController);
+
+            const TextureTable& textures = mScene.textures();
+            for (std::uint32_t frame = 1; frame <= 2; ++frame)
+            {
+                SCOPED_TRACE("frame " + std::to_string(frame));
+                mScene.clearPlacement();
+                walk(*node, 0, frame);
+                mExtractor.retire();
+
+                EXPECT_EQ(mScene.materials().getFrames(MaterialIndex(0)).size(), 256u);
+                EXPECT_EQ(textures.getLiveCount(), 256u);
+                EXPECT_EQ(mScene.refusals().count(Refused::Texture), 1u);
+                runWorld(1.0);
+            }
+
+            // The clock on 256 seconds: the frame no hold reached, a slot of its own as it is shown.
+            runWorld(254.0);
+            mScene.clearPlacement();
+            walk(*node, 0, 3);
+            mExtractor.retire();
+            EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, TextureIndex(256));
+            EXPECT_EQ(mScene.materials().getFrames(MaterialIndex(0)).size(), 256u);
+            EXPECT_EQ(textures.getLiveCount(), 257u);
+            EXPECT_EQ(mScene.refusals().count(Refused::Texture), 1u);
         }
 
         /// What `MWRender::TransparencyUpdater` does: sets its blend and its two uniforms up, and

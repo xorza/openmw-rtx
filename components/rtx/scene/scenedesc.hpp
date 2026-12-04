@@ -151,6 +151,10 @@ namespace Rtx
         /// placements nothing.
         void setMaterial(MaterialIndex material, const Material& what);
 
+        /// Has `material` hold `frames` past the maps its row names (`MaterialTable::setFrames`): every frame of a
+        /// flipbook that turns one of them, which stand before the flipbook turns to them.
+        void setFrames(MaterialIndex material, std::span<const MaterialFrame> frames);
+
         void addLight(const Light& light);
 
         /// Takes one hold on a mesh, a material or a texture, and gives one back. A row arrives

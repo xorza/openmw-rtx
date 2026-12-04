@@ -180,6 +180,9 @@ namespace Rtx
         bool operator==(const TextureUse& other) const { return mImage == other.mImage && mWrap == other.mWrap; }
     };
 
+    /// `texture` as a surface uses it: its image, and the wrap it states.
+    TextureUse textureUseOf(const osg::Texture& texture);
+
     /// What one texel of a sheet adds on average under `blend`: weighted by its own alpha where the
     /// blend reads one, and whole where `AddWhole` reads none. One rule for whatever draws the
     /// sheet, a material's surface or an emitter's sprites.

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -14,13 +15,18 @@
 #include <osg/CopyOp>
 #include <osg/Image>
 #include <osg/StateSet>
+#include <osg/Texture2D>
 #include <osg/Vec2f>
 #include <osg/Vec4f>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/nifosg/controller.hpp>
+#include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/material.hpp>
+#include <components/rtx/scene/materialtable.hpp>
+#include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/surface.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
@@ -54,6 +60,43 @@ namespace Rtx
                         into[count++] = updater;
 
             return count;
+        }
+
+        /// The map of `described` a flipbook of `frames` turns: the first whose image is one of them, and nothing
+        /// where it turns a unit no map is read at. A bump or a gloss map only beside an environment map, as
+        /// `describe` binds them.
+        std::optional<SurfaceMap> mapTurnedBy(
+            const SurfaceDescription& described, const std::span<const osg::ref_ptr<osg::Texture2D>> frames)
+        {
+            const bool mirrors = described.getTexture(SurfaceMap::Environment) != nullptr;
+            for (std::size_t at = 0; at < sSurfaceMapCount; ++at)
+            {
+                const auto map = static_cast<SurfaceMap>(at);
+                if ((map == SurfaceMap::Bump || map == SurfaceMap::Gloss) && !mirrors)
+                    continue;
+                const osg::Image* const image = described.getTexture(map);
+                if (image != nullptr && std::ranges::any_of(frames, [&](const osg::ref_ptr<osg::Texture2D>& frame) {
+                        return frame != nullptr && frame->getImage(0) == image;
+                    }))
+                    return map;
+            }
+            return std::nullopt;
+        }
+
+        /// The unit whose transform `map` is read through, and nothing for the map read by direction: the pairing
+        /// `MaterialTable` asks a material's own maps by, the diffuse's companions at its place.
+        std::optional<std::uint8_t> unitReadThrough(const SurfaceDescription& described, const SurfaceMap map)
+        {
+            switch (map)
+            {
+                case SurfaceMap::Environment:
+                    return std::nullopt;
+                case SurfaceMap::Normal:
+                case SurfaceMap::Specular:
+                    return described.getUnit(SurfaceMap::Diffuse);
+                default:
+                    return described.getUnit(map);
+            }
         }
 
         /// The one fact of its diffuse texels a blended material keeps: the mean an additive sheet glows by, or what a
@@ -106,7 +149,7 @@ namespace Rtx
         return false;
     }
 
-    const osg::StateSet* MaterialResolver::animate(
+    MaterialResolver::Animation MaterialResolver::animate(
         osg::Node& node, const std::size_t placement, osg::NodeVisitor* visitor)
     {
         // Asked of every node in the graph every frame. **An entry only where a chain holds a controller of state
@@ -114,7 +157,7 @@ namespace Rtx
         // at all made an entry for every reference. A chain is read by the classes of its callbacks, each class asked
         // once.
         if (!carriesUpdater(node))
-            return nullptr;
+            return Animation{};
 
         // The casts are taken when the chains change, not per frame. The entry remembers what it
         // found and what the chains looked like when it found it; a controller swapped, appended or
@@ -140,13 +183,26 @@ namespace Rtx
                     held.mUpdaters[at] = at < count ? found[at] : nullptr;
                 held.mUpdaterCount = count;
                 held.mSetUp = false;
+
+                // The flipbooks among them, each the controller's own list, which the entry's hold on the controller
+                // keeps standing: read here, where the casts are, and never per frame.
+                if (!held.mFlipbooks.empty())
+                    mFlipbooks.release(std::exchange(held.mFlipbooks, Run{}));
+                std::array<Flipbook, sMostUpdaters> flipbooks;
+                std::size_t flipbookCount = 0;
+                for (std::size_t at = 0; at < count; ++at)
+                    if (auto* const flip = dynamic_cast<NifOsg::FlipController*>(found[at]);
+                        flip != nullptr && !flip->getTextures().empty())
+                        flipbooks[flipbookCount++] = Flipbook(flip->getTextures());
+                if (flipbookCount != 0)
+                    held.mFlipbooks = mFlipbooks.allocate(std::span<const Flipbook>(flipbooks.data(), flipbookCount));
             }
         }
 
         const std::span<const osg::ref_ptr<SceneUtil::StateSetUpdater>> updaters(
             held.mUpdaters.data(), held.mUpdaterCount);
         if (updaters.empty())
-            return nullptr;
+            return Animation{};
 
         for (std::size_t at = 0; at < updaters.size(); ++at)
             held.mSetUp = held.mSetUp && updaters[at]->getGeneration() == held.mGenerations[at];
@@ -185,7 +241,7 @@ namespace Rtx
             updaters[at]->apply(held.mStateSet, visitor);
             held.mGenerations[at] = updaters[at]->getGeneration();
         }
-        return held.mStateSet;
+        return Animation{ .mStateSet = held.mStateSet, .mFlipbooks = held.mFlipbooks };
     }
 
     MaterialResolver::Entry MaterialResolver::reuse(const osg::StateSet* const key)
@@ -216,6 +272,87 @@ namespace Rtx
             Crash::contract(held != mTextureOf.end(), "a worn image the mirror does not hold");
             mTextureOf.drop(held);
         }
+        releaseAhead(worn.mAheadImages);
+    }
+
+    void MaterialResolver::releaseAhead(const Run images)
+    {
+        for (const osg::Image* const image : images.in(mAheadImages.getAll()))
+        {
+            const auto held = mTextureOf.find(image);
+            Crash::contract(held != mTextureOf.end(), "a frame held ahead that the mirror does not hold");
+            mTextureOf.drop(held);
+        }
+        if (!images.empty())
+            mAheadImages.release(images);
+    }
+
+    void MaterialResolver::takeAhead(const SurfaceDescription& described, const SpecularLayout layout,
+        const std::span<const Flipbook> flipbooks, Worn& worn)
+    {
+        assert(flipbooks.size() <= Worn::sFlipbooksMost && "more flipbooks than a material holds the frames of");
+        assert(!worn.mAheadMoved && "frames taken ahead that the scene's material was never handed");
+
+        std::array<Worn::Ahead, Worn::sFlipbooksMost> wanted{};
+        std::uint8_t count = 0;
+        for (const Flipbook& flipbook : flipbooks)
+            if (const std::optional<SurfaceMap> map = mapTurnedBy(described, flipbook); map.has_value())
+                wanted[count++] = Worn::Ahead{ .mFrames = flipbook.data(),
+                    .mFrameCount = flipbook.size(),
+                    .mMap = *map,
+                    .mEncoding = described.encodingOf(*map, layout),
+                    .mPartner = described.partnerOf(*map, layout),
+                    .mUnit = unitReadThrough(described, *map) };
+
+        // Every frame but a flipbook's first: the list is the controller's for its life, and a map is bound one way.
+        if (count == worn.mAheadCount && std::equal(wanted.begin(), wanted.begin() + count, worn.mAhead.begin()))
+            return;
+
+        mAheadTaken.clear();
+        mAheadFrames.clear();
+        for (const Worn::Ahead& ahead : std::span<const Worn::Ahead>(wanted.data(), count))
+        {
+            for (const osg::ref_ptr<osg::Texture2D>& frame : Flipbook(ahead.mFrames, ahead.mFrameCount))
+            {
+                if (frame == nullptr)
+                    continue;
+                const TextureUse use = textureUseOf(*frame);
+                if (mAheadFrames.size() == MaterialTable::sFramesMost)
+                {
+                    mScene.refusals().refuse(Refused::Texture,
+                        use.get() != nullptr ? SceneUtil::EmbeddedImage::nameOf(*use.get()) : std::string_view(),
+                        "it and the frames after it stand past what a material holds of its flipbooks ahead "
+                        "(`MaterialTable::sFramesMost`), and each arrives as its flipbook turns to it");
+                    break;
+                }
+
+                // Not worn: the hold below is the frame's, for as long as the material holds its flipbook.
+                const TextureIndex slot = takeTexture(use, nullptr, ahead.mEncoding, ahead.mPartner);
+                if (slot == sNoRow)
+                    continue;
+                mTextureOf.hold(mTextureOf.find(use.get()));
+                mAheadTaken.push_back(use.get());
+                mAheadFrames.push_back(MaterialFrame{ .mTexture = slot, .mUnit = ahead.mUnit });
+            }
+        }
+
+        // The new frames held before the old are given back, so a frame of both keeps its entry and its slot.
+        releaseAhead(worn.mAheadImages);
+        worn.mAheadImages
+            = mAheadTaken.empty() ? Run{} : mAheadImages.allocate(std::span<const osg::Image* const>(mAheadTaken));
+        worn.mAhead = wanted;
+        worn.mAheadCount = count;
+        worn.mAheadMoved = true;
+    }
+
+    void MaterialResolver::handAhead(const MaterialIndex material, Worn& worn)
+    {
+        if (!worn.mAheadMoved)
+            return;
+
+        // What the `takeAhead` of this material's read left, which nothing has read since.
+        mScene.setFrames(material, mAheadFrames);
+        worn.mAheadMoved = false;
     }
 
     MaterialResolver::Resolved MaterialResolver::resolveWater()
@@ -290,7 +427,7 @@ namespace Rtx
 
         Entry known = reuse(key);
         if (known == mMaterials.end())
-            known = adopt(key, describe(reading, false, nullptr));
+            known = adopt(key, describe(reading, nullptr, {}));
 
         mMaterials.hold(known);
         return known->second.mRow.get();
@@ -342,7 +479,9 @@ namespace Rtx
                 HeldMaterial& held = known->second;
                 if (held.mWorn == sNoRow)
                     held.mWorn = takeWorn();
-                mScene.setMaterial(held.mRow.get(), readMaterial(shading, &mWorns[held.mWorn]));
+                Worn& worn = mWorns[held.mWorn];
+                mScene.setMaterial(held.mRow.get(), readMaterial(shading, &worn));
+                handAhead(held.mRow.get(), worn);
             }
 
             return Resolved{ .mIndex = known->second.mRow.get(), .mKey = key };
@@ -356,6 +495,7 @@ namespace Rtx
         const Material material = readMaterial(shading, &mWorns[worn]);
         const Entry added = adopt(key, material);
         added->second.mWorn = worn;
+        handAhead(added->second.mRow.get(), mWorns[worn]);
 
         return Resolved{ .mIndex = added->second.mRow.get(), .mKey = key };
     }
@@ -425,7 +565,12 @@ namespace Rtx
                 held.mRefused.refuse(bit, room);
         }
 
-        if (worn != nullptr)
+        // A frame held ahead is held already, for as long as the material holds its flipbook.
+        const auto heldAhead = [&] {
+            const std::span<const osg::Image* const> ahead = worn->mAheadImages.in(mAheadImages.getAll());
+            return std::ranges::find(ahead, image) != ahead.end();
+        };
+        if (worn != nullptr && !heldAhead())
         {
             const auto first = worn->mImages.begin();
             const auto last = first + worn->mCount;
@@ -473,7 +618,8 @@ namespace Rtx
 
     Material MaterialResolver::readMaterial(std::span<const Shading> shading, Worn* const worn)
     {
-        const bool animated = animatedThrough(shading);
+        assert(
+            (worn != nullptr) == animatedThrough(shading) && "an animated material is the one that keeps what it wore");
 
         // Nothing read ahead: the answers about the map are asked of the images here, where the
         // walk is, and kept against the next material that names them.
@@ -481,18 +627,32 @@ namespace Rtx
         if (!describeSurface(shading, reading.mDescribed.emplace()))
             reading.mDescribed.reset();
 
-        return describe(reading, animated, worn);
+        // The flipbooks of every controller on the chain, nearest last, and none past what a material holds.
+        std::array<Flipbook, Worn::sFlipbooksMost> flipbooks;
+        std::size_t count = 0;
+        if (worn != nullptr)
+        {
+            for (const Shading& link : shading)
+                for (const Flipbook& flipbook : link.mFlipbooks.in(mFlipbooks.getAll()))
+                    if (count < flipbooks.size())
+                        flipbooks[count++] = flipbook;
+        }
+
+        return describe(reading, worn, std::span<const Flipbook>(flipbooks.data(), count));
     }
 
-    Material MaterialResolver::describe(const MaterialReading& reading, const bool animated, Worn* const worn)
+    Material MaterialResolver::describe(
+        const MaterialReading& reading, Worn* const worn, const std::span<const Flipbook> flipbooks)
     {
+        assert((worn != nullptr || flipbooks.empty()) && "flipbooks handed to a material that keeps nothing");
+
         ExtractionStats& stats = mPass.getStats();
 
         Material material;
 
         // Before the description, because a surface nothing described is still one a controller
         // rewrites: what the flag states is a fact about the state set and not about what is in it.
-        material.mAnimated = animated;
+        material.mAnimated = worn != nullptr;
 
         if (!reading.mDescribed.has_value())
         {
@@ -526,6 +686,10 @@ namespace Rtx
             ? (reading.mSpecularFacts.has_value() ? *reading.mSpecularFacts : mThread.factsOf(*specular))
                   .mSpecularLayout
             : SpecularLayout::MetalRoughness;
+
+        // Before the maps, so the frame a flipbook shows now is met held ahead and not as one newly worn.
+        if (worn != nullptr)
+            takeAhead(*described, layout, flipbooks, *worn);
 
         // Every map bound by the surface's one rule (`encodingOf`, `partnerOf`), which the loading
         // screen's preparation binds by too.
@@ -643,6 +807,8 @@ namespace Rtx
         // can drop, and because a state set held past its node holds the textures in it alive too.
         mAnimated.retire(released, [&](const Animated& gone) {
             released.keep(gone.mStateSet);
+            if (!gone.mFlipbooks.empty())
+                mFlipbooks.release(gone.mFlipbooks);
             for (const osg::ref_ptr<SceneUtil::StateSetUpdater>& updater : gone.mUpdaters)
                 released.keep(updater);
             for (const osg::ref_ptr<const osg::Callback>& callback : gone.mChains.mCallbacks)

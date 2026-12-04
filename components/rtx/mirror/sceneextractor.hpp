@@ -378,7 +378,7 @@ namespace Rtx
             const osg::Matrixf& place, InstanceClass what, WalkGlows& glows, bool jumped, bool lampBody,
             std::span<osg::Node* const> path);
 
-        /// The state set a controller wrote over a node this frame, or null where none writes one:
+        /// The state set a controller wrote over a node this frame, or null where none writes one, with its flipbooks:
         /// `MaterialResolver::animate`, which says why a node under one needs none. Applied here rather than left to a
         /// callback: a `SceneUtil::StateSetUpdater` as a cull callback writes a state set that exists only inside a
         /// cull traversal, and as an update callback alternates the node's own between two copies, so a material keyed
@@ -386,7 +386,7 @@ namespace Rtx
         /// keeps the address stable.
         ///
         /// @param placement the identity of the path the walk reached `node` by.
-        const osg::StateSet* animate(osg::Node& node, std::size_t placement);
+        MaterialResolver::Animation animate(osg::Node& node, std::size_t placement);
 
         /// Whether a drawable carrying `mask` is the world's water.
         bool isWater(osg::Node::NodeMask mask) const;

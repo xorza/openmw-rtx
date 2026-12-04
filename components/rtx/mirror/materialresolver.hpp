@@ -11,12 +11,14 @@
 
 #include <osg/Callback>
 #include <osg/Node>
+#include <osg/Texture2D>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/classanswers.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/image/imagefacts.hpp>
@@ -25,6 +27,7 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/scene/material.hpp>
+#include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
@@ -86,6 +89,15 @@ namespace Rtx
         {
             MaterialIndex mIndex = sNoRow;
             const osg::StateSet* mKey = nullptr;
+        };
+
+        /// What `animate` answers for a node: the state set its controllers wrote this frame, null where none writes
+        /// one, and the flipbooks among those controllers, a run of this resolver's that the link made of the state
+        /// set carries (`Shading::mFlipbooks`).
+        struct Animation
+        {
+            const osg::StateSet* mStateSet = nullptr;
+            Run mFlipbooks{};
         };
 
         /// @param pass the walk in progress: its sweep stamp and its counts, read at every call. Borrowed, so that the
@@ -152,7 +164,7 @@ namespace Rtx
         /// on one base model showed whichever was applied last.
         ///
         /// @param placement the identity of the path the walk reached `node` by, which tells its placements apart.
-        const osg::StateSet* animate(osg::Node& node, std::size_t placement, osg::NodeVisitor* visitor);
+        Animation animate(osg::Node& node, std::size_t placement, osg::NodeVisitor* visitor);
 
         /// Drops every entry neither this epoch nor a hold keeps, and with it the entry's hold on
         /// its material and on every image it wore, and then the images and the animated state
@@ -168,6 +180,10 @@ namespace Rtx
             mAnimated.reserve(animated);
             mWorns.reserve(animated);
             mFreeWorns.reserve(animated);
+            mFlipbooks.reserve(static_cast<std::uint32_t>(animated));
+            mAheadImages.reserve(sAheadRoom);
+            mAheadTaken.reserve(MaterialTable::sFramesMost);
+            mAheadFrames.reserve(MaterialTable::sFramesMost);
         }
 
         /// `Kept::getPastRoom`, of the materials, the textures and the animated chains.
@@ -220,14 +236,50 @@ namespace Rtx
         /// ships, and a place for each of the material's other maps beside it: a ring of the cycle alone holds the
         /// diffuse map too, so every sheet change would drop the sheet due next and take it up again. One past what
         /// fits drops the oldest and counts it.
+        ///
+        /// **A flipbook's frames are held from the material's first frame, and by the scene's material as well**
+        /// (`Ahead`, `SceneDesc::setFrames`): the controller states its list, where a glow's sheets are known only as
+        /// each is shown. A texture met as the flipbook turned to it drew the device's stand-in until its file was
+        /// read, grey sheets of light on an additive surface for a lap of 37 frames and longer (GitHub issue 93), and
+        /// one the flipbook left before it stood was asked by nothing until its next turn. Held ahead, a change of
+        /// cells waits for every frame, as for any texture a placement reads.
         struct Worn
         {
             static constexpr std::size_t sCycle = 32;
             static constexpr std::size_t sMost = sCycle + sSurfaceMapCount - 1;
 
+            /// The flipbooks one material holds the frames of: a chain's controllers past these turn textures that
+            /// arrive as they are shown.
+            static constexpr std::size_t sFlipbooksMost = 4;
+
+            /// One flipbook whose frames the material holds ahead: the controller's own list, and how the map it turns
+            /// is bound, which each frame is taken as. What the frames are taken again on a change of. The list is
+            /// told by where it stands, which no other can come to while this is read: the entry of `mAnimated`
+            /// whose state set keys the material holds the controller for as long as a walk reads the material.
+            struct Ahead
+            {
+                const osg::ref_ptr<osg::Texture2D>* mFrames = nullptr;
+                std::size_t mFrameCount = 0;
+                SurfaceMap mMap = SurfaceMap::Diffuse;
+                TextureEncoding mEncoding = TextureEncoding::Colour;
+                const osg::Image* mPartner = nullptr;
+                std::optional<std::uint8_t> mUnit{};
+
+                bool operator==(const Ahead& other) const = default;
+            };
+
             std::array<const osg::Image*, sMost> mImages{};
             std::uint8_t mCount = 0;
             std::uint8_t mNext = 0;
+
+            std::array<Ahead, sFlipbooksMost> mAhead{};
+            std::uint8_t mAheadCount = 0;
+
+            /// The images of the frames held ahead, each held in `mTextureOf`: a run of `mAheadImages`.
+            Run mAheadImages{};
+
+            /// Whether the frames changed since the scene's material was last handed them (`handAhead`).
+            bool mAheadMoved = false;
         };
 
         /// A material, the entry's hold on it, and, where a controller rewrites it, what it has
@@ -368,16 +420,37 @@ namespace Rtx
             /// hears it by the number alone.
             std::array<std::uint32_t, sMostUpdaters> mGenerations{};
             HeldChains mChains;
+
+            /// The flipbooks among `mUpdaters`, a run of `mFlipbooks`, read when the updaters are found.
+            Run mFlipbooks{};
         };
 
+        /// The textures one controller turns a unit of a state set through, a frame at a time: a
+        /// `NifOsg::FlipController`'s own list, which stands for as long as the controller does.
+        using Flipbook = std::span<const osg::ref_ptr<osg::Texture2D>>;
+
         /// Reads a whole material off the chain, which is what an arrival and a rewrite both want.
+        ///
+        /// @param worn what an animated material keeps, and null for a chain no controller stands on.
         Material readMaterial(std::span<const Shading> shading, Worn* worn);
 
         /// The material a reading comes to, with its images taken into the scene. What the reader answered about the
         /// diffuse map is taken as read, and what it left unset is asked of the image here, only where it matters.
         ///
         /// @param worn what an animated material keeps of every image it has worn, or null for one nothing rewrites.
-        Material describe(const MaterialReading& reading, bool animated, Worn* worn);
+        /// @param flipbooks the flipbooks the chain's controllers turn its maps through, whose frames `worn` holds
+        ///        ahead; none without `worn`.
+        Material describe(const MaterialReading& reading, Worn* worn, std::span<const Flipbook> flipbooks);
+
+        /// Holds every frame of the flipbooks that turn a map of `described` in `worn`, each taken as the map is bound,
+        /// where `worn` does not hold them already: the new frames taken before the old are given back, and what the
+        /// scene's material is owed left in `mAheadFrames` for the `handAhead` that follows. A frame the texture
+        /// table refuses, and one past `MaterialTable::sFramesMost`, arrives as its flipbook turns to it.
+        void takeAhead(const SurfaceDescription& described, SpecularLayout layout, std::span<const Flipbook> flipbooks,
+            Worn& worn);
+
+        /// Hands the scene's `material` the frames `worn` came to hold, where they changed since it last was.
+        void handAhead(MaterialIndex material, Worn& worn);
 
         using Entry = Identity<const osg::StateSet, HeldMaterial>::Entry;
 
@@ -388,8 +461,11 @@ namespace Rtx
         /// Adds `material` under `key`, counted as an arrival.
         Entry adopt(const osg::StateSet* key, const Material& material);
 
-        /// Gives back every hold `worn` took on the images it names.
+        /// Gives back every hold `worn` took on the images it names, those of its frames held ahead among them.
         void releaseWorn(const Worn& worn);
+
+        /// Gives back the hold on each image of `images`, a run of `mAheadImages`, and the run.
+        void releaseAhead(Run images);
 
         /// Gives back what one entry holds on the scene: a material's row and what it wore, an
         /// image's slots.
@@ -424,6 +500,21 @@ namespace Rtx
         /// a material that went gave back.
         RowVector<Worn, WornIndex> mWorns;
         SlotPool<WornIndex> mFreeWorns;
+
+        /// How many images of frames held ahead the pool holds room for before it grows: four flipbooks of the
+        /// longest a known replacer ships.
+        static constexpr std::uint32_t sAheadRoom = 1024;
+
+        /// The images of every frame a material holds ahead, a run a material (`Worn::mAheadImages`).
+        RunBuffer<const osg::Image*> mAheadImages;
+
+        /// What `takeAhead` is taking, kept between calls so a flipbook's arrival allocates nothing: the images, and
+        /// the frames the scene's material is handed by the `handAhead` that follows.
+        std::vector<const osg::Image*> mAheadTaken;
+        std::vector<MaterialFrame> mAheadFrames;
+
+        /// The flipbooks of every animated state set, a run an entry of `mAnimated` (`Animated::mFlipbooks`).
+        RunBuffer<Flipbook> mFlipbooks;
 
         /// Which slot each image the walk has met stands in, so an animated material re-read every
         /// frame does not build four `VFS::Path::Normalized` strings a frame. The entry is a

@@ -1,4 +1,9 @@
+#include <algorithm>
+#include <array>
+#include <cstdint>
 #include <limits>
+#include <optional>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -6,6 +11,8 @@
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
+#include <components/rtx/common/holdtier.hpp>
+#include <components/rtx/common/index.hpp>
 #include <components/rtx/scene/levelasks.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/materialtable.hpp>
@@ -148,6 +155,111 @@ namespace Rtx
             EXPECT_TRUE(textures.getRows()[second].mAsks.empty());
             EXPECT_TRUE(textures.getRows()[sheet].mAsks.empty());
             scene.drop(std::move(held));
+        }
+
+        /// **A material's frames are held at its tier and asked as the map they turn is**, whichever of them its row
+        /// names: a flipbook of a 1024-square frame (an offset of 10) and a 256-square one (0.5 log2(256 × 256) = 8)
+        /// on unit 0, and a sheet read by direction. They follow the material's holds, its asks and its transform,
+        /// stay as the row turns through them, go when others take their place, and go with the material.
+        TEST(RtxTextureAsksTest, aMaterialsFramesAreHeldAtItsTierAndAskedAsTheMapTheyTurnIs)
+        {
+            SceneIdentities identities;
+            SceneDesc scene(identities);
+            TextureTable& textures = scene.textures();
+
+            const osg::ref_ptr<osg::Image> large = Testing::makeImage("textures/large.dds", 1024, 1024);
+            const osg::ref_ptr<osg::Image> small = Testing::makeImage("textures/small.dds", 256, 256);
+            const TextureIndex shown = textures.add(VFS::Path::NormalizedView("textures/shown.dds"), large.get());
+            const TextureIndex next = textures.add(VFS::Path::NormalizedView("textures/next.dds"), large.get());
+            const TextureIndex last = textures.add(VFS::Path::NormalizedView("textures/last.dds"), small.get());
+            const TextureIndex sheet = textures.add(VFS::Path::NormalizedView("textures/sheet.dds"), large.get());
+
+            const MaterialIndex material = scene.addMaterial(Material{ .mDiffuse = shown });
+            EXPECT_TRUE(scene.materials().getFrames(material).empty());
+            MaterialHold held = scene.holdMaterial(material, HoldTier::Shown);
+
+            // Step 34, footprint 2: level 12 of the large frames and 10 of the small, and 0 of the sheet.
+            MaterialAsk far = scene.askMaterial(material, 34);
+            const std::array<MaterialFrame, 4> frames{ MaterialFrame{ .mTexture = shown, .mUnit = std::uint8_t{ 0 } },
+                MaterialFrame{ .mTexture = next, .mUnit = std::uint8_t{ 0 } },
+                MaterialFrame{ .mTexture = last, .mUnit = std::uint8_t{ 0 } },
+                MaterialFrame{ .mTexture = sheet, .mUnit = std::nullopt } };
+            scene.setFrames(material, frames);
+            EXPECT_TRUE(std::ranges::equal(scene.materials().getFrames(material), frames));
+            EXPECT_EQ(textures.getTier(next), HoldTier::Shown);
+            EXPECT_EQ(textures.getTier(sheet), HoldTier::Shown);
+            EXPECT_EQ(textures.getWant(shown), 12u);
+            EXPECT_EQ(textures.getWant(next), 12u);
+            EXPECT_EQ(textures.getWant(last), 10u);
+            EXPECT_EQ(textures.getWant(sheet), 0u);
+            EXPECT_FALSE(textures.getRows()[sheet].mAsks.empty()) << "asked, and at level 0";
+
+            // A finer ask of the material is one of every frame, and its going is theirs: step 30, levels 8 and 6.
+            MaterialAsk near = scene.askMaterial(material, 30);
+            EXPECT_EQ(textures.getWant(next), 8u);
+            EXPECT_EQ(textures.getWant(last), 6u);
+            scene.unask(std::move(near));
+            EXPECT_EQ(textures.getWant(next), 12u);
+            EXPECT_EQ(textures.getWant(last), 10u);
+
+            // A better hold on the material is one on every frame, and gives them back to the tier under it.
+            MaterialHold nearer = scene.holdMaterial(material, HoldTier::Near);
+            EXPECT_EQ(textures.getTier(next), HoldTier::Near);
+            EXPECT_EQ(textures.getTier(sheet), HoldTier::Near);
+            scene.drop(std::move(nearer));
+            EXPECT_EQ(textures.getTier(next), HoldTier::Shown);
+
+            // A transform that stretches the unit's area by 4 moves each frame read through it one level, and the
+            // sheet none.
+            Material stretched = scene.materials().getRows()[material];
+            stretched.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.0f, 0.0f);
+            scene.setMaterial(material, stretched);
+            EXPECT_EQ(textures.getWant(next), 13u);
+            EXPECT_EQ(textures.getWant(last), 11u);
+            EXPECT_EQ(textures.getWant(sheet), 0u);
+
+            // A transform that scrolls stretches nothing: no frame's level moves.
+            Material scrolled = stretched;
+            scrolled.mUnitTransforms[0] = osg::Vec4f(2.0f, 2.0f, 0.25f, 0.5f);
+            scene.setMaterial(material, scrolled);
+            EXPECT_EQ(textures.getWant(next), 13u);
+            EXPECT_EQ(textures.getWant(last), 11u);
+
+            // The flipbook turns: the row names the next frame, and every frame stays as it was held and asked.
+            Material turned = scrolled;
+            turned.mDiffuse = next;
+            scene.setMaterial(material, turned);
+            EXPECT_TRUE(std::ranges::equal(scene.materials().getFrames(material), frames));
+            EXPECT_EQ(textures.getWant(shown), 13u) << "held ahead of its next turn";
+            EXPECT_EQ(textures.getTier(shown), HoldTier::Shown);
+            EXPECT_EQ(textures.getWant(next), 13u);
+            EXPECT_EQ(textures.getWant(last), 11u);
+
+            // Other frames in their place: what the material stops holding goes, here to nothing, and what it holds
+            // still stands as it did.
+            const std::array<MaterialFrame, 1> fewer{ MaterialFrame{ .mTexture = next, .mUnit = std::uint8_t{ 0 } } };
+            scene.setFrames(material, fewer);
+            EXPECT_TRUE(std::ranges::equal(scene.materials().getFrames(material), fewer));
+            EXPECT_FALSE(textures.isLive(shown));
+            EXPECT_FALSE(textures.isLive(last));
+            EXPECT_FALSE(textures.isLive(sheet));
+            EXPECT_EQ(textures.getWant(next), 13u);
+            EXPECT_EQ(textures.getTier(next), HoldTier::Shown);
+
+            // No frames: the row's own map alone holds and asks what it names.
+            scene.setFrames(material, {});
+            EXPECT_TRUE(scene.materials().getFrames(material).empty());
+            EXPECT_EQ(textures.getWant(next), 13u);
+
+            // And the frames go with the material, whose slot the next material finds holding none.
+            scene.setFrames(material, fewer);
+            scene.unask(std::move(far));
+            EXPECT_TRUE(textures.getRows()[next].mAsks.empty());
+            scene.drop(std::move(held));
+            EXPECT_FALSE(textures.isLive(next));
+            const MaterialIndex after = scene.addMaterial(Material{});
+            EXPECT_EQ(after, material);
+            EXPECT_TRUE(scene.materials().getFrames(after).empty());
         }
     }
 }

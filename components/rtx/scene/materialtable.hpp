@@ -56,6 +56,19 @@ namespace Rtx
         }
     };
 
+    /// A texture a material holds past the maps it reads now: a frame of a flipbook that turns one of them
+    /// (`MaterialTable::setFrames`).
+    struct MaterialFrame
+    {
+        TextureIndex mTexture = sNoRow;
+
+        /// The unit whose transform the frame is read through once its turn comes, or nothing for a map read by
+        /// direction: what its level is asked by, as the map it stands for is asked (`forEachRead`).
+        std::optional<std::uint8_t> mUnit{};
+
+        bool operator==(const MaterialFrame& other) const = default;
+    };
+
     /// Every material the scene holds, the terrain layers they name, and the weights those place.
     /// One type, because a material's textures have to be given back before the run that says
     /// which they were is handed to the next chunk. The textures are the scene's, handed in per
@@ -70,8 +83,20 @@ namespace Rtx
         {
             reserveRows(room.mMaterials);
             mAsks.reserve(room.mMaterials);
+            mFrames.reserve(room.mMaterials);
             mWritten.reserve(room.mMaterials);
             mLayers.reserve(room.mLayers);
+            mFramePool.reserve(sFramesRoom);
+        }
+
+        /// The most frames one material holds ahead: a flipbook past it is one whose later frames arrive as it turns
+        /// to them, which its holder says. The longest a known replacer ships is 37.
+        static constexpr std::size_t sFramesMost = 256;
+
+        /// The frames `material` holds ahead (`setFrames`), none for nearly every material.
+        std::span<const MaterialFrame> getFrames(const MaterialIndex material) const
+        {
+            return mFrames[material].in(mFramePool.getAll());
         }
 
         /// Takes a run of the device's mask table for `weights`, files them with the arrivals until the next hand-over
@@ -130,6 +155,13 @@ namespace Rtx
         /// what it stops naming given back.
         bool set(TextureTable& textures, MaterialIndex material, const Material& what);
 
+        /// Has `material` hold `frames` past the maps its row names, in place of the frames it held: every frame of a
+        /// flipbook that turns one of its maps, each held at the material's tier and asked at the level its finest
+        /// footprint makes of it, as the map is, so residency stands a frame before the flipbook turns to it and a
+        /// change of cells waits for them all. Not the row's, which a turn rewrites: the frames stay as the row turns
+        /// through them, and go with the material. At most `sFramesMost`.
+        void setFrames(TextureTable& textures, MaterialIndex material, std::span<const MaterialFrame> frames);
+
         /// One hold more on `material` at `tier`, moving the holds it takes on its textures to its best tier where that
         /// moved: a texture is wanted as much as the best of the materials naming it is.
         void hold(TextureTable& textures, MaterialIndex material, HoldTier tier);
@@ -167,6 +199,10 @@ namespace Rtx
         void holdTextures(TextureTable& textures, const Material& material, HoldTier tier);
         void dropTextures(TextureTable& textures, const Material& material, HoldTier tier);
 
+        /// The same for a run of frames (`setFrames`), which no row names.
+        void holdFrames(TextureTable& textures, Run frames, HoldTier tier) const;
+        void dropFrames(TextureTable& textures, Run frames, HoldTier tier) const;
+
         /// The tier `material`'s holds on its textures state: its own best, and `Kept` while nothing holds it, the
         /// moment between its `add` and its first hold, as a material holds what it names from the moment it is.
         HoldTier textureTierOf(MaterialIndex material) const;
@@ -186,13 +222,38 @@ namespace Rtx
         /// no ask (`forEachRead`).
         static bool readsAlike(const Material& one, const Material& other);
 
+        /// One read of a texture: its slot, the half log of what its texels and its transform lay on a unit of the
+        /// mesh's coordinates, and the coarsest level the read takes (`forEachRead`).
+        struct TextureRead
+        {
+            TextureIndex mSlot = sNoRow;
+            float mOffset = 0.0f;
+            std::size_t mCeiling = 0;
+        };
+
+        /// Moves one read's ask from the level a finest footprint `before` made of it to the one `after` makes, and
+        /// nothing where the two agree. Nothing for "none".
+        static void moveAsk(TextureTable& textures, const TextureRead& read, std::optional<std::uint8_t> before,
+            std::optional<std::uint8_t> after);
+
         /// Asks the textures of `material` at the levels its finest footprint `after` makes of them, and takes back
         /// those `before` made, each slot whose level the two agree on left as it stands. Nothing for "none".
         void askTextures(TextureTable& textures, const Material& material, std::optional<std::uint8_t> before,
             std::optional<std::uint8_t> after) const;
 
+        /// The same for a run of frames, each read through `row`'s transforms as the map it stands for is.
+        void askFrames(TextureTable& textures, const Material& row, Run frames, std::optional<std::uint8_t> before,
+            std::optional<std::uint8_t> after) const;
+
+        /// How many frames the pool holds room for before it grows: four flipbooks of the longest known.
+        static constexpr std::uint32_t sFramesRoom = 1024;
+
         /// Each material's footprints, parallel to the rows.
         RowVector<FootprintAsks, MaterialIndex> mAsks;
+
+        /// Each material's frames held ahead, parallel to the rows: a run of `mFramePool`, empty for nearly all.
+        RowVector<Run, MaterialIndex> mFrames;
+        RunBuffer<MaterialFrame> mFramePool;
 
         /// Rows written since the last `clearArrivals` — a flipbook that is added and then
         /// rewritten on one frame is one row, not two.

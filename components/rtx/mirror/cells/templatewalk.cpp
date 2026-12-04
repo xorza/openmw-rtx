@@ -128,7 +128,7 @@ namespace Rtx
 
     void TemplateWalk::pushShading(const osg::StateSet& stateSet)
     {
-        mShading.push_back(Shading::under(mShading, stateSet, false, nullptr));
+        mShading.push_back(Shading::under(mShading, stateSet, std::nullopt, nullptr));
     }
 
     void TemplateWalk::apply(osg::Node& node)

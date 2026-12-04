@@ -18,18 +18,16 @@ namespace Rtx
         }
     }
 
+    TextureUse textureUseOf(const osg::Texture& texture)
+    {
+        return TextureUse{ .mImage = texture.getImage(0),
+            .mWrap = textureWrapOf(
+                clamps(texture.getWrap(osg::Texture::WRAP_S)), clamps(texture.getWrap(osg::Texture::WRAP_T))) };
+    }
+
     void SurfaceDescription::setTexture(SurfaceMap map, const osg::Texture* texture)
     {
-        TextureUse& use = mTextures[static_cast<std::size_t>(map)];
-        if (texture == nullptr)
-        {
-            use = TextureUse{};
-            return;
-        }
-
-        use.mImage = texture->getImage(0);
-        use.mWrap = textureWrapOf(
-            clamps(texture->getWrap(osg::Texture::WRAP_S)), clamps(texture->getWrap(osg::Texture::WRAP_T)));
+        mTextures[static_cast<std::size_t>(map)] = texture != nullptr ? textureUseOf(*texture) : TextureUse{};
     }
 
     std::string_view whyUnread(const UnreadState state)

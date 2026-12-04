@@ -82,6 +82,8 @@ namespace Rtx
         holdTextures(textures, material, textureTierOf(index));
         mAsks.growTo(index);
         assert(mAsks[index].empty() && "a material slot taken over with its asks still standing");
+        mFrames.growTo(index);
+        assert(mFrames[index].empty() && "a material slot taken over with its frames still held");
         note(index);
         return index;
     }
@@ -132,6 +134,21 @@ namespace Rtx
         }
     }
 
+    void MaterialTable::moveAsk(TextureTable& textures, const TextureRead& read,
+        const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after)
+    {
+        const std::optional<std::size_t> was
+            = before.has_value() ? std::optional(levelAsked(*before, read.mOffset, read.mCeiling)) : std::nullopt;
+        const std::optional<std::size_t> now
+            = after.has_value() ? std::optional(levelAsked(*after, read.mOffset, read.mCeiling)) : std::nullopt;
+        if (was == now)
+            return;
+        if (now.has_value())
+            textures.ask(read.mSlot, *now);
+        if (was.has_value())
+            textures.unask(read.mSlot, *was);
+    }
+
     void MaterialTable::askTextures(TextureTable& textures, const Material& material,
         const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const
     {
@@ -139,17 +156,64 @@ namespace Rtx
             return;
 
         forEachRead(textures, material, [&](const TextureIndex slot, const float offset, const std::size_t ceiling) {
-            const std::optional<std::size_t> was
-                = before.has_value() ? std::optional(levelAsked(*before, offset, ceiling)) : std::nullopt;
-            const std::optional<std::size_t> now
-                = after.has_value() ? std::optional(levelAsked(*after, offset, ceiling)) : std::nullopt;
-            if (was == now)
-                return;
-            if (now.has_value())
-                textures.ask(slot, *now);
-            if (was.has_value())
-                textures.unask(slot, *was);
+            moveAsk(textures, TextureRead{ .mSlot = slot, .mOffset = offset, .mCeiling = ceiling }, before, after);
         });
+    }
+
+    void MaterialTable::askFrames(TextureTable& textures, const Material& row, const Run frames,
+        const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const
+    {
+        if (before == after)
+            return;
+
+        const RowSpan<const TextureRow, TextureIndex> rows = textures.getRows();
+        for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
+        {
+            const float offset = frame.mUnit.has_value()
+                ? offsetOf(rows[frame.mTexture].mImage.get(), stretchOf(row.mUnitTransforms[*frame.mUnit]))
+                : -std::numeric_limits<float>::infinity();
+            moveAsk(textures, TextureRead{ .mSlot = frame.mTexture, .mOffset = offset, .mCeiling = sTextureLevels - 1 },
+                before, after);
+        }
+    }
+
+    void MaterialTable::holdFrames(TextureTable& textures, const Run frames, const HoldTier tier) const
+    {
+        for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
+            textures.hold(frame.mTexture, tier);
+    }
+
+    void MaterialTable::dropFrames(TextureTable& textures, const Run frames, const HoldTier tier) const
+    {
+        for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
+            textures.drop(frame.mTexture, tier);
+    }
+
+    void MaterialTable::setFrames(
+        TextureTable& textures, const MaterialIndex material, const std::span<const MaterialFrame> frames)
+    {
+        assert(isLive(material) && "frames handed to a material nothing holds");
+        assert(frames.size() <= sFramesMost && "more frames than a material holds ahead");
+
+        const Run before = mFrames[material];
+        if (std::ranges::equal(frames, before.in(mFramePool.getAll())))
+            return;
+
+        // The new frames taken and asked before the old are given back, as `set` takes a row's: a flipbook whose
+        // controller was replaced by one of the same files keeps every slot it stood in.
+        const Run after = frames.empty() ? Run{} : mFramePool.allocate(frames);
+        const HoldTier tier = textureTierOf(material);
+        const std::optional<std::uint8_t> finest = mAsks[material].finest();
+        const Material& row = rowAt(material);
+
+        holdFrames(textures, after, tier);
+        askFrames(textures, row, after, std::nullopt, finest);
+        askFrames(textures, row, before, finest, std::nullopt);
+        dropFrames(textures, before, tier);
+
+        mFrames[material] = after;
+        if (!before.empty())
+            mFramePool.release(before);
     }
 
     void MaterialTable::ask(TextureTable& textures, const MaterialIndex material, const std::size_t step)
@@ -159,6 +223,7 @@ namespace Rtx
         const std::optional<std::uint8_t> before = asks.finest();
         asks.ask(step);
         askTextures(textures, rowAt(material), before, asks.finest());
+        askFrames(textures, rowAt(material), mFrames[material], before, asks.finest());
     }
 
     void MaterialTable::unask(TextureTable& textures, const MaterialIndex material, const std::size_t step)
@@ -168,6 +233,7 @@ namespace Rtx
         const std::optional<std::uint8_t> before = asks.finest();
         asks.unask(step);
         askTextures(textures, rowAt(material), before, asks.finest());
+        askFrames(textures, rowAt(material), mFrames[material], before, asks.finest());
     }
 
     bool MaterialTable::set(TextureTable& textures, MaterialIndex material, const Material& what)
@@ -200,6 +266,15 @@ namespace Rtx
         {
             askTextures(textures, what, std::nullopt, finest);
             askTextures(textures, row, finest, std::nullopt);
+        }
+
+        // Its frames are asked through the row's transforms and move with nothing else a rewrite changes: a flipbook
+        // turning leaves every frame as it was asked, and so does a transform that scrolls, as it leaves the maps.
+        if (const Run frames = mFrames[material];
+            !frames.empty() && !std::ranges::equal(row.mUnitTransforms, what.mUnitTransforms, {}, stretchOf, stretchOf))
+        {
+            askFrames(textures, what, frames, std::nullopt, finest);
+            askFrames(textures, row, frames, finest, std::nullopt);
         }
 
         dropTextures(textures, row, tier);
@@ -236,7 +311,9 @@ namespace Rtx
             return;
         // The new tier held before the old is given back, so no texture passes through no hold at all.
         holdTextures(textures, rowAt(material), after);
+        holdFrames(textures, mFrames[material], after);
         dropTextures(textures, rowAt(material), before);
+        dropFrames(textures, mFrames[material], before);
     }
 
     void MaterialTable::holdTextures(TextureTable& textures, const Material& material, const HoldTier tier)
@@ -313,6 +390,13 @@ namespace Rtx
         // textures those were, and it is about to be handed to an allocator that will let the next
         // chunk write over it.
         dropTextures(textures, going, before);
+
+        // Its frames with them: nothing asks them, since nothing asks the material.
+        if (const Run frames = std::exchange(mFrames[material], Run{}); !frames.empty())
+        {
+            dropFrames(textures, frames, before);
+            mFramePool.release(frames);
+        }
 
         // Its layers and the masks behind them go with it. A material that carries layers is a
         // terrain chunk, so without this what accumulates is a blend map per chunk walked past; the

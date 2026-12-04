@@ -1,6 +1,9 @@
 #pragma once
 
+#include <optional>
 #include <span>
+
+#include <components/rtx/common/runs.hpp>
 
 namespace osg
 {
@@ -43,6 +46,10 @@ namespace Rtx
         /// reads a known state set again instead of handing back the slot it already has.
         bool mAnimated = false;
 
+        /// The flipbooks this link's controllers turn its textures through, a run of the resolver's
+        /// (`MaterialResolver::animate`): empty for a node's own state set and for nearly every controller's.
+        Run mFlipbooks{};
+
         /// Whether this state set or any above it is a controller's, resolved as the chain is built the way `mFade` is.
         ///
         /// **What stands under a controller is animated by it.** `SceneUtil::addEnchantedGlow` hangs its sheet on an
@@ -83,10 +90,12 @@ namespace Rtx
         /// `keys` holds where it takes more than one link. The one construction of a link, so a field added here is set
         /// by every walk that builds a chain.
         ///
+        /// @param controlled nothing for a node's own state set; for the mirror's copy a controller rewrites, the
+        ///        flipbooks its controllers turn it through (`mFlipbooks`), an empty run where none does.
         /// @param keys null for a walk that keys no material itself: the cell ring's reader, whose readings the frame
         ///        keys as it adopts them.
-        static Shading under(
-            std::span<const Shading> chain, const osg::StateSet& stateSet, bool animated, ChainKeys* keys);
+        static Shading under(std::span<const Shading> chain, const osg::StateSet& stateSet,
+            std::optional<Run> controlled, ChainKeys* keys);
 
         /// What a material read off the chain down to here is held under: `mMaterialKey`, or this
         /// link's own state set where nothing on the chain states anything, which keys the
