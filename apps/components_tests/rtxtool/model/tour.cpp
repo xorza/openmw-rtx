@@ -1,6 +1,9 @@
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <set>
+#include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -197,7 +200,8 @@ namespace RtxTool
 
         /// **Within a file, the rooms with the most references, a few a settlement, and the rooms a person names
         /// besides**: four of "Vivec" by references keep three, "Balmora" takes the fourth place, and a named room
-        /// the share left out is visited after.
+        /// the share left out is visited after. **A place to stand is asked of those and of no other**, since the
+        /// game loads a room to answer; and a room with none is passed over for the next.
         TEST(RtxTourTest, theRoomsAreAFilesLargestAFewASettlement)
         {
             WorldMap map;
@@ -205,22 +209,46 @@ namespace RtxTool
             for (const auto& [name, references] :
                 std::vector<std::pair<const char*, std::uint32_t>>{ { "Vivec, A", 100 }, { "Vivec, B", 90 },
                     { "Vivec, C", 80 }, { "Vivec, D", 70 }, { "Balmora", 10 }, { "Ald-ruhn", 5 } })
-                map.mRooms.push_back(Room{ .mName = name, .mFile = 0, .mReferences = references, .mEye = {} });
+                map.mRooms.push_back(Room{ .mName = name, .mFile = 0, .mReferences = references });
+            std::vector<std::string> asked;
+            std::string noPlaceIn;
+            map.mEyeIn = [&](const std::string_view room) -> std::optional<osg::Vec3f> {
+                asked.emplace_back(room);
+                return room == noPlaceIn ? std::nullopt : std::optional(osg::Vec3f());
+            };
 
             TourPacing pacing;
             pacing.mRooms = 4;
             pacing.mRoomsLeast = 0;
             pacing.mNamedRooms = { "Vivec, D", "Nowhere" };
+            const auto roomsOf = [](const TourPlan& plan) {
+                std::vector<std::string> rooms;
+                for (const TourLeg* leg : legsOf(plan, LegKind::Room))
+                    rooms.push_back(leg->mCell.getSpelling());
+                return rooms;
+            };
             const TourPlan plan = planTour(map, pacing);
 
-            std::vector<std::string> rooms;
-            for (const TourLeg* leg : legsOf(plan, LegKind::Room))
-                rooms.push_back(leg->mCell.getSpelling());
-            EXPECT_EQ(rooms, (std::vector<std::string>{ "Vivec, A", "Vivec, B", "Vivec, C", "Balmora", "Vivec, D" }));
+            const std::vector<std::string> largest{ "Vivec, A", "Vivec, B", "Vivec, C", "Balmora", "Vivec, D" };
+            EXPECT_EQ(roomsOf(plan), largest);
+            EXPECT_EQ(asked, largest) << "the fourth of Vivec is asked as the room a person named, Ald-ruhn never";
             ASSERT_EQ(plan.mVisits.size(), 1u);
             EXPECT_EQ(plan.mVisits[0].mVisits, 4u);
             EXPECT_EQ(plan.mVisits[0].mRooms, 6u);
             EXPECT_TRUE(legsOf(plan, LegKind::Closing).empty()) << "no land, no closing leg";
+
+            // No place in the second of Vivec: the fourth takes its place in the settlement's three.
+            noPlaceIn = "Vivec, B";
+            asked.clear();
+            const TourPlan passed = planTour(map, pacing);
+            EXPECT_EQ(roomsOf(passed), (std::vector<std::string>{ "Vivec, A", "Vivec, C", "Vivec, D", "Balmora" }));
+            EXPECT_EQ(asked, (std::vector<std::string>{ "Vivec, A", "Vivec, B", "Vivec, C", "Vivec, D", "Balmora" }));
+            EXPECT_EQ(passed.mVisits[0].mVisits, 4u);
+
+            // No place in a room a person named, which no share took: it is not visited.
+            noPlaceIn = "Vivec, D";
+            EXPECT_EQ(roomsOf(planTour(map, pacing)),
+                (std::vector<std::string>{ "Vivec, A", "Vivec, B", "Vivec, C", "Balmora" }));
         }
 
         /// **A room turns once round where the eye stands**, a quarter each sixty frames of its four seconds.
@@ -228,7 +256,8 @@ namespace RtxTool
         {
             WorldMap map;
             map.mFiles = { "Morrowind.esm" };
-            map.mRooms.push_back(Room{ .mName = "Balmora, Guild of Mages", .mReferences = 1, .mEye = { 1, 2, 3 } });
+            map.mRooms.push_back(Room{ .mName = "Balmora, Guild of Mages", .mReferences = 1 });
+            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f(1, 2, 3)); };
             const TourPlan plan = planTour(map, TourPacing{});
             ASSERT_EQ(plan.mLegs.size(), 1u);
             const TourLeg& leg = plan.mLegs[0];
@@ -322,7 +351,8 @@ namespace RtxTool
         {
             WorldMap map = landAt({ osg::Vec2i(0, 0) }, 500.0f);
             map.mFiles = { "Morrowind.esm" };
-            map.mRooms.push_back(Room{ .mName = "Vivec, Arena Pit", .mReferences = 959, .mEye = {} });
+            map.mRooms.push_back(Room{ .mName = "Vivec, Arena Pit", .mReferences = 959 });
+            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f()); };
             map.mRoomsNoDoorEnters = 13;
             const TourPlan plan = planTour(map, TourPacing{});
             const std::string text = describePlan(plan, legsFrom(plan), 6.0f);

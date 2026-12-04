@@ -190,9 +190,16 @@ namespace RtxTool
             return comma == std::string_view::npos ? name : name.substr(0, comma);
         }
 
+        /// A room a tour visits: its index in the map's rooms, and where the eye stands in it.
+        struct VisitedRoom
+        {
+            std::uint32_t mRoom = 0;
+            osg::Vec3f mEye;
+        };
+
         /// The rooms of `file` visited, by references and at most `pacing.mRoomsASettlement` a settlement: `visits`
-        /// of them, fewer only where the settlements' bound leaves too few, as indices into the map's rooms.
-        std::vector<std::uint32_t> roomsOf(
+        /// of them, fewer only where the settlements' bound or the rooms with a place to stand leave too few.
+        std::vector<VisitedRoom> roomsOf(
             const WorldMap& map, const std::uint32_t file, const std::uint32_t visits, const TourPacing& pacing)
         {
             std::vector<std::uint32_t> rooms;
@@ -208,7 +215,7 @@ namespace RtxTool
                 return left.mName < right.mName;
             });
 
-            std::vector<std::uint32_t> chosen;
+            std::vector<VisitedRoom> chosen;
             std::map<std::string_view, std::uint32_t> settlements;
             for (const std::uint32_t at : rooms)
             {
@@ -217,8 +224,11 @@ namespace RtxTool
                 std::uint32_t& kept = settlements[settlementOf(map.mRooms[at].mName)];
                 if (kept == pacing.mRoomsASettlement)
                     continue;
+                const std::optional<osg::Vec3f> eye = map.mEyeIn(map.mRooms[at].mName);
+                if (!eye.has_value())
+                    continue;
                 ++kept;
-                chosen.push_back(at);
+                chosen.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
             }
             return chosen;
         }
@@ -388,27 +398,29 @@ namespace RtxTool
             ++roomsAFile.at(room.mFile);
         const std::vector<std::uint32_t> shares = shareRooms(roomsAFile, pacing.mRooms, pacing.mRoomsLeast);
 
-        std::vector<std::uint32_t> visited;
+        std::vector<VisitedRoom> visited;
         for (std::uint32_t file = 0; file < map.mFiles.size(); ++file)
         {
             if (roomsAFile[file] == 0)
                 continue;
-            const std::vector<std::uint32_t> chosen = roomsOf(map, file, shares[file], pacing);
+            const std::vector<VisitedRoom> chosen = roomsOf(map, file, shares[file], pacing);
             plan.mVisits.push_back(FileVisits{
                 .mFile = file, .mRooms = roomsAFile[file], .mVisits = static_cast<std::uint32_t>(chosen.size()) });
             visited.insert(visited.end(), chosen.begin(), chosen.end());
         }
         for (const std::string& named : pacing.mNamedRooms)
             for (std::uint32_t at = 0; at < map.mRooms.size(); ++at)
-                if (map.mRooms[at].mName == named && std::ranges::find(visited, at) == visited.end())
-                    visited.push_back(at);
+                if (map.mRooms[at].mName == named
+                    && std::ranges::find(visited, at, &VisitedRoom::mRoom) == visited.end())
+                    if (const std::optional<osg::Vec3f> eye = map.mEyeIn(named))
+                        visited.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
 
-        for (const std::uint32_t at : visited)
+        for (const VisitedRoom& room : visited)
         {
-            std::vector<TrackKey> keys = roomKeys(pacing, map.mRooms[at].mEye);
+            std::vector<TrackKey> keys = roomKeys(pacing, room.mEye);
             TourLeg leg{ .mKind = LegKind::Room,
-                .mCell = CellAddress::interior(map.mRooms[at].mName),
-                .mRoom = at,
+                .mCell = CellAddress::interior(map.mRooms[room.mRoom].mName),
+                .mRoom = room.mRoom,
                 .mPath = CameraPath(keys) };
             leg.mTrack = std::move(keys);
             plan.mLegs.push_back(std::move(leg));

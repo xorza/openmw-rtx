@@ -6,6 +6,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -16,6 +17,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 #include <osg/Vec2i>
+#include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/compare.hpp>
@@ -262,8 +264,9 @@ namespace RtxTool
                 WorldMap made;
                 made.mLand = { LandCell{ .mCell = osg::Vec2i(0, 0) }, LandCell{ .mCell = osg::Vec2i(10, 0) } };
                 made.mFiles = { "Morrowind.esm" };
-                made.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50, .mEye = {} },
-                    Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 1, .mEye = {} } };
+                made.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
+                    Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 1 } };
+                made.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f()); };
                 return made;
             };
 

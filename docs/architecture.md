@@ -1432,6 +1432,11 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   geometry after. Refused: a digest of every mesh the game adds, which a game pays for and never reads; the device's
   buffers read back.
 - **Every waiting loop of a test has a bound** (`Testing::WaitBound`), past which it fails naming what it waited for.
+- **A tour asks the game a place to stand in the rooms it visits and in no other** (`WorldMap::mEyeIn`), by the
+  user's decision: the game answers by loading the room, and has no way to let a cell store go, so the place of
+  every room stood 1,038 MiB of the Repack loaded before the first stop, in every figure of memory a tour stated
+  (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the place read off the doors the map walks, a second
+  copy of the game's rule for `coc`; a way for the game to unload a cell store, which holds what a save keeps.
 - **A content's known findings fail no tour** (`files/rtx/expected/`), by the user's decision: a tour passes what the
   file names and reports each entry nothing met, as web-platform-tests' and Chromium's expectation files. Refused:
   refusals as costs, which a limit met every run would still fail; every refusal a fault, under which no mod list's

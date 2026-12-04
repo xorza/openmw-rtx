@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <osg/Vec2i>
@@ -26,14 +28,13 @@ namespace RtxTool
         float mHighest = 0.0f;
     };
 
-    /// One interior, as the tour reads it off the content: its name, the content file that first names it, how many
-    /// references it holds, and where the eye stands in it, which is where `coc` puts a player.
+    /// One interior, as the tour reads it off the content: its name, the content file that first names it and how
+    /// many references it holds.
     struct Room
     {
         std::string mName;
         std::uint32_t mFile = 0;
         std::uint32_t mReferences = 0;
-        osg::Vec3f mEye{};
     };
 
     /// What the content that loaded holds, as a tour is planned from it: read once from the game's store
@@ -46,6 +47,12 @@ namespace RtxTool
         std::vector<std::string> mFiles;
 
         std::vector<Room> mRooms;
+
+        /// Where the eye stands in the room of a name, which is where `coc` puts a player, or nothing where the game
+        /// finds no place in it. **Asked of the rooms a plan visits and of no other**, since the game answers by
+        /// loading the room and never lets a cell store go (`docs/architecture.md`, "A tour asks the game a place to
+        /// stand in the rooms it visits and in no other").
+        std::function<std::optional<osg::Vec3f>(std::string_view room)> mEyeIn;
 
         /// The rooms left out because no door leads into them: a content's test cells, and what only a script
         /// reaches.
@@ -200,9 +207,9 @@ namespace RtxTool
 
     /// The route through `map`: the land by a boustrophedon sweep, rows `2r + 1` cells apart and a leg a run of
     /// land in a row, the sea of more than a row's spacing between two runs a cut; then the rooms, each file's
-    /// share by references; then the first land leg again. The sky turns and the clock runs from the first frame
-    /// to the last, the closing leg's begun anew. A function of the map and the pacing and nothing else, so two
-    /// plans of one map agree frame for frame.
+    /// share by references, a room with no place to stand passed over for the next; then the first land leg again. The
+    /// sky turns and the clock runs from the first frame to the last, the closing leg's begun anew. A function of the
+    /// map and the pacing and nothing else, so two plans of one map agree frame for frame.
     TourPlan planTour(const WorldMap& map, const TourPacing& pacing);
 
     /// The plan as a person reads it before a flight: every leg of `legs` (`LegSelection::pick`), its cells, its

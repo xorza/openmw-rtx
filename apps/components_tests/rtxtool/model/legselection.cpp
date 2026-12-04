@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -7,6 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2i>
+#include <osg/Vec3f>
 
 #include <apps/rtxtool/model/legselection.hpp>
 #include <apps/rtxtool/model/tour.hpp>
@@ -24,8 +26,9 @@ namespace RtxTool
                 { osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) })
                 map.mLand.push_back(LandCell{ .mCell = cell });
             map.mFiles = { "Morrowind.esm" };
-            map.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50, .mEye = {} },
-                Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 40, .mEye = {} } };
+            map.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
+                Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 40 } };
+            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f()); };
             TourPlan plan = planTour(map, TourPacing{});
             EXPECT_EQ(plan.mLegs.size(), 6u);
             return plan;

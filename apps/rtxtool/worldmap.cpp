@@ -5,6 +5,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -110,8 +111,7 @@ namespace RtxTool
         const MWWorld::Store<ESM::Cell>& cells = store.get<ESM::Cell>();
         for (auto cell = cells.extBegin(); cell != cells.extEnd(); ++cell)
             referencesIn(*cell, readers, held, entered);
-        // Every room walked before any is kept, since a door into one may stand in a room read after it; and a place
-        // to stand asked of the kept alone.
+        // Every room walked before any is kept, since a door into one may stand in a room read after it.
         std::vector<Room> rooms;
         for (auto cell = cells.intBegin(); cell != cells.intEnd(); ++cell)
         {
@@ -119,28 +119,26 @@ namespace RtxTool
                 continue;
             rooms.push_back(Room{ .mName = cell->mName,
                 .mFile = static_cast<std::uint32_t>(cell->mContextList.front().index),
-                .mReferences = referencesIn(*cell, readers, held, entered),
-                .mEye = {} });
+                .mReferences = referencesIn(*cell, readers, held, entered) });
         }
         for (Room& room : rooms)
         {
-            if (!entered.contains(Misc::StringUtils::lowerCase(room.mName)))
-            {
+            if (entered.contains(Misc::StringUtils::lowerCase(room.mName)))
+                map.mRooms.push_back(std::move(room));
+            else
                 ++map.mRoomsNoDoorEnters;
-                continue;
-            }
-
-            // A room `coc` cannot stand a player in is no room a tour can show.
-            ESM::Position where{};
-            if (world.findInteriorPosition(room.mName, where).empty())
-            {
-                Log(Debug::Warning) << "Tour: no place to stand in \"" << room.mName << "\", left out";
-                continue;
-            }
-            room.mEye = osg::Vec3f(where.pos[0], where.pos[1], where.pos[2] + sEyeOverFeet);
-            map.mRooms.push_back(std::move(room));
         }
 
+        map.mEyeIn = [](const std::string_view room) -> std::optional<osg::Vec3f> {
+            // A room `coc` cannot stand a player in is no room a tour can show.
+            ESM::Position where{};
+            if (MWBase::Environment::get().getWorld()->findInteriorPosition(room, where).empty())
+            {
+                Log(Debug::Warning) << "Tour: no place to stand in \"" << room << "\", left out";
+                return std::nullopt;
+            }
+            return osg::Vec3f(where.pos[0], where.pos[1], where.pos[2] + sEyeOverFeet);
+        };
         return map;
     }
 }
