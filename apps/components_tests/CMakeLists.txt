@@ -91,6 +91,7 @@ target_sources(
         platform/userhome.cpp
         platform/wholefile.cpp
         resource/cachebudget.cpp
+        resource/entrybytes.cpp
         resource/memoryarbiter.cpp
         resource/testbudgetedobjectcache.cpp
         resource/systemsampler.cpp

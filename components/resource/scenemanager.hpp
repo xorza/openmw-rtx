@@ -12,8 +12,6 @@
 #include <unordered_set>
 #include <utility>
 
-#include <osg/CopyOp>
-#include <osg/Object>
 #include <osg/Texture>
 #include <osg/ref_ptr>
 
@@ -66,27 +64,6 @@ namespace Resource
 
         /// None: for a renderer that compiles no GLSL.
         Omitted,
-    };
-
-    /// What `node`'s geometry holds, the bytes a template is kept by: every array and index list of each drawable,
-    /// skinned and morphed ones by their source and their targets, and not the arrays a skinned one writes its pose
-    /// into, which it makes as it is given its source; what a deriver kept beside a geometry (`DerivedBytes`); not its
-    /// images, which the image cache counts once however many templates share one.
-    std::uint64_t geometryBytes(osg::Node& node);
-
-    /// What a deriver keeps among a geometry's user objects (`ModelDeriver`), counted in its template's bytes.
-    class DerivedBytes : public osg::Object
-    {
-    public:
-        virtual std::uint64_t getBytes() const = 0;
-
-    protected:
-        DerivedBytes() = default;
-        DerivedBytes(const DerivedBytes& copy, const osg::CopyOp& op)
-            : osg::Object(copy, op)
-        {
-        }
-        ~DerivedBytes() override = default;
     };
 
     /// **What a renderer derives of a model where it is loaded**, handed the template on the thread that loaded it,

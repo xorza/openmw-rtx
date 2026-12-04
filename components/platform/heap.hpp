@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -51,4 +52,13 @@ namespace Platform
     /// Whether this system's allocator says what it holds (`heapHeld`): glibc's and a sanitizer's do, Windows' process
     /// heap does not.
     bool heapReports();
+
+    /// The bytes the allocator gave the block at `block`, its rounding included, as Firefox's memory reporters ask
+    /// the allocator a block's size rather than add up what a type declares
+    /// ([memory reporting](https://firefox-source-docs.mozilla.org/performance/memory/memory_reporting.html)): the
+    /// one way to the size of an object whose type the caller does not know. **`block` is what `malloc` or a plain
+    /// `new` returned**: never a pointer into a block, an object `std::make_shared` made, or one aligned past
+    /// `new`'s default, of which Windows' allocator states another block's size or none. Nought where the allocator
+    /// states no size, any but glibc's and Windows'.
+    std::size_t blockBytes(const void* block);
 }

@@ -57,11 +57,29 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
      and 1,125 to 1,296 with the tiles a third their size and yielding first; and the machine is short without the
      navigator too, 1,306 MiB swapped out and 43 s stalled on storage. With item 2 done the tour swaps 2.2 GiB out
      and stalls 62 s on storage.
-   - Look into: what holds the free memory apart once the tiles go, by a heap profile of the legs around stop 100
-     under a memory cap (`AGENTS.md`); the navigator's 2.1 GiB beside the tiles, which a tour with it off gives back.
-   - Whose call: the user's. `docs/architecture.md` counts the heap's free memory as the caches' room, refuses a
-     trim on a timer, and keeps a second allocator for a heap more than a fifth free: this tour met that.
-   - Held by: the heap's fields a place, `MachineStalls` a place.
+   - Found by heap profiles under a memory cap (`docs/research/2026-12-04-repack-heap-by-owner.md`): nothing holds
+     the free memory apart. It is what the tiles took by the last land leg and gave back as the budget fell, and
+     nothing asks for it over the rooms; with the heap in one arena the tour frees 0.3 GiB less, swaps more and
+     stalls longer. What the process holds is outside the caches, 2.2 GiB at the first stop and 4.9 at the end.
+   - Done: the tour's map asks a place to stand in the rooms a plan visits and in no other. It loaded every room a
+     door enters, 7,251 cell stores and 1,038 MiB before the Repack's first stop, in every figure of memory a tour
+     stated; the first stop stands 330 loaded.
+   - Done: each cache's entry counts what it takes of the heap (`resource/entrybytes.hpp`). The caches stated 64% of
+     what their loads held on the Repack and state 90%.
+   - With both, one flight: the handheld's tour ends at 7.9 GiB against 8.2 and swaps 1.7 GiB out against 2.2, with
+     every model still held, the same frames, and stalls no shorter (67 s on storage against 62). The game loads
+     some 2,950 of the map's rooms itself along the land.
+   - Left, the user's call: the cell placer's rows, which keep their vectors when a cell goes (`CellRows`), 131 MiB
+     at the first stop and 640 at the land's end holding fewer than half the placements; `docs/architecture.md`
+     refuses a held row's trim on a one-place figure of 59 to 104 MB.
+   - Left, upstream's, each a proposal and a yes: a skinned drawable makes two copies of its source's vertices,
+     normals and tangents to pose into, in its template and in every instance, which the ray tracer never writes
+     (21 MiB of the Repack's templates at the first stop, the instances not measured); cell stores are never let go,
+     679 MiB over the land; local scripts and their Lua containers made as an object enters the scene, 386 MiB.
+   - Left, the fork's: OpenSceneGraph keeps a list an entry a graphics context in every drawable, buffer object and
+     texture, 11 MiB of the Repack's templates at the first stop, with no context made under the ray tracer.
+   - Held by: the heap's fields a place, `MachineStalls` a place, the caches' line a stop against a heap profile of
+     the same leg (`heaptrack` in a capped cgroup).
 
 4. **Every long frame is the game's change of cells.** It leads 98 to 100% of the frames over three medians on
    every tour but two Repacks, the desk's (2,334 of 3,014) and the AMD iGPU's (1,207 of 1,286), where the walk leads
@@ -111,8 +129,9 @@ decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s 
      a larger buffer stay refused (`docs/architecture.md`), and the mapping threshold is decided there too.
 
 8. **Smaller, each a look before a figure.**
-   - The Repack outside the caches grows from 2,519 to 6,232 MiB on the desk: 11,207 cell stores loaded and none let go,
-     about 4 MiB a room. Upstream's.
+   - The Repack outside the caches grows from 2,519 to 6,232 MiB on the desk. By a heap profile of the land
+     (`docs/research/2026-12-04-repack-heap-by-owner.md`) the cell stores are 679 MiB of 2,526 grown, beside the
+     ray tracer's host side at 786, models at 409 and scripts at 386: item 3's.
    - The navigator's worker takes half a processor on the Repack's land, on the desk and on the handheld: a tile
      that changes while cells load is made again by Recast, 3,426 of two legs' 42,824 asks at some 6 ms each, with
      no ask of the store; and a tile that comes to no mesh is made again at every ask, 75 of them. Upstream's.

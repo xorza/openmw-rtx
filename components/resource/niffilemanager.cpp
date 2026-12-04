@@ -1,12 +1,12 @@
 #include "niffilemanager.hpp"
 
 #include <cstdint>
-#include <ios>
 
 #include <components/files/istreamptr.hpp>
 #include <components/files/utils.hpp>
 #include <components/vfs/manager.hpp>
 
+#include "entrybytes.hpp"
 #include "objectcache.hpp"
 
 namespace Resource
@@ -27,10 +27,12 @@ namespace Resource
             auto file = std::make_shared<Nif::NIFFile>(name);
             Nif::Reader reader(*file, mEncoder);
             Files::IStreamPtr stream = mVFS->get(name);
-            // What the file parses into is its records, near enough its own bytes, which nothing else counts.
-            const std::streamsize bytes = Files::getStreamSizeLeft(*stream);
+            // What the file parses into is its records: the arrays they read, near enough its own bytes, and the
+            // records themselves beside them, which nothing else counts.
+            const auto read = static_cast<std::uint64_t>(Files::getStreamSizeLeft(*stream));
             reader.parse(std::move(stream));
-            return Loaded<Nif::NIFFilePtr>{ .mValue = std::move(file), .mBytes = static_cast<std::uint64_t>(bytes) };
+            const std::uint64_t bytes = read + recordBytes(*file);
+            return Loaded<Nif::NIFFilePtr>{ .mValue = std::move(file), .mBytes = bytes };
         });
     }
 

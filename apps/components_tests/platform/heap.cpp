@@ -1,5 +1,7 @@
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <vector>
 
@@ -50,6 +52,20 @@ namespace Platform
             ASSERT_TRUE(after.has_value());
             EXPECT_LE(after->mInUse, before->mInUse + sOthers);
             EXPECT_LE(before->mInUse, after->mInUse + sOthers);
+        }
+
+        /// **A block states what the allocator gave it**: no less than was asked, and no more than the allocator's
+        /// rounding adds. glibc gives no block under 24 bytes and rounds a larger one up to sixteen with eight of
+        /// its header inside, fifteen more at the most; Windows' heap and a sanitizer's allocator state the request.
+        TEST(PlatformHeapTest, aBlockStatesWhatTheAllocatorGaveIt)
+        {
+            for (const std::size_t asked : { std::size_t{ 1 }, std::size_t{ 100 }, std::size_t{ 4096 } })
+            {
+                const std::unique_ptr<std::byte[]> block = std::make_unique_for_overwrite<std::byte[]>(asked);
+                const std::size_t given = blockBytes(block.get());
+                EXPECT_GE(given, asked) << asked;
+                EXPECT_LE(given, std::max(std::size_t{ 24 }, asked + 15)) << asked;
+            }
         }
     }
 }

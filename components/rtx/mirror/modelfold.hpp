@@ -10,7 +10,7 @@
 #include <osg/Vec3f>
 
 #include <components/contentstore/key.hpp>
-#include <components/resource/scenemanager.hpp>
+#include <components/resource/entrybytes.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 
 namespace Rtx

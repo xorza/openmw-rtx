@@ -18,7 +18,6 @@
 #include <vector>
 
 #include <osg/AlphaFunc>
-#include <osg/Array>
 #include <osg/BoundingBox>
 #include <osg/BoundingSphere>
 #include <osg/Callback>
@@ -26,7 +25,6 @@
 #include <osg/ColorMaski>
 #include <osg/Depth>
 #include <osg/Drawable>
-#include <osg/Geometry>
 #include <osg/Group>
 #include <osg/Material>
 #include <osg/MatrixTransform>
@@ -73,10 +71,8 @@
 #include <components/sceneutil/controller.hpp>
 #include <components/sceneutil/depth.hpp>
 #include <components/sceneutil/material.hpp>
-#include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/nodecallback.hpp>
 #include <components/sceneutil/optimizer.hpp>
-#include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/riggeometryosgaextension.hpp>
 #include <components/sceneutil/serialize.hpp>
 #include <components/sceneutil/templateref.hpp>
@@ -90,6 +86,7 @@
 
 #include "bgsmfilemanager.hpp"
 #include "cachestats.hpp"
+#include "entrybytes.hpp"
 #include "errormarker.hpp"
 #include "imagemanager.hpp"
 #include "niffilemanager.hpp"
@@ -236,66 +233,6 @@ namespace Resource
 
     namespace
     {
-        /// `geometryBytes`'s walk.
-        class ArrayBytesVisitor final : public osg::NodeVisitor
-        {
-        public:
-            ArrayBytesVisitor()
-                : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
-            {
-                setNodeMaskOverride(~0u);
-            }
-
-            void apply(osg::Drawable& drawable) override
-            {
-                if (const osg::Geometry* const geometry = drawable.asGeometry())
-                    add(*geometry);
-                else if (const auto* const rig = dynamic_cast<const SceneUtil::RigGeometry*>(&drawable))
-                    addSource(rig->getSourceGeometry());
-                else if (const auto* const morph = dynamic_cast<const SceneUtil::MorphGeometry*>(&drawable))
-                {
-                    addSource(morph->getSourceGeometry());
-                    for (const SceneUtil::MorphGeometry::MorphTarget& target : morph->getMorphTargetList())
-                        addArray(target.getOffsets());
-                }
-            }
-
-            std::uint64_t mBytes = 0;
-
-        private:
-            void addSource(const osg::ref_ptr<osg::Geometry>& source)
-            {
-                if (source != nullptr)
-                    add(*source);
-            }
-
-            void addArray(const osg::Array* array)
-            {
-                if (array != nullptr)
-                    mBytes += array->getTotalDataSize();
-            }
-
-            void add(const osg::Geometry& geometry)
-            {
-                addArray(geometry.getVertexArray());
-                addArray(geometry.getNormalArray());
-                addArray(geometry.getColorArray());
-                addArray(geometry.getSecondaryColorArray());
-                addArray(geometry.getFogCoordArray());
-                for (const osg::ref_ptr<osg::Array>& array : geometry.getTexCoordArrayList())
-                    addArray(array.get());
-                for (const osg::ref_ptr<osg::Array>& array : geometry.getVertexAttribArrayList())
-                    addArray(array.get());
-                for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry.getPrimitiveSetList())
-                    if (const osg::DrawElements* const elements = primitives->getDrawElements())
-                        mBytes += elements->getTotalDataSize();
-                if (const osg::UserDataContainer* const user = geometry.getUserDataContainer())
-                    for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
-                        if (const auto* const derived = dynamic_cast<const DerivedBytes*>(user->getUserObject(at)))
-                            mBytes += derived->getBytes();
-            }
-        };
-
         /// Set texture filtering settings on textures contained in a FlipController.
         class SetFilterSettingsControllerVisitor : public SceneUtil::ControllerVisitor
         {
@@ -583,13 +520,6 @@ namespace Resource
                 }
             }
         };
-    }
-
-    std::uint64_t geometryBytes(osg::Node& node)
-    {
-        ArrayBytesVisitor visitor;
-        node.accept(visitor);
-        return visitor.mBytes;
     }
 
     SceneManager::SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imageManager,
@@ -1112,7 +1042,7 @@ namespace Resource
     {
         return mCache->getOrLoad(path.value(), [&] {
             osg::ref_ptr<osg::Node> loaded = loadTemplate(path, compile);
-            const std::uint64_t bytes = geometryBytes(*loaded);
+            const std::uint64_t bytes = templateBytes(*loaded).total();
             return Loaded<osg::ref_ptr<osg::Node>>{ .mValue = std::move(loaded), .mBytes = bytes };
         });
     }

@@ -1148,6 +1148,7 @@ target_sources(
         resource/bulletshapemanager.cpp
         resource/cachebudget.cpp
         resource/cachestats.cpp
+        resource/entrybytes.cpp
         resource/errormarker.cpp
         resource/foreachbulletobject.cpp
         resource/imageheader.cpp
@@ -1169,6 +1170,7 @@ target_sources(
                 resource/bulletshape.hpp
                 resource/bulletshapemanager.hpp
                 resource/cachestats.hpp
+                resource/entrybytes.hpp
                 resource/errormarker.hpp
                 resource/foreachbulletobject.hpp
                 resource/imageheader.hpp

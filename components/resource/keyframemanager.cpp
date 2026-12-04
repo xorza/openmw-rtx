@@ -10,7 +10,6 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/files/istreamptr.hpp>
-#include <components/files/utils.hpp>
 #include <components/misc/strings/conversion.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/sceneutil/keyframe.hpp>
@@ -19,6 +18,7 @@
 #include <components/vfs/pathutil.hpp>
 
 #include "animation.hpp"
+#include "entrybytes.hpp"
 #include "objectcache.hpp"
 #include "scenemanager.hpp"
 
@@ -216,18 +216,16 @@ namespace Resource
     Loaded<std::shared_ptr<const SceneUtil::KeyframeHolder>> KeyframeManager::load(VFS::Path::NormalizedView name)
     {
         auto loaded = std::make_shared<SceneUtil::KeyframeHolder>();
-        // What a `.kf` file's keys come to, near enough its own bytes; an animation read off a model shares the
-        // model's, which the template cache counts.
+        // An animation read off a model's template shares the template's, and states nothing here.
         std::uint64_t bytes = 0;
         constexpr VFS::Path::ExtensionView kf("kf");
         if (name.extension() == kf)
         {
             auto file = std::make_shared<Nif::NIFFile>(name);
             Nif::Reader reader(*file, mEncoder);
-            Files::IStreamPtr stream = mVFS->get(name);
-            bytes = static_cast<std::uint64_t>(Files::getStreamSizeLeft(*stream));
-            reader.parse(std::move(stream));
+            reader.parse(mVFS->get(name));
             NifOsg::Loader::loadKf(*file, *loaded);
+            bytes = keyframeBytes(*file, *loaded);
         }
         else
         {

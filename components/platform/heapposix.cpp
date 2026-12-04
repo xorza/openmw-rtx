@@ -43,6 +43,17 @@ namespace Platform
         return true;
     }
 
+    std::size_t blockBytes(const void* const block)
+    {
+#if defined(__GLIBC__)
+        // glibc's signature takes the pointer it only reads the header before.
+        return malloc_usable_size(const_cast<void*>(block));
+#else
+        static_cast<void>(block);
+        return 0;
+#endif
+    }
+
     std::optional<HeapHeld> heapHeld()
     {
         // **A sanitizer's allocator first, where one is linked in**: it serves `malloc` in glibc's place, so glibc's

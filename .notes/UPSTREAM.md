@@ -193,9 +193,15 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
 - A model is handed to the renderer where it is loaded (`SceneManager::setModelDeriver`, `Resource::ModelDeriver`),
   once a template on its loader's thread before any other thread sees it, as the image manager hands each image
   read, so the renderer keeps each geometry's fold on it and no reader asks the store for one; what a deriver keeps
-  among a geometry's user objects is counted in the template's bytes (`Resource::DerivedBytes`, `geometryBytes`).
-  Cost: some thirty lines in `scenemanager.{hpp,cpp}`, a conflict with an edit to `loadTemplate`'s end or to the bytes'
-  walk. Approved with the renderer review's plan (2026-11-20).
+  among a geometry's user objects is counted in the template's bytes (`Resource::DerivedBytes`, `templateBytes`, both
+  in `resource/entrybytes.hpp`). Cost: some twenty lines in `scenemanager.{hpp,cpp}`, a conflict with an edit to
+  `loadTemplate`'s end. Approved with the renderer review's plan (2026-11-20).
+- What a load states of its entry is counted in a file of the fork's own (`resource/entrybytes.{hpp,cpp}`, the user's
+  decision, 2026-12-04), which the four loads call in a line each: the template's walk left `scenemanager.cpp` and the
+  shape's `bulletshapemanager.cpp`, and the NIF files' and the keyframes' loads state what was parsed in place of
+  their files' bytes. It reads `Nif::NIFFile::mRecords`, `Nif::NiKeyframeData`'s key lists and
+  `SceneUtil::RigGeometry::getInfluenceData`. Cost: a conflict with a change to those types, none with an edit to a
+  manager but at its load's last lines.
 - `VFS::File::getStat` and `VFS::Manager::getStat` (`VFS::FileStat`, the user's yes, 2026-12-01): a file's size and
   both its times through `Platform::statOf`, an archive entry's with its offset and its size in the archive, which a
   content file's stamp is made of (`MWRender::VfsStamps`). By its archive's name and the time it was written alone, a

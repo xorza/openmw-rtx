@@ -26,6 +26,7 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/misc/osguservalues.hpp>
 #include <components/misc/result.hpp>
+#include <components/resource/entrybytes.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
@@ -247,7 +248,7 @@ namespace Rtx::Testing
             model->setUserValue(Misc::OsgUserValues::sFilePath, std::string("meshes/model.nif"));
             model->addChild(floor);
             model->addChild(makeWall());
-            const std::uint64_t unfolded = Resource::geometryBytes(*model);
+            const std::uint64_t unfolded = Resource::templateBytes(*model).mGeometry;
 
             ModelDerivation derivation(nullptr, 1);
             derivation.derive(*model);
@@ -258,7 +259,7 @@ namespace Rtx::Testing
             EXPECT_LT((fold->mNormals[3] - up).length(), 1e-6f);
             EXPECT_EQ(fold->mKept, (std::vector<std::uint32_t>{ 0, 1, 2, 0, 2, 3 }));
             EXPECT_TRUE(fold->mSources.empty()) << "no vertex added";
-            EXPECT_EQ(Resource::geometryBytes(*model) - unfolded, 6u * 4u + 4u * 12u + 4u * 6u + 4u * 12u)
+            EXPECT_EQ(Resource::templateBytes(*model).mGeometry - unfolded, 6u * 4u + 4u * 12u + 4u * 6u + 4u * 12u)
                 << "both shapes' kept corners and split normals";
 
             const auto read = [&](const osg::Node& in, std::uint32_t& asked) {

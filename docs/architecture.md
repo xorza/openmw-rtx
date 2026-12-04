@@ -165,6 +165,19 @@ What the game reads from files (`components/resource`), changed for the handheld
   copies of every byte; positioned reads for the renderer beside the game's streams, two routes to one file.
 - **An entry states its own bytes**, shared bytes in the one cache that owns them, as Unreal's `Exclusive` resource size
   counts. **The order of use is a stamp**, the clock algorithm's second chance for a held entry.
+- **An entry's bytes are what it takes of the heap** (`resource/entrybytes.hpp`), by the user's decision: its data by
+  its own arithmetic, as Unreal's
+  [`FResourceSizeEx`](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FResourceSizeEx) is
+  filled a type at a time, and the objects that hold it by the block the allocator gave each
+  (`Platform::blockBytes`), as Firefox's
+  [memory reporters](https://firefox-source-docs.mozilla.org/performance/memory/memory_reporting.html) ask the
+  allocator and compute no size. The caches stated 64% of what their loads held on the Repack, a `.kf` file's bytes
+  for keys 4.5 times as large, and state 90% (`research/2026-12-04-repack-heap-by-owner.md`). Refused: the keyframes
+  and the shapes alone, half of what went unseen; allocations counted around a load by a counter a thread, as
+  Unreal's
+  [Low-Level Memory Tracker](https://dev.epicgames.com/documentation/unreal-engine/using-the-low-level-memory-tracker-in-unreal-engine)
+  tags a scope, which replaces the binary's `operator new` and Bullet's allocator, a count at every allocation,
+  and is a diagnostic where Unreal ships it.
 - **What the game builds from memory keeps the timer**: the land, the chunks, the physics instances, the materials.
 - **A model holds a texture's header, not its texels** (`Resource::ImageHeader`): where the renderer reads texels itself
   they are read through the header when wanted and let go of once the device has its copy, as Unity's textures that are

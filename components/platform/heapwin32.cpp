@@ -1,5 +1,6 @@
 #include "heap.hpp"
 
+#include <cstddef>
 #include <optional>
 
 #include <malloc.h>
@@ -17,6 +18,12 @@ namespace Platform
     bool heapReports()
     {
         return false;
+    }
+
+    std::size_t blockBytes(const void* const block)
+    {
+        // The CRT's signature takes the pointer it only reads the header before.
+        return _msize(const_cast<void*>(block));
     }
 
     std::optional<HeapHeld> heapHeld()
