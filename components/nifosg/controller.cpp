@@ -7,6 +7,7 @@
 #include <osg/Texture2D>
 
 #include <components/nif/data.hpp>
+#include <components/resource/treenodebytes.hpp>
 #include <components/sceneutil/clone.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
@@ -350,7 +351,8 @@ namespace NifOsg
     std::uint64_t UVController::getHeldBytes(Resource::SeenBlocks& seen) const
     {
         return mUTrans.getKeyBytes(seen) + mVTrans.getKeyBytes(seen) + mUScale.getKeyBytes(seen)
-            + mVScale.getKeyBytes(seen);
+            + mVScale.getKeyBytes(seen)
+            + std::uint64_t{ mTextureUnits.size() } * Resource::treeNodeBytes<decltype(mTextureUnits)>();
     }
 
     VisController::VisController(const Nif::NiVisController* ctrl, std::uint32_t mask)

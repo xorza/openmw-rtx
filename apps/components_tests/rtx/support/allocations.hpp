@@ -15,6 +15,10 @@ namespace Rtx::Testing
     /// allocations, noise a guard has no use for.
     std::size_t getAllocationCount();
 
+    /// The bytes those allocations asked for, together: what a container asks of `std::allocator` for a node, which
+    /// no interface of its own states.
+    std::size_t getAllocatedBytes();
+
     /// How many times `run` went to the heap on the calling thread (`getAllocationCount`).
     template <class Run>
     std::size_t allocationsIn(Run&& run)
@@ -22,5 +26,14 @@ namespace Rtx::Testing
         const std::size_t before = getAllocationCount();
         run();
         return getAllocationCount() - before;
+    }
+
+    /// The bytes `run` asked of the heap on the calling thread (`getAllocatedBytes`).
+    template <class Run>
+    std::size_t allocatedBytesIn(Run&& run)
+    {
+        const std::size_t before = getAllocatedBytes();
+        run();
+        return getAllocatedBytes() - before;
     }
 }

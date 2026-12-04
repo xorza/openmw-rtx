@@ -212,6 +212,12 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   through the fork's `Resource::trackBytes`. Cost: some 110 lines in `nifosg/controller.{hpp,cpp}`, 20 in
   `sceneutil/osgacontroller.{hpp,cpp}` and 4 in `nifosg/particle.hpp`; a conflict where upstream edits one of
   those classes' base lists, and a controller upstream adds states no keys until it is given the interface.
+- `NifOsg::Emitter` states its targets and its placer, shooter and counter, which no interface of
+  `osgParticle::Emitter` reaches (`Resource::HeldBytes` as a base and a `getHeldBytes`, the user's yes, 2026-12-04),
+  and `NifOsg::UVController::getHeldBytes` its set of texture units, a node a unit (`Resource::treeNodeBytes`, the
+  same yes). Cost: 3 lines in `nifosg/particle.hpp`, 6 in `particle.cpp` and 3 in `controller.cpp`; a conflict where
+  upstream edits the emitter's base list or its constructors' end, and a part upstream gives the emitter is not
+  stated until `getHeldBytes` names it.
 - The torch search of `MWMechanics::Actors::updateEquippedLight` is a loop of its own in place of `std::find_if`
   (the user's yes, 2026-12-04): libstdc++ 15 asks for its loop unrolled, Clang cannot where the inventory iterator's
   step may throw, and the release link warned of it, where no switch names the warning

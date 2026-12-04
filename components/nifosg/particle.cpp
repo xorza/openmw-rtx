@@ -470,6 +470,12 @@ namespace NifOsg
     {
     }
 
+    std::uint64_t Emitter::getHeldBytes(Resource::SeenBlocks& seen) const
+    {
+        return std::uint64_t{ mTargets.capacity() } * sizeof(std::int32_t) + Resource::wholeBytes(mPlacer.get(), seen)
+            + Resource::wholeBytes(mShooter.get(), seen) + Resource::wholeBytes(mCounter.get(), seen);
+    }
+
     void Emitter::emitParticles(double dt)
     {
         std::int32_t n = mCounter->numParticlesToCreate(dt);

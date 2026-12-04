@@ -1188,6 +1188,7 @@ target_sources(
                 resource/stats.hpp
                 resource/systemsampler.hpp
                 resource/systemshare.hpp
+                resource/treenodebytes.hpp
 )
 
 target_sources(

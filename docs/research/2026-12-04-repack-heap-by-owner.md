@@ -164,6 +164,36 @@ operators in the template's count (`Resource::HeldBytes`), the same first legs:
 - What a template's load still holds past its count is the loaders' scratch (the mesh reader's, 5 MiB) and state
   sets, which templates share.
 
+## What an entry holds past its count
+
+The first leg again at `e458b78739`, one flight: KiB at the heap's peak, by the line that allocated them.
+
+| held and not stated | keyframe entries | templates |
+|---|---:|---:|
+| text keys: a `std::multimap` node a key, a `std::set` node a group, and their text | 511.1 | 37.7 |
+| the nodes of an entry's map of controllers by name | 115.7 | |
+| a controller's function and source, a `std::make_shared` each (`setupController`) | 73.7 | 45.9 |
+| a keyframe controller's time, a `std::make_shared<float>` | 36.8 | 9.1 |
+| an emitter's placer, shooter and counter | | 43.5 |
+| the three curves of an emitter's own particle (`osgParticle::Emitter`) | | 30.2 |
+| `NifOsg::UVController`'s set of texture units, the instances' copies among them | | 4.5 |
+| together | 737.3 | 170.9 |
+
+- 0.89 MiB of the 550.5 the caches' loads held: 0.72 of the keyframes' 75.8 and 0.17 of the templates' 242.3.
+- The 143 emitters' own blocks, 164.2 KiB, are in the count; the 0.2 MiB first written for their parts was the
+  blocks and the parts together.
+- A key list's count is its object and its keys (`NifOsg::ValueInterpolator::getKeyBytes`), not the block
+  `std::make_shared` made the object in, two words and the rounding more a list; not measured.
+- No count can ask the allocator of these: a tree's node and an object `std::make_shared` made are reached only
+  by a pointer into their blocks. A container of the same kind whose allocator asks the heap what each of its
+  blocks took (`malloc_usable_size`) states a node of `std::set<std::uint32_t>` at 40 bytes and of
+  `std::multimap<float, std::string>` at 72 under libstdc++ 15, the blocks of the real containers' nodes, found
+  there through libstdc++'s layout, and what the library asks for each: 40 and 72 bytes. A set of strings asks 64
+  for a block of 72.
+- A block of one request is not always one size: glibc gives a free chunk whole where a split would leave less
+  than its smallest chunk, sixteen bytes more (`PlatformHeapTest.aBlockStatesWhatTheAllocatorGaveIt` met one, 4,120
+  bytes for 4,096 asked).
+
 ## The handheld's tour with the heap in one arena
 
 `GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.mmap_threshold=1048576`, one flight, against the four arenas'

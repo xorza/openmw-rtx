@@ -1,7 +1,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <memory>
+#include <set>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -29,10 +33,15 @@
 #include <osgAnimation/Channel>
 #include <osgAnimation/Keyframe>
 #include <osgAnimation/Sampler>
+#include <osgParticle/ConstantRateCounter>
+#include <osgParticle/Counter>
 #include <osgParticle/ModularProgram>
 #include <osgParticle/Particle>
 #include <osgParticle/ParticleSystem>
+#include <osgParticle/Placer>
+#include <osgParticle/Shooter>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/nif/controller.hpp>
 #include <components/nif/data.hpp>
 #include <components/nif/niffile.hpp>
@@ -41,28 +50,30 @@
 #include <components/nif/record.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/nifosg/particle.hpp>
-#include <components/platform/heap.hpp>
 #include <components/resource/animation.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/entrybytes.hpp>
 #include <components/resource/heldbytes.hpp>
+#include <components/resource/treenodebytes.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/osgacontroller.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
+#include <components/sceneutil/textkeymap.hpp>
+#include <components/sceneutil/userdata.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource
 {
     namespace
     {
-        /// The block of an object a plain `new` made, as the allocator states it.
-        template <class Object>
-        std::uint64_t blockOf(const Object* const object)
-        {
-            return Platform::blockBytes(dynamic_cast<const void*>(object));
-        }
+        using TextKeys = std::multimap<float, std::string>;
+        using TextGroups = std::set<std::string, std::less<>>;
+        using Controllers = SceneUtil::KeyframeHolder::KeyframeControllerMap;
+
+        /// A text of more characters than a string holds in itself.
+        constexpr const char* sLongText = "SoundGen: a text past what a string holds in itself";
 
         /// The controller a loader makes of a keyframe record, sharing the record's lists.
         osg::ref_ptr<NifOsg::KeyframeController> keyframeControllerOf(Nif::NiKeyframeData& data)
@@ -87,9 +98,45 @@ namespace Resource
             EXPECT_FALSE(seen.meets(nullptr));
         }
 
+        /// **A node is what a tree of the standard library asks of the allocator for one more value**, each kind
+        /// against a tree of its own with the library's allocator, whose requests the binary's `operator new` counts:
+        /// one request a value, of the bytes stated. A node is its links and its value, so three more 64-bit words
+        /// in the value are 24 bytes more in the node.
+        TEST(ResourceTreeNodeBytesTest, aNodeIsWhatATreeAsksOfTheAllocatorForOneValue)
+        {
+            using Rtx::Testing::allocatedBytesIn;
+            using Rtx::Testing::allocationsIn;
+
+            std::set<std::uint32_t> units{ 0 };
+            EXPECT_EQ(allocationsIn([&] { units.insert(1); }), 1u);
+            EXPECT_EQ(allocatedBytesIn([&] { units.insert(2); }), treeNodeBytes<std::set<std::uint32_t>>());
+
+            TextKeys keys{ { 0.f, "start" } };
+            EXPECT_EQ(allocationsIn([&] { keys.emplace(1.f, "loop"); }), 1u);
+            EXPECT_EQ(allocatedBytesIn([&] { keys.emplace(1.f, "stop"); }), treeNodeBytes<TextKeys>());
+
+            TextGroups groups{ "idle" };
+            EXPECT_EQ(allocationsIn([&] { groups.emplace("walk"); }), 1u);
+            EXPECT_EQ(allocatedBytesIn([&] { groups.emplace("run"); }), treeNodeBytes<TextGroups>());
+
+            Controllers controllers;
+            controllers.emplace("Bip01", nullptr);
+            EXPECT_EQ(allocationsIn([&] { controllers.emplace("Bip01 Head", nullptr); }), 1u);
+            EXPECT_EQ(
+                allocatedBytesIn([&] { controllers.emplace("Bip01 Neck", nullptr); }), treeNodeBytes<Controllers>());
+
+            using Word = std::set<std::uint64_t>;
+            using FourWords = std::set<std::array<std::uint64_t, 4>>;
+            EXPECT_EQ(treeNodeBytes<FourWords>(), treeNodeBytes<Word>() + 24);
+            EXPECT_EQ(
+                (treeNodeBytes<std::map<std::uint64_t, std::array<std::uint64_t, 3>>>()), treeNodeBytes<FourWords>());
+            EXPECT_EQ(treeNodeBytes<std::multiset<std::uint64_t>>(), treeNodeBytes<Word>());
+        }
+
         /// **Each controller states every list it holds, at its capacity beside the list itself**, shown by lists of
         /// different lengths a member: a key of a float is 16 bytes, of a vector 40, of a flag 8, and a visibility
-        /// record's own list a time and a flag, 8. A list of interpolators or of textures is its room.
+        /// record's own list a time and a flag, 8. A list of interpolators or of textures is its room, and a set of
+        /// texture units a node a unit.
         TEST(ResourceHeldBytesTest, eachControllerStatesEveryListItHolds)
         {
             const auto floats = [](const std::size_t room) {
@@ -113,8 +160,11 @@ namespace Resource
             Nif::NiUVData scrolling;
             for (std::size_t list = 0; list < scrolling.mKeyList.size(); ++list)
                 scrolling.mKeyList[list] = floats(list + 1);
-            const osg::ref_ptr<NifOsg::UVController> scrolls = new NifOsg::UVController(&scrolling, { 0 });
+            const osg::ref_ptr<NifOsg::UVController> scrolls = new NifOsg::UVController(&scrolling, {});
             EXPECT_EQ(held(*scrolls), 4 * floatList + (1 + 2 + 3 + 4) * 16);
+            const osg::ref_ptr<NifOsg::UVController> scrollsTwo = new NifOsg::UVController(&scrolling, { 0, 3 });
+            EXPECT_EQ(
+                held(*scrollsTwo), 4 * floatList + (1 + 2 + 3 + 4) * 16 + 2 * treeNodeBytes<std::set<std::uint32_t>>());
 
             Nif::NiFloatData rolling;
             rolling.mKeyList = floats(2);
@@ -123,6 +173,14 @@ namespace Resource
             roll.mData = Nif::NiFloatDataPtr(&rolling);
             const osg::ref_ptr<NifOsg::RollController> rolls = new NifOsg::RollController(&roll);
             EXPECT_EQ(held(*rolls), floatList + 2 * 16);
+
+            // An object stated whole is its block and what it holds, once: a second of the same list its block alone.
+            const osg::ref_ptr<NifOsg::RollController> rollsToo = new NifOsg::RollController(&roll);
+            SeenBlocks met;
+            EXPECT_EQ(wholeBytes(rolls.get(), met), blockOf(rolls.get()) + floatList + 2 * 16);
+            EXPECT_EQ(wholeBytes(rolls.get(), met), 0u) << "an object met before";
+            EXPECT_EQ(wholeBytes(rollsToo.get(), met), blockOf(rollsToo.get())) << "a list met before";
+            EXPECT_EQ(wholeBytes<NifOsg::RollController>(nullptr, met), 0u);
 
             Nif::NiPosData colouring;
             colouring.mKeyList = vectors(3);
@@ -199,7 +257,11 @@ namespace Resource
         /// set. What its callbacks and operators hold: the three rotation keys (104 bytes each) of a keyframe record
         /// two controllers share, once; the two alpha keys (16) of a controller under a state set's composite
         /// updater; the two colour keys (52) of a particle program's operator. Two particles, copies of one, are
-        /// their two bodies and the three curves they share, beside the three of their system's own template.
+        /// their two bodies and the three curves they share, beside the three of their system's own template. An
+        /// emitter holds room for its three targets (12 bytes), a placer, a shooter and a counter, each its block, and
+        /// the three curves of a particle of its own; a second emitter of the same placer and shooter adds its
+        /// counter alone. The root's text keys are a node a key and a node a group, two keys of one group, and the
+        /// text of the one a string does not hold in itself.
         TEST(ResourceEntryBytesTest, aTemplateIsKeptByItsGeometryAndTheObjectsThatHoldIt)
         {
             osg::ref_ptr<osg::Image> image = new osg::Image;
@@ -353,6 +415,55 @@ namespace Resource
                 + blockOf(own.getColorInterpolator());
             EXPECT_EQ(templateBytes(*root).mGeometry, 198u + skinBytes + 2 * sizeof(osgParticle::Particle));
             EXPECT_EQ(templateBytes(*root).mObjects, objects);
+            const auto curvesOf = [](const osgParticle::Particle& particle) {
+                return blockOf(particle.getSizeInterpolator()) + blockOf(particle.getAlphaInterpolator())
+                    + blockOf(particle.getColorInterpolator());
+            };
+            const osg::ref_ptr<NifOsg::Emitter> emits = new NifOsg::Emitter({ 1, 2, 3 });
+            root->addChild(emits);
+            objects += blockOf(emits.get()) + curvesOf(emits->getParticleTemplate());
+            held += 3 * 4;
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "an emitter's targets";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
+            const osg::ref_ptr<osgParticle::Placer> placer = new NifOsg::BoxPlacer;
+            emits->setPlacer(placer);
+            held += blockOf(placer.get());
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "an emitter's placer";
+            const osg::ref_ptr<osgParticle::Shooter> shooter = new NifOsg::ParticleShooter;
+            emits->setShooter(shooter);
+            held += blockOf(shooter.get());
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "an emitter's shooter";
+            const osg::ref_ptr<osgParticle::Counter> rate = new osgParticle::ConstantRateCounter;
+            emits->setCounter(rate);
+            held += blockOf(rate.get());
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "an emitter's counter";
+
+            const osg::ref_ptr<NifOsg::Emitter> emitsToo = new NifOsg::Emitter(std::vector<std::int32_t>{});
+            const osg::ref_ptr<osgParticle::Counter> rateToo = new osgParticle::ConstantRateCounter;
+            emitsToo->setPlacer(placer);
+            emitsToo->setShooter(shooter);
+            emitsToo->setCounter(rateToo);
+            root->addChild(emitsToo);
+            objects += blockOf(emitsToo.get()) + curvesOf(emitsToo->getParticleTemplate());
+            held += blockOf(rateToo.get());
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "a placer and a shooter two emitters share";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
+            SceneUtil::TextKeyMap textKeys;
+            textKeys.emplace(0.f, "Idle: Start");
+            textKeys.emplace(1.f, std::string("Idle: ") + sLongText);
+            ASSERT_EQ(root->getUserDataContainer(), nullptr);
+            SceneUtil::addUserData(*root, std::move(textKeys));
+            const SceneUtil::TextKeyMap* const kept = SceneUtil::findUserData<SceneUtil::TextKeyMap>(*root);
+            ASSERT_NE(kept, nullptr);
+            ASSERT_EQ(kept->getGroups().size(), 1u);
+            ASSERT_GE(kept->rbegin()->second.capacity(), 57u);
+            objects += blockOf(root->getUserDataContainer()) + blockOf(root->getUserDataContainer()->getUserObject(0));
+            held += 2 * treeNodeBytes<TextKeys>() + treeNodeBytes<TextGroups>() + kept->rbegin()->second.capacity() + 1;
+            EXPECT_EQ(templateBytes(*root).mHeld, held) << "a model's text keys";
+            EXPECT_EQ(templateBytes(*root).mObjects, objects);
+
             EXPECT_EQ(
                 templateBytes(*root).total(), 198u + skinBytes + 2 * sizeof(osgParticle::Particle) + held + objects);
         }
@@ -361,7 +472,8 @@ namespace Resource
         /// channels are clones without them**: the template's animation manager holds its list of one animation, the
         /// animation its list of one channel, and the channel itself, its sampler, its target, a name past what a
         /// string holds in itself, and the container with room for four keys of a time and a vector. The entry's
-        /// controller holds one track of the channel's clone, which shares the container and states none of it.
+        /// controller, under one node of the entry's map, holds one track of the channel's clone, which shares the
+        /// container and states none of it.
         TEST(ResourceEntryBytesTest, anOsgAnimationsKeyframesAreItsTemplatesAndItsClonesTheEntrys)
         {
             osg::ref_ptr<osgAnimation::Vec3LinearChannel> channel = new osgAnimation::Vec3LinearChannel;
@@ -403,8 +515,8 @@ namespace Resource
             holder.mKeyframeControllers.emplace("bip01", controller);
             // A list of one made by one push or copied from a list of one has room for one.
             EXPECT_EQ(keyframeBytes(holder),
-                blockOf(controller.get()) + sizeof(SceneUtil::EmulatedAnimation) + sizeof(osg::ref_ptr<Animation>)
-                    + blockOf(track.get())
+                treeNodeBytes<Controllers>() + blockOf(controller.get()) + sizeof(SceneUtil::EmulatedAnimation)
+                    + sizeof(osg::ref_ptr<Animation>) + blockOf(track.get())
                     + track->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>) + beside(*clone));
         }
 
@@ -424,7 +536,9 @@ namespace Resource
         /// **A keyframe entry is kept by its controllers and by the key lists they hold, as the lists stand in
         /// memory**: a rotation key is a time and three quaternions of doubles, 104 bytes, a translation key a time
         /// and three vectors, 40, a scale's 16, each list at its capacity beside the list itself. A list two
-        /// controllers hold is stated once.
+        /// controllers hold is stated once. The map that names the controllers is a node each, with a name a string
+        /// does not hold in itself, and a controller under a second name is that node alone; the entry's text keys
+        /// are a node a key and a node a group, three keys of two groups, with the text of the one that is long.
         TEST(ResourceEntryBytesTest, aKeyframeEntryIsKeptByItsControllersAndTheKeysTheyHold)
         {
             using Rotation = Nif::QuaternionKeyMap::MapType::value_type;
@@ -444,22 +558,41 @@ namespace Resource
             moved.mTranslations->mKeys.reserve(2);
             const osg::ref_ptr<NifOsg::KeyframeController> first = keyframeControllerOf(moved);
             holder.mKeyframeControllers.emplace("Bip01", first);
+            const std::uint64_t node = treeNodeBytes<Controllers>();
             const std::uint64_t keys = sizeof(Nif::QuaternionKeyMap) + 3 * 104 + sizeof(Nif::Vector3KeyMap) + 2 * 40;
-            EXPECT_EQ(keyframeBytes(holder), keys + blockOf(first.get()));
+            EXPECT_EQ(keyframeBytes(holder), keys + node + blockOf(first.get()));
 
             const osg::ref_ptr<NifOsg::KeyframeController> again = keyframeControllerOf(moved);
             holder.mKeyframeControllers.emplace("Bip01 Spine", again);
-            EXPECT_EQ(keyframeBytes(holder), keys + blockOf(first.get()) + blockOf(again.get()))
+            EXPECT_EQ(keyframeBytes(holder), keys + 2 * node + blockOf(first.get()) + blockOf(again.get()))
                 << "the lists two controllers share";
 
             Nif::NiKeyframeData grown;
             grown.mScales = std::make_shared<Nif::FloatKeyMap>();
             grown.mScales->mKeys.reserve(5);
             const osg::ref_ptr<NifOsg::KeyframeController> second = keyframeControllerOf(grown);
-            holder.mKeyframeControllers.emplace("Bip01 Head", second);
+            const auto named = holder.mKeyframeControllers.emplace("Bip01 L UpperArm Twist", second).first;
+            ASSERT_GE(named->first.capacity(), 22u);
             const std::uint64_t scales = sizeof(Nif::FloatKeyMap) + 5 * 16;
             EXPECT_EQ(keyframeBytes(holder),
-                keys + scales + blockOf(first.get()) + blockOf(again.get()) + blockOf(second.get()));
+                keys + scales + 3 * node + named->first.capacity() + 1 + blockOf(first.get()) + blockOf(again.get())
+                    + blockOf(second.get()));
+
+            holder.mKeyframeControllers.emplace("Bip01 Head", second);
+            const std::uint64_t controllers = keys + scales + 4 * node + named->first.capacity() + 1
+                + blockOf(first.get()) + blockOf(again.get()) + blockOf(second.get());
+            EXPECT_EQ(keyframeBytes(holder), controllers) << "a controller under a second name";
+
+            holder.mTextKeys.emplace(0.f, "Walk: Start");
+            EXPECT_EQ(keyframeBytes(holder), controllers + treeNodeBytes<TextKeys>() + treeNodeBytes<TextGroups>());
+            holder.mTextKeys.emplace(1.f, "Walk: Stop");
+            EXPECT_EQ(keyframeBytes(holder), controllers + 2 * treeNodeBytes<TextKeys>() + treeNodeBytes<TextGroups>())
+                << "a second key of one group";
+            holder.mTextKeys.emplace(2.f, sLongText);
+            ASSERT_GE(holder.mTextKeys.rbegin()->second.capacity(), 51u);
+            EXPECT_EQ(keyframeBytes(holder),
+                controllers + 3 * treeNodeBytes<TextKeys>() + 2 * treeNodeBytes<TextGroups>()
+                    + holder.mTextKeys.rbegin()->second.capacity() + 1);
         }
 
         /// **A shape is kept by its triangles and the tree over them**: two triangles of a mesh with a vector a

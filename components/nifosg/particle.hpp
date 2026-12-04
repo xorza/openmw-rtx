@@ -273,7 +273,7 @@ namespace NifOsg
 
     // Subclass emitter to support randomly choosing one of the child node's transforms for the emit position of new
     // particles.
-    class Emitter : public osgParticle::Emitter
+    class Emitter : public osgParticle::Emitter, public Resource::HeldBytes
     {
     public:
         explicit Emitter(const std::vector<std::int32_t>& targets);
@@ -289,6 +289,8 @@ namespace NifOsg
         void setCounter(osgParticle::Counter* counter) { mCounter = counter; }
         void setGeometryEmitterTarget(std::optional<std::int32_t> recordIndex) { mGeometryEmitterTarget = recordIndex; }
         void setFlags(std::int32_t flags) { mFlags = flags; }
+
+        std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;
 
     private:
         // NIF Record indices

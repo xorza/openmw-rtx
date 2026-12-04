@@ -1,5 +1,6 @@
 # Open issues
 
-- **A cache entry states none of a particle emitter's placer, shooter and counter** (`Resource::templateBytes`), of
-  a controller's function and source (`SceneUtil::Controller`), of `NifOsg::UVController`'s set of texture units,
-  or of a keyframe entry's text keys: 0.2 MiB of the Repack's first stop for the emitters, the others not measured.
+- **A run of the harness under heaptrack ends with exit code 1 and a crash report** after `Quitting peacefully.`,
+  its checks passed: the Repack tour's first leg in the release build, the one run looked at.
+- **`SceneUtil::OsgAnimationController::getHeldBytes` states none of an emulated animation's name** past what a
+  string holds in itself (`EmulatedAnimation::mName`), not measured.

@@ -3,6 +3,7 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -34,6 +35,7 @@
 #include <osgAnimation/Keyframe>
 #include <osgAnimation/Sampler>
 #include <osgAnimation/Target>
+#include <osgParticle/Emitter>
 #include <osgParticle/Interpolator>
 #include <osgParticle/ModularProgram>
 #include <osgParticle/Operator>
@@ -42,42 +44,41 @@
 
 #include <components/nif/niffile.hpp>
 #include <components/nif/record.hpp>
-#include <components/platform/heap.hpp>
 #include <components/sceneutil/keyframe.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/statesetupdater.hpp>
+#include <components/sceneutil/textkeymap.hpp>
+#include <components/sceneutil/userdata.hpp>
 
 #include "animation.hpp"
 #include "bulletshape.hpp"
 #include "heldbytes.hpp"
+#include "treenodebytes.hpp"
 
 namespace Resource
 {
     namespace
     {
-        /// The block of `object`, made by a plain `new` as every reference-counted object of the graph and every NIF
-        /// record is: the cast finds where the whole object begins, whichever base it is held by.
-        template <class Object>
-            requires std::is_polymorphic_v<Object>
-        std::uint64_t blockOf(const Object* const object)
-        {
-            return object == nullptr ? 0 : std::uint64_t{ Platform::blockBytes(dynamic_cast<const void*>(object)) };
-        }
-
-        /// What `object` states it holds past its block, nothing where its type states none.
-        template <class Object>
-            requires std::is_polymorphic_v<Object>
-        std::uint64_t heldBy(const Object* const object, SeenBlocks& seen)
-        {
-            const auto* const holder = dynamic_cast<const HeldBytes*>(object);
-            return holder == nullptr ? 0 : holder->getHeldBytes(seen);
-        }
-
         /// The heap a string holds, none while its text fits the string itself.
         std::uint64_t textBytes(const std::string& text)
         {
             return text.capacity() > std::string().capacity() ? std::uint64_t{ text.capacity() } + 1 : 0;
+        }
+
+        /// A text key map's two trees, a node a key and a node a group, each with its text.
+        std::uint64_t textKeyBytes(const SceneUtil::TextKeyMap& keys)
+        {
+            using Keys = std::multimap<float, std::string>;
+            static_assert(std::same_as<SceneUtil::TextKeyMap::ConstIterator, Keys::const_iterator>);
+            using Groups = std::remove_cvref_t<decltype(keys.getGroups())>;
+            const std::uint64_t keyBytes = treeNodeBytes<Keys>();
+            std::uint64_t bytes = std::uint64_t{ keys.getGroups().size() } * treeNodeBytes<Groups>();
+            for (const auto& [time, text] : keys)
+                bytes += keyBytes + textBytes(text);
+            for (const std::string& group : keys.getGroups())
+                bytes += textBytes(group);
+            return bytes;
         }
 
         std::uint64_t skinBytes(const SceneUtil::RigGeometry::InfluenceData& skin)
@@ -137,17 +138,16 @@ namespace Resource
                 setNodeMaskOverride(~0u);
             }
 
-            /// A node that is neither a group nor a drawable, of which a particle program holds its operators.
+            /// A node that is neither a group nor a drawable, of which a particle program holds its operators and an
+            /// emitter a particle of its own.
             void apply(osg::Node& node) override
             {
                 addObject(node);
                 if (const auto* const program = dynamic_cast<const osgParticle::ModularProgram*>(&node))
                     for (std::int32_t at = 0; at < program->numOperators(); ++at)
-                    {
-                        const osgParticle::Operator* const step = program->getOperator(at);
-                        mBytes.mObjects += blockOf(step);
-                        mBytes.mHeld += heldBy(step, mSeen);
-                    }
+                        addOwned(program->getOperator(at));
+                else if (const auto* const emitter = dynamic_cast<const osgParticle::Emitter*>(&node))
+                    addCurves(emitter->getParticleTemplate());
                 traverse(node);
             }
 
@@ -185,26 +185,29 @@ namespace Resource
             {
                 for (; callback != nullptr; callback = callback->getNestedCallback())
                 {
-                    addCallback(*callback);
+                    addOwned(callback);
                     // The loader gathers a state set's controllers under one updater, which shows them itself.
                     if (auto* const composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback))
                         for (std::size_t at = 0; at < composite->getNumControllers(); ++at)
-                            addCallback(*composite->getController(at));
+                            addOwned(composite->getController(at));
                     else if (const auto* const manager
                         = dynamic_cast<const osgAnimation::AnimationManagerBase*>(callback))
                         add(*manager);
                 }
             }
 
-            void addCallback(const osg::Callback& callback)
+            /// An object the template holds alone: its block, and what it states it holds past it.
+            template <class Object>
+                requires std::is_polymorphic_v<Object>
+            void addOwned(const Object* const object)
             {
-                mBytes.mObjects += blockOf(&callback);
-                mBytes.mHeld += heldBy(&callback, mSeen);
+                mBytes.mObjects += blockOf(object);
+                mBytes.mHeld += heldBy(object, mSeen);
             }
 
             void addObject(osg::Node& node)
             {
-                mBytes.mObjects += blockOf(&node);
+                addOwned(&node);
                 addCallbacks(node.getUpdateCallback());
                 addCallbacks(node.getCullCallback());
                 addCallbacks(node.getEventCallback());
@@ -213,8 +216,12 @@ namespace Resource
                     mBytes.mObjects += blockOf(user);
                     for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
                     {
-                        mBytes.mObjects += blockOf(user->getUserObject(at));
-                        mBytes.mHeld += heldBy(user->getUserObject(at), mSeen);
+                        const osg::Object* const object = user->getUserObject(at);
+                        addOwned(object);
+                        // A model's text keys ride its root as a plain value, which states nothing itself.
+                        if (const auto* const keys
+                            = dynamic_cast<const SceneUtil::UserData<SceneUtil::TextKeyMap>*>(object))
+                            mBytes.mHeld += textKeyBytes(keys->mValue);
                     }
                 }
             }
@@ -391,10 +398,12 @@ namespace Resource
 
     std::uint64_t keyframeBytes(const SceneUtil::KeyframeHolder& holder)
     {
+        using Controllers = SceneUtil::KeyframeHolder::KeyframeControllerMap;
         SeenBlocks seen;
-        std::uint64_t bytes = 0;
+        std::uint64_t bytes = textKeyBytes(holder.mTextKeys)
+            + std::uint64_t{ holder.mKeyframeControllers.size() } * treeNodeBytes<Controllers>();
         for (const auto& [node, controller] : holder.mKeyframeControllers)
-            bytes += blockOf(controller.get()) + heldBy(controller.get(), seen);
+            bytes += textBytes(node) + wholeBytes(controller.get(), seen);
         return bytes;
     }
 

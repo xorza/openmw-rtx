@@ -10,16 +10,19 @@ namespace
     // Constant-initialised, so the thread's slot exists before any code on the thread runs and
     // reaching it from inside `operator new` initialises nothing.
     constinit thread_local std::size_t tAllocations = 0;
+    constinit thread_local std::size_t tBytes = 0;
 
     void* allocate(std::size_t size, std::align_val_t alignment)
     {
         ++tAllocations;
+        tBytes += size;
         return Rtx::Testing::TestPlatform::allocateAligned(size, static_cast<std::size_t>(alignment));
     }
 
     void* allocate(std::size_t size)
     {
         ++tAllocations;
+        tBytes += size;
         return std::malloc(size == 0 ? 1 : size);
     }
 }
@@ -29,6 +32,11 @@ namespace Rtx::Testing
     std::size_t getAllocationCount()
     {
         return tAllocations;
+    }
+
+    std::size_t getAllocatedBytes()
+    {
+        return tBytes;
     }
 }
 

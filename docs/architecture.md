@@ -180,8 +180,11 @@ What the game reads from files (`components/resource`), changed for the handheld
   tags a scope, which replaces the binary's `operator new` and Bullet's allocator, a count at every allocation,
   and is a diagnostic where Unreal ships it.
 - **An object of an entry states what it holds past its own block** (`Resource::HeldBytes`, the user's decision):
-  a controller its key lists, a deriver's user object what it derived, asked of every callback, user object and
-  particle operator the count meets, as each of Firefox's classes has its `SizeOfExcludingThis`. What two objects
+  a controller its key lists, an emitter the placer, shooter and counter no interface of its base reaches, a
+  deriver's user object what it derived, asked of every node, drawable, callback, user object and particle operator
+  the count meets, as each of Firefox's classes has its `SizeOfExcludingThis`; an object it owns that the count
+  cannot reach it states whole (`Resource::wholeBytes`), as their `SizeOfIncludingThis`. Refused: the count reading
+  an emitter's parts through accessors added for it, a type's contents listed in the count. What two objects
   of one entry share by a reference count is stated once (`Resource::SeenBlocks`), as Servo's
   [`MallocConditionalSizeOf`](https://github.com/servo/servo/blob/main/components/malloc_size_of/lib.rs) measures
   an `Rc` "only if it hasn't been seen before"; what two entries share is the one's that Servo calls the primary
@@ -190,6 +193,23 @@ What the game reads from files (`components/resource`), changed for the handheld
   still counts those keys at their bytes in the file, a fifth of them twice. Refused: a table of the NIF record
   types that hold keys, read where a template is built, which misses a type until it learns it and leaves
   osgAnimation's uncounted; a list's reference count (`use_count`), which says that it is shared and not by whom.
+- **A tree is counted a node a value, by what its library asks of the allocator for one**
+  (`Resource::treeNodeBytes`, the user's decision): text keys, a keyframe entry's map of controllers by name, a
+  controller's set of texture units, 0.65 MiB of the Repack's first stop. A node's type is the library's own, so a
+  tree of the same kind with a counting allocator is given one value, once a kind. Refused: the node modelled, as
+  Chromium's
+  [`EstimateTreeMemoryUsage`](https://chromium.googlesource.com/chromium/src/+/main/base/trace_event/memory_usage_estimator.h)
+  models libc++'s, 32 bytes for libstdc++'s 40; the heap asked of the probe's block, which glibc gives sixteen bytes
+  larger where it meets a chunk it will not split, for every node of the kind; `SceneUtil::TextKeyMap` flattened
+  into sorted vectors, upstream's type rewritten for a count.
+- **What `std::make_shared` made is not counted** (the user's decision): a controller's function and source, a
+  keyframe controller's time, and the counts ahead of a key list, the first two 0.16 MiB of the 550 the caches held
+  at that stop.
+  The object stands inside a block of the library's making, which neither its type nor the allocator states from
+  a pointer to it; Servo asks the allocator for the enclosing block
+  ([`malloc_enclosing_size_of`](https://github.com/servo/servo/blob/main/components/malloc_size_of/lib.rs)), which
+  glibc and Windows' heap do not answer. Refused: the block modelled, a guess beside figures that are none;
+  upstream's `make_shared` calls made plain `new`, a second allocation each for a count.
 - **A skinned or a morphed drawable makes the geometries it poses into at its first cull**
   (`SceneUtil::RigGeometry`, `MorphGeometry`, the user's yes), and an intersection before one reads its source,
   the bind pose the copies held. Each deep-copied its source's vertices, normals and tangents twice where it was
