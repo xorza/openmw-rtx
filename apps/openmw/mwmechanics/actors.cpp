@@ -1082,9 +1082,16 @@ namespace MWMechanics
              */
             if (!isPlayer)
             {
-                auto torchIter = std::find_if(std::begin(inventoryStore), std::end(inventoryStore), [&](auto entry) {
-                    return entry.getType() == ESM::Light::sRecordId && entry.getClass().canBeEquipped(entry, ptr).first;
-                });
+                // A loop of its own, since libstdc++ 15's `std::find_if` asks for its loop unrolled, which Clang cannot
+                // do where the step may throw and warns of at the release link, the one place no switch names the
+                // warning (`docs/build.md`, "A loop the release link warns of is written by hand").
+                auto torchIter = inventoryStore.begin();
+                for (; torchIter != inventoryStore.end(); ++torchIter)
+                {
+                    const MWWorld::Ptr entry = *torchIter;
+                    if (entry.getType() == ESM::Light::sRecordId && entry.getClass().canBeEquipped(entry, ptr).first)
+                        break;
+                }
                 if (mayEquip)
                 {
                     if (torchIter != inventoryStore.end())

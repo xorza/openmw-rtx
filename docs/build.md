@@ -32,6 +32,13 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   MSVC for `extern/`, and the one warning a fetched project raises turned off on its target (`/wd4267` on
   yaml-cpp).
 - **CMake's own warnings are errors**, by the presets. Refused: failing a job on any log line saying `warning`.
+- **A loop the release link warns of is written by hand.** libstdc++ 15's `std::find_if` asks for its loop
+  unrolled; where Clang cannot, a compile is told not to say so (`-Wno-pass-failed`, as LLVM's own tree is), and the
+  ThinLTO link, which unrolls again after inlining, has no such switch: one search over an inventory, whose
+  iterator's step may throw (`research/2026-12-04-unroll-warning-at-the-release-link.md`). Refused:
+  `--fatal-warnings` or a gate that reads the link's output, since the ThinLTO cache replays no warning and a
+  second link passes; `--no-warnings`, every warning of the link for one; a `noexcept` step, which the iterator's
+  dereference forbids. Cost: nothing holds the next loop of this shape but a cold link's output.
 - **A short root**: options in `cmake/Options.cmake`, install rules in `cmake/Install.cmake`, each folder's in its
   own file. Refused: CPack; the fork ships with `cmake --install`.
 - **A build is of a Git clone**: the set is named from Git and the version names its commit, which `get-version`

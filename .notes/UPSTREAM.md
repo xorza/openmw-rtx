@@ -212,6 +212,12 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   through the fork's `Resource::trackBytes`. Cost: some 110 lines in `nifosg/controller.{hpp,cpp}`, 20 in
   `sceneutil/osgacontroller.{hpp,cpp}` and 4 in `nifosg/particle.hpp`; a conflict where upstream edits one of
   those classes' base lists, and a controller upstream adds states no keys until it is given the interface.
+- The torch search of `MWMechanics::Actors::updateEquippedLight` is a loop of its own in place of `std::find_if`
+  (the user's yes, 2026-12-04): libstdc++ 15 asks for its loop unrolled, Clang cannot where the inventory iterator's
+  step may throw, and the release link warned of it, where no switch names the warning
+  (`docs/research/2026-12-04-unroll-warning-at-the-release-link.md`). Cost: ten lines in `mwmechanics/actors.cpp`, a
+  conflict with an upstream edit to the search; an edit made for the toolchain, to be undone when LLVM's
+  [#157666](https://github.com/llvm/llvm-project/issues/157666) is.
 - `SceneUtil::RigGeometry` and `MorphGeometry` make the two geometries they pose into at their first cull
   (`makePoseGeometries`), not where they are given their source, and `accept(osg::PrimitiveFunctor&)` reads the
   source until then (the user's yes, 2026-12-04): a template and an instance the ray tracer skins on the device
