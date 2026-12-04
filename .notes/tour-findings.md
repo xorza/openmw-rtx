@@ -63,8 +63,13 @@ without a figure they were taken without.
    - Whose call: the fork's own code; its decisions in `docs/architecture.md` were not read again for this list.
    - Held by: the record's thread counters a place, `./omw release bench` on a Repack land view.
 
-5. **The AMD iGPU's three tours are to be flown again.** They ran as a background task, below the normal class
-   at low I/O and memory priority, since made at an interactive program's (`tools/omw/remotewindows.py`); every
-   figure of that machine above waits on the flight, the walk's 11.6 ms among them, and `tlas`, its largest zone
-   on land at 3.25 to 3.70 ms against the handheld's 1.57 to 2.00, is looked at after it.
-   - Whose call: the fork's own tool.
+5. **The AMD iGPU's `tlas`, its walk on the Repack, and its Repack bench outdoors.** Its three tours were flown
+   again at an interactive program's priority and stand where they stood as a background task
+   (`docs/research/2026-12-04-three-machines-again.md`), so the figures are the machine's: `tlas` its largest zone
+   on land at 3.46 to 4.16 ms against the handheld's 1.61 to 2.40, and the walk 11.05 ms a frame on the Repack's
+   land against the handheld's 5.09. Its Repack bench stands 19 to 20% over `.notes/PERF.md`'s last figures
+   outdoors, the ship 79.54 ms against 66.77, and where it stood in the guild; the time is the card's, and what
+   moved it was not measured.
+   - Look into: `tlas` by its build's inputs on that driver against the handheld's; the Repack's outdoor places
+     again as a background task, the one thing known to differ between the two figures.
+   - Whose call: the fork's own code and tool.
