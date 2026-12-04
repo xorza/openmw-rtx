@@ -1,5 +1,4 @@
 #include <initializer_list>
-#include <optional>
 #include <span>
 #include <vector>
 
@@ -38,7 +37,7 @@ namespace Rtx
             // and the fade of the link above carried down.
             MirrorPass pass;
             ChainKeys keys(pass);
-            const Shading first = Shading::under({}, *bare, std::nullopt, &keys);
+            const Shading first = Shading::under({}, *bare, {}, &keys);
             EXPECT_EQ(first.mStateSet, bare.get());
             EXPECT_EQ(first.mFade.mPlacement, 1.0f);
             EXPECT_FALSE(first.mAnimated);
@@ -48,19 +47,26 @@ namespace Rtx
             // A controller's copy is animated whether or not a flipbook turns it, and carries the run of those
             // that do.
             const Rtx::Run flipbooks{ .mOffset = 3, .mCount = 2 };
-            const Shading turned = Shading::under({}, *bare, flipbooks, &keys);
+            const Shading turned
+                = Shading::under({}, *bare, Shading::Controlled{ .mRewritten = true, .mFlipbooks = flipbooks }, &keys);
             EXPECT_TRUE(turned.mAnimated);
             EXPECT_TRUE(turned.mAnimatedThrough);
             EXPECT_EQ(turned.mFlipbooks, flipbooks);
-            const Shading written = Shading::under({}, *bare, Rtx::Run{}, &keys);
+            const Shading written = Shading::under({}, *bare, Shading::Controlled{ .mRewritten = true }, &keys);
             EXPECT_TRUE(written.mAnimated);
             EXPECT_TRUE(written.mFlipbooks.empty());
+
+            // A template's link carries its flipbooks and is nobody's to rewrite.
+            const Shading rested = Shading::under({}, *bare, Shading::Controlled{ .mFlipbooks = flipbooks }, &keys);
+            EXPECT_FALSE(rested.mAnimated);
+            EXPECT_FALSE(rested.mAnimatedThrough);
+            EXPECT_EQ(rested.mFlipbooks, flipbooks);
 
             const Shading controller{ .mStateSet = bare.get(),
                 .mFade = Fade{ .mPlacement = 0.25f, .mActor = 0.5f },
                 .mAnimated = true,
                 .mAnimatedThrough = true };
-            const Shading below = Shading::under(std::span(&controller, 1), *bare, std::nullopt, &keys);
+            const Shading below = Shading::under(std::span(&controller, 1), *bare, {}, &keys);
             EXPECT_FALSE(below.mAnimated) << "a link was animated for its controller above";
             EXPECT_TRUE(below.mAnimatedThrough) << "what stands under a controller is not animated by it";
             EXPECT_EQ(below.mFade.mPlacement, 0.25f) << "the fade above was not carried down";
@@ -82,7 +88,7 @@ namespace Rtx
             const auto through = [](std::initializer_list<const osg::StateSet*> chain) {
                 std::vector<Shading> links;
                 for (const osg::StateSet* state : chain)
-                    links.push_back(Shading::under(links, *state, std::nullopt, nullptr));
+                    links.push_back(Shading::under(links, *state, {}, nullptr));
                 return linesThrough(links);
             };
             const osg::ref_ptr<osg::StateSet> bare = new osg::StateSet;
@@ -129,7 +135,7 @@ namespace Rtx
                 std::vector<Shading> chain;
                 const osg::StateSet* key = nullptr;
                 for (const osg::StateSet* link : links)
-                    key = chain.emplace_back(Shading::under(chain, *link, std::nullopt, &keys)).materialKey();
+                    key = chain.emplace_back(Shading::under(chain, *link, {}, &keys)).materialKey();
                 return key;
             };
 

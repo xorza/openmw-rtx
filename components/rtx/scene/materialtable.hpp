@@ -93,6 +93,10 @@ namespace Rtx
         /// to them, which its holder says. The longest a known replacer ships is 37.
         static constexpr std::size_t sFramesMost = 256;
 
+        /// How many frames the tables hold room for before they grow: a hundred and twenty-eight surfaces under an
+        /// enchanted glow's thirty-two sheets, a crowd in enchanted gear.
+        static constexpr std::uint32_t sFramesRoom = 4096;
+
         /// The frames `material` holds ahead (`setFrames`), none for nearly every material.
         std::span<const MaterialFrame> getFrames(const MaterialIndex material) const
         {
@@ -244,9 +248,6 @@ namespace Rtx
         /// The same for a run of frames, each read through `row`'s transforms as the map it stands for is.
         void askFrames(TextureTable& textures, const Material& row, Run frames, std::optional<std::uint8_t> before,
             std::optional<std::uint8_t> after) const;
-
-        /// How many frames the pool holds room for before it grows: four flipbooks of the longest known.
-        static constexpr std::uint32_t sFramesRoom = 1024;
 
         /// Each material's footprints, parallel to the rows.
         RowVector<FootprintAsks, MaterialIndex> mAsks;

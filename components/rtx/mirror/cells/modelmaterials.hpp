@@ -9,6 +9,7 @@
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/runs.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
 
 namespace Rtx
@@ -33,6 +34,16 @@ namespace Rtx
             return mChainOf[reading].in(std::span<const osg::StateSet* const>(mChains));
         }
 
+        /// The maps of each reading the model's flipbooks turn, into `mFlipped` (`flippedMaps`): each frame list is a
+        /// controller's of the template's.
+        std::vector<Run> mFlippedOf;
+        std::vector<FlippedMap> mFlipped;
+
+        std::span<const FlippedMap> flippedOf(const std::size_t reading) const
+        {
+            return mFlippedOf[reading].in(std::span<const FlippedMap>(mFlipped));
+        }
+
         /// Empties it for the next model, keeping the room every list grew.
         void reuse()
         {
@@ -40,6 +51,8 @@ namespace Rtx
             mReadings.clear();
             mChainOf.clear();
             mChains.clear();
+            mFlippedOf.clear();
+            mFlipped.clear();
         }
     };
 }

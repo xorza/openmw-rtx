@@ -366,6 +366,7 @@ openmw_rtx_layer(
         mirror/drawableposer.cpp
         mirror/emitterresolver.cpp
         mirror/extractionstats.cpp
+        mirror/flipbook.cpp
         mirror/frozenroots.cpp
         mirror/lightbuilder.cpp
         mirror/materialresolver.cpp
@@ -410,6 +411,7 @@ openmw_rtx_layer(
         mirror/drawableposer.hpp
         mirror/emitterresolver.hpp
         mirror/extractionstats.hpp
+        mirror/flipbook.hpp
         mirror/frozenroots.hpp
         mirror/lightbuilder.hpp
         mirror/materialresolver.hpp

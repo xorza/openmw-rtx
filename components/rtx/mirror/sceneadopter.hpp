@@ -5,6 +5,7 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 
+#include "flipbook.hpp"
 #include "materialresolver.hpp"
 
 namespace osg
@@ -37,8 +38,11 @@ namespace Rtx
         /// is held under: `chain` keyed by the walk's own table (`ChainKeys::keyOf`), so a chain the
         /// walk meets as well is one material. `sNoRow`, a null key and no hold for an empty
         /// chain.
-        virtual MaterialResolver::Resolved adoptMaterial(
-            const MaterialReading& reading, std::span<const osg::StateSet* const> chain) = 0;
+        ///
+        /// @param flipped the maps of the reading its model's flipbooks turn (`flippedMaps`), whose every frame the
+        ///        material holds from its adoption.
+        virtual MaterialResolver::Resolved adoptMaterial(const MaterialReading& reading,
+            std::span<const osg::StateSet* const> chain, std::span<const FlippedMap> flipped) = 0;
 
         /// The same for a mesh, held under the identity the walk will find a clone's mesh under.
         virtual MeshIndex adoptMesh(const osg::Drawable& drawable, const PackedMesh& reading) = 0;

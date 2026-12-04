@@ -26,6 +26,7 @@
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/image/alpharange.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
@@ -208,6 +209,9 @@ namespace Rtx
         /// (`MaterialResolver::chainOf`).
         Run mChain;
 
+        /// The maps of `mMaterial` the model's flipbooks turn, into `PreparedModel::mFlipped` (`flippedMaps`).
+        Run mFlipped;
+
         /// Where the part stands in the template's own space.
         osg::Matrixf mLocal;
 
@@ -266,6 +270,10 @@ namespace Rtx
         /// world's graph the one above them (`CellWorld::mAbove`).
         std::vector<const osg::StateSet*> mChains;
 
+        /// Every part's maps a flipbook turns, one after another (`PreparedPart::mFlipped`): each frame list is a
+        /// controller's of the template's.
+        std::vector<FlippedMap> mFlipped;
+
         /// Every turned part's billboards, one after another (`PartTurns::mTurns`).
         std::vector<PreparedTurn> mTurns;
 
@@ -279,6 +287,7 @@ namespace Rtx
             letGoOf(mParts);
             mStreams.letGo();
             letGoOf(mChains);
+            letGoOf(mFlipped);
             letGoOf(mTurns);
         }
 
@@ -292,6 +301,12 @@ namespace Rtx
             return part.mChain.in(std::span<const osg::StateSet* const>(mChains));
         }
 
+        /// The maps of one of its parts' material the model's flipbooks turn, into this model's own storage.
+        std::span<const FlippedMap> flippedOf(const PreparedPart& part) const
+        {
+            return part.mFlipped.in(std::span<const FlippedMap>(mFlipped));
+        }
+
         /// The billboards one of its turned parts stands under, into this model's own storage.
         std::span<const PreparedTurn> turnsOf(const PartTurns& turns) const
         {
@@ -303,7 +318,7 @@ namespace Rtx
         static constexpr auto buffers()
         {
             return std::tuple{ &PreparedModel::mPath, &PreparedModel::mParts, &PreparedModel::mChains,
-                &PreparedModel::mTurns, &PreparedModel::mRefused };
+                &PreparedModel::mFlipped, &PreparedModel::mTurns, &PreparedModel::mRefused };
         }
 
         /// The room the buffers `reuse` keeps grew to, in bytes: what the model costs lent, and

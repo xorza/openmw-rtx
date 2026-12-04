@@ -133,7 +133,8 @@ namespace Rtx
         SceneDesc& scene = into.getScene();
         for (std::size_t at = 0; at < read.mReadings.size(); ++at)
         {
-            const MaterialResolver::Resolved made = into.adoptMaterial(read.mReadings[at], read.chainOf(at));
+            const MaterialResolver::Resolved made
+                = into.adoptMaterial(read.mReadings[at], read.chainOf(at), read.flippedOf(at));
             assert(made.mKey != nullptr && "a material read under no chain");
             HeldMaterial& material = held.mMaterials.emplace_back();
             material.mKey = made.mKey;

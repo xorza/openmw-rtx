@@ -28,6 +28,7 @@
 #include <osg/Sequence>
 #include <osg/StateSet>
 #include <osg/Switch>
+#include <osg/Texture2D>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
@@ -39,14 +40,17 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/nifosg/autotransform.hpp>
+#include <components/nifosg/controller.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/cells/modelmaterials.hpp>
 #include <components/rtx/mirror/cells/nightday.hpp>
 #include <components/rtx/mirror/cells/prepared.hpp>
 #include <components/rtx/mirror/cells/templatewalk.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
+#include <components/rtx/mirror/surfacedescription.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
@@ -405,14 +409,27 @@ namespace Rtx::Testing
         /// a part is read of, two chains, so two readings, each keyed on the chain its part is: the lines stand
         /// nothing and wear nothing here either. Read whole, the same model's three parts name those two chains. A
         /// quad under no state set at all is keyed by nothing, and no reading is made of it.
+        ///
+        /// **And each reading carries the maps its model's flipbooks turn**, read and never run: a flip controller on
+        /// the lid, writing the unit its map is stated at, turns the lid's diffuse through its own list, no frame of
+        /// which is the texture the lid names at rest; one on the root writing unit one, where the root states no
+        /// map, turns nothing.
         TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh)
         {
+            const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
+                new osg::Texture2D(makeImage("textures/lid0.dds", 2, 2)),
+                new osg::Texture2D(makeImage("textures/lid1.dds", 2, 2)),
+            };
+            osg::ref_ptr<NifOsg::FlipController> turnsLid = new NifOsg::FlipController(0, 1.0f, frames);
+
             osg::ref_ptr<osg::Group> root = new osg::Group;
             paint(*root->getOrCreateStateSet(), "textures/crate.dds");
+            root->addUpdateCallback(new NifOsg::FlipController(1, 1.0f, frames));
             root->addChild(makeQuad(0.0f));
             root->addChild(makeQuad(1.0f));
             osg::ref_ptr<osg::Geometry> lid = makeQuad(2.0f);
             paint(*lid->getOrCreateStateSet(), "textures/lid.dds");
+            lid->addUpdateCallback(turnsLid);
             root->addChild(lid);
             osg::ref_ptr<osg::Geometry> wire = makeQuad(3.0f);
             wire->getOrCreateStateSet()->setAttribute(
@@ -432,6 +449,13 @@ namespace Rtx::Testing
             EXPECT_EQ(materials.chainOf(1)[1], lid->getStateSet());
             for (const MaterialReading& reading : materials.mReadings)
                 EXPECT_TRUE(reading.mDescribed.has_value());
+            const FlippedMap lidTurned{ .mFlipbook
+                = Flipbook{ .mFrames = turnsLid->getTextures().data(), .mFrameCount = 2, .mUnit = 0 },
+                .mMap = SurfaceMap::Diffuse };
+            ASSERT_EQ(materials.mFlippedOf.size(), 2u);
+            EXPECT_TRUE(materials.flippedOf(0).empty());
+            ASSERT_EQ(materials.flippedOf(1).size(), 1u);
+            EXPECT_EQ(materials.flippedOf(1)[0], lidTurned);
 
             PreparedModel model;
             walk.read(*root, ~0u, model, content);
@@ -439,12 +463,17 @@ namespace Rtx::Testing
             EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[0]), materials.chainOf(0)));
             EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[1]), materials.chainOf(0)));
             EXPECT_TRUE(std::ranges::equal(model.chainOf(model.mParts[2]), materials.chainOf(1)));
+            EXPECT_TRUE(model.flippedOf(model.mParts[0]).empty());
+            EXPECT_TRUE(model.flippedOf(model.mParts[1]).empty());
+            ASSERT_EQ(model.flippedOf(model.mParts[2]).size(), 1u);
+            EXPECT_EQ(model.flippedOf(model.mParts[2])[0], lidTurned);
 
             // Read again into the same room, it is the same reading and no second copy.
             materials.reuse();
             walk.readMaterials(*root, ~0u, materials, content);
             EXPECT_EQ(materials.mReadings.size(), 2u);
             EXPECT_EQ(materials.mChains.size(), 3u);
+            EXPECT_EQ(materials.mFlipped.size(), 1u);
 
             osg::ref_ptr<osg::Group> bare = new osg::Group;
             bare->addChild(makeQuad(0.0f));
@@ -453,6 +482,7 @@ namespace Rtx::Testing
             EXPECT_TRUE(materials.mReadings.empty());
             EXPECT_TRUE(materials.mChainOf.empty());
             EXPECT_TRUE(materials.mChains.empty());
+            EXPECT_TRUE(materials.mFlippedOf.empty());
         }
 
         /// **What a walk files is its version's**: a model of two quads, one painted with a diffuse and a normal map

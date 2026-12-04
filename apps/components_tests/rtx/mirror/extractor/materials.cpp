@@ -853,8 +853,9 @@ namespace Rtx::Testing
             EXPECT_EQ(rows[secondColour].mPartner, second);
         }
 
-        /// A controller that shows a different sheet every frame, out of `mSheets`, on the unit
-        /// the enchantment's glow uses: `SceneUtil::GlowUpdater`, with its clock made explicit.
+        /// A controller that shows a different sheet every frame, out of `mSheets`, on the unit the enchantment's
+        /// glow uses, each in a texture made for the frame: one whose list the mirror cannot read, as it reads a
+        /// `SceneUtil::GlowUpdater`'s and a `NifOsg::FlipController`'s.
         class FlipController : public SceneUtil::StateSetUpdater
         {
         public:
@@ -890,6 +891,19 @@ namespace Rtx::Testing
             return controller;
         }
 
+        /// The game's own update of `node`, frame `number` at `seconds` of the simulation: what consumes a
+        /// controller's reset before the walk applies the controller to its own copy.
+        void updateAt(osg::Node& node, const std::uint32_t number, const double seconds)
+        {
+            osg::ref_ptr<osg::FrameStamp> stamp = new osg::FrameStamp;
+            stamp->setFrameNumber(number);
+            stamp->setSimulationTime(seconds);
+            osgUtil::UpdateVisitor update;
+            update.setTraversalNumber(number);
+            update.setFrameStamp(stamp);
+            node.accept(update);
+        }
+
         /// A shape wearing `state`: on the node the way `NifOsg` builds one, or on the drawable
         /// under it, which is the other place a walk can meet a state set.
         osg::ref_ptr<osg::Group> makeShape(osg::StateSet* state, const bool onDrawable = false)
@@ -912,10 +926,10 @@ namespace Rtx::Testing
             return state;
         }
 
-        /// An animated material keeps every texture it has worn, so a controller cycling thirty-two caustic sheets
-        /// (`SceneUtil::GlowUpdater`) takes no slot and gives none back after the first cycle; the material's death
-        /// lets them all go. **The sheets cycle beside a diffuse that stays**, the game's glow shape: a ring sized
-        /// for the cycle alone would drop and retake the sheet due next from the second cycle on.
+        /// An animated material keeps every texture it has worn, so a controller cycling thirty-two sheets it does
+        /// not list takes no slot and gives none back after the first cycle; the material's death lets them all go.
+        /// **The sheets cycle beside a diffuse that stays**, the shape of the game's glow: a ring sized for the cycle
+        /// alone would drop and retake the sheet due next from the second cycle on.
         TEST_F(RtxSceneExtractorTest, anAnimatedMaterialKeepsEveryTextureItHasWorn)
         {
             osg::ref_ptr<FlipController> controller = makeFlip();
@@ -1175,6 +1189,78 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.refusals().count(Refused::Texture), 1u);
         }
 
+        /// **An enchanted glow's every sheet is held from its material's first frame**, as a flipbook's frames are:
+        /// `SceneUtil::addEnchantedGlow`'s thirty-two, turned sixteen a second on the unit after the diffuse and read
+        /// by direction, so through no unit. Met as each was shown, a sheet's first frame drew no glow at all, its slot
+        /// standing in for a map that is not a base colour: 31 of an enchanted weapon's first 120 frames. A frame a
+        /// sixteenth of a second, a lap and a quarter: slot `n` is sheet `n`, and the diffuse the slot past them.
+        TEST_F(RtxSceneExtractorTest, anEnchantedGlowsEverySheetIsHeldFromItsMaterialsFirstFrame)
+        {
+            const VFS::Manager vfs;
+            Resource::ResourceSystem resources(&vfs, 1.0, nullptr);
+            resources.getSceneManager()->setModelPrograms(Resource::ModelPrograms::Omitted);
+
+            osg::ref_ptr<osg::Group> sword = makeShape(shapeState());
+            const osg::ref_ptr<SceneUtil::GlowUpdater> glow
+                = SceneUtil::addEnchantedGlow(sword, &resources, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f), -1.0f);
+            ASSERT_EQ(glow->getTexUnit(), 1) << "the glow's unit is the one after the diffuse";
+            constexpr std::uint32_t count = 32;
+            ASSERT_EQ(glow->getTextures().size(), count);
+
+            // The archives here are empty, so every sheet is the image manager's one stand-in: each given a file of
+            // its own.
+            for (std::uint32_t at = 0; at < count; ++at)
+            {
+                osg::ref_ptr<osg::Image> image = new osg::Image;
+                image->setFileName("textures/magicitem/caust" + std::to_string(at) + ".dds");
+                glow->getTextures()[at]->setImage(image);
+            }
+
+            const TextureTable& textures = mScene.textures();
+            const MaterialIndex material(0);
+            for (std::uint32_t frame = 1; frame <= count + count / 4; ++frame)
+            {
+                SCOPED_TRACE("frame " + std::to_string(frame));
+                const double seconds = (frame - 1) / 16.0;
+                updateAt(*sword, frame, seconds);
+                runWorld(seconds - mWorldSeconds);
+
+                mScene.clearPlacement();
+                ExtractionStats stats;
+                const std::size_t spent = Testing::allocationsIn([&] { stats = walk(*sword, 0, frame); });
+                // From the second lap: OpenSceneGraph grows a texture's list of the state sets it is bound in at its
+                // first binding in the walk's copy, off the heap (`Flipbook`).
+                if (frame > count)
+                {
+                    EXPECT_EQ(spent, 0u) << "a glow turning reached the heap";
+                }
+                EXPECT_EQ(stats.mWornBeyondKept, 0u);
+
+                ASSERT_EQ(mScene.materials().getRows().size(), 1u);
+                EXPECT_EQ(mScene.materials().getRows()[material].mEnvironment, TextureIndex((frame - 1) % count));
+                EXPECT_EQ(mScene.materials().getRows()[material].mDiffuse, TextureIndex(count));
+                EXPECT_EQ(textures.getRows().size(), count + 1);
+                EXPECT_EQ(textures.getLiveCount(), count + 1);
+
+                const std::span<const MaterialFrame> held = mScene.materials().getFrames(material);
+                ASSERT_EQ(held.size(), count);
+                for (std::uint32_t at = 0; at < count; ++at)
+                {
+                    EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::nullopt }))
+                        << "sheet " << at;
+                    EXPECT_EQ(textures.getTier(TextureIndex(at)), HoldTier::Shown) << "sheet " << at;
+                }
+                if (frame > 1)
+                {
+                    EXPECT_TRUE(textures.getArrived().empty()) << "a sheet arrived as the glow turned to it";
+                    EXPECT_TRUE(textures.getFreed().empty());
+                }
+
+                mExtractor.retire();
+                mScene.clearArrivals();
+            }
+        }
+
         /// What `MWRender::TransparencyUpdater` does: sets its blend and its two uniforms up, and
         /// writes the fade every frame with no test that the uniform is there.
         class FadeController : public SceneUtil::StateSetUpdater
@@ -1194,6 +1280,107 @@ namespace Rtx::Testing
                 stateset->getUniform("actorFade")->set(mFade);
             }
         };
+
+        /// **A flipbook beside another controller is found inside their composite, and a flipbook turns only the map
+        /// its own link states.** `NifOsg` hangs one `SceneUtil::CompositeStateSetUpdater` on a node of two state-set
+        /// controllers and more, which a cast of the node's callback to the flip controller missed: the first shape's
+        /// four frames are held, slots 0 to 3, its diffuse the first of them. The second flipbook stands on a group
+        /// whose child states the unit again with a map of its own, so the flipbook turns nothing the surface reads
+        /// and none of its frames is taken: the child's map is slot 4, and the table holds five.
+        TEST_F(RtxSceneExtractorTest, aFlipbookIsFoundInACompositeAndTurnsOnlyWhatItsOwnLinkStates)
+        {
+            const Flipbook beside(0, 4, "beside_");
+            const Flipbook above(0, 4, "above_");
+
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+
+            osg::ref_ptr<osg::StateSet> state = new osg::StateSet;
+            paint(*state, *beside.mFrames.front()->getImage());
+            state->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+            osg::ref_ptr<osg::Group> faded = makeShape(state);
+            osg::ref_ptr<SceneUtil::CompositeStateSetUpdater> both = new SceneUtil::CompositeStateSetUpdater;
+            both->addController(new FadeController);
+            both->addController(beside.mController);
+            faded->addUpdateCallback(both);
+            root->addChild(faded);
+
+            osg::ref_ptr<osg::Group> group = new osg::Group;
+            paint(*group->getOrCreateStateSet(), *above.mFrames.front()->getImage());
+            group->addUpdateCallback(above.mController);
+            osg::ref_ptr<osg::StateSet> own = new osg::StateSet;
+            paint(*own, "textures/tx_own.dds");
+            own->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+            group->addChild(makeShape(own));
+            root->addChild(group);
+
+            walk(*root);
+
+            const auto materials = mScene.materials().getRows();
+            ASSERT_EQ(materials.size(), 2u);
+            EXPECT_EQ(materials[MaterialIndex(0)].mDiffuse, TextureIndex(0));
+            EXPECT_EQ(materials[MaterialIndex(1)].mDiffuse, TextureIndex(4));
+            EXPECT_TRUE(materials[MaterialIndex(1)].mAnimated) << "what stands under a controller is animated by it";
+
+            const std::span<const MaterialFrame> held = mScene.materials().getFrames(MaterialIndex(0));
+            ASSERT_EQ(held.size(), 4u);
+            for (std::uint32_t at = 0; at < 4; ++at)
+                EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 0 } }))
+                    << "frame " << at;
+            EXPECT_TRUE(mScene.materials().getFrames(MaterialIndex(1)).empty())
+                << "frames held for a map the flipbook's link does not state";
+            EXPECT_EQ(mScene.textures().getLiveCount(), 5u);
+        }
+
+        /// **A material holds four flipbooks' frames, and a fifth's arrive as it turns to them**
+        /// (`sFlipbooksMost`): five flip controllers in one composite, each turning a map of its own through two
+        /// frames, on units nought to four. The first four's eight frames are held, slots 0 to 7, each read through
+        /// its map's unit; the fifth's, the emissive map's, are met as shown, slot 8 on the first frame and slot 9 a
+        /// second later, the material keeping the one it wore.
+        TEST_F(RtxSceneExtractorTest, aMaterialHoldsFourFlipbooksAndAFifthsFramesArriveAsItTurns)
+        {
+            constexpr std::array roles{ TextureRole::Diffuse, TextureRole::Dark, TextureRole::Detail,
+                TextureRole::Decal, TextureRole::Emissive };
+            std::vector<Flipbook> flipbooks;
+            flipbooks.reserve(roles.size());
+            osg::ref_ptr<osg::StateSet> state = new osg::StateSet;
+            osg::ref_ptr<SceneUtil::CompositeStateSetUpdater> all = new SceneUtil::CompositeStateSetUpdater;
+            for (std::size_t at = 0; at < roles.size(); ++at)
+            {
+                const Flipbook& flipbook
+                    = flipbooks.emplace_back(static_cast<std::int32_t>(at), 2, "turned_" + std::to_string(at) + "_");
+                paint(*state, *flipbook.mFrames.front()->getImage(), roles[at]);
+                all->addController(flipbook.mController);
+            }
+            state->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
+            osg::ref_ptr<osg::Group> node = makeShape(state);
+            node->addUpdateCallback(all);
+
+            const MaterialIndex material(0);
+            for (std::uint32_t frame = 0; frame < 2; ++frame)
+            {
+                SCOPED_TRACE("frame " + std::to_string(frame));
+                mScene.clearPlacement();
+                walk(*node, 0, frame + 1);
+                mExtractor.retire();
+
+                ASSERT_EQ(mScene.materials().getRows().size(), 1u);
+                const Material& row = mScene.materials().getRows()[material];
+                EXPECT_EQ(row.mDiffuse, TextureIndex(0 + frame));
+                EXPECT_EQ(row.mDark, TextureIndex(2 + frame));
+                EXPECT_EQ(row.mDetail, TextureIndex(4 + frame));
+                EXPECT_EQ(row.mDecal, TextureIndex(6 + frame));
+                EXPECT_EQ(row.mEmissive, TextureIndex(8 + frame));
+
+                const std::span<const MaterialFrame> held = mScene.materials().getFrames(material);
+                ASSERT_EQ(held.size(), 8u);
+                for (std::uint32_t at = 0; at < 8; ++at)
+                    EXPECT_EQ(held[at],
+                        (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = static_cast<std::uint8_t>(at / 2) }))
+                        << "frame " << at;
+                EXPECT_EQ(mScene.textures().getLiveCount(), 9u + frame);
+                runWorld(1.0);
+            }
+        }
 
         /// A fade that arrives after a glow finds its own defaults, both apply, and nothing the fade set stays
         /// once it goes. **What an actor casting and then going invisible does**: the glow rides the root's update
@@ -1247,14 +1434,7 @@ namespace Rtx::Testing
             resources.getSceneManager()->setModelPrograms(Resource::ModelPrograms::Omitted);
 
             const auto frame = [&](osg::Group& root, std::uint32_t number, double seconds) {
-                osg::ref_ptr<osg::FrameStamp> stamp = new osg::FrameStamp;
-                stamp->setFrameNumber(number);
-                stamp->setSimulationTime(seconds);
-                osgUtil::UpdateVisitor update;
-                update.setTraversalNumber(number);
-                update.setFrameStamp(stamp);
-                root.accept(update);
-
+                updateAt(root, number, seconds);
                 runWorld(seconds - mWorldSeconds);
                 mScene.clearPlacement();
                 walk(root, 0, number);
@@ -1274,9 +1454,20 @@ namespace Rtx::Testing
                 door->getStateSet()->getTextureAttribute(1, osg::StateAttribute::TEXTURE));
             ASSERT_NE(sheet, nullptr) << "the glow's unit is the one after the diffuse";
             const_cast<osg::Image*>(sheet->getImage())->setFileName("textures/magicitem/caust00.dds");
+            // The sheets held ahead for as long as the glow turns them, thirty-two of the one image here, and given
+            // back with it: the updater stays on the door, turning nothing.
+            const auto sheetsHeld = [&] {
+                return mScene.materials()
+                    .getFrames(mScene.placements().getRows().items().front().mInstance.mMaterial)
+                    .size();
+            };
             EXPECT_NE(frame(*door, 1, 10.0).mEnvironment, sNoRow) << "the glow the spell put on";
+            EXPECT_EQ(sheetsHeld(), 32u);
             EXPECT_NE(frame(*door, 2, 10.5).mEnvironment, sNoRow) << "half way through";
+            EXPECT_EQ(sheetsHeld(), 32u);
             EXPECT_EQ(frame(*door, 3, 11.5).mEnvironment, sNoRow) << "ended on the frame the game ended it";
+            EXPECT_EQ(sheetsHeld(), 0u);
+            EXPECT_EQ(mScene.textures().getLiveCount(), 1u) << "the door's own map, and no sheet";
             EXPECT_EQ(frame(*door, 4, 12.0).mEnvironment, sNoRow) << "and it stays ended";
 
             // A permanent glow recoloured: one and nought decode to themselves, so the colours are
@@ -1288,6 +1479,16 @@ namespace Rtx::Testing
             glow->setColor(osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
             EXPECT_EQ(frame(*sword, 6, 13.5).mEnvironmentColour, osg::Vec3f(0.0f, 0.0f, 1.0f))
                 << "the new colour on the frame it was given";
+
+            // **A glow that ends on a shape stating nothing else leaves a surface nothing describes, and its sheets
+            // go all the same**: read past the description, they stood for as long as the shape did.
+            osg::ref_ptr<osg::Group> bare = makeShape(new osg::StateSet);
+            SceneUtil::addEnchantedGlow(bare, &resources, osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), 1.0f);
+            EXPECT_NE(frame(*bare, 7, 20.0).mEnvironment, sNoRow);
+            EXPECT_EQ(sheetsHeld(), 32u);
+            EXPECT_EQ(frame(*bare, 8, 21.5).mEnvironment, sNoRow);
+            EXPECT_EQ(sheetsHeld(), 0u);
+            EXPECT_EQ(mScene.textures().getLiveCount(), 0u) << "a sheet outlived the glow that turned it";
         }
 
         /// A material read once keeps every map it names for as long as it stands. The walk's own

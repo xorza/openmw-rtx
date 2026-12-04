@@ -570,19 +570,24 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   time; and the model list handed over on the main thread, which loads each model twice
   (`research/2026-12-02-crossing-holds-for-what-the-game-inserts.md`).
 - **A flipbook's every frame stands with its material** (`MaterialTable::setFrames`, `MaterialResolver::takeAhead`):
-  the mirror reads a `NifOsg::FlipController`'s whole list where it finds a node's controllers, and the scene's
-  material holds each frame at its own tier and asks it as the map it turns is asked, so a change of cells waits for
-  them all and a turn shows a texture that stands. A flipbook is resident as one thing wherever one is shipped as one
-  texture, Unity's a grid of sub-images
+  the mirror reads the whole list of a `NifOsg::FlipController` and of an enchanted glow's `SceneUtil::GlowUpdater`
+  where it finds a node's controllers (`FlipbookFinder`), and the scene's material holds each frame at its own tier
+  and asks it as the map it turns is asked, so a change of cells waits for them all and a turn shows a texture that
+  stands. The map a flipbook turns is the one its own state set states at the unit it writes (`flippedMaps`), which a
+  model at rest answers as one under its clock does: what the game preloads and what the ring stands hold the frames
+  before a walk meets the model. A flipbook is resident as one thing wherever one is shipped as one texture, Unity's a
+  grid of sub-images
   ([Unity](https://docs.unity.com/en-us/engine/current/manual/visual-effects/particle-systems/particle-system-modules/part-sys-tex-sheet-anim-module));
   a `NiFlipController`'s is a file a frame. It costs a slot and a file a frame for as long as the material stands, 37
   and 12.3 MiB for the flipbook reported, and a material holds 256 at the most (`MaterialTable::sFramesMost`). A frame
   that stands nothing is counted as shown from the first, since its turn is a second away.
   Refused: each frame met as the flipbook turns to it, which drew the stand-in's grey over an additive surface on 38
-  of a replacer's first 180 frames, and asked nothing for a frame the flipbook left before it stood; the frame that
-  stood last shown until the next has, which stutters the first lap and keeps the second fault; a stand-in that adds
-  nothing to a blend, which shows no lightning for those frames
-  (`research/2026-12-04-flipbook-frames-arrive-as-shown.md`).
+  of a replacer's first 180 frames, drew no glow on 31 of an enchanted blade's first 120, and asked nothing for a frame
+  the flipbook left before it stood; the frame that stood last shown until the next has, which stutters the first lap
+  and keeps the second fault; a stand-in that adds nothing to a blend, which shows no lightning for those frames; the
+  map found as the one showing a frame of the list, which a model at rest need not show
+  (`research/2026-12-04-flipbook-frames-arrive-as-shown.md`,
+  `research/2026-12-04-glow-sheets-and-flipbooks-at-rest.md`).
 - **What is counted as missing or coarse is what is shown** (`isShown`, `ResidencyReport::mMissingShown`,
   `mBelowWant`): the residents of `HoldTier::Shown` and above that stand nothing, and the textures of those tiers
   planned below their want. What is held hidden, a predicted band's ground and what is asked ahead of a cell, is in

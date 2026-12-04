@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -12,6 +13,9 @@
 #include <osg/ref_ptr>
 
 #include <components/misc/result.hpp>
+#include <components/rtx/common/runs.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
+#include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
 #include <components/rtx/mirror/nodekind.hpp>
 #include <components/rtx/mirror/shading.hpp>
@@ -77,8 +81,15 @@ namespace Rtx
         /// and into every branch of a day-night switch.
         void descend(osg::Node& node);
 
-        /// Puts `stateSet` at the near end of the chain, with the fade resolved through it.
-        void pushShading(const osg::StateSet& stateSet);
+        /// Puts `stateSet`, `node`'s own, at the near end of the chain, with the fade resolved through it and the
+        /// flipbooks `node`'s controllers turn it through.
+        void pushShading(osg::Node& node, const osg::StateSet& stateSet);
+
+        /// Takes the chain back to `links` state sets, with the flipbooks of those it drops.
+        void popShading(std::size_t links);
+
+        /// The maps of `reading` the chain's flipbooks turn, appended to `into`, and the run they are.
+        Run takeFlipped(const MaterialReading& reading, std::vector<FlippedMap>& into) const;
 
         /// Walks `root` under `mask`, the state above first in force, taking each drawable into `mInto`.
         void walk(const osg::Node& root, osg::Node::NodeMask mask, ThreadContent& content);
@@ -119,6 +130,13 @@ namespace Rtx
         /// The state sets in force where the walk is standing, nearest last. Kept across walks and
         /// refilled, because a model is hundreds of drawables and the thread reads thousands.
         std::vector<Shading> mShading;
+
+        /// The flipbooks of the controllers on the nodes whose state sets are in force, a run a link
+        /// (`Shading::mFlipbooks`), and this thread's own finder of them. Read and never run: **a model at rest
+        /// holds its flipbooks' every frame**, since what stands it ahead of its cell is there for the walk that
+        /// meets it under its clock.
+        std::vector<Flipbook> mFlipbooks;
+        FlipbookFinder mFlipbookFinder;
 
         osg::ref_ptr<const osg::StateSet> mAbove;
     };

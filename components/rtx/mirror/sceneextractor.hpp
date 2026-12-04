@@ -320,8 +320,8 @@ namespace Rtx
             mPhase.expect(Phase::Walking);
             return mMeshes.adopt(drawable, reading);
         }
-        MaterialResolver::Resolved adoptMaterial(
-            const MaterialReading& reading, std::span<const osg::StateSet* const> chain) override;
+        MaterialResolver::Resolved adoptMaterial(const MaterialReading& reading,
+            std::span<const osg::StateSet* const> chain, std::span<const FlippedMap> flipped) override;
         void releaseMesh(const osg::Drawable& drawable) override { mMeshes.release(drawable); }
         void releaseMaterial(const osg::StateSet* key) override { mMaterials.release(key); }
         SceneDesc& getScene() override { return mScene; }

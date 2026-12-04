@@ -64,6 +64,10 @@ conflict here resolves by keeping the seam:
   roots apart without addresses; `SceneUtil::LampBody` on a light's group, so a lamp's model adds no glow its light
   already delivers; `SceneUtil::EmbeddedImage` on an image a NIF carries inside it, which has no file to key by.
 - `SceneUtil::StateSetUpdater::getGeneration`, which `reset` bumps, so the mirror's copy of a glow follows a reset.
+- `SceneUtil::GlowUpdater::getTextures` and `getTexUnit`, and `NifOsg::FlipController::getTexSlot` beside its
+  `getTextures` (the user's yes, 2026-12-04): the mirror holds every frame a flipbook turns ahead of its turn
+  (`docs/architecture.md`, "A flipbook's every frame stands with its material"), which takes the list and the unit it
+  is written to.
 - The pose hook in `RenderingManager`'s intersection visitor (`Renderer::poseForIntersection`): the ray tracer culls no
   world, so the crosshair met every actor in its bind pose.
 - `LocalMap::requestMap` asks again for a tile the renderer gave up (`OffscreenView::isAbandoned`).

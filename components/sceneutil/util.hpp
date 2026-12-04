@@ -38,6 +38,9 @@ namespace SceneUtil
 
         void setDuration(float duration);
 
+        std::int32_t getTexUnit() const { return mTexUnit; }
+        const std::vector<osg::ref_ptr<osg::Texture2D>>& getTextures() const { return mTextures; }
+
     private:
         std::int32_t mTexUnit;
         osg::Vec4f mColor;

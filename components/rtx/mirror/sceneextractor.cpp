@@ -142,7 +142,7 @@ namespace Rtx
         void descend(osg::Node& node, NodeKind kind);
 
         /// Puts `stateSet` at the near end of the chain, with the fade resolved through it.
-        void pushShading(const osg::StateSet& stateSet, std::optional<Run> controlled);
+        void pushShading(const osg::StateSet& stateSet, const Shading::Controlled& controlled);
 
         /// A node's or a drawable's own state set, or where a controller rewrites it, the mirror's
         /// copy `animated` in its place: what a rasterizing cull would apply over what is above.
@@ -549,7 +549,7 @@ namespace Rtx
         enterTransform(node, identityOf(node), mKinds.of(node));
     }
 
-    void SceneExtractor::Traversal::pushShading(const osg::StateSet& stateSet, const std::optional<Run> controlled)
+    void SceneExtractor::Traversal::pushShading(const osg::StateSet& stateSet, const Shading::Controlled& controlled)
     {
         mShading.push_back(Shading::under(mShading, stateSet, controlled, &mExtractor.mChainKeys));
     }
@@ -559,11 +559,12 @@ namespace Rtx
     {
         if (animated.mStateSet != nullptr)
         {
-            pushShading(*animated.mStateSet, animated.mFlipbooks);
+            pushShading(
+                *animated.mStateSet, Shading::Controlled{ .mRewritten = true, .mFlipbooks = animated.mFlipbooks });
             mChangeable = true;
         }
         else if (own != nullptr)
-            pushShading(*own, std::nullopt);
+            pushShading(*own, {});
     }
 
     void SceneExtractor::Traversal::apply(osg::Drawable& drawable)
@@ -797,8 +798,8 @@ namespace Rtx
         return went;
     }
 
-    MaterialResolver::Resolved SceneExtractor::adoptMaterial(
-        const MaterialReading& reading, const std::span<const osg::StateSet* const> chain)
+    MaterialResolver::Resolved SceneExtractor::adoptMaterial(const MaterialReading& reading,
+        const std::span<const osg::StateSet* const> chain, const std::span<const FlippedMap> flipped)
     {
         mPhase.expect(Phase::Walking);
 
@@ -806,7 +807,7 @@ namespace Rtx
         if (key != nullptr && reading.mGroundcover)
             key = mChainKeys.join(key, *mGroundcoverOverride, false, true);
 
-        return MaterialResolver::Resolved{ .mIndex = mMaterials.adopt(key, reading), .mKey = key };
+        return MaterialResolver::Resolved{ .mIndex = mMaterials.adopt(key, reading, flipped), .mKey = key };
     }
 
     MaterialResolver::Animation SceneExtractor::animate(osg::Node& node, const std::size_t placement)

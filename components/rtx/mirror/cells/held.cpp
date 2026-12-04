@@ -50,7 +50,8 @@ namespace Rtx
 
         for (const PreparedPart& part : model.mParts)
         {
-            const MaterialResolver::Resolved material = into.adoptMaterial(part.mMaterial, model.chainOf(part));
+            const MaterialResolver::Resolved material
+                = into.adoptMaterial(part.mMaterial, model.chainOf(part), model.flippedOf(part));
             const MeshIndex mesh = into.adoptMesh(*part.mDrawable, model.readingOf(part));
 
             held.mParts.push_back(AdoptedPart{

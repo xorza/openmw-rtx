@@ -1,6 +1,5 @@
 #pragma once
 
-#include <optional>
 #include <span>
 
 #include <components/rtx/common/runs.hpp>
@@ -35,6 +34,17 @@ namespace Rtx
     /// to the traversal.
     struct Shading
     {
+        /// What controllers make of a link: nothing, of nearly every state set.
+        struct Controlled
+        {
+            /// Whether the state set is the mirror's copy, which a controller rewrites (`mAnimated`): never a
+            /// template's, whose clock is nobody's to run.
+            bool mRewritten = false;
+
+            /// `mFlipbooks`.
+            Run mFlipbooks{};
+        };
+
         const osg::StateSet* mStateSet = nullptr;
 
         /// How much of an actor there is at this point of the chain, resolved as the chain is built
@@ -46,8 +56,8 @@ namespace Rtx
         /// reads a known state set again instead of handing back the slot it already has.
         bool mAnimated = false;
 
-        /// The flipbooks this link's controllers turn its textures through, a run of the resolver's
-        /// (`MaterialResolver::animate`): empty for a node's own state set and for nearly every controller's.
+        /// The flipbooks this link's controllers turn its textures through, a run of the list the walk that built the
+        /// chain keeps (`MaterialResolver::animate`, `TemplateWalk`): empty for nearly every link.
         Run mFlipbooks{};
 
         /// Whether this state set or any above it is a controller's, resolved as the chain is built the way `mFade` is.
@@ -90,12 +100,10 @@ namespace Rtx
         /// `keys` holds where it takes more than one link. The one construction of a link, so a field added here is set
         /// by every walk that builds a chain.
         ///
-        /// @param controlled nothing for a node's own state set; for the mirror's copy a controller rewrites, the
-        ///        flipbooks its controllers turn it through (`mFlipbooks`), an empty run where none does.
         /// @param keys null for a walk that keys no material itself: the cell ring's reader, whose readings the frame
         ///        keys as it adopts them.
         static Shading under(std::span<const Shading> chain, const osg::StateSet& stateSet,
-            std::optional<Run> controlled, ChainKeys* keys);
+            const Controlled& controlled, ChainKeys* keys);
 
         /// What a material read off the chain down to here is held under: `mMaterialKey`, or this
         /// link's own state set where nothing on the chain states anything, which keys the

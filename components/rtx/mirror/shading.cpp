@@ -23,9 +23,9 @@ namespace Rtx
     }
 
     Shading Shading::under(const std::span<const Shading> chain, const osg::StateSet& stateSet,
-        const std::optional<Run> controlled, ChainKeys* const keys)
+        const Controlled& controlled, ChainKeys* const keys)
     {
-        const bool animated = controlled.has_value();
+        const bool animated = controlled.mRewritten;
         const Shading* const above = chain.empty() ? nullptr : &chain.back();
         const bool states = describesAnything(stateSet);
         const osg::StateSet* const key = keys != nullptr
@@ -36,7 +36,7 @@ namespace Rtx
             .mStateSet = &stateSet,
             .mFade = fadeThrough(stateSet, above != nullptr ? above->mFade : Fade{}),
             .mAnimated = animated,
-            .mFlipbooks = controlled.value_or(Run{}),
+            .mFlipbooks = controlled.mFlipbooks,
             .mAnimatedThrough = animated || (above != nullptr && above->mAnimatedThrough),
             .mClockwise = above != nullptr && above->mClockwise,
             .mClockwiseLocked = above != nullptr && above->mClockwiseLocked,

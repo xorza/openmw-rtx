@@ -1,6 +1,8 @@
 #include "templatewalk.hpp"
 
 #include <algorithm>
+#include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -22,7 +24,9 @@
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/runs.hpp>
+#include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
+#include <components/rtx/mirror/shading.hpp>
 #include <components/rtx/mirror/worlddescent.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 
@@ -88,8 +92,9 @@ namespace Rtx
         mTurnPath.clear();
         mModes = NightDayModes{};
         mShading.clear();
+        mFlipbooks.clear();
         if (mAbove != nullptr)
-            pushShading(*mAbove);
+            mShading.push_back(Shading::under(mShading, *mAbove, {}, nullptr));
         setTraversalMask(mask);
 
         // OSG's visitor API is non-const throughout, and this walk writes nothing: the cast happens
@@ -123,12 +128,42 @@ namespace Rtx
                 return;
             }
         into.mChainOf.push_back(chain);
-        into.mReadings.push_back(MaterialResolver::read(mShading, *mContent));
+        const MaterialReading& reading = into.mReadings.emplace_back(MaterialResolver::read(mShading, *mContent));
+        into.mFlippedOf.push_back(takeFlipped(reading, into.mFlipped));
     }
 
-    void TemplateWalk::pushShading(const osg::StateSet& stateSet)
+    void TemplateWalk::pushShading(osg::Node& node, const osg::StateSet& stateSet)
     {
-        mShading.push_back(Shading::under(mShading, stateSet, std::nullopt, nullptr));
+        std::array<Flipbook, sFlipbooksMost> found;
+        const std::size_t count = mFlipbookFinder.find(node, found);
+        const Run flipbooks{ .mOffset = static_cast<std::uint32_t>(mFlipbooks.size()),
+            .mCount = static_cast<std::uint32_t>(count) };
+        mFlipbooks.insert(mFlipbooks.end(), found.begin(), found.begin() + count);
+
+        mShading.push_back(Shading::under(mShading, stateSet, Shading::Controlled{ .mFlipbooks = flipbooks }, nullptr));
+    }
+
+    void TemplateWalk::popShading(const std::size_t links)
+    {
+        assert(links <= mShading.size() && "a chain taken back to more links than it has");
+        std::uint32_t dropped = 0;
+        for (const Shading& link : std::span<const Shading>(mShading).subspan(links))
+            dropped += link.mFlipbooks.mCount;
+        mFlipbooks.resize(mFlipbooks.size() - dropped);
+        mShading.resize(links);
+    }
+
+    Run TemplateWalk::takeFlipped(const MaterialReading& reading, std::vector<FlippedMap>& into) const
+    {
+        if (!reading.mDescribed.has_value() || mFlipbooks.empty())
+            return Run{};
+
+        std::array<FlippedMap, sFlipbooksMost> flipped;
+        const std::size_t count = flippedMaps(mShading, mFlipbooks, *reading.mDescribed, flipped);
+        const Run run{ .mOffset = static_cast<std::uint32_t>(into.size()),
+            .mCount = static_cast<std::uint32_t>(count) };
+        into.insert(into.end(), flipped.begin(), flipped.begin() + count);
+        return run;
     }
 
     void TemplateWalk::apply(osg::Node& node)
@@ -140,11 +175,11 @@ namespace Rtx
         const std::size_t held = mShading.size();
 
         if (const osg::StateSet* own = node.getStateSet())
-            pushShading(*own);
+            pushShading(node, *own);
 
         descend(node);
 
-        mShading.resize(held);
+        popShading(held);
     }
 
     void TemplateWalk::apply(osg::Transform& node)
@@ -182,14 +217,14 @@ namespace Rtx
         const std::size_t held = mShading.size();
 
         if (const osg::StateSet* own = drawable.getStateSet())
-            pushShading(*own);
+            pushShading(drawable, *own);
 
         if (ModelMaterials* const* const materials = std::get_if<ModelMaterials*>(&mInto))
             takeMaterial(drawable, **materials);
         else
             take(drawable, *std::get<PreparedModel*>(mInto));
 
-        mShading.resize(held);
+        popShading(held);
     }
 
     void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into)
@@ -233,6 +268,7 @@ namespace Rtx
         const auto chained = static_cast<std::uint32_t>(into.mChains.size());
         MaterialResolver::chainOf(mShading, into.mChains);
         part.mChain = Run{ .mOffset = chained, .mCount = static_cast<std::uint32_t>(into.mChains.size()) - chained };
+        part.mFlipped = takeFlipped(part.mMaterial, into.mFlipped);
         part.mLocal = osg::Matrixf(mHere);
         part.mClockwise = clockwiseThrough(mShading);
         part.mModes = mModes;

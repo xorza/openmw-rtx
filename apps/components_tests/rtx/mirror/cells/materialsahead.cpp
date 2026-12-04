@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -9,11 +10,13 @@
 #include <osg/Group>
 #include <osg/MatrixTransform>
 #include <osg/Node>
+#include <osg/Texture2D>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/nifosg/controller.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
@@ -21,6 +24,7 @@
 #include <components/rtx/mirror/cells/materialsahead.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/textureasks.hpp>
@@ -200,6 +204,63 @@ namespace Rtx::Testing
             for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at)
                 if (mScene.textures().isLive(TextureIndex(at)))
                     EXPECT_EQ(mScene.textures().getTier(TextureIndex(at)), HoldTier::Hidden);
+        }
+
+        /// **A model told holds its flipbook's every frame, though nothing turns it**: a quad whose map a
+        /// `NifOsg::FlipController` turns through four frames, none of them the texture the model names at rest,
+        /// which was all a model told asked ahead: the frames were read as the cell stood, a walk across a cell's
+        /// edge reading a set of them in one frame. Told and adopted, the rest texture is slot 4 behind the frames,
+        /// each held `Hidden` and asked at its floor, through the diffuse's unit. The clone the game stands is the
+        /// walk's to key, a controller on its chain: a second material, whose frames are those four slots, standing.
+        TEST_F(RtxMaterialsAheadTest, aModelToldHoldsItsFlipbooksEveryFrame)
+        {
+            std::vector<osg::ref_ptr<osg::Texture2D>> frames;
+            frames.reserve(4);
+            for (std::uint32_t at = 0; at < 4; ++at)
+                frames.push_back(new osg::Texture2D(makeImage("textures/water" + std::to_string(at) + ".dds", 64, 64)));
+
+            osg::ref_ptr<osg::Group> model = new osg::Group;
+            paint(*model->getOrCreateStateSet(), *makeImage("textures/water_rest.dds", 64, 64));
+            model->addUpdateCallback(new NifOsg::FlipController(0, 1.0f, frames));
+            model->addChild(makeQuad());
+
+            follow(*mRoot);
+            ahead().read(*model);
+            const ExtractionStats adopted = walk();
+            EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1 }));
+            EXPECT_EQ(adopted.mMaterialsAdded, 1u);
+
+            const TextureTable& textures = mScene.textures();
+            ASSERT_EQ(textures.getRows().size(), 5u);
+            for (std::uint32_t at = 0; at < 5; ++at)
+            {
+                EXPECT_EQ(textures.getTier(TextureIndex(at)), HoldTier::Hidden) << "slot " << at;
+                EXPECT_EQ(textures.getWant(TextureIndex(at)), sTextureLevels - 1) << "slot " << at;
+            }
+            EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, TextureIndex(4));
+            const std::span<const MaterialFrame> held = mScene.materials().getFrames(MaterialIndex(0));
+            ASSERT_EQ(held.size(), 4u);
+            for (std::uint32_t at = 0; at < 4; ++at)
+                EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 0 } }))
+                    << "frame " << at;
+
+            osg::ref_ptr<osg::MatrixTransform> clone = new osg::MatrixTransform;
+            clone->addChild(model);
+            mRoot->addChild(clone);
+            const ExtractionStats met = walk();
+            EXPECT_EQ(met.mMaterialsAdded, 1u);
+            EXPECT_EQ(textures.getRows().size(), 5u) << "a frame was read anew by the walk that met its model";
+            EXPECT_EQ(textures.getLiveCount(), 5u);
+            const std::span<const MaterialFrame> turned = mScene.materials().getFrames(MaterialIndex(1));
+            ASSERT_EQ(turned.size(), 4u);
+            for (std::uint32_t at = 0; at < 4; ++at)
+            {
+                EXPECT_EQ(turned[at].mTexture, TextureIndex(at)) << "frame " << at;
+                EXPECT_EQ(textures.getTier(TextureIndex(at)), HoldTier::Shown) << "frame " << at;
+            }
+
+            mRoot->removeChild(clone);
+            walk();
         }
 
         /// **A walk adopts thirty-two materials, and the models held are a thousand and twenty-four at the most, the
