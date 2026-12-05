@@ -124,6 +124,10 @@ namespace Rtx::Testing
             osg::Vec3f mPosition{};
             osg::Vec3f mRotation{};
             float mScale = 1.0f;
+
+            /// A tree's model scale (its `BNAM`), which the paging multiplies into `mScale` per axis.
+            osg::Vec3f mModelScale{ 1.0f, 1.0f, 1.0f };
+
             std::uint32_t mGate = Terrain::sNoGate;
         };
 
@@ -193,7 +197,8 @@ namespace Rtx::Testing
                                 .mRefNum = placed.mRefNum,
                                 .mPosition = placed.mPosition,
                                 .mRotation = placed.mRotation,
-                                .mScale = placed.mScale,
+                                .mScale = osg::componentMultiply(
+                                    osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale),
                                 .mGate = placed.mGate,
                             });
 
@@ -449,7 +454,8 @@ namespace Rtx::Testing
             osg::ref_ptr<SceneUtil::PositionAttitudeTransform> stand = new SceneUtil::PositionAttitudeTransform;
             stand->setPosition(placed.mPosition);
             stand->setAttitude(Misc::Convert::makeOsgQuat(position));
-            stand->setScale(osg::Vec3f(placed.mScale, placed.mScale, placed.mScale));
+            stand->setScale(
+                osg::componentMultiply(osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale));
 
             osg::Matrix matrix;
             stand->computeLocalToWorldMatrix(matrix, nullptr);
@@ -1601,6 +1607,36 @@ namespace Rtx::Testing
             mScene.placements().forEachPlaced(
                 [&](PlacementIndex, const PlacementRow& row) { clockwise += row.mInstance.mClockwise ? 1 : 0; });
             EXPECT_EQ(clockwise, 1u) << "the mirrored sheet, and neither the tree nor a cell's ground";
+        }
+
+        /// **A reference scaled per axis stands so, and the size rule reads its largest axis**, as the paging scales
+        /// a tree by its model's scale beside its own. A tree at scale 1 with a model scale of (1, 2, 4) stands its
+        /// sheet's lift of five at 1000 + 5 · 4 = 1020, its axes two and four times longer along y and z. Its radius
+        /// is 424.26 · 4 = 1697.1, which a threshold of 1000 admits where one of x's 424.3 would not (the eye half a
+        /// cell in, cell 3 two and a half cells away, as in the size rule's own test).
+        TEST_F(RtxCellStreamerTest, aReferenceScaledPerAxisStandsSoAndIsSizedByItsLargestAxis)
+        {
+            const Placed tree{ .mCell = osg::Vec2i(3, 0),
+                .mModel = "tree.nif",
+                .mRefNum = ESM::RefNum{ 1, 0 },
+                .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 1000.0f),
+                .mModelScale = osg::Vec3f(1.0f, 2.0f, 4.0f) };
+            mStorage.mPlaced = { tree };
+            mRing.setMinSize(1000.0f / (2.5f * sCellSize));
+            start();
+
+            ASSERT_EQ(fill().mDistantStatics, 1u) << "admitted by its largest axis";
+
+            std::vector<osg::Matrixf> lifted;
+            mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+                if (row.mInstance.mTransform.getTrans().z() > 50.0f)
+                    lifted.push_back(row.mInstance.mTransform);
+            });
+            ASSERT_EQ(lifted.size(), 1u);
+            EXPECT_LT((lifted[0].getTrans() - osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 1020.0f)).length(), 0.01f);
+            EXPECT_LT((osg::Vec3f(lifted[0].getScale()) - osg::Vec3f(1.0f, 2.0f, 4.0f)).length(), 0.001f);
+            EXPECT_LT((osg::Vec3f(0.0f, 0.0f, 5.0f) * gameStands(tree) - lifted[0].getTrans()).length(), 0.01f)
+                << "where the game stands it";
         }
 
         /// What the size rule admits is a prefix of the cell's placements, largest first, and a

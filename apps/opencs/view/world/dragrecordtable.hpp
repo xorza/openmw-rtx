@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <set>
 #include <vector>
 
 #include <QTableView>
@@ -34,12 +35,20 @@ namespace CSVWorld
         CSMDoc::Document& mDocument;
         bool mEditLock;
 
+    private:
+        std::set<std::int32_t> mUnavailableColumns;
+
     public:
         explicit DragRecordTable(CSMDoc::Document& document, QWidget* parent = nullptr);
 
         virtual std::vector<CSMWorld::UniversalId> getDraggedRecords() const = 0;
 
         void setEditLock(bool locked);
+
+        void setColumnAvailable(std::int32_t column, bool available);
+        ///< An unavailable column is hidden and can not be shown by the user.
+
+        bool isColumnAvailable(std::int32_t column) const;
 
     protected:
         void startDragFromTable(const DragRecordTable& table, const QModelIndex& index);

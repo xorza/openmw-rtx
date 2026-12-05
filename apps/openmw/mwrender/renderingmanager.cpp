@@ -48,6 +48,7 @@
 #include <components/sceneutil/writescene.hpp>
 #include <components/settings/values.hpp>
 #include <components/sky/sundisc.hpp>
+#include <components/sptosg/sptloader.hpp>
 #include <components/terrain/quadtreeworld.hpp>
 #include <components/terrain/terraingrid.hpp>
 
@@ -185,6 +186,7 @@ namespace MWRender
         NifOsg::Loader::setHiddenNodeMask(Mask_UpdateVisitor);
         NifOsg::Loader::setIntersectionDisabledNodeMask(Mask_Effect);
         NifOsg::Loader::setSoftEffectEnabled(Settings::shaders().mSoftParticles);
+        SptOsg::Loader::setBillboardNodeMask(Mask_Billboard);
 
         updateProjectionMatrix();
     }

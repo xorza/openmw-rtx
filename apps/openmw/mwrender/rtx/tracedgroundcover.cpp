@@ -71,7 +71,7 @@ namespace MWRender
                         .mRefNum = reading.mRef.mRefNum,
                         .mPosition = reading.mRef.mPos.asVec3(),
                         .mRotation = reading.mRef.mPos.asRotationVec3(),
-                        .mScale = reading.mRef.mScale,
+                        .mScale = osg::Vec3f(reading.mRef.mScale, reading.mRef.mScale, reading.mRef.mScale),
                     };
                     if (known)
                         said->second = ref;

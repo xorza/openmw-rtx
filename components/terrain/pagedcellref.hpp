@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 
 #include <osg/Vec3f>
@@ -38,12 +39,16 @@ namespace Terrain
         ESM::RefNum mRefNum{};
         osg::Vec3f mPosition{};
         osg::Vec3f mRotation{};
-        float mScale = 1.f;
+        /// Per axis: the reference's own scale on each, times a tree's model scale (its `BNAM`).
+        osg::Vec3f mScale{ 1.f, 1.f, 1.f };
 
         /// The gate that says whether it stands in the distance, where a script that runs only while its
         /// cell is active enables or disables it, so the content files' answer is not the game's
         /// (`MWScript::VisibilityGates`).
         std::uint32_t mGate = sNoGate;
+
+        /// The largest of `mScale`, for the bound and the LOD distances.
+        float getMaxScale() const { return std::max(mScale.x(), std::max(mScale.y(), mScale.z())); }
     };
 
 }

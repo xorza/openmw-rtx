@@ -46,6 +46,22 @@ void CSVWorld::DragRecordTable::setEditLock(bool locked)
     mEditLock = locked;
 }
 
+void CSVWorld::DragRecordTable::setColumnAvailable(std::int32_t column, bool available)
+{
+    if (available)
+        mUnavailableColumns.erase(column);
+    else
+    {
+        mUnavailableColumns.insert(column);
+        setColumnHidden(column, true);
+    }
+}
+
+bool CSVWorld::DragRecordTable::isColumnAvailable(std::int32_t column) const
+{
+    return !mUnavailableColumns.contains(column);
+}
+
 void CSVWorld::DragRecordTable::dragEnterEvent(QDragEnterEvent* event)
 {
     event->acceptProposedAction();

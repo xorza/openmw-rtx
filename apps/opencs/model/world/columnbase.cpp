@@ -22,6 +22,11 @@ std::string CSMWorld::ColumnBase::getTitle() const
     return Columns::getName(static_cast<Columns::ColumnId>(mColumnId));
 }
 
+std::vector<CSMWorld::UniversalId::Type> CSMWorld::ColumnBase::getRecordTypes() const
+{
+    return {};
+}
+
 std::int32_t CSMWorld::ColumnBase::getId() const
 {
     return mColumnId;

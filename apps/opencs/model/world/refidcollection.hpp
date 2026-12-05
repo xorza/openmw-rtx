@@ -38,6 +38,7 @@ namespace CSMWorld
     {
         bool mEditable;
         bool mUserEditable;
+        std::vector<UniversalId::Type> mRecordTypes;
 
     public:
         RefIdColumn(std::int32_t columnId, Display displayType, std::int32_t flag = Flag_Table | Flag_Dialogue,
@@ -46,6 +47,10 @@ namespace CSMWorld
         bool isEditable() const override;
 
         bool isUserEditable() const override;
+
+        std::vector<UniversalId::Type> getRecordTypes() const override;
+
+        void addRecordType(UniversalId::Type type);
     };
 
     class RefIdCollection : public CollectionBase, public NestedCollection

@@ -348,12 +348,14 @@ target_sources(
         view/world/infocreator.cpp
         view/world/landcreator.cpp
         view/world/nestedtable.cpp
+        view/world/objectswindowsubview.cpp
         view/world/pathgridcreator.cpp
         view/world/previewsubview.cpp
         view/world/recordbuttonbar.cpp
         view/world/recordstatusdelegate.cpp
         view/world/referenceablecreator.cpp
         view/world/referencecreator.cpp
+        view/world/refidtypeproxymodel.cpp
         view/world/regionmap.cpp
         view/world/regionmapsubview.cpp
         view/world/scenesubview.cpp
@@ -368,6 +370,7 @@ target_sources(
         view/world/tableeditidaction.cpp
         view/world/tableheadermouseeventhandler.cpp
         view/world/tablesubview.cpp
+        view/world/tablesubviewbase.cpp
         view/world/util.cpp
         view/world/vartypedelegate.cpp
     PUBLIC
@@ -475,12 +478,14 @@ target_sources(
                 view/world/infocreator.hpp
                 view/world/landcreator.hpp
                 view/world/nestedtable.hpp
+                view/world/objectswindowsubview.hpp
                 view/world/pathgridcreator.hpp
                 view/world/previewsubview.hpp
                 view/world/recordbuttonbar.hpp
                 view/world/recordstatusdelegate.hpp
                 view/world/referenceablecreator.hpp
                 view/world/referencecreator.hpp
+                view/world/refidtypeproxymodel.hpp
                 view/world/regionmap.hpp
                 view/world/regionmapsubview.hpp
                 view/world/scenesubview.hpp
@@ -496,6 +501,7 @@ target_sources(
                 view/world/tableeditidaction.hpp
                 view/world/tableheadermouseeventhandler.hpp
                 view/world/tablesubview.hpp
+                view/world/tablesubviewbase.hpp
                 view/world/util.hpp
                 view/world/vartypedelegate.hpp
 )

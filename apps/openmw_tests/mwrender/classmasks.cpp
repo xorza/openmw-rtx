@@ -13,13 +13,18 @@ namespace MWRender
         /// the buildings and the still water: its rays meet the statics and the water and nothing
         /// else, and no lamp lights it, because it leaves out `Mask_Lighting`. The game's own eye,
         /// which leaves nothing out, meets every class, draws the sprites, and is lit by every lamp.
-        /// Under `tws` it meets everything but the statics.
+        /// Under `tws` it meets everything but the statics. A tree's billboards are statics: a view
+        /// that keeps them alone meets that class and nothing else.
         TEST(MWRenderClassMasksTest, aViewsMaskSaysWhichClassesItMeetsAndWhetherLampsLightIt)
         {
-            const ViewDescription map
-                = describeView(Mask_Scene | Mask_SimpleWater | Mask_Terrain | Mask_Object | Mask_Static);
+            const ViewDescription map = describeView(
+                Mask_Scene | Mask_SimpleWater | Mask_Terrain | Mask_Object | Mask_Static | Mask_Billboard);
             EXPECT_EQ(map.mRayMask, Rtx::classBit(Rtx::InstanceClass::Static) | Rtx::Shaders::MASK_WATER);
             EXPECT_FALSE(map.mLamps);
+
+            const ViewDescription billboards = describeView(Mask_Billboard);
+            EXPECT_EQ(billboards.mRayMask, Rtx::classBit(Rtx::InstanceClass::Static));
+            EXPECT_FALSE(billboards.mLamps);
 
             const ViewDescription eye = describeView(~0u);
             EXPECT_EQ(eye.mRayMask,
