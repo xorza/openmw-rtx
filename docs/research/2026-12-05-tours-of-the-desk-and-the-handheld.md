@@ -2,8 +2,9 @@
 
 Every content's whole tour on the desk and the handheld, flown twice: a first flight at `f133828537`, over the stores
 that commit left after it retired the layout before, and a second at `86a81ded5a`, over the stores the first flight
-left. Against `2026-12-04-three-machines-again.md` at `a7dd0f5659`. The AMD iGPU's flights were not in when this was
-written. No tour met a fault, and the Repack's four refusals are the expected ones.
+left. Against `2026-12-04-three-machines-again.md` at `a7dd0f5659`. The AMD iGPU's flights came in after and stand in
+a section of their own at the end, flown in a Remote Desktop session and held against nothing. No tour met a fault,
+and the Repack's four refusals are the expected ones.
 
 **A place's counts are now the difference from the place before** (`f133828537`), so they hold the arrival at a
 place as well as its measured frames: the uploads, the reads and the copies below are not the earlier notes' counts,
@@ -133,3 +134,44 @@ MiB; `again` is `ResidencyReport::mBytesUploadedAgain`.
   there. A tile is 1.6 KiB at the median and takes a block of 4. Three second flights add 73,943 tiles on the desk
   and 177,551 on the handheld, 0.3 and 0.75 GiB. What they are is in
   `2026-12-05-the-navigators-tiles-over-eight-flights.md`: a flight reaching tiles the ones before it did not.
+
+## The AMD iGPU's flights
+
+A first flight of each content at `f133828537` and a second over the stores it left, at `538f549e0b`, `9065e1b2a2` and
+`09532d52b1`, whose renderer is `86a81ded5a`'s. Its gate and `./omw release test` ended clean at `f133828537`.
+
+| content | flight | land | rooms | worst | measured, s |
+|---|---|---|---|---|---|
+| vanilla | second | 27.34, 82.89 | 16.41, 23.81 | 141.5 | 973 |
+| PBR | second | 31.25, 90.33 | 18.69, 25.16 | 195.2 | 1096 |
+| Repack | second | 34.45, 109.74 | 21.59, 31.61 | 779.1 | 3670 |
+| vanilla | first | 27.68, 449.46 | 16.51, 23.72 | 608.0 | 1178 |
+| PBR | first | 31.69, 96.52 | 18.63, 25.78 | 258.3 | 1114 |
+| Repack | first | 35.51, 368.93 | 21.78, 31.61 | 1320.4 | 4115 |
+
+- **No flight met a fault**, the Repack's four refusals the expected ones, and no second flight missed or refused a
+  store entry.
+- **Every flight ran in a Remote Desktop session, and its frame times are held against no other note's**: the
+  machine was started again between the last note's flights and these, and the session the tours ran in was a
+  remote one, whose service had used 11,263 s of processor time in the 10.4 hours since. The last note's session is
+  not recorded. Against it the land's medians stand 12, 15 and 5% over and the rooms' 24, 20 and 43%, where the
+  desk's and the handheld's stand within 1% over the same commits.
+- **What moved is the frame thread, not the card**: a vanilla room's zones sum to 14.7 ms against 13.9, and its
+  frame went from waiting on the card to never waiting. A leg's median, ms:
+
+  | vanilla | walk | update | upload | trace | present | finish |
+  |---|---|---|---|---|---|---|
+  | rooms at `a7dd0f5659` | 0.62 | 2.85 | 0.48 | 0.22 | 1.24 | 6.02 |
+  | rooms, second flight | 4.34 | 5.14 | 2.25 | 1.06 | 1.71 | 0.24 |
+  | land at `a7dd0f5659` | 4.90 | 3.36 | 4.01 | 0.61 | 0.94 | 0.28 |
+  | land, second flight | 5.82 | 4.53 | 7.11 | 1.42 | 2.29 | 0.28 |
+
+  The first and second flights agree row for row, six hours apart. Whether a console session flies the last note's
+  figures was not measured.
+- **Uploads and reads over a second flight**, MiB: 90, 9,837 and 11,807 uploaded, none of it again, 12, 877 and 585
+  copied; 5,551, 5,700 and 47,131 texel reads of 133, 5,219 and 18,532; the arena 768, 8,108 and 2,693 at the most
+  under a cap of 10,546, 10,418 and 9,903 at the least. The process ends at 1.8, 7.7 and 9.4 GiB anonymous, nothing
+  swapped out.
+- **The navigator's tiles read and handed over**: 1,210 and 41,083, 40,758 and 12,246, 4,579 and 155,132 on the
+  first flights; 54,935 and 10,327, 66,223 and 10,624, 161,410 and 78,520 on the second.
+

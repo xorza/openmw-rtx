@@ -1,9 +1,10 @@
 # What the tours of 2026-12-05 leave to look into
 
 Three contents on the desk and the handheld, each flown twice, at `f133828537` and `86a81ded5a`; the figures are
-in `docs/research/2026-12-05-tours-of-the-desk-and-the-handheld.md`. The AMD iGPU's flights were not in when this was
-written, so what names it stands on `docs/research/2026-12-04-three-machines-again.md`, and what the heap holds by
-owner on `docs/research/2026-12-04-repack-heap-by-owner.md`. In the order proposed: what a player feels at any pace
+in `docs/research/2026-12-05-tours-of-the-desk-and-the-handheld.md`. The AMD iGPU's flights met no fault and ran in a
+Remote Desktop session, so their frame times are held against nothing and what names that machine's stands on
+`docs/research/2026-12-04-three-machines-again.md`; what the heap holds by owner stands on
+`docs/research/2026-12-04-repack-heap-by-owner.md`. In the order proposed: what a player feels at any pace
 first, then what a figure has yet to confirm, then the measuring itself. Each item says whose call it is. Nothing
 here is decided, and nothing in `.notes/PERF.md`'s refusals or `docs/architecture.md`'s is asked again without a
 figure they were taken without.
@@ -16,7 +17,9 @@ against a note before `f133828537`.
    97.6% of what a flight hands over the next asks, three in four stand where no flight before had asked, and over
    eight flights of four legs the tiles handed over fall by an eighth a flight. A position has one key, and 5% of
    them two (`docs/research/2026-12-05-the-navigators-tiles-over-eight-flights.md`). The tiles under a boat a script
-   turns, which were written at every load, are kept no more.
+   turns, which were written at every load and then kept out, are the bake's again: the mesh holds an object where
+   it last rested, and standing at Vivec builds nothing where it built 45.6 tiles a second
+   (`docs/research/2026-12-05-what-moves-under-the-navigator.md`).
    - A tile takes a block: the desk's 374,027 are 643 MiB in 1,534 MiB of blocks. Look into: the tiles of a cell
      in one entry.
    - Whose call: the user's. The first flight's hold under the loading screen is the generator's, was dropped, and
@@ -106,8 +109,16 @@ against a note before `f133828537`.
      by `./omw record --against`.
    - Whose call: the fork's own tool.
 
-10. **The AMD iGPU's `tlas` and its walk on the Repack**, on the flights of 2026-12-04: `tlas` its largest zone on
-    land at 3.46 to 4.16 ms against the handheld's 1.61 to 2.40, and the walk 11.05 ms a frame on the Repack's land
-    against the handheld's 5.09.
-    - Look into: `tlas` by its build's inputs on that driver against the handheld's.
-    - Whose call: the fork's own code and tool.
+10. **The AMD iGPU's frame times of 2026-12-05 are a Remote Desktop session's, and the last before them are
+    `a7dd0f5659`'s.** Its six flights met no fault, and its gate and release tests are clean, but they flew 5 to 15%
+    over the last note on land and 20 to 43% in rooms with every host row up, a vanilla room's walk 4.34 ms against
+    0.62, while that room's zones on the card sum to 14.7 ms against 13.9. The machine had been started again and the
+    tours ran in a remote session, and what session the last note's ran in is not recorded; the desk and the
+    handheld stand within 1% over the same commits. Nothing says yet that the code is not part of it.
+    - Look into: the three contents' rooms and two land legs flown from a console session at the head, and at
+      `a7dd0f5659` if they do not fly the last note's figures.
+    - Still open from 2026-12-04: `tlas` its largest zone on land at 3.78 to 4.31 ms against the handheld's 1.63 to
+      2.41, and the walk 13.72 ms a frame on the Repack's land against the handheld's 4.91; `tlas` by its build's
+      inputs on that driver against the handheld's.
+    - Whose call: the user's for the session, the fork's own code and tool for the rest.
+    - Held by: a place's host rows and `finish` against the same place at `a7dd0f5659`.
