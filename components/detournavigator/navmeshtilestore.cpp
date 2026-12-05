@@ -25,7 +25,7 @@ namespace DetourNavigator
         /// The store's one kind: a tile.
         constexpr std::uint32_t sTileKind = 0;
 
-        constexpr std::array<std::uint32_t, 1> sTileVersions{ NavMeshTileStore::sTileVersion };
+        constexpr std::array<std::uint32_t, 1> sTileVersions{ NavMeshTileStore::sFolderVersion };
         constexpr ContentStore::Policy sTilePolicy{ .mVersions = sTileVersions };
 
         /// The most an LZ4 block expands by: a literal run of one byte and a match of 255 at a time.

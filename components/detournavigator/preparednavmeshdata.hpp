@@ -27,6 +27,12 @@ namespace DetourNavigator
         friend bool operator==(const PreparedNavMeshData& lhs, const PreparedNavMeshData& rhs) noexcept;
     };
 
+    /// Whether the tile has no mesh: Recast found nothing to walk on in it, and Detour makes no tile of it.
+    inline bool isEmpty(const PreparedNavMeshData& value) noexcept
+    {
+        return value.mPolyMesh.npolys == 0;
+    }
+
     inline constexpr std::size_t getSize(const rcPolyMesh& value) noexcept
     {
         return getVertsLength(value) * sizeof(*value.verts) + getPolysLength(value) * sizeof(*value.polys)

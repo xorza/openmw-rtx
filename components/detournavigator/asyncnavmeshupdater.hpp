@@ -14,7 +14,6 @@
 #include <optional>
 #include <set>
 #include <thread>
-#include <tuple>
 #include <vector>
 
 #include <boost/geometry/geometries/point.hpp>
@@ -63,6 +62,12 @@ namespace DetourNavigator
         JobState mState = JobState::Initial;
         std::shared_ptr<RecastMesh> mRecastMesh;
 
+        /// Whether the job's mesh lacked its tile when the job was queued, which holds until the job ends: a tile
+        /// comes into a mesh and leaves it only in a job of its own, and a job posted while one is at work is held
+        /// until that one ends (`JobQueue::hold`). **The mesh is asked, and nothing beside it keeps count of its
+        /// tiles** (`docs/architecture.md`).
+        bool mAbsentTile = false;
+
         /// The key the cache keeps the tile under and the store files it under, once the job read its recast mesh
         /// (`processInitialJob`): nothing before.
         std::optional<ContentStore::Key> mKey;
@@ -76,6 +81,26 @@ namespace DetourNavigator
 
     using JobIt = std::list<Job>::iterator;
 
+    /// A tile of a mesh, which is what a job is of: one job at the most is queued for it and one at work on it.
+    /// **Told by the mesh, and not by the agent the mesh is of** (`docs/architecture.md`, "A navigator job is of a
+    /// mesh's tile"): an agent is given a new mesh at a change of worldspace and when its last actor left and
+    /// another came, and a job of the mesh before is no job of the new one's. The pointer is compared by owner
+    /// and held, so a mesh that is gone is told from every mesh made after it.
+    struct MeshTile
+    {
+        std::weak_ptr<GuardedNavMeshCacheItem> mNavMeshCacheItem;
+        TilePosition mPosition;
+
+        friend bool operator<(const MeshTile& lhs, const MeshTile& rhs) noexcept
+        {
+            if (lhs.mNavMeshCacheItem.owner_before(rhs.mNavMeshCacheItem))
+                return true;
+            if (rhs.mNavMeshCacheItem.owner_before(lhs.mNavMeshCacheItem))
+                return false;
+            return lhs.mPosition < rhs.mPosition;
+        }
+    };
+
     class SpatialJobQueue
     {
     public:
@@ -87,21 +112,44 @@ namespace DetourNavigator
 
         std::optional<JobIt> pop(TilePosition playerTile);
 
+        /// The job of a tile the mesh lacks (`Job::mAbsentTile`) nearer the player than `distance` by the sum of
+        /// the two axes, the nearest by the straight line of those queued, where there is one: what a wait for
+        /// `WaitConditionType::requiredTilesPresent` stands on.
+        std::optional<JobIt> popAbsentCloserThan(TilePosition playerTile, std::int32_t distance);
+
         void update(TilePosition playerTile, std::int32_t maxTiles, std::vector<JobIt>& removing);
 
     private:
         using IndexPoint = boost::geometry::model::point<std::int32_t, 2, boost::geometry::cs::cartesian>;
         using UpdatingMap = std::map<TilePosition, std::deque<JobIt>>;
         using IndexValue = std::pair<IndexPoint, UpdatingMap::iterator>;
+        using Index = boost::geometry::index::rtree<IndexValue, boost::geometry::index::linear<4>>;
 
         std::size_t mSize = 0;
         UpdatingMap mValues;
-        boost::geometry::index::rtree<IndexValue, boost::geometry::index::linear<4>> mIndex;
+        Index mIndex;
+        /// The tiles of `mIndex` with a job of a tile the mesh lacks among theirs, so that asking for one walks
+        /// no job of any other.
+        Index mAbsentIndex;
+
+        JobIt take(UpdatingMap::iterator tile, const std::deque<JobIt>::iterator& job);
+
+        /// Takes the tile out of the map and of both indexes, answering the tile after it.
+        UpdatingMap::iterator erase(UpdatingMap::iterator tile);
     };
 
     class JobQueue
     {
     public:
+        JobQueue() = default;
+
+        /// @param requiredDistance `wait until min distance to player`: the jobs of tiles the mesh lacks nearer
+        /// the player than this are taken before every other update. Nought, as by default, puts none first.
+        explicit JobQueue(std::int32_t requiredDistance)
+            : mRequiredDistance(requiredDistance)
+        {
+        }
+
         JobQueueStats getStats() const
         {
             return JobQueueStats{
@@ -121,10 +169,29 @@ namespace DetourNavigator
 
         void update(TilePosition playerTile, std::int32_t maxTiles, std::chrono::steady_clock::time_point now);
 
+        /// Keeps `job`, posted while a job of its tile is at work, out of the queue until that one ends. One a
+        /// tile at the most: a tile is posted again only once its queued job was taken.
+        void hold(JobIt job);
+
+        /// The job held for `tile`, taken out, where there is one.
+        std::optional<JobIt> takeHeld(const MeshTile& tile);
+
+        /// Takes the delayed jobs a wait at `playerTile` stands on out of their delay, as the kernel's
+        /// `flush_delayed_work` does for its waiter, and says whether there was one.
+        bool flush(TilePosition playerTile);
+
     private:
+        std::int32_t mRequiredDistance = 0;
         std::vector<JobIt> mRemoving;
         SpatialJobQueue mUpdating;
-        std::deque<JobIt> mDelayed;
+        /// A heap by `Job::mProcessTime` with the job due the soonest first (`docs/architecture.md`, "The
+        /// navigator's delayed jobs are a heap by the time each is due"): a job's time is its tile's last update's
+        /// and not the post's, so in the order they were posted a job due sooner waited behind one due later.
+        std::vector<JobIt> mDelayed;
+        std::map<MeshTile, JobIt> mHeld;
+
+        /// The delayed job due the soonest, taken out, where it is due.
+        std::optional<JobIt> popDue(std::chrono::steady_clock::time_point now);
     };
 
     enum class JobStatus
@@ -225,12 +292,11 @@ namespace DetourNavigator
         std::condition_variable mProcessed;
         std::list<Job> mJobs;
         JobQueue mWaiting;
-        std::set<std::tuple<AgentBounds, TilePosition>> mPushed;
+        std::set<MeshTile> mPushed;
         Misc::ScopeGuarded<TilePosition> mPlayerTile;
         NavMeshTilesCache mNavMeshTilesCache;
-        Misc::ScopeGuarded<std::set<std::tuple<AgentBounds, TilePosition>>> mProcessingTiles;
-        std::map<std::tuple<AgentBounds, TilePosition>, std::chrono::steady_clock::time_point> mLastUpdates;
-        std::set<std::tuple<AgentBounds, TilePosition>> mPresentTiles;
+        Misc::ScopeGuarded<std::set<MeshTile>> mProcessingTiles;
+        std::map<MeshTile, std::chrono::steady_clock::time_point> mLastUpdates;
         std::vector<std::thread> mThreads;
         /// Before its reader, which reads it until it stops.
         std::unique_ptr<NavMeshTileStore> mStore;
@@ -250,15 +316,19 @@ namespace DetourNavigator
         inline JobStatus processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem);
 
         inline JobStatus handleUpdateNavMeshStatus(
-            UpdateNavMeshStatus status, const Job& job, const GuardedNavMeshCacheItem& navMeshCacheItem);
+            UpdateNavMeshStatus status, const GuardedNavMeshCacheItem& navMeshCacheItem);
 
         inline JobIt getNextJob() noexcept;
 
         void postThreadJob(JobIt job, std::deque<JobIt>& queue);
 
-        bool lockTile(std::size_t jobId, const AgentBounds& agentBounds, const TilePosition& changedTile);
+        /// Queues a job as it is posted, or as the job its tile was at work in ends, with whether its mesh lacks
+        /// its tile (`Job::mAbsentTile`).
+        inline void queuePostedJob(JobIt job, bool absentTile, std::chrono::steady_clock::time_point now);
 
-        void unlockTile(std::size_t jobId, const AgentBounds& agentBounds, const TilePosition& changedTile);
+        bool lockTile(const Job& job);
+
+        void unlockTile(const Job& job);
 
         inline std::size_t getTotalJobs() const;
 

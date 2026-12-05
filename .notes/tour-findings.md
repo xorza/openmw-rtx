@@ -92,11 +92,10 @@ promise of it. Where a share is taken off a profile, the estimate says so.
 
 - **The desk's Repack land is not one figure at one commit**: 3.93, 3.96, 4.12, 4.05 and 4.14 ms at the median
   over five flights in a row, and 4.12 on the last note's, while its vanilla stood at 1.93 to 1.97. The tiles a
-  flight read from the navigator's store rose with it, 320,932 to 422,993, and each flight handed the store 39,356
-  to 15,522 more. Held next against a flight over a store that has stopped growing, or over none.
-- **A crossing's frame grows with the navigator's tile store** (`.notes/ISSUES.md`): vanilla's legs 11 and 12 at 20
-  to 27 ms at the worst on the round's first two flights, 45 and 269 on the third and 60 to 92 on every one after,
-  and 24 to 34 over a store two flights old. It is item 1's frame, and what the store has to do with it is not known.
+  flight read from the navigator's store rose with it, 320,932 to 422,993, and the worker spent half its time
+  building again the tiles a cell's arrival changed, which are kept since
+  (`docs/research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md`): vanilla's land went from 1.93 to 1.98 ms
+  to 1.87 to 1.91 with it, and its worst frame from 92 to 30. Held next against the Repack's flights under that rule.
 - **The AMD iGPU's frame times of 2026-12-05 are a Remote Desktop session's**, at `961a498710` as on the flights
   before it, and the last before them are `a7dd0f5659`'s: 5 to 15% over on land and 20 to 43% in rooms with every
   host row up, a vanilla room's walk 4.34 ms against 0.62, while that room's zones on the card sum to 14.7 ms against

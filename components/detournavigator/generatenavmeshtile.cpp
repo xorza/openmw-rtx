@@ -92,8 +92,9 @@ namespace DetourNavigator
             {
                 if (const std::unique_ptr<PreparedNavMeshData> stored = consumer->read(key))
                 {
-                    reportPolyCount(
-                        *consumer, makeNavMeshTileData(*stored, {}, mAgentBounds, mTilePosition, mSettings.mRecast));
+                    if (!isEmpty(*stored))
+                        reportPolyCount(*consumer,
+                            makeNavMeshTileData(*stored, {}, mAgentBounds, mTilePosition, mSettings.mRecast));
                     return;
                 }
             }
@@ -105,6 +106,13 @@ namespace DetourNavigator
 
             if (data == nullptr)
                 return;
+
+            // Written as the game writes it, so neither builds it again to find no mesh in it.
+            if (isEmpty(*data))
+            {
+                consumer->write(key, *data);
+                return;
+            }
 
             // Verify generated data before consuming.
             const NavMeshData tileData = makeNavMeshTileData(*data, {}, mAgentBounds, mTilePosition, mSettings.mRecast);

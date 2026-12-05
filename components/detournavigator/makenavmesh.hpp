@@ -43,6 +43,8 @@ namespace DetourNavigator
             && recastMesh.getHeightfields().empty() && recastMesh.getFlatHeightfields().empty();
     }
 
+    /// The tile Recast builds of `recastMesh`: one with no polygon where nothing in it can be walked on
+    /// (`isEmpty`), and nothing where the build failed.
     std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& recastMesh, ESM::RefId worldspace,
         const TilePosition& tilePosition, const AgentBounds& agentBounds, const RecastSettings& settings);
 

@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -7,6 +9,10 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <thread>
+#include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -16,6 +22,7 @@
 #include <components/contentstore/key.hpp>
 #include <components/detournavigator/asyncnavmeshupdater.hpp>
 #include <components/detournavigator/clock.hpp>
+#include <components/detournavigator/debug.hpp>
 #include <components/detournavigator/makenavmesh.hpp>
 #include <components/detournavigator/navmeshtilestore.hpp>
 #include <components/detournavigator/preparednavmeshdata.hpp>
@@ -67,6 +74,15 @@ namespace
             std::chrono::hours(1)) };
     };
 
+    /// Lets the workers at the recast meshes once a wait has begun: a wait that stood drops the guard, and one
+    /// that passed leaves it held.
+    struct UnlockOnLoad : Loading::Listener
+    {
+        ScopedUpdateGuard mGuard;
+
+        void loadingOn() override { mGuard.reset(); }
+    };
+
     struct DetourNavigatorAsyncNavMeshUpdaterTest : Test
     {
         Settings mSettings = makeSettings();
@@ -107,13 +123,6 @@ namespace
 
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, wait_requires_rebuilt_tile)
     {
-        struct UnlockOnLoad : Loading::Listener
-        {
-            ScopedUpdateGuard mGuard;
-
-            void loadingOn() override { mGuard.reset(); }
-        };
-
         mSettings.mMinUpdateInterval = std::chrono::milliseconds(0);
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
         addHeightFieldPlane(mRecastMeshManager);
@@ -142,6 +151,163 @@ namespace
         updater.wait(WaitConditionType::allJobsDone, &mListener);
     }
 
+    /// **A wait stands on a tile its mesh lacks, however the mesh came to lack it**: a tile the mesh held and
+    /// dropped as too far from the player, posted again once the player is back; and the same tile of the mesh an
+    /// agent is given in place of one that held it, as at a change of worldspace. The mesh is asked: a record
+    /// kept beside it held both as present, and the wait passed them.
+    TEST_F(
+        DetourNavigatorAsyncNavMeshUpdaterTest, wait_should_stand_on_a_tile_dropped_as_too_far_and_on_one_of_a_new_mesh)
+    {
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        addHeightFieldPlane(mRecastMeshManager);
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget);
+        const auto holdsTile = [&](const SharedNavMeshCacheItem& navMesh) {
+            return navMesh->lockConst()->getImpl().getTileRefAt(mPlayerTile.x(), mPlayerTile.y(), 0) != 0;
+        };
+        const auto waitStandsOn = [&](const SharedNavMeshCacheItem& navMesh) {
+            UnlockOnLoad listener;
+            listener.mGuard = mRecastMeshManager.makeUpdateGuard();
+            updater.post(mAgentBounds, navMesh, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+            updater.wait(WaitConditionType::requiredTilesPresent, &listener);
+            EXPECT_FALSE(listener.mGuard);
+            EXPECT_TRUE(holdsTile(navMesh));
+            listener.mGuard.reset();
+            updater.wait(WaitConditionType::allJobsDone, &mListener);
+        };
+
+        const auto first = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+        updater.post(mAgentBounds, first, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        ASSERT_TRUE(holdsTile(first));
+        {
+            SCOPED_TRACE("a new mesh");
+            const auto second = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 2 }, mSettings);
+            waitStandsOn(second);
+        }
+        {
+            SCOPED_TRACE("dropped as too far");
+            updater.post(
+                mAgentBounds, first, TilePosition(100, 100), mWorldspace, { { mPlayerTile, ChangeType::remove } });
+            updater.wait(WaitConditionType::allJobsDone, &mListener);
+            ASSERT_FALSE(holdsTile(first));
+            waitStandsOn(first);
+        }
+    }
+
+    /// **A job is of a mesh's tile, and one of another mesh for the same agent and tile is another job**: a tile
+    /// of the first mesh is posted again within the update interval on a clock that stands, so its job is queued
+    /// for good, and the agent is given a second mesh, as at a change of worldspace. The post for the second mesh
+    /// is the third job posted and is put off by nothing, the first mesh's last update being no update of its
+    /// own, and its tile comes in. Told by agent and tile, it was dropped as the queued job posted twice.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest,
+        post_for_a_new_mesh_should_not_be_dropped_behind_a_job_of_the_mesh_before)
+    {
+        mSettings.mMinUpdateInterval = std::chrono::milliseconds(250);
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        addHeightFieldPlane(mRecastMeshManager);
+        const ManualClock clock;
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget, clock);
+        const std::map<TilePosition, ChangeType> changedTiles{ { mPlayerTile, ChangeType::update } };
+
+        const auto first = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+        updater.post(mAgentBounds, first, mPlayerTile, mWorldspace, changedTiles);
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        ASSERT_NE(first->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        updater.post(mAgentBounds, first, mPlayerTile, mWorldspace, changedTiles);
+        ASSERT_EQ(updater.getStats().mWaiting.mDelayed, 1);
+
+        const auto second = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 2 }, mSettings);
+        updater.post(mAgentBounds, second, mPlayerTile, mWorldspace, changedTiles);
+        EXPECT_EQ(updater.getStats().mPosted, 3);
+        EXPECT_EQ(updater.getStats().mWaiting.mDelayed, 1);
+        updater.wait(WaitConditionType::requiredTilesPresent, nullptr);
+        EXPECT_NE(second->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        const AsyncNavMeshUpdaterStats stats = updater.getStats();
+        EXPECT_EQ(stats.mJobs, 1);
+        EXPECT_EQ(stats.mWaiting.mDelayed, 1);
+    }
+
+    /// **A wait for the required tiles ends with their jobs**, woken by the last of them, **and takes what it
+    /// stands on out of its delay**. Three tiles are posted again within the update interval on a clock that
+    /// stands, so none comes due: (-2, 0), which lies off the heightfield, so the mesh lacks it, 2 from the player;
+    /// (-5, 0), lacked as well and as far as the wait's reach ends; and (1, 0), which the mesh holds. The wait
+    /// stands on the first alone and runs it, and the other two are still to come when it ends. Unwoken, or with
+    /// the first left to its delay, the wait would not end.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, wait_for_required_tiles_should_end_with_their_jobs)
+    {
+        mSettings.mWaitUntilMinDistanceToPlayer = 5;
+        mSettings.mMinUpdateInterval = std::chrono::milliseconds(250);
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        addHeightFieldPlane(mRecastMeshManager);
+        const ManualClock clock;
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget, clock);
+        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+
+        const std::map<TilePosition, ChangeType> delayed{
+            { TilePosition{ -2, 0 }, ChangeType::update },
+            { TilePosition{ -5, 0 }, ChangeType::update },
+            { TilePosition{ 1, 0 }, ChangeType::update },
+        };
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, delayed);
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        {
+            const auto navMesh = navMeshCacheItem->lockConst();
+            ASSERT_EQ(navMesh->getImpl().getTileRefAt(-2, 0, 0), 0u);
+            ASSERT_EQ(navMesh->getImpl().getTileRefAt(-5, 0, 0), 0u);
+            ASSERT_NE(navMesh->getImpl().getTileRefAt(1, 0, 0), 0u);
+        }
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, delayed);
+        ASSERT_EQ(updater.getStats().mWaiting.mDelayed, 3);
+
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+        updater.wait(WaitConditionType::requiredTilesPresent, nullptr);
+        EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        const AsyncNavMeshUpdaterStats stats = updater.getStats();
+        EXPECT_EQ(stats.mJobs, 2);
+        EXPECT_EQ(stats.mWaiting.mDelayed, 2);
+    }
+
+    /// **A job posted while its tile's job is at work runs when that one ends**: the first job held at work by the
+    /// recast meshes' guard, the tile is posted again with a worker free to take it. On a clock that stands the
+    /// job is put off by no interval, and runs as the first ends. **The tile at work is its mesh's**: the same
+    /// tile posted for another mesh of the agent is taken beside the first and held for nothing.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, job_of_a_locked_tile_should_run_when_the_tile_is_unlocked)
+    {
+        mSettings.mAsyncNavMeshUpdaterThreads = 3;
+        mSettings.mMinUpdateInterval = std::chrono::milliseconds(250);
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        addHeightFieldPlane(mRecastMeshManager);
+        const ManualClock clock;
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget, clock);
+        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+
+        ScopedUpdateGuard guard = mRecastMeshManager.makeUpdateGuard();
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+        while (updater.getStats().mProcessing != 1)
+            std::this_thread::yield();
+        const auto otherMesh = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 2 }, mSettings);
+        updater.post(mAgentBounds, otherMesh, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+        while (updater.getStats().mProcessing != 2)
+            std::this_thread::yield();
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::update } });
+        while (updater.getStats().mWaiting.mUpdating != 0)
+            std::this_thread::yield();
+        {
+            const AsyncNavMeshUpdaterStats stats = updater.getStats();
+            ASSERT_EQ(stats.mWaiting.mDelayed, 0) << "put off by the update interval";
+            EXPECT_EQ(stats.mJobs, 3);
+            EXPECT_EQ(stats.mProcessing, 2);
+        }
+
+        guard.reset();
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        const AsyncNavMeshUpdaterStats stats = updater.getStats();
+        EXPECT_EQ(stats.mJobs, 0);
+        EXPECT_EQ(stats.mPosted, 3);
+        EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        EXPECT_NE(otherMesh->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+    }
+
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, repeated_post_should_lead_to_cache_hit)
     {
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
@@ -165,7 +331,9 @@ namespace
         }
     }
 
-    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_for_update_change_type_should_not_update_cache)
+    /// **A tile that changed after it was first made is kept as one first made is**: a cell arriving beside a tile
+    /// changes it, and the tile it then is has a key as any other.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_for_update_change_type_should_lead_to_cache_hit)
     {
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
         addHeightFieldPlane(mRecastMeshManager);
@@ -184,7 +352,7 @@ namespace
         {
             const auto stats = updater.getStats();
             EXPECT_EQ(stats.mCache.mGetCount, 2);
-            EXPECT_EQ(stats.mCache.mHitCount, 0);
+            EXPECT_EQ(stats.mCache.mHitCount, 1);
         }
     }
 
@@ -225,13 +393,70 @@ namespace
 
     /// **A tile the cache misses is read from the store**: the first updater makes it and writes it; a second, whose
     /// cache holds nothing, finds it there and writes nothing. A tile the navigation mesh uses stays in its cache,
-    /// whatever the budget, so the miss is a new cache's.
+    /// whatever the budget, so the miss is a new cache's. **A tile that changed after it was first made is asked
+    /// and written as one first made is**, each in a store of its own.
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_read_from_store_on_cache_miss)
     {
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
         addHeightFieldPlane(mRecastMeshManager);
+        for (const ChangeType changeType : { ChangeType::add, ChangeType::update })
+        {
+            SCOPED_TRACE(changeType);
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath()
+                / (changeType == ChangeType::add ? "navmesh-add" : "navmesh-update");
+            const std::map<TilePosition, ChangeType> changedTiles{ { TilePosition{ 0, 0 }, changeType } };
+            {
+                auto store = std::make_unique<NavMeshTileStore>(folder);
+                NavMeshTileStore* const storePtr = store.get();
+                AsyncNavMeshUpdater updater(
+                    mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), mBudget);
+                const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+                updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+                updater.wait(WaitConditionType::allJobsDone, &mListener);
+                const auto stats = updater.getStats();
+                ASSERT_EQ(stats.mCache.mGetCount, 1);
+                ASSERT_EQ(stats.mCache.mHitCount, 0);
+                ASSERT_TRUE(stats.mStore.has_value());
+                ASSERT_EQ(stats.mStore->mReads, 1);
+                ASSERT_EQ(stats.mStoreHits, 0);
+                ASSERT_EQ(stats.mStoreWrites, 1);
+                // The write is the store's own thread's, and done before the second updater reads.
+                storePtr->flush();
+            }
+
+            AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
+                std::make_unique<NavMeshTileStore>(folder), mBudget);
+            const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+            updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+            updater.wait(WaitConditionType::allJobsDone, &mListener);
+            const auto stats = updater.getStats();
+            EXPECT_EQ(stats.mCache.mGetCount, 1);
+            EXPECT_EQ(stats.mCache.mHitCount, 0);
+            ASSERT_TRUE(stats.mStore.has_value());
+            EXPECT_EQ(stats.mStore->mReads, 1);
+            EXPECT_EQ(stats.mStoreHits, 1);
+            EXPECT_EQ(stats.mStoreWrites, 0) << "a tile the store answered is not written again";
+        }
+    }
+
+    /// **A tile with no mesh is kept as one**: a box narrower than the actor leaves it nothing to stand on, which
+    /// the build finds and the store is handed. Posted again the cache answers, and to a second updater the store
+    /// does, neither building it again; the mesh is laid no tile either time.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_a_tile_with_no_mesh_as_one)
+    {
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        const btBoxShape pebble{ btVector3(10, 10, 10) };
+        addObject(pebble, mRecastMeshManager);
+        const TilePosition tilePosition{ 0, 0 };
+        const auto recastMesh = mRecastMeshManager.getMesh(mWorldspace, tilePosition);
+        ASSERT_NE(recastMesh, nullptr);
+        const std::unique_ptr<PreparedNavMeshData> built
+            = prepareNavMeshTileData(*recastMesh, mWorldspace, tilePosition, mAgentBounds, mSettings.mRecast);
+        ASSERT_NE(built, nullptr) << "a build that came to no mesh did not fail";
+        ASSERT_TRUE(isEmpty(*built));
+
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
-        const std::map<TilePosition, ChangeType> changedTiles{ { TilePosition{ 0, 0 }, ChangeType::add } };
+        const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, ChangeType::add } };
         {
             auto store = std::make_unique<NavMeshTileStore>(folder);
             NavMeshTileStore* const storePtr = store.get();
@@ -240,13 +465,27 @@ namespace
             const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
             updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
             updater.wait(WaitConditionType::allJobsDone, &mListener);
-            const auto stats = updater.getStats();
-            ASSERT_EQ(stats.mCache.mGetCount, 1);
-            ASSERT_EQ(stats.mCache.mHitCount, 0);
-            ASSERT_TRUE(stats.mStore.has_value());
-            ASSERT_EQ(stats.mStore->mReads, 1);
-            ASSERT_EQ(stats.mStoreHits, 0);
-            ASSERT_EQ(stats.mStoreWrites, 1);
+            EXPECT_EQ(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+            {
+                const AsyncNavMeshUpdaterStats stats = updater.getStats();
+                ASSERT_TRUE(stats.mStore.has_value());
+                EXPECT_EQ(stats.mStore->mReads, 1);
+                EXPECT_EQ(stats.mStoreHits, 0);
+                EXPECT_EQ(stats.mStoreWrites, 1);
+                EXPECT_EQ(stats.mCache.mGetCount, 1);
+                EXPECT_EQ(stats.mCache.mHitCount, 0);
+            }
+
+            updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+            updater.wait(WaitConditionType::allJobsDone, &mListener);
+            EXPECT_EQ(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+            {
+                const AsyncNavMeshUpdaterStats stats = updater.getStats();
+                EXPECT_EQ(stats.mStore->mReads, 1) << "the cache answered";
+                EXPECT_EQ(stats.mStoreWrites, 1);
+                EXPECT_EQ(stats.mCache.mGetCount, 2);
+                EXPECT_EQ(stats.mCache.mHitCount, 1);
+            }
             // The write is the store's own thread's, and done before the second updater reads.
             storePtr->flush();
         }
@@ -256,9 +495,8 @@ namespace
         const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
         updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
         updater.wait(WaitConditionType::allJobsDone, &mListener);
-        const auto stats = updater.getStats();
-        EXPECT_EQ(stats.mCache.mGetCount, 1);
-        EXPECT_EQ(stats.mCache.mHitCount, 0);
+        EXPECT_EQ(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        const AsyncNavMeshUpdaterStats stats = updater.getStats();
         ASSERT_TRUE(stats.mStore.has_value());
         EXPECT_EQ(stats.mStore->mReads, 1);
         EXPECT_EQ(stats.mStoreHits, 1);
@@ -266,7 +504,7 @@ namespace
     }
 
     /// **A tile that holds what moved is never kept**: a box added, told 5 units up and left to rest there stands
-    /// in a tile first posted after. The tile is made and stands in the navigation mesh,
+    /// in a tile first posted after, as new and as changed. The tile is made and stands in the navigation mesh,
     /// and the store is asked nothing and handed nothing; the same tile of a box that never moved is written, which
     /// `post_should_write_generated_tile_to_store` holds.
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_holds_what_moved)
@@ -283,22 +521,26 @@ namespace
         ASSERT_TRUE(recastMesh->holdsMoved());
 
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
-        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
-            std::make_unique<NavMeshTileStore>(folder), mBudget);
-        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
-        const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, ChangeType::add } };
-        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
-        updater.wait(WaitConditionType::allJobsDone, &mListener);
-        EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
-        const auto stats = updater.getStats();
-        ASSERT_TRUE(stats.mStore.has_value());
-        EXPECT_EQ(stats.mStore->mReads, 0);
-        EXPECT_EQ(stats.mStoreWrites, 0);
-        EXPECT_EQ(stats.mCache.mNavMeshCacheSize, 0u) << "nor in the cache, under a key no tile is asked by again";
-        updater.stop();
-        NavMeshTileStore store(folder);
-        EXPECT_FALSE(store.holds(
-            NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)));
+        for (const ChangeType changeType : { ChangeType::add, ChangeType::update })
+        {
+            SCOPED_TRACE(changeType);
+            AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
+                std::make_unique<NavMeshTileStore>(folder), mBudget);
+            const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+            const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, changeType } };
+            updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+            updater.wait(WaitConditionType::allJobsDone, &mListener);
+            EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+            const auto stats = updater.getStats();
+            ASSERT_TRUE(stats.mStore.has_value());
+            EXPECT_EQ(stats.mStore->mReads, 0);
+            EXPECT_EQ(stats.mStoreWrites, 0);
+            EXPECT_EQ(stats.mCache.mNavMeshCacheSize, 0u) << "nor in the cache, under a key no tile is asked by again";
+            updater.stop();
+            NavMeshTileStore store(folder);
+            EXPECT_FALSE(store.holds(
+                NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)));
+        }
     }
 
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, on_changing_player_tile_post_should_remove_tiles_out_of_range)
@@ -473,6 +715,39 @@ namespace
         EXPECT_FALSE(std::filesystem::exists(dir));
     }
 
+    /// **A mesh's tile is told by the mesh and the position**: the same mesh through two pointers is one mesh, two
+    /// meshes differ at one position, and a mesh that is gone differs from one made after it, its key holding
+    /// what it is told by.
+    TEST(DetourNavigatorMeshTileTest, should_be_told_by_its_mesh_and_its_position)
+    {
+        const Settings settings = makeSettings();
+        const auto isSame = [](const MeshTile& lhs, const MeshTile& rhs) { return !(lhs < rhs) && !(rhs < lhs); };
+        const auto first = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
+        const auto second = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
+        const MeshTile tile{ first, TilePosition(1, 0) };
+        const MeshTile again{ std::weak_ptr<GuardedNavMeshCacheItem>(first), TilePosition(1, 0) };
+        const MeshTile ofSecond{ second, TilePosition(1, 0) };
+        const MeshTile next{ first, TilePosition(2, 0) };
+        const MeshTile ofNone{ {}, TilePosition(1, 0) };
+        const MeshTile ofNoneAgain{ {}, TilePosition(1, 0) };
+
+        EXPECT_TRUE(isSame(tile, again));
+        EXPECT_FALSE(isSame(tile, ofSecond));
+        EXPECT_NE(tile < ofSecond, ofSecond < tile);
+        EXPECT_TRUE(tile < next);
+        EXPECT_FALSE(next < tile);
+        EXPECT_TRUE(isSame(ofNone, ofNoneAgain));
+        EXPECT_FALSE(isSame(tile, ofNone));
+
+        auto gone = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
+        const MeshTile ofGone{ gone, TilePosition(1, 0) };
+        gone.reset();
+        ASSERT_TRUE(ofGone.mNavMeshCacheItem.expired());
+        const auto after = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
+        const MeshTile ofAfter{ after, TilePosition(1, 0) };
+        EXPECT_FALSE(isSame(ofGone, ofAfter));
+    }
+
     struct DetourNavigatorSpatialJobQueueTest : Test
     {
         const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, osg::Vec3f(1, 1, 1) };
@@ -587,6 +862,176 @@ namespace
         EXPECT_EQ((*job)->mChangedTile, TilePosition(1, 0));
     }
 
+    /// **A tile a wait would stand on goes before every other, however near**: a tile the mesh lacks nearer the
+    /// player than the queue's distance by the sum of the axes, the nearest of them first, and then the rest by the
+    /// straight line as before. From the player at the origin (1, 0) is 1 away either way, (2, 2) 2.83 by the
+    /// straight line and 4 by the sum, (3, 2) 3.61 and 5, (4, 0) 4 and 4.
+    TEST_F(DetourNavigatorJobQueueTest, pop_should_return_absent_tiles_within_the_distance_before_nearer_ones)
+    {
+        struct Case
+        {
+            std::string_view mName;
+            std::int32_t mDistance;
+            std::vector<TilePosition> mPresent;
+            std::array<TilePosition, 4> mOrder;
+        };
+        const std::array<Case, 5> cases{ {
+            { "no distance", 0, {}, { { { 1, 0 }, { 2, 2 }, { 3, 2 }, { 4, 0 } } } },
+            { "the mesh lacks all within 5", 5, {}, { { { 1, 0 }, { 2, 2 }, { 4, 0 }, { 3, 2 } } } },
+            { "the nearest present", 5, { { 1, 0 } }, { { { 2, 2 }, { 4, 0 }, { 1, 0 }, { 3, 2 } } } },
+            { "one farther", 6, { { 1, 0 } }, { { { 2, 2 }, { 3, 2 }, { 4, 0 }, { 1, 0 } } } },
+            { "one nearer", 4, { { 1, 0 } }, { { { 1, 0 }, { 2, 2 }, { 3, 2 }, { 4, 0 } } } },
+        } };
+        for (const Case& expected : cases)
+        {
+            SCOPED_TRACE(expected.mName);
+            std::list<Job> jobs;
+            JobQueue queue(expected.mDistance);
+            for (const TilePosition& tile :
+                { TilePosition(4, 0), TilePosition(1, 0), TilePosition(3, 2), TilePosition(2, 2) })
+            {
+                const auto job = jobs.emplace(
+                    jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, mProcessTime);
+                job->mAbsentTile = std::ranges::find(expected.mPresent, tile) == expected.mPresent.end();
+                queue.push(job, mNow);
+            }
+
+            for (const TilePosition& tile : expected.mOrder)
+            {
+                const auto job = queue.pop(mPlayerTile, mNow);
+                ASSERT_TRUE(job.has_value());
+                EXPECT_EQ((*job)->mChangedTile, tile);
+            }
+            EXPECT_FALSE(queue.pop(mPlayerTile, mNow).has_value());
+            EXPECT_EQ(queue.getStats().mUpdating, 0);
+        }
+    }
+
+    /// **Of a tile's jobs the one a wait would stand on goes first**: a tile one size of actor has and another
+    /// lacks, the first's job queued ahead, with a tile the mesh has nearer still; a removal goes before any, as it
+    /// frees the mesh a tile to lay; and a tile past the range a change of the player's tile leaves takes its
+    /// absent job out with it.
+    TEST_F(DetourNavigatorJobQueueTest, pop_should_return_a_tiles_absent_job_before_its_others_and_after_a_removal)
+    {
+        const AgentBounds lacking{ CollisionShapeType::Aabb, osg::Vec3f(2, 2, 2) };
+        std::list<Job> jobs;
+        JobQueue queue(5);
+        const auto push = [&](const AgentBounds& agent, const TilePosition tile, const ChangeType type,
+                              const bool absent) {
+            const auto job = jobs.emplace(jobs.end(), agent, mNavMeshCacheItem, mWorldspace, tile, type, mProcessTime);
+            job->mAbsentTile = absent;
+            queue.push(job, mNow);
+        };
+        push(mAgentBounds, TilePosition(0, 0), ChangeType::update, false);
+        push(mAgentBounds, TilePosition(1, 0), ChangeType::update, false);
+        push(lacking, TilePosition(1, 0), ChangeType::update, true);
+        push(mAgentBounds, TilePosition(9, 9), ChangeType::remove, false);
+
+        const auto removal = queue.pop(mPlayerTile, mNow);
+        ASSERT_TRUE(removal.has_value());
+        EXPECT_EQ((*removal)->mChangedTile, TilePosition(9, 9));
+        const auto first = queue.pop(mPlayerTile, mNow);
+        ASSERT_TRUE(first.has_value());
+        EXPECT_EQ((*first)->mChangedTile, TilePosition(1, 0));
+        EXPECT_EQ((*first)->mAgentBounds, lacking);
+        const auto second = queue.pop(mPlayerTile, mNow);
+        ASSERT_TRUE(second.has_value());
+        EXPECT_EQ((*second)->mChangedTile, TilePosition(0, 0));
+        const auto third = queue.pop(mPlayerTile, mNow);
+        ASSERT_TRUE(third.has_value());
+        EXPECT_EQ((*third)->mChangedTile, TilePosition(1, 0));
+        EXPECT_EQ((*third)->mAgentBounds, mAgentBounds);
+        EXPECT_EQ(queue.getStats().mUpdating, 0);
+
+        push(lacking, TilePosition(1, 0), ChangeType::update, true);
+        queue.update(TilePosition(100, 100), mMaxTiles, mNow);
+        EXPECT_EQ(queue.getStats().mUpdating, 0);
+        EXPECT_EQ(queue.getStats().mRemoving, 1);
+        push(mAgentBounds, TilePosition(100, 100), ChangeType::update, false);
+        const auto removed = queue.pop(TilePosition(1, 0), mNow);
+        ASSERT_TRUE(removed.has_value());
+        EXPECT_EQ((*removed)->mChangeType, ChangeType::remove);
+        const auto left = queue.pop(TilePosition(1, 0), mNow);
+        ASSERT_TRUE(left.has_value());
+        EXPECT_EQ((*left)->mChangedTile, TilePosition(100, 100));
+    }
+
+    /// **A held job is no job to take until it is taken out**, whatever the time, and is handed back for its own
+    /// tile and no other's, nor another mesh's at the same position, once.
+    TEST_F(DetourNavigatorJobQueueTest, held_job_should_be_taken_by_its_tile_alone)
+    {
+        const Settings settings = makeSettings();
+        const auto otherMesh = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
+        std::list<Job> jobs;
+        const auto job = jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0),
+            ChangeType::update, mProcessTime);
+        const std::chrono::steady_clock::time_point later = mNow + std::chrono::hours(1);
+
+        JobQueue queue;
+        queue.hold(job);
+        EXPECT_FALSE(queue.hasJob(later));
+        EXPECT_FALSE(queue.pop(mPlayerTile, later).has_value());
+
+        EXPECT_FALSE(queue.takeHeld({ mNavMeshCacheItem, TilePosition(2, 0) }).has_value());
+        EXPECT_FALSE(queue.takeHeld({ otherMesh, TilePosition(1, 0) }).has_value());
+        const std::optional<JobIt> taken = queue.takeHeld({ mNavMeshCacheItem, TilePosition(1, 0) });
+        ASSERT_TRUE(taken.has_value());
+        EXPECT_EQ(*taken, job);
+        EXPECT_FALSE(queue.takeHeld({ mNavMeshCacheItem, TilePosition(1, 0) }).has_value());
+    }
+
+    /// **A flush takes out of their delay the jobs a wait stands on, and no other, and those it leaves come due
+    /// each at its own time**: with a distance of 3 and the player at the origin, (1, 0) lacked by its mesh is 1
+    /// away and goes; (2, 1), lacked, is 3 away, where the wait's reach ends, and stays; (0, 1) and (0, 2), which
+    /// their meshes hold, stay. They are due in 1, 2, 3 and 4 s. The one flushed is put off by nothing when it is
+    /// pushed again, as the store's reader pushes it.
+    TEST_F(DetourNavigatorJobQueueTest, flush_should_take_absent_tiles_within_the_distance_out_of_their_delay)
+    {
+        const auto in = [&](const std::int64_t seconds) { return mNow + std::chrono::seconds(seconds); };
+
+        std::list<Job> jobs;
+        JobQueue queue(3);
+        const auto delay = [&](const TilePosition& tile, bool absentTile, const std::int64_t seconds) {
+            const auto job = jobs.emplace(
+                jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, in(seconds));
+            job->mAbsentTile = absentTile;
+            queue.push(job, mNow);
+            return job;
+        };
+        const auto near = delay(TilePosition(1, 0), true, 1);
+        delay(TilePosition(2, 1), true, 2);
+        delay(TilePosition(0, 1), false, 3);
+        delay(TilePosition(0, 2), false, 4);
+        ASSERT_EQ(queue.getStats().mDelayed, 4);
+        ASSERT_FALSE(queue.hasJob(mNow));
+
+        EXPECT_TRUE(queue.flush(mPlayerTile));
+        EXPECT_EQ(queue.getStats().mDelayed, 3);
+        EXPECT_EQ(queue.getStats().mUpdating, 1);
+        EXPECT_FALSE(queue.flush(mPlayerTile));
+
+        const auto flushed = queue.pop(mPlayerTile, mNow);
+        ASSERT_TRUE(flushed.has_value());
+        EXPECT_EQ(*flushed, near);
+        EXPECT_FALSE(queue.pop(mPlayerTile, mNow).has_value());
+        queue.push(near, mNow);
+        EXPECT_EQ(queue.getStats().mDelayed, 3);
+        EXPECT_EQ(queue.getStats().mUpdating, 1);
+        EXPECT_EQ(queue.pop(mPlayerTile, mNow), near);
+
+        EXPECT_FALSE(queue.hasJob(in(1)));
+        for (const auto& [seconds, tile] : { std::pair(std::int64_t{ 2 }, TilePosition(2, 1)),
+                 std::pair(std::int64_t{ 3 }, TilePosition(0, 1)), std::pair(std::int64_t{ 4 }, TilePosition(0, 2)) })
+        {
+            SCOPED_TRACE(seconds);
+            ASSERT_TRUE(queue.hasJob(in(seconds)));
+            const auto job = queue.pop(mPlayerTile, in(seconds));
+            ASSERT_TRUE(job.has_value());
+            EXPECT_EQ((*job)->mChangedTile, tile);
+            EXPECT_FALSE(queue.hasJob(in(seconds)));
+        }
+    }
+
     TEST_F(DetourNavigatorJobQueueTest, push_on_processing_time_more_than_now_should_add_to_delayed)
     {
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
@@ -619,6 +1064,35 @@ namespace
 
         ASSERT_TRUE(queue.hasJob(processTime));
         EXPECT_TRUE(queue.pop(mPlayerTile, processTime).has_value());
+    }
+
+    /// **A delayed job comes due at its own time, whichever was pushed first**: (1, 0) due in 2 s, then (2, 0) due
+    /// in 1 s, then (3, 0) due in 3 s. In the order they were pushed the second waited for the first.
+    TEST_F(DetourNavigatorJobQueueTest, pop_should_return_a_delayed_job_due_before_one_pushed_ahead_of_it)
+    {
+        const auto in = [&](const std::int64_t seconds) { return mNow + std::chrono::seconds(seconds); };
+
+        std::list<Job> jobs;
+        JobQueue queue;
+        for (const auto& [tile, due] : { std::pair(TilePosition(1, 0), in(2)), std::pair(TilePosition(2, 0), in(1)),
+                 std::pair(TilePosition(3, 0), in(3)) })
+            queue.push(
+                jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, due),
+                mNow);
+        ASSERT_EQ(queue.getStats().mDelayed, 3);
+
+        EXPECT_FALSE(queue.hasJob(mNow));
+        for (const auto& [seconds, tile] : { std::pair(std::int64_t{ 1 }, TilePosition(2, 0)),
+                 std::pair(std::int64_t{ 2 }, TilePosition(1, 0)), std::pair(std::int64_t{ 3 }, TilePosition(3, 0)) })
+        {
+            SCOPED_TRACE(seconds);
+            ASSERT_TRUE(queue.hasJob(in(seconds)));
+            const auto job = queue.pop(mPlayerTile, in(seconds));
+            ASSERT_TRUE(job.has_value());
+            EXPECT_EQ((*job)->mChangedTile, tile);
+            EXPECT_FALSE(queue.hasJob(in(seconds)));
+            EXPECT_FALSE(queue.pop(mPlayerTile, in(seconds)).has_value());
+        }
     }
 
     TEST_F(DetourNavigatorJobQueueTest, pop_should_return_ready_delayed_nearer_to_player_before_farther_updating)
@@ -723,11 +1197,14 @@ namespace
             ChangeType::update, mProcessTime);
         const auto delayed = jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(2, 0),
             ChangeType::update, processTime);
+        const auto held = jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(3, 0),
+            ChangeType::update, mProcessTime);
 
         JobQueue queue;
         queue.push(removing, mNow);
         queue.push(updating, mNow);
         queue.push(delayed, now);
+        queue.hold(held);
 
         ASSERT_EQ(queue.getStats().mRemoving, 1);
         ASSERT_EQ(queue.getStats().mUpdating, 1);
@@ -738,5 +1215,6 @@ namespace
         EXPECT_EQ(queue.getStats().mRemoving, 0);
         EXPECT_EQ(queue.getStats().mUpdating, 0);
         EXPECT_EQ(queue.getStats().mDelayed, 0);
+        EXPECT_FALSE(queue.takeHeld({ mNavMeshCacheItem, TilePosition(3, 0) }).has_value());
     }
 }

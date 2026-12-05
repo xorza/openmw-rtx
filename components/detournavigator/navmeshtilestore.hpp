@@ -33,6 +33,12 @@ namespace DetourNavigator
         /// and Detour. `DetourNavigatorTileVersionTest` holds it.
         static constexpr std::uint32_t sTileVersion = 3;
 
+        /// The version of the folder the tiles stand in (`ContentStore::Policy::mVersions`): past the tile's own
+        /// since a tile with no mesh is stored as one, which a build before that lays as a tile and fails on. Such
+        /// a build keeps to its folder, and this one takes over what stands there as it asks
+        /// (`ContentStore::Stats::mAdopted`), every key and tile being what it was.
+        static constexpr std::uint32_t sFolderVersion = 4;
+
         /// @param directory where the store stands, made if it is not there.
         explicit NavMeshTileStore(const std::filesystem::path& directory);
 

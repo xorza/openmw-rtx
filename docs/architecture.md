@@ -504,10 +504,66 @@ screen.
   setting of its own.
 - **A tile that holds what moved is never kept** (`RecastMesh::holdsMoved`), by the user's decision: a tile over an
   object that has rested anywhere but where it was added, as a door left open, is neither asked of the store nor
-  written, as a tile that changed after it was first made never was. Unreal keeps a baked
+  written. Unreal keeps a baked
   mesh and applies what moves at run time, and Recast's tile cache its obstacles over cached layers. Refused: moves
   under the mesh's resolution not told, Unity's threshold, which changes the mesh and bounds nothing by itself; a cap
   on the store, which still writes them (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
+- **Every other tile is kept, one that changed after it was first made too**, by the user's decision: a tile is
+  keyed by what stands in it, and how its job came by it is no part of that. Refused: upstream's rule for its
+  database, which never asked it for a changed tile nor wrote one: a tile at a cell's edge is changed by the cells
+  arriving beside it at every crossing, and was built from nothing each time, half the worker's time over a flight
+  and the frame's wait behind it (`research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md`).
+- **The navigator's worker serves what a wait stands on first** (`SpatialJobQueue::popAbsentCloserThan`), by the
+  user's decision: the jobs of tiles the mesh lacks within the wait's distance by the sum of the axes go before
+  every other at every take, so a wait finds its tiles done or next, and the job that ends wakes it. Refused: the
+  mesh's absent tiles first by the straight line, which takes the eight tiles three along one axis and two along
+  the other before tiles the wait stands on, 24.8 s of the waits over an empty store; upstream's draft
+  [!5517](https://gitlab.com/OpenMW/openmw/-/merge_requests/5517), a filter the wait hands both queues while it
+  lasts, which orders nothing until a wait has begun. Measured and not taken: a second worker by default, and the
+  waiting frame running its tiles' jobs itself as a job system's wait does, either of which takes a tour's waits at
+  a crossing from 97 ms to 71 to 89 (`research/2026-12-05-what-a-wait-for-the-navigator-holds.md`).
+- **A navigator job posted while its tile's job is at work is held until that one ends** (`JobQueue::hold`).
+  Refused: upstream's queue of it, where the worker took it while the first stood at the store's reader, found the
+  tile locked and put it off by `min update interval`, the bound on how often a tile is built again: 510 to 544
+  jobs a flight by 250 ms each with the worker idle, and a frame of 98 to 113 ms where a wait stood on one. Held,
+  no queued job's tile is at work, so what a job was queued as, a tile the mesh lacks or has, holds until it is
+  taken (the same note).
+- **A navigator's mesh is asked whether it holds a tile, and nothing beside it keeps count**
+  (`Job::mAbsentTile`), by the user's decision: a job is told when it is queued, by its own mesh, and the wait reads
+  the jobs. Refused: upstream's set of present tiles in the updater, kept by hand where a job laid or lost a tile
+  and missed where a tile was dropped as too far or an agent was given a new mesh, so that 98% of it was tiles no
+  mesh held by a tour's end and a wait passed 675 to 745 tiles a flight; that set mended at those two places, as
+  upstream mended it at a third ([!5598](https://gitlab.com/OpenMW/openmw/-/merge_requests/5598)), which leaves the
+  copy for the next path to miss. Recast's tile cache answers likewise from what it has left to do
+  (`dtTileCache::update`'s `upToDate`). The waits on arriving stand on 45% more tiles for it, 80 ms more a tour
+  (`research/2026-12-05-what-a-wait-for-the-navigator-holds.md`).
+- **A wait takes the navigator jobs it stands on out of their delay** (`JobQueue::flush`), by the user's decision,
+  as the kernel's `flush_delayed_work` does for its waiter
+  ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)): `min update interval` bounds how often a worker
+  builds a tile again, and held a frame for as long with the worker idle. Refused: no delay for any tile the mesh
+  lacks, which leaves such a tile changed every frame built every frame; a wait that passes a delayed job, the
+  loading that ends before its tile upstream's !5598 was merged against (the same note).
+- **A navigator job is of a mesh's tile** (`DetourNavigator::MeshTile`), by the user's decision: the queued tiles,
+  the tiles at work, the held jobs and the last updates are kept by the mesh and the position, the mesh by its
+  owner as `std::owner_less` orders a weak pointer
+  ([cppreference](https://en.cppreference.com/w/cpp/memory/owner_less)). Refused: upstream's key of agent and tile,
+  under which a post for the mesh an agent is given at a change of worldspace, or when its last actor left and
+  another came, was dropped behind a queued job of the mesh before; the manager cancelling a mesh's jobs where it
+  replaces one, a call every such place must remember; the mesh's generation number, which is unique only by the
+  manager's counter. A job of a mesh that is gone ends as it is taken, as before.
+- **The navigator's delayed jobs are a heap by the time each is due** (`JobQueue::mDelayed`), by the user's
+  decision, the one due the soonest at its head as in Java's `DelayQueue`
+  ([Oracle](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/DelayQueue.html)).
+  Refused: upstream's order of posting, in which a job's time is its tile's last update's and 61 and 68 of a
+  flight's 113 and 119 delayed jobs left up to 176 ms late behind one due later; an ordered map, the kernel timers'
+  structure, a node allocated on the frame thread for every delayed job (the same note).
+- **A navigator tile with no mesh is kept as one** (`DetourNavigator::isEmpty`), by the user's decision: a build
+  that ends with nothing to walk on is a tile of no polygon, cached and written as any other, and a build that
+  failed is neither. Refused: writing whatever came back empty, which keeps one failed build for every session
+  after; telling the two apart by Recast's error log, which its failed allocations in `rcCreateHeightfield` and
+  `rcBuildContours` do not write; a mark of its own in the store, a second form of one answer. The tiles' folder
+  went up a version and their keys did not, so a build before this one never reads such a tile and every tile it
+  made is taken over as it is asked (the same note).
 - **The game says at the add whether an object stands where the content placed it**
   (`DetourNavigator::ObjectPlacement`), by the user's decision, and one that does not is moved from the start: a
   cell entered again or a save loaded adds an object where a script left it, which the navigator cannot tell from

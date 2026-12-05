@@ -32,6 +32,7 @@
 #include <components/detournavigator/tilecachedrecastmeshmanager.hpp>
 #include <components/esm/refid.hpp>
 #include <components/misc/bytebuffer.hpp>
+#include <components/misc/compression.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/testing/util.hpp>
 
@@ -268,7 +269,7 @@ namespace DetourNavigator
             // write one: the store's own file, under the key and the version.
             const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / "spoilt";
             {
-                static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sTileVersion };
+                static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sFolderVersion };
                 ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
                 raw.write(ContentStore::Filed{ .mKey = key,
                     .mKind = 0,
@@ -281,6 +282,54 @@ namespace DetourNavigator
             EXPECT_EQ(refusing.read(key), nullptr);
             refusing.flush();
             EXPECT_FALSE(refusing.holds(key)) << "the file stands";
+        }
+
+        /// **A tile with no mesh is written and read back as one**, a tile like any other and no payload refused;
+        /// and **a tile the folder's version before left is taken over as it is asked**, under the key it had,
+        /// where a folder's new version would otherwise have every tile made again.
+        TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBeforeIsTakenOver)
+        {
+            const TileInput input;
+            const std::shared_ptr<RecastMesh> mesh = meshOf(input);
+            ASSERT_NE(mesh, nullptr);
+            const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
+                *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast);
+            ASSERT_NE(made, nullptr);
+            ASSERT_FALSE(isEmpty(*made));
+            const ContentStore::Key key = keyOfMesh(input, *mesh);
+            const ContentStore::Key keyOfNone = keyOf(TileInput{ .mBoxX = 50 });
+            ASSERT_NE(keyOfNone, key);
+
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
+            {
+                ASSERT_EQ(NavMeshTileStore::sFolderVersion, NavMeshTileStore::sTileVersion + 1);
+                static constexpr std::array<std::uint32_t, 1> sBefore{ NavMeshTileStore::sTileVersion };
+                ContentStore::Store before(folder, ContentStore::Policy{ .mVersions = sBefore });
+                const std::vector<std::byte> packed = Misc::compress(serialize(*made));
+                before.write(ContentStore::Filed{ .mKey = key,
+                    .mKind = 0,
+                    .mVersion = NavMeshTileStore::sTileVersion,
+                    .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
+                    .mSegmentEnds = {} });
+            }
+            {
+                NavMeshTileStore store(folder);
+                store.write(keyOfNone, PreparedNavMeshData());
+            }
+
+            NavMeshTileStore store(folder);
+            const std::unique_ptr<PreparedNavMeshData> none = store.read(keyOfNone);
+            ASSERT_NE(none, nullptr);
+            EXPECT_TRUE(isEmpty(*none));
+            EXPECT_EQ(none->mUserId, 1u);
+            EXPECT_EQ(store.getStats().mAdopted, 0u);
+
+            const std::unique_ptr<PreparedNavMeshData> taken = store.read(key);
+            ASSERT_NE(taken, nullptr);
+            PreparedNavMeshData expected(*made);
+            expected.mUserId = 1;
+            EXPECT_EQ(serialize(*taken), serialize(expected));
+            EXPECT_EQ(store.getStats().mAdopted, 1u);
         }
 
         /// What `openmw-navmeshtool` hands its generated tiles to, kept as a store keeps them.
@@ -363,6 +412,24 @@ namespace DetourNavigator
             EXPECT_EQ(tiles->mWrites, 2u);
             EXPECT_EQ(tiles->mTiles.size(), 2u) << "the first pose's tile beside the second's";
             EXPECT_EQ(tiles->mProvided, 3u) << "every run provides its tile once";
+
+            // **A tile with no mesh is written as one, once**, as the game writes it: a box narrower than the actor
+            // on no land. Asked for its polygons, the run that reads it back counts none and makes no tile of it.
+            TileCachedRecastMeshManager bare(input.mSettings.mRecast);
+            bare.setWorldspace(input.mWorldspace, nullptr);
+            const btBoxShape pebble(btVector3(10, 10, 10));
+            bare.addObject(ObjectId(&pebble), collisionOf(pebble, "meshes/pebble.nif", ""), btTransform::getIdentity(),
+                AreaType_ground, ObjectPlacement::Placed, nullptr);
+            const auto bareMeshes = std::make_shared<ManagerMeshes>(bare);
+            for (const bool collectStats : { false, false, true })
+                GenerateNavMeshTile(input.mWorldspace, input.mTilePosition, bareMeshes, input.mAgentBounds,
+                    input.mSettings, collectStats, tiles)
+                    .doWork();
+            EXPECT_EQ(tiles->mWrites, 3u);
+            const auto none
+                = tiles->mTiles.find(keyOfMesh(input, *bare.getNewMesh(input.mWorldspace, input.mTilePosition)));
+            ASSERT_NE(none, tiles->mTiles.end());
+            EXPECT_TRUE(isEmpty(*none->second));
         }
 
         /// **The version holds what makes a tile and its key**: a tile made from a fixed input, and the key of that

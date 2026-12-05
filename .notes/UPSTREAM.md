@@ -300,6 +300,37 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   tests stand beside upstream's. Cost: a conflict with an edit to `TileCachedRecastMeshManager::makeMesh`, to
   `RecastMesh`'s constructor, or to the store's branch of `AsyncNavMeshUpdater::processJob`. The user's yes,
   2026-12-05.
+- A tile that changed after it was first made is kept as any other (`docs/architecture.md`, "Every other tile is
+  kept, one that changed after it was first made too"): `AsyncNavMeshUpdater::processInitialJob` asks the cache and
+  the store for a job of `ChangeType::update` and `processJobWithStoreResult` writes what it made, where upstream
+  does neither for one. Upstream's test `post_for_update_change_type_should_not_update_cache` is
+  `post_for_update_change_type_should_lead_to_cache_hit` and expects the hit. Cost: a conflict with an edit to
+  those two conditions or to that test. The user's yes, 2026-12-05.
+- The navigator's updater, in eight parts (`docs/architecture.md`, "The navigator's worker serves what a wait stands
+  on first", "A navigator job posted while its tile's job is at work is held until that one ends", "A navigator's mesh
+  is asked whether it holds a tile, and nothing beside it keeps count", "A wait takes the navigator jobs it stands on
+  out of their delay", "A navigator job is of a mesh's tile", "The navigator's delayed jobs are a heap by the time
+  each is due", "A navigator tile with no mesh is kept as one"). `AsyncNavMeshUpdater::removeJob` notifies `mDone`,
+  and `waitUntilJobsDoneForNotPresentTiles` keeps its 20 ms tick only where it has a progress bar to draw. Upstream's
+  `mPresentTiles` is gone with `isAbsentTileTooClose`, its three updates in `markAsEmpty` and
+  `handleUpdateNavMeshStatus`, and the latter's `job` parameter: a `Job` says whether its mesh lacked its tile when it
+  was queued (`mAbsentTile`), which `post` and `removeJob` ask of the mesh and hand
+  `AsyncNavMeshUpdater::queuePostedJob`, and the wait tests the jobs (`isRequired`) and calls the new
+  `JobQueue::flush` while it stands. `mPushed`, `mProcessingTiles`, `mLastUpdates` and `JobQueue::mHeld` are keyed by
+  the new `MeshTile` where upstream's were by a tuple of agent and tile, `getAgentAndTile` is `getMeshTile`, and
+  `lockTile` and `unlockTile` take the job. `JobQueue::mDelayed` is a vector kept as a heap where upstream's was a
+  deque, taken from through the new `popDue`. `SpatialJobQueue` keeps a second index of the tiles with a job of a tile
+  its mesh lacks and `popAbsentCloserThan`, which `JobQueue::pop` asks before the nearest job with the distance it was
+  made with, and `pop` and `update` take a tile out through `take` and `erase`. `post` hands a job whose tile is at
+  work to `JobQueue::hold` and `removeJob` queues it; `getNextJob` asserts the lock where upstream pushed the job back
+  delayed by `mMinUpdateInterval`. `fillPolyMesh` answers true with no polygon where Recast found no contour, so
+  `prepareNavMeshTileData` returns nothing only for a build that failed; the updater's two paths and
+  `GenerateNavMeshTile::impl` ask `isEmpty` of the tile before Detour is handed it, mark the tile empty and write it.
+  In the tests, upstream's `UnlockOnLoad` moved out of `wait_requires_rebuilt_tile` to the file's namespace for a
+  second test. Cost: a conflict with an edit to `SpatialJobQueue`, `JobQueue`, `post`'s loop, `getNextJob`,
+  `lockTile`, `unlockTile`, `removeJob`, the wait, `markAsEmpty`, `handleUpdateNavMeshStatus`, the two `process…Job`
+  functions, `fillPolyMesh`'s contour test or `GenerateNavMeshTile::impl`, and with any new use of `mPresentTiles` or
+  of the agent-and-tile key. The user's yes, 2026-12-05, to each part.
 - The navigator's mesh holds an object where it last rested (`docs/architecture.md`, "The navigator's mesh holds an
   object where it last rested"), in place of upstream's rebuild of a moved object's tiles at the throttle:
   `TileCachedRecastMeshManager::updateObject` only records where an object was told to stand, and a new `settle`,
