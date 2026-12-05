@@ -324,6 +324,12 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `Navigator::addObject`'s two overloads, the stub's, `NavMeshManager::addObject` and
   `TileCachedRecastMeshManager::addObject` take it, and upstream's tests and `openmw-navmeshtool` name `Placed` at
   every call. Cost: a conflict with any upstream edit to a call or a signature of those. The user's yes, 2026-12-05.
+- `MWWorld::CellRef` marks its position or scale written (`isPlacedAsMade`, set in `setPosition` and `setScale`), and
+  `LiveCellRefBase::loadImp` lays a save's reference over the one it replaces through `CellRef::loadedOver`, which
+  keeps the mark where the two differ: the game writes a teleported door's pose and every scale into the cell
+  reference, which `MWWorld::getNavigatorPlacement` took for the content's (`docs/architecture.md`, "A cell reference
+  says whether its pose and scale are the ones it was made with"). Cost: a conflict with any upstream edit to those
+  two setters, to `CellRef`'s constructors or to `loadImp`'s first line. The user's yes, 2026-12-05.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 

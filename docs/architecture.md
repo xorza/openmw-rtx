@@ -513,6 +513,15 @@ screen.
   Refused: a tile's first write held until it has stood a while, a threshold set by hand and a queue of writes;
   every object whose record names a script, which marks each scripted door and container that never moves and
   misses what another object's script moves (the same note).
+- **A cell reference says whether its pose and scale are the ones it was made with**
+  (`MWWorld::CellRef::isPlacedAsMade`), by the user's decision: the game writes over both, a Lua teleport of a door
+  its pose and `SetScale` the scale, which lives nowhere else, so the reference marks either written, and a save's
+  reference is held against the content's at load, where both are in hand. Bethesda's later engines keep a
+  reference's changes as a flag an aspect (`kMoved`, `kScale` in
+  [CommonLibSSE](https://github.com/Ryan-rsm-McKenzie/CommonLibSSE/blob/master/include/RE/T/TESObjectREFR.h)).
+  Refused: the content's pose and scale kept on every reference, 28 bytes each to read a move away and back as
+  placed before the next load; the save's own rule of what changed, which marks a sixth of a new game's objects
+  (`research/2026-12-05-what-moves-under-the-navigator.md`).
 - **The running game goes on writing the navigator's tiles**, by the user's decision. Refused: a store written only
   by a bake before play, which no pose of a moment can reach and which costs every tile of every agent size up front:
   85 s on the desk for the default size alone, and a tour meets 22

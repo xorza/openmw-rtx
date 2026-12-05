@@ -32,6 +32,14 @@ namespace MWWorld
     {
     }
 
+    CellRef CellRef::loadedOver(const CellRef& made, const ESM::CellRef& saved)
+    {
+        CellRef loaded(saved);
+        loaded.mPlacementWritten = made.mPlacementWritten || made.getRefNum() != saved.mRefNum
+            || made.getPosition() != saved.mPos || made.getScale() != saved.mScale;
+        return loaded;
+    }
+
     // An exception here ends the process, which is what this function means.
     // NOLINTNEXTLINE(bugprone-exception-escape)
     ESM::RefNum CellRef::getRefNum() const noexcept
@@ -127,6 +135,7 @@ namespace MWWorld
         if (scale != getScale())
         {
             mChanged = true;
+            mPlacementWritten = true;
             std::visit([scale](auto&& ref) { ref.mScale = scale; }, mCellRef.mVariant);
         }
     }
@@ -134,6 +143,7 @@ namespace MWWorld
     void CellRef::setPosition(const ESM::Position& position)
     {
         mChanged = true;
+        mPlacementWritten = mPlacementWritten || position != getPosition();
         std::visit([&position](auto&& ref) { ref.mPos = position; }, mCellRef.mVariant);
     }
 

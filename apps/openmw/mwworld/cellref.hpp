@@ -26,6 +26,16 @@ namespace MWWorld
         explicit CellRef(const ESM4::Reference& ref);
         explicit CellRef(const ESM4::ActorCharacter& ref);
 
+        /// What a save holds of a reference, `saved`, in place of `made`, the reference it is laid over: no longer
+        /// placed as made where `made` was not, or where the two are not one reference at one position and scale.
+        static CellRef loadedOver(const CellRef& made, const ESM::CellRef& saved);
+
+        /// Whether its position and scale are the ones it was made with. The game writes over both (`setPosition`,
+        /// `setScale`), so by themselves they do not say that a content file's reference stands as the file placed
+        /// it (`docs/architecture.md`, "The game says at the add whether an object stands where the content placed
+        /// it").
+        bool isPlacedAsMade() const { return !mPlacementWritten; }
+
         // Note: Currently unused for items in containers
         ESM::RefNum getRefNum() const noexcept;
 
@@ -267,6 +277,7 @@ namespace MWWorld
         void setLocked(bool locked);
 
         bool mChanged = false;
+        bool mPlacementWritten = false;
         ESM::ReferenceVariant mCellRef;
     };
 

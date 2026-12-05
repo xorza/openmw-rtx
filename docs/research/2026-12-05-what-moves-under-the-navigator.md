@@ -19,7 +19,7 @@ film that stands thirty seconds at Vivec and thirty at Hla Oad (`film --keys`), 
   up for one, then `SetAngle x, GetStartingAngle x`. It is told on every frame the game is not in a menu.
 - **Vanilla's scripts that could**: of 1,231 script texts, 21 name `Rotate`, 7 `SetAngle`, 5 `Move`, 5 `MoveWorld`,
   1 `RotateWorld`, 8 `SetPos`, 6 `SetScale`, 12 `Position`, 57 `PositionCell`, 390 `Disable` and 300 `Enable`, on
-  actors as well as objects.
+  actors as well as objects. The six that name `SetScale` are the spriggans', which are actors and stand in no mesh.
 
 ## What a telling does
 
