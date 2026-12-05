@@ -1,13 +1,13 @@
-#include "apps/opencs/model/world/columns.hpp"
-#include "apps/opencs/model/world/idcollection.hpp"
-#include "apps/opencs/model/world/refidcollection.hpp"
-
-#include "components/esm3/loadmgef.hpp"
+#include <algorithm>
+#include <cstdint>
+#include <vector>
 
 #include <gtest/gtest.h>
 
-#include <algorithm>
-#include <vector>
+#include <apps/opencs/model/world/columns.hpp>
+#include <apps/opencs/model/world/idcollection.hpp>
+#include <apps/opencs/model/world/refidcollection.hpp>
+#include <components/esm3/loadmgef.hpp>
 
 namespace CSMWorld
 {
@@ -32,7 +32,7 @@ namespace CSMWorld
 
         TEST_F(RefIdCollectionColumnsTest, everyTableColumnShouldBeUsedBySomeRecordType)
         {
-            for (int i = 0; i < mCollection.getColumns(); ++i)
+            for (std::int32_t i = 0; i < mCollection.getColumns(); ++i)
             {
                 const ColumnBase& column = mCollection.getColumn(i);
                 if (column.mFlags & ColumnBase::Flag_Table)

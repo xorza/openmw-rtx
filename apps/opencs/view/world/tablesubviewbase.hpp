@@ -1,8 +1,7 @@
 #ifndef CSV_WORLD_TABLESUBVIEWBASE_H
 #define CSV_WORLD_TABLESUBVIEWBASE_H
 
-#include "../doc/subview.hpp"
-
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -10,6 +9,7 @@
 #include <QVariant>
 
 #include <apps/opencs/model/world/universalid.hpp>
+#include <apps/opencs/view/doc/subview.hpp>
 
 class QCheckBox;
 class QEvent;
@@ -56,7 +56,7 @@ namespace CSVWorld
         QVBoxLayout* getLayout();
         ///< Layout below the record filter for the content of the subview.
 
-        void setPreferredWidth(int width);
+        void setPreferredWidth(std::int32_t width);
         ///< Prefer the given width and the height of the screen.
 
         void connectTable(Table* table, TableBottomBox* bottom);

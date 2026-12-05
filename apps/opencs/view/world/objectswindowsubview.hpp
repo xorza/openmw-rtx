@@ -1,8 +1,6 @@
 #ifndef CSV_WORLD_OBJECTSWINDOWSUBVIEW_H
 #define CSV_WORLD_OBJECTSWINDOWSUBVIEW_H
 
-#include "tablesubviewbase.hpp"
-
 #include <map>
 #include <memory>
 #include <string>
@@ -10,6 +8,8 @@
 #include <QString>
 
 #include <apps/opencs/model/world/universalid.hpp>
+
+#include "tablesubviewbase.hpp"
 
 class QEvent;
 class QLineEdit;

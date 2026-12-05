@@ -1,5 +1,9 @@
 #include "objectswindowsubview.hpp"
 
+#include <algorithm>
+#include <cstdint>
+#include <memory>
+
 #include <QApplication>
 #include <QEvent>
 #include <QHBoxLayout>
@@ -22,20 +26,15 @@
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
-#include <algorithm>
-#include <memory>
-
+#include <apps/opencs/model/doc/document.hpp>
+#include <apps/opencs/model/prefs/state.hpp>
+#include <apps/opencs/model/world/columnbase.hpp>
+#include <apps/opencs/model/world/columns.hpp>
+#include <apps/opencs/model/world/data.hpp>
+#include <apps/opencs/model/world/idtablebase.hpp>
+#include <apps/opencs/model/world/scope.hpp>
+#include <apps/opencs/view/filter/filterbox.hpp>
 #include <components/misc/scalableicon.hpp>
-
-#include "../../model/doc/document.hpp"
-#include "../../model/prefs/state.hpp"
-#include "../../model/world/columnbase.hpp"
-#include "../../model/world/columns.hpp"
-#include "../../model/world/data.hpp"
-#include "../../model/world/idtablebase.hpp"
-#include "../../model/world/scope.hpp"
-
-#include "../filter/filterbox.hpp"
 
 #include "creator.hpp"
 #include "referenceablecreator.hpp"
@@ -48,7 +47,7 @@ namespace
     // The same style as the status bar of a table, so the bottom rows of subviews line up
     constexpr const char* sStatusBarStyle = "QStatusBar::item { border: 0px }";
 
-    constexpr int sTypeRole = Qt::UserRole;
+    constexpr std::int32_t sTypeRole = Qt::UserRole;
 
     struct NavigationEntry
     {
@@ -111,7 +110,7 @@ namespace
     QIcon makeBranchIcon(const QTreeWidget& view, bool open)
     {
         // Rendered by the style, so it looks like the regular expand indicator of a tree
-        const int extent = view.style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, &view);
+        const std::int32_textent = view.style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, &view);
         const qreal ratio = view.devicePixelRatioF();
 
         QPixmap pixmap(QSize(extent, extent) * ratio);
@@ -269,10 +268,10 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     // The column itself is stretched to the viewport, so its content width is used instead
     mNavigation->ensurePolished();
     const QAbstractItemView* navigationView = mNavigation;
-    const int treeWidth = navigationView->sizeHintForColumn(0) + 2 * mNavigation->frameWidth()
+    const std::int32_ttreeWidth = navigationView->sizeHintForColumn(0) + 2 * mNavigation->frameWidth()
         + mNavigation->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, mNavigation);
-    const int navigationWidth = std::max(treeWidth, mNavigationPanel->minimumSizeHint().width());
-    const int tableWidth = allPage.mTable->horizontalHeader()->length();
+    const std::int32_tnavigationWidth = std::max(treeWidth, mNavigationPanel->minimumSizeHint().width());
+    const std::int32_ttableWidth = allPage.mTable->horizontalHeader()->length();
     mSplitter->setSizes({ navigationWidth, tableWidth });
 
     setPreferredWidth(navigationWidth + tableWidth);
@@ -302,7 +301,7 @@ void CSVWorld::ObjectsWindowSubView::buildNavigation()
 
     QTreeWidgetItem* allItem = new QTreeWidgetItem(mNavigation, QStringList(tr("All")));
     allItem->setIcon(0, getTypeIcon(CSMWorld::UniversalId::Type_None));
-    allItem->setData(0, sTypeRole, static_cast<int>(CSMWorld::UniversalId::Type_None));
+    allItem->setData(0, sTypeRole, static_cast<std::int32_t>(CSMWorld::UniversalId::Type_None));
     allItem->setToolTip(0, tr("Records of all types"));
 
     for (const NavigationGroup& group : getNavigationGroups())
@@ -314,7 +313,7 @@ void CSVWorld::ObjectsWindowSubView::buildNavigation()
         {
             QTreeWidgetItem* item = new QTreeWidgetItem(groupItem, QStringList(QString(entry.mLabel)));
             item->setIcon(0, getTypeIcon(entry.mType));
-            item->setData(0, sTypeRole, static_cast<int>(entry.mType));
+            item->setData(0, sTypeRole, static_cast<std::int32_t>(entry.mType));
         }
 
         groupItem->setExpanded(true);
@@ -388,10 +387,10 @@ CSVWorld::ObjectsWindowSubView::Page* CSVWorld::ObjectsWindowSubView::getCurrent
 
 void CSVWorld::ObjectsWindowSubView::showTypeColumns(CSMWorld::UniversalId::Type type, Page& page)
 {
-    const int columns = mModel->columnCount();
-    for (int column = 0; column < columns; ++column)
+    const std::int32_tcolumns = mModel->columnCount();
+    for (std::int32_tcolumn = 0; column < columns; ++column)
     {
-        const int flags = mModel->headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags).toInt();
+        const std::int32_tflags = mModel->headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags).toInt();
         const auto columnId = static_cast<CSMWorld::Columns::ColumnId>(mModel->getColumnId(column));
         const QVariantList types
             = mModel->headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_RecordTypes).toList();
@@ -399,7 +398,7 @@ void CSVWorld::ObjectsWindowSubView::showTypeColumns(CSMWorld::UniversalId::Type
         // All records of a page have the same type, so the type column carries no information
         const bool available = (flags & CSMWorld::ColumnBase::Flag_Table)
             && columnId != CSMWorld::Columns::ColumnId_RecordType
-            && (types.isEmpty() || types.contains(static_cast<int>(type)));
+            && (types.isEmpty() || types.contains(static_cast<std::int32_t>(type)));
 
         // Columns of other types would stay empty, so the user can not show them either
         page.mTable->setColumnAvailable(column, available);
@@ -450,7 +449,7 @@ bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 {
     if (object == mNavigation && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange))
     {
-        for (int i = 0; i < mNavigation->topLevelItemCount(); ++i)
+        for (std::int32_ti = 0; i < mNavigation->topLevelItemCount(); ++i)
         {
             QTreeWidgetItem* item = mNavigation->topLevelItem(i);
             if (item->childCount() > 0)
@@ -565,7 +564,7 @@ CSVWorld::Table* CSVWorld::ObjectsWindowSubView::getCurrentTable()
 
 void CSVWorld::ObjectsWindowSubView::requestFocus(const std::string& id)
 {
-    const int typeColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
+    const std::int32_ttypeColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
     const QModelIndex index = mModel->getModelIndex(id, typeColumn);
 
     if (!index.isValid())

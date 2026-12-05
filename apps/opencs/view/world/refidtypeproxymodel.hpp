@@ -1,10 +1,12 @@
 #ifndef CSV_WORLD_REFIDTYPEPROXYMODEL_H
 #define CSV_WORLD_REFIDTYPEPROXYMODEL_H
 
+#include <cstdint>
+
 #include <QString>
 
-#include "../../model/world/idtableproxymodel.hpp"
-#include "../../model/world/universalid.hpp"
+#include <apps/opencs/model/world/idtableproxymodel.hpp>
+#include <apps/opencs/model/world/universalid.hpp>
 
 class QAbstractItemModel;
 class QModelIndex;
@@ -19,10 +21,10 @@ namespace CSVWorld
 
         CSMWorld::UniversalId::Type mRecordType;
         QString mIdFilter;
-        int mTypeColumn;
-        int mIdColumn;
+        std::int32_t mTypeColumn;
+        std::int32_t mIdColumn;
 
-        bool rowMatchesType(int sourceRow) const;
+        bool rowMatchesType(std::int32_t sourceRow) const;
 
     public:
         explicit RefIdTypeProxyModel(CSMWorld::UniversalId::Type recordType, QObject* parent = nullptr);
@@ -36,9 +38,9 @@ namespace CSVWorld
         ///< Accept only records whose ID contains \a text (case-insensitive). Empty text disables the filter.
 
     protected:
-        bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
+        bool filterAcceptsRow(std::int32_t sourceRow, const QModelIndex& sourceParent) const override;
 
-        void sourceRowsInserted(const QModelIndex& parent, int start, int end) override;
+        void sourceRowsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) override;
     };
 }
 
