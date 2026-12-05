@@ -1,5 +1,7 @@
 #include "sptloader.hpp"
 
+#include <cstdint>
+
 #include <osg/AlphaFunc>
 #include <osg/Group>
 #include <osg/Texture2D>
@@ -9,9 +11,9 @@
 
 namespace SptOsg
 {
-    unsigned int Loader::sBillboardNodeMask = ~0u;
+    std::uint32_t Loader::sBillboardNodeMask = ~0u;
 
-    void Loader::setBillboardNodeMask(unsigned int mask)
+    void Loader::setBillboardNodeMask(std::uint32_t mask)
     {
         sBillboardNodeMask = mask;
     }
