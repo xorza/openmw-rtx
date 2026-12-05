@@ -1,0 +1,33 @@
+# The navigator's tiles over eight flights — 2026-12-05
+
+Why a flight over stored tiles still hands tiles to the store, which
+`2026-12-05-tours-of-the-desk-and-the-handheld.md` counted and did not explain. Vanilla's first four land legs,
+`./omw release tour --every=1 --legs=1-4`, flown eight times in a row on the desk at `538f549e0b` over the store nine
+whole tours had left, with every key the navigator made written out beside the tile's position and a digest of each
+part of its mesh: the objects' triangles, the heightfields, the water. The trace was not committed.
+
+| flight | positions asked | tiles handed to the store | at a position no flight had asked | asked before and not stored | another state of a position asked before |
+|---|---|---|---|---|---|
+| 1 | 22871 | 1418 | | | |
+| 2 | 24273 | 1281 | 1000 | 164 | 117 |
+| 3 | 25363 | 1165 | 842 | 165 | 158 |
+| 4 | 26208 | 1016 | 694 | 165 | 157 |
+| 5 | 26998 | 816 | 551 | 118 | 147 |
+| 6 | 27647 | 685 | 493 | 105 | 87 |
+| 7 | 28143 | 624 | 425 | 98 | 101 |
+| 8 | 28687 | 526 | 377 | 102 | 47 |
+
+- **A tile handed over is asked again**: 1,384 of the first flight's 1,418 by the second. The store is not filling
+  with keys nothing reads.
+- **A flight outruns the generator, and each one reaches further**: three in four of the tiles a flight hands over
+  stand where no flight before it asked, and the positions a flight asks rise from 22,871 to 28,687 as more of them
+  are read where they were made. The tiles handed over fall by an eighth a flight.
+- **A position has one key**: 27,658 of the 29,153 positions the eight flights asked had one over all of them and
+  1,462 had two, whose heightfields, water or objects are those of the cells that stood when the tile was made.
+- **A hundred to 165 tiles a flight are asked, missed and not made**, their position out of reach before their turn.
+- **28 positions take a key at nearly every flight**, 275 keys between them: the same triangles at other places.
+  The eight with the most stand at Vivec's gondolas and at Hla Oad's floating crates (`ex_gondola_01`,
+  `crate_de_floater`), which bob, so a tile under one is keyed by where it stood when its cell was loaded. 34 tiles a
+  flight of these four legs.
+- **A tile takes a block**: the desk's 374,027 tiles are 643 MiB in 1,534 MiB of 4 KiB blocks, 2.39 times their
+  bytes, at a median of 1,616 bytes and 4.9% over one block.

@@ -131,4 +131,5 @@ MiB; `again` is `ResidencyReport::mBytesUploadedAgain`.
   The desk's store held 366,496 tiles in 1.5 GiB after three flights of each content, which handed it 361,140, and
   the handheld's 482,006 in 2.0 GiB after two, which handed it 478,900: a tile handed over is a file that was not
   there. A tile is 1.6 KiB at the median and takes a block of 4. Three second flights add 73,943 tiles on the desk
-  and 177,551 on the handheld, 0.3 and 0.75 GiB.
+  and 177,551 on the handheld, 0.3 and 0.75 GiB. What they are is in
+  `2026-12-05-the-navigators-tiles-over-eight-flights.md`: a flight reaching tiles the ones before it did not.
