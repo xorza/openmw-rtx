@@ -565,6 +565,10 @@ namespace DetourNavigator
 
         job.mKey = NavMeshTileStore::keyOf(
             mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh);
+        // **A tile that holds what moved is never kept** (`docs/architecture.md`): its mesh is one moment's, as is
+        // the mesh of a tile that changed after it was first made, so neither is asked of the store, kept in the
+        // cache or written.
+        const bool kept = job.mChangeType != ChangeType::update && !recastMesh->holdsMoved();
         NavMeshTilesCache::Value cachedNavMeshData = mNavMeshTilesCache.get(*job.mKey);
         std::unique_ptr<PreparedNavMeshData> preparedNavMeshData;
         const PreparedNavMeshData* preparedNavMeshDataPtr = nullptr;
@@ -575,7 +579,7 @@ namespace DetourNavigator
         }
         else
         {
-            if (job.mChangeType != ChangeType::update && mStoreReader != nullptr)
+            if (kept && mStoreReader != nullptr)
             {
                 job.mRecastMesh = std::move(recastMesh);
                 return JobStatus::MemoryCacheMiss;
@@ -590,7 +594,7 @@ namespace DetourNavigator
                 return markAsEmpty(job, navMeshCacheItem);
             }
 
-            if (job.mChangeType == ChangeType::update)
+            if (!kept)
             {
                 preparedNavMeshDataPtr = preparedNavMeshData.get();
             }

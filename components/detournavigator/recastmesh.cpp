@@ -21,12 +21,13 @@ namespace DetourNavigator
     }
 
     RecastMesh::RecastMesh(const Version& version, Mesh mesh, std::vector<CellWater> water,
-        std::vector<Heightfield> heightfields, std::vector<FlatHeightfield> flatHeightfields)
+        std::vector<Heightfield> heightfields, std::vector<FlatHeightfield> flatHeightfields, const bool holdsMoved)
         : mVersion(version)
         , mMesh(std::move(mesh))
         , mWater(std::move(water))
         , mHeightfields(std::move(heightfields))
         , mFlatHeightfields(std::move(flatHeightfields))
+        , mHoldsMoved(holdsMoved)
     {
         mWater.shrink_to_fit();
         mHeightfields.shrink_to_fit();

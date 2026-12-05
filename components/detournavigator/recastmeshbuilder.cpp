@@ -268,8 +268,8 @@ namespace DetourNavigator
         std::sort(mHeightfields.begin(), mHeightfields.end());
         std::sort(mFlatHeightfields.begin(), mFlatHeightfields.end());
         Mesh mesh = makeMesh(std::move(mTriangles));
-        return std::make_shared<RecastMesh>(
-            version, std::move(mesh), std::move(mWater), std::move(mHeightfields), std::move(mFlatHeightfields));
+        return std::make_shared<RecastMesh>(version, std::move(mesh), std::move(mWater), std::move(mHeightfields),
+            std::move(mFlatHeightfields), mHoldsMoved);
     }
 
     void RecastMeshBuilder::addObject(

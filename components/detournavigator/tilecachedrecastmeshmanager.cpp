@@ -205,6 +205,9 @@ namespace DetourNavigator
                 return false;
             if (!it->second->mObject.update(transform, areaType))
                 return false;
+            // Before the bounds are asked whether the change is one to report: the mesh is built from where the
+            // object stands now either way.
+            it->second->mMoved = true;
             const std::size_t lastChangeRevision = it->second->mLastNavMeshReportedChange.has_value()
                 ? it->second->mLastNavMeshReportedChange->mRevision
                 : mRevision;
@@ -545,6 +548,8 @@ namespace DetourNavigator
                 const auto& object = it->second->mObject;
                 objects.emplace_back(
                     object.getInstance(), object.getShape(), object.getTransform(), object.getAreaType());
+                if (it->second->mMoved)
+                    builder.holdMoved();
                 hasInput = true;
             }
             if (hasInput)

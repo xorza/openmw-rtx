@@ -11,19 +11,16 @@ figure they were taken without.
 A place's counts now hold its arrival as well as its measured frames, so no upload, read or copy below is held
 against a note before `f133828537`.
 
-1. **The navigator's tiles: a flight outruns the generator, a tile takes a block, and a tile under a boat is
-   keyed at every load.** Every flight hands the store tiles, 7 to 29% of what it asks, and the store has no cap,
-   but it is not filling with keys nothing reads: 97.6% of what a flight hands over the next asks, three in four
-   stand where no flight before had asked, and over eight flights of four legs the tiles handed over fall by an
-   eighth a flight. A position has one key, and 5% of them two
-   (`docs/research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
+1. **The navigator's tiles: a flight outruns the generator, and a tile takes a block.** Every flight hands the
+   store tiles, 7 to 29% of what it asks, and the store has no cap, but it is not filling with keys nothing reads:
+   97.6% of what a flight hands over the next asks, three in four stand where no flight before had asked, and over
+   eight flights of four legs the tiles handed over fall by an eighth a flight. A position has one key, and 5% of
+   them two (`docs/research/2026-12-05-the-navigators-tiles-over-eight-flights.md`). The tiles under a boat a script
+   turns, which were written at every load, are kept no more.
    - A tile takes a block: the desk's 374,027 are 643 MiB in 1,534 MiB of blocks. Look into: the tiles of a cell
      in one entry.
-   - 28 of 29,153 positions take a key at nearly every flight, under Vivec's gondolas and Hla Oad's floating
-     crates, 34 tiles a flight of four legs and never read again. Look into: whether a tile under an object its
-     animation poses is stored at all.
-   - Whose call: the user's. The tile store is the fork's and the navigator's calls into it are upstream's. The
-     first flight's hold under the loading screen is the generator's, was dropped, and is not asked again.
+   - Whose call: the user's. The first flight's hold under the loading screen is the generator's, was dropped, and
+     is not asked again.
    - Held by: `navigatorStoreWrites` a place, and the store's bytes against its blocks.
 
 2. **Every long frame on the desk is the game's change of cells, and every other one on the handheld is the

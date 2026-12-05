@@ -263,6 +263,41 @@ namespace
         EXPECT_EQ(stats.mStoreWrites, 0) << "a tile the store answered is not written again";
     }
 
+    /// **A tile that holds what moved is never kept**: a box added and then told 5 units up, as a script turns a
+    /// boat every frame, stands in a tile first posted after. The tile is made and stands in the navigation mesh,
+    /// and the store is asked nothing and handed nothing; the same tile of a box that never moved is written, which
+    /// `post_should_write_generated_tile_to_store` holds.
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_holds_what_moved)
+    {
+        mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+        addHeightFieldPlane(mRecastMeshManager);
+        addObject(mBox, mRecastMeshManager);
+        ASSERT_TRUE(mRecastMeshManager.updateObject(
+            ObjectId(&mBox), btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 5)), AreaType_ground, nullptr));
+        const TilePosition tilePosition{ 0, 0 };
+        const auto recastMesh = mRecastMeshManager.getMesh(mWorldspace, tilePosition);
+        ASSERT_NE(recastMesh, nullptr);
+        ASSERT_TRUE(recastMesh->holdsMoved());
+
+        const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
+            std::make_unique<NavMeshTileStore>(folder), mBudget);
+        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+        const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, ChangeType::add } };
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+        const auto stats = updater.getStats();
+        ASSERT_TRUE(stats.mStore.has_value());
+        EXPECT_EQ(stats.mStore->mReads, 0);
+        EXPECT_EQ(stats.mStoreWrites, 0);
+        EXPECT_EQ(stats.mCache.mNavMeshCacheSize, 0u) << "nor in the cache, under a key no tile is asked by again";
+        updater.stop();
+        NavMeshTileStore store(folder);
+        EXPECT_FALSE(store.holds(
+            NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)));
+    }
+
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, on_changing_player_tile_post_should_remove_tiles_out_of_range)
     {
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);

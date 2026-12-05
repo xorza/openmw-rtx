@@ -484,6 +484,12 @@ screen.
 - **The navigator's tiles in the content store** (`DetourNavigator::NavMeshTileStore`), by the user's decision: a tile
   is keyed by everything Recast builds it from, by value. Refused: SQLite; a key of model paths and transforms
   (`research/2026-11-10-navmesh-cache.md`).
+- **A tile that holds what moved is never kept** (`RecastMesh::holdsMoved`), by the user's decision: a tile over an
+  object the navigator was told of again after it was added, which a script turns or an animation poses, is neither
+  asked of the store nor written, as a tile that changed after it was first made never was. Unreal keeps a baked
+  mesh and applies what moves at run time, and Recast's tile cache its obstacles over cached layers. Refused: moves
+  under the mesh's resolution not told, Unity's threshold, which changes the mesh and bounds nothing by itself; a cap
+  on the store, which still writes them (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
 - **A quit asked under the preparation leaves the wait and stops it.** Refused: ending `Engine::go` early, a change to
   upstream's start.
 - **The scene graph stays the renderer's one input**: the store holds what the mirror derives, not models.

@@ -95,6 +95,9 @@ namespace DetourNavigator
             CommulativeAabb mAabb;
             std::size_t mGeneration = 0;
             std::size_t mRevision = 0;
+            /// Told to the navigator again since it was added, at another place or as another area: no longer where
+            /// the content or the save put it (`RecastMesh::holdsMoved`).
+            bool mMoved = false;
             std::optional<Report> mLastNavMeshReportedChange;
             std::optional<Report> mLastNavMeshReport;
         };

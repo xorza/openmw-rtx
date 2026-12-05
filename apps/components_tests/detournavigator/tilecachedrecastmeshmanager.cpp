@@ -115,6 +115,53 @@ namespace
                 std::pair(TilePosition(1, 0), ChangeType::remove)));
     }
 
+    /// **A mesh says whether an object in it was told again after it was added**: three boxes two tiles apart,
+    /// each in a tile of its own. Added, no tile's mesh holds one that moved; told again where it stands, the first
+    /// has not; told 5 units up, its tile's mesh holds one and the second box's does not. The third is added an
+    /// eighth of a turn about the vertical and told upright, inside the bounds it had: no tile is told to change,
+    /// and its tile's mesh, first made after, is made of the box upright and says so.
+    TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, a_mesh_holds_what_moved_once_its_object_is_told_elsewhere)
+    {
+        TileCachedRecastMeshManager manager(mSettings);
+        manager.setWorldspace(mWorldspace, nullptr);
+        const float tile = getTileSize(mSettings) / mSettings.mRecastScaleFactor;
+        const btBoxShape moving(btVector3(20, 20, 100));
+        const btBoxShape standing(btVector3(20, 20, 100));
+        const btTransform movingAt(btMatrix3x3::getIdentity(), btVector3(tile / 2, tile / 2, 0));
+        const btTransform standingAt(btMatrix3x3::getIdentity(), btVector3(tile * 2.5f, tile / 2, 0));
+        manager.addObject(
+            ObjectId(&moving), CollisionShape(mInstance, moving), movingAt, AreaType::AreaType_ground, nullptr);
+        manager.addObject(
+            ObjectId(&standing), CollisionShape(mInstance, standing), standingAt, AreaType::AreaType_ground, nullptr);
+        const btBoxShape turned(btVector3(20, 20, 100));
+        const btVector3 turnedAt(tile * 4.5f, tile / 2, 0);
+        manager.addObject(ObjectId(&turned), CollisionShape(mInstance, turned),
+            btTransform(btQuaternion(btVector3(0, 0, 1), SIMD_PI / 4), turnedAt), AreaType::AreaType_ground, nullptr);
+        const auto holdsMoved = [&](const TilePosition& tilePosition) {
+            const std::shared_ptr<RecastMesh> mesh = manager.getMesh(mWorldspace, tilePosition);
+            EXPECT_NE(mesh, nullptr);
+            return mesh != nullptr && mesh->holdsMoved();
+        };
+        EXPECT_FALSE(holdsMoved(TilePosition(0, 0)));
+        EXPECT_FALSE(holdsMoved(TilePosition(2, 0)));
+        manager.takeChangedTiles(nullptr);
+
+        EXPECT_FALSE(manager.updateObject(
+            ObjectId(&turned), btTransform(btMatrix3x3::getIdentity(), turnedAt), AreaType::AreaType_ground, nullptr));
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), IsEmpty());
+        EXPECT_TRUE(holdsMoved(TilePosition(4, 0))) << "moved inside its bounds";
+
+        EXPECT_FALSE(manager.updateObject(ObjectId(&moving), movingAt, AreaType::AreaType_ground, nullptr));
+        manager.takeChangedTiles(nullptr);
+        EXPECT_FALSE(holdsMoved(TilePosition(0, 0))) << "told where it stands";
+
+        const btTransform raised(btMatrix3x3::getIdentity(), btVector3(tile / 2, tile / 2, 5));
+        EXPECT_TRUE(manager.updateObject(ObjectId(&moving), raised, AreaType::AreaType_ground, nullptr));
+        manager.takeChangedTiles(nullptr);
+        EXPECT_TRUE(holdsMoved(TilePosition(0, 0)));
+        EXPECT_FALSE(holdsMoved(TilePosition(2, 0))) << "the box that stands";
+    }
+
     TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, object_removals_report_types)
     {
         TileCachedRecastMeshManager manager(mSettings);

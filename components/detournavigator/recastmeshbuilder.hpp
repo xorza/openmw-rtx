@@ -55,6 +55,9 @@ namespace DetourNavigator
         void addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const float* heights,
             std::size_t size, float minHeight, float maxHeight);
 
+        /// Says an object added here is no longer where it was loaded (`RecastMesh::holdsMoved`).
+        void holdMoved() noexcept { mHoldsMoved = true; }
+
         std::shared_ptr<RecastMesh> create(const Version& version) &&;
 
     private:
@@ -63,6 +66,7 @@ namespace DetourNavigator
         std::vector<CellWater> mWater;
         std::vector<Heightfield> mHeightfields;
         std::vector<FlatHeightfield> mFlatHeightfields;
+        bool mHoldsMoved = false;
 
         void addObject(const btConcaveShape& shape, const btTransform& transform, btTriangleCallback&& callback);
 

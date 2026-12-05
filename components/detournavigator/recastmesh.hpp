@@ -119,7 +119,7 @@ namespace DetourNavigator
     {
     public:
         explicit RecastMesh(const Version& version, Mesh mesh, std::vector<CellWater> water,
-            std::vector<Heightfield> heightfields, std::vector<FlatHeightfield> flatHeightfields);
+            std::vector<Heightfield> heightfields, std::vector<FlatHeightfield> flatHeightfields, bool holdsMoved);
 
         const Version& getVersion() const noexcept { return mVersion; }
 
@@ -131,12 +131,17 @@ namespace DetourNavigator
 
         const std::vector<FlatHeightfield>& getFlatHeightfields() const noexcept { return mFlatHeightfields; }
 
+        /// Whether an object in it was told to the navigator again, elsewhere, after it was added: a mesh of one
+        /// moment (`docs/architecture.md`, "A tile that holds what moved is never kept").
+        bool holdsMoved() const noexcept { return mHoldsMoved; }
+
     private:
         Version mVersion;
         Mesh mMesh;
         std::vector<CellWater> mWater;
         std::vector<Heightfield> mHeightfields;
         std::vector<FlatHeightfield> mFlatHeightfields;
+        bool mHoldsMoved;
 
         friend inline std::size_t getSize(const RecastMesh& value) noexcept
         {

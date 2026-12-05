@@ -293,6 +293,14 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   every upstream change to the database worker, the input serialization, `openmw-navmeshtool`, the signatures of
   `RecastMesh` and `RecastMeshBuilder::addObject`, `TileCachedRecastMeshManager::makeMesh`, and the navigator's calls in
   `MWWorld::Scene::addObject` and `World::updateNavigatorObject`.
+- A tile that holds what moved is never kept (`RecastMesh::holdsMoved`): the mesh manager marks an object told to it
+  again after it was added (`TileCachedRecastMeshManager::updateObject`), a tile's mesh says whether it holds one, and
+  the updater neither asks the store for such a tile, nor keeps it in the cache, nor writes it. Vanilla's `Float`
+  script turns a gondola every frame, so the first tile made under one was keyed by where it stood that moment,
+  written at every load and read by none after (`docs/architecture.md`). `RecastMesh`'s constructor takes the flag,
+  `RecastMeshBuilder` gains `holdMoved`, and two tests stand beside upstream's. Cost: a conflict with an edit to
+  `TileCachedRecastMeshManager::updateObject` or `makeMesh`, to `RecastMesh`'s constructor, or to the store's branch
+  of `AsyncNavMeshUpdater::processJob`. The user's yes, 2026-12-05.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 

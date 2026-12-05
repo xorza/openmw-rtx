@@ -27,7 +27,24 @@ part of its mesh: the objects' triangles, the heightfields, the water. The trace
 - **A hundred to 165 tiles a flight are asked, missed and not made**, their position out of reach before their turn.
 - **28 positions take a key at nearly every flight**, 275 keys between them: the same triangles at other places.
   The eight with the most stand at Vivec's gondolas and at Hla Oad's floating crates (`ex_gondola_01`,
-  `crate_de_floater`), which bob, so a tile under one is keyed by where it stood when its cell was loaded. 34 tiles a
-  flight of these four legs.
+  `crate_de_floater`), whose script, `Float`, turns them two degrees a second up and down, every frame. Their models
+  hold no animation. The vertices that differ between two of a tile's keys are the boat's alone, 41 of a tile's 91
+  at Vivec, by 0.1 to 0.5 units at the median, and the tile is keyed by where the boat stood when its turn came.
+  34 tiles a flight of these four legs.
+- **The navigator is told of each such turn**, so the tiles under a boat are made again while its cell stands, at
+  the most every quarter second a tile, and none of those is stored: a tile that changed after it was first made
+  never is. The one stored is the first, made after the script had already turned the boat.
+- **Kept out of the store, they are not written**: with a tile over an object told to the navigator again neither
+  read nor written (`architecture.md`, "A tile that holds what moved is never kept"), four more flights of the same
+  legs made 64 to 66 keys a flight over such a mesh, at 33 positions that hold all 28, and wrote none of them.
+  Five of the 28 were also reached before the script's first turn in some flight, each under one key over the four
+  flights, the boat where the content put it: two were written, in the third flight, and none in the fourth, which
+  reached all five.
+- **What is kept elsewhere is what stands**: Unreal's `Dynamic Modifiers Only` saves the mesh built offline with
+  the level and lets only modifiers change it at run time
+  ([Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-how-to-modify-the-navigation-mesh-in-unreal-engine));
+  Unity bakes the mesh and has an obstacle that moves carve it at run time, by default once it has stood still
+  ([Unity](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/AboutObstacles.html)); Recast's
+  `dtTileCache` keeps a tile's layers compressed and marks its obstacles over them when the tile is built.
 - **A tile takes a block**: the desk's 374,027 tiles are 643 MiB in 1,534 MiB of 4 KiB blocks, 2.39 times their
   bytes, at a median of 1,616 bytes and 4.9% over one block.
