@@ -11,7 +11,7 @@
 #include <string_view>
 
 #include <osg/Math>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
@@ -60,7 +60,7 @@ namespace RtxTool
 
     std::string describeSpot(const Stop& stop)
     {
-        const osg::Vec3f& eye = *stop.mStand.mEye;
+        const osg::Vec3d& eye = *stop.mStand.mEye;
 
         return std::format("# {} at {:.0f}, {:.0f}, {:.0f} — bearing {:.0f}°, climb {:.0f}° — day {}, {}, {}\n",
             stop.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), bearingOf(stop.mStand), climbOf(stop.mStand),
@@ -85,8 +85,8 @@ namespace RtxTool
         if (!stop.mNote.empty())
             block += std::format("note = {}\n", stop.mNote);
 
-        const osg::Vec3f& eye = *stop.mStand.mEye;
-        const osg::Vec3f look = stop.mStand.getLook();
+        const osg::Vec3d& eye = *stop.mStand.mEye;
+        const osg::Vec3d look = stop.mStand.getLook();
         block += std::format("cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", stop.mStand.mCell.getSpelling(),
             eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z());
 
@@ -115,8 +115,8 @@ namespace RtxTool
 
     std::string describeCommand(const Stop& stop)
     {
-        const osg::Vec3f& eye = *stop.mStand.mEye;
-        const osg::Vec3f look = stop.mStand.getLook();
+        const osg::Vec3d& eye = *stop.mStand.mEye;
+        const osg::Vec3d look = stop.mStand.getLook();
 
         // Quoted, because an interior's name has spaces and commas in it; `=` on every switch,
         // because a leading minus reads as an option otherwise, as `--pos`'s help says.

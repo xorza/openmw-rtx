@@ -17,7 +17,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/compare.hpp>
@@ -266,7 +266,7 @@ namespace RtxTool
                 made.mFiles = { "Morrowind.esm" };
                 made.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
                     Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 1 } };
-                made.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f()); };
+                made.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3d()); };
                 return made;
             };
 

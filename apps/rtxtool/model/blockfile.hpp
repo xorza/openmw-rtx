@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <components/misc/result.hpp>
 #include <components/rtx/world/frameworld.hpp>
@@ -23,7 +23,7 @@ namespace RtxTool
     /// The point `x,y,z` spells, with spaces around each number, or nothing where the text is
     /// anything else, empty text included. **It writes no refusal**: the caller knows what was
     /// being read and where, and quotes the text it was given whole.
-    std::optional<osg::Vec3f> parseVec3(std::string_view text);
+    std::optional<osg::Vec3d> parseVec3(std::string_view text);
 
     /// The air's clocks `seconds, scroll, x, y` spells — the sky's seconds from nought, the deck's
     /// scroll from nought up to but not including the four texture units it wraps at, and how far
@@ -129,7 +129,7 @@ namespace RtxTool
         Rtx::Weather weather(const BlockField& field) const;
 
         /// Three numbers separated by commas; an empty value is no point, and not one left unsaid.
-        osg::Vec3f point(const BlockField& field) const;
+        osg::Vec3d point(const BlockField& field) const;
 
         /// The air's clocks, as `parseAir` reads them.
         Rtx::AirClock air(const BlockField& field) const;

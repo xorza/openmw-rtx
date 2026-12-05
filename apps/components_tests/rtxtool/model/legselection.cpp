@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/rtxtool/model/legselection.hpp>
 #include <apps/rtxtool/model/tour.hpp>
@@ -28,7 +28,7 @@ namespace RtxTool
             map.mFiles = { "Morrowind.esm" };
             map.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
                 Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 40 } };
-            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3f()); };
+            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3d()); };
             TourPlan plan = planTour(map, TourPacing{});
             EXPECT_EQ(plan.mLegs.size(), 6u);
             return plan;

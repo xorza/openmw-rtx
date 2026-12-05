@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/rtxtool/model/camerapath.hpp>
@@ -19,11 +20,11 @@ namespace RtxTool
     {
         constexpr float sDegree = std::numbers::pi_v<float> / 180.0f;
 
-        TrackKey keyAt(double frame, float x, float yawDegrees = 0.0f, float hour = 12.0f,
+        TrackKey keyAt(double frame, double x, float yawDegrees = 0.0f, float hour = 12.0f,
             Rtx::Weather weather = Rtx::Weather::Clear, bool rests = false)
         {
             return TrackKey{ .mFrame = frame,
-                .mEye = osg::Vec3f(x, 0.0f, 0.0f),
+                .mEye = osg::Vec3d(x, 0.0, 0.0),
                 .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),
                 .mHour = hour,
                 .mWeather = weather,
@@ -46,21 +47,30 @@ namespace RtxTool
             const CameraTrack even = trackOf(keys);
 
             EXPECT_EQ(even.getFrames(), 11u);
-            EXPECT_FLOAT_EQ(even.pose(0).mEye.x(), 0.0f);
-            EXPECT_FLOAT_EQ(even.pose(2).mEye.x(), 20.0f);
-            EXPECT_FLOAT_EQ(even.pose(5).mEye.x(), 50.0f);
-            EXPECT_FLOAT_EQ(even.pose(10).mEye.x(), 100.0f);
-            EXPECT_FLOAT_EQ(even.pose(20).mEye.x(), 100.0f);
+            EXPECT_DOUBLE_EQ(even.pose(0).mEye.x(), 0.0);
+            EXPECT_DOUBLE_EQ(even.pose(2).mEye.x(), 20.0);
+            EXPECT_DOUBLE_EQ(even.pose(5).mEye.x(), 50.0);
+            EXPECT_DOUBLE_EQ(even.pose(10).mEye.x(), 100.0);
+            EXPECT_DOUBLE_EQ(even.pose(20).mEye.x(), 100.0);
 
             const CameraTrack eased = trackOf(keys, Cruise{ .mEase = 4.0 });
-            EXPECT_FLOAT_EQ(eased.pose(2).mEye.x(), 6.25f);
-            EXPECT_FLOAT_EQ(eased.pose(5).mEye.x(), 50.0f);
-            EXPECT_FLOAT_EQ(eased.pose(8).mEye.x(), 93.75f);
+            EXPECT_DOUBLE_EQ(eased.pose(2).mEye.x(), 6.25);
+            EXPECT_DOUBLE_EQ(eased.pose(5).mEye.x(), 50.0);
+            EXPECT_DOUBLE_EQ(eased.pose(8).mEye.x(), 93.75);
+
+            // **A hundred cells out the eye moves by what its keys ask**: a unit in thirty-two frames is a
+            // thirty-second a frame, where a float steps by a sixteenth and every other frame would stand still.
+            // To a billionth, ten of a double's steps there.
+            const std::vector<TrackKey> farKeys{ keyAt(0, -966934.0), keyAt(32, -966933.0) };
+            const CameraTrack far = trackOf(farKeys);
+            EXPECT_NEAR(far.pose(1).mEye.x(), -966933.96875, 1e-9);
+            EXPECT_NEAR(far.pose(2).mEye.x(), -966933.9375, 1e-9);
+            EXPECT_NEAR(far.pose(3).mEye.x(), -966933.90625, 1e-9);
 
             const std::vector<TrackKey> one{ keyAt(0, 7.0f) };
             const CameraTrack still = trackOf(one);
             EXPECT_EQ(still.getFrames(), 1u);
-            EXPECT_FLOAT_EQ(still.pose(3).mEye.x(), 7.0f);
+            EXPECT_DOUBLE_EQ(still.pose(3).mEye.x(), 7.0);
         }
 
         /// **A key the flight passes, it passes at speed.** Three keys ten frames and a hundred
@@ -75,16 +85,16 @@ namespace RtxTool
             const std::vector<TrackKey> keys{ keyAt(0, 0.0f), keyAt(10, 100.0f), keyAt(20, 200.0f) };
             const CameraTrack track = trackOf(keys, cruise);
 
-            EXPECT_FLOAT_EQ(track.pose(10).mEye.x(), 100.0f);
-            EXPECT_NEAR(track.pose(9).mEye.x(), 87.5f, 1e-4f);
-            EXPECT_NEAR(track.pose(11).mEye.x(), 112.5f, 1e-4f);
-            EXPECT_NEAR(track.pose(15).mEye.x(), 162.5f, 1e-4f) << "the cruise, 12.5 a frame";
+            EXPECT_DOUBLE_EQ(track.pose(10).mEye.x(), 100.0);
+            EXPECT_NEAR(track.pose(9).mEye.x(), 87.5, 1e-4);
+            EXPECT_NEAR(track.pose(11).mEye.x(), 112.5, 1e-4);
+            EXPECT_NEAR(track.pose(15).mEye.x(), 162.5, 1e-4) << "the cruise, 12.5 a frame";
 
             const std::vector<TrackKey> resting{ keyAt(0, 0.0f),
                 keyAt(10, 100.0f, 0.0f, 12.0f, Rtx::Weather::Clear, true), keyAt(20, 200.0f) };
             const CameraTrack held = trackOf(resting, cruise);
-            EXPECT_NEAR(held.pose(9).mEye.x(), 100.0f - 0.911458f, 1e-4f);
-            EXPECT_NEAR(held.pose(11).mEye.x(), 100.0f + 0.911458f, 1e-4f);
+            EXPECT_NEAR(held.pose(9).mEye.x(), 100.0 - 0.911458, 1e-4);
+            EXPECT_NEAR(held.pose(11).mEye.x(), 100.0 + 0.911458, 1e-4);
         }
 
         /// **A key between a slow leg and a fast one is passed at the slow one's speed.** With an ease of
@@ -102,22 +112,21 @@ namespace RtxTool
             keys[2].mSpeed = 50.0;
             const CameraTrack track = trackOf(keys, cruise);
 
-            EXPECT_NEAR(track.pose(21).mEye.x(), 95.0f, 1e-4f);
-            EXPECT_FLOAT_EQ(track.pose(22).mEye.x(), 100.0f);
-            EXPECT_NEAR(track.pose(23).mEye.x(), 107.734375f, 1e-4f);
-            EXPECT_NEAR(track.pose(26).mEye.x(), 220.0f, 1e-3f);
-            EXPECT_NEAR(track.pose(33).mEye.x(), 605.0f, 1e-3f);
-            EXPECT_NEAR(track.pose(42).mEye.x(), 1079.375f, 1e-3f);
-            EXPECT_FLOAT_EQ(track.pose(44).mEye.x(), 1100.0f);
-            EXPECT_NEAR(unpaced.pose(23).mEye.x(), 150.0f, 1e-3f);
+            EXPECT_NEAR(track.pose(21).mEye.x(), 95.0, 1e-4);
+            EXPECT_DOUBLE_EQ(track.pose(22).mEye.x(), 100.0);
+            EXPECT_NEAR(track.pose(23).mEye.x(), 107.734375, 1e-4);
+            EXPECT_NEAR(track.pose(26).mEye.x(), 220.0, 1e-3);
+            EXPECT_NEAR(track.pose(33).mEye.x(), 605.0, 1e-3);
+            EXPECT_NEAR(track.pose(42).mEye.x(), 1079.375, 1e-3);
+            EXPECT_DOUBLE_EQ(track.pose(44).mEye.x(), 1100.0);
+            EXPECT_NEAR(unpaced.pose(23).mEye.x(), 150.0, 1e-3);
 
             std::vector<TrackKey> back{ keyAt(0, 1100.0f), keyAt(22, 100.0f), keyAt(44, 0.0f) };
             back[1].mSpeed = 50.0;
             back[2].mSpeed = 5.0;
             const CameraTrack returning = trackOf(back, cruise);
             for (std::uint32_t frame = 0; frame <= 44; ++frame)
-                EXPECT_NEAR(returning.pose(44 - frame).mEye.x(), track.pose(frame).mEye.x(), 1e-3f)
-                    << "frame " << frame;
+                EXPECT_NEAR(returning.pose(44 - frame).mEye.x(), track.pose(frame).mEye.x(), 1e-3) << "frame " << frame;
         }
 
         /// **A key passed between two frames is passed at the flight's speed.** A hundred units in
@@ -131,8 +140,8 @@ namespace RtxTool
             const CameraTrack track = trackOf(keys);
 
             EXPECT_EQ(track.getFrames(), 21u);
-            EXPECT_NEAR(track.pose(7).mEye.x(), 7.0f * perFrame, 1e-3f);
-            EXPECT_NEAR(track.pose(8).mEye.x(), 8.0f * perFrame, 1e-3f);
+            EXPECT_NEAR(track.pose(7).mEye.x(), 7.0 * perFrame, 1e-3);
+            EXPECT_NEAR(track.pose(8).mEye.x(), 8.0 * perFrame, 1e-3);
         }
 
         /// A flight into a pan on the spot: the pan goes nowhere, so the spot is a rest the flight
@@ -144,10 +153,10 @@ namespace RtxTool
             const CameraTrack track = trackOf(keys);
 
             for (std::uint32_t frame = 10; frame <= 40; ++frame)
-                EXPECT_FLOAT_EQ(track.pose(frame).mEye.x(), 1000.0f) << "frame " << frame;
+                EXPECT_DOUBLE_EQ(track.pose(frame).mEye.x(), 1000.0) << "frame " << frame;
 
             for (std::uint32_t frame = 0; frame < 10; ++frame)
-                EXPECT_LE(track.pose(frame).mEye.x(), 1000.0f) << "frame " << frame;
+                EXPECT_LE(track.pose(frame).mEye.x(), 1000.0) << "frame " << frame;
 
             EXPECT_NEAR(track.pose(25).mRotation.z(), 45.0f * sDegree, 1e-5f);
         }
@@ -261,7 +270,7 @@ namespace RtxTool
             EXPECT_EQ(round.mNextWeather, cloudy);
             EXPECT_FLOAT_EQ(round.mCrossed, 0.84375f);
 
-            EXPECT_FLOAT_EQ(track.pose(5).mEye.x(), 50.0f);
+            EXPECT_DOUBLE_EQ(track.pose(5).mEye.x(), 50.0);
             EXPECT_EQ(track.pose(5).mEye, trackOf(keys).pose(5).mEye);
 
             SkyRun later = run;

@@ -210,9 +210,10 @@ namespace RtxTool
             // what the body does.
             if (stop.mStand.mEye.has_value())
             {
-                where.pos[0] = stop.mStand.mEye->x();
-                where.pos[1] = stop.mStand.mEye->y();
-                where.pos[2] = stop.mStand.mEye->z();
+                // The body's place is the game's, a float.
+                where.pos[0] = static_cast<float>(stop.mStand.mEye->x());
+                where.pos[1] = static_cast<float>(stop.mStand.mEye->y());
+                where.pos[2] = static_cast<float>(stop.mStand.mEye->z());
 
                 const osg::Vec3f rotation = stop.mStand.getRotation();
                 where.rot[0] = rotation.x();
@@ -224,7 +225,7 @@ namespace RtxTool
         }
         else if (stop.mStand.mEye.has_value())
         {
-            world.moveObject(world.getPlayerPtr(), *stop.mStand.mEye, true, true);
+            world.moveObject(world.getPlayerPtr(), osg::Vec3f(*stop.mStand.mEye), true, true);
             world.rotateObject(world.getPlayerPtr(), stop.mStand.getRotation());
         }
 

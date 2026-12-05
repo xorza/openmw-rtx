@@ -78,9 +78,8 @@ corner of the cell grid nearest the eye (`docs/architecture.md`).
   median, 0.012 at the 90th percentile and 0.08 at the most, and never turns back; by Seyda Neen 0.005, 0.016 and
   0.07.
 - **The slow flight steps as it did**, 0.215 px off its median at the 90th percentile against 0.212: the eye itself
-  stands on the grid. The harness moves the player's body, whose place the game holds in floats
-  (`ESM::Position`), and 0.0833 units a frame out there are steps of 0.0625, 0.125 and 0.0625. A player's own walk
-  is held the same way.
+  stood on the grid. The harness held a flight's eye in floats (`TrackPose::mEye`, `CameraDriver::mFlown`) and
+  stood a static camera on it, and 0.0833 units a frame out there are steps of 0.0625, 0.125 and 0.0625.
 - **Every row about the frame's corner was a hitch at each change of corner**: a sampled tour's land legs fly
   11,000 units a second, half a second a corner. On the fifth leg, 1,548 frames over some 75,000 slots, a frame's placing
   went from 0.57 ms at the median, 1.07 at the 99th percentile and 1.48 at the worst to 0.44, 10.52 and 22.19, its
@@ -101,3 +100,32 @@ corner of the cell grid nearest the eye (`docs/architecture.md`).
   (`dubdilla-crystal`), by one.
 - **Two runs agree**: `repeat` over ten pairs, and four processes over `island-crossing`'s 360 frames, which cross a
   dozen cells. `noise` gives each of its three places the figures it gave before.
+
+## What the eye measured, the harness's and the body's
+
+The working tree over `bef32623b4` on 2026-12-06, the same desk, content and measures: every place the harness holds
+kept in doubles (`Stand::mEye`), so a flight's camera stands where the flight asks. The same slow flight, read off
+trees some 2,900 units away, where 0.0833 units are 0.027 px; the ratios are the measure's, as above.
+
+- **A flight's eye steps evenly**: its steps by their place in each three frames went from 0.021, 0.040 and 0.021 px
+  to 0.0265, 0.0265 and 0.0266, and what a step stands off the median from 0.019 px at the 90th percentile to 0.002,
+  0.008 at the most. The steps' correlation with those three frames on went from +0.97 to none that stands out of its
+  neighbours'. What a film far out shows unevenly now is the renderer's.
+- **The body's eye steps one, one and two**: the same flight seen through the player's own first-person eye, a
+  weapon drawn, the body moved under the eye each frame and the camera following it. 0.021, 0.021 and 0.042 px, a
+  correlation of +0.97 three frames on, and −0.48 one on. By Seyda Neen through the same eye the steps stand between
+  0.044 and 0.049 px with no beat.
+- **The body's place is the game's float** (`ESM::Position`), which the harness's move and a walk's physics both end
+  in: the movement solver computes in floats, what the physics interpolates in doubles between two steps is narrowed
+  on its way to the reference (`interpolateMovements`, `World::moveObject`), and the scene node the camera follows is
+  set from it. Upstream holds it open as OpenMW #4175, since 2017.
+- **A step of the grid is 1.3 px at 45 units and 0.3 at 200**, by the figures at the top, so at this pace a thing
+  45 units off moves 1.3, 1.3 and 2.7 px where 1.8 a frame was asked. Not measured on a near thing: an NPC walked up
+  to the body and stood in the middle of the picture.
+- **A walk under the physics, by the code's arithmetic and not measured**: steps of a sixtieth of a second along x
+  from −966,934.375, frames of a sixtieth give or take half a millisecond and of a 144th, each frame's place the
+  blend of the last two steps' as `interpolateMovements` takes it. Narrowed to a float as it is today, a frame's
+  step stands off the steady one by 0.044 units at the 90th percentile and 0.062 at the most, 1.3 px at 45 units, at
+  150 units a second and at 40 alike. Kept in doubles it stands off by nothing, the steps' own places still floats.
+- **And what the solver's floats cost by the same arithmetic is speed, not the picture**: a step's advance rounds to
+  the grid, so 40 units a second are walked at 41.25, speeds stand 3.75 apart, and under 1.875 nothing moves.

@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -41,17 +43,19 @@ namespace RtxTool
         }
     }
 
-    std::optional<osg::Vec3f> parseVec3(std::string_view text)
+    std::optional<osg::Vec3d> parseVec3(std::string_view text)
     {
         std::array<std::string_view, 3> pieces;
         if (!splitExactly(text, pieces))
             return std::nullopt;
 
-        osg::Vec3f result;
+        osg::Vec3d result;
         for (std::size_t axis = 0; axis < pieces.size(); ++axis)
         {
-            const std::optional<float> value = wholeNumber<float>(pieces[axis]);
-            if (!value.has_value())
+            // **No further than a float reaches**: the game stands a body there in floats, and a number past
+            // their last is no place to it.
+            const std::optional<double> value = wholeNumber<double>(pieces[axis]);
+            if (!value.has_value() || std::abs(*value) > double{ std::numeric_limits<float>::max() })
                 return std::nullopt;
 
             result[static_cast<std::int32_t>(axis)] = *value;
@@ -268,9 +272,9 @@ namespace RtxTool
         return *named;
     }
 
-    osg::Vec3f BlockFile::point(const BlockField& field) const
+    osg::Vec3d BlockFile::point(const BlockField& field) const
     {
-        const std::optional<osg::Vec3f> value = parseVec3(field.mValue);
+        const std::optional<osg::Vec3d> value = parseVec3(field.mValue);
         if (!value.has_value())
             refuseValue(field, "is not three numbers separated by commas");
 

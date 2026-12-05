@@ -7,7 +7,6 @@
 #include <string_view>
 
 #include <osg/Vec3d>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -53,7 +52,7 @@ namespace RtxTool
 
         // Assigned field by field into the note it already holds, which `begin` made.
         Stop& stood = *mStood;
-        stood.mStand.mEye = osg::Vec3f(at);
+        stood.mStand.mEye = at;
 
         // The cell the player stands in now, and not the one the stop began in: a window walked through a door
         // stands in the interior, whose coordinates are its own, and a note naming the exterior it left puts them
@@ -71,7 +70,7 @@ namespace RtxTool
         // cells are is a hundredth of a unit, so two points a unit apart name a direction a fifth
         // of a degree out. A view file holds a `look`, and a landmark's distance is what makes one
         // readable.
-        stood.mStand.mLook = osg::Vec3f(at + camera.getOrient() * osg::Vec3d(0.0, sLookAhead, 0.0));
+        stood.mStand.mLook = at + camera.getOrient() * osg::Vec3d(0.0, sLookAhead, 0.0);
         stood.mSky.mHour = now.getHour();
         // Counted from the new game's day, as `--day` and a key's `day` are, so the line read back
         // stands on the day it was noted on.

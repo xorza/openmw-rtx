@@ -18,7 +18,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/value_semantic.hpp>
 #include <boost/program_options/variables_map.hpp>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/rtxtool/instruments/wholenumber.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -190,12 +190,12 @@ namespace RtxTool
 
         /// The point `--<name>` names in `text`, or nothing where it names none. Text that names no
         /// point is refused, quoted whole.
-        std::optional<osg::Vec3f> pointNamed(const std::string_view name, const std::string& text)
+        std::optional<osg::Vec3d> pointNamed(const std::string_view name, const std::string& text)
         {
             if (text.empty())
                 return std::nullopt;
 
-            const std::optional<osg::Vec3f> point = parseVec3(text);
+            const std::optional<osg::Vec3d> point = parseVec3(text);
             if (!point.has_value())
                 throw std::runtime_error(
                     std::format("--{} is not three numbers separated by commas: \"{}\"", name, text));

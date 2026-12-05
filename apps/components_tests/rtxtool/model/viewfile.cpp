@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/harnessfolder.hpp>
@@ -209,8 +209,8 @@ look = 8292, 300, 700
 
             // The destination view is resolved when the file is read, so what a route carries is
             // where it ends rather than the name of a place to look up later.
-            EXPECT_EQ(start->mSchedule.mRoute->mTo, osg::Vec3f(8292.0f, 200.0f, 700.0f));
-            EXPECT_EQ(start->mSchedule.mRoute->mLookTo, osg::Vec3f(8292.0f, 300.0f, 700.0f));
+            EXPECT_EQ(start->mSchedule.mRoute->mTo, osg::Vec3d(8292.0, 200.0, 700.0));
+            EXPECT_EQ(start->mSchedule.mRoute->mLookTo, osg::Vec3d(8292.0, 300.0, 700.0));
             EXPECT_EQ(start->mSchedule.mRoute->mSpeed, 1500.0f);
 
             // The destination is an ordinary view and goes nowhere itself.
@@ -316,22 +316,22 @@ arms = iron longsword
             ASSERT_TRUE(overcast->mStand.mEye.has_value());
             EXPECT_EQ(*overcast->mSky.mWeather, Rtx::Weather::Overcast);
             EXPECT_FALSE(overcast->mSky.mHour.has_value());
-            EXPECT_EQ(*overcast->mStand.mEye, osg::Vec3f(100.0f, 200.0f, 300.0f));
+            EXPECT_EQ(*overcast->mStand.mEye, osg::Vec3d(100.0, 200.0, 300.0));
 
             // The whole camera, taken rather than restated.
             EXPECT_EQ(dawn->mStand.mCell.getSpelling(), "-2,-9");
             ASSERT_TRUE(dawn->mStand.mEye.has_value());
             ASSERT_TRUE(dawn->mStand.mLook.has_value());
-            EXPECT_EQ(*dawn->mStand.mEye, osg::Vec3f(100.0f, 200.0f, 300.0f));
-            EXPECT_EQ(*dawn->mStand.mLook, osg::Vec3f(100.0f, 300.0f, 300.0f));
+            EXPECT_EQ(*dawn->mStand.mEye, osg::Vec3d(100.0, 200.0, 300.0));
+            EXPECT_EQ(*dawn->mStand.mLook, osg::Vec3d(100.0, 300.0, 300.0));
 
             // **What a borrower states itself is kept**, so a place may sit somewhere else under
             // the same cell and the same view of it.
             const RtxTool::Stop* mast = findView(read, "ship-dusk-from-the-mast");
             ASSERT_NE(mast, nullptr);
             ASSERT_TRUE(mast->mStand.mEye.has_value());
-            EXPECT_EQ(*mast->mStand.mEye, osg::Vec3f(100.0f, 200.0f, 900.0f)) << "its own position was overwritten";
-            EXPECT_EQ(*mast->mStand.mLook, osg::Vec3f(100.0f, 300.0f, 300.0f)) << "the look it did not state";
+            EXPECT_EQ(*mast->mStand.mEye, osg::Vec3d(100.0, 200.0, 900.0)) << "its own position was overwritten";
+            EXPECT_EQ(*mast->mStand.mLook, osg::Vec3d(100.0, 300.0, 300.0)) << "the look it did not state";
             EXPECT_EQ(mast->mStand.mCell.getSpelling(), "-2,-9");
 
             // **The lamps light a place unless it says they do not**, and a likeness does not take
@@ -348,7 +348,7 @@ arms = iron longsword
             const RtxTool::Stop* armed = findView(read, "ship-armed");
             ASSERT_NE(armed, nullptr);
             EXPECT_EQ(armed->mStand.mArms, "iron longsword");
-            EXPECT_EQ(*armed->mStand.mEye, osg::Vec3f(100.0f, 200.0f, 300.0f));
+            EXPECT_EQ(*armed->mStand.mEye, osg::Vec3d(100.0, 200.0, 300.0));
         }
 
         /// Every way of writing a condition or a likeness wrong is a refusal.
@@ -491,14 +491,13 @@ arms = iron longsword
                 .mName = "dawn-deck",
                 .mNote = "a deck at dawn",
                 .mStand = { .mCell = CellAddress("Vivec, Foreign Quarter"),
-                    .mEye = osg::Vec3f(1.0f, 2.0f, 3.0f),
-                    .mLook = osg::Vec3f(4.0f, 5.0f, 6.0f) },
+                    .mEye = osg::Vec3d(1.0, 2.0, 3.0),
+                    .mLook = osg::Vec3d(4.0, 5.0, 6.0) },
                 .mSky = { .mHour = 6.5f,
                     .mWeather = Rtx::Weather::Overcast,
                     .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 100.0 } } },
-                .mSchedule = { .mRoute = RtxTool::Route{ .mTo = osg::Vec3f(7.0f, 8.0f, 9.0f),
-                                   .mLookTo = osg::Vec3f(),
-                                   .mSpeed = 400.0f } },
+                .mSchedule = { .mRoute
+                    = RtxTool::Route{ .mTo = osg::Vec3d(7.0, 8.0, 9.0), .mLookTo = osg::Vec3d(), .mSpeed = 400.0f } },
             };
 
             const RtxTool::Stop bare{ .mStand = { .mCell = CellAddress("-2,-9") } };

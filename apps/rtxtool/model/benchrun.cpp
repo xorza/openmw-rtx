@@ -176,17 +176,17 @@ namespace RtxTool
         stop.mSchedule.mSpec = BenchSpec{ .mRun = { .mFrames = frames }, .mWarm = { .mFrames = sHistoryFrames } };
     }
 
-    osg::Vec3f Stand::getLook() const
+    osg::Vec3d Stand::getLook() const
     {
         assert(mEye.has_value());
 
-        if (!mLook.has_value() || (*mLook - *mEye).length2() <= 0.0f)
-            return *mEye + osg::Vec3f(0.0f, 1.0f, 0.0f);
+        if (!mLook.has_value() || (*mLook - *mEye).length2() <= 0.0)
+            return *mEye + osg::Vec3d(0.0, 1.0, 0.0);
 
         return *mLook;
     }
 
-    bool Stand::lookAt(const osg::Vec3f& look)
+    bool Stand::lookAt(const osg::Vec3d& look)
     {
         if (!mEye.has_value())
             return false;
@@ -197,7 +197,8 @@ namespace RtxTool
 
     osg::Vec3f Stand::getRotation() const
     {
-        osg::Vec3f forward = getLook() - *mEye;
+        // The difference in doubles and narrowed once: a facing has no place.
+        osg::Vec3f forward(getLook() - *mEye);
         forward.normalize();
 
         // Clamped because a normalised vector's z can land a bit past one, and `asin` answers a NaN
@@ -224,13 +225,13 @@ namespace RtxTool
 
         const osg::Vec3f ahead = getLevelAhead();
         const osg::Vec3f right(ahead.y(), -ahead.x(), 0.0f);
-        const osg::Vec3f look = getLook();
+        const osg::Vec3d look = getLook();
 
         // **Arriving at the last frame and not before it**: the route moves the eye at each measured
         // frame, `frames - 1` steps from the first to the last.
         return Approach{
             .mFrom = Stand{ .mCell = mCell,
-                .mEye = *mEye - right * left - ahead * behind,
+                .mEye = *mEye - osg::Vec3d(right * left) - osg::Vec3d(ahead * behind),
                 .mLook = look,
                 .mLamps = mLamps,
                 .mArms = mArms },

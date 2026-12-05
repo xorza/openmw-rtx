@@ -16,7 +16,6 @@
 #include <osg/Math>
 #include <osg/Vec2d>
 #include <osg/Vec3d>
-#include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -45,7 +44,7 @@ namespace RtxTool
         }
 
         FilmKey keyAt(
-            std::string name, const std::string& cell, osg::Vec3f eye, osg::Vec3f look = osg::Vec3f(0, 1e4f, 0))
+            std::string name, const std::string& cell, osg::Vec3d eye, osg::Vec3d look = osg::Vec3d(0, 1e4, 0))
         {
             return FilmKey{ .mStop = Stop{ .mName = std::move(name),
                                 .mStand = { .mCell = CellAddress(cell), .mEye = eye, .mLook = eye + look },
@@ -74,8 +73,8 @@ namespace RtxTool
         {
             RtxTool::Stop dawn{ .mName = "balmora",
                 .mStand = { .mCell = CellAddress("-3,-2"),
-                    .mEye = osg::Vec3f(-18075.145f, -17586.46f, 638.41016f),
-                    .mLook = osg::Vec3f(-18625.098f, -16765.438f, 485.20374f) },
+                    .mEye = osg::Vec3d(-18075.145, -17586.46, 638.41016),
+                    .mLook = osg::Vec3d(-18625.098, -16765.438, 485.20374) },
                 .mSky = { .mHour = 6.5f,
                     .mDay = 2,
                     .mWeather = Rtx::Weather::Overcast,
@@ -150,15 +149,15 @@ namespace RtxTool
         TEST(RtxFilmTest, aKeyTooFarOrElsewhereIsACut)
         {
             std::vector<FilmKey> keys{
-                keyAt("start", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("near", "0,0", osg::Vec3f(1000, 0, 0)),
-                keyAt("inside", "Balmora, Guild of Mages", osg::Vec3f(0, 0, 0)),
-                keyAt("same-room", "Balmora, Guild of Mages", osg::Vec3f(500, 0, 0)),
-                keyAt("other-room", "Vivec, Arena", osg::Vec3f(500, 0, 0)),
-                keyAt("outside", "2,2", osg::Vec3f(0, 0, 0)),
-                keyAt("far", "4,2", osg::Vec3f(20000, 0, 0)),
-                keyAt("asked", "4,2", osg::Vec3f(20100, 0, 0)),
-                keyAt("forbidden", "9,9", osg::Vec3f(90000, 0, 0)),
+                keyAt("start", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("near", "0,0", osg::Vec3d(1000, 0, 0)),
+                keyAt("inside", "Balmora, Guild of Mages", osg::Vec3d(0, 0, 0)),
+                keyAt("same-room", "Balmora, Guild of Mages", osg::Vec3d(500, 0, 0)),
+                keyAt("other-room", "Vivec, Arena", osg::Vec3d(500, 0, 0)),
+                keyAt("outside", "2,2", osg::Vec3d(0, 0, 0)),
+                keyAt("far", "4,2", osg::Vec3d(20000, 0, 0)),
+                keyAt("asked", "4,2", osg::Vec3d(20100, 0, 0)),
+                keyAt("forbidden", "9,9", osg::Vec3d(90000, 0, 0)),
             };
             keys[7].mCut = true;
             keys[8].mCut = false;
@@ -190,13 +189,13 @@ namespace RtxTool
         /// nothing at all, a still of four; and a key's own seconds over any of them.
         TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfItsChanges)
         {
-            const osg::Vec3f spot(0, 0, 0);
-            const osg::Vec3f north(0, 1e4f, 0);
-            const osg::Vec3f east(1e4f, 0, 0);
+            const osg::Vec3d spot(0, 0, 0);
+            const osg::Vec3d north(0, 1e4, 0);
+            const osg::Vec3d east(1e4, 0, 0);
             const float climb = 1e4f * std::tan(osg::DegreesToRadians(30.0f));
-            const osg::Vec3f up(0, 1e4f, climb);
-            const osg::Vec3f eastUp(1e4f, 0, climb);
-            const osg::Vec3f there(1000, 0, 0);
+            const osg::Vec3d up(0, 1e4, climb);
+            const osg::Vec3d eastUp(1e4, 0, climb);
+            const osg::Vec3d there(1000, 0, 0);
 
             std::vector<FilmKey> keys{
                 keyAt("a", "0,0", spot, north),
@@ -206,7 +205,7 @@ namespace RtxTool
                 keyAt("later", "0,0", there, eastUp),
                 keyAt("rain", "0,0", there, eastUp),
                 keyAt("same", "0,0", there, eastUp),
-                keyAt("given", "0,0", osg::Vec3f(5000, 0, 0), up),
+                keyAt("given", "0,0", osg::Vec3d(5000, 0, 0), up),
             };
             keys[3].mStop.mSky.mHour = 12.0f;
             for (std::size_t at = 4; at < keys.size(); ++at)
@@ -243,7 +242,7 @@ namespace RtxTool
 
             // Forty units and three hours: the flight's 0.4 s, and the clock's six seconds are what
             // it asks and does not get.
-            std::vector<FilmKey> both{ keyAt("a", "0,0", spot), keyAt("b", "0,0", osg::Vec3f(40, 0, 0)) };
+            std::vector<FilmKey> both{ keyAt("a", "0,0", spot), keyAt("b", "0,0", osg::Vec3d(40, 0, 0)) };
             both[1].mStop.mSky.mHour = 15.0f;
             const FilmSegment hurried = planFilm(both, pacingForTests()).mTakes[0].mSegments[0];
             EXPECT_DOUBLE_EQ(hurried.mFrames, 4.0);
@@ -260,8 +259,8 @@ namespace RtxTool
         /// speed is off the hundred by at most half a frame of its own flight.
         TEST(RtxFilmTest, theEyeCrossesATakeAtOneSpeed)
         {
-            const std::vector<FilmKey> keys{ keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("corner", "0,0", osg::Vec3f(1000, 0, 0)), keyAt("b", "0,0", osg::Vec3f(1000, 1000, 0)) };
+            const std::vector<FilmKey> keys{ keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("corner", "0,0", osg::Vec3d(1000, 0, 0)), keyAt("b", "0,0", osg::Vec3d(1000, 1000, 0)) };
             FilmPacing pacing = pacingForTests();
             pacing.mEase = 1.0f;
 
@@ -283,7 +282,7 @@ namespace RtxTool
             {
                 const double along = perFrame * (static_cast<double>(frame) - 5.0);
                 const osg::Vec3d expected = along < corner ? take.mPath.at(0, along) : take.mPath.at(1, along - corner);
-                EXPECT_NEAR((osg::Vec3d(track.pose(frame).mEye) - expected).length(), 0.0, 1e-3) << "frame " << frame;
+                EXPECT_NEAR((track.pose(frame).mEye - expected).length(), 0.0, 1e-3) << "frame " << frame;
             }
             EXPECT_GT(checked, 190u) << "the cruise, both legs of it";
 
@@ -298,8 +297,8 @@ namespace RtxTool
         /// 10 · (0.1³ − 0.1⁴ / 2) = 10.4275` out of it, where a leg at its own speed would jump to 52.6.
         TEST(RtxFilmTest, aKeyBetweenAFlightAndAFasterOneIsPassedAtTheSlowerSpeed)
         {
-            std::vector<FilmKey> keys{ keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("b", "0,0", osg::Vec3f(1000, 0, 0)), keyAt("c", "0,0", osg::Vec3f(6000, 0, 0)) };
+            std::vector<FilmKey> keys{ keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("b", "0,0", osg::Vec3d(1000, 0, 0)), keyAt("c", "0,0", osg::Vec3d(6000, 0, 0)) };
             keys[2].mSeconds = 10.0f;
             FilmPacing pacing = pacingForTests();
             pacing.mEase = 1.0f;
@@ -320,10 +319,10 @@ namespace RtxTool
             // The eye is single precision, a sixteenth of a thousandth apart at a thousand units.
             const RtxTool::Stop stop = stopsFor(plan, "film/frames")[0];
             const CameraTrack& track = *stop.mSchedule.mTrack;
-            EXPECT_NEAR(track.pose(104).mEye.x(), 990.0f, 1e-3f);
-            EXPECT_FLOAT_EQ(track.pose(105).mEye.x(), 1000.0f);
-            EXPECT_NEAR(track.pose(106).mEye.x(), 1010.4275f, 1e-3f);
-            EXPECT_FLOAT_EQ(track.pose(205).mEye.x(), 6000.0f);
+            EXPECT_NEAR(track.pose(104).mEye.x(), 990.0, 1e-3);
+            EXPECT_DOUBLE_EQ(track.pose(105).mEye.x(), 1000.0);
+            EXPECT_NEAR(track.pose(106).mEye.x(), 1010.4275, 1e-3);
+            EXPECT_DOUBLE_EQ(track.pose(205).mEye.x(), 6000.0);
         }
 
         /// **A key's time closes a span, whose flights share the speed that fills it.** Ten frames a
@@ -336,10 +335,10 @@ namespace RtxTool
         TEST(RtxFilmTest, aKeysTimeClosesASpan)
         {
             std::vector<FilmKey> keys{
-                keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("b", "0,0", osg::Vec3f(1000, 0, 0)),
-                keyAt("c", "0,0", osg::Vec3f(2000, 0, 0)),
-                keyAt("d", "0,0", osg::Vec3f(3000, 0, 0)),
+                keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("b", "0,0", osg::Vec3d(1000, 0, 0)),
+                keyAt("c", "0,0", osg::Vec3d(2000, 0, 0)),
+                keyAt("d", "0,0", osg::Vec3d(3000, 0, 0)),
             };
             keys[2].mAt = 5.0f;
 
@@ -357,7 +356,7 @@ namespace RtxTool
                 << describePlan(plan);
 
             std::vector<FilmKey> cut = keys;
-            cut.push_back(keyAt("room", "Vivec, Arena", osg::Vec3f(0, 0, 0)));
+            cut.push_back(keyAt("room", "Vivec, Arena", osg::Vec3d(0, 0, 0)));
             cut[4].mAt = 20.0f;
             const FilmPlan two = planFilm(cut, pacingForTests());
             ASSERT_EQ(two.mTakes.size(), 2u);
@@ -389,8 +388,8 @@ namespace RtxTool
             // A quarter of a second over the step, a tenth in single precision, is 2.5 exactly, and
             // the key is on frame 3, the frames a length of a quarter of a second takes. In double
             // the quotient is a hair under 2.5, and the key was on frame 2.
-            std::vector<FilmKey> quarter{ keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("b", "0,0", osg::Vec3f(100, 0, 0)) };
+            std::vector<FilmKey> quarter{ keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("b", "0,0", osg::Vec3d(100, 0, 0)) };
             quarter[1].mAt = 0.25f;
             EXPECT_EQ(pacingForTests().framesOf(0.25f), 3u);
             EXPECT_EQ(planFilm(quarter, pacingForTests()).mTakes[0].mTrack.back().mFrame, 3.0);
@@ -439,11 +438,11 @@ namespace RtxTool
         TEST(RtxFilmTest, aLengthSetsTheSpeed)
         {
             std::vector<FilmKey> keys{
-                keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("b", "0,0", osg::Vec3f(1000, 0, 0)),
-                keyAt("c", "0,0", osg::Vec3f(3000, 0, 0)),
-                keyAt("door", "Vivec, Arena", osg::Vec3f(0, 0, 0)),
-                keyAt("hall", "Vivec, Arena", osg::Vec3f(500, 0, 0)),
+                keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("b", "0,0", osg::Vec3d(1000, 0, 0)),
+                keyAt("c", "0,0", osg::Vec3d(3000, 0, 0)),
+                keyAt("door", "Vivec, Arena", osg::Vec3d(0, 0, 0)),
+                keyAt("hall", "Vivec, Arena", osg::Vec3d(500, 0, 0)),
             };
             keys[3].mHold = 1.0f;
 
@@ -462,8 +461,8 @@ namespace RtxTool
             EXPECT_EQ(plan.mTakes[1].mTrack[2].mFrame, 15.0);
 
             std::vector<FilmKey> hop = keys;
-            hop.push_back(keyAt("stair", "Balmora, Guild of Mages", osg::Vec3f(0, 0, 0)));
-            hop.push_back(keyAt("step", "Balmora, Guild of Mages", osg::Vec3f(5, 0, 0)));
+            hop.push_back(keyAt("stair", "Balmora, Guild of Mages", osg::Vec3d(0, 0, 0)));
+            hop.push_back(keyAt("step", "Balmora, Guild of Mages", osg::Vec3d(5, 0, 0)));
             const FilmPlan three = planFilm(hop, pacing);
             ASSERT_EQ(three.mTakes.size(), 3u);
             EXPECT_EQ(three.getFrames(), 50u);
@@ -528,10 +527,10 @@ namespace RtxTool
         TEST(RtxFilmTest, takesAreLaidEndToEndAndBecomeStops)
         {
             std::vector<FilmKey> keys{
-                keyAt("a", "0,0", osg::Vec3f(0, 0, 0)),
-                keyAt("b", "0,0", osg::Vec3f(1000, 0, 0)),
-                keyAt("c", "0,0", osg::Vec3f(2000, 0, 0)),
-                keyAt("room", "Vivec, Arena", osg::Vec3f(0, 0, 0)),
+                keyAt("a", "0,0", osg::Vec3d(0, 0, 0)),
+                keyAt("b", "0,0", osg::Vec3d(1000, 0, 0)),
+                keyAt("c", "0,0", osg::Vec3d(2000, 0, 0)),
+                keyAt("room", "Vivec, Arena", osg::Vec3d(0, 0, 0)),
             };
             keys[1].mHold = 1.5f;
             keys[3].mStop.mNote = "the arena";
@@ -585,9 +584,9 @@ namespace RtxTool
         TEST(RtxFilmTest, thePlanSaysEveryLengthAndWhy)
         {
             std::vector<FilmKey> keys{
-                keyAt("dock", "-2,-9", osg::Vec3f(0, 0, 0)),
-                keyAt("shore", "-2,-9", osg::Vec3f(1000, 0, 0)),
-                keyAt("room", "Vivec, Arena", osg::Vec3f(0, 0, 0)),
+                keyAt("dock", "-2,-9", osg::Vec3d(0, 0, 0)),
+                keyAt("shore", "-2,-9", osg::Vec3d(1000, 0, 0)),
+                keyAt("room", "Vivec, Arena", osg::Vec3d(0, 0, 0)),
             };
             keys[1].mStop.mSky.mHour = 18.0f;
             keys[1].mStop.mSky.mWeather = Rtx::Weather::Rain;
@@ -614,9 +613,9 @@ namespace RtxTool
         TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace)
         {
             std::vector<FilmKey> keys{
-                keyAt("dock", "-2,-9", osg::Vec3f(0, 0, 0)),
-                keyAt("shore", "-2,-9", osg::Vec3f(1000, 0, 0)),
-                keyAt("room", "Vivec, Arena", osg::Vec3f(0, 0, 0)),
+                keyAt("dock", "-2,-9", osg::Vec3d(0, 0, 0)),
+                keyAt("shore", "-2,-9", osg::Vec3d(1000, 0, 0)),
+                keyAt("room", "Vivec, Arena", osg::Vec3d(0, 0, 0)),
             };
             keys[1].mStop.mSky.mHour = 18.0f;
             keys[1].mStop.mSky.mWeather = Rtx::Weather::Rain;

@@ -14,6 +14,7 @@
 #include <vector>
 
 #include <osg/Math>
+#include <osg/Vec3f>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/files/conversion.hpp>
@@ -123,7 +124,7 @@ namespace RtxTool
             if (!outside && key.getCell() != before.getCell())
                 return FilmCut::Interior;
 
-            jump = (key.getEye() - before.getEye()).length();
+            jump = static_cast<float>((key.getEye() - before.getEye()).length());
             if (jump > cutDistance)
                 return FilmCut::Distance;
 

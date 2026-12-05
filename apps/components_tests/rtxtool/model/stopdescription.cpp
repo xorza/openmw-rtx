@@ -11,7 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2d>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 #include <sol/sol.hpp> // IWYU pragma: keep: sol's umbrella, which its parts are not to be included apart from
 
 #include <apps/rtxtool/model/benchrecord.hpp>
@@ -35,8 +35,8 @@ namespace RtxTool
                 .mName = "balmora-mages-guild",
                 .mNote = "a guild interior, dense with clutter",
                 .mStand = { .mCell = CellAddress("Balmora, Guild of Mages"),
-                    .mEye = osg::Vec3f(-283.29843f, -671.29584f, -580.77014f),
-                    .mLook = osg::Vec3f(503.60007f, -1265.436f, -747.46844f) },
+                    .mEye = osg::Vec3d(-283.29843, -671.29584, -580.77014),
+                    .mLook = osg::Vec3d(503.60007, -1265.436, -747.46844) },
                 .mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Rtx::Weather::Clear },
             };
         }
@@ -44,7 +44,7 @@ namespace RtxTool
         TEST(RtxViewpointTest, aSpotSaysWhichWayItFaces)
         {
             const auto facing = [](float x, float y, float z) {
-                return RtxTool::Stand{ .mEye = osg::Vec3f(), .mLook = osg::Vec3f(x, y, z) };
+                return RtxTool::Stand{ .mEye = osg::Vec3d(), .mLook = osg::Vec3d(x, y, z) };
             };
 
             // Due north, and the one case the swapped `atan2` also gets right.
@@ -104,7 +104,7 @@ namespace RtxTool
         /// **The symmetry, asserted rather than assumed**: what the window prints, the view file reads,
         /// and what comes back is the camera that was standing there. **Everything P writes, and not only
         /// the block half of it**: the readable line goes in front and would be pasted with it, so the
-        /// view file must take it as a comment. Exact equality on the floats and not a tolerance: the
+        /// view file must take it as a comment. Exact equality on the numbers and not a tolerance: the
         /// block is written shortest round-trip so that a saved viewpoint is the viewpoint.
         TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads)
         {
@@ -128,6 +128,25 @@ namespace RtxTool
             ASSERT_TRUE(read.front().mStand.mLook.has_value());
             EXPECT_EQ(*read.front().mStand.mEye, *spot.mStand.mEye);
             EXPECT_EQ(*read.front().mStand.mLook, *spot.mStand.mLook);
+
+            // **A place a hundred cells out comes back to the bit too**, written as the double it is: a float
+            // steps by a sixteenth there, and would have written this x as -966934.4.
+            RtxTool::Stop far = spot;
+            far.mStand.mEye = osg::Vec3d(-966934.37109375, 94475.6875, 8477.25);
+            far.mStand.mLook = osg::Vec3d(-966934.33984375, 95475.6875, 8477.25);
+            EXPECT_NE(describeBlock(far).find("pos = -966934.37109375, 94475.6875, 8477.25\n"
+                                              "look = -966934.33984375, 95475.6875, 8477.25\n"),
+                std::string::npos)
+                << describeBlock(far);
+            const std::filesystem::path farFile = TestingOpenMW::currentTestDirPath() / "viewpoint-far.cfg";
+            {
+                std::ofstream out(farFile);
+                out << describeStanding(far);
+            }
+            const std::vector<RtxTool::Stop> farRead = loadViews(farFile);
+            ASSERT_EQ(farRead.size(), 1u);
+            EXPECT_EQ(farRead.front().mStand.mEye, far.mStand.mEye);
+            EXPECT_EQ(farRead.front().mStand.mLook, far.mStand.mLook);
 
             // **Clear noon writes neither condition**, so a view pasted from an ordinary window is
             // still free to be measured under whatever a run names.

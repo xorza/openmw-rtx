@@ -335,17 +335,17 @@ namespace RtxTool
                     // drifted from what the stop asked for.
                     const MWRender::Camera& camera
                         = *MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
-                    const osg::Vec3f eye(camera.getPosition());
+                    const osg::Vec3d& eye = camera.getPosition();
                     const osg::Vec3f forward = camera.getOrient() * osg::Vec3f(0.0f, 1.0f, 0.0f);
 
-                    osg::Vec3f asked = stand.getLook() - *stand.mEye;
+                    osg::Vec3f asked(stand.getLook() - *stand.mEye);
                     asked.normalize();
 
                     // A tenth of a unit and a tenth of a degree: the eye is set from the view file
                     // outright, and the aim goes out through a pitch and a yaw and comes back through a
                     // quaternion, so what survives is float rounding rather than a tolerance on a
                     // measurement.
-                    const float slipped = (eye - *stand.mEye).length();
+                    const auto slipped = static_cast<float>((eye - *stand.mEye).length());
                     const float turned = osg::RadiansToDegrees(std::acos(std::clamp(forward * asked, -1.0f, 1.0f)));
 
                     found = std::format(

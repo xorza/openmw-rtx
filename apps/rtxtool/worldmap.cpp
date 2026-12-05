@@ -11,7 +11,7 @@
 #include <vector>
 
 #include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -129,7 +129,7 @@ namespace RtxTool
                 ++map.mRoomsNoDoorEnters;
         }
 
-        map.mEyeIn = [](const std::string_view room) -> std::optional<osg::Vec3f> {
+        map.mEyeIn = [](const std::string_view room) -> std::optional<osg::Vec3d> {
             // A room `coc` cannot stand a player in is no room a tour can show.
             ESM::Position where{};
             if (MWBase::Environment::get().getWorld()->findInteriorPosition(room, where).empty())
@@ -137,7 +137,7 @@ namespace RtxTool
                 Log(Debug::Warning) << "Tour: no place to stand in \"" << room << "\", left out";
                 return std::nullopt;
             }
-            return osg::Vec3f(where.pos[0], where.pos[1], where.pos[2] + sEyeOverFeet);
+            return osg::Vec3d(where.asVec3()) + osg::Vec3d(0.0, 0.0, double{ sEyeOverFeet });
         };
         return map;
     }

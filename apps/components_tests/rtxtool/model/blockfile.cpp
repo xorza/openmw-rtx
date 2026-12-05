@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2d>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/wholenumber.hpp>
@@ -59,11 +59,18 @@ namespace RtxTool
         /// anything else is none, the empty text among it, and the caller says so in its own words.
         TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse)
         {
-            EXPECT_EQ(parseVec3("1,-2.5,3"), osg::Vec3f(1.0f, -2.5f, 3.0f));
-            EXPECT_EQ(parseVec3(" -8292, -73376 ,320 "), osg::Vec3f(-8292.0f, -73376.0f, 320.0f));
+            EXPECT_EQ(parseVec3("1,-2.5,3"), osg::Vec3d(1.0, -2.5, 3.0));
+            EXPECT_EQ(parseVec3(" -8292, -73376 ,320 "), osg::Vec3d(-8292.0, -73376.0, 320.0));
 
-            for (const std::string_view text :
-                { "", "1,2", "1,2,3,", "1,,3", "1,2,3,4", "a,b,c", "1,2,3x", ",,", "inf,0,0", "0,nan,0", "0,0,1e39" })
+            // **To the double the text spells**: a hundred cells out a float steps by a sixteenth, and would
+            // read this x as -966,934.375.
+            EXPECT_EQ(
+                parseVec3("-966934.37109375,94475.6875,8477.25"), osg::Vec3d(-966934.37109375, 94475.6875, 8477.25));
+
+            // **And no further than a float reaches**, 3.4028235e38, where the game's own place of a body ends.
+            EXPECT_EQ(parseVec3("0,0,-3.4e38"), osg::Vec3d(0.0, 0.0, -3.4e38));
+            for (const std::string_view text : { "", "1,2", "1,2,3,", "1,,3", "1,2,3,4", "a,b,c", "1,2,3x", ",,",
+                     "inf,0,0", "0,nan,0", "0,0,1e39", "0,0,3.5e38", "-3.5e38,0,0" })
                 EXPECT_FALSE(parseVec3(text).has_value()) << '"' << text << '"';
 
             // Read straight to a float: 1 + 2^-24 is halfway between 1 and the float after it, and

@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec3d>
-#include <osg/Vec3f>
 
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
@@ -14,7 +13,7 @@ namespace RtxTool
 {
     namespace
     {
-        TrackKey keyAt(const osg::Vec3f& eye, bool rests = false)
+        TrackKey keyAt(const osg::Vec3d& eye, bool rests = false)
         {
             return TrackKey{ .mEye = eye, .mRests = rests };
         }
@@ -26,8 +25,8 @@ namespace RtxTool
         /// half way along each is its middle.
         TEST(RtxCameraPathTest, alongALineALengthIsTheDistance)
         {
-            const std::vector<TrackKey> keys{ keyAt(osg::Vec3f(0, 0, 0)), keyAt(osg::Vec3f(1000, 0, 0)),
-                keyAt(osg::Vec3f(3000, 0, 0)) };
+            const std::vector<TrackKey> keys{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
+                keyAt(osg::Vec3d(3000, 0, 0)) };
             const CameraPath path(keys);
 
             ASSERT_EQ(path.getSegments(), 2u);
@@ -47,8 +46,8 @@ namespace RtxTool
         /// by other means, short of the curve only by what a chord cuts off its arc.
         TEST(RtxCameraPathTest, roundACornerEqualLengthsAreEqualSteps)
         {
-            const std::vector<TrackKey> keys{ keyAt(osg::Vec3f(0, 0, 0)), keyAt(osg::Vec3f(1000, 0, 0)),
-                keyAt(osg::Vec3f(1000, 1000, 0)) };
+            const std::vector<TrackKey> keys{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
+                keyAt(osg::Vec3d(1000, 1000, 0)) };
             const CameraPath path(keys);
 
             for (std::size_t segment = 0; segment < 2; ++segment)
@@ -86,8 +85,8 @@ namespace RtxTool
         /// segment that goes nowhere is nought long and keeps its eye.
         TEST(RtxCameraPathTest, smoothThroughAnEyeItPassesBrokenWhereItStands)
         {
-            const std::vector<TrackKey> corner{ keyAt(osg::Vec3f(0, 0, 0)), keyAt(osg::Vec3f(1000, 0, 0)),
-                keyAt(osg::Vec3f(1000, 1000, 0)) };
+            const std::vector<TrackKey> corner{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
+                keyAt(osg::Vec3d(1000, 1000, 0)) };
             const CameraPath smooth(corner);
             const double before = smooth.getLength(0);
             osg::Vec3d in = smooth.at(0, before) - smooth.at(0, before - 1e-3);
@@ -99,8 +98,8 @@ namespace RtxTool
             EXPECT_TRUE(smooth.restsAt(0));
             EXPECT_TRUE(smooth.restsAt(2));
 
-            const std::vector<TrackKey> held{ keyAt(osg::Vec3f(0, 0, 0)), keyAt(osg::Vec3f(1000, 0, 0), true),
-                keyAt(osg::Vec3f(1000, 0, 0), true), keyAt(osg::Vec3f(1000, 1000, 0)) };
+            const std::vector<TrackKey> held{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0), true),
+                keyAt(osg::Vec3d(1000, 0, 0), true), keyAt(osg::Vec3d(1000, 1000, 0)) };
             const CameraPath stops(held);
             ASSERT_EQ(stops.getSegments(), 3u);
             EXPECT_NEAR(stops.getLength(0), 1000.0, 1e-6) << "from rest to rest along the chord";
@@ -110,8 +109,8 @@ namespace RtxTool
             for (std::size_t key = 0; key < 4; ++key)
                 EXPECT_TRUE(stops.restsAt(key)) << "key " << key;
 
-            const std::vector<TrackKey> resting{ keyAt(osg::Vec3f(0, 0, 0)), keyAt(osg::Vec3f(1000, 0, 0), true),
-                keyAt(osg::Vec3f(1000, 1000, 0)) };
+            const std::vector<TrackKey> resting{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0), true),
+                keyAt(osg::Vec3d(1000, 1000, 0)) };
             EXPECT_NEAR(CameraPath(resting).getLength(0), 1000.0, 1e-6) << "a resting key breaks the corner";
             EXPECT_GT(before, 1000.0 + 1.0) << "and a passing one rounds it";
         }

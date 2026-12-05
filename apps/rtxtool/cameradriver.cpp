@@ -241,9 +241,9 @@ namespace RtxTool
     void CameraDriver::fly(const Route& route, const float step)
     {
         // **Measured from `mFlown` and never from the player**, which says why.
-        osg::Vec3f along = route.mTo - mFlown;
-        const float left = along.length();
-        if (left <= 0.0f)
+        osg::Vec3d along = route.mTo - mFlown;
+        const double left = along.length();
+        if (left <= 0.0)
         {
             mArrived = true;
             return;
@@ -255,13 +255,14 @@ namespace RtxTool
         // last frame took crosses its boundaries somewhere else on every machine. The height is the line's
         // between the two ends. The step that lands on the end arrives there exactly: a test of the distance
         // left made before the move found the end a step late, and the frame after was measured standing still.
-        if (route.mSpeed * step >= left)
+        const double stride = double{ route.mSpeed } * double{ step };
+        if (stride >= left)
         {
             mFlown = route.mTo;
             mArrived = true;
         }
         else
-            mFlown += along * (route.mSpeed * step);
+            mFlown += along * stride;
     }
 
     void CameraDriver::turnWeather(const Stop& stop, const float step)
@@ -314,7 +315,7 @@ namespace RtxTool
             return mFacing;
 
         const std::optional<Route>& route = stop.mSchedule.mRoute;
-        const osg::Vec3f look = route.has_value() ? route->mLookTo : mFlown + (mFromLook - mFrom);
+        const osg::Vec3d look = route.has_value() ? route->mLookTo : mFlown + (mFromLook - mFrom);
         return Stand{ .mCell = {}, .mEye = mFlown, .mLook = look }.getRotation();
     }
 
@@ -325,11 +326,11 @@ namespace RtxTool
 
     float CameraDriver::getTravelled(const Route& route) const
     {
-        const float whole = (route.mTo - mFrom).length();
-        return whole > 0.0f ? std::clamp((mFlown - mFrom).length() / whole, 0.0f, 1.0f) : 1.0f;
+        const double whole = (route.mTo - mFrom).length();
+        return whole > 0.0 ? static_cast<float>(std::clamp((mFlown - mFrom).length() / whole, 0.0, 1.0)) : 1.0f;
     }
 
-    void CameraDriver::standAt(const osg::Vec3f& eye, const osg::Vec3f& look)
+    void CameraDriver::standAt(const osg::Vec3d& eye, const osg::Vec3d& look)
     {
         mFrom = eye;
         mFromLook = look;
@@ -343,8 +344,8 @@ namespace RtxTool
         const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
         const ESM::Position& stood = player.getRefData().getPosition();
 
-        const osg::Vec3f eye(stood.pos[0], stood.pos[1], stood.pos[2]);
-        standAt(eye, eye + Stand::forwardOf(osg::Vec3f(stood.rot[0], stood.rot[1], stood.rot[2])));
+        const osg::Vec3d eye(stood.asVec3());
+        standAt(eye, eye + osg::Vec3d(Stand::forwardOf(stood.asRotationVec3())));
     }
 
     void CameraDriver::settleBody()
@@ -355,7 +356,7 @@ namespace RtxTool
         // and the second puts it on the stop's eye to the bit. Ended where it is exact or a correction brought
         // it no closer, as then something else (in a window, the player) is moving the body.
         MWBase::World& world = *MWBase::Environment::get().getWorld();
-        const osg::Vec3f off = *mSettling - osg::Vec3f(world.getRenderingManager()->getCamera()->getPosition());
+        const osg::Vec3f off(*mSettling - world.getRenderingManager()->getCamera()->getPosition());
         const float left = off.length2();
         if (left == 0.0f || !(left < mSettleLeft))
         {
@@ -367,7 +368,7 @@ namespace RtxTool
         world.moveObjectBy(world.getPlayerPtr(), off, true);
     }
 
-    void CameraDriver::moveBodyTo(const osg::Vec3f& eye)
+    void CameraDriver::moveBodyTo(const osg::Vec3d& eye)
     {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
         const MWWorld::Ptr player = world.getPlayerPtr();
@@ -376,7 +377,7 @@ namespace RtxTool
         // **`moveObjectBy` and not `moveObject`, because the player is an actor.** The actor's
         // position lives in the physics world as well, and a move that writes only the world's
         // copy is written back over it on the next step.
-        world.moveObjectBy(player, eye - osg::Vec3f(stood.pos[0], stood.pos[1], stood.pos[2]), true);
+        world.moveObjectBy(player, osg::Vec3f(eye - osg::Vec3d(stood.asVec3())), true);
     }
 
     void CameraDriver::showInView(const std::uint32_t classes, const bool shown)
@@ -388,7 +389,7 @@ namespace RtxTool
             renderer.setViewMask(wanted);
     }
 
-    void CameraDriver::aimCamera(const osg::Vec3f& eye, const osg::Vec3f& rotation)
+    void CameraDriver::aimCamera(const osg::Vec3d& eye, const osg::Vec3f& rotation)
     {
         MWRender::Camera* camera = MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
 
@@ -396,7 +397,7 @@ namespace RtxTool
         // to its facing and nothing casts a ray to keep the eye out of a wall, which is what a view
         // file's coordinates mean. It does not hold on its own, for the reason `aim` gives.
         camera->setMode(MWRender::Camera::Mode::Static);
-        camera->setStaticPosition(osg::Vec3d(eye));
+        camera->setStaticPosition(eye);
 
         // The body's rotation, negated into the camera's own angles the way
         // `Camera::rotateCameraToTrackingPtr` negates a tracked body's.
@@ -404,7 +405,7 @@ namespace RtxTool
         camera->setYaw(-rotation.z(), true);
     }
 
-    void CameraDriver::aimThroughBody(const osg::Vec3f& eye, const osg::Vec3f& rotation)
+    void CameraDriver::aimThroughBody(const osg::Vec3d& eye, const osg::Vec3f& rotation)
     {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
         MWRender::Camera* camera = world.getRenderingManager()->getCamera();
@@ -425,7 +426,7 @@ namespace RtxTool
         // the head's and follows the body an update behind; on every frame and not until it is
         // exact, because a route or a track moves where it has to stand. The first frame of a stop
         // reads the eye the last stop left, and the second stands it.
-        const osg::Vec3f off = eye - osg::Vec3f(camera->getPosition());
+        const osg::Vec3f off(eye - camera->getPosition());
         if (off.length2() > 0.0f)
             world.moveObjectBy(player, off, true);
     }

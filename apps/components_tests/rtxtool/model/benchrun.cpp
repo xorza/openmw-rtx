@@ -1,4 +1,5 @@
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -9,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Math>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
@@ -54,16 +56,16 @@ namespace RtxTool
         /// The rotation a stand hands the game's body, in the game's own angles.
         TEST(RtxBenchRunTest, aStandsRotationIsTheBodysYawClockwiseFromNorthAndPitchNegativeUp)
         {
-            const osg::Vec3f eye(10.0f, 20.0f, 30.0f);
+            const osg::Vec3d eye(10.0, 20.0, 30.0);
 
-            const Stand north{ .mEye = eye, .mLook = eye + osg::Vec3f(0.0f, 100.0f, 0.0f) };
+            const Stand north{ .mEye = eye, .mLook = eye + osg::Vec3d(0.0, 100.0, 0.0) };
             EXPECT_EQ(north.getRotation(), osg::Vec3f(0.0f, 0.0f, 0.0f));
 
-            const Stand east{ .mEye = eye, .mLook = eye + osg::Vec3f(100.0f, 0.0f, 0.0f) };
+            const Stand east{ .mEye = eye, .mLook = eye + osg::Vec3d(100.0, 0.0, 0.0) };
             EXPECT_NEAR(east.getRotation().z(), osg::PI_2, 1e-6);
             EXPECT_NEAR(east.getRotation().x(), 0.0f, 1e-6f);
 
-            const Stand up{ .mEye = eye, .mLook = eye + osg::Vec3f(0.0f, 0.0f, 100.0f) };
+            const Stand up{ .mEye = eye, .mLook = eye + osg::Vec3d(0.0, 0.0, 100.0) };
             EXPECT_NEAR(up.getRotation().x(), -osg::PI_2, 1e-6);
 
             // A stand with no look faces north, as `getLook` says.
@@ -71,11 +73,19 @@ namespace RtxTool
             EXPECT_EQ(bare.getRotation(), osg::Vec3f(0.0f, 0.0f, 0.0f));
 
             // A look is taken over an eye and refused without one, where it would be dropped.
-            EXPECT_TRUE(bare.lookAt(eye + osg::Vec3f(100.0f, 0.0f, 0.0f)));
+            EXPECT_TRUE(bare.lookAt(eye + osg::Vec3d(100.0, 0.0, 0.0)));
             EXPECT_NEAR(bare.getRotation().z(), osg::PI_2, 1e-6);
             Stand blind{ .mCell = CellAddress("-2,-9") };
             EXPECT_FALSE(blind.lookAt(eye));
             EXPECT_FALSE(blind.mLook.has_value());
+
+            // **A stand a hundred cells out faces the point it names**: a float steps by a sixteenth there, and
+            // this look is a thirty-second east and north of the eye, north-east. In floats the look's x rounds
+            // onto the eye's or a sixteenth off it, due north or 63° east of it.
+            const osg::Vec3d far(-966934.375, 94475.6875, 8477.25);
+            const Stand farNorthEast{ .mEye = far, .mLook = far + osg::Vec3d(0.03125, 0.03125, 0.0) };
+            EXPECT_EQ(farNorthEast.getRotation().z(), std::atan2(1.0f, 1.0f));
+            EXPECT_EQ(farNorthEast.getRotation().x(), 0.0f);
         }
 
         /// The ship at Seyda Neen, by hand: forward (-4411, 2767, -120) is 5208.4 long, so the yaw
@@ -84,8 +94,8 @@ namespace RtxTool
         TEST(RtxBenchRunTest, theShipsStandFacesTheTownAndDipsALittle)
         {
             const Stand ship{
-                .mEye = osg::Vec3f(-8292.0f, -73376.0f, 320.0f),
-                .mLook = osg::Vec3f(-12703.0f, -70609.0f, 200.0f),
+                .mEye = osg::Vec3d(-8292.0, -73376.0, 320.0),
+                .mLook = osg::Vec3d(-12703.0, -70609.0, 200.0),
             };
             const osg::Vec3f rotation = ship.getRotation();
 
@@ -100,8 +110,8 @@ namespace RtxTool
         TEST(RtxBenchRunTest, aBodysRotationReadsBackAsTheStandThatMadeIt)
         {
             const Stand stand{
-                .mEye = osg::Vec3f(-8292.0f, -73376.0f, 320.0f),
-                .mLook = osg::Vec3f(-12703.0f, -70609.0f, 200.0f),
+                .mEye = osg::Vec3d(-8292.0, -73376.0, 320.0),
+                .mLook = osg::Vec3d(-12703.0, -70609.0, 200.0),
             };
             const osg::Vec3f forward = Stand::forwardOf(stand.getRotation());
 
@@ -121,8 +131,8 @@ namespace RtxTool
         TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTheLastFrame)
         {
             const Stand north{ .mCell = CellAddress("Balmora"),
-                .mEye = osg::Vec3f(100.0f, 200.0f, 300.0f),
-                .mLook = osg::Vec3f(100.0f, 1200.0f, 300.0f) };
+                .mEye = osg::Vec3d(100.0, 200.0, 300.0),
+                .mLook = osg::Vec3d(100.0, 1200.0, 300.0) };
             const Approach fromWest = north.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30);
             EXPECT_EQ(fromWest.mFrom.mCell.getSpelling(), "Balmora");
             EXPECT_NEAR(fromWest.mFrom.mEye->x(), -50.0f, 1e-4f);
@@ -147,22 +157,27 @@ namespace RtxTool
             armed.mArms = "iron longsword";
             EXPECT_EQ(armed.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mArms, "iron longsword");
 
-            const Stand east{ .mEye = osg::Vec3f(100.0f, 200.0f, 300.0f),
-                .mLook = osg::Vec3f(1100.0f, 200.0f, 300.0f) };
-            const osg::Vec3f fromNorth = *east.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye;
+            const Stand east{ .mEye = osg::Vec3d(100.0, 200.0, 300.0), .mLook = osg::Vec3d(1100.0, 200.0, 300.0) };
+            const osg::Vec3d fromNorth = *east.approachFrom(150.0f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye;
             EXPECT_NEAR(fromNorth.x(), 100.0f, 1e-4f);
             EXPECT_NEAR(fromNorth.y(), 350.0f, 1e-4f);
 
             // Along the level of the yaw, whatever the pitch: a stand looking down walks as far.
             EXPECT_NEAR((north.getLevelAhead() - osg::Vec3f(0.0f, 1.0f, 0.0f)).length(), 0.0f, 1e-6f);
-            const Stand down{ .mEye = osg::Vec3f(100.0f, 200.0f, 300.0f),
-                .mLook = osg::Vec3f(100.0f, 1200.0f, -700.0f) };
-            const osg::Vec3f fromSouth = *down.approachFrom(0.0f, 150.0f, 1.0f / 60.0f, 30).mFrom.mEye;
+            const Stand down{ .mEye = osg::Vec3d(100.0, 200.0, 300.0), .mLook = osg::Vec3d(100.0, 1200.0, -700.0) };
+            const osg::Vec3d fromSouth = *down.approachFrom(0.0f, 150.0f, 1.0f / 60.0f, 30).mFrom.mEye;
             EXPECT_NEAR(fromSouth.x(), 100.0f, 1e-4f);
             EXPECT_NEAR(fromSouth.y(), 50.0f, 1e-4f);
             EXPECT_NEAR(fromSouth.z(), 300.0f, 1e-4f);
             EXPECT_NEAR(north.approachFrom(0.0f, -150.0f, 1.0f / 60.0f, 30).mFrom.mEye->y(), 350.0f, 1e-4f)
                 << "a negative walk starts in front and walks back";
+
+            // **A flight a hundred cells out leaves from where the arithmetic says**: a thirty-second west of an
+            // eye facing north, which no float holds there.
+            const Stand far{ .mEye = osg::Vec3d(-966934.375, 94475.6875, 8477.25),
+                .mLook = osg::Vec3d(-966934.375, 95475.6875, 8477.25) };
+            EXPECT_EQ(*far.approachFrom(0.03125f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye,
+                osg::Vec3d(-966934.40625, 94475.6875, 8477.25));
 
             // Twice as far in the same frames is twice as fast: the distance matters, and a strafe
             // and a walk add as the sides of a triangle.
@@ -181,7 +196,7 @@ namespace RtxTool
                 EXPECT_FALSE(checkName(check).empty()) << static_cast<std::int32_t>(check);
 
             Stop still;
-            still.mStand.mEye = osg::Vec3f(1.0f, 2.0f, 3.0f);
+            still.mStand.mEye = osg::Vec3d(1.0, 2.0, 3.0);
             Rtx::RenderProfile unheld;
             Rtx::RenderProfile held = unheld;
             held.mStressOverlapMs = 8.0;
@@ -199,8 +214,8 @@ namespace RtxTool
 
             // A take's flight leaves the camera where its track ends, with cells arriving under it.
             Stop tracked = still;
-            const std::vector<TrackKey> keys{ TrackKey{ .mFrame = 0.0, .mEye = osg::Vec3f(1, 2, 3), .mRests = true },
-                TrackKey{ .mFrame = 10.0, .mEye = osg::Vec3f(100, 2, 3), .mRests = true } };
+            const std::vector<TrackKey> keys{ TrackKey{ .mFrame = 0.0, .mEye = osg::Vec3d(1, 2, 3), .mRests = true },
+                TrackKey{ .mFrame = 10.0, .mEye = osg::Vec3d(100, 2, 3), .mRests = true } };
             tracked.mSchedule.mTrack.emplace(keys, CameraPath(keys));
             EXPECT_FALSE(canAsk(Check::CameraStands, tracked, unheld)) << "the eye ends where the track does";
             EXPECT_FALSE(canAsk(Check::FramesOverlap, tracked, unheld)) << "an arrival drains the ring";
@@ -213,7 +228,7 @@ namespace RtxTool
             EXPECT_FALSE(canAsk(Check::SkyNamed, stormy, unheld)) << "a turn stands under each weather in its time";
 
             Stop routed = still;
-            routed.mSchedule.mRoute = Route{ .mTo = osg::Vec3f(100.0f, 0.0f, 0.0f), .mSpeed = 10.0f };
+            routed.mSchedule.mRoute = Route{ .mTo = osg::Vec3d(100.0, 0.0, 0.0), .mSpeed = 10.0f };
             EXPECT_TRUE(canAsk(Check::CrossingsAppend, routed, unheld));
             EXPECT_FALSE(canAsk(Check::FramesOverlap, routed, unheld)) << "an arrival drains the ring";
             EXPECT_FALSE(canAsk(Check::CameraStands, routed, unheld)) << "a route leaves the camera elsewhere";

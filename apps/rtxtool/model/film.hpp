@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <components/rtx/world/weather.hpp>
 
@@ -30,8 +30,8 @@ namespace RtxTool
         Stop mStop;
 
         const CellAddress& getCell() const { return mStop.mStand.mCell; }
-        const osg::Vec3f& getEye() const { return *mStop.mStand.mEye; }
-        const osg::Vec3f& getLook() const { return *mStop.mStand.mLook; }
+        const osg::Vec3d& getEye() const { return *mStop.mStand.mEye; }
+        const osg::Vec3d& getLook() const { return *mStop.mStand.mLook; }
         float getHour() const { return *mStop.mSky.mHour; }
         Rtx::Weather getWeather() const { return *mStop.mSky.mWeather; }
 

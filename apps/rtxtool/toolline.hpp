@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
@@ -144,8 +144,8 @@ namespace RtxTool
             /// `--view`, `--cell`, `--pos` and `--look`: the one place a line names.
             std::string mView;
             CellAddress mCell;
-            std::optional<osg::Vec3f> mPos;
-            std::optional<osg::Vec3f> mLook;
+            std::optional<osg::Vec3d> mPos;
+            std::optional<osg::Vec3d> mLook;
 
             /// `--views`, split, or nothing where the line names none: `all` is every view, and a list
             /// that names none is refused (`chooseViews`). And `--suite`.

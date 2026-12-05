@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
@@ -36,7 +36,7 @@ namespace RtxTool
         {
             return Stop{ .mName = "pier",
                 .mStand
-                = { .mCell = CellAddress("-2,-10"), .mEye = osg::Vec3f(1, 2, 3), .mLook = osg::Vec3f(1, 1002, 3) },
+                = { .mCell = CellAddress("-2,-10"), .mEye = osg::Vec3d(1, 2, 3), .mLook = osg::Vec3d(1, 1002, 3) },
                 .mSky = { .mHour = static_cast<float>(frame), .mDay = 1, .mWeather = Rtx::Weather::Clear } };
         }
 

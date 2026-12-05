@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -83,7 +83,7 @@ namespace RtxTool
         {
             return Stop{ .mName = "pier",
                 .mStand
-                = { .mCell = CellAddress("Seyda Neen"), .mEye = osg::Vec3f(0, 0, 0), .mLook = osg::Vec3f(0, 100, 0) } };
+                = { .mCell = CellAddress("Seyda Neen"), .mEye = osg::Vec3d(0, 0, 0), .mLook = osg::Vec3d(0, 100, 0) } };
         }
 
         NoiseAsk askAt(const std::span<const Stop> places)

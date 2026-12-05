@@ -10,7 +10,7 @@
 #include <vector>
 
 #include <osg/Vec2i>
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <components/rtx/world/weather.hpp>
 
@@ -52,7 +52,7 @@ namespace RtxTool
         /// finds no place in it. **Asked of the rooms a plan visits and of no other**, since the game answers by
         /// loading the room and never lets a cell store go (`docs/architecture.md`, "A tour asks the game a place to
         /// stand in the rooms it visits and in no other").
-        std::function<std::optional<osg::Vec3f>(std::string_view room)> mEyeIn;
+        std::function<std::optional<osg::Vec3d>(std::string_view room)> mEyeIn;
 
         /// The rooms left out because no door leads into them: a content's test cells, and what only a script
         /// reaches.

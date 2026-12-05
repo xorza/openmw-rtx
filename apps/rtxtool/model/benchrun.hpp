@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
@@ -185,10 +186,15 @@ namespace RtxTool
         /// The cell to teleport to.
         CellAddress mCell{};
 
-        /// Where the eye goes and what it looks at. Both left out leaves the player where the cell
+        /// Where the eye goes and what it looks at, in the world. Both left out leaves the player where the cell
         /// put them and their own camera alone.
-        std::optional<osg::Vec3f> mEye{};
-        std::optional<osg::Vec3f> mLook{};
+        ///
+        /// **In doubles, as every place this tool holds is**: a float steps by a sixteenth of a unit a hundred
+        /// cells out, and an eye flown along one stepped with it, which a film read as the renderer's
+        /// (`docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
+        /// and stay floats.
+        std::optional<osg::Vec3d> mEye{};
+        std::optional<osg::Vec3d> mLook{};
 
         /// Whether the place's lamps light it. False where a view says `lamps = false`, which hides
         /// them through the seam's view mask as the game's own `Mask_Lighting` does, so a place lit
@@ -204,12 +210,12 @@ namespace RtxTool
         /// because a direction of no length aims nothing. One answer, because `CameraDriver`
         /// aims at it and `Check::CameraStands` asserts the camera reached it. Only for a stand that
         /// names an eye.
-        osg::Vec3f getLook() const;
+        osg::Vec3d getLook() const;
 
         /// Faces the eye at `look`, and answers whether there was an eye to face: a stand with none
         /// puts the player where the cell puts one, facing where it faces them, so a look over it
         /// would be dropped without a word.
-        bool lookAt(const osg::Vec3f& look);
+        bool lookAt(const osg::Vec3d& look);
 
         /// The same facing as the game's own rotation of a body, in radians: `(pitch, 0, yaw)` in the order
         /// `ESM::Position::rot` keeps them, yaw clockwise from north and pitch negative looking up, which
@@ -268,8 +274,8 @@ namespace RtxTool
     struct Route
     {
         /// Where the eye ends and what it looks at there.
-        osg::Vec3f mTo;
-        osg::Vec3f mLookTo{};
+        osg::Vec3d mTo;
+        osg::Vec3d mLookTo{};
 
         /// World units a second, more than nought. A Morrowind exterior cell is 8,192 across.
         float mSpeed = 0.0f;

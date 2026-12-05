@@ -200,7 +200,7 @@ namespace RtxTool
             pose.mCrossed = a.mWeather == b.mWeather ? 0.0f : smoothstep(static_cast<float>(u));
         }
 
-        pose.mEye = osg::Vec3f(eye);
+        pose.mEye = eye;
         pose.mRotation = osg::Vec3f(
             static_cast<float>(value[sPitch]), 0.0f, static_cast<float>(std::remainder(value[sYaw], sTurn)));
         pose.mHoursOn = value[sHours];

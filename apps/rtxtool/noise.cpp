@@ -15,6 +15,8 @@
 #include <utility>
 #include <vector>
 
+#include <osg/Vec3f>
+
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/instruments/reportfile.hpp>
@@ -253,7 +255,8 @@ namespace RtxTool
                     std::format("--strafe and --walk need a place that names an eye, and {} names none", place.mName));
 
             // An eye that started past the point it faces would fly in facing backwards.
-            if (walk < 0.0f && -walk >= (place.mStand.getLook() - *place.mStand.mEye) * place.mStand.getLevelAhead())
+            if (walk < 0.0f
+                && -walk >= osg::Vec3f(place.mStand.getLook() - *place.mStand.mEye) * place.mStand.getLevelAhead())
                 throw std::runtime_error(std::format("--walk={} starts past the point {} faces", walk, place.mName));
 
             Approach approach = stop.mStand.approachFrom(strafe, walk, ask.mStep, sNoiseFlightFrames);

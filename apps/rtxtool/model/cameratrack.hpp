@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <components/rtx/world/weather.hpp>
@@ -23,7 +24,7 @@ namespace RtxTool
         /// take's last key, and between two frames wherever a flight at one speed passes a key.
         double mFrame = 0.0;
 
-        osg::Vec3f mEye;
+        osg::Vec3d mEye;
 
         /// The facing, as `Stand::getRotation` gives it: `(pitch, 0, yaw)` in radians.
         osg::Vec3f mRotation{};
@@ -46,7 +47,7 @@ namespace RtxTool
     /// Where a track stands at one frame, and under what.
     struct TrackPose
     {
-        osg::Vec3f mEye;
+        osg::Vec3d mEye;
 
         /// `(pitch, 0, yaw)` in radians, as `TrackKey::mRotation`.
         osg::Vec3f mRotation;

@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
+#include <osg/Vec3d>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
@@ -231,8 +231,8 @@ namespace RtxTool
             FindingTable table;
             FindingPlace hitch = placeAt("leg-2-land-0,1", 40);
             hitch.mStood.mStand.mCell = CellAddress::exterior(0, 1);
-            hitch.mStood.mStand.mEye = osg::Vec3f(1, 2, 3);
-            hitch.mStood.mStand.mLook = osg::Vec3f(1, 3, 3);
+            hitch.mStood.mStand.mEye = osg::Vec3d(1, 2, 3);
+            hitch.mStood.mStand.mLook = osg::Vec3d(1, 3, 3);
             hitch.mStood.mSky.mHour = 18.5f;
             hitch.mStood.mSky.mDay = 2;
             hitch.mSky = FindingSky{ .mLeft = Rtx::Weather::Rain, .mArriving = Rtx::Weather::Snow, .mCrossed = 0.25f };
