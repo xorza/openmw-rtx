@@ -650,6 +650,12 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 
 - **`TraceChain` is everything one camera's trace writes at one extent**; the world has one, `PictureTracer` one for the
   interface's pictures. **`DisplayChain`**: bloom, exposure, glare, tone, debug lines; the GUI draws after it.
+- **The sprite list has room for the sprites no report has counted** (`SpriteListSize`), by the user's decision: twice
+  what the last bin to report came to, and a 64th of the tiles for each sprite it had not counted, since a report
+  lags the frames in flight and a cell arrives with its emitters in one. Refused: that share before the first report
+  alone, which lands on a frame with no sprite; the share for every sprite on every frame, a thousand times a
+  storm's entries; the list held at its cap, Nanite's fixed budget, 64 MB a copy
+  (`research/2026-12-05-the-sprite-list-outgrown-at-a-cells-arrival.md`).
 - **A frame with no past is shown at what it meters** (`MeasuredExposure`), by the user's decision, Unity HDRP's rule at
   a history reset; that frame is traced and not shown. Refused: a bright day's exposure to open from, which stood a
   room near black for seconds (GitHub #86, #87); a start by the hour and the place, a guess

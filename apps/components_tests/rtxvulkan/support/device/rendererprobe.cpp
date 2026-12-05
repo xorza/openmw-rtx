@@ -67,7 +67,7 @@ namespace Rtx::Testing
         for (SpriteBin& bin : mRenderer.mFrame.getChain().mBins)
         {
             bin.mListSize = SpriteListSize{};
-            bin.mRecorded = false;
+            bin.mRecordedSprites.reset();
         }
     }
 

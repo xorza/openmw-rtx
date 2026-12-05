@@ -36,15 +36,15 @@ against a note before `f133828537`.
    - Held by: a tour's `hitch: led by update` findings, and `perf record` over a tour's two legs
      (`tour --legs=40,43`), since `./omw profile` records `bench` alone.
 
-3. **One frame of the sprites' composite is the handheld's worst on vanilla and PBR.** On the second leg, `22,-12`,
-   where the weather turns from clear to rain, `puffs` takes 87.6 and 97.5 ms in one frame against a median of 0.55,
-   the tours' worst frames at 152.1 and 182.3 ms; the desk's same leg holds one of 4.5 ms against 0.04. Under snow,
-   an ash storm and the Repack's blight the zone is the handheld's largest, 4.9, 5.8 and 7.0 ms a leg's median with
-   a p99 of 8.2 to 20.3.
-   - Look into: what the composite marches in that frame, by its sprite count and the bin's rows a frame over
-     `tour --legs=2` on the desk, where it is a hundred medians as it is on the handheld; what a falling sprite
-     costs by how much of the picture it covers.
-   - Whose call: the fork's own code. The low fruit of this list: one leg, either machine, the same frame each time.
+3. **The sprites' composite under a weather that falls is the handheld's largest zone.** Under snow, an ash storm
+   and the Repack's blight `puffs` is 4.9, 5.8 and 7.0 ms a leg's median with a p99 of 8.2 to 20.3, and on the
+   desk's Repack tour 205 frames of it stand over ten medians, with 11 bins outgrown: sprites binned whole. Its
+   one long frame on the second leg, the handheld's worst on vanilla and PBR, was the sprite list outgrown at a
+   cell's arrival, which it now has room for
+   (`docs/research/2026-12-05-the-sprite-list-outgrown-at-a-cells-arrival.md`).
+   - Look into: what a falling sprite costs by how much of the picture it covers, by the bin's entries a frame over
+     a leg under snow.
+   - Whose call: the fork's own code.
    - Held by: the zone's worst a place, `./omw noise` and `./omw repeat` for a change to what it draws.
 
 4. **The sea is synthesised on every frame of a cell with water, in sight or not.** `waves` is 1.52 to 1.56 ms on

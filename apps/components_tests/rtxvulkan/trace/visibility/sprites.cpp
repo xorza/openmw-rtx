@@ -498,10 +498,10 @@ namespace Rtx::Testing
         /// A tile walked unbinned draws to the bit what its run draws, as `SpriteListSize` promises: it walks the
         /// medium as well (`presenceAt`), which finds nothing here, and `mergedPuffs` hands the sprites' layer
         /// back whole. A test starts with its bins sized from nothing (`RendererTest::SetUp`), one for each frame
-        /// in flight, and a bin's list is given only a share of the tiles until its first report: of three
-        /// frames, the first two walk every sprite and the third the tiles' runs. Six puffs of six alphas and
+        /// in flight, and a bin's list is given only a share of the tiles for sprites no report has counted: of
+        /// three frames, the first two walk every sprite and the third the tiles' runs. Six puffs of six alphas and
         /// colours over nine tiles come to less than the one entry that share gives
-        /// (`SpriteListSize::sFloorShare`), so every tile of the first two is unbinned, which each frame's list is
+        /// (`SpriteListSize::sUncountedShare`), so every tile of the first two is unbinned, which each frame's list is
         /// read back to show.
         TEST_F(RtxVisibilityTest, aTileWalkedUnbinnedDrawsWhatItsRunDraws)
         {
@@ -554,6 +554,82 @@ namespace Rtx::Testing
             ASSERT_GT(first.mean(), 0.0f) << "the puffs were not drawn";
             EXPECT_EQ(second.mRadiance, first.mRadiance) << "two frames that walk every sprite";
             EXPECT_EQ(third.mRadiance, first.mRadiance) << "a tile walked unbinned moved from its run";
+        }
+
+        /// **Sprites that arrive in one frame are binned in it**, in each copy of the list, though no report has
+        /// counted them (`SpriteListSize`): one puff for three frames, by which each bin has a report of it, then
+        /// 49 for two, a frame a bin. Over 1,024 tiles a sprite no report counted is given 16 entries, and a puff
+        /// 15 pixels across lies on four tiles at the most, so no tile of either frame is unbinned; the 49 come to
+        /// more entries than twice the one puff's report and the first frame's 16 together, which is all the room
+        /// a list sized by its last report alone would have.
+        TEST_F(RtxVisibilityTest, spritesThatArriveInOneFrameAreBinnedInIt)
+        {
+            constexpr std::uint32_t size = 512;
+            constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
+            const std::array<TextureData, 1> textures{ describeTexel(white) };
+
+            // Seven rows of seven, 45 units apart at 300 from the eye, the middle one on the axis.
+            std::array<Sprite, 49> puffs{};
+            for (std::size_t at = 0; at < puffs.size(); ++at)
+            {
+                const std::size_t row = at / 7;
+                puffs[at] = Sprite{ .mPosition = osg::Vec3f(45.0f * static_cast<float>(at % 7) - 135.0f, 300.0f,
+                                        45.0f * static_cast<float>(row) - 135.0f),
+                    .mRadius = 5.0f,
+                    .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mAlpha = 0.5f };
+            }
+
+            SceneIdentities identities;
+            SceneDesc one(identities);
+            one.addEmitter(std::span(puffs).subspan(24, 1),
+                EmitterSpec{ .mTexture = one.textures().add(VFS::Path::NormalizedView("white.dds")),
+                    .mBlend = BlendKind::Over });
+            SceneDesc all(identities);
+            all.addEmitter(puffs,
+                EmitterSpec{ .mTexture = all.textures().add(VFS::Path::NormalizedView("white.dds")),
+                    .mBlend = BlendKind::Over });
+
+            const Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
+                osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+
+            // What the frame's bin came to: how many of its tiles it left unbinned, and the entries of its runs,
+            // from the first tile's start to the last one's end.
+            struct Binned
+            {
+                std::size_t mUnbinned = 0;
+                std::uint32_t mEntries = 0;
+            };
+            const std::size_t tiles = Shaders::spriteTilesIn(size, size);
+            ASSERT_EQ(tiles, 1024u);
+            std::vector<std::uint32_t> list;
+            const auto binned = [&] {
+                mProbe.readSpriteTileList(list);
+                Binned result;
+                for (std::size_t tile = 0; tile < tiles; ++tile)
+                    result.mUnbinned += (list.at(tile + 1) & Shaders::SPRITE_TILE_UNBINNED) != 0 ? 1 : 0;
+                result.mEntries = (list.at(tiles) & ~Shaders::SPRITE_TILE_UNBINNED) - list.at(0);
+                return result;
+            };
+
+            std::uint32_t alone = 0;
+            for (std::uint32_t frame = 0; frame < 3; ++frame)
+            {
+                shoot(one, textures, camera, size);
+                const Binned bin = binned();
+                ASSERT_EQ(bin.mUnbinned, 0u) << "one puff, frame " << frame;
+                alone = bin.mEntries;
+            }
+            ASSERT_GT(alone, 0u) << "the puff is on no tile";
+            ASSERT_LE(alone, 4u);
+
+            for (std::uint32_t frame = 0; frame < 2; ++frame)
+            {
+                shoot(all, textures, camera, size);
+                const Binned bin = binned();
+                EXPECT_EQ(bin.mUnbinned, 0u) << "49 puffs, frame " << frame;
+                EXPECT_GT(bin.mEntries, 2 * alone + 16) << "the frame did not outgrow twice its last report";
+            }
         }
 
         /// An unbinned walk that steps past a missed emitter's run draws the emitter after it whole. One

@@ -61,8 +61,10 @@ namespace Rtx
         // tiles are counted on the device. Read where the host has waited past the submit the report rode, so which
         // frame first reads a report is a function of the frames and not of the clock; a bin whose report is not yet
         // waited for keeps its capacity. Here with the rest, because the frame block carries this table's address too.
-        const std::optional<std::uint32_t> reported = mRecorded && timeline.hasFinished(mReport.getNamedUntil())
-            ? std::optional(*static_cast<const std::uint32_t*>(mReport.map()))
+        const std::optional<SpriteListSize::Report> reported
+            = mRecordedSprites.has_value() && timeline.hasFinished(mReport.getNamedUntil())
+            ? std::optional(SpriteListSize::Report{
+                  .mEntries = *static_cast<const std::uint32_t*>(mReport.map()), .mSprites = *mRecordedSprites })
             : std::nullopt;
         mListSize.sizeFor(Shaders::spriteTilesIn(camera.mWidth, camera.mHeight), count, reported);
 
@@ -130,6 +132,6 @@ namespace Rtx
         // What the next bin here sizes its list from. A fence's access scope is the device's, so
         // without this the figure is whatever the caches held.
         mReport.orderForHostRead(commands);
-        mRecorded = true;
+        mRecordedSprites = count;
     }
 }
