@@ -963,6 +963,14 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   places (`RtxTool::Counters`), so the loading between them is counted; what the host hands the device is counted
   where every write of it is staged (`Batch::reserve`). Refused: sums over the frames a stop measures, which left out
   every frame the game stood covered for; a peak of the device's memory by use, whose report walks every allocation.
+- **A run's record names the session that carried its picture** (`BenchHeader::mSession`), by the user's decision,
+  and its report says a remote session's figures are not ones to quote, as a build with asserts and the validation
+  layers are said: an AMD iGPU's six flights in a Remote Desktop session read as the machine's own until its sessions
+  were asked by hand (`research/2026-12-05-tours-of-the-desk-and-the-handheld.md`). Google Benchmark records the
+  machine's state in its context and warns, and runs
+  ([reducing variance](https://github.com/google/benchmark/blob/main/docs/reducing_variance.md)). Refused: a measured
+  run that fails in a remote session, on a cause not proven and a machine reached only so; the driver handing the
+  session to the console (`tscon`), which disconnects whoever is at it.
 - **A content's known findings fail no tour** (`files/rtx/expected/`), by the user's decision, as web-platform-tests'
   expectation files. Refused: every refusal a fault, under which no mod list's tour could pass.
 - **The harness digests a mesh only where the host asks for digests** (`MeshTable::keepDigests`). Refused: a digest of

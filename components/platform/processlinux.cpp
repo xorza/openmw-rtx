@@ -125,6 +125,11 @@ namespace Platform::Process
         return prctl(PR_SET_THP_DISABLE, 1, 0, 0, 0) == 0;
     }
 
+    std::optional<DesktopSession> desktopSession()
+    {
+        return std::nullopt;
+    }
+
     std::optional<float> hugePageShare()
     {
         // The rollup is some twenty short lines.

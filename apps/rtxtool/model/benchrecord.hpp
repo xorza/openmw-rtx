@@ -334,6 +334,11 @@ namespace RtxTool
         /// rows move as a whole run to run (`Platform::Process::restartOnHugePages`), so two records that differ
         /// here are not one run twice.
         std::optional<float> mHugePageShare{};
+
+        /// Who carried the run's picture (`Platform::Process::desktopSession`), or nothing where the system does
+        /// not say. A remote session's frame times are not ones to quote: six flights of an AMD iGPU flown in one
+        /// read 20 to 43% over the last in rooms, and their record did not say which session had carried them.
+        std::optional<Platform::Process::DesktopSession> mSession{};
     };
 
     /// An hour of Morrowind's day as a person reads it, on a twenty-four hour clock.

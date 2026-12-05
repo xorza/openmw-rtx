@@ -19,6 +19,7 @@
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/common/mebibytes.hpp>
+#include <components/rtx/common/namedenum.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/readermemory.hpp>
@@ -514,6 +515,24 @@ namespace RtxTool
         {
             return share.has_value() ? std::format("{:.0f}% huge", *share * 100.0f) : std::string("not said");
         }
+
+        constexpr Rtx::NamedEnum sSessionNames{ std::array{
+            std::pair{ Platform::Process::DesktopSession::Console, std::string_view("console") },
+            std::pair{ Platform::Process::DesktopSession::Remote, std::string_view("remote") },
+        } };
+
+        std::string describeSession(const std::optional<Platform::Process::DesktopSession>& session)
+        {
+            if (!session.has_value())
+                return "not said";
+            return std::format("{}{}", sSessionNames.name(*session),
+                *session == Platform::Process::DesktopSession::Remote ? ", not one to quote" : "");
+        }
+
+        std::string sessionAsJson(const std::optional<Platform::Process::DesktopSession>& session)
+        {
+            return session.has_value() ? std::format(R"("{}")", sSessionNames.name(*session)) : std::string("null");
+        }
     }
 
     std::string describeNotFinite(const Rtx::NotFinite& wrote)
@@ -781,14 +800,15 @@ namespace RtxTool
 
     std::string describeHeader(const BenchHeader& header)
     {
-        // The build and the layers first, because either makes every figure below one not to quote, and the
-        // command's own word on whether it measures beside them.
+        // The build, the layers and the session first, because each makes every figure below one not to quote, and
+        // the command's own word on whether it measures beside them.
         const Rtx::RenderProfile& profile = header.mSetup.mRun.mProfile;
         const MWRender::MirrorKnobs& mirror = header.mSetup.mMirror;
-        std::string out = std::format("\nrun  {}, layers {}, {}{}{}\n",
+        std::string out = std::format("\nrun  {}, layers {}, session {}, {}{}{}\n",
             header.mAsserts ? "a build with asserts, not one to quote" : "a release build",
-            header.mValidating ? "on, not a figure to quote" : "off", header.mMeasures ? "measured" : "not measured",
-            header.mHashed ? ", every frame hashed" : "", header.mTurnsWeather ? ", the weather turned" : "");
+            header.mValidating ? "on, not a figure to quote" : "off", describeSession(header.mSession),
+            header.mMeasures ? "measured" : "not measured", header.mHashed ? ", every frame hashed" : "",
+            header.mTurnsWeather ? ", the weather turned" : "");
         const Rtx::Reconstruction& resolved = header.mReconstruction;
         out += std::format(
             "     {}x{} from {}x{}, upscale {}, filter {}, jitter {}, noise {}, level bias {:.3f}, "
@@ -962,9 +982,9 @@ namespace RtxTool
              << std::format(R"("frames": {}, "warmup": {}, "validation": {}, )", header.mMeasured, header.mWarmup,
                     header.mValidating)
              << std::format(R"("asserts": {}, "measures": {}, "hashed": {}, "turnsWeather": {}, "maps": "{}", )"
-                            R"("hugePageShare": {}, )",
+                            R"("hugePageShare": {}, "session": {}, )",
                     header.mAsserts, header.mMeasures, header.mHashed, header.mTurnsWeather,
-                    describeMaps(header.mPlayed), asJson(header.mHugePageShare))
+                    describeMaps(header.mPlayed), asJson(header.mHugePageShare), sessionAsJson(header.mSession))
              << asJson(header.mSetup, header.mStep) << "}}\n";
         return std::move(line).str();
     }

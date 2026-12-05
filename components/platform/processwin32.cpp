@@ -22,6 +22,7 @@
 // After the tree's Windows header, whose declarations the SDK's headers below assume.
 #include <psapi.h>
 #include <shellapi.h>
+#include <wtsapi32.h>
 
 namespace Platform::Process
 {
@@ -235,6 +236,34 @@ namespace Platform::Process
     bool refuseTransparentHugePages()
     {
         return true;
+    }
+
+    std::optional<DesktopSession> desktopSession()
+    {
+        LPWSTR answer = nullptr;
+        DWORD size = 0;
+        if (WTSQuerySessionInformationW(
+                WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSClientProtocolType, &answer, &size)
+            == 0)
+            return std::nullopt;
+
+        USHORT protocol = 0;
+        const bool said = size >= sizeof(protocol);
+        if (said)
+            std::memcpy(&protocol, answer, sizeof(protocol));
+        WTSFreeMemory(answer);
+        if (!said)
+            return std::nullopt;
+        // 2 is RDP, and 1 is kept for an older protocol, as remote as RDP.
+        if (protocol != 0)
+            return DesktopSession::Remote;
+
+        // 0 is the console's protocol, and a service's session answers it too, which has no screen: the console's
+        // session is the one attached to the machine's screen.
+        DWORD session = 0;
+        if (ProcessIdToSessionId(GetCurrentProcessId(), &session) == 0 || session != WTSGetActiveConsoleSessionId())
+            return std::nullopt;
+        return DesktopSession::Console;
     }
 
     std::optional<float> hugePageShare()

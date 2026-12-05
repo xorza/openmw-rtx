@@ -121,4 +121,5 @@ against a note before `f133828537`.
       2.41, and the walk 13.72 ms a frame on the Repack's land against the handheld's 4.91; `tlas` by its build's
       inputs on that driver against the handheld's.
     - Whose call: the user's for the session, the fork's own code and tool for the rest.
-    - Held by: a place's host rows and `finish` against the same place at `a7dd0f5659`.
+    - Held by: a place's host rows and `finish` against the same place at `a7dd0f5659`; a record's header names
+      its session from here on (`"session"`).

@@ -142,6 +142,20 @@ namespace Platform::Process
     /// Windows among them, already runs without, and answers true.
     bool refuseTransparentHugePages();
 
+    /// Who carries a process's picture to the person at it.
+    enum class DesktopSession : std::uint8_t
+    {
+        /// The machine's own screen.
+        Console,
+        /// A remote display protocol, which draws to a display of its own and encodes it.
+        Remote,
+    };
+
+    /// The session this process runs in, as Windows says it (`WTSClientProtocolType`, and for the console the
+    /// session attached to the machine's screen). Nothing on Linux, where no call says who carries the picture, in
+    /// a Windows service's session, which has no screen, or where Windows would not say.
+    std::optional<DesktopSession> desktopSession();
+
     /// `Platform::LinuxText::hugePageShare` of this process, now. Nothing on a system that is not Linux,
     /// or where the rollup cannot be read.
     std::optional<float> hugePageShare();

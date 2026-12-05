@@ -181,6 +181,10 @@ namespace RtxTool
             RunRecord record;
             record.begin(request, Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) });
             BenchHeader& header = record.getHeader();
+            // **The session is this process's own**, read as the run begins; a remote one's is said beside the build
+            // and the layers.
+            EXPECT_EQ(header.mSession, Platform::Process::desktopSession());
+            header.mSession = Platform::Process::DesktopSession::Remote;
             header.mExtents = Rtx::FrameExtents{
                 .mRenderWidth = 960, .mRenderHeight = 540, .mOutputWidth = 1920, .mOutputHeight = 1080
             };
@@ -222,7 +226,8 @@ namespace RtxTool
 
             const std::string build = Rtx::sAssertsOn ? "a build with asserts, not one to quote" : "a release build";
             const std::string expected = "\nrun  " + build
-                + ", layers on, not a figure to quote, not measured, every frame hashed, the weather turned\n"
+                + ", layers on, not a figure to quote, session remote, not one to quote, not measured, every frame "
+                  "hashed, the weather turned\n"
                   "     1920x1080 from 960x540, upscale performance, filter off, jitter on, noise white-hash, "
                   "level bias -1.000, antilag on, history 0.5 s, layer history 0.125 s, history fix off, dual motion "
                   "on, anti-firefly on, lamp motion off, shadow floor 0.0625, lamp candidates 4, indirect off, bounce "

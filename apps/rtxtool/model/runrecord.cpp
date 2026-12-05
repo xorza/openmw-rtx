@@ -120,6 +120,7 @@ namespace RtxTool
         mStart = Counters::atStart(machine);
         mHeader.mSuite = request.mSuite;
         mHeader.mAsserts = Rtx::sAssertsOn;
+        mHeader.mSession = Platform::Process::desktopSession();
         mHeader.mMeasures = request.mMeasures;
         mHeader.mPlayed = request.mPlayed;
         mKeepsPictures = request.mKeepsPictures;
