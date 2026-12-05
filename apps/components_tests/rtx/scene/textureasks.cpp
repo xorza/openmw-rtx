@@ -97,7 +97,7 @@ namespace Rtx
             // Held, as the identity a walk or the ring met it under holds it while it asks.
             const MaterialIndex material = scene.addMaterial(Material{ .mDiffuse = first });
             MaterialHold held = scene.holdMaterial(material, HoldTier::Shown);
-            EXPECT_EQ(textures.getWant(first), 0u) << "nothing asks it, so it is wanted whole";
+            EXPECT_EQ(textures.getWant(first), std::nullopt) << "wanted at a level, though nothing asks it";
 
             // Step 34, footprint 2: level 12. Step 30, footprint -2, beside it: 8, the finer, stands.
             MaterialAsk far = scene.askMaterial(material, 34);
@@ -134,7 +134,7 @@ namespace Rtx
             moved.mDiffuse = second;
             scene.setMaterial(material, moved);
             EXPECT_EQ(textures.getWant(second), 13u);
-            EXPECT_EQ(textures.getWant(first), 0u) << "asked by nothing now";
+            EXPECT_EQ(textures.getWant(first), std::nullopt) << "asked by nothing now";
             EXPECT_TRUE(textures.getRows()[first].mAsks.empty());
 
             // A sheet read by direction asks level 0 at any footprint.

@@ -221,6 +221,8 @@ What of the content stands on the device, decided in the core (`Rtx::Residency`)
 - **A texture stands from the level its nearest user asks**, by the user's idea, the shape of Unreal's streamer: no read
   takes a level finer than the primary ray's cone resolves at that distance. Asks follow the hold chain, placement to
   material to texture; a want that rises is taken at once, one that falls after half a second (`Residency::sWantHold`).
+  A texture nothing asks has no want, which is not a want of level 0: demanded so it stands whole, and the want that
+  follows is taken as it is, where one held as a fall from level 0 had the texture stand whole for that half second.
   Refused: a scan of the placements each frame; a feedback pass, which measures what a derived bound states.
 - **A texture slot is room the content never reaches, and not a budget** (`TEXTURE_SLOTS`), by the user's decision:
   memory is residency's, and the array holds seven times the most a Repack-sized land names

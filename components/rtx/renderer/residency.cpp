@@ -364,7 +364,7 @@ namespace Rtx
         plan.mFloor = shape.mSource == TextureSource::File || shape.mSource == TextureSource::SpriteBake
             ? floorLevelOf(shape, sFloorSide)
             : 0;
-        if (plan.mWanted >= shape.mLevels)
+        if (plan.mWanted.has_value() && *plan.mWanted >= shape.mLevels)
             plan.mWanted = shape.mLevels - 1;
     }
 
@@ -603,15 +603,20 @@ namespace Rtx
                 plan.mTier = tier;
                 mPlanStale = true;
             }
-            // A composite stands whole.
             if (plan.mLevels != 0)
-                takeWant(texture, plan,
-                    texture.mGroundOf != sNoRow
-                        ? std::uint8_t{ 0 }
-                        : static_cast<std::uint8_t>(std::min<std::size_t>(table.getWant(row), plan.mLevels - 1u)));
+            {
+                std::optional<std::uint8_t> want = table.getWant(row);
+                // A composite stands whole.
+                if (texture.mGroundOf != sNoRow)
+                    want = 0;
+                else if (want.has_value())
+                    want = std::min(*want, static_cast<std::uint8_t>(plan.mLevels - 1));
+                takeWant(texture, plan, want);
+            }
 
             // What a demanded texture stands finer than its want is the cache's, by when the want last reached it.
-            const bool pastItsWant = isDemanded(tier) && plan.mStanding.has_value() && *plan.mStanding < plan.mWanted;
+            const bool pastItsWant = isDemanded(tier) && plan.mStanding.has_value() && plan.mWanted.has_value()
+                && *plan.mStanding < *plan.mWanted;
             if (tier != HoldTier::Unheld && !pastItsWant)
                 plan.mLastHeld = mTick;
         }
@@ -648,24 +653,25 @@ namespace Rtx
         }
     }
 
-    void Residency::takeWant(TextureResident& texture, TexturePlanRow& plan, const std::uint8_t want)
+    void Residency::takeWant(TextureResident& texture, TexturePlanRow& plan, const std::optional<std::uint8_t> want)
     {
         if (want == plan.mWanted)
         {
             texture.mFallingTo.reset();
             return;
         }
-        if (want > plan.mWanted)
+        // A fall is a want coarser than the one before it. A want that follows none, a row's first and one that
+        // comes after nobody asked, falls from nothing and is taken as it is.
+        if (want.has_value() && plan.mWanted.has_value() && *want > *plan.mWanted)
         {
             if (texture.mFallingTo != want)
             {
                 texture.mFallingTo = want;
                 texture.mFellAt = mClock;
             }
-            // A fall that lowers nothing has nothing to hold: a row's first want, and one that comes after nobody
-            // asked, fall from the level 0 a row reads as before either.
+            // A fall that lowers nothing has nothing to hold.
             const std::optional<std::uint8_t> finest = finestLevelOf(texture);
-            const bool lowersNothing = !finest.has_value() || *finest >= want;
+            const bool lowersNothing = !finest.has_value() || *finest >= *want;
             if (!lowersNothing && mClock - texture.mFellAt < sWantHold)
                 return;
         }

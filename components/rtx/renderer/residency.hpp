@@ -435,9 +435,10 @@ namespace Rtx
 
         void syncTextures(Scene& scene, const HandOver& handing);
 
-        /// Takes the level a row's readers ask as its want: at once where it rose, or fell and lowers nothing the
-        /// texture stands or has on its way, else once the fall has stood `sWantHold`.
-        void takeWant(TextureResident& texture, TexturePlanRow& plan, std::uint8_t want);
+        /// Takes the level a row's readers ask as its want, nothing where nothing asks: at once where it rose, where
+        /// it is none or follows none, and where it fell and lowers nothing the texture stands or has on its way,
+        /// else once the fall has stood `sWantHold`.
+        void takeWant(TextureResident& texture, TexturePlanRow& plan, std::optional<std::uint8_t> want);
         void syncStructures(Scene& scene, const HandOver& handing);
         void resetTexture(Scene& scene, TextureIndex row, TextureFeed& feed);
         void resetStructure(Scene& scene, MeshIndex row);

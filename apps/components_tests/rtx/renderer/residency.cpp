@@ -464,13 +464,16 @@ namespace Rtx
 
         /// **A want that falls where nothing finer stands or is on its way is taken at once**: the hold keeps a level
         /// from being lowered and raised again, and here there is none to lower. A 2048² first asked at a step of 24
-        /// asks level 3, and the feed is asked for level 3 and never for level 0, which a row's want reads as before
-        /// its first. Kept once nothing asks or demands it, it stands on at level 3 with a want of 0, as a texture
-        /// nobody asks reads; asked at 23 it wants level 2 on that frame, finer than what stands, and the feed is
-        /// asked for level 2. Kept again and asked at 23 again, it wants the level it stands at on that frame, and the
-        /// feed is asked nothing more.
+        /// asks level 3, and the feed is asked for level 3 and never for level 0: a row has no want before its first.
+        /// Kept once nothing asks or demands it, it stands on at level 3 with no want, as a texture nobody asks has;
+        /// asked at 23 it wants level 2 on that frame, finer than what stands, and the feed is asked for level 2. Kept
+        /// again and asked at 23 again, it wants the level it stands at on that frame, and the feed is asked nothing
+        /// more. Kept a third time and asked at 24, coarser than it stands, it wants level 3 on that frame and stands
+        /// on at level 2 with room to spare, the feed asked nothing: a want that follows none is no fall.
         /// **A level on its way counts as one that stands**: a second 2048² asked at 21, its level 0 asked of the feed,
         /// and at 24 before the texels came keeps its want of 0 and stands level 0.
+        /// **A want that goes while the texture is shown is taken at once, and the texture stands whole**: the first,
+        /// its ask given back and its hold kept, has no want on that frame and its level 0 is asked of the feed.
         TEST(RtxResidencyTest, aWantThatFallsWhereNothingFinerStandsIsTakenAtOnce)
         {
             World world(1024 * sMiB);
@@ -489,7 +492,7 @@ namespace Rtx
             world.mScene.drop(std::move(held));
             world.frames(3);
             ASSERT_EQ(world.planOf(texture).mTier, HoldTier::Kept);
-            ASSERT_EQ(world.planOf(texture).mWanted, 0u);
+            ASSERT_EQ(world.planOf(texture).mWanted, std::nullopt);
             ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(3));
 
             material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
@@ -505,7 +508,7 @@ namespace Rtx
             world.mScene.unask(std::move(asked));
             world.mScene.drop(std::move(held));
             world.frames(3);
-            ASSERT_EQ(world.planOf(texture).mWanted, 0u);
+            ASSERT_EQ(world.planOf(texture).mWanted, std::nullopt);
             material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
             held = world.mScene.holdMaterial(material, HoldTier::Shown);
             asked = world.mScene.askMaterial(material, 23);
@@ -514,6 +517,20 @@ namespace Rtx
             EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(2));
             world.frames(2);
             EXPECT_EQ(world.mFeed.getAsked().size(), 2u) << "texels asked for a level finer than any reader's";
+            EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
+
+            world.mScene.unask(std::move(asked));
+            world.mScene.drop(std::move(held));
+            world.frames(3);
+            ASSERT_EQ(world.planOf(texture).mWanted, std::nullopt);
+            material = world.mScene.addMaterial(Material{ .mDiffuse = texture });
+            held = world.mScene.holdMaterial(material, HoldTier::Shown);
+            asked = world.mScene.askMaterial(material, 24);
+            world.frame();
+            EXPECT_EQ(world.planOf(texture).mWanted, 3u) << "a want coarser than what stands held as a fall";
+            EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(2));
+            world.frames(2);
+            EXPECT_EQ(world.mFeed.getAsked().size(), 2u) << "a texture asked coarser than it stands stood whole";
             EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
 
             const TextureIndex near = world.texture("textures/near.dds", 2048, HoldTier::Shown);
@@ -531,9 +548,15 @@ namespace Rtx
             EXPECT_EQ(world.standingOf(near), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.mFeed.getAsked().size(), 3u);
 
+            world.mScene.unask(std::move(asked));
+            world.frame();
+            EXPECT_EQ(world.planOf(texture).mWanted, std::nullopt) << "a want kept once its last ask went";
+            EXPECT_EQ(world.planOf(texture).mPlanned, std::optional<std::uint8_t>(0));
+            ASSERT_EQ(world.mFeed.getAsked().size(), 4u) << "a shown texture nothing asks left short of whole";
+            EXPECT_EQ(world.mFeed.getAsked()[3].mLevel, 0u);
+
             world.mScene.unask(std::move(nearAsked));
             world.mScene.drop(std::move(nearHeld));
-            world.mScene.unask(std::move(asked));
             world.mScene.drop(std::move(held));
         }
 

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -184,10 +185,11 @@ namespace Rtx
         /// @param kind `GroundAlbedo` or `GroundGloss`.
         TextureIndex addGround(MaterialIndex material, TextureKind kind);
 
-        /// **The first level `slot` is wanted from**, the finest its readers ask (`TextureRow::mAsks`): level 0 where
-        /// nothing asks, so a texture no distance is known for stands whole (`docs/architecture.md`, "A texture stands
-        /// from the level its nearest user asks").
-        std::uint8_t getWant(const TextureIndex slot) const { return rowAt(slot).mAsks.finest().value_or(0); }
+        /// **The first level `slot` is wanted from**, the finest its readers ask (`TextureRow::mAsks`), and nothing
+        /// where nothing asks: no distance is known for it, which is not a want of level 0, though a texture demanded
+        /// so stands whole (`ResidencyPlan`; `docs/architecture.md`, "A texture stands from the level its nearest user
+        /// asks").
+        std::optional<std::uint8_t> getWant(const TextureIndex slot) const { return rowAt(slot).mAsks.finest(); }
 
         std::span<const TextureIndex> getArrived() const { return mChanges.getArrived(); }
         std::span<const TextureIndex> getFreed() const { return mChanges.getFreed(); }

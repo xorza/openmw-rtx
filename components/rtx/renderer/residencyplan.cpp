@@ -168,7 +168,8 @@ namespace Rtx
                 if (texture.mKind != PlanRowKind::Weighed || !isDemanded(texture.mTier) || texture.mBakedFrom != sNoRow
                     || texture.mLevels == 0)
                     continue;
-                std::uint8_t level = texture.mWanted;
+                // A texture demanded and asked by nothing has no distance known for it, and stands whole.
+                std::uint8_t level = texture.mWanted.value_or(0);
                 while (level < texture.mFloor && classAt(scene, row, level).isNone())
                     ++level;
                 texture.mPlanned = level;
@@ -216,7 +217,8 @@ namespace Rtx
         result.mPlannedBytes = mCounts.total();
         for (const PlanScene& scene : scenes)
             for (const TexturePlanRow& texture : scene.mTextures)
-                if (texture.mPlanned.has_value() && isShown(texture.mTier) && *texture.mPlanned > texture.mWanted)
+                if (texture.mPlanned.has_value() && isShown(texture.mTier)
+                    && *texture.mPlanned > texture.mWanted.value_or(0))
                     ++result.mBelowWant;
         return result;
     }

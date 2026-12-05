@@ -35,8 +35,9 @@ namespace Rtx
         PlanRowKind mKind = PlanRowKind::Empty;
         HoldTier mTier = HoldTier::Unheld;
 
-        /// The level its readers ask, as residency holds it: risen at once, fallen only once it stood.
-        std::uint8_t mWanted = 0;
+        /// The level its readers ask, as residency holds it: risen at once, fallen only once it stood. Nothing where
+        /// nothing asks, which a plan stands whole where the row is demanded.
+        std::optional<std::uint8_t> mWanted;
 
         /// The first level whose longer side is `Residency::sFloorSide` texels or fewer: what a texture that stands at
         /// all stands, and what a lowering stops at.
