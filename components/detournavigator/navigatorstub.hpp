@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 
 #include "navigator.hpp"
@@ -49,6 +50,8 @@ namespace DetourNavigator
             const UpdateGuard* /*guard*/) override
         {
         }
+
+        void settle(std::chrono::nanoseconds /*elapsed*/, const UpdateGuard* /*guard*/) override {}
 
         void removeObject(const ObjectId /*id*/, const UpdateGuard* /*guard*/) override {}
 

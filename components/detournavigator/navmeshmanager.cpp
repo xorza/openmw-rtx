@@ -1,5 +1,7 @@
 #include "navmeshmanager.hpp"
 
+#include <cassert>
+#include <chrono>
 #include <cstdint>
 
 #include <DetourNavMesh.h>
@@ -121,6 +123,13 @@ namespace DetourNavigator
         const ObjectId id, const btTransform& transform, const AreaType areaType, const UpdateGuard* guard)
     {
         return mRecastMeshManager.updateObject(id, transform, areaType, guard);
+    }
+
+    void NavMeshManager::settle(const std::chrono::nanoseconds elapsed, const UpdateGuard* guard)
+    {
+        assert(elapsed >= std::chrono::nanoseconds::zero());
+        mWorldTime += elapsed;
+        mRecastMeshManager.settle(mWorldTime, mSettings.mMinUpdateInterval, guard);
     }
 
     void NavMeshManager::removeObject(const ObjectId id, const UpdateGuard* guard)

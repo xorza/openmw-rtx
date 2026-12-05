@@ -1,21 +1,29 @@
 
+#include <chrono>
 #include <cstdint>
 #include <memory>
+#include <utility>
+#include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
+#include <BulletCollision/CollisionShapes/btCompoundShape.h>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
 #include <components/detournavigator/debug.hpp>
+#include <components/detournavigator/recastmeshbuilder.hpp>
 #include <components/detournavigator/settingsutils.hpp>
 #include <components/detournavigator/tilecachedrecastmeshmanager.hpp>
+
+#include "rest.hpp"
 
 namespace
 {
     using namespace testing;
     using namespace DetourNavigator;
+    using namespace DetourNavigator::Tests;
 
     struct DetourNavigatorTileCachedRecastMeshManagerTest : Test
     {
@@ -111,6 +119,7 @@ namespace
         manager.takeChangedTiles(nullptr);
         EXPECT_TRUE(
             manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr));
+        letRest(manager);
         EXPECT_THAT(manager.takeChangedTiles(nullptr),
             ElementsAre(std::pair(TilePosition(-1, -1), ChangeType::add),
                 std::pair(TilePosition(-1, 0), ChangeType::add), std::pair(TilePosition(0, -1), ChangeType::update),
@@ -118,59 +127,130 @@ namespace
                 std::pair(TilePosition(1, 0), ChangeType::remove)));
     }
 
-    /// **A mesh says whether an object in it was told again after it was added**: three boxes two tiles apart,
-    /// each in a tile of its own. Added, no tile's mesh holds one that moved; told again where it stands, the first
-    /// has not; told 5 units up, its tile's mesh holds one and the second box's does not. The third is added an
-    /// eighth of a turn about the vertical and told upright, inside the bounds it had: no tile is told to change,
-    /// and its tile's mesh, first made after, is made of the box upright and says so. A fourth is added as moved, and
-    /// its tile's mesh holds one from the first; it is added before the third, whose bounds are held since the last
-    /// change the manager took.
-    TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, a_mesh_holds_what_moved_once_its_object_is_told_elsewhere)
+    /// **The mesh holds an object where it last rested**: a box in a tile of its own, one that stands two tiles on
+    /// and one added as moved six tiles on. The first is told 5 units up and then 6. A nanosecond of the world's
+    /// time short of the rest time after the second telling was seen no tile has changed and its tile is built as the
+    /// box was placed; at the rest time the tile changes once, holds what moved, and is the mesh of a box added 6 units
+    /// up. Told where it rests, or elsewhere and back before it rested, it changes nothing, and a box removed while it
+    /// is told elsewhere is forgotten. Told as another area where it stands, it rests as that area; and a worldspace
+    /// left while a box is told elsewhere forgets the telling with the box.
+    TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, the_mesh_holds_an_object_where_it_last_rested)
     {
+        using namespace std::chrono_literals;
         TileCachedRecastMeshManager manager(mSettings);
         manager.setWorldspace(mWorldspace, nullptr);
         const float tile = getTileSize(mSettings) / mSettings.mRecastScaleFactor;
         const btBoxShape moving(btVector3(20, 20, 100));
         const btBoxShape standing(btVector3(20, 20, 100));
-        const btTransform movingAt(btMatrix3x3::getIdentity(), btVector3(tile / 2, tile / 2, 0));
-        const btTransform standingAt(btMatrix3x3::getIdentity(), btVector3(tile * 2.5f, tile / 2, 0));
-        manager.addObject(ObjectId(&moving), CollisionShape(mInstance, moving), movingAt, AreaType::AreaType_ground,
-            ObjectPlacement::Placed, nullptr);
-        manager.addObject(ObjectId(&standing), CollisionShape(mInstance, standing), standingAt,
-            AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
         const btBoxShape left(btVector3(20, 20, 100));
-        manager.addObject(ObjectId(&left), CollisionShape(mInstance, left),
-            btTransform(btMatrix3x3::getIdentity(), btVector3(tile * 6.5f, tile / 2, 0)), AreaType::AreaType_ground,
-            ObjectPlacement::Moved, nullptr);
-        const btBoxShape turned(btVector3(20, 20, 100));
-        const btVector3 turnedAt(tile * 4.5f, tile / 2, 0);
-        manager.addObject(ObjectId(&turned), CollisionShape(mInstance, turned),
-            btTransform(btQuaternion(btVector3(0, 0, 1), SIMD_PI / 4), turnedAt), AreaType::AreaType_ground,
-            ObjectPlacement::Placed, nullptr);
-        const auto holdsMoved = [&](const TilePosition& tilePosition) {
-            const std::shared_ptr<RecastMesh> mesh = manager.getMesh(mWorldspace, tilePosition);
-            EXPECT_NE(mesh, nullptr);
-            return mesh != nullptr && mesh->holdsMoved();
+        const auto at = [&](const float tiles, const float z) {
+            return btTransform(btMatrix3x3::getIdentity(), btVector3(tile * tiles, tile / 2, z));
         };
+        const auto add = [&](TileCachedRecastMeshManager& to, const btBoxShape& box, const btTransform& transform,
+                             const ObjectPlacement placement) {
+            to.addObject(ObjectId(&box), CollisionShape(mInstance, box), transform, AreaType::AreaType_ground,
+                placement, nullptr);
+        };
+        const auto tell = [&](const btBoxShape& box, const btTransform& transform) {
+            return manager.updateObject(ObjectId(&box), transform, AreaType::AreaType_ground, nullptr);
+        };
+        const auto vertices = [&](const TileCachedRecastMeshManager& of, const TilePosition& tilePosition) {
+            return of.getNewMesh(mWorldspace, tilePosition)->getMesh().getVertices();
+        };
+        const auto holdsMoved = [&](const TilePosition& tilePosition) {
+            return manager.getNewMesh(mWorldspace, tilePosition)->holdsMoved();
+        };
+        add(manager, moving, at(0.5f, 0), ObjectPlacement::Placed);
+        add(manager, standing, at(2.5f, 0), ObjectPlacement::Placed);
+        add(manager, left, at(6.5f, 0), ObjectPlacement::Moved);
         EXPECT_FALSE(holdsMoved(TilePosition(0, 0)));
         EXPECT_FALSE(holdsMoved(TilePosition(2, 0)));
         EXPECT_TRUE(holdsMoved(TilePosition(6, 0))) << "added as moved";
         manager.takeChangedTiles(nullptr);
+        const std::vector<float> placed = vertices(manager, TilePosition(0, 0));
+        const auto areas
+            = [&] { return manager.getNewMesh(mWorldspace, TilePosition(0, 0))->getMesh().getAreaTypes(); };
+        EXPECT_THAT(areas(), Each(AreaType::AreaType_ground));
 
-        EXPECT_FALSE(manager.updateObject(
-            ObjectId(&turned), btTransform(btMatrix3x3::getIdentity(), turnedAt), AreaType::AreaType_ground, nullptr));
+        const std::chrono::nanoseconds start = 1h;
+        const std::chrono::nanoseconds rest = restTime;
+        EXPECT_TRUE(tell(moving, at(0.5f, 5)));
+        manager.settle(start, rest, nullptr);
+        EXPECT_TRUE(tell(moving, at(0.5f, 6)));
+        EXPECT_FALSE(tell(moving, at(0.5f, 6))) << "told where it was told last";
+        manager.settle(start + 100ms, rest, nullptr);
+        manager.settle(start + 100ms + rest - 1ns, rest, nullptr);
         EXPECT_THAT(manager.takeChangedTiles(nullptr), IsEmpty());
-        EXPECT_TRUE(holdsMoved(TilePosition(4, 0))) << "moved inside its bounds";
+        EXPECT_EQ(vertices(manager, TilePosition(0, 0)), placed);
+        EXPECT_FALSE(holdsMoved(TilePosition(0, 0)));
 
-        EXPECT_FALSE(manager.updateObject(ObjectId(&moving), movingAt, AreaType::AreaType_ground, nullptr));
-        manager.takeChangedTiles(nullptr);
-        EXPECT_FALSE(holdsMoved(TilePosition(0, 0))) << "told where it stands";
-
-        const btTransform raised(btMatrix3x3::getIdentity(), btVector3(tile / 2, tile / 2, 5));
-        EXPECT_TRUE(manager.updateObject(ObjectId(&moving), raised, AreaType::AreaType_ground, nullptr));
-        manager.takeChangedTiles(nullptr);
+        manager.settle(start + 100ms + rest, rest, nullptr);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::update)));
         EXPECT_TRUE(holdsMoved(TilePosition(0, 0)));
         EXPECT_FALSE(holdsMoved(TilePosition(2, 0))) << "the box that stands";
+        TileCachedRecastMeshManager raised(mSettings);
+        raised.setWorldspace(mWorldspace, nullptr);
+        add(raised, moving, at(0.5f, 6), ObjectPlacement::Placed);
+        EXPECT_EQ(vertices(manager, TilePosition(0, 0)), vertices(raised, TilePosition(0, 0)));
+        EXPECT_NE(vertices(manager, TilePosition(0, 0)), placed);
+
+        EXPECT_FALSE(tell(moving, at(0.5f, 6))) << "told where it rests";
+        EXPECT_TRUE(tell(moving, at(0.5f, 9)));
+        EXPECT_FALSE(tell(moving, at(0.5f, 6))) << "back where it rests";
+        EXPECT_TRUE(tell(standing, at(2.5f, 3)));
+        manager.removeObject(ObjectId(&standing), nullptr);
+        manager.settle(start + 1s, rest, nullptr);
+        manager.settle(start + 1s + rest, rest, nullptr);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(2, 0), ChangeType::remove)));
+        EXPECT_EQ(vertices(manager, TilePosition(0, 0)), vertices(raised, TilePosition(0, 0)));
+
+        EXPECT_TRUE(manager.updateObject(ObjectId(&moving), at(0.5f, 6), AreaType::AreaType_null, nullptr));
+        manager.settle(start + 2s, rest, nullptr);
+        EXPECT_THAT(areas(), Each(AreaType::AreaType_ground));
+        manager.settle(start + 2s + rest, rest, nullptr);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::update)));
+        EXPECT_THAT(areas(), Each(AreaType::AreaType_null));
+        EXPECT_EQ(vertices(manager, TilePosition(0, 0)), vertices(raised, TilePosition(0, 0)));
+
+        EXPECT_TRUE(tell(left, at(6.5f, 4)));
+        manager.setWorldspace(ESM::RefId::stringRefId("another"), nullptr);
+        manager.settle(start + 3s, rest, nullptr);
+        manager.settle(start + 3s + rest, rest, nullptr);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), IsEmpty());
+    }
+
+    /// **A mesh is built from the parts the manager holds**: a compound shape a quarter turn about the vertical,
+    /// whose one part an animation moves 30 units along the shape's own axis and 200 up. Held against the builder's
+    /// own walk of the shape as it stands: added, the two agree; told of the move, the tile is still built with the
+    /// part where it rested, which the shape itself no longer says; rested, they agree again, the part's offset
+    /// taken through the turn.
+    TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, a_mesh_is_built_from_the_parts_the_manager_holds)
+    {
+        TileCachedRecastMeshManager manager(mSettings);
+        manager.setWorldspace(mWorldspace, nullptr);
+        btBoxShape part(btVector3(20, 10, 100));
+        btCompoundShape compound;
+        compound.addChildShape(btTransform::getIdentity(), &part);
+        const float tile = getTileSize(mSettings) / mSettings.mRecastScaleFactor;
+        const btTransform pose(btQuaternion(btVector3(0, 0, 1), SIMD_HALF_PI), btVector3(tile / 2, tile / 2, 0));
+        manager.addObject(ObjectId(&compound), CollisionShape(mInstance, compound), pose, AreaType::AreaType_ground,
+            ObjectPlacement::Placed, nullptr);
+        const auto held = [&] { return manager.getNewMesh(mWorldspace, TilePosition(0, 0))->getMesh().getVertices(); };
+        const auto standing = [&] {
+            RecastMeshBuilder builder(makeRealTileBoundsWithBorder(mSettings, TilePosition(0, 0)));
+            builder.addObject(compound, pose, AreaType::AreaType_ground);
+            return std::move(builder).create(Version{})->getMesh().getVertices();
+        };
+        const std::vector<float> down = standing();
+        EXPECT_EQ(held(), down);
+
+        compound.updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(30, 0, 200)));
+        EXPECT_TRUE(manager.updateObject(ObjectId(&compound), pose, AreaType::AreaType_ground, nullptr));
+        EXPECT_EQ(held(), down);
+        EXPECT_NE(standing(), down);
+
+        letRest(manager);
+        EXPECT_EQ(held(), standing());
     }
 
     TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, object_removals_report_types)
@@ -299,6 +379,7 @@ namespace
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(1, -1)), nullptr);
 
         manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
+        letRest(manager);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, -1)), nullptr);
@@ -322,6 +403,7 @@ namespace
         EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
 
         manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
+        letRest(manager);
         EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(1, 0)), nullptr);
         EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(1, -1)), nullptr);
     }
@@ -358,6 +440,7 @@ namespace
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, 0)), nullptr);
 
         manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
+        letRest(manager);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
         EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, -1)), nullptr);
@@ -402,6 +485,7 @@ namespace
             ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
         const auto beforeUpdateRevision = manager.getRevision();
         manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
+        letRest(manager);
         EXPECT_EQ(manager.getRevision(), beforeUpdateRevision + 1);
     }
 
@@ -416,6 +500,7 @@ namespace
             ObjectPlacement::Placed, nullptr);
         const auto beforeUpdateRevision = manager.getRevision();
         manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
+        letRest(manager);
         EXPECT_EQ(manager.getRevision(), beforeUpdateRevision);
     }
 

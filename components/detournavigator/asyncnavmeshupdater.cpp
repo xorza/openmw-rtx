@@ -614,7 +614,7 @@ namespace DetourNavigator
                 makeNavMeshTileData(*preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile,
                     mSettings.get().mRecast));
 
-        return handleUpdateNavMeshStatus(status, job, navMeshCacheItem, *recastMesh);
+        return handleUpdateNavMeshStatus(status, job, navMeshCacheItem);
     }
 
     JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem)
@@ -653,7 +653,7 @@ namespace DetourNavigator
                 makeNavMeshTileData(*preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile,
                     mSettings.get().mRecast));
 
-        const JobStatus result = handleUpdateNavMeshStatus(status, job, navMeshCacheItem, *job.mRecastMesh);
+        const JobStatus result = handleUpdateNavMeshStatus(status, job, navMeshCacheItem);
 
         if (result == JobStatus::Done && job.mChangeType != ChangeType::update && generatedNavMeshData)
             job.mGeneratedNavMeshData = std::make_unique<PreparedNavMeshData>(*preparedNavMeshDataPtr);
@@ -661,11 +661,10 @@ namespace DetourNavigator
         return result;
     }
 
-    JobStatus AsyncNavMeshUpdater::handleUpdateNavMeshStatus(UpdateNavMeshStatus status, const Job& job,
-        const GuardedNavMeshCacheItem& navMeshCacheItem, const RecastMesh& recastMesh)
+    JobStatus AsyncNavMeshUpdater::handleUpdateNavMeshStatus(
+        UpdateNavMeshStatus status, const Job& job, const GuardedNavMeshCacheItem& navMeshCacheItem)
     {
         const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
-        mRecastMeshManager.get().reportNavMeshChange(job.mChangedTile, recastMesh.getVersion(), navMeshVersion);
 
         if (status == UpdateNavMeshStatus::removed || status == UpdateNavMeshStatus::lost)
         {

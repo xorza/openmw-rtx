@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cassert>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -118,7 +119,8 @@ namespace DetourNavigator
             ObjectPlacement placement, const UpdateGuard* guard) = 0;
 
         /**
-         * @brief updateObject replace object geometry by given data.
+         * @brief updateObject tells where an object stands now. The navmesh holds it where it last rested until
+         * settle finds it at rest again.
          * @param id is used to find object.
          * @param shape members must live until object is updated by another shape removed from Navigator.
          * @param transform allows to setup objects geometry according to its world state.
@@ -134,6 +136,14 @@ namespace DetourNavigator
          */
         virtual void updateObject(
             const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard) = 0;
+
+        /**
+         * @brief settle lets every object told elsewhere that has gone the min update interval of the world's time
+         * without another telling rest where it stands, and its tiles are built once. Called once a step of the
+         * world, after the step's updateObject calls.
+         * @param elapsed is the time the world ran over the step, none while it is paused.
+         */
+        virtual void settle(std::chrono::nanoseconds elapsed, const UpdateGuard* guard) = 0;
 
         /**
          * @brief removeObject to make it no more available at the scene.

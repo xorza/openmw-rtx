@@ -45,6 +45,12 @@ namespace DetourNavigator
 
         AreaType getAreaType() const { return mAreaType; }
 
+        /// A compound shape's parts as they stood when this was last told, which the shape itself does not keep.
+        const std::vector<ChildRecastMeshObject>& getChildren() const { return mChildren; }
+
+        /// Whether two held states of one shape are the same pose, area, scale and parts.
+        friend bool operator==(const ChildRecastMeshObject& left, const ChildRecastMeshObject& right);
+
     private:
         std::reference_wrapper<const btCollisionShape> mShape;
         btTransform mTransform;
@@ -67,6 +73,13 @@ namespace DetourNavigator
         const btTransform& getTransform() const { return mImpl.getTransform(); }
 
         AreaType getAreaType() const { return mImpl.getAreaType(); }
+
+        const ChildRecastMeshObject& getRoot() const { return mImpl; }
+
+        friend bool operator==(const RecastMeshObject& left, const RecastMeshObject& right)
+        {
+            return left.mImpl == right.mImpl;
+        }
 
     private:
         std::shared_ptr<const Resource::BulletShapeInstance> mInstance;

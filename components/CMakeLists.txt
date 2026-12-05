@@ -224,7 +224,6 @@ target_sources(
     PRIVATE
         detournavigator/asyncnavmeshupdater.cpp
         detournavigator/collisionshapetype.cpp
-        detournavigator/commulativeaabb.cpp
         detournavigator/debug.cpp
         detournavigator/findrandompointaroundcircle.cpp
         detournavigator/generatenavmeshtile.cpp
@@ -261,7 +260,6 @@ target_sources(
                 detournavigator/changetype.hpp
                 detournavigator/clock.hpp
                 detournavigator/collisionshapetype.hpp
-                detournavigator/commulativeaabb.hpp
                 detournavigator/debug.hpp
                 detournavigator/exceptions.hpp
                 detournavigator/findrandompointaroundcircle.hpp

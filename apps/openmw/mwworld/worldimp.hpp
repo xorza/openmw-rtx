@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -189,7 +190,7 @@ namespace MWWorld
             Misc::FrameStats& stats);
         ///< Run physics simulation and modify \a world accordingly.
 
-        void updateNavigator();
+        void updateNavigator(std::chrono::nanoseconds elapsed);
 
         // After a collision object's transform or shape changed.
         void collisionObjectChanged(

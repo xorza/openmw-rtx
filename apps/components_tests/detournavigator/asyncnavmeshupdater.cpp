@@ -24,6 +24,7 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
 
+#include "rest.hpp"
 #include "settings.hpp"
 
 namespace
@@ -264,8 +265,8 @@ namespace
         EXPECT_EQ(stats.mStoreWrites, 0) << "a tile the store answered is not written again";
     }
 
-    /// **A tile that holds what moved is never kept**: a box added and then told 5 units up, as a script turns a
-    /// boat every frame, stands in a tile first posted after. The tile is made and stands in the navigation mesh,
+    /// **A tile that holds what moved is never kept**: a box added, told 5 units up and left to rest there stands
+    /// in a tile first posted after. The tile is made and stands in the navigation mesh,
     /// and the store is asked nothing and handed nothing; the same tile of a box that never moved is written, which
     /// `post_should_write_generated_tile_to_store` holds.
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_holds_what_moved)
@@ -275,6 +276,7 @@ namespace
         addObject(mBox, mRecastMeshManager);
         ASSERT_TRUE(mRecastMeshManager.updateObject(
             ObjectId(&mBox), btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 5)), AreaType_ground, nullptr));
+        letRest(mRecastMeshManager);
         const TilePosition tilePosition{ 0, 0 };
         const auto recastMesh = mRecastMeshManager.getMesh(mWorldspace, tilePosition);
         ASSERT_NE(recastMesh, nullptr);

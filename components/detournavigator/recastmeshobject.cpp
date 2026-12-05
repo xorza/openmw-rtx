@@ -73,6 +73,13 @@ namespace DetourNavigator
         return result;
     }
 
+    bool operator==(const ChildRecastMeshObject& left, const ChildRecastMeshObject& right)
+    {
+        return &left.mShape.get() == &right.mShape.get() && left.mTransform == right.mTransform
+            && left.mAreaType == right.mAreaType && left.mLocalScaling == right.mLocalScaling
+            && left.mChildren == right.mChildren;
+    }
+
     RecastMeshObject::RecastMeshObject(
         const CollisionShape& shape, const btTransform& transform, const AreaType areaType)
         : mInstance(shape.getInstance())

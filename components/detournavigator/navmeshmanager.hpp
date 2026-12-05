@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -35,6 +36,10 @@ namespace DetourNavigator
             const AreaType areaType, ObjectPlacement placement, const UpdateGuard* guard);
 
         bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
+
+        /// The world has run `elapsed` longer, and what was told elsewhere and has gone the settings'
+        /// `mMinUpdateInterval` of its time untold rests where it stands.
+        void settle(std::chrono::nanoseconds elapsed, const UpdateGuard* guard);
 
         void removeObject(const ObjectId id, const UpdateGuard* guard);
 
@@ -80,6 +85,9 @@ namespace DetourNavigator
         std::size_t mGenerationCounter = 0;
         std::optional<TilePosition> mPlayerTile;
         std::size_t mLastRecastMeshManagerRevision = 0;
+        /// The time the world has run, which a rest is measured in: no wall clock, so a pause or a slow frame
+        /// is no rest.
+        std::chrono::nanoseconds mWorldTime{ 0 };
 
         inline SharedNavMeshCacheItem getCached(const AgentBounds& agentBounds) const;
 

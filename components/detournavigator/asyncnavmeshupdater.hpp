@@ -249,8 +249,8 @@ namespace DetourNavigator
 
         inline JobStatus processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem);
 
-        inline JobStatus handleUpdateNavMeshStatus(UpdateNavMeshStatus status, const Job& job,
-            const GuardedNavMeshCacheItem& navMeshCacheItem, const RecastMesh& recastMesh);
+        inline JobStatus handleUpdateNavMeshStatus(
+            UpdateNavMeshStatus status, const Job& job, const GuardedNavMeshCacheItem& navMeshCacheItem);
 
         inline JobIt getNextJob() noexcept;
 

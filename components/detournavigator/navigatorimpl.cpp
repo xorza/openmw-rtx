@@ -98,6 +98,11 @@ namespace DetourNavigator
         return updateObject(id, static_cast<const ObjectShapes&>(shapes), transform, guard);
     }
 
+    void NavigatorImpl::settle(const std::chrono::nanoseconds elapsed, const UpdateGuard* guard)
+    {
+        mNavMeshManager.settle(elapsed, guard);
+    }
+
     void NavigatorImpl::removeObject(const ObjectId id, const UpdateGuard* guard)
     {
         mNavMeshManager.removeObject(id, guard);

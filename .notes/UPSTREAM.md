@@ -293,14 +293,28 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   every upstream change to the database worker, the input serialization, `openmw-navmeshtool`, the signatures of
   `RecastMesh` and `RecastMeshBuilder::addObject`, `TileCachedRecastMeshManager::makeMesh`, and the navigator's calls in
   `MWWorld::Scene::addObject` and `World::updateNavigatorObject`.
-- A tile that holds what moved is never kept (`RecastMesh::holdsMoved`): the mesh manager marks an object told to it
-  again after it was added (`TileCachedRecastMeshManager::updateObject`), a tile's mesh says whether it holds one, and
-  the updater neither asks the store for such a tile, nor keeps it in the cache, nor writes it. Vanilla's `Float`
-  script turns a gondola every frame, so the first tile made under one was keyed by where it stood that moment,
-  written at every load and read by none after (`docs/architecture.md`). `RecastMesh`'s constructor takes the flag,
-  `RecastMeshBuilder` gains `holdMoved`, and two tests stand beside upstream's. Cost: a conflict with an edit to
-  `TileCachedRecastMeshManager::updateObject` or `makeMesh`, to `RecastMesh`'s constructor, or to the store's branch
-  of `AsyncNavMeshUpdater::processJob`. The user's yes, 2026-12-05.
+- A tile that holds what moved is never kept (`RecastMesh::holdsMoved`): the mesh manager marks an object added as
+  moved or come to rest anywhere else since (`TileCachedRecastMeshManager::settle`), a tile's mesh says whether it
+  holds one, and the updater neither asks the store for such a tile, nor keeps it in the cache, nor writes it
+  (`docs/architecture.md`). `RecastMesh`'s constructor takes the flag, `RecastMeshBuilder` gains `holdMoved`, and two
+  tests stand beside upstream's. Cost: a conflict with an edit to `TileCachedRecastMeshManager::makeMesh`, to
+  `RecastMesh`'s constructor, or to the store's branch of `AsyncNavMeshUpdater::processJob`. The user's yes,
+  2026-12-05.
+- The navigator's mesh holds an object where it last rested (`docs/architecture.md`, "The navigator's mesh holds an
+  object where it last rested"), in place of upstream's rebuild of a moved object's tiles at the throttle:
+  `TileCachedRecastMeshManager::updateObject` only records where an object was told to stand, and a new `settle`,
+  which `World::updateNavigator` calls each step through `Navigator::settle` and `NavMeshManager::settle` with the
+  time the world ran, moves it there and marks its tiles once it has gone `min update interval` untold.
+  `TileCachedRecastMeshManager::makeMesh` builds from the manager's copies, a compound's parts included
+  (`ChildRecastMeshObject::getChildren`, `operator==`), so `RecastMeshBuilder`'s own walk of a compound is left to
+  its tests. Gone: `CommulativeAabb`, the manager's `reportNavMeshChange` with the updater's call of it, the
+  per-object revisions and reports, and upstream's
+  `update_changed_multiple_times_object_should_delay_navmesh_change`, whose delay
+  `repeated_tile_updates_should_be_delayed` holds on a clock; upstream's tests that tell of a move let it rest
+  (`letRest`, `Navigator::settle`), and `settings-default.cfg` says what `min update interval ms` also sets. Cost: a
+  conflict with any upstream edit to `TileCachedRecastMeshManager::updateObject`, `makeMesh` or its object data, to
+  `RecastMeshObject`, to `AsyncNavMeshUpdater::handleUpdateNavMeshStatus`, to `World::updateNavigator` and its call,
+  to the navigator's interface, to that setting's comment, and to the tests named. The user's yes, 2026-12-05.
 - The game says at the add whether an object stands where the content placed it (`DetourNavigator::ObjectPlacement`),
   and one that does not is marked as moved from the start: a cell entered again or a save loaded adds a gondola as
   its script left it, and a tile made before the script's next turn was stored under that pose

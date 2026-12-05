@@ -484,9 +484,25 @@ screen.
 - **The navigator's tiles in the content store** (`DetourNavigator::NavMeshTileStore`), by the user's decision: a tile
   is keyed by everything Recast builds it from, by value. Refused: SQLite; a key of model paths and transforms
   (`research/2026-11-10-navmesh-cache.md`).
+- **The navigator's mesh holds an object where it last rested** (`TileCachedRecastMeshManager::settle`), by the
+  user's decision: an object told elsewhere leaves its tiles as they were built, and once it has gone the rest time
+  untold they are built once, from where it stands. Built from where each object stood at the moment, a tile under
+  vanilla's floating scrap was built again 3.8 times a second for as long as its cell stood, 0.35 of a core at Vivec,
+  and no two builds shared a mesh. Refused: out of the mesh while it moves, as Mononen, Unity and Autodesk have it,
+  which is right where agents steer round what moves, and nothing here does; upstream's bounds an object has swept,
+  which stopped under half the tellings; a kept heightfield or Recast's tile cache to make each rebuild cheap,
+  rasterization being 22 to 30% of a build. The cost: what travels and never rests stays in the mesh where it last
+  did (`research/2026-12-05-what-moves-under-the-navigator.md`).
+- **A tile's mesh is built from what the mesh manager holds**, never from the shape as it stands: an animated shape's
+  parts are read from the copies the manager keeps to tell a change, so a build made for another reason takes no pose
+  in mid-motion. A shape's scale alone is read as it is, being Bullet's to keep.
+- **A rest is `min update interval` of the world's own time**, which the world's step hands in: 250 ms, upstream's
+  bound on how often a moved object rebuilds a tile. Refused: a wall clock, which takes a pause or a slow frame for a
+  rest and makes two runs differ; one step untold, which a script that steps on a timer rebuilds at every step; a
+  setting of its own.
 - **A tile that holds what moved is never kept** (`RecastMesh::holdsMoved`), by the user's decision: a tile over an
-  object the navigator was told of again after it was added, which a script turns or an animation poses, is neither
-  asked of the store nor written, as a tile that changed after it was first made never was. Unreal keeps a baked
+  object that has rested anywhere but where it was added, as a door left open, is neither asked of the store nor
+  written, as a tile that changed after it was first made never was. Unreal keeps a baked
   mesh and applies what moves at run time, and Recast's tile cache its obstacles over cached layers. Refused: moves
   under the mesh's resolution not told, Unity's threshold, which changes the mesh and bounds nothing by itself; a cap
   on the store, which still writes them (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
@@ -497,6 +513,10 @@ screen.
   Refused: a tile's first write held until it has stood a while, a threshold set by hand and a queue of writes;
   every object whose record names a script, which marks each scripted door and container that never moves and
   misses what another object's script moves (the same note).
+- **The running game goes on writing the navigator's tiles**, by the user's decision. Refused: a store written only
+  by a bake before play, which no pose of a moment can reach and which costs every tile of every agent size up front:
+  85 s on the desk for the default size alone, and a tour meets 22
+  (`research/2026-12-05-what-moves-under-the-navigator.md`).
 - **A quit asked under the preparation leaves the wait and stops it.** Refused: ending `Engine::go` early, a change to
   upstream's start.
 - **The scene graph stays the renderer's one input**: the store holds what the mirror derives, not models.

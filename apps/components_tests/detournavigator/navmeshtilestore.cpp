@@ -35,6 +35,7 @@
 #include <components/resource/bulletshape.hpp>
 #include <components/testing/util.hpp>
 
+#include "rest.hpp"
 #include "settings.hpp"
 
 namespace DetourNavigator
@@ -200,11 +201,13 @@ namespace DetourNavigator
 
             compound.updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 200)));
             ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
+            Tests::letRest(manager);
             const ContentStore::Key up = key();
             EXPECT_NE(up, down);
 
             compound.updateChildTransform(0, btTransform::getIdentity());
             ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
+            Tests::letRest(manager);
             EXPECT_EQ(key(), down);
         }
 
@@ -355,6 +358,7 @@ namespace DetourNavigator
 
             compound.updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 200)));
             ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
+            Tests::letRest(manager);
             generate();
             EXPECT_EQ(tiles->mWrites, 2u);
             EXPECT_EQ(tiles->mTiles.size(), 2u) << "the first pose's tile beside the second's";

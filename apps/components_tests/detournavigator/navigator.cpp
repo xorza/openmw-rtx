@@ -327,6 +327,28 @@ namespace
         compound.shape().updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 0, 0)));
 
         mNavigator->updateObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, nullptr);
+        // The step that sees the telling, a step of a paused world, and one that ends a nanosecond of the world's
+        // time short of the rest time: the mesh stands as it was built.
+        mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
+        mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
+        mNavigator->settle(mSettings.mMinUpdateInterval - std::chrono::nanoseconds(1), nullptr);
+        mNavigator->update(mPlayerPosition, nullptr);
+        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+        mPath.clear();
+        mOut = std::back_inserter(mPath);
+        EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+            Status::Success);
+
+        EXPECT_THAT(mPath,
+            ElementsAre( //
+                Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
+                Vec3fEq(181.33331298828125, 215.33331298828125, -20.6666717529296875),
+                Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
+                Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            << mPath;
+
+        mNavigator->settle(std::chrono::nanoseconds(1), nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -708,6 +730,8 @@ namespace
                 ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, nullptr);
         }
 
+        mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
+        mNavigator->settle(mSettings.mMinUpdateInterval, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -721,51 +745,6 @@ namespace
                 Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
                 Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
             << mPath;
-    }
-
-    TEST_F(DetourNavigatorNavigatorTest, update_changed_multiple_times_object_should_delay_navmesh_change)
-    {
-        std::vector<CollisionShapeInstance<btBoxShape>> shapes;
-        std::generate_n(std::back_inserter(shapes), 100,
-            [] { return CollisionShapeInstance<btBoxShape>(std::make_unique<btBoxShape>(btVector3(64, 64, 64))); });
-
-        ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-
-        for (std::size_t i = 0; i < shapes.size(); ++i)
-        {
-            const btScalar diameter = static_cast<btScalar>(i) * 32;
-            const btTransform transform(btMatrix3x3::getIdentity(), btVector3(diameter, diameter, diameter));
-            mNavigator->addObject(ObjectId(&shapes[i].shape()), ObjectShapes(shapes[i].instance()), transform,
-                ObjectPlacement::Placed, nullptr);
-        }
-        mNavigator->update(mPlayerPosition, nullptr);
-        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-        const auto start = std::chrono::steady_clock::now();
-        for (std::size_t i = 0; i < shapes.size(); ++i)
-        {
-            const btScalar diameter = static_cast<btScalar>(i) * 32 + 1;
-            const btTransform transform(btMatrix3x3::getIdentity(), btVector3(diameter, diameter, diameter));
-            mNavigator->updateObject(
-                ObjectId(&shapes[i].shape()), ObjectShapes(shapes[i].instance()), transform, nullptr);
-        }
-        mNavigator->update(mPlayerPosition, nullptr);
-        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-        for (std::size_t i = 0; i < shapes.size(); ++i)
-        {
-            const btScalar diameter = static_cast<btScalar>(i) * 32 + 2;
-            const btTransform transform(btMatrix3x3::getIdentity(), btVector3(diameter, diameter, diameter));
-            mNavigator->updateObject(
-                ObjectId(&shapes[i].shape()), ObjectShapes(shapes[i].instance()), transform, nullptr);
-        }
-        mNavigator->update(mPlayerPosition, nullptr);
-        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-        const auto duration = std::chrono::steady_clock::now() - start;
-
-        EXPECT_GT(duration, mSettings.mMinUpdateInterval)
-            << std::chrono::duration_cast<std::chrono::duration<float, std::milli>>(duration).count() << " ms";
     }
 
     TEST_F(DetourNavigatorNavigatorTest, update_then_raycast_should_return_position)

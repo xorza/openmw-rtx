@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1429,7 +1430,7 @@ namespace MWWorld
         mPhysics->moveActors();
     }
 
-    void World::updateNavigator()
+    void World::updateNavigator(const std::chrono::nanoseconds elapsed)
     {
         auto navigatorUpdateGuard = mNavigator->makeUpdateGuard();
 
@@ -1442,6 +1443,8 @@ namespace MWWorld
         for (const auto& door : mDoorStates)
             if (const auto object = mPhysics->getObject(door.first))
                 updateNavigatorObject(*object, navigatorUpdateGuard.get());
+
+        mNavigator->settle(elapsed, navigatorUpdateGuard.get());
 
         mNavigator->update(getPlayerPtr().getRefData().getPosition().asVec3(), navigatorUpdateGuard.get());
     }
@@ -1624,7 +1627,10 @@ namespace MWWorld
 
         updateWeather(duration, paused);
 
-        updateNavigator();
+        // A paused world tells the navigator of nothing, which is not everything at rest.
+        updateNavigator(paused
+                ? std::chrono::nanoseconds::zero()
+                : std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<float>(duration)));
 
         mPlayer->update();
 

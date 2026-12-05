@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -17,7 +18,6 @@
 
 #include "areatype.hpp"
 #include "changetype.hpp"
-#include "commulativeaabb.hpp"
 #include "gettilespositions.hpp"
 #include "heightfieldshape.hpp"
 #include "objectid.hpp"
@@ -53,7 +53,15 @@ namespace DetourNavigator
         bool addObject(ObjectId id, const CollisionShape& shape, const btTransform& transform, AreaType areaType,
             ObjectPlacement placement, const UpdateGuard* guard);
 
+        /// Tells where the object stands now, which is not yet where it rests: its tiles stand as they were built
+        /// until `settle` finds it at rest. False when it is told where it rests, or where it was told last.
         bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
+
+        /// **The mesh holds an object where it last rested** (`docs/architecture.md`): an object told elsewhere
+        /// that has gone `restTime` of the world's time over the calls to this without another telling rests where
+        /// it was told, and its tiles change once. Called once a step of the world, after the step's tellings, with
+        /// the time the world has run, which stands still while it is paused.
+        void settle(std::chrono::nanoseconds worldTime, std::chrono::nanoseconds restTime, const UpdateGuard* guard);
 
         void removeObject(ObjectId id, const UpdateGuard* guard);
 
@@ -74,8 +82,6 @@ namespace DetourNavigator
 
         std::size_t getRevision() const { return mRevision; }
 
-        void reportNavMeshChange(const TilePosition& tilePosition, Version recastMeshVersion, Version navMeshVersion);
-
         void addChangedTile(const TilePosition& tilePosition);
 
         std::map<osg::Vec2i, ChangeType> takeChangedTiles(const UpdateGuard* guard);
@@ -83,24 +89,22 @@ namespace DetourNavigator
         TileCachedRecastMeshManagerStats getStats() const;
 
     private:
-        struct Report
+        struct Stir
         {
-            std::size_t mRevision;
-            Version mNavMeshVersion;
+            /// Where it was last told to stand, which is not where it rests.
+            RecastMeshObject mTold;
+            /// The world's time at the first `settle` after that telling, none until one comes.
+            std::optional<std::chrono::nanoseconds> mSeenAt;
         };
 
         struct ObjectData
         {
+            /// Where it last rested, which every mesh is built from.
             RecastMeshObject mObject;
             TilesPositionsRange mRange;
-            CommulativeAabb mAabb;
-            std::size_t mGeneration = 0;
-            std::size_t mRevision = 0;
-            /// Added away from where the content placed it, or told to the navigator again since, at another place
-            /// or as another area (`RecastMesh::holdsMoved`).
-            bool mMoved = false;
-            std::optional<Report> mLastNavMeshReportedChange;
-            std::optional<Report> mLastNavMeshReport;
+            /// `Moved` when added so, and once it has rested anywhere else (`RecastMesh::holdsMoved`).
+            ObjectPlacement mPlacement = ObjectPlacement::Placed;
+            std::optional<Stir> mStir;
         };
 
         struct WaterData
@@ -134,6 +138,8 @@ namespace DetourNavigator
         TilesPositionsRange mRange;
         ESM::RefId mWorldspace;
         std::unordered_map<ObjectId, std::unique_ptr<ObjectData>> mObjects;
+        /// The objects with an `mStir`, at most every object: what `settle` walks.
+        std::vector<ObjectData*> mStirring;
         boost::geometry::index::rtree<ObjectIndexValue, boost::geometry::index::quadratic<16>> mObjectIndex;
         std::map<osg::Vec2i, WaterData> mWater;
         std::map<osg::Vec2i, WaterData>::const_iterator mInfiniteWater = mWater.end();
