@@ -1,6 +1,6 @@
 #include "recast.hpp"
 
-#include <cstring>
+#include <algorithm>
 #include <new>
 
 #include <Recast.h>
@@ -63,11 +63,13 @@ namespace DetourNavigator
         dst.borderSize = src.borderSize;
         dst.maxEdgeError = src.maxEdgeError;
         permRecastAlloc(dst);
-        std::memcpy(dst.verts, src.verts, getVertsLength(src) * sizeof(*dst.verts));
-        std::memcpy(dst.polys, src.polys, getPolysLength(src) * sizeof(*dst.polys));
-        std::memcpy(dst.regs, src.regs, getRegsLength(src) * sizeof(*dst.regs));
-        std::memcpy(dst.flags, src.flags, getFlagsLength(src) * sizeof(*dst.flags));
-        std::memcpy(dst.areas, src.areas, getAreasLength(src) * sizeof(*dst.areas));
+        // **By `std::copy_n`, which copies nothing from no array**: a tile with no mesh has none (`isEmpty`), and
+        // `memcpy` is undefined on a null pointer even for no bytes.
+        std::copy_n(src.verts, getVertsLength(src), dst.verts);
+        std::copy_n(src.polys, getPolysLength(src), dst.polys);
+        std::copy_n(src.regs, getRegsLength(src), dst.regs);
+        std::copy_n(src.flags, getFlagsLength(src), dst.flags);
+        std::copy_n(src.areas, getAreasLength(src), dst.areas);
     }
 
     void copyPolyMeshDetail(const rcPolyMeshDetail& src, rcPolyMeshDetail& dst)
@@ -76,8 +78,8 @@ namespace DetourNavigator
         dst.nverts = src.nverts;
         dst.ntris = src.ntris;
         permRecastAlloc(dst);
-        std::memcpy(dst.meshes, src.meshes, getMeshesLength(src) * sizeof(*dst.meshes));
-        std::memcpy(dst.verts, src.verts, getVertsLength(src) * sizeof(*dst.verts));
-        std::memcpy(dst.tris, src.tris, getTrisLength(src) * sizeof(*dst.tris));
+        std::copy_n(src.meshes, getMeshesLength(src), dst.meshes);
+        std::copy_n(src.verts, getVertsLength(src), dst.verts);
+        std::copy_n(src.tris, getTrisLength(src), dst.tris);
     }
 }

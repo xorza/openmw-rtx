@@ -331,6 +331,10 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `lockTile`, `unlockTile`, `removeJob`, the wait, `markAsEmpty`, `handleUpdateNavMeshStatus`, the two `process…Job`
   functions, `fillPolyMesh`'s contour test or `GenerateNavMeshTile::impl`, and with any new use of `mPresentTiles` or
   of the agent-and-tile key. The user's yes, 2026-12-05, to each part.
+- `copyPolyMesh` and `copyPolyMeshDetail` (`components/detournavigator/recast.cpp`) and the array write and read of
+  `Serialization::BinaryWriter` and `BinaryReader` copy by `std::copy_n` where upstream's call `memcpy`: a tile with
+  no mesh has no arrays, and `memcpy` is undefined on a null pointer even for no bytes, which the address sanitizer's
+  build stops at. Cost: a conflict with an edit to those copies. The user's yes, 2026-12-05.
 - The navigator's mesh holds an object where it last rested (`docs/architecture.md`, "The navigator's mesh holds an
   object where it last rested"), in place of upstream's rebuild of a moved object's tiles at the throttle:
   `TileCachedRecastMeshManager::updateObject` only records where an object was told to stand, and a new `settle`,

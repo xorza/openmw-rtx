@@ -30,6 +30,8 @@ namespace
         BinaryWriter binaryWriter(result.data(), result.data() + result.size());
         std::vector<std::uint32_t> values({ 42, 13 });
         const TestFormat<Mode::Write> format;
+        // An array of nothing has no array to give: written first, it writes nothing and moves nothing.
+        binaryWriter(format, static_cast<const std::uint32_t*>(nullptr), std::size_t{ 0 });
         binaryWriter(format, values.data(), values.size());
         constexpr std::array<std::byte, 8> expected{
             std::byte(42),

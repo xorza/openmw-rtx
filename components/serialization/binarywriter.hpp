@@ -62,8 +62,8 @@ namespace Serialization
                     throw NotEnoughSpace();
                 if constexpr (Misc::IS_LITTLE_ENDIAN)
                 {
-                    std::memcpy(mDest, data, size);
-                    mDest += size;
+                    // Not `memcpy`, undefined on a null pointer even for no bytes: an array of nothing has none.
+                    mDest = std::copy_n(reinterpret_cast<const std::byte*>(data), size, mDest);
                 }
                 else
                     std::for_each(data, data + count, [&](const T& v) { writeValue(v); });

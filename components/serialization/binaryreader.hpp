@@ -64,7 +64,8 @@ namespace Serialization
                 const std::size_t size = sizeof(T) * count;
                 if (mEnd - mPos < static_cast<std::ptrdiff_t>(size))
                     throw NotEnoughData();
-                std::memcpy(data, mPos, size);
+                // Not `memcpy`, undefined on a null pointer even for no bytes: an array of nothing has none.
+                std::copy_n(mPos, size, reinterpret_cast<std::byte*>(data));
                 mPos += size;
                 if constexpr (!Misc::IS_LITTLE_ENDIAN)
                     std::for_each(data, data + count, [&](T& v) { v = Misc::fromLittleEndian(v); });

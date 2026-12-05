@@ -322,6 +322,10 @@ namespace DetourNavigator
             ASSERT_NE(none, nullptr);
             EXPECT_TRUE(isEmpty(*none));
             EXPECT_EQ(none->mUserId, 1u);
+            // Copied as any other, with no array to copy from, as the updater copies what it made for the store.
+            const PreparedNavMeshData bare;
+            const auto copied = std::make_unique<PreparedNavMeshData>(bare);
+            EXPECT_TRUE(*copied == bare);
             EXPECT_EQ(store.getStats().mAdopted, 0u);
 
             const std::unique_ptr<PreparedNavMeshData> taken = store.read(key);
