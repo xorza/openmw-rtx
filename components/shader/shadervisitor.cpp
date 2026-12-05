@@ -18,6 +18,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/osguservalues.hpp>
+#include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/material.hpp>
 #include <components/sceneutil/util.hpp>
@@ -527,6 +528,9 @@ namespace Shader
         if (simpleLighting || isParticle)
             defineMap["forcePPL"] = "0";
 
+        const bool billboard = dynamic_cast<const SceneUtil::BillboardGeometry*>(&node) != nullptr;
+        defineMap["billboard"] = billboard ? "1" : "0";
+
         bool particleOcclusion = false;
         node.getUserValue("particleOcclusion", particleOcclusion);
         defineMap["particleOcclusion"] = particleOcclusion && mWeatherParticleOcclusion ? "1" : "0";
@@ -579,7 +583,18 @@ namespace Shader
         for (const auto& [unit, name] : reqs.mTextures)
             samplers[name] = unit;
 
-        auto program = mShaderManager.getProgram(shaderPrefix, defineMap, mProgramTemplate, samplers);
+        osg::ref_ptr<const osg::Program> programTemplate = mProgramTemplate;
+        if (billboard)
+        {
+            // Only reaches the program the first time it's made, the billboard define keeps it apart from the others
+            const osg::Program* base = programTemplate ? programTemplate.get() : mShaderManager.getProgramTemplate();
+            osg::ref_ptr<osg::Program> billboardTemplate
+                = base ? ShaderManager::cloneProgram(base) : osg::ref_ptr<osg::Program>(new osg::Program);
+            SceneUtil::BillboardGeometry::addAttribLocations(*billboardTemplate);
+            programTemplate = std::move(billboardTemplate);
+        }
+
+        auto program = mShaderManager.getProgram(shaderPrefix, defineMap, programTemplate, samplers);
         writableStateSet->setAttributeAndModes(program, osg::StateAttribute::ON);
         addedState->setAttributeAndModes(program);
 

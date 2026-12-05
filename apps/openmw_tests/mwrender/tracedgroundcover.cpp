@@ -204,7 +204,7 @@ namespace MWRender
             EXPECT_EQ(placed.mRefId, ESM::RefId::stringRefId("fern"));
             EXPECT_EQ(placed.mPosition, osg::Vec3f(100.0f, 200.0f, 300.0f));
             EXPECT_EQ(placed.mRotation, osg::Vec3f(0.25f, 0.5f, 0.75f));
-            EXPECT_EQ(placed.mScale, 2.0f);
+            EXPECT_EQ(placed.mScale, osg::Vec3f(2.0f, 2.0f, 2.0f));
             EXPECT_EQ(placed.mGate, Terrain::sNoGate);
 
             EXPECT_EQ(groundcover.modelOf(ESM::RefId::stringRefId("fern")).value(), "meshes/grass/fern.nif");

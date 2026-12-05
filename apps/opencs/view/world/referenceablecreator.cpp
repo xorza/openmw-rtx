@@ -27,9 +27,10 @@ void CSVWorld::ReferenceableCreator::configureCreateCommand(CSMWorld::CreateComm
 CSVWorld::ReferenceableCreator::ReferenceableCreator(
     CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
     : GenericCreator(worldData, undoStack, id)
+    , mFixedType(false)
 {
-    auto* label = new QLabel("Type", this);
-    insertBeforeButtons(label, false);
+    mTypeLabel = new QLabel("Type", this);
+    insertBeforeButtons(mTypeLabel, false);
 
     std::vector<CSMWorld::UniversalId::Type> types = CSMWorld::UniversalId::listReferenceableTypes();
 
@@ -51,9 +52,24 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     connect(mType, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &ReferenceableCreator::setType);
 }
 
+void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type type)
+{
+    const std::int32_t index = mType->findData(static_cast<std::int32_t>(type));
+
+    if (index == -1)
+        return;
+
+    mFixedType = true;
+    mType->setCurrentIndex(index);
+    setType(index);
+    mTypeLabel->setVisible(false);
+    mType->setVisible(false);
+}
+
 void CSVWorld::ReferenceableCreator::reset()
 {
-    mType->setCurrentIndex(0);
+    if (!mFixedType)
+        mType->setCurrentIndex(0);
     GenericCreator::reset();
 }
 
@@ -81,4 +97,6 @@ void CSVWorld::ReferenceableCreator::toggleWidgets(bool active)
 {
     CSVWorld::GenericCreator::toggleWidgets(active);
     mType->setEnabled(active);
+    mTypeLabel->setVisible(!mFixedType);
+    mType->setVisible(!mFixedType);
 }

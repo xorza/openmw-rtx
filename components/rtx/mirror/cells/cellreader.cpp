@@ -44,8 +44,11 @@ namespace Rtx
     {
         osg::Matrixf transformOf(const Terrain::PagedCellRef& ref)
         {
-            return Rtx::transformOf(
-                ReferencePlace{ .mPosition = ref.mPosition, .mRotation = ref.mRotation, .mScale = ref.mScale });
+            // Scaled per axis, as the paging scales it: a tree's model scale stands beside its reference's
+            osg::Matrixf transform
+                = Rtx::transformOf(ReferencePlace{ .mPosition = ref.mPosition, .mRotation = ref.mRotation });
+            transform.preMultScale(ref.mScale);
+            return transform;
         }
 
         /// The transform of `ref`, or nothing and a refusal of `model` where it is not finite: a
@@ -308,8 +311,8 @@ namespace Rtx
             PreparedRef{
                 .mRefNum = ref.mRefNum,
                 .mTransform = *transform,
-                .mRadius
-                = lamp.mCarried || read->mEmits ? std::numeric_limits<float>::infinity() : read->mRadius * ref.mScale,
+                .mRadius = lamp.mCarried || read->mEmits ? std::numeric_limits<float>::infinity()
+                                                         : read->mRadius * ref.getMaxScale(),
                 .mGate = ref.mGate,
                 .mLampBody = lamp.mGivesLight,
             },

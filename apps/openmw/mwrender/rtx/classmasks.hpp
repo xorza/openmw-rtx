@@ -23,7 +23,8 @@ namespace MWRender
     /// names the roots the walk sorts by. `Static` is what states none of the others, so the walk
     /// is never told its mask.
     inline constexpr std::array<ClassMask, 4> sClassMasks{
-        ClassMask{ Rtx::InstanceClass::Static, Mask_Object | Mask_Static | Mask_Terrain | Mask_Groundcover },
+        ClassMask{
+            Rtx::InstanceClass::Static, Mask_Object | Mask_Static | Mask_Terrain | Mask_Groundcover | Mask_Billboard },
         ClassMask{ Rtx::InstanceClass::Actor, Mask_Actor | Mask_Player },
         ClassMask{ Rtx::InstanceClass::Effect, Mask_Effect },
         ClassMask{ Rtx::InstanceClass::FirstPerson, Mask_FirstPerson },

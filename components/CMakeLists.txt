@@ -1195,6 +1195,7 @@ target_sources(
         sceneutil/agentpath.cpp
         sceneutil/animblendrules.cpp
         sceneutil/attach.cpp
+        sceneutil/billboardgeometry.cpp
         sceneutil/clone.cpp
         sceneutil/color.cpp
         sceneutil/controller.cpp
@@ -1240,6 +1241,7 @@ target_sources(
                 sceneutil/agentpath.hpp
                 sceneutil/animblendrules.hpp
                 sceneutil/attach.hpp
+                sceneutil/billboardgeometry.hpp
                 sceneutil/clearcolor.hpp
                 sceneutil/clone.hpp
                 sceneutil/clusteredlighting.hpp

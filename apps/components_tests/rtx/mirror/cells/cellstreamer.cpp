@@ -193,7 +193,7 @@ namespace Rtx::Testing
                                 .mRefNum = placed.mRefNum,
                                 .mPosition = placed.mPosition,
                                 .mRotation = placed.mRotation,
-                                .mScale = placed.mScale,
+                                .mScale = osg::Vec3f(placed.mScale, placed.mScale, placed.mScale),
                                 .mGate = placed.mGate,
                             });
 
