@@ -636,8 +636,6 @@ osg::Array* cloneArray(osg::Array* array, osg::VertexBufferObject*& vbo, const o
     array->setVertexBufferObject(vbo);
     return array;
 }
-}
-
 
 // Flattening transforms the arrays in place, so don't let it touch arrays shared with another geometry
 void cloneSharedArrays(osg::Geometry& geometry)
@@ -649,6 +647,7 @@ void cloneSharedArrays(osg::Geometry& geometry)
         geometry.setNormalArray(cloneArray(geometry.getNormalArray(), vbo, &geometry));
     if(geometry.getTexCoordArray(7) && geometry.getTexCoordArray(7)->referenceCount() > 1) // tangents
         geometry.setTexCoordArray(7, cloneArray(geometry.getTexCoordArray(7), vbo, &geometry));
+}
 }
 
 void Optimizer::FlattenStaticTransformsVisitor::apply(osg::Geometry& geometry)

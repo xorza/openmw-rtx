@@ -1,5 +1,4 @@
-#ifndef CSV_WORLD_OBJECTSWINDOWSUBVIEW_H
-#define CSV_WORLD_OBJECTSWINDOWSUBVIEW_H
+#pragma once
 
 #include <map>
 #include <memory>
@@ -125,5 +124,3 @@ namespace CSVWorld
         void requestFocus(const std::string& id) override;
     };
 }
-
-#endif

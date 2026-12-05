@@ -1,6 +1,6 @@
-#ifndef OPENMW_COMPONENTS_SCENEUTIL_BILLBOARDGEOMETRY_H
-#define OPENMW_COMPONENTS_SCENEUTIL_BILLBOARDGEOMETRY_H
+#pragma once
 
+#include <cstdint>
 #include <vector>
 
 #include <osg/Geometry>
@@ -21,13 +21,15 @@ namespace SceneUtil
         struct Instance
         {
             osg::Vec3f mOrigin;
-            float mWidth;
+            float mWidth = 0.0f;
             // Base to top
             osg::Vec3f mUp;
         };
 
         BillboardGeometry();
         BillboardGeometry(const BillboardGeometry& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
+        ~BillboardGeometry() override = default;
+        BillboardGeometry& operator=(const BillboardGeometry&) = delete;
 
         META_Node(SceneUtil, BillboardGeometry)
 
@@ -38,9 +40,7 @@ namespace SceneUtil
         osg::ref_ptr<osg::Node> createInstances(const std::vector<Instance>& instances) const;
 
     private:
-        static constexpr unsigned int sOriginAttribute = 6;
-        static constexpr unsigned int sUpAttribute = 7;
+        static constexpr std::uint32_t sOriginAttribute = 6;
+        static constexpr std::uint32_t sUpAttribute = 7;
     };
 }
-
-#endif

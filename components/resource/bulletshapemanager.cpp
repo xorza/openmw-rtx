@@ -129,7 +129,7 @@ namespace Resource
         else if (ext == "spt")
         {
             // SpeedTree models are drawn as billboards, which have no collision
-            return shape;
+            return {};
         }
         else
         {

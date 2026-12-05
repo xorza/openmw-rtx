@@ -42,11 +42,11 @@ CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CS
     mFilterBox = new CSVFilter::FilterBox(document.getData(), this);
 
     // Align the record filter with the content below it
-    if (CSVFilter::RecordFilterBox* recordFilterBox = mFilterBox->findChild<CSVFilter::RecordFilterBox*>())
+    if (auto* recordFilterBox = mFilterBox->findChild<CSVFilter::RecordFilterBox*>())
     {
         recordFilterBox->layout()->setContentsMargins(QMargins());
 
-        if (QLabel* label = recordFilterBox->findChild<QLabel*>())
+        if (auto* label = recordFilterBox->findChild<QLabel*>())
             label->setIndent(0);
     }
 

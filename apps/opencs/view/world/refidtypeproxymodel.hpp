@@ -1,5 +1,4 @@
-#ifndef CSV_WORLD_REFIDTYPEPROXYMODEL_H
-#define CSV_WORLD_REFIDTYPEPROXYMODEL_H
+#pragma once
 
 #include <cstdint>
 
@@ -43,5 +42,3 @@ namespace CSVWorld
         void sourceRowsInserted(const QModelIndex& parent, std::int32_t start, std::int32_t end) override;
     };
 }
-
-#endif

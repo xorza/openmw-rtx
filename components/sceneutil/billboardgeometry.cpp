@@ -1,6 +1,7 @@
 #include "billboardgeometry.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <limits>
 
 #include <osg/Group>
@@ -33,7 +34,7 @@ namespace SceneUtil
                 {
                     // Distance along the view of the nearest corner, scaled to pixels
                     float nearest = std::numeric_limits<float>::max();
-                    for (unsigned int i = 0; i < 8; ++i)
+                    for (std::uint32_t i = 0; i < 8; ++i)
                         nearest = std::min(nearest, mBox.corner(i) * cullingSet.getPixelSizeVector());
                     if (nearest > 0.f
                         && mRadius < nearest * cv->getLODScale() * cullingSet.getSmallFeatureCullingPixelSize())
@@ -113,8 +114,8 @@ namespace SceneUtil
         }
         geometry->setVertexAttribArray(sOriginAttribute, origins, osg::Array::BIND_PER_VERTEX);
         geometry->setVertexAttribArray(sUpAttribute, ups, osg::Array::BIND_PER_VERTEX);
-        for (unsigned int i = 0; i < geometry->getNumPrimitiveSets(); ++i)
-            geometry->getPrimitiveSet(i)->setNumInstances(static_cast<int>(instances.size()));
+        for (std::uint32_t i = 0; i < geometry->getNumPrimitiveSets(); ++i)
+            geometry->getPrimitiveSet(i)->setNumInstances(static_cast<std::int32_t>(instances.size()));
         geometry->setInitialBound(box);
         // Display lists do not support instancing
         geometry->setUseDisplayList(false);

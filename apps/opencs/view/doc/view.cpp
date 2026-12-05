@@ -554,7 +554,7 @@ CSVDoc::View::View(ViewManager& viewManager, CSMDoc::Document* document, std::in
 
     // A window gets OpenGL composition when it is created with an OpenGL child. Without that, Qt recreates
     // the window and makes it blink when the first 3D view (e.g. a preview) is added to it.
-    QOpenGLWidget* openGLPlaceholder = new QOpenGLWidget(this);
+    auto* openGLPlaceholder = new QOpenGLWidget(this);
     openGLPlaceholder->hide();
 
     mSubViewWindow.setDockOptions(QMainWindow::AllowNestedDocks);

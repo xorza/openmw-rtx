@@ -1,5 +1,4 @@
-#ifndef CSV_WORLD_TABLESUBVIEWBASE_H
-#define CSV_WORLD_TABLESUBVIEWBASE_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -82,5 +81,3 @@ namespace CSVWorld
         virtual void requestFocus(const std::string& id) = 0;
     };
 }
-
-#endif

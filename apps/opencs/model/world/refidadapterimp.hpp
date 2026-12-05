@@ -62,7 +62,10 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        virtual ~BaseColumns() = default;
+
+        /// Appends the columns of this level and of every level below it, from the type a caller holds.
+        virtual void getColumns(std::vector<const RefIdColumn*>& columns) const
         {
             columns.push_back(mId);
             columns.push_back(mModified);
@@ -188,7 +191,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             BaseColumns::getColumns(columns);
             columns.push_back(mModel);
@@ -271,7 +274,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             ModelColumns::getColumns(columns);
             columns.push_back(mName);
@@ -351,7 +354,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             NameColumns::getColumns(columns);
             columns.push_back(mIcon);
@@ -429,7 +432,7 @@ namespace CSMWorld
 
         explicit PotionColumns(const InventoryColumns& columns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             InventoryColumns::getColumns(columns);
             columns.push_back(mEffects);
@@ -457,7 +460,7 @@ namespace CSMWorld
 
         explicit IngredientColumns(const InventoryColumns& columns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             InventoryColumns::getColumns(columns);
             columns.push_back(mEffects);
@@ -532,7 +535,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             InventoryColumns::getColumns(columns);
             columns.push_back(mEnchantment);
@@ -610,7 +613,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             InventoryColumns::getColumns(columns);
             columns.push_back(mQuality);
@@ -701,7 +704,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             NameColumns::getColumns(columns);
             columns.push_back(mHello);
@@ -909,7 +912,7 @@ namespace CSMWorld
 
         explicit CreatureColumns(const ActorColumns& actorColumns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             ActorColumns::getColumns(columns);
             columns.push_back(mType);
@@ -964,7 +967,7 @@ namespace CSMWorld
 
         explicit LightColumns(const InventoryColumns& columns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             InventoryColumns::getColumns(columns);
             columns.push_back(mTime);
@@ -1021,7 +1024,7 @@ namespace CSMWorld
 
         explicit NpcColumns(const ActorColumns& actorColumns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             ActorColumns::getColumns(columns);
             columns.push_back(mRace);
@@ -1066,7 +1069,7 @@ namespace CSMWorld
 
         explicit WeaponColumns(const EnchantableColumns& columns);
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             EnchantableColumns::getColumns(columns);
             columns.push_back(mType);
@@ -2294,7 +2297,7 @@ namespace CSMWorld
         {
         }
 
-        void getColumns(std::vector<const RefIdColumn*>& columns) const
+        void getColumns(std::vector<const RefIdColumn*>& columns) const override
         {
             BaseColumns::getColumns(columns);
             columns.push_back(mLevList);
