@@ -1668,14 +1668,12 @@ target_link_options(
 )
 
 if(WIN32)
-    # `DXGI` names the display adapters the launcher asks about before Vulkan exists, and `wtsapi32` the session a
-    # measured run stands in (`Platform::Process::desktopSession`).
+    # `DXGI` names the display adapters the launcher asks about before Vulkan exists.
     target_link_libraries(
         openmw-components
         PUBLIC
             shlwapi
             dxgi
-            wtsapi32
     )
 endif()
 

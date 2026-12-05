@@ -28,6 +28,8 @@ if(WIN32)
             processwin32.cpp
             wholefilewin32.cpp
     )
+    # The session a run stands in (`Platform::Process::desktopSession`), which no default library answers.
+    target_link_libraries(openmw-platform-io PUBLIC wtsapi32)
 elseif(LINUX)
     target_sources(
         openmw-platform-io
