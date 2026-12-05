@@ -12,6 +12,7 @@
 
 #include <osg/BoundingBox>
 #include <osg/Matrixf>
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
@@ -85,7 +86,8 @@ namespace RtxTool
             {
                 const bool mirrored = (which == 0) == mirroredFirst;
                 Rtx::MeshInstance instance;
-                instance.mTransform = mirrored ? osg::Matrixf::translate(aside, 0.0f, 0.0f) * stood : stood;
+                instance.mTransform
+                    = Rtx::WorldTransform(mirrored ? osg::Matrixf::translate(aside, 0.0f, 0.0f) * stood : stood);
                 instance.mMesh = addBox(scene, mirrored, mirrored ? lift : 0.0f, shuffled);
                 instance.mMaterial = wearing;
                 scene.addInstance(instance);
@@ -409,11 +411,11 @@ namespace RtxTool
             const Rtx::PlacementIndex slot = scene.addInstance(instance);
             const osg::Matrixf there = osg::Matrixf::translate(5.0f, 0.0f, 0.0f);
             if (jumped)
-                scene.placements().jump(slot, there);
+                scene.placements().jump(slot, Rtx::WorldTransform(there));
             else
-                scene.placements().move(slot, there, Rtx::Stander::Walk);
+                scene.placements().move(slot, Rtx::WorldTransform(there), Rtx::Stander::Walk);
             if (rippled)
-                scene.addRipple(Rtx::RippleImpulse{ .mAt = osg::Vec2f(1.0f, 2.0f), .mSize = 3.0f });
+                scene.addRipple(Rtx::RippleImpulse{ .mAt = osg::Vec2d(1.0, 2.0), .mSize = 3.0f });
             return spellHash(digestScene(digestParts(scene)));
         }
 
@@ -532,8 +534,8 @@ namespace RtxTool
             scene.clearArrivals();
             EXPECT_EQ(digester.digest(scene), first) << "a part read the geometry the host let go of";
 
-            scene.placements().move(
-                Rtx::PlacementIndex(0), osg::Matrixf::translate(1.0f, 0.0f, 0.0f), Rtx::Stander::Walk);
+            scene.placements().move(Rtx::PlacementIndex(0),
+                Rtx::WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)), Rtx::Stander::Walk);
             const ScenePartDigests moved = digester.digest(scene);
             EXPECT_EQ(moved[static_cast<std::size_t>(ScenePart::Positions)],
                 first[static_cast<std::size_t>(ScenePart::Positions)]);

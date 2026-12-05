@@ -62,6 +62,7 @@ namespace Rtx
         mBuiltStructure = scene.getStructureRevision();
         mBuiltFrom = scene.getIdentity();
         mCounts = scene.placements().getCounts();
+        mOrigin = scene.getOrigin();
 
         // The first copy's set, which the first frame binds before any placement pays it.
         mTextures.sync(FrameSlot{}, uploads);
@@ -171,6 +172,7 @@ namespace Rtx
         const bool baked = bakeGround(placing.mCommands, placing.mSlot, placing.mTimer, placing.mUploads);
 
         mCounts = scene.placements().getCounts();
+        mOrigin = scene.getOrigin();
 
         return posed || built || baked;
     }
@@ -194,6 +196,7 @@ namespace Rtx
         return SceneHeld{
             .mIdentity = mBuiltFrom,
             .mStructureRevision = mBuiltStructure,
+            .mOrigin = mOrigin,
         };
     }
 

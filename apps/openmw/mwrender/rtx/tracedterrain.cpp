@@ -431,7 +431,7 @@ namespace MWRender
                             continue;
 
                         Carrier& carrier = nextCarrier();
-                        carrier.mPlace->setMatrix(placement.mStood.mTransform);
+                        carrier.mPlace->setMatrix(placement.mStood.mTransform.toMatrix());
                         carrier.mPart->show(*placement.mPart->mDrawable);
                         carrier.mMarker->mRefnum = placement.mState.mRefNum;
                         carrier.mPlace->accept(visitor);

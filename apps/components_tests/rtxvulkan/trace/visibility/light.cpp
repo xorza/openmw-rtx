@@ -2155,9 +2155,10 @@ namespace Rtx::Testing
                 }
 
                 scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = scene.addMaterial(material) });
-                scene.addInstance(MeshInstance{ .mTransform = osg::Matrixf::translate(0.0f, 1000.0f, 0.0f),
-                    .mMesh = mesh,
-                    .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = behind }) });
+                scene.addInstance(
+                    MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 1000.0f, 0.0f)),
+                        .mMesh = mesh,
+                        .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = behind }) });
                 scene.addLight(Light{
                     .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
                     .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),

@@ -11,6 +11,7 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
@@ -22,6 +23,7 @@
 
 #include "bottomlevelstore.hpp"
 #include "structurebuild.hpp"
+#include "toplevelpackpass.hpp"
 
 namespace Rtx
 {
@@ -29,7 +31,6 @@ namespace Rtx
     class GpuTimer;
     class Device;
     class SceneDesc;
-    class TopLevelPackPass;
     class Uploads;
     struct Placing;
 
@@ -206,7 +207,8 @@ namespace Rtx
         void recordRefit(VkCommandBuffer commands, GpuTimer* timer);
 
         /// Packs the rows `prepareTopLevel` paid and builds the top level over them.
-        void recordTopLevel(VkCommandBuffer commands, const TopLevelPackPass& pack, GpuTimer* timer);
+        void recordTopLevel(
+            VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer);
 
         /// Writes again the row of every placement of `meshes`, whose structures stand somewhere they did not when
         /// the rows were last written: built, copied, or dropped.
@@ -239,11 +241,15 @@ namespace Rtx
         /// The rows by slot, one copy per frame in flight, which the packing reads the top level's
         /// rows out of. A gap is an inactive row — a reference of nought — and not a row left out,
         /// because a row's index is the slot a hit reads back.
-        SlotTable<VkAccelerationStructureInstanceKHR, PlacementIndex> mRowTable;
+        SlotTable<TopLevelPackPass::Row, PlacementIndex> mRowTable;
 
         /// `mRowTable.getWrites()` when the top level was last built: none before the first build,
         /// which an empty world asks for too, and none again once a structure arrives.
         std::optional<std::uint64_t> mBuiltOverWrites;
+
+        /// The origin the top level was last built about: a frame about another builds it again over the
+        /// rows as they stand, since the packing carries each to the frame's.
+        SceneOrigin mBuiltAbout;
 
         /// Kept across frames and built into again, made anew only when the slot table grows
         /// past what it was sized for: destroyed and created every frame, it would ask the driver

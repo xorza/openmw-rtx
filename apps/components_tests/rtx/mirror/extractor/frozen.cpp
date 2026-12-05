@@ -15,7 +15,6 @@
 #include <osg/LOD>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/PolygonMode>
 #include <osg/StateSet>
@@ -79,8 +78,9 @@ namespace Rtx::Testing
             osg::Vec3f standing() const
             {
                 osg::Vec3f found(-1.0f, -1.0f, -1.0f);
-                mScene.placements().forEachPlaced(
-                    [&](PlacementIndex, const PlacementRow& row) { found = osg::Vec3f() * row.mInstance.mTransform; });
+                mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+                    found = osg::Vec3f(row.mInstance.mTransform.getTrans());
+                });
                 return found;
             }
 
@@ -337,7 +337,7 @@ namespace Rtx::Testing
             frame();
             std::vector<float> standingAt;
             mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-                standingAt.push_back((osg::Vec3f() * row.mInstance.mTransform).x());
+                standingAt.push_back((osg::Vec3f(row.mInstance.mTransform.getTrans())).x());
             });
             std::sort(standingAt.begin(), standingAt.end());
             EXPECT_EQ(standingAt, (std::vector<float>{ 10.0f, 20.0f })) << "the two that stayed did not both stand";

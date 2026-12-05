@@ -15,6 +15,7 @@
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/sceneroom.hpp>
 #include <components/rtx/scene/structurerevision.hpp>
 #include <components/rtx/shaders/scene.h>
@@ -111,6 +112,10 @@ namespace Rtx
         /// What this scene holds, as `SceneHolder::describeHeld` answers it.
         SceneHeld describe() const;
 
+        /// The origin the last placement's lists are described about and its top level was packed about: what a
+        /// frame traced against them is described about, every part of its block that names a place.
+        const SceneOrigin& getOrigin() const { return mOrigin; }
+
         /// `BottomLevelStore::readAnswers`, as `slot`'s.
         void readAnswers(const SceneSlot slot, std::vector<TightSize>& into) { mAcceleration.readAnswers(slot, into); }
 
@@ -195,6 +200,7 @@ namespace Rtx
         /// The scene's counts as they stood at the last placement — `PlacementTable::getCounts`,
         /// copied because the placement is the last time this reads the scene before its trace.
         InstanceCounts mCounts;
+        SceneOrigin mOrigin;
 
         /// The submit a picture of each copy rides, as the timeline value it was recorded for.
         std::array<std::uint64_t, sFrameSlots> mPictureRides{};

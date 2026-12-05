@@ -116,6 +116,7 @@ target_sources(
         rtx/scene/refusals.cpp
         rtx/scene/residentrows.cpp
         rtx/scene/scenedesc.cpp
+        rtx/scene/sceneorigin.cpp
         rtx/scene/textureasks.cpp
         rtx/scene/uvdensity.cpp
         rtx/shaders/brdf.cpp

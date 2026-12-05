@@ -17,7 +17,6 @@
 #include <osg/Geometry>
 #include <osg/Image>
 #include <osg/Matrixd>
-#include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/PositionAttitudeTransform>
 #include <osg/Referenced>
@@ -67,6 +66,7 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 #include <components/rtx/scene/ripple.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/sceneutil/unrefqueue.hpp>
 #include <components/terrain/storage.hpp>
 #include <components/terrain/world.hpp>
@@ -450,8 +450,11 @@ namespace MWRender
         // What the weather drops, walked as a second root, because the sky's mask keeps the world
         // walk out of that subtree: the same systems the rasterizer draws, stood at the eye.
         const osg::Matrixd inverseView = osg::Matrixd::inverse(view);
-        const osg::Vec3f eye = inverseView.getTrans();
-        mEye = eye;
+        const osg::Vec3d eye = inverseView.getTrans();
+        mEye = osg::Vec3f(eye);
+
+        // Before anything is described, since every list the walk refills is described about it.
+        mScene.setOrigin(Rtx::SceneOrigin::nearest(eye));
 
         // And the eye every billboard in the world turns to, which the rasterizer's cull hands its
         // `AutoTransform`s and this walk has to be told.
@@ -463,7 +466,7 @@ namespace MWRender
         // rasterizer's `updateVisible` hid the same plane, so the walk leaves no placement of it.
         mSea->setPosition(osg::Vec3f(mSeaCentre.x(), mSeaCentre.y(), frame.mWorld.mWater.mHeight));
         mSea->setNodeMask(frame.mWorld.mWater.isShown() ? ~0u : 0u);
-        mExtractor.extract(*mSea, osg::Matrixf::identity(), Anchor::Sea, frameNumber);
+        mExtractor.extract(*mSea, osg::Matrixd::identity(), Anchor::Sea, frameNumber);
 
         // The eye, the reach, the world's own grid, the hour and the day-night mode, said once to
         // the ring: what the game has stood for itself is what the ring may not stand again, and
@@ -489,7 +492,7 @@ namespace MWRender
                 .mStatics = mKnobs.mDistantStatics,
                 .mStore = mStore,
             },
-            .mEye = eye,
+            .mEye = mEye,
             .mReach = getReach(),
             .mGroundcoverReach = mKnobs.mGroundcoverReach,
             .mActiveGrid = frame.mTerrain.getActiveGrid(),

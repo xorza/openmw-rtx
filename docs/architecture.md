@@ -301,6 +301,28 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 - **`Rtx::SceneDesc` is everything a backend needs of a world.** It appends and deduplicates, and a slot is never
   renumbered, so a hit reads it as its index. `Rtx::SceneExtractor` mirrors an OSG subtree into it, its identity maps
   living across walks, so a still frame costs what moved; `Rtx::SceneUploader` hands it to the backend once a frame.
+- **The scene's space begins at the corner of the cell grid nearest the eye** (`Rtx::SceneOrigin::nearest`), in x
+  and y, by the user's decision (GitHub #98): the device is handed a place less that corner, taken in doubles and
+  narrowed once, so a float steps by under 0.001 units around the eye on any content, where a far land's own
+  coordinates step by 0.0625 and a head hung on its bone moved a pixel a frame
+  (`research/2026-12-05-a-far-land-on-a-float-grid.md`). A function of the frame's eye and of nothing before it, so a
+  place's picture is the place's. Refused: the eye itself on every frame, as Unity's HDRP and Unreal's translated
+  world space, which moves every top-level instance on every frame the eye does; doubles made of two floats in the
+  shaders, as Unreal's and Godot's large worlds, which a top-level structure cannot take; the world's own coordinates.
+- **A row is laid about the corner nearest its own place** (`InstanceRecord::mAbout`), as Unreal's `FLWCVector` is a
+  tile and an offset, and the device takes the frame's corner off it where it reads the row (`GpuInstance::mTile`,
+  `toplevelpack.comp`), a whole number of tiles: a frame about another corner writes no row. Refused: every row about
+  the frame's corner, written again where the corner moved, which took a land leg's placing from 1.1 ms to 10.5 at the
+  99th percentile on the desk (the same note); that corner held past the half tile to make the rewrite rarer, a hitch
+  all the same and a picture that then depended on where the eye had come from.
+- **What outlives a frame keeps its place in the world** (`Rtx::WorldTransform`), and what a walk describes anew is
+  taken about the frame's corner. Refused: rows carried by the difference at a change, which rounds twice, so a row
+  would hold the origins it had been through and two runs would draw two pictures.
+- **A change of origin resets no history**: the eye's motion is the difference of two blocks' eyes and of the
+  corners they are about (`FrameBefore::mEyeMotion`), and a lamp seen about another origin is the lamp it was
+  (`LampChanges`). What is laid
+  over the world — the fog's field, the cloud sheet, the rain's rings, the sea's tiles, the ripples' window — is
+  handed where the origin lies on it, reduced in doubles on the host.
 - **What the trace draws by is a placement's key, never its slot** (`MeshInstance::mKey`), as Cycles keys an object's
   random number by its name: the ring's slots follow its thread's timing, and two runs drew two pictures. Refused: the
   transform, which moves with an actor; a word of its own for the key, a register more in RADV's `media`.

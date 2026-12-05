@@ -18,7 +18,9 @@
 
 #include "foldedshape.hpp"
 #include "restqueue.hpp"
+#include "sceneorigin.hpp"
 #include "uvdensity.hpp"
+#include "worldtransform.hpp"
 
 namespace Rtx
 {
@@ -119,7 +121,7 @@ namespace Rtx
     struct MeshInstance
     {
         /// Object space to world space.
-        osg::Matrixf mTransform{};
+        WorldTransform mTransform{};
 
         MeshIndex mMesh = sNoRow;
         MaterialIndex mMaterial = sNoRow;
@@ -158,15 +160,18 @@ namespace Rtx
         /// its slot, which follows the order the ring's cells arrived in from the reader's thread.
         std::uint32_t mKey = 0;
 
-        /// The mesh's own box as this places it: the box around its eight corners carried through
+        /// The mesh's own box as this places it about `origin`: the box around its eight corners carried through
         /// the transform, which is eight transforms against a vertex's several hundred. Invalid
         /// where `box` is.
-        osg::BoundingBoxf placedBox(const osg::BoundingBoxf& box) const
+        osg::BoundingBoxf placedBox(const osg::BoundingBoxf& box, const SceneOrigin& origin) const
         {
             osg::BoundingBoxf placed;
             if (box.valid())
+            {
+                const osg::Matrixf transform = origin.about(mTransform);
                 for (std::uint32_t corner = 0; corner < 8; ++corner)
-                    placed.expandBy(box.corner(corner) * mTransform);
+                    placed.expandBy(box.corner(corner) * transform);
+            }
 
             return placed;
         }
@@ -179,6 +184,12 @@ namespace Rtx
     inline float placedScale(const osg::Matrixf& place)
     {
         return osg::Vec3f(place(0, 0), place(0, 1), place(0, 2)).length();
+    }
+
+    /// The same of a placement as it stands in the world, whose linear part is the row's.
+    inline float placedScale(const WorldTransform& place)
+    {
+        return osg::Vec3f(place.linear(0, 0), place.linear(0, 1), place.linear(0, 2)).length();
     }
 
     /// How a mesh's vertices are re-posed every frame, where they are: by bone rows through a rig,

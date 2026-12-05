@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -57,7 +57,7 @@ namespace MWRender
         for (const osg::Vec3f& strike : mStrikes)
             if (strikesWater(strike.z(), water.mHeight))
                 mImpulses.push_back(
-                    Rtx::RippleImpulse{ .mAt = osg::Vec2f(strike.x(), strike.y()), .mSize = sRippleSize });
+                    Rtx::RippleImpulse{ .mAt = osg::Vec2d(strike.x(), strike.y()), .mSize = sRippleSize });
 
         mStrikes.clear();
     }
@@ -83,7 +83,7 @@ namespace MWRender
             // Every frame and not on a timer, as the rasterizer's own field is pressed: a ring a
             // frame is a wake, and one every second and a half is a row of rings.
             const osg::Vec3f at = ptr.getRefData().getPosition().asVec3();
-            mImpulses.push_back(Rtx::RippleImpulse{ .mAt = osg::Vec2f(at.x(), at.y()), .mSize = sRippleSize });
+            mImpulses.push_back(Rtx::RippleImpulse{ .mAt = osg::Vec2d(at.x(), at.y()), .mSize = sRippleSize });
         }
     }
 

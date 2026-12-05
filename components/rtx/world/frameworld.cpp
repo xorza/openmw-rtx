@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cassert>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 #include <osg/Vec2d>
 #include <osg/Vec3d>
@@ -41,8 +43,11 @@ namespace Rtx
         return osg::Vec2f(high, static_cast<float>(seconds - static_cast<double>(high)));
     }
 
-    std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(const osg::Vec2d& carried, const double skySeconds)
+    std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
+        const osg::Vec2d& carried, const double skySeconds, const SceneOrigin& origin)
     {
+        const osg::Vec3d from = origin.getWorld();
+
         // The shader's own turns, and its tiles stepped as `fogShape` steps them.
         const std::array<osg::Vec3f, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
             Shaders::FOG_CHURN_FINE };
@@ -58,27 +63,28 @@ namespace Rtx
 
             // **The air is read from upwind, so the drift goes in with its sign turned**: a bank sits at a
             // fixed coordinate, so sampling further upwind as the clock runs carries it past. Turned as the
-            // scale's read is, because the shader turns the position the drift was taken off.
+            // scale's read is, because the shader turns the position the drift was taken off. **From the
+            // scene's origin**, which the shader's position is taken about.
             const double c = turns[scale].x();
             const double s = turns[scale].y();
-            const osg::Vec2d upwind = -carried;
+            const osg::Vec2d upwind = osg::Vec2d(from.x(), from.y()) - carried;
             const osg::Vec3d churn(churns[scale]);
             const osg::Vec3d moved(c * upwind.x() - s * upwind.y() + churn.x() * skySeconds,
                 s * upwind.x() + c * upwind.y() + churn.y() * skySeconds, churn.z() * skySeconds);
 
-            const auto fraction = [&](const double along) {
-                const double tiles = along / static_cast<double>(tile);
-                return static_cast<float>(tiles - std::floor(tiles));
-            };
-            offsets[scale] = osg::Vec3f(fraction(moved.x()), fraction(moved.y()), fraction(moved.z()));
+            const auto wide = double{ tile };
+            offsets[scale]
+                = osg::Vec3f(partOfTile(moved.x() / wide), partOfTile(moved.y() / wide), partOfTile(moved.z() / wide));
         }
 
         return offsets;
     }
 
-    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
+    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift, const SceneOrigin& origin,
         Shaders::VisibilityConstants& constants, WorldOptions& options)
     {
+        const osg::Vec3d from = origin.getWorld();
+
         const Daylight& day = reading.mDaylight;
 
         // **The day's gain on the whole sky at once, before anything is derived from it**, so the sky's
@@ -141,6 +147,8 @@ namespace Rtx
         if (reading.mOutdoors)
         {
             constants.mClouds = describeClouds(reading.mClouds, deckLight(light.mSunAloft, budget.mMean, moons), sky);
+            constants.mClouds.mAnchor = osg::Vec2f(partOfTile(from.x() * double{ constants.mClouds.mPerTile.x() }),
+                partOfTile(from.y() * double{ constants.mClouds.mPerTile.y() }));
 
             describePatches(reading.mStarRoll, sky, constants.mSkyPatches);
 
@@ -158,7 +166,8 @@ namespace Rtx
         // `(y, x)`. Integrated, not multiplied by the clock (`FogDrift`).
         const osg::Vec2f heading(constants.mClouds.mBearing.y(), constants.mClouds.mBearing.x());
         drift.advance(heading, air.mWind, reading.mSkySeconds);
-        const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets = fogOffsets(drift.get(), reading.mSkySeconds);
+        const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets
+            = fogOffsets(drift.get(), reading.mSkySeconds, origin);
         std::copy(offsets.begin(), offsets.end(), constants.mFogOffsets);
 
         constants.mFogEdge = air.mEdge;
@@ -170,6 +179,15 @@ namespace Rtx
         constants.mWaterTime = splitSeconds(reading.mSeconds);
         options.mWaterSeconds = reading.mSeconds;
         constants.mRainOnWater = reading.mRainOnWater;
+
+        // Whole cells as an integer, which a tile's worth of them is exactly, and the rest as its part of one.
+        const osg::Vec2d ringCells(
+            from.x() / double{ Shaders::RAIN_RING_CELL }, from.y() / double{ Shaders::RAIN_RING_CELL });
+        const osg::Vec2d wholeCells(std::floor(ringCells.x()), std::floor(ringCells.y()));
+        constants.mRainRingCells
+            = Shaders::uvec2(std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.x())),
+                std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y())));
+        constants.mRainRingPart = osg::Vec2f(partOfTile(ringCells.x()), partOfTile(ringCells.y()));
         constants.mShelterHeight = reading.mShelterHeight;
 
         options.mExposureBias = light.mExposureBias;

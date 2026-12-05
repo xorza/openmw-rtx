@@ -11,8 +11,9 @@
 #include <vector>
 
 #include <osg/Matrix>
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/Node>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
@@ -203,7 +204,7 @@ namespace Rtx
         /// @param frame the game's own, which is what tells a semi-active `SceneUtil::Skeleton` it was reached. A
         ///        caller with no actors in its graph can leave it.
         ExtractionStats extract(
-            const osg::Node& node, const osg::Matrixf& transform, std::size_t anchor, std::size_t frame = 0);
+            const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, std::size_t frame = 0);
 
         /// The same, for the walk that is the whole world (the one `retire` is sound after) with what the graph does
         /// not parent walked inside it: the cell ring's ground, statics and lamps, which have no node anywhere. A
@@ -233,7 +234,7 @@ namespace Rtx
         /// @param anchor as `extract` takes it: the rain and the driven effect are two roots the walk cannot tell apart
         ///        by structure.
         ExtractionStats extractPrecipitation(
-            const osg::Node* fall, const osg::Vec3f& eye, std::size_t anchor, std::size_t frame = 0);
+            const osg::Node* fall, const osg::Vec3d& eye, std::size_t anchor, std::size_t frame = 0);
 
         /// What this thread's walks share. Its preprocessor's counts are the thread's and not a
         /// walk's, so whoever owns the frame takes them once, after the frame's last walk.
@@ -347,7 +348,7 @@ namespace Rtx
         /// thing carrying it exists: a torch in an NPC's hand is no cell record.
         /// @param glows what the walk is inside, whose glow the light takes the place of.
         /// @param owner the class of the placement the light hangs under, which a view hides it with.
-        void addLight(const SceneUtil::LightSource& source, const osg::Matrixf& place, double simulationTime,
+        void addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place, double simulationTime,
             WalkGlows& glows, InstanceClass owner);
 
         /// Opens the glow of a magic effect the walk has entered (`Rtx::Glow`) and returns its index, which the walk
@@ -375,7 +376,7 @@ namespace Rtx
         /// Answers whether the placement changes between frames on its own — a particle system, the sea, a mesh that
         /// deforms — which keeps a reference root above it walked.
         bool addDrawable(const osg::Drawable& drawable, std::size_t who, std::span<const Shading> shading,
-            const osg::Matrixf& place, InstanceClass what, WalkGlows& glows, bool jumped, bool lampBody,
+            const osg::Matrixd& place, InstanceClass what, WalkGlows& glows, bool jumped, bool lampBody,
             std::span<osg::Node* const> path);
 
         /// The state set a controller wrote over a node this frame, or null where none writes one, with its flipbooks:
@@ -400,7 +401,7 @@ namespace Rtx
 
         /// What the three walks are, differing only in whether the ring's geometry is asked for
         /// and whether what is placed falls.
-        ExtractionStats walk(const osg::Node& node, const osg::Matrixf& transform, std::size_t anchor,
+        ExtractionStats walk(const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor,
             std::size_t frame, CellStreamer* ring, Placed placed);
 
         /// The maps a frozen root's keys are held in, handed to `mFrozen` at each call.

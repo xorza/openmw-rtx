@@ -339,8 +339,8 @@ namespace RtxTool
                 continue;
 
             Misc::HashState placement;
-            placement.add(std::span<const float>(transform.ptr(), 16));
-            placement.add(std::span<const float>(previous.ptr(), 16));
+            placement.add(transform);
+            placement.add(previous);
             placement.add(opacity);
             placement.add(instanceClass);
             placement.add(clockwise);

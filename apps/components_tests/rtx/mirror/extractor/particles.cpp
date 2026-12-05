@@ -18,7 +18,7 @@
 #include <osg/Image>
 #include <osg/Math>
 #include <osg/Matrix>
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/StateAttribute>
@@ -48,6 +48,7 @@
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/sprite.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
@@ -133,6 +134,19 @@ namespace Rtx::Testing
             walk(*actor, 0, 1);
             ASSERT_EQ(mScene.sprites().size(), 2u);
             EXPECT_FLOAT_EQ(mScene.sprites()[0].mAlpha, 0.0625f);
+
+            // **And about the scene's origin, the sprites and their emitter's ball alike**: from the corner a tile
+            // east of the world's own, each stands 8,192 less along x and as wide as it was.
+            mScene.clearPlacement();
+            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 0.0, 0.0)));
+            walk(*actor, 0, 2);
+            ASSERT_EQ(mScene.sprites().size(), 2u);
+            EXPECT_EQ(mScene.sprites()[0].mPosition, osg::Vec3f(-8092.0f, 0.0f, 10.0f));
+            EXPECT_EQ(mScene.sprites()[1].mPosition, osg::Vec3f(-8092.0f, 0.0f, 18.0f));
+            EXPECT_FLOAT_EQ(mScene.sprites()[0].mRadius, 6.0f);
+            ASSERT_EQ(mScene.emitters().size(), 1u);
+            EXPECT_EQ(mScene.emitters().front().mCentre, osg::Vec3f(-8092.0f, 0.0f, 12.0f));
+            EXPECT_FLOAT_EQ(mScene.emitters().front().mReach, 8.0f);
         }
 
         /// A material that ignores the vertex is read for the colour and the alpha instead, and the particle's own
@@ -249,7 +263,7 @@ namespace Rtx::Testing
                       Rtx::SceneDesc scene(identities);
                       WalkContext context{};
                       SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                      extractor.extract(*plume.mRoot, osg::Matrixf::identity(), 0);
+                      extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
 
                       EXPECT_EQ(scene.emitters().size(), 1u);
                       EXPECT_EQ(scene.sprites().size(), 1u);
@@ -333,7 +347,7 @@ namespace Rtx::Testing
             EXPECT_TRUE(scene.emitters().front().falls());
 
             scene.clearPlacement();
-            extractor.extract(*plume.mRoot, osg::Matrixf::identity(), 0);
+            extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
             ASSERT_EQ(scene.emitters().size(), 1u);
             EXPECT_FALSE(scene.emitters().front().falls()) << "a walk after a falling one was left falling";
         }
@@ -371,7 +385,7 @@ namespace Rtx::Testing
 
             Rtx::SceneDesc bareScene(identities);
             SceneExtractor bareExtractor(bareScene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-            EXPECT_EQ(bareExtractor.extract(*bare, osg::Matrixf::identity(), 0).mEmitters, 1u);
+            EXPECT_EQ(bareExtractor.extract(*bare, osg::Matrixd::identity(), 0).mEmitters, 1u);
             EXPECT_TRUE(bareScene.textures().getRows().empty()) << "a slot taken for no image";
             ASSERT_EQ(bareScene.emitters().size(), 1u);
             EXPECT_EQ(bareScene.emitters().front().mTexture, Shaders::TEXTURE_NEUTRAL);
@@ -412,7 +426,7 @@ namespace Rtx::Testing
             emit(*unnamed.mParticles, osg::Vec3f(), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
             Rtx::SceneDesc namelessScene(identities);
             SceneExtractor namelessExtractor(namelessScene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-            namelessExtractor.extract(*unnamed.mRoot, osg::Matrixf::identity(), 0);
+            namelessExtractor.extract(*unnamed.mRoot, osg::Matrixd::identity(), 0);
 
             EXPECT_EQ(namelessScene.refusals().count(Refused::Emitter), 1u);
             EXPECT_TRUE(namelessScene.textures().getRows().empty()) << "a slot taken for an image with no name";
@@ -739,7 +753,7 @@ namespace Rtx::Testing
                 {
                     scene.clearPlacement();
                     extractor.setSimulationTime(0.1 * (turn + 1), 0.1);
-                    extractor.extract(*plume.mRoot, osg::Matrixf::identity(), 0);
+                    extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
                 }
 
                 return spriteHeights(scene);
@@ -773,7 +787,7 @@ namespace Rtx::Testing
             {
                 scene.clearPlacement();
                 extractor.setSimulationTime(seconds, 1.0);
-                extractor.extract(*plume.mRoot, osg::Matrixf::identity(), 0);
+                extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
             }
 
             const std::vector<float> heights = spriteHeights(scene);

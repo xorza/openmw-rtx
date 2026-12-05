@@ -110,7 +110,7 @@ namespace Rtx
         /// @param freezes whether the reference roots this walk meets may be frozen and passed: the world walk's, which
         ///        is the one walked again every frame over the same graph.
         void begin(
-            const osg::Matrixf& root, std::size_t frame, std::uint32_t traversal, std::size_t identity, bool freezes);
+            const osg::Matrixd& root, std::size_t frame, std::uint32_t traversal, std::size_t identity, bool freezes);
 
         /// Stands the world's clock at `seconds` and moves the emitter clock on by the gap since
         /// the last call. See `SceneExtractor::setSimulationTime`.
@@ -151,9 +151,10 @@ namespace Rtx
         /// Runs one node of an `osgParticle` simulation, if that is what this node is. See below.
         bool stepParticles(osg::Node& node, NodeKind kind);
 
-        /// Where the node being visited stands in the world, narrowed to single precision here and
-        /// not before, so a placement lands on the bits `computeLocalToWorld` would have landed it.
-        osg::Matrixf placed() const { return osg::Matrixf(mHere) * mRoot; }
+        /// Where the node being visited stands in the world, in the doubles the graph composes it in: what
+        /// outlives the frame keeps it so (`WorldTransform`), and what the frame describes anew narrows it about
+        /// the scene's origin (`SceneOrigin::about`), each once.
+        osg::Matrixd placed() const { return mHere * mRoot; }
 
         /// Whether `node` jumped, or stands under a node that did: asked of its identity where
         /// the game stamped one, and of nothing while nothing jumped.
@@ -212,7 +213,7 @@ namespace Rtx
 
         WalkGlows mInside;
 
-        osg::Matrixf mRoot;
+        osg::Matrixd mRoot;
         std::size_t mFrame = 0;
 
         /// The last number this walk posed at, so a caller handing back a stale one is caught.
@@ -273,7 +274,7 @@ namespace Rtx
     }
 
     void SceneExtractor::Traversal::begin(
-        const osg::Matrixf& root, std::size_t frame, std::uint32_t traversal, std::size_t identity, const bool freezes)
+        const osg::Matrixd& root, std::size_t frame, std::uint32_t traversal, std::size_t identity, const bool freezes)
     {
         // The whole of what a traversal number promises. A state-set controller and an
         // `osg::Sequence` each keep the last number they ran at and do nothing for one they have
@@ -535,7 +536,7 @@ namespace Rtx
         // under a cull visitor and this walk is none: `computeMatrix` would keep whatever rotation a cull last left,
         // which here is the one the file was authored with.
         if (const auto* billboard = as<NifOsg::AutoTransform>(kind, NodeKind::Billboard, node); billboard != nullptr)
-            mHere.preMult(facingEye(*billboard, osg::Matrixd(above) * osg::Matrixd(mRoot), mEye));
+            mHere.preMult(facingEye(*billboard, above * mRoot, mEye));
         else
             node.computeLocalToWorldMatrix(mHere, this);
 
@@ -631,7 +632,7 @@ namespace Rtx
     }
 
     ExtractionStats SceneExtractor::extract(
-        const osg::Node& node, const osg::Matrixf& transform, std::size_t anchor, std::size_t frame)
+        const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, std::size_t frame)
     {
         return walk(node, transform, anchor, frame, nullptr, Placed::Standing);
     }
@@ -641,16 +642,16 @@ namespace Rtx
     {
         assert(ring.adoptsThrough(*this) && "a ring made on another extractor adopts into its scene");
 
-        return walk(root, osg::Matrixf::identity(), anchor, frame, &ring, Placed::Standing);
+        return walk(root, osg::Matrixd::identity(), anchor, frame, &ring, Placed::Standing);
     }
 
     ExtractionStats SceneExtractor::extractPrecipitation(
-        const osg::Node* fall, const osg::Vec3f& eye, const std::size_t anchor, const std::size_t frame)
+        const osg::Node* fall, const osg::Vec3d& eye, const std::size_t anchor, const std::size_t frame)
     {
         if (fall == nullptr)
             return {};
 
-        return walk(*fall, osg::Matrixf::translate(eye), anchor, frame, nullptr, Placed::Falling);
+        return walk(*fall, osg::Matrixd::translate(eye), anchor, frame, nullptr, Placed::Falling);
     }
 
     SceneExtractor::WalkGuard::WalkGuard(
@@ -674,7 +675,7 @@ namespace Rtx
         mPhase.step(Phase::Between, Phase::Walking);
     }
 
-    ExtractionStats SceneExtractor::walk(const osg::Node& node, const osg::Matrixf& transform, std::size_t anchor,
+    ExtractionStats SceneExtractor::walk(const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor,
         std::size_t frame, CellStreamer* const ring, const Placed placed)
     {
         ExtractionStats stats;
@@ -815,9 +816,11 @@ namespace Rtx
         return mMaterials.animate(node, placement, mWalk.get());
     }
 
-    void SceneExtractor::addLight(const SceneUtil::LightSource& source, const osg::Matrixf& place,
+    void SceneExtractor::addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place,
         double simulationTime, WalkGlows& glows, const InstanceClass owner)
     {
+        const osg::Vec3f position = mScene.getOrigin().about(place.getTrans());
+
         // The recorded colours and this frame's scalars, never the colours the rasterizer draws
         // from (`lightColour`). `LightSource::getEmpty` drops no light: it means the model this light
         // hangs on has no geometry, which is a rasterizer's reason to skip a light, and a `LIGH`
@@ -827,9 +830,8 @@ namespace Rtx
         // The radius the content states, and not the cut-off the rasterizer widened it to: a
         // bolt's is its spell's area, which `ProjectileManager` writes there.
         const float radius = source.getSourceRadius();
-        const Result<std::optional<Light>, std::string_view> made = isSpellLight(source)
-            ? makeSpellLight(colour, radius, place.getTrans())
-            : makeLight(colour, radius, place.getTrans());
+        const Result<std::optional<Light>, std::string_view> made
+            = isSpellLight(source) ? makeSpellLight(colour, radius, position) : makeLight(colour, radius, position);
         if (!made.isOk())
         {
             mScene.refusals().refuse(Refused::Lamp, source.getName(), made.error());
@@ -870,10 +872,15 @@ namespace Rtx
     }
 
     bool SceneExtractor::addDrawable(const osg::Drawable& drawable, const std::size_t who,
-        const std::span<const Shading> shading, const osg::Matrixf& place, const InstanceClass what, WalkGlows& glows,
+        const std::span<const Shading> shading, const osg::Matrixd& place, const InstanceClass what, WalkGlows& glows,
         const bool jumped, const bool lampBody, const std::span<osg::Node* const> path)
     {
         ExtractionStats& stats = mPass.getStats();
+
+        // What the frame describes anew of this drawable — its sprites, its sheet's glow — is described about the
+        // scene's origin; a placement keeps the world's place.
+        const WorldTransform stands(place);
+        const osg::Matrixf about = mScene.getOrigin().about(stands);
 
         // Asked before the geometry, because a particle system is an `osg::Drawable` with no
         // triangles in it at all: its sprites *are* the drawing, and they leave here as a run of
@@ -881,7 +888,7 @@ namespace Rtx
         const NodeKind kind = mKinds.of(drawable);
         if (const auto* particles = as<const osgParticle::ParticleSystem>(kind, NodeKind::ParticleSystem, drawable))
         {
-            mEmitters.add(*particles, shading, place, flameGlow(glows, what), what == InstanceClass::FirstPerson);
+            mEmitters.add(*particles, shading, about, flameGlow(glows, what), what == InstanceClass::FirstPerson);
             return true;
         }
 
@@ -895,7 +902,7 @@ namespace Rtx
         // **A place that is not finite stands nothing**, as a sprite's and a lamp's do not: a NaN
         // in the top level is a structure the trace walks to no answer, every frame it stands. No
         // frozen key, because no resolver met the drawable and a freeze has nothing of it to hold.
-        if (!isFinite(place))
+        if (!isFinite(about))
         {
             mScene.refusals().refuse(Refused::Mesh, drawable.getName(), "its place is not a finite number");
             return false;
@@ -931,7 +938,7 @@ namespace Rtx
         const float fade = shading.empty() ? 1.0f : shading.back().mFade.mPlacement;
 
         const MeshInstance resolved{
-            .mTransform = place,
+            .mTransform = stands,
             .mMesh = mesh,
             .mMaterial = material.mIndex,
             .mTier = mPlaced,
@@ -953,7 +960,7 @@ namespace Rtx
         // `resolve` rewrote the row before this read.
         if (glows.mEffect.has_value() && material.mIndex != sNoRow)
             mGlows[*glows.mEffect].addSheet(
-                mScene.materials().getRows()[material.mIndex], mScene.meshes().getRows()[mesh].mBounds, place, fade);
+                mScene.materials().getRows()[material.mIndex], mScene.meshes().getRows()[mesh].mBounds, about, fade);
 
         if (held == mPlacements.end())
         {
@@ -980,9 +987,9 @@ namespace Rtx
         }
 
         if (jumped)
-            mScene.placements().jump(slot, place);
+            mScene.placements().jump(slot, stands);
         else
-            mScene.placements().move(slot, place, Stander::Walk);
+            mScene.placements().move(slot, stands, Stander::Walk);
         mScene.placements().fade(slot, fade);
         return changes;
     }

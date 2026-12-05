@@ -2,11 +2,13 @@
 
 #include <vector>
 
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/scene/ripple.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
@@ -44,8 +46,9 @@ namespace Rtx
 
         /// Tells the frame block what the shaders divide the media's images by, off the passes that
         /// built them rather than a second statement of the same table: each tile's width and
-        /// texel, the sea's slope and its curvature, whole and as each level resolves it.
-        void describeFrame(Shaders::VisibilityConstants& described) const;
+        /// texel, the sea's slope and its curvature, whole and as each level resolves it; and where on each
+        /// tile the `origin` of the scene the frame is traced against lies, on the heading `described` holds.
+        void describeFrame(const SceneOrigin& origin, Shaders::VisibilityConstants& described) const;
 
         const WavePass& getWaves() const { return mWaves; }
         const RipplePass& getRipples() const { return mRipples; }
@@ -73,8 +76,9 @@ namespace Rtx
         /// Steps the wake under the world's frame, anchored at `eye`, and presses in what `keepRipples` kept, which it
         /// spends. Only for a trace with a sea.
         ///
+        /// @param eye where the eye stands in the world, which the field is laid over.
         /// @param timer null where the run is not being timed.
-        void stepRipples(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, const osg::Vec2f& eye,
+        void stepRipples(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, const osg::Vec2d& eye,
             double waterSeconds, GpuTimer* timer);
 
         /// Synthesises the sea's tiles at `seconds`, where they stand at another moment (`WavePass::holds`): one
@@ -85,8 +89,9 @@ namespace Rtx
         /// @param timer null where the run is not being timed.
         void synthesiseSea(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer);
 
-        /// Tells `sampled` where the wake's field lies, as the last step left it.
-        void placeRipples(Shaders::VisibilityConstants& sampled) const;
+        /// Tells `sampled` where the wake's field lies in the space of the scene about `origin`, as the last step
+        /// left it.
+        void placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const;
 
     private:
         WavePass mWaves;

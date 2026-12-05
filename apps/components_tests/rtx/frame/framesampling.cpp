@@ -63,7 +63,8 @@ namespace Rtx
         /// By hand: the reconstruction's jitter is Halton's at the frame's index plus one, bases two
         /// and three, centred — index five is (1/2 + 1/8, 2/3 + 1/9) less a half, (0.125, 0.27778). The
         /// arms' plane is three wide against the eye's two, so the spread is 1.5 across and one up.
-        /// The eye moved from (7, 20, 30) to (10, 20, 30), three along x.
+        /// The eye moved three along x since the frame before, which its teller says and no block does: two
+        /// blocks may be laid about two origins.
         TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt)
         {
             const Reconstruction jittering{
@@ -74,10 +75,10 @@ namespace Rtx
                 .mSoftEdgeDither = true,
             };
             const InstanceCounts counts{ .mFirstPerson = 1 };
-            Shaders::VisibilityConstants previous = stated();
-            previous.mOrigin = osg::Vec3f(7.0f, 20.0f, 30.0f);
-            previous.mEyes.mWorld.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
-            previous.mEyes.mWorld.mJitter = osg::Vec2f(0.375f, -0.125f);
+            Shaders::VisibilityConstants before = stated();
+            before.mEyes.mWorld.mBasis.mForward = osg::Vec3f(0.0f, 1.0f, 0.0f);
+            before.mEyes.mWorld.mJitter = osg::Vec2f(0.375f, -0.125f);
+            const FrameBefore previous{ .mBlock = before, .mEyeMotion = osg::Vec3f(3.0f, 0.0f, 0.0f) };
 
             const Shaders::VisibilityConstants sampled
                 = sampleFrame(stated(), FrameOptions{}, RenderProfile{}, jittering, counts, &previous);
@@ -131,7 +132,9 @@ namespace Rtx
             EXPECT_EQ(kept.mEyes.mWorld.mBasis.mForward, stated().mEyes.mWorld.mBasis.mForward);
             Shaders::VisibilityConstants next = stated();
             next.mFrame = 5;
-            EXPECT_EQ(sampleFrame(next, FrameOptions{}, RenderProfile{}, jittering, counts, &kept).mPreviousJitter,
+            const FrameBefore keptBefore{ .mBlock = kept, .mEyeMotion = osg::Vec3f() };
+            EXPECT_EQ(
+                sampleFrame(next, FrameOptions{}, RenderProfile{}, jittering, counts, &keptBefore).mPreviousJitter,
                 haltonJitter(4))
                 << "the next frame's previous jitter is this frame's";
 

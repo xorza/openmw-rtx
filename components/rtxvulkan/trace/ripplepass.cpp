@@ -9,6 +9,7 @@
 #include <span>
 #include <utility>
 
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec2i>
 
@@ -110,25 +111,20 @@ namespace Rtx
         });
     }
 
-    osg::Vec2i RipplePass::windowOf(const osg::Vec2f& eye)
+    osg::Vec2i RipplePass::windowOf(const osg::Vec2d& eye)
     {
-        const auto texel = [](const float along) {
-            return static_cast<std::int32_t>(std::floor(along / Shaders::RIPPLE_TEXEL))
+        const auto texel = [](const double along) {
+            return static_cast<std::int32_t>(std::floor(along / double{ Shaders::RIPPLE_TEXEL }))
                 - static_cast<std::int32_t>(sGrid / 2);
         };
 
         return osg::Vec2i(texel(eye.x()), texel(eye.y()));
     }
 
-    osg::Vec2f RipplePass::originOf(const osg::Vec2i& window)
+    osg::Vec2d RipplePass::originOf(const osg::Vec2i& window)
     {
-        return osg::Vec2f(static_cast<float>(window.x()), static_cast<float>(window.y())) * Shaders::RIPPLE_TEXEL;
-    }
-
-    void RipplePass::standWindow(const osg::Vec2i& window)
-    {
-        mWindow = window;
-        mOrigin = originOf(window);
+        return osg::Vec2d(static_cast<double>(window.x()), static_cast<double>(window.y()))
+            * double{ Shaders::RIPPLE_TEXEL };
     }
 
     void RipplePass::record(const VkCommandBuffer commands, const Frame& frame)
@@ -136,7 +132,7 @@ namespace Rtx
         Uploads& uploads = frame.mUploads;
         const FrameSlot slot = frame.mSlot;
         const std::span<const RippleImpulse> impulses = frame.mImpulses;
-        const osg::Vec2f& eye = frame.mEye;
+        const osg::Vec2d& eye = frame.mEye;
         const double waterSeconds = frame.mWaterSeconds;
         GpuTimer* const timer = frame.mTimer;
 
@@ -156,7 +152,7 @@ namespace Rtx
         // nothing to where it stood.
         if (mReset)
         {
-            standWindow(windowOf(eye));
+            mWindow = windowOf(eye);
             mSeenSeconds = waterSeconds;
             mCandidates.clear();
             mOrder = 0;
@@ -192,9 +188,16 @@ namespace Rtx
         // that presses it may stand the window a few texels on, where a ring that misses it presses
         // no texel.
         const osg::Vec2i window = windowOf(eye);
-        const osg::Vec2f origin = originOf(window);
         const auto grid = static_cast<float>(sGrid);
-        const osg::Vec2f eyeAt = (eye - origin) / Shaders::RIPPLE_TEXEL;
+
+        // **In the window's texels, the difference taken in the world's doubles and narrowed once**: within the
+        // window a float holds a texel's part to a ten-thousandth, where the world's coordinate of a far land
+        // held it to a sixteenth of a unit.
+        const auto inTexels = [](const osg::Vec2d& at, const osg::Vec2i& from) {
+            const osg::Vec2d texels = (at - originOf(from)) / double{ Shaders::RIPPLE_TEXEL };
+            return osg::Vec2f(static_cast<float>(texels.x()), static_cast<float>(texels.y()));
+        };
+        const osg::Vec2f eyeAt = inTexels(eye, window);
 
         // **Past what the buffer holds, the nearest the eye, and of two as near the one the game gave
         // first**, kept in a heap of the buffer's size whose top is the one to give up: a crowded
@@ -207,7 +210,7 @@ namespace Rtx
         {
             // Asked as whether it reaches, so an impulse at no place, a NaN the world handed on,
             // reaches nothing: pressed, it would be NaN in every texel of the window.
-            const osg::Vec2f at = (impulse.mAt - origin) / Shaders::RIPPLE_TEXEL;
+            const osg::Vec2f at = inTexels(impulse.mAt, window);
             const float reach = 2.0f * impulse.mSize / Shaders::RIPPLE_TEXEL;
             const bool reaches = at.x() + reach > 0.5f && at.x() - reach < grid - 0.5f && at.y() + reach > 0.5f
                 && at.y() - reach < grid - 0.5f;
@@ -237,15 +240,14 @@ namespace Rtx
         // The window follows the eye by whole texels, and the step reads the old field at the
         // offset the window moved by.
         const osg::Vec2i shift = window - mWindow;
-        standWindow(window);
+        mWindow = window;
 
         std::ranges::sort(mCandidates, {}, &Candidate::mOrder);
         mImpulseScratch.clear();
         for (const Candidate& candidate : mCandidates)
-            mImpulseScratch.push_back(
-                Shaders::GpuRippleImpulse{ .mAt = (candidate.mImpulse.mAt - mOrigin) / Shaders::RIPPLE_TEXEL,
-                    .mRadius = candidate.mImpulse.mSize / Shaders::RIPPLE_TEXEL,
-                    .mPress = candidate.mPress });
+            mImpulseScratch.push_back(Shaders::GpuRippleImpulse{ .mAt = inTexels(candidate.mImpulse.mAt, mWindow),
+                .mRadius = candidate.mImpulse.mSize / Shaders::RIPPLE_TEXEL,
+                .mPress = candidate.mPress });
         mCandidates.clear();
         mOrder = 0;
 

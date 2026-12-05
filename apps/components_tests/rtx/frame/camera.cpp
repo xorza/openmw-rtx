@@ -53,6 +53,18 @@ namespace Rtx
             const osg::Vec3d eye(98765.4321, -87654.321, 1234.5);
             const osg::Vec3f nearest(eye);
 
+            // An inverse in doubles gives the eye back to a few of a double's steps, 1.5e-11 apiece at 98,765.
+            const auto expectEye = [&](const Viewpoint& camera, const char* whose, const std::int32_t step) {
+                EXPECT_NEAR(camera.mEye.x(), eye.x(), 1e-9) << whose << " moved at turn " << step;
+                EXPECT_NEAR(camera.mEye.y(), eye.y(), 1e-9) << whose << " moved at turn " << step;
+                EXPECT_NEAR(camera.mEye.z(), eye.z(), 1e-9) << whose << " moved at turn " << step;
+            };
+
+            // **And its block is laid about the scene's origin**: the corner at 12 and -11 tiles, 98,304 and
+            // -90,112, which leaves 461.4321, 2,457.679 and the height.
+            const SceneOrigin origin = SceneOrigin::nearest(eye);
+            ASSERT_EQ(origin.getWorld(), osg::Vec3d(98304.0, -90112.0, 0.0));
+
             bool floatMoved = false;
             for (std::int32_t step = 0; step < 16; ++step)
             {
@@ -63,9 +75,15 @@ namespace Rtx
                 const osg::Matrixd view = osg::Matrixd::lookAt(eye, eye + look, osg::Vec3d(0.0, 0.0, 1.0));
 
                 const Viewpoint camera = makeCameraFromView(view, 60.0f, 64, 64, sNearPlane, 1000.0f).value();
-                EXPECT_EQ(camera.mOrigin, nearest) << "the eye moved at turn " << step;
-                EXPECT_EQ(makeOrthographicCameraFromView(view, 200.0f, 200.0f, 64, 64, 1.0f, 1000.0f)->mOrigin, nearest)
-                    << "the box's eye moved at turn " << step;
+                expectEye(camera, "the eye", step);
+                expectEye(*makeOrthographicCameraFromView(view, 200.0f, 200.0f, 64, 64, 1.0f, 1000.0f), "the box's eye",
+                    step);
+
+                const Shaders::VisibilityConstants block = constantsFor(camera, origin);
+                EXPECT_FLOAT_EQ(block.mOrigin.x(), 461.4321f) << "at turn " << step;
+                EXPECT_FLOAT_EQ(block.mOrigin.y(), 2457.679f) << "at turn " << step;
+                EXPECT_FLOAT_EQ(block.mOrigin.z(), 1234.5f) << "at turn " << step;
+                EXPECT_EQ(constantsFor(camera, SceneOrigin()).mOrigin, nearest) << "at turn " << step;
 
                 floatMoved = floatMoved || osg::Vec3f(osg::Matrixf::inverse(osg::Matrixf(view)).getTrans()) != nearest;
             }
@@ -117,7 +135,7 @@ namespace Rtx
 
             EXPECT_EQ(camera.mEyes.mWorld.mOrthographic, 1u);
 
-            EXPECT_NEAR(camera.mOrigin.z(), 100.0f, 1e-4f);
+            EXPECT_NEAR(camera.mEye.z(), 100.0, 1e-4);
             EXPECT_NEAR(camera.mEyes.mWorld.mBasis.mForward.z(), -1.0f, 1e-5f);
             EXPECT_NEAR(camera.mEyes.mWorld.mBasis.mRight.x(), 100.0f, 1e-4f);
             EXPECT_NEAR(camera.mEyes.mWorld.mBasis.mUp.y(), 50.0f, 1e-4f);
@@ -223,8 +241,8 @@ namespace Rtx
 
             for (const Viewpoint& viewpoint : cameras)
             {
-                const Shaders::VisibilityConstants camera = constantsFor(viewpoint);
-                EXPECT_EQ(camera.mOrigin, viewpoint.mOrigin);
+                const Shaders::VisibilityConstants camera = constantsFor(viewpoint, SceneOrigin());
+                EXPECT_EQ(camera.mOrigin, osg::Vec3f(viewpoint.mEye));
                 EXPECT_EQ(camera.mEyes.mWorld.mBasis.mRight, viewpoint.mEyes.mWorld.mBasis.mRight);
                 EXPECT_EQ(camera.mEyes.mArms.mWidth, viewpoint.mEyes.mArms.mWidth);
                 EXPECT_EQ(camera.mWaterLevel, -std::numeric_limits<float>::infinity());

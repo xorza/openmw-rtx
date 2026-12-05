@@ -1256,7 +1256,7 @@ namespace Rtx::Testing
                     = Testing::makeCamera(eye, eye + osg::Vec3f(0.0f, -10000.0f, 0.0f), 90.0f, size, size, 100000.0f);
                 camera.mFogUniform = 0.0f;
                 const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets
-                    = fogOffsets(osg::Vec2d(blown), static_cast<double>(seconds));
+                    = fogOffsets(osg::Vec2d(blown), static_cast<double>(seconds), SceneOrigin());
                 std::copy(offsets.begin(), offsets.end(), camera.mFogOffsets);
 
                 const std::vector<float> luminance = airThrough(camera, size);

@@ -56,6 +56,7 @@
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
+#include <components/rtxvulkan/scene/toplevelpackpass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 #include <components/rtxvulkan/shaders/shared/tables.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
@@ -250,8 +251,9 @@ namespace Rtx::Testing
                 scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = reversedUv, .mIndices = sQuadIndices });
             const MaterialIndex blue = scene.addMaterial(
                 Material{ .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("blue.dds")) });
-            scene.addInstance(MeshInstance{
-                .mTransform = osg::Matrixf::translate(0.0f, -50.0f, 0.0f), .mMesh = near, .mMaterial = blue });
+            scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, -50.0f, 0.0f)),
+                .mMesh = near,
+                .mMaterial = blue });
 
             const DeformedMesh body = Testing::addOneBoneBody(
                 scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices });
@@ -332,8 +334,9 @@ namespace Rtx::Testing
             const MaterialIndex blue = scene.addMaterial(
                 Material{ .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("blue.dds")) });
             holds.material(blue);
-            scene.addInstance(MeshInstance{
-                .mTransform = osg::Matrixf::translate(0.0f, -50.0f, 0.0f), .mMesh = mesh, .mMaterial = blue });
+            scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, -50.0f, 0.0f)),
+                .mMesh = mesh,
+                .mMaterial = blue });
 
             // **The slot the scene gave it**, which is what an arrival carries: a texture is
             // written where it belongs rather than after whatever is already there.
@@ -550,11 +553,10 @@ namespace Rtx::Testing
                 << "a world opened at nought was made at the world's room";
 
             // **What the structures work in is counted beside the tables**: at the least the rows
-            // by slot, a row of `VkAccelerationStructureInstanceKHR` a slot in each of the two
+            // by slot, a `TopLevelPackPass::Row` a slot in each of the two
             // copies, and nought where nothing is placed is no scene at all.
             const Rtx::SceneStats& held = mRenderer.getSceneStats();
-            EXPECT_GE(
-                held.mWorkBytes, std::uint64_t{ 2 } * held.mInstanceSlots * sizeof(VkAccelerationStructureInstanceKHR));
+            EXPECT_GE(held.mWorkBytes, std::uint64_t{ 2 } * held.mInstanceSlots * sizeof(TopLevelPackPass::Row));
         }
 
         /// **The pass is built once and kept, because building one compiles a shader** — so the set
@@ -2010,7 +2012,7 @@ namespace Rtx::Testing
             const auto metAt = [&](std::span<const osg::Vec3f, 4> quad, const osg::Matrixf& place, bool clockwise) {
                 SceneDesc scene(identities);
                 addQuad(scene, sWallQuad);
-                scene.addInstance(MeshInstance{ .mTransform = place,
+                scene.addInstance(MeshInstance{ .mTransform = WorldTransform(place),
                     .mMesh = addQuadMesh(scene, quad),
                     .mMaterial = addGrey(scene),
                     .mClockwise = clockwise });

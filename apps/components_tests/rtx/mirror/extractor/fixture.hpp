@@ -16,6 +16,7 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
+#include <osg/Matrixd>
 #include <osg/Matrixf>
 #include <osg/Node>
 #include <osg/NodeVisitor>
@@ -134,7 +135,7 @@ namespace Rtx::Testing
         /// @param frame the game's own, which only a test about a semi-active skeleton needs.
         ExtractionStats walk(const osg::Node& node, std::size_t anchor = 0, std::size_t frame = 0)
         {
-            return mExtractor.extract(node, osg::Matrixf::identity(), anchor, frame);
+            return mExtractor.extract(node, osg::Matrixd::identity(), anchor, frame);
         }
 
         /// Moves the world's clock on by `seconds`, and the emitters' with it.
@@ -156,7 +157,7 @@ namespace Rtx::Testing
     /// transform the walk gave it.
     inline osg::Vec3f placedAt(const Rtx::SceneDesc& scene, Rtx::PlacementIndex index)
     {
-        return osg::Vec3f() * scene.placements().getRows()[index].mInstance.mTransform;
+        return osg::Vec3f(scene.placements().getRows()[index].mInstance.mTransform.getTrans());
     }
 
     /// A skeleton with one bone, and a rig bound rigidly to it.

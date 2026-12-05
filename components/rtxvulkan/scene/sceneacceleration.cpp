@@ -41,7 +41,7 @@ namespace Rtx
         /// the counts are kept as each row is written, and this recounts them from the rows. Every
         /// row read, so for the assert alone.
         [[maybe_unused]] bool blocksCountTheirRows(
-            std::span<const VkAccelerationStructureInstanceKHR> rows, std::span<const std::uint32_t> placed)
+            std::span<const TopLevelPackPass::Row> rows, std::span<const std::uint32_t> placed)
         {
             if (placed.size() != groupsFor(static_cast<std::uint32_t>(rows.size()), Shaders::TOP_LEVEL_PACK_WORKGROUP))
                 return false;
@@ -50,9 +50,8 @@ namespace Rtx
                 const std::size_t first = block * Shaders::TOP_LEVEL_PACK_WORKGROUP;
                 const std::size_t end = std::min<std::size_t>(first + Shaders::TOP_LEVEL_PACK_WORKGROUP, rows.size());
                 const auto counted = std::count_if(rows.begin() + static_cast<std::ptrdiff_t>(first),
-                    rows.begin() + static_cast<std::ptrdiff_t>(end), [](const VkAccelerationStructureInstanceKHR& row) {
-                        return row.accelerationStructureReference != 0;
-                    });
+                    rows.begin() + static_cast<std::ptrdiff_t>(end),
+                    [](const TopLevelPackPass::Row& row) { return row.mInstance.accelerationStructureReference != 0; });
                 if (std::cmp_not_equal(counted, placed[block]))
                     return false;
             }
@@ -110,7 +109,7 @@ namespace Rtx
         writeRows(records, {});
         prepareTopLevel(scene, FrameSlot{}, uploads);
         uploads.order();
-        recordTopLevel(batch.getCommands(), pack, nullptr);
+        recordTopLevel(batch.getCommands(), pack, scene.getOrigin(), nullptr);
     }
 
     void SceneAcceleration::writeGeometry(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes)
@@ -312,7 +311,7 @@ namespace Rtx
         // Whether the rows moved since the top level was last built, and not what this copy owes:
         // there is one top level, so a row the copy before was synced with is in it already. A refit
         // alone still updates it, because a top level caches the bounds of what it names.
-        if (mRowTable.getWrites() == mBuiltOverWrites && mRefit.mBuilds.empty())
+        if (mRowTable.getWrites() == mBuiltOverWrites && mRefit.mBuilds.empty() && mBuiltAbout == scene.getOrigin())
             return false;
 
         prepareTopLevel(scene, placing.mSlot, placing.mUploads);
@@ -325,7 +324,7 @@ namespace Rtx
         if (!mRefit.mBuilds.empty())
             recordRefit(placing.mCommands, placing.mTimer);
 
-        recordTopLevel(placing.mCommands, pack, placing.mTimer);
+        recordTopLevel(placing.mCommands, pack, scene.getOrigin(), placing.mTimer);
         return true;
     }
 
@@ -404,7 +403,7 @@ namespace Rtx
 
         // Counted in its block as the row it replaces is taken out, whatever the record says now.
         std::uint32_t& placed = mBlockPlaced[slot.at() / Shaders::TOP_LEVEL_PACK_WORKGROUP];
-        if (mRowTable.getRows()[slot].accelerationStructureReference != 0)
+        if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0)
             --placed;
 
         // A gap is an inactive row and not a row left out. Its slot is the custom index a hit
@@ -412,9 +411,9 @@ namespace Rtx
         // packing leaves out of what the build reads.
         if (!record.mPlaced)
         {
-            if (changesShape(mRowTable.getRows()[slot], VkAccelerationStructureInstanceKHR{}))
+            if (changesShape(mRowTable.getRows()[slot].mInstance, VkAccelerationStructureInstanceKHR{}))
                 ++mShapes;
-            mRowTable.writeChanged(slot, VkAccelerationStructureInstanceKHR{});
+            mRowTable.writeChanged(slot, TopLevelPackPass::Row{});
             return;
         }
 
@@ -439,7 +438,7 @@ namespace Rtx
             flags |= VK_GEOMETRY_INSTANCE_FORCE_NO_OPAQUE_BIT_KHR;
 
         // Compared, because a placement settling where it moved to is written again as it stands.
-        const VkAccelerationStructureInstanceKHR row{
+        const VkAccelerationStructureInstanceKHR instance{
             .transform = toVulkanTransform(record.mTransform),
             // A row's position is the custom index the shader reads back at a hit.
             .instanceCustomIndex = slot.at() & 0xFFFFFFu,
@@ -455,10 +454,11 @@ namespace Rtx
             .accelerationStructureReference = mBottomLevel.getAddress(record.mMesh),
         };
 
-        if (changesShape(mRowTable.getRows()[slot], row))
+        if (changesShape(mRowTable.getRows()[slot].mInstance, instance))
             ++mShapes;
-        mRowTable.writeChanged(slot, row);
-        if (mRowTable.getRows()[slot].accelerationStructureReference != 0)
+        mRowTable.writeChanged(
+            slot, TopLevelPackPass::Row{ .mInstance = instance, .mTile = record.mAbout.getTile(), .mUnused = 0 });
+        if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0)
             ++placed;
     }
 
@@ -532,7 +532,8 @@ namespace Rtx
         mTopLevelBuild.scratchData.deviceAddress = mTopLevelScratch.get().addressFor();
     }
 
-    void SceneAcceleration::recordTopLevel(VkCommandBuffer commands, const TopLevelPackPass& pack, GpuTimer* timer)
+    void SceneAcceleration::recordTopLevel(
+        VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer)
     {
         // The rows that place an instance and no more: the packing writes exactly those, and the
         // structure is sized past every row there is.
@@ -564,10 +565,12 @@ namespace Rtx
             TopLevelPackPass::Packing{ .mRows = mRowTable.addressFor(mPrepared),
                 .mPacked = mPacked.get().addressFor(),
                 .mStarts = mStarts.at(mPrepared).get().addressFor(),
-                .mCount = rows });
+                .mCount = rows,
+                .mAbout = about });
         vkCmdBuildAccelerationStructuresKHR(commands, 1, &mTopLevelBuild, &ranges);
         barrierAfterBuild(commands);
         mBuiltOverWrites = mRowTable.getWrites();
+        mBuiltAbout = about;
     }
 
     VkDeviceSize SceneAcceleration::getWorkBytes() const

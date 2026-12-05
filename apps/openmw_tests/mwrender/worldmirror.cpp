@@ -13,6 +13,7 @@
 #include <osg/MatrixTransform>
 #include <osg/Matrixd>
 #include <osg/Node>
+#include <osg/Vec2i>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
@@ -44,6 +45,7 @@
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -156,6 +158,30 @@ namespace MWRender
             const Rtx::ExtractionStats gone = mirror.mirror(world.frame(3), view);
             EXPECT_EQ(gone.mInstances, 0u);
             EXPECT_EQ(mirror.getScene().placements().getCounts().mPlaced, 0u) << "a slot traced after its body went";
+        }
+
+        /// **The scene's origin is the corner nearest the frame's eye, whatever eye came before**, so a place's
+        /// picture is the place's wherever the eye came from. An eye 5,000 east is nearest the corner a tile
+        /// east, and back at 3,000 the world's own.
+        TEST(RtxWorldMirrorTest, theScenesOriginIsTheCornerNearestTheFramesEye)
+        {
+            TwoBodyFrame world;
+            Rtx::SceneIdentities identities;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            const auto eyeAt = [](const double east) { return osg::Matrixd::translate(-east, 0.0, 0.0); };
+
+            mirror.mirror(world.frame(1), eyeAt(5000.0));
+            EXPECT_EQ(mirror.getScene().getOrigin().getTile(), osg::Vec2i(1, 0));
+
+            mirror.mirror(world.frame(2), eyeAt(3000.0));
+            EXPECT_EQ(mirror.getScene().getOrigin(), Rtx::SceneOrigin());
+
+            // Where the bodies stand in the world is no origin's.
+            EXPECT_EQ(Rtx::Testing::placedAt(mirror.getScene(), Rtx::PlacementIndex(0)), osg::Vec3f(1.0f, 0.0f, 0.0f));
+
+            // A mirror goes standing nothing.
+            world.mRoot->removeChildren(0, world.mRoot->getNumChildren());
+            mirror.mirror(world.frame(3), eyeAt(3000.0));
         }
 
         /// **What the frame's thread computes from the content is counted once, by the frame that

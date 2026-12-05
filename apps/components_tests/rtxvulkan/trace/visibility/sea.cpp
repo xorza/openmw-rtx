@@ -11,6 +11,7 @@
 
 #include <osg/Math>
 #include <osg/Matrixf>
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
@@ -302,7 +303,8 @@ namespace Rtx::Testing
                 const osg::Matrixf view = osg::Matrixf::lookAt(
                     osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f));
                 Shaders::VisibilityConstants camera = constantsFor(
-                    makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value());
+                    makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value(),
+                    SceneOrigin());
                 camera.mSkyRamp = Testing::sHemisphereRamp;
                 litThroughWater(camera);
                 camera.mWaterTime = splitSeconds(seconds);
@@ -596,7 +598,8 @@ namespace Rtx::Testing
                 const osg::Matrixf view = osg::Matrixf::lookAt(
                     osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f));
                 Shaders::VisibilityConstants camera = constantsFor(
-                    makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value());
+                    makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value(),
+                    SceneOrigin());
 
                 camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
                 camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
@@ -661,7 +664,8 @@ namespace Rtx::Testing
                 const osg::Matrixf view = osg::Matrixf::lookAt(
                     osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f));
                 Shaders::VisibilityConstants camera = constantsFor(
-                    makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value());
+                    makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value(),
+                    SceneOrigin());
                 litThroughWater(camera, 0.0f);
                 camera.mSeaHeading = heading;
 
@@ -672,7 +676,7 @@ namespace Rtx::Testing
                     .mWaterStep = 1.0f / Shaders::RIPPLE_STEP_RATE,
                     .mSetScene = false };
                 shoot(scene, {}, camera, size, stand);
-                scene.addRipple(RippleImpulse{ .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f });
+                scene.addRipple(RippleImpulse{ .mAt = osg::Vec2d(), .mSize = 12.0f });
                 const Frame frame = shoot(scene, {}, camera, size, run);
                 std::vector<float> green;
                 green.reserve(std::size_t{ size } * size);

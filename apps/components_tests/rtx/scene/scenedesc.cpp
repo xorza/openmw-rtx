@@ -1633,8 +1633,8 @@ namespace Rtx
 
             // A move and a fade in the same frame are one row, named once: it is written whole, so a
             // second name would write it again for nothing.
-            const osg::Matrixf stood = scene.placements().getRows()[two].mInstance.mTransform;
-            scene.placements().move(two, osg::Matrixf::translate(0.0f, 0.0f, 5.0f), Stander::Walk);
+            const WorldTransform stood = scene.placements().getRows()[two].mInstance.mTransform;
+            scene.placements().move(two, WorldTransform(osg::Matrixf::translate(0.0f, 0.0f, 5.0f)), Stander::Walk);
             scene.placements().fade(two, 0.25f);
             EXPECT_EQ(sorted(scene.placements().getMoved()), (std::vector{ two }));
             EXPECT_EQ(scene.placements().getRows()[two].mPrevious, stood) << "a move forgot where it was";
@@ -1643,7 +1643,7 @@ namespace Rtx
 
             // **A jump is a row to write with no motion**: where the slot stood is where it stands,
             // so a history at its new pixels is refused. A jump to where it stands is nothing.
-            const osg::Matrixf landed = osg::Matrixf::translate(4000.0f, 0.0f, 5.0f);
+            const WorldTransform landed(osg::Matrixf::translate(4000.0f, 0.0f, 5.0f));
             EXPECT_TRUE(scene.placements().jump(two, landed));
             EXPECT_EQ(sorted(scene.placements().getMoved()), (std::vector{ two }));
             EXPECT_EQ(scene.placements().getRows()[two].mInstance.mTransform, landed);
@@ -1655,7 +1655,7 @@ namespace Rtx
 
             // **And a jump to where a walk moved it, with no hand-over between, is motionless too**: the walk's
             // step is no motion once the slot is said to have jumped there.
-            const osg::Matrixf further = osg::Matrixf::translate(4100.0f, 0.0f, 5.0f);
+            const WorldTransform further(osg::Matrixf::translate(4100.0f, 0.0f, 5.0f));
             EXPECT_TRUE(scene.placements().move(two, further, Stander::Walk));
             EXPECT_FALSE(scene.placements().jump(two, further)) << "it already stands there";
             EXPECT_EQ(scene.placements().getRows()[two].mPrevious, further) << "the walk's step carried as motion";
@@ -1676,6 +1676,13 @@ namespace Rtx
             scene.placements().advance();
             EXPECT_TRUE(scene.placements().getMoved().empty());
             EXPECT_TRUE(scene.placements().getSettled().empty()) << "a slot taken over where it stands has no motion";
+
+            // **A scene taken about another origin names no row to write**: a row is laid about a corner of
+            // its own (`InstanceRecord::mAbout`). Ten tiles along x.
+            const SceneOrigin away = SceneOrigin::nearest(osg::Vec3d(81920.0, 0.0, 0.0));
+            scene.setOrigin(away);
+            EXPECT_EQ(scene.getOrigin(), away);
+            EXPECT_TRUE(scene.placements().getMoved().empty()) << "a row written again for the frame's origin";
         }
 
         TEST(RtxSceneDescTest, anEmitterCarriesItsSpritesAndTheSphereThatHoldsThem)
@@ -2956,8 +2963,9 @@ namespace Rtx
 
             // One unit square at the origin, and a sheet ten thousand across under everything.
             scene.addInstance(MeshInstance{ .mMesh = quad, .mMaterial = ground });
-            scene.addInstance(MeshInstance{
-                .mTransform = osg::Matrixf::scale(10000.0f, 10000.0f, 1.0f), .mMesh = quad, .mMaterial = sea });
+            scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::scale(10000.0f, 10000.0f, 1.0f)),
+                .mMesh = quad,
+                .mMaterial = sea });
 
             const osg::BoundingBoxf everywhere(-1e9f, -1e9f, -1e9f, 1e9f, 1e9f, 1e9f);
             const osg::BoundingBoxf content = scene.getContentBoundsWithin(everywhere);
@@ -2970,8 +2978,9 @@ namespace Rtx
             // rather than dragging the answer out by its whole width, which is what keeps a view of
             // one cell from framing the four cells of ground that reach into it.
             const MeshIndex wide = Testing::addQuadMesh(scene);
-            scene.addInstance(MeshInstance{
-                .mTransform = osg::Matrixf::scale(100.0f, 1.0f, 1.0f), .mMesh = wide, .mMaterial = ground });
+            scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::scale(100.0f, 1.0f, 1.0f)),
+                .mMesh = wide,
+                .mMaterial = ground });
 
             const osg::BoundingBoxf narrow(-1.0f, -1.0f, -1.0f, 4.0f, 4.0f, 4.0f);
             const osg::BoundingBoxf clipped = scene.getContentBoundsWithin(narrow);

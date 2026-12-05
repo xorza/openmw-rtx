@@ -16,7 +16,6 @@
 #include <utility>
 #include <vector>
 
-#include <osg/Vec2f>
 #include <vulkan/vulkan_core.h>
 
 #include <components/crashcatcher/crash.hpp>
@@ -477,7 +476,7 @@ namespace Rtx
         mDevice.getPool().getStaging().trim(sStagingKept);
 
         mMedia.keepRipples(scene);
-        mLampChanges.see(scene.lights());
+        mLampChanges.see(scene.lights(), scene.getOrigin());
     }
 
     DeviceEpoch VulkanRenderer::handOver(
@@ -642,7 +641,7 @@ namespace Rtx
             std::move(placement).end();
 
         mMedia.keepRipples(scene);
-        mLampChanges.see(scene.lights());
+        mLampChanges.see(scene.lights(), scene.getOrigin());
     }
 
     std::optional<std::uint64_t> VulkanRenderer::getSystemHeld() const
@@ -868,7 +867,7 @@ namespace Rtx
     FrameTraced VulkanRenderer::renderFrame(const FrameRequest& request)
     {
         WorldOptions described;
-        FrameTraced traced = mDescriber.describe(request, described);
+        FrameTraced traced = mDescriber.describe(request, mScenes.at(SceneSlot::world()).getOrigin(), described);
         traceFrame(traced.mConstants, request.mOptions, described);
         traced.mShown = mDescriber.showsTaken();
         return traced;
@@ -921,8 +920,9 @@ namespace Rtx
         if (past.losesAny() && past != FramePast::afterEyeLost())
             Log(Debug::Verbose) << "History reset by " << describe(past);
 
+        const std::optional<FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
         Shaders::VisibilityConstants sampled = sampleFrame(
-            camera, options, mProfile, reconstruction, world.getCounts(), mDescriber.reprojectingFrom(past));
+            camera, options, mProfile, reconstruction, world.getCounts(), before.has_value() ? &*before : nullptr);
         world.measureStars(sampled.mStars);
 
         // The rays the misses are counted against: one a pixel of the traced extent, not the shown one.
@@ -961,9 +961,10 @@ namespace Rtx
         // stands in a sea: one field under every picture of this frame.
         if (subject.mSea)
         {
-            mMedia.stepRipples(commands, uploads, mRing.getRecordingSlot(),
-                osg::Vec2f(camera.mOrigin.x(), camera.mOrigin.y()), described.mWaterSeconds, &timer);
-            mMedia.placeRipples(sampled);
+            const osg::Vec3d eye = world.getOrigin().inWorld(camera.mOrigin);
+            mMedia.stepRipples(commands, uploads, mRing.getRecordingSlot(), osg::Vec2d(eye.x(), eye.y()),
+                described.mWaterSeconds, &timer);
+            mMedia.placeRipples(world.getOrigin(), sampled);
             mMedia.synthesiseSea(commands, sampled.mWaterTime, &timer);
         }
 
@@ -1089,7 +1090,7 @@ namespace Rtx
         written.defer();
         mRing.submit(frame, std::move(trace));
 
-        mDescriber.traced(camera, sampled);
+        mDescriber.traced(camera, sampled, world.getOrigin());
     }
 
     void VulkanRenderer::reservePicture(const std::uint32_t width, const std::uint32_t height)
@@ -1119,7 +1120,8 @@ namespace Rtx
     bool VulkanRenderer::traceGuiTexture(
         const GuiSlot texture, const SceneSlot scene, const Viewpoint& view, const GuiTraceOptions& options)
     {
-        return tracePicture(texture, scene, FrameDescriber::describePicture(view, options), options);
+        return tracePicture(
+            texture, scene, FrameDescriber::describePicture(view, mScenes.at(scene).getOrigin(), options), options);
     }
 
     bool VulkanRenderer::tracePicture(const GuiSlot texture, const SceneSlot scene,

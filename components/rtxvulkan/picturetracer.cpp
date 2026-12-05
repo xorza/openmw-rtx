@@ -131,7 +131,7 @@ namespace Rtx
         // The world's ripple field where the picture is of the world, which is the one place it
         // could have a wake in it; a subject of its own stands in no sea.
         if (asked.mOfWorld)
-            parts.mMedia.placeRipples(sampled);
+            parts.mMedia.placeRipples(traced.getOrigin(), sampled);
 
         mZones.beginFrame(sPictureCheckpoint | ++mPictures);
         Batch trace(mDevice.getPool());

@@ -21,6 +21,7 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
+#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/NodeVisitor>
 #include <osg/PrimitiveSet>
@@ -337,7 +338,7 @@ namespace Rtx::Testing
                       Rtx::SceneDesc scene(identities);
                       WalkContext context{};
                       SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                      extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                      extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                       EXPECT_EQ(scene.materials().getRows().size(), 1u);
                       return scene.materials().getRows().items().front();
@@ -430,7 +431,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quadWearing(dark, blend), osg::Matrixf::identity(), 0);
+                extractor.extract(*quadWearing(dark, blend), osg::Matrixd::identity(), 0);
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 return scene.materials().getRows().items().front();
             };
@@ -467,7 +468,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 const Rtx::Material material = scene.materials().getRows().items().front();
@@ -530,7 +531,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                extractor.extract(*quad, osg::Matrixd::identity(), 0);
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 return scene.materials().getRows().items().front();
             };
@@ -731,7 +732,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 return std::pair{ scene.materials().getRows().items().front(),
@@ -837,7 +838,7 @@ namespace Rtx::Testing
             Rtx::SceneDesc scene(identities);
             WalkContext context{};
             SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-            extractor.extract(*both, osg::Matrixf::identity(), 0);
+            extractor.extract(*both, osg::Matrixd::identity(), 0);
 
             ASSERT_EQ(scene.materials().getRows().size(), 2u);
             const auto& rows = scene.textures().getRows();
@@ -1558,7 +1559,7 @@ namespace Rtx::Testing
                     both->accept(update);
 
                     scene.clearPlacement();
-                    extractor.extract(*both, osg::Matrixf::identity(), 0, frame);
+                    extractor.extract(*both, osg::Matrixd::identity(), 0, frame);
 
                     ASSERT_EQ(scene.materials().getRows().size(), 2u) << "on frame " << frame << where;
                     ASSERT_EQ(scene.placements().getRows().size(), 2u) << "on frame " << frame << where;
@@ -1668,7 +1669,7 @@ namespace Rtx::Testing
                     both->accept(update);
 
                     scene.clearPlacement();
-                    extractor.extract(*both, osg::Matrixf::identity(), 0, frame);
+                    extractor.extract(*both, osg::Matrixd::identity(), 0, frame);
 
                     const auto placements = scene.placements().getRows();
                     ASSERT_EQ(placements.size(), 2u) << "on frame " << frame << where;
@@ -1715,7 +1716,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*parent, osg::Matrixf::identity(), 0);
+                extractor.extract(*parent, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.placements().getRows().size(), 1u);
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
@@ -1806,7 +1807,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 return scene.materials().getRows().items().front().mEmissiveColour;
@@ -1846,7 +1847,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*root, osg::Matrixf::identity(), 0);
+                extractor.extract(*root, osg::Matrixd::identity(), 0);
 
                 const std::span<const Light> lights = scene.lights();
                 return std::vector<Light>(lights.begin(), lights.end());
@@ -1875,7 +1876,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.extract(*quad, osg::Matrixf::identity(), 0);
+                extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
                 return scene.materials().getRows()[MaterialIndex(0)].mTwoSided;
@@ -1919,7 +1920,7 @@ namespace Rtx::Testing
 
             Rtx::SceneDesc plain(identities);
             SceneExtractor other(plain, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-            other.extract(*quad, osg::Matrixf::identity(), 0);
+            other.extract(*quad, osg::Matrixd::identity(), 0);
             EXPECT_FALSE(plain.meshes().getRows()[MeshIndex(0)].mShape.mSheet);
             EXPECT_EQ(plain.meshes().getRows()[MeshIndex(0)].getTriangleCount(), 2u);
         }
@@ -1955,7 +1956,7 @@ namespace Rtx::Testing
             {
                 Rtx::SceneDesc scene(identities);
                 SceneExtractor silent(scene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
-                silent.extract(*root, osg::Matrixf::identity(), 0);
+                silent.extract(*root, osg::Matrixd::identity(), 0);
 
                 ASSERT_EQ(scene.materials().getRows().size(), 3u);
                 for (const Rtx::Material& material : scene.materials().getRows())

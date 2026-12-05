@@ -13,13 +13,14 @@
 #include <osg/Image>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/Referenced>
 #include <osg/StateAttribute>
 #include <osg/StateSet>
 #include <osg/Uniform>
 #include <osg/UserDataContainer>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
@@ -37,6 +38,7 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/lampbody.hpp>
 #include <components/sceneutil/lightcommon.hpp>
@@ -185,6 +187,15 @@ namespace Rtx::Testing
             mScene.clearPlacement();
             walk(*makeSheet(GL_ONE));
             EXPECT_TRUE(mScene.lights().empty());
+
+            // **About the scene's origin, as everything a walk describes anew is**: from the corner a tile east
+            // of the world's own the same ball stands 8,192 less along x.
+            mScene.clearPlacement();
+            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 0.0, 0.0)));
+            walk(*stood);
+            ASSERT_EQ(mScene.lights().size(), 1u);
+            EXPECT_EQ(mScene.lights().front().mPosition, osg::Vec3f(-7142.0f, 50.0f, 0.0f));
+            EXPECT_FLOAT_EQ(mScene.lights().front().mSourceRadius, 50.0f);
         }
 
         /// A magic effect's flames light the world as the effect's lamp too, read after the walk
@@ -369,6 +380,16 @@ namespace Rtx::Testing
 
             EXPECT_EQ(Shaders::lightFill(lights[0].mTraits), 0.0f) << "a lamp with a diffuse is no fill";
             EXPECT_EQ(lights[0].mSourceRadius, 100.0f / 16.0f);
+
+            // **Each about the scene's origin**: from the corner a tile east and two north of the world's own,
+            // (8,192, 16,384), the three stand 8,182 west and 16,364 south of it, the spell's 64 up as before.
+            mScene.clearPlacement();
+            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 16384.0, 0.0)));
+            walk(*where);
+            ASSERT_EQ(mScene.lights().size(), 3u);
+            EXPECT_EQ(mScene.lights()[0].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 30.0f));
+            EXPECT_EQ(mScene.lights()[1].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 30.0f));
+            EXPECT_EQ(mScene.lights()[2].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 94.0f));
         }
 
         /// **A lamp whose model holds nothing drawn is a lamp with no body** (`Shaders::LIGHT_BODILESS`), by the mark
@@ -620,7 +641,7 @@ namespace Rtx::Testing
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
                 extractor.setSimulationTime(seconds, 0.0);
-                extractor.extract(*lamp, osg::Matrixf::identity(), 0);
+                extractor.extract(*lamp, osg::Matrixd::identity(), 0);
 
                 const std::span<const Rtx::Light> lights = scene.lights();
                 EXPECT_EQ(lights.size(), 1u);

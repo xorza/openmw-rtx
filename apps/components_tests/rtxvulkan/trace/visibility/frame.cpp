@@ -9,8 +9,11 @@
 #include <gtest/gtest.h>
 
 #include <osg/Math>
+#include <osg/Matrixd>
 #include <osg/Matrixf>
 #include <osg/Vec2f>
+#include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
@@ -34,8 +37,11 @@
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
+#include <components/rtx/scene/placementtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
+#include <components/rtx/scene/worldtransform.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/look.h>
@@ -118,12 +124,13 @@ namespace Rtx::Testing
             Frame frame;
 
             frame = shoot(scene, {},
-                constantsFor(makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value()),
+                constantsFor(makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value(),
+                    SceneOrigin()),
                 size);
             const std::uint32_t parallel = frame.mHits;
 
-            frame = shoot(
-                scene, {}, constantsFor(makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value()), size);
+            frame = shoot(scene, {},
+                constantsFor(makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()), size);
             const std::uint32_t pinhole = frame.mHits;
 
             EXPECT_EQ(parallel, 16u * 16u);
@@ -843,6 +850,106 @@ namespace Rtx::Testing
                 EXPECT_LT(std::abs(near), size) << "and stayed on screen";
                 EXPECT_NEAR(near, far, 0.01f) << "by an amount its distance had no say in";
             }
+        }
+
+        /// **A row laid about another corner than the frame's is traced, resolved and reprojected where it
+        /// stands, and a frame that takes another corner moves no row.** By the corner at -118 and 12 tiles a
+        /// wall stands 4,100 east of it, nearest the corner a tile on and laid 4,092 short of that one; the eye
+        /// stands 4,090 east, nearest the first, two hundred units in front of the wall and ten west of its
+        /// middle. The centre ray leans `a = tan 30° / 64` off the axis on two sides and finds the wall
+        /// `200 sqrt(1 + 2a²)` = 200.0163 off.
+        ///
+        /// The wall then turns 0.02 radians about its own place, the eye still: the ray's point is the mesh's
+        /// (-6.0015, 200), which stood 3.9985 east of where it is and two hundred off, `55.426 * 3.9985 / 200` =
+        /// 1.108 pixels. Carried through the row's motion about the frame's corner in place of its own, it
+        /// would have stood `0.02 * 8192` = 164 units from there. The turned wall crosses the eye's axis
+        /// 199.84 off, and 0.02 nearer or farther each unit east: the centre ray leans 1.8 units by then, so its
+        /// distance is 199.86 give or take 0.04.
+        ///
+        /// And the eye steps ten east, past the half tile, so the frame is laid about the wall's corner and the
+        /// two blocks' eyes stand 8,182 apart. The eye is in front of the wall's middle, `200 / cos 0.02` =
+        /// 200.04 off, and the point there stood ten units east of the old eye's axis:
+        /// `55.426 * 10 / 200.04` = 2.771 pixels. No row is written for it
+        /// (`aRowIsLaidAboutTheCornerNearestItsOwnPlace`).
+        TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndReprojectedWhereItStands)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 64;
+            constexpr std::size_t centre = centreOf(size);
+
+            const osg::Vec3d corner(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
+            const osg::Vec3d stands = corner + osg::Vec3d(4100.0, 0.0, 0.0);
+            ASSERT_EQ(SceneOrigin::nearest(stands).getTile(), osg::Vec2i(-117, 12));
+
+            const auto cameraAt = [&](const osg::Vec3d& eye) {
+                const osg::Matrixd view
+                    = osg::Matrixd::lookAt(eye, eye + osg::Vec3d(0.0, 100.0, 0.0), osg::Vec3d(0.0, 0.0, 1.0));
+                Shaders::VisibilityConstants camera
+                    = constantsFor(makeCameraFromView(view, 60.0f, size, size, sNearPlane, 1000000.0f).value(),
+                        SceneOrigin::nearest(eye));
+                camera.mSkyRamp = Testing::sHemisphereRamp;
+                return camera;
+            };
+            struct Seen
+            {
+                osg::Vec3f mMotion;
+                float mDistance = 0.0f;
+            };
+            const auto seen = [&] {
+                std::vector<float> motion;
+                mProbe.readChannel(Channel::Motion, motion);
+                std::vector<float> surface;
+                mProbe.readChannel(Channel::Surface, surface);
+                return Seen{ .mMotion = osg::Vec3f(motion[centre * 4], motion[centre * 4 + 1], motion[centre * 4 + 2]),
+                    .mDistance = Shaders::surfaceDistance(surface[centre * 2 + 1]) };
+            };
+
+            SceneDesc scene(identities);
+            const PlacementIndex wall = scene.addInstance(MeshInstance{
+                .mTransform = WorldTransform(osg::Matrixd::translate(stands)),
+                .mMesh = addQuadMesh(scene, wallAt(200.0f)),
+            });
+
+            const osg::Vec3d eye = corner + osg::Vec3d(4090.0, 0.0, 0.0);
+            scene.setOrigin(SceneOrigin::nearest(eye));
+            ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-118, 12));
+            const Shaders::VisibilityConstants still = cameraAt(eye);
+            EXPECT_EQ(still.mOrigin, osg::Vec3f(4090.0f, 0.0f, 0.0f));
+            EXPECT_EQ(still.mOriginTile, osg::Vec2i(-118, 12));
+
+            EXPECT_EQ(shoot(scene, {}, still, size).mHits, size * size) << "the wall is not where its row says";
+            EXPECT_NEAR(seen().mDistance, 200.0163f, 0.01f);
+            mProbe.traceFrame(still, FrameOptions{});
+            EXPECT_EQ(seen().mMotion.z(), 0.0f) << "a row that stood still, about a corner that is not the frame's";
+
+            scene.placements().move(wall,
+                WorldTransform(osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands)),
+                Stander::Walk);
+            Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
+            scene.placements().advance();
+            mProbe.traceFrame(still, FrameOptions{});
+            const Seen turned = seen();
+            EXPECT_NEAR(turned.mMotion.x(), 1.108f, 0.02f) << "the turn, carried about the row's own corner";
+            EXPECT_NEAR(turned.mMotion.y(), 0.0f, 0.02f);
+            EXPECT_NEAR(turned.mDistance, 199.86f, 0.05f);
+
+            // The frame after, the row settled where it turned to.
+            Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
+            scene.placements().advance();
+            mProbe.traceFrame(still, FrameOptions{});
+
+            const osg::Vec3d stepped = eye + osg::Vec3d(10.0, 0.0, 0.0);
+            scene.setOrigin(SceneOrigin::nearest(stepped));
+            ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-117, 12));
+            const Shaders::VisibilityConstants across = cameraAt(stepped);
+            EXPECT_EQ(across.mOrigin, osg::Vec3f(-4092.0f, 0.0f, 0.0f));
+            Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
+            scene.placements().advance();
+            mProbe.traceFrame(across, FrameOptions{});
+            const Seen walked = seen();
+            EXPECT_NEAR(walked.mMotion.x(), 2.771f, 0.02f) << "the step, across two corners";
+            EXPECT_NEAR(walked.mMotion.y(), 0.0f, 0.02f);
+            EXPECT_NEAR(walked.mDistance, 200.06f, 0.05f);
         }
 
         /// The sky moves when the eye turns and stands still when it walks, and an upscaler is told which.

@@ -15,8 +15,11 @@ namespace Rtx
     void TopLevelPackPass::record(VkCommandBuffer commands, const Packing& what) const
     {
         dispatch(commands, mPipeline,
-            Shaders::TopLevelPackConstants{
-                .mRows = what.mRows, .mPacked = what.mPacked, .mStarts = what.mStarts, .mCount = what.mCount },
+            Shaders::TopLevelPackConstants{ .mRows = what.mRows,
+                .mPacked = what.mPacked,
+                .mStarts = what.mStarts,
+                .mCount = what.mCount,
+                .mOriginTile = what.mAbout.getTile() },
             Groups::along(what.mCount, Shaders::TOP_LEVEL_PACK_WORKGROUP));
 
         // The build reads the packed rows as its instances, which are build input read at the

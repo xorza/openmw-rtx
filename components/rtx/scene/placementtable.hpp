@@ -3,8 +3,6 @@
 #include <span>
 #include <vector>
 
-#include <osg/Matrixf>
-
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slots.hpp>
@@ -12,7 +10,9 @@
 
 #include "material.hpp"
 #include "mesh.hpp"
+#include "sceneorigin.hpp"
 #include "sceneroom.hpp"
+#include "worldtransform.hpp"
 
 namespace Rtx
 {
@@ -33,7 +33,7 @@ namespace Rtx
 
         /// Where the slot stood before the last `advance`, which is what a motion vector is the
         /// difference of.
-        osg::Matrixf mPrevious;
+        WorldTransform mPrevious;
 
         /// What traversal is told about the material the placement wears, as it stood when the
         /// placement was stood or the material last rewritten. Kept here so a fade, a drop and a
@@ -86,13 +86,13 @@ namespace Rtx
         /// Moves the placement in `slot`, and says whether that changed anything. A transform equal
         /// to the one already there writes nothing, which is the ordinary case. Its stander's alone,
         /// as `drop` is: the walk's for what the graph moved, the ring's for a billboard it turns.
-        bool move(PlacementIndex slot, const osg::Matrixf& transform, Stander by);
+        bool move(PlacementIndex slot, const WorldTransform& transform, Stander by);
 
         /// Puts the placement in `slot` at `transform` as though it had always stood there: no
         /// motion, so a history at its new pixels is the old place's and is refused. What the game
         /// put somewhere else in one step — a door, a teleport — and not what walked there. The
         /// walk's alone: the ring stands nothing the game jumps.
-        bool jump(PlacementIndex slot, const osg::Matrixf& transform);
+        bool jump(PlacementIndex slot, const WorldTransform& transform);
 
         /// Says every row wearing `material` now wears `worn` and has to be written again — the
         /// material changed what traversal is told about the surfaces standing on it. A list per
@@ -162,8 +162,9 @@ namespace Rtx
         /// has a box. A mesh with none has no vertices yet; the spheres are described again at every
         /// placement, so the box is read once it arrives.
         /// @param meshes the scene's, whose boxes a placement names.
-        void describePresences(
-            RowSpan<const MeshRange, MeshIndex> meshes, std::vector<Shaders::GpuPresence>& into) const;
+        /// @param origin the scene's, which the spheres are described about.
+        void describePresences(RowSpan<const MeshRange, MeshIndex> meshes, const SceneOrigin& origin,
+            std::vector<Shaders::GpuPresence>& into) const;
 
         /// Settles what a drop took out of `getPresent`, so it can be read.
         void compact() { mPresent.compact(); }

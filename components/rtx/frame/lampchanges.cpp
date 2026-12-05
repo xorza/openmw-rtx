@@ -1,11 +1,15 @@
 #include "lampchanges.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <iterator>
 #include <limits>
 #include <optional>
 #include <tuple>
+
+#include <osg/Vec3d>
+#include <osg/Vec3f>
 
 namespace Rtx
 {
@@ -52,8 +56,9 @@ namespace Rtx
         }
     }
 
-    void LampChanges::see(const std::span<const Light> lights)
+    void LampChanges::see(const std::span<const Light> lights, const SceneOrigin& origin)
     {
+        mSeenAbout = origin;
         mSeen.clear();
         mSeen.reserve(lights.size());
         for (const Light& light : lights)
@@ -61,9 +66,43 @@ namespace Rtx
                 GpuLampSphere{ .mCentre = light.mPosition, .mReach = light.mReach, .mSource = light.mSourceRadius });
     }
 
+    void LampChanges::carrySpent()
+    {
+        const osg::Vec3d shift = mSpentAbout.getWorld() - mSeenAbout.getWorld();
+        const auto widest
+            = [](const osg::Vec3f& at) { return std::max({ std::abs(at.x()), std::abs(at.y()), std::abs(at.z()) }); };
+
+        for (GpuLampSphere& spent : mSpent)
+        {
+            const osg::Vec3f carried(osg::Vec3d(spent.mCentre) + shift);
+
+            // A float's step at a coordinate is no more than the coordinate times the epsilon, and the three
+            // halves of one come to under two.
+            const float within
+                = 2.0f * std::numeric_limits<float>::epsilon() * std::max(widest(spent.mCentre), widest(carried));
+
+            // Sorted by `byPlace`, which is by `x` first.
+            const auto first = std::lower_bound(mSeen.begin(), mSeen.end(), carried.x() - within,
+                [](const GpuLampSphere& lamp, const float x) { return lamp.mCentre.x() < x; });
+            const auto last = std::upper_bound(first, mSeen.end(), carried.x() + within,
+                [](const float x, const GpuLampSphere& lamp) { return x < lamp.mCentre.x(); });
+            const auto stands = std::find_if(first, last, [&](const GpuLampSphere& seen) {
+                return std::abs(seen.mCentre.y() - carried.y()) <= within
+                    && std::abs(seen.mCentre.z() - carried.z()) <= within && seen.mReach == spent.mReach
+                    && seen.mSource == spent.mSource;
+            });
+            spent.mCentre = stands != last ? stands->mCentre : carried;
+        }
+
+        std::sort(mSpent.begin(), mSpent.end(), byPlace);
+        mSpentAbout = mSeenAbout;
+    }
+
     std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye)
     {
         std::sort(mSeen.begin(), mSeen.end(), byPlace);
+        if (mSpentAbout != mSeenAbout)
+            carrySpent();
 
         mWent.clear();
         mWent.reserve(mSpent.size());

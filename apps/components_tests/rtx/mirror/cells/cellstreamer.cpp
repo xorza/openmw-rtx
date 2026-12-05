@@ -35,6 +35,7 @@
 #include <osg/Sequence>
 #include <osg/Switch>
 #include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/Vec4i>
@@ -88,6 +89,7 @@
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/extradata.hpp>
@@ -872,7 +874,7 @@ namespace Rtx::Testing
             std::size_t standing = 0;
             for (const PlacementRow& row : mScene.placements().getRows())
             {
-                const osg::Vec3f stood = osg::Vec3f() * row.mInstance.mTransform;
+                const osg::Vec3f stood = osg::Vec3f(row.mInstance.mTransform.getTrans());
                 if ((stood - expected).length() < 0.01f)
                     ++standing;
             }
@@ -885,7 +887,7 @@ namespace Rtx::Testing
             EXPECT_NEAR(untilted.x(), 3.2f * sCellSize, 0.01f);
             standing = 0;
             for (const PlacementRow& row : mScene.placements().getRows())
-                if ((osg::Vec3f() * row.mInstance.mTransform - untilted).length() < 0.01f)
+                if ((osg::Vec3f(row.mInstance.mTransform.getTrans()) - untilted).length() < 0.01f)
                     ++standing;
             EXPECT_EQ(standing, 1u);
 
@@ -893,7 +895,7 @@ namespace Rtx::Testing
             // the slots follow the order the cells were adopted in, which the reader's thread decides.
             for (const PlacementRow& row : mScene.placements().getRows())
             {
-                const osg::Vec3f stood = osg::Vec3f() * row.mInstance.mTransform;
+                const osg::Vec3f stood = osg::Vec3f(row.mInstance.mTransform.getTrans());
                 if ((stood - expected).length() < 0.01f)
                     EXPECT_EQ(row.mInstance.mKey, placementKeyOf(PlacementKeyKind::Referenced, { 1u, 0u, 0u }));
                 if ((stood - untilted).length() < 0.01f)
@@ -1108,7 +1110,7 @@ namespace Rtx::Testing
                         stood.push_back(Standing{ .mMesh = row.mInstance.mMesh,
                             .mMaterial = row.mInstance.mMaterial,
                             .mClockwise = row.mInstance.mClockwise,
-                            .mAt = osg::Vec3f() * row.mInstance.mTransform });
+                            .mAt = osg::Vec3f(row.mInstance.mTransform.getTrans()) });
                 });
                 // West to east, as the references were placed, 800 units apart: two sheets of one shape are one mesh,
                 // so the mesh alone orders nothing.
@@ -1188,7 +1190,7 @@ namespace Rtx::Testing
                 mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
                     if (row.mInstance.mStander == stander
                         && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain)
-                        found = row.mInstance.mTransform;
+                        found = SceneOrigin().about(row.mInstance.mTransform);
                 });
                 return found;
             };
@@ -1326,6 +1328,17 @@ namespace Rtx::Testing
             EXPECT_EQ(stood.mIntensity, built->mIntensity);
             EXPECT_EQ(stood.mReach, built->mReach);
             EXPECT_EQ(stood.mSourceRadius, built->mSourceRadius);
+
+            // **About the scene's origin, on each walk**: the lamp is held where it stands in the world, and from
+            // the corner four tiles east of the world's own, 32,768, it stands 4,106 east and half a tile north.
+            mScene.clearPlacement();
+            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(4.0 * double{ sCellSize }, 0.0, 0.0)));
+            walk(mWalked++);
+            ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
+            EXPECT_EQ(mScene.lights().front().mPosition, osg::Vec3f(4106.0f, 4096.0f, 70.0f));
+            EXPECT_EQ(mScene.lights().front().mIntensity, stood.mIntensity) << "the same lamp at the same instant";
+            mScene.clearPlacement();
+            mScene.setOrigin(SceneOrigin());
 
             // A second later the flame has moved, because the hour reaches it through the walk.
             mAround.mSimulationTime = 1.0;
@@ -1630,7 +1643,7 @@ namespace Rtx::Testing
             std::vector<osg::Matrixf> lifted;
             mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
                 if (row.mInstance.mTransform.getTrans().z() > 50.0f)
-                    lifted.push_back(row.mInstance.mTransform);
+                    lifted.push_back(SceneOrigin().about(row.mInstance.mTransform));
             });
             ASSERT_EQ(lifted.size(), 1u);
             EXPECT_LT((lifted[0].getTrans() - osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 1020.0f)).length(), 0.01f);

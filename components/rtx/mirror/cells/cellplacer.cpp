@@ -19,6 +19,7 @@
 
 #include <osg/Matrixd>
 #include <osg/Matrixf>
+#include <osg/Vec3d>
 
 #include <components/misc/result.hpp>
 #include <components/rtx/common/finite.hpp>
@@ -34,6 +35,7 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/worldtransform.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
@@ -311,21 +313,23 @@ namespace Rtx
         }
     }
 
-    osg::Matrixf CellPlacer::standingOf(
+    WorldTransform CellPlacer::standingOf(
         const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const
     {
+        // In doubles, as the frame's walk composes a node's place: a part's offset in its model is not rounded
+        // against where a far land stands its reference.
         if (!part.mTurns.has_value())
-            return part.mLocal * reference;
+            return WorldTransform(osg::Matrixd(part.mLocal) * osg::Matrixd(reference));
 
         // Outermost first, each billboard turned in the frame the ones above it left, as the frame's walk turns a
-        // path's; in the width the walk turns in, and narrowed where the transform is handed over.
+        // path's.
         osg::Matrixd standing(reference);
         for (const PreparedTurn& turn : model.turnsOf(*part.mTurns))
         {
             standing = osg::Matrixd(turn.mAbove) * standing;
             standing = facingEye(*turn.mBillboard, standing, mEye) * standing;
         }
-        return osg::Matrixf(osg::Matrixd(part.mTurns->mBelow) * standing);
+        return WorldTransform(osg::Matrixd(part.mTurns->mBelow) * standing);
     }
 
     void CellPlacer::turn(const std::span<Placement> placements, const std::span<const TurnedPlacement> turned)
@@ -376,7 +380,7 @@ namespace Rtx
         held.mLights.clear();
         for (const PreparedLight& lamp : cell.mLights)
             held.mLights.push_back(HeldLight{
-                .mPosition = lamp.mAnchor * lamp.mTransform,
+                .mPosition = osg::Vec3d(lamp.mAnchor) * osg::Matrixd(lamp.mTransform),
                 .mAnchor = lamp.mAnchor,
                 .mContent = lamp.mTransform,
                 .mRecord = lamp.mRecord,
@@ -431,7 +435,8 @@ namespace Rtx
             if (spot.mAt >= cell.mPlacements.size())
             {
                 HeldLight& lamp = cell.mLights[spot.mAt - cell.mPlacements.size()];
-                lamp.mPosition = lamp.mAnchor * (transform != nullptr ? *transform : lamp.mContent);
+                lamp.mPosition
+                    = osg::Vec3d(lamp.mAnchor) * osg::Matrixd(transform != nullptr ? *transform : lamp.mContent);
                 lamp.mState.mAway = away;
                 continue;
             }
@@ -766,8 +771,9 @@ namespace Rtx
             if (!mWord.standsBy(lamp.mState))
                 continue;
 
-            const Result<std::optional<Light>, std::string_view> light = makeLight(lamp.mRecord, lamp.mPosition,
-                around.mSimulationTime, static_cast<std::int32_t>(lamp.mState.mRefNum.mIndex));
+            const Result<std::optional<Light>, std::string_view> light
+                = makeLight(lamp.mRecord, mScene.getOrigin().about(lamp.mPosition), around.mSimulationTime,
+                    static_cast<std::int32_t>(lamp.mState.mRefNum.mIndex));
             // The reader refused a record no light is made of; what is left to refuse is a place the game moved the
             // lamp to, finite and past what a float adds its anchor to.
             if (!light.isOk())

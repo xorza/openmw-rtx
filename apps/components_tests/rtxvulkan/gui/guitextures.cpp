@@ -574,10 +574,12 @@ namespace Rtx
         /// Straight down at a sheet from a hundred units up, over a box two hundred across.
         Shaders::VisibilityConstants makeMapCamera(std::uint32_t extent)
         {
-            Shaders::VisibilityConstants camera = constantsFor(makeOrthographicCameraFromView(
-                osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f)),
-                200.0f, 200.0f, extent, extent, 1.0f, 10000.0f)
-                    .value());
+            Shaders::VisibilityConstants camera = constantsFor(
+                makeOrthographicCameraFromView(
+                    osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f)),
+                    200.0f, 200.0f, extent, extent, 1.0f, 10000.0f)
+                    .value(),
+                SceneOrigin());
 
             // Travelling straight down onto a sheet that faces up, so it is lit square on and the
             // picture is something rather than a coverage mask with nothing in it.
@@ -810,8 +812,8 @@ namespace Rtx
 
             mProbe.tracePicture(first, slot, camera, options);
 
-            ASSERT_TRUE(
-                doll.placements().move(PlacementIndex(0), osg::Matrixf::translate(1000.0f, 0.0f, 0.0f), Stander::Walk));
+            ASSERT_TRUE(doll.placements().move(
+                PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
             mProbe.tracePicture(second, slot, camera, options);
 
@@ -864,9 +866,9 @@ namespace Rtx
 
             SceneDesc scene(identities);
             const MeshIndex sheet = Testing::addQuadMesh(scene, Testing::sheetAt(25.0f, 0.0f));
-            scene.addInstance(
-                MeshInstance{ .mTransform = osg::Matrixf::translate(-50.0f, 0.0f, 0.0f), .mMesh = sheet });
-            scene.addInstance(MeshInstance{ .mTransform = osg::Matrixf::translate(50.0f, 0.0f, 0.0f),
+            scene.addInstance(MeshInstance{
+                .mTransform = WorldTransform(osg::Matrixf::translate(-50.0f, 0.0f, 0.0f)), .mMesh = sheet });
+            scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(50.0f, 0.0f, 0.0f)),
                 .mMesh = sheet,
                 .mClass = InstanceClass::Actor });
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
@@ -1117,23 +1119,23 @@ namespace Rtx
 
             // Out of the camera's box of two hundred altogether, so what the placement did shows as
             // the picture emptying rather than as a sheet a pixel narrower.
-            ASSERT_TRUE(
-                doll.placements().move(PlacementIndex(0), osg::Matrixf::translate(1000.0f, 0.0f, 0.0f), Stander::Walk));
+            ASSERT_TRUE(doll.placements().move(
+                PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
 
             EXPECT_EQ(covered(slot), 0u) << "the placement did not reach the trace";
 
             // **Two placements before one trace**, which is what a drag does. The picture is the
             // second, so a scheme that carried only the first would show the sheet back in the box.
-            ASSERT_TRUE(doll.placements().move(PlacementIndex(0), osg::Matrixf::identity(), Stander::Walk));
+            ASSERT_TRUE(doll.placements().move(PlacementIndex(0), WorldTransform(), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
-            ASSERT_TRUE(
-                doll.placements().move(PlacementIndex(0), osg::Matrixf::translate(1000.0f, 0.0f, 0.0f), Stander::Walk));
+            ASSERT_TRUE(doll.placements().move(
+                PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
 
             EXPECT_EQ(covered(slot), 0u) << "the trace showed the first of two placements";
 
-            ASSERT_TRUE(doll.placements().move(PlacementIndex(0), osg::Matrixf::identity(), Stander::Walk));
+            ASSERT_TRUE(doll.placements().move(PlacementIndex(0), WorldTransform(), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
 
             EXPECT_EQ(covered(slot), 4u) << "a placement brought it back";

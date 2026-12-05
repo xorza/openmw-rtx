@@ -105,7 +105,7 @@ namespace Rtx
             if (!basis.has_value())
                 return std::nullopt;
 
-            Viewpoint camera{ .mOrigin = basis->mOrigin, .mNear = near, .mFar = far };
+            Viewpoint camera{ .mEye = basis->mEye, .mNear = near, .mFar = far };
             camera.mEyes.mWorld = Shaders::Camera{
                 .mBasis = Shaders::Basis{
                     .mForward = basis->mForward,
@@ -124,10 +124,11 @@ namespace Rtx
         }
     }
 
-    Shaders::VisibilityConstants constantsFor(const Viewpoint& view)
+    Shaders::VisibilityConstants constantsFor(const Viewpoint& view, const SceneOrigin& origin)
     {
         Shaders::VisibilityConstants constants = beforeWorld();
-        constants.mOrigin = view.mOrigin;
+        constants.mOrigin = origin.about(view.mEye);
+        constants.mOriginTile = origin.getTile();
         constants.mNear = view.mNear;
         constants.mFar = view.mFar;
         constants.mReach = view.mReach;
@@ -140,7 +141,7 @@ namespace Rtx
         // The rows of the inverse are the eye's axes written in world coordinates, and its
         // translation is where the eye stands.
         ViewBasis basis{
-            .mOrigin = osg::Vec3f(world.getTrans()),
+            .mEye = world.getTrans(),
             .mForward = -osg::Vec3f(
                 static_cast<float>(world(2, 0)), static_cast<float>(world(2, 1)), static_cast<float>(world(2, 2))),
             .mRight = osg::Vec3f(
@@ -153,7 +154,7 @@ namespace Rtx
         // looking at itself, or straight down along the up it was given — into NaN and says it
         // succeeded, and every axis of it then normalises to a length of NaN.
         if (!(basis.mForward.normalize() > 0.f) || !(basis.mRight.normalize() > 0.f) || !(basis.mUp.normalize() > 0.f)
-            || basis.mOrigin.isNaN())
+            || basis.mEye.isNaN())
             return std::nullopt;
 
         return basis;

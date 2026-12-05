@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 #include <osg/Vec2i>
 #include <vulkan/vulkan_core.h>
 
@@ -51,8 +51,8 @@ namespace Rtx
             /// What pressed the water since the frame before, in the order the game gave them.
             std::span<const RippleImpulse> mImpulses = {};
 
-            /// Where the eye stands, which the window follows, and the water's clock.
-            osg::Vec2f mEye;
+            /// Where the eye stands in the world, which the window follows, and the water's clock.
+            osg::Vec2d mEye;
             double mWaterSeconds = 0.0;
 
             /// Where the step's zone goes, or nothing where nobody is counting. Opened only on a frame that
@@ -91,20 +91,17 @@ namespace Rtx
         const Image& getSurface() const { return mSurface; }
         const Image& getCurvature() const { return mCurvature; }
 
-        /// Where the field's window begins, in world units, and how wide it is.
-        const osg::Vec2f& getOrigin() const { return mOrigin; }
+        /// Where the field's window begins in the world, and how wide it is, in units.
+        osg::Vec2d getOrigin() const { return originOf(mWindow); }
         static float getExtent() { return Shaders::RIPPLE_TEXEL * static_cast<float>(Shaders::RIPPLE_GRID); }
 
     private:
         /// Which texel the window would begin at for an eye at `eye`: the eye's own texel less
         /// half the grid, so the eye stands in the middle.
-        static osg::Vec2i windowOf(const osg::Vec2f& eye);
+        static osg::Vec2i windowOf(const osg::Vec2d& eye);
 
-        /// Where `window` begins, in world units.
-        static osg::Vec2f originOf(const osg::Vec2i& window);
-
-        /// Moves the window to `window`, in texels and in world units together.
-        void standWindow(const osg::Vec2i& window);
+        /// Where `window` begins in the world: whole texels, which a double holds exactly.
+        static osg::Vec2d originOf(const osg::Vec2i& window);
 
         const Device& mDevice;
 
@@ -152,9 +149,8 @@ namespace Rtx
         std::uint64_t mPressedAt = 0;
         bool mStill = false;
 
-        /// Where the window begins, in texels and in world units.
+        /// Where the window begins, in texels of the world's lattice.
         osg::Vec2i mWindow;
-        osg::Vec2f mOrigin;
 
         /// The water's clock at the last frame it moved on, whose whole sixtieths are stepped or dropped.
         double mSeenSeconds = 0.0;

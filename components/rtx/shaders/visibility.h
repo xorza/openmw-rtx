@@ -52,6 +52,11 @@ namespace Rtx::Shaders
     {
         vec3 mOrigin;
 
+        /// The corner `mOrigin` and every place in the frame is laid about, in tiles from the world's own
+        /// (`Rtx::SceneOrigin`): what a row laid about a corner of its own is carried from
+        /// (`GpuInstance::mTile`).
+        ivec2 mOriginTile;
+
         /// How a pixel becomes a ray, through the world's eye or the arms'. The eye's own place is
         /// `mOrigin` above and not in here, for the reason `Camera` gives.
         Eyes mEyes;
@@ -189,6 +194,13 @@ namespace Rtx::Shaders
         /// the number the rasterizer hands its water as `rainIntensity`. `rainSlope` reads it.
         float mRainOnWater;
 
+        /// Where the scene's origin lies on the lattice the rain's rings fall on (`RAIN_RING_CELL`), which is the
+        /// world's: how many whole cells from the world's own, two's complement, and what part of one past them.
+        /// `rainSlope` keys an impact by its cell in the world, so a ring stays where it fell when the eye
+        /// leaves its tile (`Rtx::SceneOrigin`).
+        uvec2 mRainRingCells;
+        vec2 mRainRingPart;
+
         /// Which way the wind drives the sea, unit, in the world's XY. **The tiles are spread about
         /// their own +X, and this turns them**: a spectrum built for one heading would be built again
         /// for the next, while a rotation of where the tiles are sampled costs nothing and is exact. It
@@ -200,6 +212,11 @@ namespace Rtx::Shaders
         /// world position into a texture coordinate and a cone width into a level. **Handed over rather
         /// than a shader constant**, so what the shader divides by is what `WavePass` built.
         float mWaveExtent[WAVE_CASCADES];
+
+        /// Where on each of those tiles the scene's origin lies, in the sea's own frame, as a fraction of the
+        /// tile: the tiles repeat over the world and a place is handed in the scene's space
+        /// (`Rtx::SceneOrigin`). Reduced on the host, in double (`Rtx::waveAnchor`).
+        vec2 mWaveAnchor[WAVE_CASCADES];
 
         /// How wide one texel of each of those tiles is, in world units, as its logarithm to base two, in the
         /// same order: the level a footprint of one unit reads, which `waveLevel` takes off a footprint's own
@@ -463,11 +480,11 @@ namespace Rtx::Shaders
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that reads
     // them are different compilers.
-    static_assert(offsetof(VisibilityConstants, mTables) == 1480, "GpuTables must land eight-aligned and last");
+    static_assert(offsetof(VisibilityConstants, mTables) == 1528, "GpuTables must land eight-aligned and last");
     static_assert(offsetof(VisibilityConstants, mTables)
             == offsetof(VisibilityConstants, mPreviousJitter) + sizeof(VisibilityConstants::mPreviousJitter),
         "no implicit pad before GpuTables: name one, so a copy carries it and a comparison reads it");
-    static_assert(sizeof(VisibilityConstants) == 1720, "VisibilityConstants must be scalar-packed on every side");
+    static_assert(sizeof(VisibilityConstants) == 1768, "VisibilityConstants must be scalar-packed on every side");
     static_assert(sizeof(PuffConstants) == 152, "PuffConstants must be scalar-packed on every side");
 #endif
 

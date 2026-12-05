@@ -5,8 +5,10 @@
 
 #include <osg/Matrixd>
 #include <osg/Vec2f>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/visibility.h>
 
@@ -28,7 +30,8 @@ namespace Rtx
     /// A fresh one looks along +Y with +Z up, which is where OpenSceneGraph's identity view looks.
     struct ViewBasis
     {
-        osg::Vec3f mOrigin;
+        /// Where the eye stands in the world, in the doubles a view matrix holds it in.
+        osg::Vec3d mEye;
         osg::Vec3f mForward{ 0.0f, 1.0f, 0.0f };
         osg::Vec3f mRight{ 1.0f, 0.0f, 0.0f };
         osg::Vec3f mUp{ 0.0f, 0.0f, 1.0f };
@@ -47,7 +50,9 @@ namespace Rtx
     /// a block nothing else has described yet.
     struct Viewpoint
     {
-        osg::Vec3f mOrigin;
+        /// Where the eye stands in the world. **In doubles, and never about an origin**: a frame's block is
+        /// laid about its scene's (`constantsFor`), once.
+        osg::Vec3d mEye;
         float mNear = sNearPlane;
         float mFar = sFarPlane;
 
@@ -57,10 +62,10 @@ namespace Rtx
         Shaders::Eyes mEyes{};
     };
 
-    /// The block a frame starts from: `view`, and every field a world describes at what a frame
-    /// with no world over it reads — no sky, no water and no fog. A host hands the viewpoint and the
-    /// world, and the renderer lays one over the other (`describeWorld`).
-    Shaders::VisibilityConstants constantsFor(const Viewpoint& view);
+    /// The block a frame starts from: `view` about `origin`, the origin of the scene it is traced against, and
+    /// every field a world describes at what a frame with no world over it reads — no sky, no water and no fog.
+    /// A host hands the viewpoint and the world, and the renderer lays one over the other (`describeWorld`).
+    Shaders::VisibilityConstants constantsFor(const Viewpoint& view, const SceneOrigin& origin);
 
     /// Whether a camera is built at `verticalFovDegrees`: inside (0°, 180°). At nought the image
     /// plane has no extent and every ray the same direction, at 180° it stands at infinity, and

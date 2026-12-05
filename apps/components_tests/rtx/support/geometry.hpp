@@ -179,7 +179,8 @@ namespace Rtx::Testing
     {
         const MaterialIndex worn = material.has_value() ? *material : addGrey(scene);
         const MeshIndex mesh = addQuadMesh(scene, corners);
-        return scene.addInstance(MeshInstance{ .mTransform = transform, .mMesh = mesh, .mMaterial = worn });
+        return scene.addInstance(
+            MeshInstance{ .mTransform = WorldTransform(transform), .mMesh = mesh, .mMaterial = worn });
     }
 
     /// A mesh, a material and the texture it names, which is how a model arrives, and where it

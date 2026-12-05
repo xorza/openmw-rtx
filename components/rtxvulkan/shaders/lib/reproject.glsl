@@ -15,13 +15,17 @@
 ///
 /// **A delta and not the previous position**, which keeps this honest at Morrowind's distances: the two
 /// positions are six figures long and nearly equal, so subtracting them on the device loses the step.
+///
+/// **Taken about the row's own corner, as its motion is** (`GpuInstance::mTile`): the same point either side of
+/// the subtraction, so a row that did not move gives nought to the bit wherever the frame's corner is.
 vec3 movedBy(GpuInstance instance, vec3 position)
 {
+    const vec3 stands = position - vec3(anchorOf(instance), 0.0);
     const vec4 rows[3] = instance.mMotion;
-    const vec3 was = vec3(dot(rows[0], vec4(position, 1.0)), dot(rows[1], vec4(position, 1.0)),
-        dot(rows[2], vec4(position, 1.0)));
+    const vec3 was = vec3(dot(rows[0], vec4(stands, 1.0)), dot(rows[1], vec4(stands, 1.0)),
+        dot(rows[2], vec4(stands, 1.0)));
 
-    return was - position;
+    return was - stands;
 }
 
 /// How far outside the previous screen a reprojection may claim, in screens.

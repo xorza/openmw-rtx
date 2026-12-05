@@ -3,29 +3,34 @@
 #include <cassert>
 #include <utility>
 
+#include <osg/Vec3d>
+#include <osg/Vec3f>
+
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framesampling.hpp>
 
 namespace Rtx
 {
-    FrameTraced FrameDescriber::describe(const FrameRequest& request, WorldOptions& described)
+    FrameTraced FrameDescriber::describe(
+        const FrameRequest& request, const SceneOrigin& origin, WorldOptions& described)
     {
         assert(request.mSky != nullptr && "a frame described with no sky to read its sheets from");
 
-        FrameTraced traced{ .mConstants = constantsFor(request.mView), .mCarried = {} };
+        FrameTraced traced{ .mConstants = constantsFor(request.mView, origin), .mCarried = {} };
         Shaders::VisibilityConstants& constants = traced.mConstants;
         constants.mRayMask = request.mRayMask;
         constants.mNoLamps = request.mLamps ? 0u : 1u;
         constants.mFrame = request.mSampleFrame;
 
-        describeWorld(request.mWorld, *request.mSky, mDrift, constants, described);
+        describeWorld(request.mWorld, *request.mSky, mDrift, origin, constants, described);
         traced.mCarried = mDrift.get();
         return traced;
     }
 
-    Shaders::VisibilityConstants FrameDescriber::describePicture(const Viewpoint& view, const GuiTraceOptions& options)
+    Shaders::VisibilityConstants FrameDescriber::describePicture(
+        const Viewpoint& view, const SceneOrigin& origin, const GuiTraceOptions& options)
     {
-        Shaders::VisibilityConstants camera = constantsFor(view);
+        Shaders::VisibilityConstants camera = constantsFor(view, origin);
         camera.mSun = Shaders::sunSource(options.mLight.mDirection, options.mLight.mIrradiance);
         camera.mAmbient = options.mLight.mAmbient;
         camera.mNoSkyShadows = 1;
@@ -46,18 +51,28 @@ namespace Rtx
         return past;
     }
 
-    const Shaders::VisibilityConstants* FrameDescriber::reprojectingFrom(const FramePast& past) const
+    std::optional<FrameBefore> FrameDescriber::reprojectingFrom(
+        const FramePast& past, const Shaders::VisibilityConstants& stated, const SceneOrigin& origin) const
     {
-        return past.mReprojectionLost ? nullptr : &*mPrevious;
+        if (past.mReprojectionLost)
+            return std::nullopt;
+
+        // **The two floats first and the corners' whole tiles after, never either eye in the world**: a double
+        // holds both differences where the sum of a float and a far corner would round, so two frames about one
+        // corner move by what their two floats differ by, and the narrowing is the one rounding.
+        const osg::Vec3d between = origin.getWorld() - mPrevious->mAbout.getWorld();
+        const osg::Vec3d moved = osg::Vec3d(stated.mOrigin) - osg::Vec3d(mPrevious->mBlock.mOrigin) + between;
+        return FrameBefore{ .mBlock = mPrevious->mBlock, .mEyeMotion = osg::Vec3f(moved) };
     }
 
-    void FrameDescriber::traced(const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled)
+    void FrameDescriber::traced(const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled,
+        const SceneOrigin& origin)
     {
-        mPrevious = previousOf(stated, sampled);
+        mPrevious = Traced{ .mBlock = previousOf(stated, sampled), .mAbout = origin };
     }
 
     std::optional<std::uint32_t> FrameDescriber::getTracedFrame() const
     {
-        return mPrevious.has_value() ? std::optional(mPrevious->mFrame) : std::nullopt;
+        return mPrevious.has_value() ? std::optional(mPrevious->mBlock.mFrame) : std::nullopt;
     }
 }

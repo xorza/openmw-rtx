@@ -12,6 +12,7 @@
 
 #include <osg/Image>
 #include <osg/Vec2f>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -305,7 +306,7 @@ namespace RtxTool
             if (path.find(needle) == std::string_view::npos)
                 return;
 
-            const osg::Vec3f at = instance.mTransform.getTrans();
+            const osg::Vec3d& at = instance.mTransform.getTrans();
             into.mRecord.note(std::format("  {:.0f}, {:.0f}, {:.0f}   {}\n", at.x(), at.y(), at.z(), path));
             ++met;
         });

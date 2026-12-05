@@ -39,7 +39,7 @@ vec2 cloudUvAt(vec2 crossing, vec2 bearing)
     const vec2 along = vec2(from.x * bearing.x - from.y * bearing.y, from.x * bearing.y + from.y * bearing.x)
         + frame.mOrigin.xy;
 
-    return along * frame.mClouds.mPerTile + vec2(0.0, frame.mClouds.mScroll);
+    return along * frame.mClouds.mPerTile + (frame.mClouds.mAnchor + vec2(0.0, frame.mClouds.mScroll));
 }
 
 /// A step across the layer, in the sheet's own coordinates: `cloudUvAt`'s turn and scale, without

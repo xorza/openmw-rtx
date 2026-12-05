@@ -1,0 +1,103 @@
+# A far land on a float grid — 2026-12-05
+
+What issue #98 reports — parts of a person wobbling in Skyrim: Home of the Nords and Project Cyrodiil — reproduced,
+measured against a place by Seyda Neen, and followed to what holds it, to choose a design and not one more fix. The
+release build at `856d7ba07c` on the desk, a large mod list that loads both lands, the upscaler off unless said,
+1920x1080 at the harness's 60 degrees: a pixel is 0.00107 of a radian, 0.048 units at 45.
+
+## What is seen
+
+- **A resting head steps a pixel or more a frame while the scenery stands**: `film` holding three seconds on an NPC
+  45 units off, the camera still. At `-119,11` (x −966,937) the head's motion from one frame to the next changed by
+  0.65 px at the median, 2.18 at the 90th percentile and 3.72 at the most over the first two seconds, and turned back
+  against the frame before by over half a pixel nine times; by Seyda Neen (x −8,604, y −70,205) 0.012, 0.03 and 0.04,
+  and never. Both idle, both by phase correlation over the head's box with a sub-pixel peak. The rocks behind the far
+  one moved 0.001 px at the most.
+- **A slow flight moves in two short steps and a long one**: 20 units sideways along x in four seconds, 0.0833 units
+  a frame. The far scenery's steps repeat every three frames, 0.08, 0.08 and 0.24 px on a near rock and 0.03, 0.03
+  and 0.07 on far ones, 0.166 px off their median at the 90th percentile; by Seyda Neen a pillar's are 1.13 to 1.17
+  px, every frame. 0.0833 units on a grid of 0.0625 is one step, one step, two. The measure reads a shift of under a
+  tenth of a pixel short, so the ratio is the grid's and the figures are not.
+- **The reporter's video shows the first**: over its second and third seconds the wall and the rock beside the
+  person stand to 0.1 px while the head moves by up to 3.8 px a frame at 790 px wide, back and forth.
+
+## What holds it
+
+- **A float past 524,288 steps by 0.0625 and past 1,048,576 by 0.125**: 0.001 by Seyda Neen's x, 0.0078 by its y,
+  0.0156 at Vvardenfell's edges. 0.0625 units at 45 is 1.3 px. Of the 55 land legs a sampled tour of that content
+  flies, 3 stand on a grid of 0.0078, 15 of 0.0156, 21 of 0.031, 11 of 0.0625 and 5 of 0.125.
+- **A placement is narrowed to floats in the world's own coordinates**: the walk composes a node's place in doubles
+  under its root and multiplies by the root's as floats (`placed`, `components/rtx/mirror/sceneextractor.cpp`), and
+  an instance's row and the top level's are that matrix (`toTransform3x4`). A part that hangs rigid on a bone — a
+  head, a hand's weapon, a pauldron — is an instance, so each moves on the grid by itself.
+- **The eye is narrowed the same way** (`viewBasisOf`, `components/rtx/frame/camera.cpp`), from a view matrix that
+  arrives in doubles.
+- **A skin's bones are not**: they are composed in the skeleton's space (`MeshResolver::pose`), so a body bends
+  smoothly about a root that stands on the grid.
+- **A ray leaving a surface is held**: its start's bound grows with the placement's translation (`placeOf`, NVIDIA's
+  bound), 0.12 units and more out there, so the step off a surface is that much longer and nothing meets itself.
+- **Not measured**: the upscaler's and the denoiser's reprojection, whose world positions stand on the same grid;
+  a first-person arm; a walk.
+
+## What others do
+
+- **The rasterizer under the same game composes in doubles and narrows last**: `osg::Matrix` is `Matrixd`, and a
+  drawable's model-view is the product of two of them, so what reaches the card is relative to the eye.
+- **The top level takes floats and nothing else**: `VkTransformMatrixKHR` is twelve of them, and the card's traversal
+  runs in the space they name.
+- **Relative to the camera, every frame**: Unity's HDRP "translates GameObjects and Lights by the negated world space
+  Camera position before any other geometric transformations affect them. It then sets the world space Camera
+  position to 0", on by default
+  ([Unity](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.0/manual/Camera-Relative-Rendering.html)).
+  Unreal's translated world space "was previously intended to increase precision by working relative to the camera
+  origin", and "it is safe to use floats when working in TranslatedWorldSpace"; Epic recommends it over the wide
+  types, "which results in superior performance while retaining high precision"
+  ([Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/large-world-coordinates-rendering-in-unreal-engine-5)).
+- **Relative to a tile**: Unreal's `FLWCVector` is "Tile * TileSize + Offset, where TileSize represents a constant
+  value that is defined as 256k", still used by some systems; before 5.4 it "resulted in oscillating precision as
+  objects moved through the world" (the same page). Godot names origin shifting for low-end platforms: it "works with
+  single-precision floats, but it introduces more complexity to game logic"
+  ([Godot](https://docs.godotengine.org/en/stable/tutorials/physics/large_world_coordinates.html)) — the game's logic
+  there, which here stays in doubles and is not touched.
+- **Doubles made of two floats in the shader**: Unreal's `DoubleFloat` library and Godot's large world build. "Many
+  of the math functions in the DoubleFloat math library have a substantial performance cost" (Epic); Godot's shaders
+  "do not use double-precision floats for performance reasons" and what a shader computes from a world position by
+  itself — triplanar mapping, particles in world coordinates — "will exhibit visible jittering" (Godot). Neither
+  reaches a ray's traversal.
+- **How far floats are trusted**: Godot's table recommends single precision up to a step of 0.0002 m for a
+  first-person game and 0.0005 m for a third-person one "without rendering artifacts" (the same page). At 70 of
+  this game's units to the metre those are 0.014 and 0.035 units: the grid past 131,072 is over the first, which is
+  Vvardenfell's own edges, and the grid past 524,288 over the second.
+
+## What the cure measured
+
+The working tree over `856d7ba07c`, the same desk, content and measures, a day on: the scene's space begun at the
+corner of the cell grid nearest the eye (`docs/architecture.md`).
+
+- **The far head rests as the near one does**: its motion from one frame to the next changes by 0.006 px at the
+  median, 0.012 at the 90th percentile and 0.08 at the most, and never turns back; by Seyda Neen 0.005, 0.016 and
+  0.07.
+- **The slow flight steps as it did**, 0.215 px off its median at the 90th percentile against 0.212: the eye itself
+  stands on the grid. The harness moves the player's body, whose place the game holds in floats
+  (`ESM::Position`), and 0.0833 units a frame out there are steps of 0.0625, 0.125 and 0.0625. A player's own walk
+  is held the same way.
+- **Every row about the frame's corner was a hitch at each change of corner**: a sampled tour's land legs fly
+  11,000 units a second, half a second a corner. On the fifth leg, 1,548 frames over some 75,000 slots, a frame's placing
+  went from 0.57 ms at the median, 1.07 at the 99th percentile and 1.48 at the worst to 0.44, 10.52 and 22.19, its
+  upload 20.92 of the worst, and the frame's 95th percentile from 3.68 ms to 7.35; the origin was then held to three
+  quarters of a tile, so that was the rarer of two rates.
+- **On the handheld the same design was a hitch a player would feel**: a whole tour of the large mod list, held
+  against the same tour on the release an hour before. A land leg's placing stood at 4.16 ms at the 99th percentile
+  and 6.21 at the worst, at the median over 55 legs, and went to 13.08 and 16.18; 57 findings of a long frame led by
+  placing where the release's flight had 13, the worst of them in rooms, 216.5 ms of which placing was 202.3
+  with no mesh arrived. The device's zones stood where they were, the air's 99th percentile 3.57 ms against 3.64.
+- **A row about the corner nearest its own place writes nothing there**: the same leg's placing 0.48, 1.19 and 1.39,
+  and the frame's 95th percentile 4.10 against the release's 3.68 and 4.11 on its two flights. The device's zones
+  stand at their medians, `tlas` 0.320 ms against 0.324. Six MiB more of device memory at the world's room: eight
+  bytes an instance's row and sixteen a top-level row, a copy a frame in flight.
+- **The pictures move by a rounding**: 59 of the 84 at `files/rtx/views.cfg`, the upscaler off, every one outdoors
+  and the rooms whose eye stands over half a tile from the world's own corner. A picture's pixels that differ by
+  more than 4 of 255 are 0.14% at the most (`red-mountain-crater`), edges; those that differ at all up to 17%
+  (`dubdilla-crystal`), by one.
+- **Two runs agree**: `repeat` over ten pairs, and four processes over `island-crossing`'s 360 frames, which cross a
+  dozen cells. `noise` gives each of its three places the figures it gave before.

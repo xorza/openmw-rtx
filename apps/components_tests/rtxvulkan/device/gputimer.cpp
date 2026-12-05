@@ -10,7 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Matrixf>
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 #include <osg/Vec3f>
 #include <volk.h>
 
@@ -209,7 +209,8 @@ namespace Rtx
             // Moved, because a placement builds the top level only over rows that changed, and a
             // compaction changes them only on a driver whose tight copy is smaller: RADV's copy of
             // this wall is the 448 bytes it was built in.
-            ASSERT_TRUE(scene.placements().move(wallPlaced, osg::Matrixf::translate(0.0f, 50.0f, 0.0f), Stander::Walk));
+            ASSERT_TRUE(scene.placements().move(
+                wallPlaced, WorldTransform(osg::Matrixf::translate(0.0f, 50.0f, 0.0f)), Stander::Walk));
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             const Drawn placed = draw(mRenderer, camera);
 
@@ -323,7 +324,7 @@ namespace Rtx
             // the field is stood on steps nothing and reports no zone; a sixtieth on, the footfall
             // the scene holds is pressed and the step comes first of all, ahead of the sea.
             SceneDesc flooding = wallOverWater(identities);
-            flooding.addRipple(RippleImpulse{ .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f });
+            flooding.addRipple(RippleImpulse{ .mAt = osg::Vec2d(), .mSize = 12.0f });
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), flooding, {});
 
             Shaders::VisibilityConstants standing = flooded;

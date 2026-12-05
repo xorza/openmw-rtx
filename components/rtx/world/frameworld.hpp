@@ -8,6 +8,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/visibility.h>
@@ -144,9 +145,11 @@ namespace Rtx
     osg::Vec2f splitSeconds(double seconds);
 
     /// Where each scale of the fog's field is read from, `Shaders::VisibilityConstants::mFogOffsets`:
-    /// the churn over `skySeconds` and the air `carried` downwind, turned as the scale is turned,
-    /// reduced against the scale's tile in double and handed over as a fraction of it.
-    std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(const osg::Vec2d& carried, double skySeconds);
+    /// the churn over `skySeconds`, the air `carried` downwind and where the scene's `origin` stands in the
+    /// world, which the field is laid over, turned as the scale is turned, reduced against the scale's tile in
+    /// double and handed over as a fraction of it.
+    std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
+        const osg::Vec2d& carried, double skySeconds, const SceneOrigin& origin);
 
     /// Writes the frame's world half into the constants it is traced with, and into `options` what rides
     /// beside them: the exposure's bias, the glare fader, Night-Eye's lift and the sea's clock. The
@@ -156,6 +159,9 @@ namespace Rtx
     ///
     /// @param sky where the sky's own sheets sit in the scene's texture table: made at load
     ///        (`addSkyContent`) and borrowed by every frame, never copied into one.
-    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
+    /// @param origin the origin of the scene the frame is traced against: what is laid over the world and
+    ///        read at a place in the scene's space — the fog's field, the cloud sheet, the rain's rings — is
+    ///        handed where the origin lies on it.
+    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift, const SceneOrigin& origin,
         Shaders::VisibilityConstants& constants, WorldOptions& options);
 }

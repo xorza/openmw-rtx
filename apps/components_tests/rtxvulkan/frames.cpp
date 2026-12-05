@@ -87,7 +87,8 @@ namespace Rtx
             /// instance rows and the top level.
             void moveTo(float away)
             {
-                mScene.placements().move(mInstance, osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f), Stander::Walk);
+                mScene.placements().move(
+                    mInstance, WorldTransform(osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f)), Stander::Walk);
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
             }
 
@@ -156,7 +157,8 @@ namespace Rtx
                 Testing::poseByOneBone(mScene, arrived, Testing::wallAt(-1000.0f), osg::Matrixf::identity());
             }
 
-            mScene.placements().move(mInstance, osg::Matrixf::translate(0.0f, -1000.0f, 0.0f), Stander::Walk);
+            mScene.placements().move(
+                mInstance, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk);
             Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), mScene, {});
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
 
@@ -404,8 +406,8 @@ namespace Rtx
         /// something.
         TEST_F(RtxFramesTest, aRowAppendedWhileTheOtherCopyWasInFlightReachesIt)
         {
-            const PlacementIndex arrived = mScene.addInstance(
-                MeshInstance{ .mTransform = osg::Matrixf::translate(0.0f, -1200.0f, 0.0f), .mMesh = mWall });
+            const PlacementIndex arrived = mScene.addInstance(MeshInstance{
+                .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, -1200.0f, 0.0f)), .mMesh = mWall });
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
             mProbe.traceFrame(ahead(), FrameOptions{});
 
@@ -418,7 +420,7 @@ namespace Rtx
             // round again is reclaimed with its numbers.
             EXPECT_EQ(finishedHits(), sEveryPixel) << "the first wall, before anything moved";
 
-            mScene.placements().move(arrived, osg::Matrixf::identity(), Stander::Walk);
+            mScene.placements().move(arrived, WorldTransform(), Stander::Walk);
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
             mProbe.traceFrame(ahead(), FrameOptions{});
 
@@ -486,12 +488,12 @@ namespace Rtx
                 mScene.clearPlacement();
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
                 mProbe.traceFrame(ahead(), FrameOptions{});
-                mScene.placements().move(mInstance, osg::Matrixf::translate(step), Stander::Walk);
+                mScene.placements().move(mInstance, WorldTransform(osg::Matrixf::translate(step)), Stander::Walk);
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
                 mProbe.traceFrame(ahead(), FrameOptions{});
                 const osg::Vec3f byInstance = centreMotion();
 
-                mScene.placements().move(mInstance, osg::Matrixf::identity(), Stander::Walk);
+                mScene.placements().move(mInstance, WorldTransform(), Stander::Walk);
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
                 mProbe.traceFrame(ahead(), FrameOptions{});
                 mScene.clearPlacement();
@@ -715,7 +717,8 @@ namespace Rtx
         {
             // The fixture's wall walks behind the eye, so what a frame hits is the arrival alone.
             mScene.clearArrivals();
-            mScene.placements().move(mInstance, osg::Matrixf::translate(0.0f, -1000.0f, 0.0f), Stander::Walk);
+            mScene.placements().move(
+                mInstance, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk);
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
             mScene.placements().advance();
             mProbe.traceFrame(ahead(), FrameOptions{});
@@ -1027,12 +1030,12 @@ namespace Rtx
                 const FrameTraced traced = mRenderer.renderFrame(request);
                 finishedHits();
 
-                Shaders::VisibilityConstants expected = constantsFor(request.mView);
+                Shaders::VisibilityConstants expected = constantsFor(request.mView, SceneOrigin());
                 expected.mRayMask = Shaders::MASK_STATIC;
                 expected.mNoLamps = 1;
                 expected.mFrame = 7;
                 WorldOptions options;
-                describeWorld(request.mWorld, sky, drift, expected, options);
+                describeWorld(request.mWorld, sky, drift, SceneOrigin(), expected, options);
                 // The constants the frame uploads, compared byte for byte as the GPU reads them.
                 // NOLINTNEXTLINE(bugprone-suspicious-memory-comparison)
                 EXPECT_EQ(std::memcmp(&traced.mConstants, &expected, sizeof(expected)), 0) << "at " << seconds << " s";

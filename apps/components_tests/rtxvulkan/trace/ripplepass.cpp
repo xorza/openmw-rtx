@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -39,15 +39,14 @@ namespace Rtx
             return (static_cast<std::size_t>(y) * Shaders::RIPPLE_GRID + static_cast<std::size_t>(x)) * 4;
         }
 
-        /// Records a frame of each of `frames` sixtieths on the water's clock, and gives `impulses`
-        /// on the first.
+        /// Records a frame of each of `frames` sixtieths on the water's clock with the eye at `eye`, and gives
+        /// `impulses` on the first.
         void walk(RipplePass& ripples, CommandPool& pool, std::span<const RippleImpulse> impulses,
-            std::span<const double> frames)
+            std::span<const double> frames, const osg::Vec2d& eye = osg::Vec2d())
         {
             Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
                 // The first record stands the window, at a clock that steps nothing.
-                ripples.record(
-                    commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = osg::Vec2f(0.0f, 0.0f) });
+                ripples.record(commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = eye });
                 double clock = 0.0;
                 for (std::size_t at = 0; at < frames.size(); ++at)
                 {
@@ -56,7 +55,7 @@ namespace Rtx
                         { .mUploads = uploads,
                             .mSlot = FrameSlot{ 0 },
                             .mImpulses = at == 0 ? impulses : std::span<const RippleImpulse>(),
-                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mEye = eye,
                             .mWaterSeconds = clock });
                 }
             });
@@ -65,10 +64,10 @@ namespace Rtx
         /// `walk` through `frames` frames each `sixtieths` long — one sixtieth unless a test of the
         /// frame's length says otherwise.
         void run(RipplePass& ripples, CommandPool& pool, std::span<const RippleImpulse> impulses,
-            const std::int32_t frames, const double sixtieths = 1.0)
+            const std::int32_t frames, const double sixtieths = 1.0, const osg::Vec2d& eye = osg::Vec2d())
         {
             const std::vector<double> lengths(static_cast<std::size_t>(frames), sixtieths);
-            walk(ripples, pool, impulses, lengths);
+            walk(ripples, pool, impulses, lengths, eye);
         }
 
         /// How far from the middle texel the ring's outermost crest stands along +x: the last
@@ -132,7 +131,7 @@ namespace Rtx
             // the ring is symmetric about that texel and not about the corner between two.
             const float middle = 0.5f * Shaders::RIPPLE_TEXEL;
             const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(middle, middle), .mSize = 12.0f } };
+                .mAt = osg::Vec2d(middle, middle), .mSize = 12.0f } };
             run(ripples, getPool(), footfall, 60);
 
             const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
@@ -198,7 +197,7 @@ namespace Rtx
         {
             const float middle = 0.5f * Shaders::RIPPLE_TEXEL;
             const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(middle, middle), .mSize = 12.0f } };
+                .mAt = osg::Vec2d(middle, middle), .mSize = 12.0f } };
 
             const auto field = [&](const double each, const std::size_t count, const bool turns) {
                 std::vector<double> frames{ 1.0 };
@@ -222,8 +221,7 @@ namespace Rtx
         /// long leaves, to the bit; and owes nothing after, so a frame of one sixtieth after each takes one step.
         TEST_F(RtxRipplePassTest, aFrameLongerThanItsStepsDropsTheRestOfItsTime)
         {
-            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f } };
+            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f } };
             const auto field = [&](const double sixtieths) {
                 RipplePass ripples(getDevice());
                 const std::array<double, 2> frames{ sixtieths, 1.0 };
@@ -250,11 +248,11 @@ namespace Rtx
             RipplePass ripples(getDevice());
 
             std::vector<RippleImpulse> impulses{ RippleImpulse{
-                .mAt = osg::Vec2f(std::numeric_limits<float>::quiet_NaN(), 0.0f), .mSize = 12.0f } };
-            impulses.insert(impulses.end(), 10, RippleImpulse{ .mAt = osg::Vec2f(5000.0f, 0.0f), .mSize = 12.0f });
+                .mAt = osg::Vec2d(std::numeric_limits<float>::quiet_NaN(), 0.0), .mSize = 12.0f } };
+            impulses.insert(impulses.end(), 10, RippleImpulse{ .mAt = osg::Vec2d(5000.0, 0.0), .mSize = 12.0f });
             impulses.insert(impulses.end(), Shaders::RIPPLE_IMPULSES_MOST,
-                RippleImpulse{ .mAt = osg::Vec2f(100.0f * Shaders::RIPPLE_TEXEL, 0.0f), .mSize = 12.0f });
-            impulses.push_back(RippleImpulse{ .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f });
+                RippleImpulse{ .mAt = osg::Vec2d(100.0 * Shaders::RIPPLE_TEXEL, 0.0), .mSize = 12.0f });
+            impulses.push_back(RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f });
             run(ripples, getPool(), impulses, 10);
 
             const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
@@ -287,7 +285,7 @@ namespace Rtx
             // the ring exactly.
             const float middle = 0.5f * Shaders::RIPPLE_TEXEL;
             const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(middle, middle), .mSize = 4.0f * Shaders::RIPPLE_TEXEL } };
+                .mAt = osg::Vec2d(middle, middle), .mSize = 4.0f * Shaders::RIPPLE_TEXEL } };
             constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
 
             for (const double sixtieths : { 1.0, 0.5, 1.25 })
@@ -305,18 +303,18 @@ namespace Rtx
             const double half = 0.5 / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
             Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
                 ripples.record(
-                    commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = osg::Vec2f(0.0f, 0.0f) });
+                    commands, { .mUploads = uploads, .mSlot = FrameSlot{ 0 }, .mEye = osg::Vec2d(0.0, 0.0) });
                 ripples.record(commands,
                     { .mUploads = uploads,
                         .mSlot = FrameSlot{ 0 },
                         .mImpulses = footfall,
-                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mEye = osg::Vec2d(0.0, 0.0),
                         .mWaterSeconds = half });
                 ripples.record(commands,
                     { .mUploads = uploads,
                         .mSlot = FrameSlot{ 0 },
                         .mImpulses = footfall,
-                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mEye = osg::Vec2d(0.0, 0.0),
                         .mWaterSeconds = 2.0 * half });
             });
             const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
@@ -328,8 +326,7 @@ namespace Rtx
         {
             RipplePass ripples(getDevice());
 
-            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f } };
+            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f } };
             run(ripples, getPool(), footfall, 30);
 
             // The eye walks a hundred texels east between two steps, and the field is read again.
@@ -339,7 +336,7 @@ namespace Rtx
                 ripples.record(commands,
                     { .mUploads = uploads,
                         .mSlot = FrameSlot{ 0 },
-                        .mEye = osg::Vec2f(walked, 0.0f),
+                        .mEye = osg::Vec2d(walked, 0.0),
                         .mWaterSeconds = 31.0 * sixtieth });
             });
             const std::vector<float> after = Testing::readHalves(ripples.getSurface(), 0);
@@ -360,6 +357,37 @@ namespace Rtx
             EXPECT_EQ(atEye, 0.0f) << "still water where the eye went";
         }
 
+        /// **A footfall a million units out presses the field one by the world's own origin does, to the bit.** The
+        /// window begins at whole texels and a press is laid on it by a difference taken in double, so 386,774
+        /// texels west and 37,790 north change nothing a texel holds. A float there steps by a sixteenth of a
+        /// unit, a fortieth of a texel, and held the press at -966,933.75 for -966,933.74.
+        TEST_F(RtxRipplePassTest, aFootfallFarOutPressesTheFieldOneByTheWorldsOriginDoes)
+        {
+            const osg::Vec2d away(
+                -386774.0 * double{ Shaders::RIPPLE_TEXEL }, 37790.0 * double{ Shaders::RIPPLE_TEXEL });
+            ASSERT_EQ(away, osg::Vec2d(-966935.0, 94475.0));
+            const osg::Vec2d pressed(1.26, -3.41);
+            EXPECT_EQ(static_cast<float>(away.x() + pressed.x()), -966933.75f);
+
+            RipplePass near(getDevice());
+            const std::array<RippleImpulse, 1> byTheOrigin{ RippleImpulse{ .mAt = pressed, .mSize = 12.0f } };
+            run(near, getPool(), byTheOrigin, 30);
+
+            RipplePass far(getDevice());
+            const std::array<RippleImpulse, 1> farOut{ RippleImpulse{ .mAt = away + pressed, .mSize = 12.0f } };
+            run(far, getPool(), farOut, 30, 1.0, away);
+
+            EXPECT_EQ(far.getOrigin(), near.getOrigin() + away);
+            const std::vector<float> surface = Testing::readHalves(near.getSurface(), 0);
+            constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
+            float largest = 0.0f;
+            for (std::int32_t east = -40; east <= 40; ++east)
+                largest = std::max(largest, std::abs(surface[texelOf(centre + east, centre)]));
+            ASSERT_GT(largest, 1.0e-3f) << "no ring to compare";
+            EXPECT_TRUE(Testing::readHalves(far.getSurface(), 0) == surface);
+            EXPECT_TRUE(Testing::readHalves(far.getCurvature(), 0) == Testing::readHalves(near.getCurvature(), 0));
+        }
+
         /// **A placement's footfalls are pressed once, however many traces read it.** One placement
         /// that stands a footfall, traced twice at one clock and then stepped thirty times,
         /// leaves the field one press leaves: `TraceMedia::stepRipples` spends what it kept. Without
@@ -369,20 +397,19 @@ namespace Rtx
             SceneIdentities identities;
             const double sixtieth = 1.0 / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
             SceneDesc scene(identities);
-            scene.addRipple(RippleImpulse{ .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f });
+            scene.addRipple(RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f });
 
             // The window stood first, at a clock that steps nothing; the traces of the placement then
             // all at one clock, the first of them stepping, and thirty steps after.
             const auto field = [&](const std::int32_t traces) {
                 TraceMedia media(getDevice(), sFogNoise);
                 Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
-                    media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2f(0.0f, 0.0f), 0.0, nullptr);
+                    media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), 0.0, nullptr);
                     media.keepRipples(scene);
                     for (std::int32_t trace = 0; trace < traces; ++trace)
-                        media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2f(0.0f, 0.0f), sixtieth, nullptr);
+                        media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), sixtieth, nullptr);
                     for (std::int32_t step = 2; step <= 31; ++step)
-                        media.stepRipples(
-                            commands, uploads, FrameSlot{ 0 }, osg::Vec2f(0.0f, 0.0f), step * sixtieth, nullptr);
+                        media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), step * sixtieth, nullptr);
                 });
                 return Testing::readHalves(media.getRipples().getSurface(), 0);
             };
@@ -406,8 +433,7 @@ namespace Rtx
         TEST_F(RtxRipplePassTest, aDecayedFieldIsStillAndIsPressedAsStillWater)
         {
             const double sixtieth = 1.0 / static_cast<double>(Shaders::RIPPLE_STEP_RATE);
-            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{
-                .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f } };
+            const std::array<RippleImpulse, 1> footfall{ RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f } };
 
             RipplePass fresh(getDevice());
             run(fresh, getPool(), footfall, 30);
@@ -424,7 +450,7 @@ namespace Rtx
                     ripples.record(commands,
                         { .mUploads = uploads,
                             .mSlot = FrameSlot{ 0 },
-                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mEye = osg::Vec2d(0.0, 0.0),
                             .mWaterSeconds = clock });
                 }
             });
@@ -435,7 +461,7 @@ namespace Rtx
                 ripples.record(commands,
                     { .mUploads = uploads,
                         .mSlot = FrameSlot{ 0 },
-                        .mEye = osg::Vec2f(0.0f, 0.0f),
+                        .mEye = osg::Vec2d(0.0, 0.0),
                         .mWaterSeconds = clock });
             });
             ASSERT_TRUE(ripples.isStill()) << "a thousand sixtieths left the field moving";
@@ -449,7 +475,7 @@ namespace Rtx
                             .mSlot = FrameSlot{ 0 },
                             .mImpulses
                             = step == 1 ? std::span<const RippleImpulse>(footfall) : std::span<const RippleImpulse>(),
-                            .mEye = osg::Vec2f(0.0f, 0.0f),
+                            .mEye = osg::Vec2d(0.0, 0.0),
                             .mWaterSeconds = clock });
                 }
             });

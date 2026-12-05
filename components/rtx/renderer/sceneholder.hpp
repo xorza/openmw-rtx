@@ -8,6 +8,7 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/scene/structurerevision.hpp>
 
 #include "residencydevice.hpp"
@@ -29,6 +30,10 @@ namespace Rtx
 
         /// `SceneDesc::getStructureRevision` as it stood at the last `setScene` or `extendScene`.
         StructureRevision mStructureRevision;
+
+        /// `SceneDesc::getOrigin` as it stood when the slot was last built or placed: what a frame traced
+        /// against the slot is described about.
+        SceneOrigin mOrigin;
     };
 
     /// What holds scenes in slots, builds and places them: the part of `Renderer` a scene's owner hands its scene to

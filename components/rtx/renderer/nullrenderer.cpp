@@ -43,8 +43,9 @@ namespace Rtx
     void NullRenderer::standScene(const SceneSlot slot, const SceneDesc& scene)
     {
         mDevice.forgetScene(slot);
-        heldAt(slot)
-            = SceneHeld{ .mIdentity = scene.getIdentity(), .mStructureRevision = scene.getStructureRevision() };
+        heldAt(slot) = SceneHeld{ .mIdentity = scene.getIdentity(),
+            .mStructureRevision = scene.getStructureRevision(),
+            .mOrigin = scene.getOrigin() };
         mOpen = mOpen || slot.isWorld();
     }
 
@@ -53,6 +54,7 @@ namespace Rtx
     {
         assert(heldAt(slot).mIdentity == scene.getIdentity() && "a scene handed over that the slot was not built from");
         heldAt(slot).mStructureRevision = scene.getStructureRevision();
+        heldAt(slot).mOrigin = scene.getOrigin();
         mOpen = mOpen || slot.isWorld();
         return mDevice.handOver(slot, scene, ops);
     }
@@ -182,7 +184,7 @@ namespace Rtx
             = mProfile.reconstructionFor(UpscalerInput::Filtered, request.mOptions.mReconstruction, mExtents) };
         mOpen = false;
         WorldOptions described;
-        return mDescriber.describe(request, described);
+        return mDescriber.describe(request, mWorld.mOrigin, described);
     }
 
     void NullRenderer::skipFrame()

@@ -29,7 +29,7 @@ namespace Rtx
 
     Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& stated, const FrameOptions& options,
         const RenderProfile& profile, const Reconstruction& reconstruction, const InstanceCounts& counts,
-        const Shaders::VisibilityConstants* previous)
+        const FrameBefore* const previous)
     {
         assert(!(reconstruction.mJitter && options.mJitter.has_value())
             && "a frame asked for a fixed offset where the reconstruction walks its own sequence");
@@ -79,15 +79,13 @@ namespace Rtx
         // The scene's answer and the camera's both: a map draws no arms.
         sampled.mArmsInFrame = counts.mFirstPerson > 0 && (stated.mRayMask & Shaders::MASK_FIRST_PERSON) != 0 ? 1 : 0;
 
-        // The one subtraction of two world points, and it happens here. Two camera positions a
-        // step apart subtract exactly in a float; the same difference taken on the device, between
-        // coordinates six figures long, would be rounding. Nothing moved where no frame came before.
+        // Nothing moved where no frame came before.
         sampled.mPreviousJitter = sampled.mEyes.mWorld.mJitter;
         if (previous != nullptr)
         {
-            sampled.mCameraMotion = stated.mOrigin - previous->mOrigin;
-            sampled.mPrevious = previous->mEyes.mWorld.mBasis;
-            sampled.mPreviousJitter = previous->mEyes.mWorld.mJitter;
+            sampled.mCameraMotion = previous->mEyeMotion;
+            sampled.mPrevious = previous->mBlock.mEyes.mWorld.mBasis;
+            sampled.mPreviousJitter = previous->mBlock.mEyes.mWorld.mJitter;
         }
 
         return sampled;

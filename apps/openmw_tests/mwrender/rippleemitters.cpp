@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
+#include <osg/Vec2d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rippleemitters.hpp>
@@ -27,7 +27,7 @@ namespace MWRender
 
             const std::span<const Rtx::RippleImpulse> rings = emitters.getImpulses();
             ASSERT_EQ(rings.size(), 1u);
-            EXPECT_EQ(rings[0].mAt, osg::Vec2f(10.0f, -5.0f));
+            EXPECT_EQ(rings[0].mAt, osg::Vec2d(10.0, -5.0));
             EXPECT_EQ(rings[0].mSize, 12.0f);
 
             emitters.update(sWater, true);

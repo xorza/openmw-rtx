@@ -5,7 +5,13 @@
 #include <cmath>
 #include <cstddef>
 
+#include <osg/Vec2d>
+#include <osg/Vec2f>
+#include <osg/Vec3d>
+#include <osg/Vec3f>
+
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/world/wavecascade.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/bindings.h>
@@ -41,11 +47,12 @@ namespace Rtx
         writes.image(Shaders::BIND_RIPPLE_CURVATURE, mRipples.getCurvature().describeSampled(mRipples.getSampler()));
     }
 
-    void TraceMedia::describeFrame(Shaders::VisibilityConstants& described) const
+    void TraceMedia::describeFrame(const SceneOrigin& origin, Shaders::VisibilityConstants& described) const
     {
         for (std::size_t cascade = 0; cascade < Shaders::WAVE_CASCADES; ++cascade)
         {
             described.mWaveExtent[cascade] = mWaves.getExtent(cascade);
+            described.mWaveAnchor[cascade] = waveAnchor(origin, described.mSeaHeading, mWaves.getExtent(cascade));
             described.mWaveTexelLevel[cascade] = std::log2(mWaves.getTexel(cascade));
         }
 
@@ -62,7 +69,7 @@ namespace Rtx
     }
 
     void TraceMedia::stepRipples(const VkCommandBuffer commands, Uploads& uploads, const FrameSlot slot,
-        const osg::Vec2f& eye, const double waterSeconds, GpuTimer* const timer)
+        const osg::Vec2d& eye, const double waterSeconds, GpuTimer* const timer)
     {
         mRipples.record(commands,
             RipplePass::Frame{ .mUploads = uploads,
@@ -83,9 +90,11 @@ namespace Rtx
             mWaves.record(commands, seconds, timer);
     }
 
-    void TraceMedia::placeRipples(Shaders::VisibilityConstants& sampled) const
+    void TraceMedia::placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const
     {
-        sampled.mRippleOrigin = mRipples.getOrigin();
+        const osg::Vec2d window = mRipples.getOrigin();
+        const osg::Vec3f begins = origin.about(osg::Vec3d(window.x(), window.y(), 0.0));
+        sampled.mRippleOrigin = osg::Vec2f(begins.x(), begins.y());
         sampled.mRippleExtent = RipplePass::getExtent();
     }
 }

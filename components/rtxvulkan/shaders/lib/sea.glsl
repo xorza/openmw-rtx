@@ -54,8 +54,12 @@ vec2 rainSlope(vec2 at, float footprint, out float lost)
     const float dropped = 1.0 - detail * detail;
     const float wavenumber = TAU / RAIN_RING_LENGTH;
 
+    // **In cells of the world's lattice**: `at` is in the scene's space, and the origin's part of a cell
+    // puts it on the lattice the cells are keyed by.
+    const vec2 inCells = at / RAIN_RING_CELL + frame.mRainRingPart;
+
     vec2 slope = vec2(0.0);
-    const ivec2 base = ivec2(floor(at / RAIN_RING_CELL));
+    const ivec2 base = ivec2(floor(inCells));
     for (int y = -1; y <= 1; ++y)
         for (int x = -1; x <= 1; ++x)
         {
@@ -63,18 +67,16 @@ vec2 rainSlope(vec2 at, float footprint, out float lost)
 
             // Keyed on the cell alone, so an impact stays where it fell from one frame to the next.
             // `randomSeed` mixes the frame in and is exactly what this must not use.
-            uint state = steppedKey(pixelKey(uvec2(cell)));
+            uint state = steppedKey(pixelKey(uvec2(cell) + frame.mRainRingCells));
 
             const vec2 jitter = vec2(randomNext(state), randomNext(state));
             const float offset = randomNext(state);
-
-            const vec2 fell = (vec2(cell) + jitter) * RAIN_RING_CELL;
 
             // Where this impact is in its own life, which each cell keeps its own phase of so the
             // whole surface does not ring at once.
             const float age = fract(turnsAt(1.0 / RAIN_RING_LIFE, frame.mWaterTime) + offset) * RAIN_RING_LIFE;
 
-            const vec2 away = at - fell;
+            const vec2 away = (inCells - (vec2(cell) + jitter)) * RAIN_RING_CELL;
             const float distance = length(away);
             const float front = RAIN_RING_SPEED * age;
             if (distance > front || !(front > 0.0))
@@ -127,10 +129,10 @@ vec3 seaWorldHessian(vec3 hessian)
         cs * (hessian.x - hessian.y) + (cc - ss) * hessian.z);
 }
 
-/// Where on a tile a world position falls. Wrapped by the sampler, because a tile repeats.
+/// Where on a tile a place falls, as the world lays the tiles. Wrapped by the sampler, because a tile repeats.
 vec2 waveCoordinate(uint cascade, vec2 at)
 {
-    return seaLocal(at) / frame.mWaveExtent[cascade];
+    return seaLocal(at) / frame.mWaveExtent[cascade] + frame.mWaveAnchor[cascade];
 }
 
 /// What share of the sea's whole curvature a tile still carries at this level of its chain.

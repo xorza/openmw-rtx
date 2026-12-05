@@ -9,8 +9,10 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2f>
+#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/wavemoments.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/wave.h>
 #include <components/rtx/world/wavecascade.hpp>
@@ -103,6 +105,33 @@ namespace Rtx
                 EXPECT_GT(static_cast<float>(carried), 1.5f * radius * radius)
                     << "tile " << index << " carries too few components to be water";
             }
+        }
+
+        /// **A tile is handed where the scene's origin lies on it**, in the sea's own turned frame and in double.
+        /// The corner a tile east and three south, (8,192, -24,576): a tile of 4,096 lies a whole number of
+        /// times in both, and one of 1,519 lies 5.39302 and -16.17907 times, 0.39302 and 0.82093 of a tile past
+        /// the whole ones under them. A sea heading north reads along y and against x: -16.17907 and -5.39302,
+        /// which is 0.82093 and 0.60698.
+        TEST(RtxWaveCascadeTest, aTileIsAnchoredWhereTheScenesOriginLiesOnIt)
+        {
+            const SceneOrigin corner = SceneOrigin::nearest(osg::Vec3d(8192.0, -24576.0, 0.0));
+            ASSERT_EQ(corner.getWorld(), osg::Vec3d(8192.0, -24576.0, 0.0));
+            const osg::Vec2f east(1.0f, 0.0f);
+            const osg::Vec2f north(0.0f, 1.0f);
+
+            EXPECT_EQ(waveAnchor(SceneOrigin(), east, 1519.0f), osg::Vec2f());
+            EXPECT_EQ(waveAnchor(corner, east, 4096.0f), osg::Vec2f());
+
+            const osg::Vec2f along = waveAnchor(corner, east, 1519.0f);
+            EXPECT_FLOAT_EQ(along.x(), static_cast<float>(8192.0 / 1519.0 - 5.0));
+            EXPECT_FLOAT_EQ(along.y(), static_cast<float>(17.0 - 24576.0 / 1519.0));
+            EXPECT_NEAR(along.x(), 0.39302f, 1e-5f);
+            EXPECT_NEAR(along.y(), 0.82093f, 1e-5f);
+
+            const osg::Vec2f turned = waveAnchor(corner, north, 1519.0f);
+            EXPECT_FLOAT_EQ(turned.x(), along.y());
+            EXPECT_FLOAT_EQ(turned.y(), static_cast<float>(6.0 - 8192.0 / 1519.0));
+            EXPECT_NEAR(turned.y(), 0.60698f, 1e-5f);
         }
 
         /// No two tiles share a period, which is the whole reason there are two.

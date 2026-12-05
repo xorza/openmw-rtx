@@ -165,11 +165,11 @@ namespace Rtx::Testing
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
                 extractor.setSimulationTime(seconds, 0.0);
-                extractor.extract(*frames, osg::Matrixf::identity(), 0);
+                extractor.extract(*frames, osg::Matrixd::identity(), 0);
 
                 std::vector<osg::Vec3f> placed;
                 for (const PlacementRow& row : scene.placements().getRows())
-                    placed.push_back(osg::Vec3f(0.0f, 0.0f, 0.0f) * row.mInstance.mTransform);
+                    placed.push_back(osg::Vec3f(row.mInstance.mTransform.getTrans()));
 
                 return placed;
             };
@@ -209,7 +209,7 @@ namespace Rtx::Testing
                 if (mask.has_value())
                     extractor.setTraversalMask(*mask);
 
-                return extractor.extract(*root, osg::Matrixf::identity(), 0).mInstances;
+                return extractor.extract(*root, osg::Matrixd::identity(), 0).mInstances;
             };
 
             EXPECT_EQ(instancesUnder(~marked), 1u) << "the marked subtree is not in the picture";
@@ -319,8 +319,8 @@ namespace Rtx::Testing
 
             // The quad's (1,1,0) corner doubles to (2,2,0), then rises by five.
             ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-            EXPECT_EQ(
-                osg::Vec3f(1.0f, 1.0f, 0.0f) * mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform,
+            EXPECT_EQ(osg::Vec3f(1.0f, 1.0f, 0.0f)
+                    * SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform),
                 osg::Vec3f(2.0f, 2.0f, 5.0f));
         }
 
@@ -341,7 +341,8 @@ namespace Rtx::Testing
             walk(*scale);
 
             ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-            const osg::Matrixf& place = mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform;
+            const osg::Matrixf place
+                = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
 
             // (1,0,0) shifts to (4,0,0), turns to (0,4,0), and scales to (0,8,0). Order is the whole
             // of what this asserts: composed the other way round it would be (0,2,0) moved to
@@ -419,7 +420,8 @@ namespace Rtx::Testing
                 mScene.clearPlacement();
                 walk(*parent, 0, frame);
                 EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-                const osg::Matrixf& place = mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform;
+                const osg::Matrixf place
+                    = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
                 return std::pair(osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 0.0f, 1.0f), place),
                     osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 1.0f, 0.0f), place));
             };
@@ -439,13 +441,13 @@ namespace Rtx::Testing
             // An eye looking along +y with z up: the node's z lands on the look and its y on the up,
             // whatever the parent did.
             const auto [towardY, upZ] = axesUnder(
-                ViewBasis{ .mOrigin = osg::Vec3f(0.0f, -100.0f, 0.0f), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2);
+                ViewBasis{ .mEye = osg::Vec3d(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2);
             expectAxis(towardY, osg::Vec3f(0.0f, 1.0f, 0.0f), "z toward an eye looking along y");
             expectAxis(upZ, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along y");
 
             // And an eye looking along -x turns it the other way.
             const auto [towardX, upStill] = axesUnder(
-                ViewBasis{ .mOrigin = osg::Vec3f(100.0f, 0.0f, 0.0f), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3);
+                ViewBasis{ .mEye = osg::Vec3d(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3);
             expectAxis(towardX, osg::Vec3f(-1.0f, 0.0f, 0.0f), "z toward an eye looking along -x");
             expectAxis(upStill, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along -x");
         }
@@ -482,11 +484,12 @@ namespace Rtx::Testing
             collapsed->addChild(billboard);
 
             mExtractor.setEye(
-                ViewBasis{ .mOrigin = osg::Vec3f(0.0f, -100.0f, 0.0f), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
+                ViewBasis{ .mEye = osg::Vec3d(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
             mScene.clearPlacement();
             walk(*collapsed, 0, 3);
             ASSERT_EQ(mScene.placements().getCounts().mPlaced, 1u);
-            EXPECT_TRUE(isFinite(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform))
+            EXPECT_TRUE(
+                isFinite(SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform)))
                 << "a billboard with no inverse was placed through one";
             EXPECT_EQ(mScene.refusals().count(Refused::Mesh), 1u) << "a quad of no size was refused";
             mExtractor.retire();
@@ -500,9 +503,9 @@ namespace Rtx::Testing
                 osg::Vec3d(10.0, -50.0, 5.0), osg::Vec3d(10.0, 50.0, 5.0), osg::Vec3d(0.0, 0.0, 1.0));
             const ViewBasis eye = viewBasisOf(osg::Matrixd::inverse(view)).value();
 
-            EXPECT_NEAR(eye.mOrigin.x(), 10.0f, 1e-4f);
-            EXPECT_NEAR(eye.mOrigin.y(), -50.0f, 1e-4f);
-            EXPECT_NEAR(eye.mOrigin.z(), 5.0f, 1e-4f);
+            EXPECT_NEAR(eye.mEye.x(), 10.0, 1e-4);
+            EXPECT_NEAR(eye.mEye.y(), -50.0, 1e-4);
+            EXPECT_NEAR(eye.mEye.z(), 5.0, 1e-4);
             EXPECT_NEAR(eye.mForward.x(), 0.0f, 1e-5f);
             EXPECT_NEAR(eye.mForward.y(), 1.0f, 1e-5f);
             EXPECT_NEAR(eye.mForward.z(), 0.0f, 1e-5f);
@@ -679,7 +682,7 @@ namespace Rtx::Testing
             root->addChild(read);
             root->addChild(refused);
 
-            mExtractor.extract(*root, osg::Matrixf::identity(), 1);
+            mExtractor.extract(*root, osg::Matrixd::identity(), 1);
 
             const Rtx::MeshTable& meshes = mScene.meshes();
             ASSERT_EQ(meshes.getRows().size(), 1u);

@@ -35,16 +35,25 @@ namespace Rtx
     /// content and not about an API.
     struct InstanceRecord
     {
+        /// The corner the row is laid about: the one nearest where the placement stands (`SceneOrigin::nearest`).
+        ///
+        /// **Its own and not the scene's** (`docs/architecture.md`, "A row is laid about the corner nearest its
+        /// own place"): a row is then what its placement is, whatever corner the eye stands by, and a frame that
+        /// takes another origin writes no row. The device takes the scene's corner off this one where it reads
+        /// the row (`GpuInstance::mTile`).
+        SceneOrigin mAbout;
+
+        /// The mesh's own space to the row's: the placement about `mAbout` (`SceneOrigin::about`).
         Transform3x4 mTransform{};
 
-        /// World space to the mesh's own: `mTransform`'s inverse, taken in double and rounded once,
+        /// The row's space to the mesh's own: `mTransform`'s inverse, taken in double and rounded once,
         /// which every hit on the instance is resolved through (`GpuInstance::mToObject`). Nought for
         /// a placement shrunk to a scale of nought, which has no inverse and no area a ray can meet.
         Transform3x4 mInverse{};
 
-        /// World space to where the surface this instance shows stood on the previous frame:
-        /// `inverse(current) * previous`, so the shader multiplies once. The identity outright
-        /// where the surface did not move, so a static world produces motion that is bit-exactly
+        /// The row's space to where in it the surface this instance shows stood on the previous frame:
+        /// `inverse(current) * previous`, both about `mAbout`, so the shader multiplies once. The identity
+        /// outright where the surface did not move, so a static world produces motion that is bit-exactly
         /// zero.
         ///
         /// **Water's is its plane's alone** — its height and its turn. A water surface is shaded off

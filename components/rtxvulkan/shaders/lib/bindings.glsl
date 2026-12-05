@@ -390,14 +390,29 @@ mat4x3 transformOf(vec4 rows[3])
     return transpose(mat3x4(rows[0], rows[1], rows[2]));
 }
 
-mat4x3 toWorldOf(GpuInstance instance)
+/// How far the corner `instance`'s row is laid about stands from the frame's (`GpuInstance::mTile`): a whole
+/// number of tiles, which a float holds, so a row carried by it is rounded where it lands and nowhere before.
+vec2 anchorOf(GpuInstance instance)
 {
-    return transformOf(instance.mToWorld);
+    return vec2(instance.mTile - frame.mOriginTile) * float(SCENE_TILE);
 }
 
+/// The mesh's own space to the frame's. **The sum `toplevelpack.comp` hands the top level**, written the same
+/// way, so a hit resolved here is resolved through the transform the ray met.
+mat4x3 toWorldOf(GpuInstance instance)
+{
+    mat4x3 placed = transformOf(instance.mToWorld);
+    placed[3].xy += anchorOf(instance);
+    return placed;
+}
+
+/// The frame's space to the mesh's own: the row's inverse, behind the step from the frame's corner to the row's.
 mat4x3 toObjectOf(GpuInstance instance)
 {
-    return transformOf(instance.mToObject);
+    mat4x3 back = transformOf(instance.mToObject);
+    const vec2 anchor = anchorOf(instance);
+    back[3] -= back[0] * anchor.x + back[1] * anchor.y;
+    return back;
 }
 
 GpuMaterial materialAt(uint index)

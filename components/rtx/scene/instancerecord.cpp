@@ -4,7 +4,6 @@
 #include <cstdint>
 
 #include <osg/Matrixd>
-#include <osg/Vec3f>
 #include <osg/Vec4f>
 
 #include <components/rtx/common/finite.hpp>
@@ -32,10 +31,10 @@ namespace Rtx
         }
 
         /// `transform` with its translation taken `drop` units down the world's up axis.
-        osg::Matrixf loweredBy(const osg::Matrixf& transform, float drop)
+        WorldTransform loweredBy(const WorldTransform& transform, float drop)
         {
-            osg::Matrixf lowered = transform;
-            lowered.setTrans(lowered.getTrans() - osg::Vec3f(0.0f, 0.0f, drop));
+            WorldTransform lowered = transform;
+            lowered.setTrans(lowered.getTrans() - osg::Vec3d(0.0, 0.0, double{ drop }));
             return lowered;
         }
     }
@@ -94,13 +93,17 @@ namespace Rtx
 
             // Here because this is the one funnel every water surface reaches the device through;
             // `WATER_TIE_BREAK` says why the sea is dropped at all. On the placement rather than the
-            // mesh, so it holds however the surface was authored.
-            const osg::Matrixf placement
+            // mesh, so it holds however the surface was authored. **And about the corner nearest it**, the one
+            // place a placement leaves the world's doubles for a row's floats.
+            const WorldTransform stands
                 = water ? loweredBy(instance.mTransform, Shaders::WATER_TIE_BREAK) : instance.mTransform;
+            const SceneOrigin about = SceneOrigin::nearest(stands.getTrans());
+            const osg::Matrixf placement = about.about(stands);
 
             const std::uint32_t kind = water ? Shaders::MASK_WATER : classBit(instance.mClass);
 
             return InstanceRecord{
+                .mAbout = about,
                 .mTransform = toTransform3x4(placement),
                 .mInverse = inverseOf(placement),
                 .mMotion = sStillTransform,
@@ -144,30 +147,30 @@ namespace Rtx
             const PlacementRow& row = scene.placements().getRows()[slot];
             const MeshInstance& instance = row.mInstance;
 
-            // A slot can be on the list without having moved — just placed, or faded — and keeps
-            // the identity outright: `inverse(T) * T` is a few ulps of a six-figure coordinate in
-            // floats, which is a fraction of a pixel of drift under a static surface.
+            // A slot can be on the list without having moved — just placed or faded — and keeps the identity
+            // outright: `inverse(T) * T` is a few ulps of its coordinates, which is drift under a static surface.
             if (row.mPrevious == instance.mTransform)
                 return;
 
             // Water's step along its own plane is not motion — `InstanceRecord::mMotion` says why.
             // Reported, the sea's cell-long step would send every water pixel's history a cell away
             // for a frame, and the upscaler would blend whatever it found there into the water.
-            osg::Matrixf previous = row.mPrevious;
+            WorldTransform previous = row.mPrevious;
             if (row.mWorn.mKind == MaterialKind::Water)
             {
-                const osg::Vec3f now = instance.mTransform.getTrans();
-                previous.setTrans(now.x(), now.y(), static_cast<float>(previous.getTrans().z()));
+                const osg::Vec3d& now = instance.mTransform.getTrans();
+                previous.setTrans(osg::Vec3d(now.x(), now.y(), previous.getTrans().z()));
                 if (previous == instance.mTransform)
                     return;
             }
 
             // A part shrunk to a scale of nought has no inverse, and no motion to report: what OSG's
-            // inverse gives it is NaN, which is a history fetched from nowhere. In double and rounded
-            // once, as `inverseOf` inverts: at six figures a float inverse misplaces the step by a
-            // hundredth of a unit, which is a fraction of a pixel of an actor a few metres off.
+            // inverse gives it is NaN, which is a history fetched from nowhere. **About the row's corner, as
+            // the point a shader carries through it is, and in doubles, rounded once**: where the placement
+            // stands cancels there and not against a coordinate six figures long.
+            const SceneOrigin& about = record.mAbout;
             const osg::Matrixf motion(
-                osg::Matrixd::inverse(osg::Matrixd(instance.mTransform)) * osg::Matrixd(previous));
+                osg::Matrixd::inverse(about.aboutWide(instance.mTransform)) * about.aboutWide(previous));
             if (isFinite(motion))
                 record.mMotion = toTransform3x4(motion);
         }

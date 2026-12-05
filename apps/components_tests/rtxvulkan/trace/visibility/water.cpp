@@ -12,6 +12,7 @@
 
 #include <osg/Math>
 #include <osg/Matrixf>
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec3d>
 #include <osg/Vec3f>
@@ -246,7 +247,7 @@ namespace Rtx::Testing
             const auto look = [&](const bool walk) {
                 shoot(scene, {}, camera, size, stand);
                 if (walk && scene.ripples().empty())
-                    scene.addRipple(RippleImpulse{ .mAt = osg::Vec2f(0.0f, 0.0f), .mSize = 12.0f });
+                    scene.addRipple(RippleImpulse{ .mAt = osg::Vec2d(), .mSize = 12.0f });
                 return shoot(scene, {}, camera, size, run).bytes();
             };
 
@@ -478,8 +479,8 @@ namespace Rtx::Testing
 
             const osg::Matrixf view = osg::Matrixf::lookAt(
                 osg::Vec3f(middle, 0.0f, -10.0f), osg::Vec3f(middle, 0.0f, -100.0f), osg::Vec3f(0.0f, 1.0f, 0.0f));
-            Shaders::VisibilityConstants camera
-                = constantsFor(makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 1000.0f).value());
+            Shaders::VisibilityConstants camera = constantsFor(
+                makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 1000.0f).value(), SceneOrigin());
             camera.mSun = Shaders::sunSource(osg::Vec3f(0.866025f, 0.0f, 0.5f), osg::Vec3f(10.0f, 10.0f, 10.0f));
             camera.mSkyHorizon = osg::Vec3f();
             camera.mSkyZenith = osg::Vec3f();
@@ -532,8 +533,8 @@ namespace Rtx::Testing
 
             const osg::Matrixf view = osg::Matrixf::lookAt(
                 osg::Vec3f(0.0f, 0.0f, -110.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f));
-            Shaders::VisibilityConstants camera
-                = constantsFor(makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 1000.0f).value());
+            Shaders::VisibilityConstants camera = constantsFor(
+                makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 1000.0f).value(), SceneOrigin());
             litThroughWater(camera);
             camera.mWaterScatter = osg::Vec3f();
             camera.mAmbient = osg::Vec3f();
@@ -825,7 +826,8 @@ namespace Rtx::Testing
             const auto expectTheMiddleAtTheWaterline = [&](const osg::Matrixf& view, float worldHeight,
                                                            const char* which) {
                 Shaders::VisibilityConstants camera = constantsFor(
-                    makeOrthographicCameraFromView(view, span, worldHeight, size, size, 5.0f, 20000.0f).value());
+                    makeOrthographicCameraFromView(view, span, worldHeight, size, size, 5.0f, 20000.0f).value(),
+                    SceneOrigin());
                 camera.mWaterLevel = 0.0f;
                 camera.mSkyHorizon = osg::Vec3f(1.0f, 1.0f, 1.0f);
                 camera.mSkyZenith = osg::Vec3f(1.0f, 1.0f, 1.0f);
@@ -908,7 +910,8 @@ namespace Rtx::Testing
             const osg::Matrixf above = osg::Matrixf::lookAt(
                 osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f));
             Shaders::VisibilityConstants camera = constantsFor(
-                makeOrthographicCameraFromView(above, 100.0f, 100.0f, size, size, 5.0f, 20000.0f).value());
+                makeOrthographicCameraFromView(above, 100.0f, 100.0f, size, size, 5.0f, 20000.0f).value(),
+                SceneOrigin());
             camera.mWaterLevel = 0.0f;
             camera.mSkyHorizon = osg::Vec3f(1.0f, 1.0f, 1.0f);
             camera.mSkyZenith = osg::Vec3f(1.0f, 1.0f, 1.0f);
@@ -965,7 +968,8 @@ namespace Rtx::Testing
             const osg::Matrixf above = osg::Matrixf::lookAt(
                 osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f));
             Shaders::VisibilityConstants camera = constantsFor(
-                makeOrthographicCameraFromView(above, 100.0f, 100.0f, size, size, 5.0f, 20000.0f).value());
+                makeOrthographicCameraFromView(above, 100.0f, 100.0f, size, size, 5.0f, 20000.0f).value(),
+                SceneOrigin());
             camera.mWaterLevel = 0.0f;
             camera.mSkyHorizon = osg::Vec3f();
             camera.mSkyZenith = osg::Vec3f();

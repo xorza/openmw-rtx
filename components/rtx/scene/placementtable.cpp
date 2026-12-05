@@ -151,7 +151,7 @@ namespace Rtx
         mMoved.addMakingRoom(slot);
     }
 
-    bool PlacementTable::move(const PlacementIndex slot, const osg::Matrixf& transform, const Stander by)
+    bool PlacementTable::move(const PlacementIndex slot, const WorldTransform& transform, const Stander by)
     {
         PlacementRow& row = mRows.at(slot);
         assert(isPlaced(slot) && "a slot nothing stands in");
@@ -165,7 +165,7 @@ namespace Rtx
         return true;
     }
 
-    bool PlacementTable::jump(const PlacementIndex slot, const osg::Matrixf& transform)
+    bool PlacementTable::jump(const PlacementIndex slot, const WorldTransform& transform)
     {
         const bool moved = move(slot, transform, Stander::Walk);
 
@@ -197,8 +197,8 @@ namespace Rtx
         mMoved.addMakingRoom(slot);
     }
 
-    void PlacementTable::describePresences(
-        RowSpan<const MeshRange, MeshIndex> meshes, std::vector<Shaders::GpuPresence>& into) const
+    void PlacementTable::describePresences(RowSpan<const MeshRange, MeshIndex> meshes, const SceneOrigin& origin,
+        std::vector<Shaders::GpuPresence>& into) const
     {
         into.clear();
         into.reserve(mPresent.getSlots().size());
@@ -209,13 +209,13 @@ namespace Rtx
             const MeshInstance& placed = row.mInstance;
             const InstanceCounts share = shareOf(row);
 
-            const osg::BoundingBoxf world = placed.placedBox(meshes[placed.mMesh].mBounds);
-            if (!world.valid())
+            const osg::BoundingBoxf box = placed.placedBox(meshes[placed.mMesh].mBounds, origin);
+            if (!box.valid())
                 continue;
 
             into.push_back(Shaders::GpuPresence{
-                .mCentre = world.center(),
-                .mRadius = world.radius(),
+                .mCentre = box.center(),
+                .mRadius = box.radius(),
                 .mKinds = (share.mAdditive > 0 ? Shaders::PRESENCE_ADDITIVE : 0u)
                     | (share.mMedium > 0 ? Shaders::PRESENCE_MEDIUM : 0u)
                     | (share.mFirstPerson > 0 ? Shaders::PRESENCE_EVERYWHERE : 0u),

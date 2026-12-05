@@ -36,7 +36,7 @@ namespace Rtx::Testing
         if (!camera.has_value())
             throw std::invalid_argument("a test camera with no basis to look along");
 
-        Shaders::VisibilityConstants built = constantsFor(*camera);
+        Shaders::VisibilityConstants built = constantsFor(*camera, SceneOrigin());
         built.mSkyRamp = sHemisphereRamp;
         return built;
     }

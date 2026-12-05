@@ -577,6 +577,9 @@ namespace Rtx::Shaders
     const uint MATERIAL_ROW_UNTEXTURED = 0u;
     const uint MATERIAL_ROW_FIRST = 1u;
 
+    /// One tile's side, in units: the grid whose corners a scene's spaces begin at (`Rtx::SceneOrigin`).
+    const uint SCENE_TILE = 8192u;
+
     struct GpuInstance
     {
         uint mMesh;
@@ -594,13 +597,20 @@ namespace Rtx::Shaders
         /// alone, so the one ray that sums a medium asks this word instead (`candidateStops`).
         uint mClass;
 
-        /// World space to where this instance was on the previous frame, as three rows of four: the
+        /// The corner the three transforms below are laid about, the one nearest where the instance stands
+        /// (`Rtx::InstanceRecord::mAbout`), in tiles from the world's own. **The row's and not the frame's**
+        /// (`VisibilityConstants::mOriginTile`), so a row is what its placement is and an eye that crosses to
+        /// another corner writes none: the frame's corner is taken off where the row is read (`toWorldOf`,
+        /// `toObjectOf`, `movedBy`, `toplevelpack.comp`), a whole number of tiles and so exact.
+        ivec2 mTile;
+
+        /// The row's space to where in it this instance was on the previous frame, as three rows of four: the
         /// identity for anything that did not move, so a static surface has a motion vector of exactly
         /// zero rather than rounding. See `Rtx::InstanceRecord::mMotion`.
         vec4 mMotion[3];
 
-        /// The mesh's own space to the world, the top level's row, and back, as three rows of four
-        /// each (`Rtx::InstanceRecord::mInverse`): what a hit is resolved through, here and not off
+        /// The mesh's own space to the row's, and back, as three rows of four each
+        /// (`Rtx::InstanceRecord::mInverse`): what a hit is resolved through, here and not off
         /// the query, so a stage that resolves a hit the trace stored resolves the trace's surface
         /// (`committedHit`).
         vec4 mToWorld[3];
@@ -1259,7 +1269,7 @@ namespace Rtx::Shaders
 #ifdef RTX_HOST
     static_assert(sizeof(GpuVertexColour) == 8, "GpuVertexColour must be scalar-packed on every side");
     static_assert(sizeof(GpuMesh) == 32, "GpuMesh must be scalar-packed on every side");
-    static_assert(sizeof(GpuInstance) == 160, "GpuInstance must be scalar-packed on every side");
+    static_assert(sizeof(GpuInstance) == 168, "GpuInstance must be scalar-packed on every side");
     static_assert(INSTANCE_LAMP_BODY > (MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM),
         "the lamp body's bit stands above every ray mask's");
     static_assert((INSTANCE_KEY_BITS & (INSTANCE_LAMP_BODY | MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM)) == 0,

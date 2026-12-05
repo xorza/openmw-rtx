@@ -1,16 +1,20 @@
 #include <cstdint>
 #include <optional>
+#include <tuple>
 
 #include <gtest/gtest.h>
 
 #include <osg/Matrixd>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/framepast.hpp>
+#include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/skycontent.hpp>
@@ -41,11 +45,10 @@ namespace Rtx
 
             const FramePast first = describer.takePast(HistoryLoss::None);
             EXPECT_TRUE(first.mReprojectionLost && first.mEyeLost && first.mWaterLost) << "the first frame had a past";
-            EXPECT_EQ(describer.reprojectingFrom(first), nullptr);
-
-            Shaders::VisibilityConstants stated = constantsFor(viewpoint());
+            Shaders::VisibilityConstants stated = constantsFor(viewpoint(), SceneOrigin());
             stated.mFrame = 7;
-            describer.traced(stated, stated);
+            EXPECT_FALSE(describer.reprojectingFrom(first, stated, SceneOrigin()).has_value());
+            describer.traced(stated, stated, SceneOrigin());
             EXPECT_EQ(describer.getTracedFrame(), std::optional<std::uint32_t>(7u));
 
             EXPECT_FALSE(describer.showsTaken()) << "a frame that lost the eye is metered and not shown";
@@ -53,8 +56,10 @@ namespace Rtx
             EXPECT_EQ(kept, FramePast::afterEyeLost()) << "the frame after an eye lost meters again, and loses no more";
             EXPECT_TRUE(describer.showsTaken());
             EXPECT_EQ(describer.takePast(HistoryLoss::None), FramePast{}) << "the loss was not spent";
-            ASSERT_NE(describer.reprojectingFrom(kept), nullptr);
-            EXPECT_EQ(describer.reprojectingFrom(kept)->mFrame, 7u);
+            const std::optional<FrameBefore> before = describer.reprojectingFrom(kept, stated, SceneOrigin());
+            ASSERT_TRUE(before.has_value());
+            EXPECT_EQ(before->mBlock.mFrame, 7u);
+            EXPECT_EQ(before->mEyeMotion, osg::Vec3f()) << "an eye that stood";
 
             const FramePast cut = describer.takePast(HistoryLoss::Cut);
             EXPECT_TRUE(cut.mReprojectionLost && cut.mEyeLost);
@@ -82,6 +87,48 @@ namespace Rtx
             EXPECT_TRUE(moved.mReprojectionLost && moved.mEyeLost && moved.mWaterLost);
         }
 
+        /// **The eye's motion is taken between the eyes two blocks hold, each carried to the world by the origin
+        /// its block is about**, so a frame that takes another origin reprojects as any other does. An eye
+        /// 4,095.875 west of the corner at -118 and 12 tiles, (-966,656, 98,304), is nearest it; 0.875 further on
+        /// it is past the half tile and nearest the corner a tile west, -974,848, which it stands 4,095.25
+        /// east of. The blocks' own eyes differ by 8,191.125 and the eye moved 0.875, three up.
+        TEST(RtxFrameDescriberTest, theEyesMotionIsTakenInTheWorldAcrossAChangeOfOrigin)
+        {
+            const osg::Vec3d before(-970751.875, 98304.0, 100.0);
+            const osg::Vec3d after(-970752.75, 98304.0, 103.0);
+            const SceneOrigin held = SceneOrigin::nearest(before);
+            const SceneOrigin taken = SceneOrigin::nearest(after);
+            ASSERT_EQ(held.getWorld(), osg::Vec3d(-966656.0, 98304.0, 0.0));
+            ASSERT_EQ(taken.getWorld(), osg::Vec3d(-974848.0, 98304.0, 0.0));
+
+            FrameDescriber describer;
+            const SkyContent sky;
+            FrameRequest request;
+            request.mSky = &sky;
+            request.mView = viewpoint();
+            WorldOptions described;
+
+            request.mView.mEye = before;
+            const FrameTraced first = describer.describe(request, held, described);
+            EXPECT_EQ(first.mConstants.mOrigin, osg::Vec3f(-4095.875f, 0.0f, 100.0f));
+            std::ignore = describer.takePast(HistoryLoss::None);
+            describer.traced(first.mConstants, first.mConstants, held);
+
+            request.mView.mEye = after;
+            const FrameTraced second = describer.describe(request, taken, described);
+            EXPECT_EQ(second.mConstants.mOrigin, osg::Vec3f(4095.25f, 0.0f, 103.0f));
+
+            const std::optional<FrameBefore> past
+                = describer.reprojectingFrom(describer.takePast(HistoryLoss::None), second.mConstants, taken);
+            ASSERT_TRUE(past.has_value());
+            EXPECT_EQ(past->mEyeMotion, osg::Vec3f(-0.875f, 0.0f, 3.0f));
+            EXPECT_EQ(past->mBlock.mOrigin, first.mConstants.mOrigin) << "the block the frame before was laid about";
+
+            // The same blocks said to be about one origin are an eye that came 8,191.125 east.
+            EXPECT_EQ(describer.reprojectingFrom(FramePast{}, second.mConstants, held)->mEyeMotion,
+                osg::Vec3f(8191.125f, 0.0f, 3.0f));
+        }
+
         /// **A frame is described without an allocation** once the describer has described one: the viewpoint's
         /// half, the sampling and the world laid over it (`describeWorld`, which holds the same of itself).
         TEST(RtxFrameDescriberTest, aFrameIsDescribedWithoutAnAllocation)
@@ -93,10 +140,11 @@ namespace Rtx
             request.mSampleFrame = 3;
             request.mSky = &sky;
             WorldOptions described;
-            static_cast<void>(describer.describe(request, described));
+            std::ignore = describer.describe(request, SceneOrigin(), described);
 
             FrameTraced traced;
-            EXPECT_EQ(Testing::allocationsIn([&] { traced = describer.describe(request, described); }), 0u);
+            EXPECT_EQ(
+                Testing::allocationsIn([&] { traced = describer.describe(request, SceneOrigin(), described); }), 0u);
             EXPECT_EQ(traced.mConstants.mFrame, 3u);
         }
 
@@ -113,7 +161,8 @@ namespace Rtx
                 .mIrradiance = osg::Vec3f(3.0f, 2.0f, 1.0f),
                 .mAmbient = osg::Vec3f(0.25f, 0.5f, 0.75f) };
 
-            const Shaders::VisibilityConstants pictured = FrameDescriber::describePicture(viewpoint(), options);
+            const Shaders::VisibilityConstants pictured
+                = FrameDescriber::describePicture(viewpoint(), SceneOrigin(), options);
             const Shaders::SkySource sun
                 = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(3.0f, 2.0f, 1.0f));
             EXPECT_EQ(pictured.mSun.mDirection, sun.mDirection);
@@ -127,7 +176,8 @@ namespace Rtx
 
             options.mClear[3] = 1.0f;
             options.mLamps = true;
-            const Shaders::VisibilityConstants opaque = FrameDescriber::describePicture(viewpoint(), options);
+            const Shaders::VisibilityConstants opaque
+                = FrameDescriber::describePicture(viewpoint(), SceneOrigin(), options);
             EXPECT_EQ(opaque.mTransparentBackground, 0u) << "an opaque clear stopped where nothing was hit";
             EXPECT_EQ(opaque.mNoLamps, 0u);
         }

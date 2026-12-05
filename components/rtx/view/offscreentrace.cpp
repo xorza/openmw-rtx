@@ -167,7 +167,7 @@ namespace Rtx
         // `markReached` against it: told another, it stops moving its bones three redraws on. The pose
         // the walk reads is what the update left in the bones, handed to the device as rows; no cull
         // runs here and no traversal number gates it.
-        subject.mExtractor->extract(*subject.mNode, osg::Matrixf::identity(), 0, subject.mPosedFrame);
+        subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0, subject.mPosedFrame);
 
         // The sweep is what takes the parts that came off. It is sound for the same reason it is
         // sound for the world: this walk is the whole of what this picture is of.
@@ -235,14 +235,14 @@ namespace Rtx
         // not fanned out from its eye: near plane to far, which a ray reaches at the distance its slant
         // from the forward stretches it to.
         const Shaders::Ray ray = Shaders::rayAcross(camera->mEyes.mWorld, osg::Vec2f(x, y));
-        const osg::Vec3f from = camera->mOrigin + ray.mOffset;
+        const osg::Vec3d from = camera->mEye + osg::Vec3d(ray.mOffset);
         osg::Vec3f forward = camera->mEyes.mWorld.mBasis.mForward;
         forward.normalize();
         const float slant = ray.mDirection * forward;
 
         osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = new osgUtil::LineSegmentIntersector(
-            osgUtil::Intersector::MODEL, from + ray.mDirection * (mRequest.mFraming.mNear / slant),
-            from + ray.mDirection * (mRequest.mFraming.mFar / slant));
+            osgUtil::Intersector::MODEL, from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mNear / slant)),
+            from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mFar / slant)));
         intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
 
         // Posed here, on the processor, because the intersection reads the drawable's own copy:

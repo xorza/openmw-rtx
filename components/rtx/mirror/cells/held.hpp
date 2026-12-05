@@ -9,6 +9,7 @@
 
 #include <osg/Matrixf>
 #include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <components/esm3/refnum.hpp>
@@ -18,6 +19,7 @@
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/scene/rowhold.hpp>
+#include <components/rtx/scene/worldtransform.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
@@ -39,7 +41,7 @@ namespace Rtx
     {
         MeshIndex mMesh = sNoRow;
         MaterialIndex mMaterial = sNoRow;
-        osg::Matrixf mTransform;
+        WorldTransform mTransform;
 
         /// Whether it is the model of a lamp that gives light, which the bounce takes no glow from
         /// (`MeshInstance::mLampBody`).
@@ -134,9 +136,9 @@ namespace Rtx
     /// walk, and what the game says of the lamp.
     struct HeldLight
     {
-        /// Where the light stands now: `mAnchor` through the content's transform, or through the
-        /// game's where it moved the lamp.
-        osg::Vec3f mPosition;
+        /// Where the light stands now, in the world: `mAnchor` through the content's transform, or through the
+        /// game's where it moved the lamp. Composed in doubles, and narrowed about the scene's origin on each walk.
+        osg::Vec3d mPosition;
 
         /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`), and the
         /// lamp's transform as the content places it.

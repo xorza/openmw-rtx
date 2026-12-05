@@ -94,7 +94,8 @@ namespace Rtx::Testing
             SceneDesc scene = makeWall(identities);
             const MeshIndex body
                 = addOneBoneBody(scene, MeshArrays{ .mPositions = sWallQuad, .mIndices = sQuadIndices }).mMesh;
-            scene.addInstance(MeshInstance{ .mTransform = osg::Matrixf::translate(0.0f, 100.0f, 0.0f), .mMesh = body });
+            scene.addInstance(MeshInstance{
+                .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 100.0f, 0.0f)), .mMesh = body });
             poseByOneBone(scene, body, sWallQuad, osg::Matrixf::identity());
             const TextureIndex puff = scene.textures().add(VFS::Path::NormalizedView("puff.dds"));
 

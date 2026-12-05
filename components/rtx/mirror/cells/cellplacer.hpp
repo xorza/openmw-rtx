@@ -20,6 +20,7 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/scene/material.hpp>
+#include <components/rtx/scene/worldtransform.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "cellrows.hpp"
@@ -221,7 +222,7 @@ namespace Rtx
 
         /// Where `part` of `model` stands while its reference stands at `reference`: its place in the model, turned to
         /// the last eye where it stands under a billboard.
-        osg::Matrixf standingOf(
+        WorldTransform standingOf(
             const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const;
 
         /// Turns each of `turned`'s placements in `placements` to the last eye, and moves those that stand.

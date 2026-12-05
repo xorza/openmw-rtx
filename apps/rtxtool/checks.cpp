@@ -15,6 +15,7 @@
 #include <osg/BoundingBox>
 #include <osg/Math>
 #include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -117,8 +118,9 @@ namespace RtxTool
                     // and fifty cells across, so `getBounds` clears any threshold at every coastline.
                     // `getContentBoundsWithin` leaves a backdrop out and clips what it meets, which is exactly the
                     // ground this is about.
-                    const osg::Vec3f eye
-                        = MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3();
+                    // About the scene's origin, as the boxes it is held against are.
+                    const osg::Vec3f eye = scene.getOrigin().about(osg::Vec3d(
+                        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3()));
                     const float reach = context.mMirror.getReach();
                     const float sky = std::numeric_limits<float>::max();
                     const osg::BoundingBoxf region(

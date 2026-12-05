@@ -29,6 +29,7 @@
 #include "ripple.hpp"
 #include "rowhold.hpp"
 #include "sceneidentities.hpp"
+#include "sceneorigin.hpp"
 #include "sceneroom.hpp"
 #include "sprite.hpp"
 #include "structurerevision.hpp"
@@ -240,6 +241,16 @@ namespace Rtx
         /// three hundred move should cost three hundred.
         void clearPlacement();
 
+        /// Where the scene's space begins: what the lists a walk rebuilds are described about, and what a frame's
+        /// eye is. The world's own until a frame names another.
+        const SceneOrigin& getOrigin() const { return mOrigin; }
+
+        /// Names the origin the next walk's lists are described about (`SceneOrigin::nearest` the eye). With those
+        /// lists empty, since what stands in one was described about the origin before: after `clearPlacement`. A
+        /// placement keeps its place in the world and its row a corner of its own (`InstanceRecord::mAbout`), so
+        /// another origin changes no row.
+        void setOrigin(const SceneOrigin& origin);
+
         /// The tables, for whoever builds the scene to write straight into and for whoever is
         /// handed it to read. Only what crosses tables stays on this class. Every span a table hands
         /// out is valid until the next `add` into its table and until `clearPlacement`: take it
@@ -290,6 +301,7 @@ namespace Rtx
         /// Every placement's own box in the world, clipped to `region` and with the water left
         /// out: the sea is one sheet a hundred and fifty cells across, so a caller asking how far the
         /// ground reaches would clear any threshold at every coastline.
+        /// Both boxes are in the scene's space.
         osg::BoundingBoxf getContentBoundsWithin(const osg::BoundingBoxf& region) const;
 
         /// Sorts the lights so that a frame's own order is a fact about the world. `SceneUploader`
@@ -415,6 +427,8 @@ namespace Rtx
 
         /// Where everything stands and which rows a backend has to write again.
         PlacementTable mPlacements;
+
+        SceneOrigin mOrigin;
 
         std::vector<Light> mLights;
         std::vector<Sprite> mSprites;

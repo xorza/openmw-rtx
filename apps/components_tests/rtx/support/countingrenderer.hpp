@@ -77,7 +77,9 @@ namespace Rtx::Testing
         Rtx::SceneHeld describeHeld(Rtx::SceneSlot slot) const override
         {
             const Built& built = heldAt(slot);
-            return Rtx::SceneHeld{ .mIdentity = built.mIdentity, .mStructureRevision = built.mRevision };
+            return Rtx::SceneHeld{ .mIdentity = built.mIdentity,
+                .mStructureRevision = built.mRevision,
+                .mOrigin = NullRenderer::describeHeld(slot).mOrigin };
         }
 
         /// How long `slot`'s texture array stands: its scene's table.

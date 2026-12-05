@@ -61,6 +61,11 @@ namespace Rtx::Shaders
         /// clock.
         float mScroll RTX_ZERO;
 
+        /// Where on the sheet the scene's origin lies, as the fraction of a tile along each axis: the sheet is
+        /// addressed from the world (`cloudUvAt`) and a crossing is handed in the scene's space
+        /// (`Rtx::SceneOrigin`). Reduced on the host, in double (`Rtx::describeWorld`).
+        vec2 mAnchor RTX_ZERO;
+
         /// Which way each of the two sheets is driven, as a unit bearing in the ground plane.
         /// **The storm's own direction with its two components swapped, and no angle in between**:
         /// the engine turns each mesh from due north onto that direction, and turning a crossing by
@@ -287,7 +292,7 @@ namespace Rtx::Shaders
     // reads them are different compilers.
 #ifdef RTX_HOST
     static_assert(sizeof(MoonDisc) == 112, "MoonDisc must be scalar-packed on every side");
-    static_assert(sizeof(CloudDeck) == 92, "CloudDeck must be scalar-packed on every side");
+    static_assert(sizeof(CloudDeck) == 100, "CloudDeck must be scalar-packed on every side");
     static_assert(sizeof(StarField) == 40, "StarField must be scalar-packed on every side");
     static_assert(sizeof(SkyPatch) == 44, "SkyPatch must be scalar-packed on every side");
     static_assert(sizeof(SkyRamp) == 24, "SkyRamp must be scalar-packed on every side");

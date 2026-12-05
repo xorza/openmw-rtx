@@ -22,11 +22,16 @@ namespace Rtx::Shaders
     /// covers: a block.
     const uint TOP_LEVEL_PACK_WORKGROUP = 256u;
 
-    /// The sixteen-byte words in a row, `VkAccelerationStructureInstanceKHR`, which the pass moves
-    /// whole, and the word whose last two halves are the structure's reference — nought in a row that
-    /// places nothing.
+    /// The sixteen-byte words in a row a build reads, `VkAccelerationStructureInstanceKHR`, and the word
+    /// whose last two halves are the structure's reference — nought in a row that places nothing.
     const uint TOP_LEVEL_ROW_WORDS = 4u;
     const uint TOP_LEVEL_REFERENCE_WORD = 3u;
+
+    /// The words in a row by slot (`Rtx::TopLevelPackPass::Row`): the build's row laid about a corner of
+    /// its own, and a word whose first two halves are that corner, in tiles. The first three words are the
+    /// transform's rows, a translation last in each.
+    const uint TOP_LEVEL_SLOT_WORDS = 5u;
+    const uint TOP_LEVEL_ABOUT_WORD = 4u;
 
     struct TopLevelPackConstants
     {
@@ -40,10 +45,16 @@ namespace Rtx::Shaders
 
         /// The rows by slot.
         uint mCount;
+
+        /// The corner the packed rows are laid about, the frame's (`VisibilityConstants::mOriginTile`): what
+        /// each row's own corner is taken from.
+        ivec2 mOriginTile;
     };
 
 #ifdef RTX_HOST
     static_assert(offsetof(TopLevelPackConstants, mCount) + sizeof(uint) == 28,
+        "TopLevelPackConstants must be scalar-packed on every side");
+    static_assert(offsetof(TopLevelPackConstants, mOriginTile) + sizeof(ivec2) == 36,
         "TopLevelPackConstants must be scalar-packed on every side");
     static_assert(TOP_LEVEL_PACK_WORKGROUP % 32u == 0u, "a block of rows past a whole number of words");
 }

@@ -176,12 +176,14 @@ openmw_rtx_layer(
         scene/rowhold.hpp
         scene/scenedesc.hpp
         scene/sceneidentities.hpp
+        scene/sceneorigin.hpp
         scene/sceneroom.hpp
         scene/sprite.hpp
         scene/surface.hpp
         scene/textureasks.hpp
         scene/texturetable.hpp
         scene/uvdensity.hpp
+        scene/worldtransform.hpp
 )
 
 openmw_rtx_layer(

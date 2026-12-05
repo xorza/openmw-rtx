@@ -195,7 +195,7 @@ namespace Rtx
 
         described.mScreen = screenBasisOf(described.mEyes.mWorld.mBasis);
         described.mPreviousScreen = screenBasisOf(described.mPrevious);
-        inputs.mSubject.mMedia.describeFrame(described);
+        inputs.mSubject.mMedia.describeFrame(scene.getOrigin(), described);
 
         // And where the lamps were binned, off the tables the placement built, for the same reason.
         const LightGrid& lamps = scene.getBuffers().getLightGrid();

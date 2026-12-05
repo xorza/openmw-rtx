@@ -360,6 +360,14 @@ namespace Rtx
         mRipples.clear();
     }
 
+    void SceneDesc::setOrigin(const SceneOrigin& origin)
+    {
+        assert(mLights.empty() && "an origin named over lamps described about the one before");
+        assert(mSprites.empty() && "an origin named over sprites described about the one before");
+        assert(mEmitters.empty() && "an origin named over emitters described about the one before");
+        mOrigin = origin;
+    }
+
     void SceneDesc::compact()
     {
         mMeshes.compact();
@@ -459,7 +467,7 @@ namespace Rtx
                 return;
 
             const MeshInstance& instance = row.mInstance;
-            const osg::BoundingBoxf box = instance.placedBox(mMeshes.getRows()[instance.mMesh].mBounds);
+            const osg::BoundingBoxf box = instance.placedBox(mMeshes.getRows()[instance.mMesh].mBounds, mOrigin);
             if (!box.valid() || !box.intersects(region))
                 return;
 

@@ -137,8 +137,8 @@ namespace Rtx::Testing
 
         // 400 units of water along the view, which the frame sees `sin 10°` of.
         const float across = 400.0f * std::sin(grazing);
-        Shaders::VisibilityConstants camera
-            = constantsFor(makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value());
+        Shaders::VisibilityConstants camera = constantsFor(
+            makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value(), SceneOrigin());
         camera.mWaterLevel = 0.0f;
         return camera;
     }

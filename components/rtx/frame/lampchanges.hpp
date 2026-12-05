@@ -6,6 +6,7 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/scene/light.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx
@@ -26,8 +27,9 @@ namespace Rtx
     {
     public:
         /// Keeps `lights` as the lights the next frame is traced under: the world's scene's, at each place it is
-        /// built or placed. A copy, because the scene's list is cleared by its next walk.
-        void see(std::span<const Light> lights);
+        /// built or placed, with the `origin` they are described about. A copy, because the scene's list is
+        /// cleared by its next walk.
+        void see(std::span<const Light> lights, const SceneOrigin& origin);
 
         /// The lamps that changed between the lights the last `spend` was made under and the lights last seen,
         /// each relative to `eye`, nearest it first, and no more than `Shaders::LAMP_CHANGES_MOST`; from then on
@@ -35,9 +37,24 @@ namespace Rtx
         ///
         /// **A frame's changes and not a placement's**: two placements between two frames leave what the
         /// history saw and what the frame sees, and a lamp that moved and moved back changed nothing.
+        ///
+        /// **Nor an origin's**: lights seen about another origin than the last spent are held against those
+        /// carried to it, and a lamp that stands within a float's rounding of where one was carried is that
+        /// lamp, standing still (`carrySpent`).
+        ///
+        /// @param eye in the space of the lights last seen.
         std::span<const Shaders::GpuLampChange> spend(const osg::Vec3f& eye);
 
     private:
+        /// Carries the lights last spent to the origin of those last seen, which are sorted: each by the
+        /// origins' difference, and onto the seen lamp it then stands within the rounding of. Three roundings
+        /// stand between the two, half a float's step each: the place about the old origin, its carry, and the
+        /// place about the new.
+        void carrySpent();
+
+        SceneOrigin mSeenAbout;
+        SceneOrigin mSpentAbout;
+
         /// Every list refilled and never freed: the lights last seen, sorted by `spend`, and those the last
         /// `spend` was made under; those that went and came, and which of the latter are paired.
         std::vector<Shaders::GpuLampSphere> mSeen;

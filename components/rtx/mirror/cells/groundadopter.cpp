@@ -8,7 +8,8 @@
 #include <span>
 #include <utility>
 
-#include <osg/Matrixf>
+#include <osg/Matrixd>
+#include <osg/Vec3d>
 
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/alpharange.hpp>
@@ -16,6 +17,7 @@
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/scene/placementkey.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/worldtransform.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "cellgrid.hpp"
@@ -90,7 +92,7 @@ namespace Rtx
 
             mLayerScratch.push_back(row);
         }
-        stands.mStood.mTransform = osg::Matrixf::translate(ground.mOrigin);
+        stands.mStood.mTransform = WorldTransform(osg::Matrixd::translate(osg::Vec3d(ground.mOrigin)));
         stands.mStood.mKey = placementKeyOf(PlacementKeyKind::Ground,
             { std::bit_cast<std::uint32_t>(cell.x()), std::bit_cast<std::uint32_t>(cell.y()) });
 

@@ -453,6 +453,7 @@ namespace Rtx
             row.mOpacity = record.mOpacity;
             row.mClass = record.mClass | (record.mLampBody ? Shaders::INSTANCE_LAMP_BODY : 0u)
                 | (record.mKey & Shaders::INSTANCE_KEY_BITS);
+            row.mTile = record.mAbout.getTile();
 
             const auto rowOf = [](const Transform3x4& transform, std::int32_t r) {
                 return osg::Vec4f(
@@ -496,7 +497,7 @@ namespace Rtx
         const std::span<const std::uint32_t> lightList = mLightGrid.getList();
         const std::span<const SpriteEmitter> emitters = scene.emitters();
         const std::span<const Sprite> sprites = scene.sprites();
-        scene.placements().describePresences(scene.meshes().getRows(), mPresenceScratch);
+        scene.placements().describePresences(scene.meshes().getRows(), scene.getOrigin(), mPresenceScratch);
         const std::span<const Shaders::GpuPresence> presences = mPresenceScratch;
 
         tables.mLights.ensure(lights.size_bytes());

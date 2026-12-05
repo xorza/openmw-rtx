@@ -8,6 +8,7 @@
 #include <osg/Vec2f>
 
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/wave.h>
 
 namespace Rtx
@@ -100,4 +101,8 @@ namespace Rtx
     /// `WAVE_TWIDDLES`, each computed in double and rounded once.
     std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> waveTwiddles();
 
+    /// Where on a tile `extent` units wide the scene's `origin` lies, in the sea's own frame, which `heading`
+    /// turns (`Shaders::VisibilityConstants::mSeaHeading`): the fraction of the tile along each axis, reduced in
+    /// double. What `mWaveAnchor` hands a shader that reads the tile at a place in the scene's space.
+    osg::Vec2f waveAnchor(const SceneOrigin& origin, const osg::Vec2f& heading, float extent);
 }

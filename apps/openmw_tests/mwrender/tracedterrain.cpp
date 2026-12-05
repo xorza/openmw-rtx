@@ -375,8 +375,8 @@ namespace MWRender
             Rtx::PreparedPart part;
             part.mDrawable = quad.get();
             Rtx::Placement placed;
-            placed.mStood.mTransform
-                = osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f);
+            placed.mStood.mTransform = Rtx::WorldTransform(
+                osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f));
             placed.mStood.mSlot = Rtx::PlacementIndex(0);
             placed.mPart = &part;
             placed.mState.mRefNum = ESM::RefNum{ 42, 0 };
@@ -459,8 +459,8 @@ namespace MWRender
                 Rtx::PreparedPart part;
                 part.mDrawable = deforming;
                 Rtx::Placement placed;
-                placed.mStood.mTransform
-                    = osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f);
+                placed.mStood.mTransform = Rtx::WorldTransform(
+                    osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f));
                 placed.mStood.mSlot = Rtx::PlacementIndex(0);
                 placed.mPart = &part;
                 making.mStood.mPlacedCell = osg::Vec2i(4, 0);
