@@ -21,6 +21,7 @@
 #include "gettilespositions.hpp"
 #include "heightfieldshape.hpp"
 #include "objectid.hpp"
+#include "objectplacement.hpp"
 #include "recastmesh.hpp"
 #include "recastmeshobject.hpp"
 #include "tileposition.hpp"
@@ -50,7 +51,7 @@ namespace DetourNavigator
         void setWorldspace(ESM::RefId worldspace, const UpdateGuard* guard);
 
         bool addObject(ObjectId id, const CollisionShape& shape, const btTransform& transform, AreaType areaType,
-            const UpdateGuard* guard);
+            ObjectPlacement placement, const UpdateGuard* guard);
 
         bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
 
@@ -95,8 +96,8 @@ namespace DetourNavigator
             CommulativeAabb mAabb;
             std::size_t mGeneration = 0;
             std::size_t mRevision = 0;
-            /// Told to the navigator again since it was added, at another place or as another area: no longer where
-            /// the content or the save put it (`RecastMesh::holdsMoved`).
+            /// Added away from where the content placed it, or told to the navigator again since, at another place
+            /// or as another area (`RecastMesh::holdsMoved`).
             bool mMoved = false;
             std::optional<Report> mLastNavMeshReportedChange;
             std::optional<Report> mLastNavMeshReport;

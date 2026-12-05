@@ -242,8 +242,8 @@ namespace
 
         {
             auto updateGuard = mNavigator->makeUpdateGuard();
-            mNavigator->addObject(
-                ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, updateGuard.get());
+            mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform,
+                ObjectPlacement::Placed, updateGuard.get());
             mNavigator->update(mPlayerPosition, updateGuard.get());
         }
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
@@ -262,6 +262,41 @@ namespace
             << mPath;
     }
 
+    /// A box, a door and a second box, each in a tile of its own a tile from the next. The first two are handed over
+    /// as moved, one by each way in, and the third as placed: the meshes of the first two tiles hold what moved and
+    /// the third's does not.
+    TEST_F(DetourNavigatorNavigatorTest, a_mesh_holds_what_was_added_moved)
+    {
+        const float tile = getTileSize(mSettings.mRecast) / mSettings.mRecast.mRecastScaleFactor;
+        const auto at = [&](const float tiles) {
+            return btTransform(btMatrix3x3::getIdentity(), btVector3(tile * tiles, tile / 2, 0));
+        };
+        const CollisionShapeInstance box(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
+        const CollisionShapeInstance door(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
+        const CollisionShapeInstance standing(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
+
+        ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+        mNavigator->addObject(
+            ObjectId(&box.shape()), ObjectShapes(box.instance()), at(0.5f), ObjectPlacement::Moved, nullptr);
+        mNavigator->addObject(ObjectId(&door.shape()),
+            DoorShapes(door.instance(), osg::Vec3f(tile * 2.5f, 0, 0), osg::Vec3f(tile * 2.5f, tile, 0)), at(2.5f),
+            ObjectPlacement::Moved, nullptr);
+        mNavigator->addObject(
+            ObjectId(&standing.shape()), ObjectShapes(standing.instance()), at(4.5f), ObjectPlacement::Placed, nullptr);
+        mNavigator->update(mPlayerPosition, nullptr);
+        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+        const RecastMeshTiles tiles = mNavigator->getRecastMeshTiles();
+        const auto holdsMoved = [&](const TilePosition& tilePosition) {
+            const auto found = tiles.find(tilePosition);
+            EXPECT_NE(found, tiles.end()) << tilePosition;
+            return found != tiles.end() && found->second->holdsMoved();
+        };
+        EXPECT_TRUE(holdsMoved(TilePosition(0, 0)));
+        EXPECT_TRUE(holdsMoved(TilePosition(2, 0)));
+        EXPECT_FALSE(holdsMoved(TilePosition(4, 0)));
+    }
+
     TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh)
     {
         const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
@@ -273,7 +308,8 @@ namespace
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
         mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, nullptr);
+        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -324,10 +360,10 @@ namespace
         const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(
-            ObjectId(&heightfield1.shape()), ObjectShapes(heightfield1.instance()), transform, nullptr);
-        mNavigator->addObject(
-            ObjectId(&heightfield2.shape()), ObjectShapes(heightfield2.instance()), transform, nullptr);
+        mNavigator->addObject(ObjectId(&heightfield1.shape()), ObjectShapes(heightfield1.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
+        mNavigator->addObject(ObjectId(&heightfield2.shape()), ObjectShapes(heightfield2.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -394,7 +430,8 @@ namespace
         auto instance = std::make_shared<const Resource::BulletShapeInstance>(bulletShape);
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), mTransform, nullptr);
+        mNavigator->addObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), mTransform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -549,7 +586,8 @@ namespace
         const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, nullptr);
+        mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -557,7 +595,8 @@ namespace
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-        mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, nullptr);
+        mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -654,7 +693,8 @@ namespace
             const btScalar diameter = static_cast<btScalar>(i) * 10;
             const btTransform transform(
                 btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter));
-            mNavigator->addObject(ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, nullptr);
+            mNavigator->addObject(ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform,
+                ObjectPlacement::Placed, nullptr);
         }
 
         std::this_thread::sleep_for(std::chrono::microseconds(1));
@@ -695,7 +735,8 @@ namespace
         {
             const btScalar diameter = static_cast<btScalar>(i) * 32;
             const btTransform transform(btMatrix3x3::getIdentity(), btVector3(diameter, diameter, diameter));
-            mNavigator->addObject(ObjectId(&shapes[i].shape()), ObjectShapes(shapes[i].instance()), transform, nullptr);
+            mNavigator->addObject(ObjectId(&shapes[i].shape()), ObjectShapes(shapes[i].instance()), transform,
+                ObjectPlacement::Placed, nullptr);
         }
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
@@ -758,10 +799,11 @@ namespace
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
         mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
         mNavigator->addObject(ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()),
-            btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition), nullptr);
+            btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition), ObjectPlacement::Placed, nullptr);
         // add this box to make navmesh bound box independent from oscillatingBoxShape rotations
         mNavigator->addObject(ObjectId(&borderBox.shape()), ObjectShapes(borderBox.instance()),
-            btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition + btVector3(0, 0, 200)), nullptr);
+            btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition + btVector3(0, 0, 200)),
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -815,7 +857,8 @@ namespace
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
         mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, nullptr);
+        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -840,7 +883,8 @@ namespace
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
         mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, nullptr);
+        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -897,8 +941,8 @@ namespace
 
         mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(
-            ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), nullptr);
+        mNavigator->addObject(ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(),
+            ObjectPlacement::Placed, nullptr);
 
         bool updated = false;
         std::condition_variable updateFinished;
@@ -946,8 +990,8 @@ namespace
 
         mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(
-            ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), nullptr);
+        mNavigator->addObject(ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(),
+            ObjectPlacement::Placed, nullptr);
 
         bool updated = false;
         std::condition_variable updateFinished;
@@ -1219,7 +1263,8 @@ namespace
         const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, nullptr);
+        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -1235,7 +1280,8 @@ namespace
         const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
         ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, nullptr);
+        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform,
+            ObjectPlacement::Placed, nullptr);
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -1477,8 +1523,8 @@ namespace
 
         void operator()(Navigator& navigator) const
         {
-            navigator.addObject(
-                ObjectId(&mBox.shape()), ObjectShapes(mBox.instance()), btTransform::getIdentity(), nullptr);
+            navigator.addObject(ObjectId(&mBox.shape()), ObjectShapes(mBox.instance()), btTransform::getIdentity(),
+                ObjectPlacement::Placed, nullptr);
         }
     };
 

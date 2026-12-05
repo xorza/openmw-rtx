@@ -11,6 +11,7 @@
 #include "asyncnavmeshupdater.hpp"
 #include "cellgridbounds.hpp"
 #include "heightfieldshape.hpp"
+#include "objectplacement.hpp"
 #include "offmeshconnectionsmanager.hpp"
 #include "recastmeshtiles.hpp"
 #include "waitconditiontype.hpp"
@@ -31,7 +32,7 @@ namespace DetourNavigator
             const osg::Vec3f& playerPosition, const UpdateGuard* guard);
 
         bool addObject(const ObjectId id, const CollisionShape& shape, const btTransform& transform,
-            const AreaType areaType, const UpdateGuard* guard);
+            const AreaType areaType, ObjectPlacement placement, const UpdateGuard* guard);
 
         bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
 

@@ -1,6 +1,6 @@
 # Open issues
 
-- **A navigator's tile made over an object where a script left it before its cell was entered is stored under that
-  pose**: a cell left and entered again, or a save loaded, adds a gondola as the `Float` script last turned it, and a
-  tile made before the script's next turn is filed under a key no other load asks. Read in the code
-  (`MWWorld::Scene::addObject`, `World::rotateObject`), not measured.
+- **A door a Lua script teleports is told to the navigator as placed**: `teleport` in
+  `apps/openmw/mwlua/objectbindings.cpp` writes the door's new pose over its cell reference's, so
+  `MWWorld::Scene::addObject` reads the door as standing where the content placed it, and a tile made over it is
+  stored. Read in the code, not measured.

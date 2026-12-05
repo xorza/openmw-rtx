@@ -44,22 +44,22 @@ namespace DetourNavigator
         mNavMeshManager.updateBounds(worldspace, cellGridBounds, playerPosition, guard);
     }
 
-    void NavigatorImpl::addObject(
-        const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard)
+    void NavigatorImpl::addObject(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
+        const ObjectPlacement placement, const UpdateGuard* guard)
     {
-        addObjectImpl(id, shapes, transform, guard);
+        addObjectImpl(id, shapes, transform, placement, guard);
     }
 
-    bool NavigatorImpl::addObjectImpl(
-        const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard)
+    bool NavigatorImpl::addObjectImpl(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
+        const ObjectPlacement placement, const UpdateGuard* guard)
     {
         const CollisionShape collisionShape(shapes.mShapeInstance, *shapes.mShapeInstance->mCollisionShape);
-        bool result = mNavMeshManager.addObject(id, collisionShape, transform, AreaType_ground, guard);
+        bool result = mNavMeshManager.addObject(id, collisionShape, transform, AreaType_ground, placement, guard);
         if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get())
         {
             const ObjectId avoidId(avoidShape);
             const CollisionShape avoidCollisionShape(shapes.mShapeInstance, *avoidShape);
-            if (mNavMeshManager.addObject(avoidId, avoidCollisionShape, transform, AreaType_null, guard))
+            if (mNavMeshManager.addObject(avoidId, avoidCollisionShape, transform, AreaType_null, placement, guard))
             {
                 updateAvoidShapeId(id, avoidId, guard);
                 result = true;
@@ -68,10 +68,10 @@ namespace DetourNavigator
         return result;
     }
 
-    void NavigatorImpl::addObject(
-        const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard)
+    void NavigatorImpl::addObject(const ObjectId id, const DoorShapes& shapes, const btTransform& transform,
+        const ObjectPlacement placement, const UpdateGuard* guard)
     {
-        if (addObjectImpl(id, static_cast<const ObjectShapes&>(shapes), transform, guard))
+        if (addObjectImpl(id, static_cast<const ObjectShapes&>(shapes), transform, placement, guard))
         {
             const osg::Vec3f start = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionStart);
             const osg::Vec3f end = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionEnd);

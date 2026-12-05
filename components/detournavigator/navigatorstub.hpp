@@ -31,12 +31,12 @@ namespace DetourNavigator
         }
 
         void addObject(const ObjectId /*id*/, const ObjectShapes& /*shapes*/, const btTransform& /*transform*/,
-            const UpdateGuard* /*guard*/) override
+            ObjectPlacement /*placement*/, const UpdateGuard* /*guard*/) override
         {
         }
 
         void addObject(const ObjectId /*id*/, const DoorShapes& /*shapes*/, const btTransform& /*transform*/,
-            const UpdateGuard* /*guard*/) override
+            ObjectPlacement /*placement*/, const UpdateGuard* /*guard*/) override
         {
         }
 

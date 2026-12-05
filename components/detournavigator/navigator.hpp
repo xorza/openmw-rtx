@@ -13,6 +13,7 @@
 #include "cellgridbounds.hpp"
 #include "heightfieldshape.hpp"
 #include "objectid.hpp"
+#include "objectplacement.hpp"
 #include "recastmeshtiles.hpp"
 #include "sharednavmeshcacheitem.hpp"
 #include "updateguard.hpp"
@@ -101,18 +102,20 @@ namespace DetourNavigator
          * @param id is used to distinguish different objects
          * @param shape members must live until object is updated by another shape removed from Navigator
          * @param transform allows to setup objects geometry according to its world state
+         * @param placement whether that is where the content placed the object
          */
-        virtual void addObject(
-            const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard) = 0;
+        virtual void addObject(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
+            ObjectPlacement placement, const UpdateGuard* guard) = 0;
 
         /**
          * @brief addObject is used to add doors.
          * @param id is used to distinguish different objects.
          * @param shape members must live until object is updated by another shape or removed from Navigator.
          * @param transform allows to setup objects geometry according to its world state.
+         * @param placement whether that is where the content placed the door.
          */
-        virtual void addObject(
-            const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard) = 0;
+        virtual void addObject(const ObjectId id, const DoorShapes& shapes, const btTransform& transform,
+            ObjectPlacement placement, const UpdateGuard* guard) = 0;
 
         /**
          * @brief updateObject replace object geometry by given data.

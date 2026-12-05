@@ -40,6 +40,17 @@ part of its mesh: the objects' triangles, the heightfields, the water. The trace
   Five of the 28 were also reached before the script's first turn in some flight, each under one key over the four
   flights, the boat where the content put it: two were written, in the third flight, and none in the fourth, which
   reached all five.
+- **Added where a script had left it, an object was not marked**: a film of five stands with a cut between each,
+  Hla Oad, Vivec, Hla Oad, Vivec, Hla Oad (`film --keys`, at `e8e2b79fd0`), asked 18 tiles under a floating crate
+  or a gondola, and at each return every one of them took a new key over a mesh not marked, the object added as the
+  script had last turned it: 6 at each of Hla Oad's two returns and 12 at Vivec's one, 23 of the 24 written. With
+  the game saying at the add whether a reference stands where the content placed it (`architecture.md`, "The game
+  says at the add whether an object stands where the content placed it"), the same film made one such key a tile,
+  the 18 the first stands had made before, the object where the content put it, and wrote no tile.
+- **A save loaded adds them the same way**: a save that holds the state of five of Vivec's gondolas, flown to
+  Vivec and to Hla Oad (`film --keys --load-savegame`), took an unmarked key at 10 of Vivec's 12 tiles that no
+  content's pose has and wrote all 10. With the placement said at the add those 10 take no unmarked key, the two
+  tiles under gondolas the save holds nothing of and Hla Oad's six keep the content's, and the film wrote no tile.
 - **What is kept elsewhere is what stands**: Unreal's `Dynamic Modifiers Only` saves the mesh built offline with
   the level and lets only modifiers change it at run time
   ([Epic](https://dev.epicgames.com/documentation/unreal-engine/overview-of-how-to-modify-the-navigation-mesh-in-unreal-engine));

@@ -112,9 +112,9 @@ namespace DetourNavigator
     }
 
     bool NavMeshManager::addObject(const ObjectId id, const CollisionShape& shape, const btTransform& transform,
-        const AreaType areaType, const UpdateGuard* guard)
+        const AreaType areaType, const ObjectPlacement placement, const UpdateGuard* guard)
     {
-        return mRecastMeshManager.addObject(id, shape, transform, areaType, guard);
+        return mRecastMeshManager.addObject(id, shape, transform, areaType, placement, guard);
     }
 
     bool NavMeshManager::updateObject(

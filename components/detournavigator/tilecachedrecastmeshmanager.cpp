@@ -163,7 +163,7 @@ namespace DetourNavigator
     }
 
     bool TileCachedRecastMeshManager::addObject(ObjectId id, const CollisionShape& shape, const btTransform& transform,
-        const AreaType areaType, const UpdateGuard* guard)
+        const AreaType areaType, const ObjectPlacement placement, const UpdateGuard* guard)
     {
         const TilesPositionsRange range = makeTilesPositionsRange(shape.getShape(), transform, mSettings);
         {
@@ -181,6 +181,7 @@ namespace DetourNavigator
                               .mAabb = CommulativeAabb(revision, BulletHelpers::getAabb(shape.getShape(), transform)),
                               .mGeneration = mGeneration,
                               .mRevision = revision,
+                              .mMoved = placement == ObjectPlacement::Moved,
                               .mLastNavMeshReportedChange = {},
                               .mLastNavMeshReport = {},
                           }))

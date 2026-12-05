@@ -18,6 +18,7 @@
 #include <components/detournavigator/debug.hpp>
 #include <components/detournavigator/gettilespositions.hpp>
 #include <components/detournavigator/objectid.hpp>
+#include <components/detournavigator/objectplacement.hpp>
 #include <components/detournavigator/settings.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
@@ -410,7 +411,8 @@ namespace NavMeshTool
                     const CollisionShape shape(
                         object.getShapeInstance(), *object.getCollisionObject().getCollisionShape());
 
-                    if (!manager.addObject(objectId, shape, transform, DetourNavigator::AreaType_ground, guard.get()))
+                    if (!manager.addObject(objectId, shape, transform, DetourNavigator::AreaType_ground,
+                            DetourNavigator::ObjectPlacement::Placed, guard.get()))
                         throw std::logic_error(
                             makeAddObjectErrorMessage(objectId, DetourNavigator::AreaType_ground, shape));
 
@@ -424,8 +426,8 @@ namespace NavMeshTool
                     {
                         const ObjectId avoidObjectId(++objectsCounter);
                         const CollisionShape avoidShape(object.getShapeInstance(), *avoid);
-                        if (!manager.addObject(
-                                avoidObjectId, avoidShape, transform, DetourNavigator::AreaType_null, guard.get()))
+                        if (!manager.addObject(avoidObjectId, avoidShape, transform, DetourNavigator::AreaType_null,
+                                DetourNavigator::ObjectPlacement::Placed, guard.get()))
                             throw std::logic_error(
                                 makeAddObjectErrorMessage(avoidObjectId, DetourNavigator::AreaType_null, avoidShape));
                     }

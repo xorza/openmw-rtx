@@ -962,6 +962,7 @@ target_sources(
         mwworld/lowestpoints.cpp
         mwworld/magiceffects.cpp
         mwworld/manualref.cpp
+        mwworld/navigatorplacement.cpp
         mwworld/player.cpp
         mwworld/positioncellgrid.cpp
         mwworld/projectilemanager.cpp
@@ -1017,6 +1018,7 @@ target_sources(
                 mwworld/magiceffects.hpp
                 mwworld/manualref.hpp
                 mwworld/movementdirection.hpp
+                mwworld/navigatorplacement.hpp
                 mwworld/nullaction.hpp
                 mwworld/player.hpp
                 mwworld/positioncellgrid.hpp

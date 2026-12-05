@@ -55,6 +55,7 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testnavigatorplacement.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp
         mwworld/teststore.cpp

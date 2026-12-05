@@ -24,6 +24,7 @@
 #include <components/detournavigator/makenavmesh.hpp>
 #include <components/detournavigator/navmeshtilestore.hpp>
 #include <components/detournavigator/objectid.hpp>
+#include <components/detournavigator/objectplacement.hpp>
 #include <components/detournavigator/preparednavmeshdata.hpp>
 #include <components/detournavigator/recastmesh.hpp>
 #include <components/detournavigator/recastmeshprovider.hpp>
@@ -92,7 +93,8 @@ namespace DetourNavigator
             box.setLocalScaling(btVector3(input.mScale, input.mScale, input.mScale));
             const CollisionShape collision = collisionOf(box, "meshes/box.nif", "box hash");
             manager.addObject(ObjectId(&box), collision,
-                btTransform(btMatrix3x3::getIdentity(), btVector3(input.mBoxX, 0, 0)), input.mAreaType, nullptr);
+                btTransform(btMatrix3x3::getIdentity(), btVector3(input.mBoxX, 0, 0)), input.mAreaType,
+                ObjectPlacement::Placed, nullptr);
             return manager.getMesh(input.mWorldspace, input.mTilePosition);
         }
 
@@ -144,8 +146,8 @@ namespace DetourNavigator
             const auto keyFrom = [&](std::string_view path, std::string_view hash) {
                 TileCachedRecastMeshManager manager(input.mSettings.mRecast);
                 addLand(manager, input);
-                manager.addObject(
-                    ObjectId(&box), collisionOf(box, path, hash), btTransform::getIdentity(), input.mAreaType, nullptr);
+                manager.addObject(ObjectId(&box), collisionOf(box, path, hash), btTransform::getIdentity(),
+                    input.mAreaType, ObjectPlacement::Placed, nullptr);
                 return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition));
             };
             const ContentStore::Key key = keyFrom("meshes/box.nif", "box hash");
@@ -167,7 +169,8 @@ namespace DetourNavigator
                 const auto add = [&](const btBoxShape& box) {
                     const float x = &box == &first ? 0.f : 300.f;
                     manager.addObject(ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"),
-                        btTransform(btMatrix3x3::getIdentity(), btVector3(x, 0, 0)), AreaType_ground, nullptr);
+                        btTransform(btMatrix3x3::getIdentity(), btVector3(x, 0, 0)), AreaType_ground,
+                        ObjectPlacement::Placed, nullptr);
                 };
                 add(a);
                 add(b);
@@ -190,7 +193,7 @@ namespace DetourNavigator
             addLand(manager, input);
             const ObjectId id(&compound);
             manager.addObject(id, collisionOf(compound, "meshes/lift.nif", "lift hash"), btTransform::getIdentity(),
-                AreaType_ground, nullptr);
+                AreaType_ground, ObjectPlacement::Placed, nullptr);
             const auto key
                 = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
             const ContentStore::Key down = key();
@@ -216,13 +219,14 @@ namespace DetourNavigator
             TileCachedRecastMeshManager manager(input.mSettings.mRecast);
             addLand(manager, input);
             manager.addObject(ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"),
-                btTransform::getIdentity(), input.mAreaType, nullptr);
+                btTransform::getIdentity(), input.mAreaType, ObjectPlacement::Placed, nullptr);
             const auto key
                 = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
             const ContentStore::Key without = key();
 
             ASSERT_TRUE(manager.addObject(ObjectId(&house), collisionOf(house, "meshes/house.nif", "house hash"),
-                btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 1000, 0)), AreaType_ground, nullptr));
+                btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 1000, 0)), AreaType_ground,
+                ObjectPlacement::Placed, nullptr));
             EXPECT_NE(key(), without);
 
             manager.removeObject(ObjectId(&house), nullptr);
@@ -330,8 +334,8 @@ namespace DetourNavigator
             TileCachedRecastMeshManager manager(input.mSettings.mRecast);
             addLand(manager, input);
             const ObjectId id(&compound);
-            manager.addObject(
-                id, collisionOf(compound, "meshes/lift.nif", ""), btTransform::getIdentity(), AreaType_ground, nullptr);
+            manager.addObject(id, collisionOf(compound, "meshes/lift.nif", ""), btTransform::getIdentity(),
+                AreaType_ground, ObjectPlacement::Placed, nullptr);
             const auto meshes = std::make_shared<ManagerMeshes>(manager);
             const auto tiles = std::make_shared<HeldTiles>();
             const auto generate = [&] {

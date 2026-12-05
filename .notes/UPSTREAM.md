@@ -301,6 +301,15 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `RecastMeshBuilder` gains `holdMoved`, and two tests stand beside upstream's. Cost: a conflict with an edit to
   `TileCachedRecastMeshManager::updateObject` or `makeMesh`, to `RecastMesh`'s constructor, or to the store's branch
   of `AsyncNavMeshUpdater::processJob`. The user's yes, 2026-12-05.
+- The game says at the add whether an object stands where the content placed it (`DetourNavigator::ObjectPlacement`),
+  and one that does not is marked as moved from the start: a cell entered again or a save loaded adds a gondola as
+  its script left it, and a tile made before the script's next turn was stored under that pose
+  (`docs/architecture.md`, "The game says at the add whether an object stands where the content placed it").
+  `MWWorld::Scene::addObject` asks `MWWorld::getNavigatorPlacement`, a file of the fork's that upstream's source
+  lists name, which reads the reference's pose against its cell reference's and whether a content file made it;
+  `Navigator::addObject`'s two overloads, the stub's, `NavMeshManager::addObject` and
+  `TileCachedRecastMeshManager::addObject` take it, and upstream's tests and `openmw-navmeshtool` name `Placed` at
+  every call. Cost: a conflict with any upstream edit to a call or a signature of those. The user's yes, 2026-12-05.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 

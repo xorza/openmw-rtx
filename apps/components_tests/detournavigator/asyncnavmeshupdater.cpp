@@ -48,7 +48,8 @@ namespace
         bulletShape->mFileName = test;
         bulletShape->mFileHash = fileHash;
         const CollisionShape collisionShape(std::make_shared<Resource::BulletShapeInstance>(bulletShape), shape);
-        recastMeshManager.addObject(id, collisionShape, btTransform::getIdentity(), AreaType_ground, nullptr);
+        recastMeshManager.addObject(
+            id, collisionShape, btTransform::getIdentity(), AreaType_ground, ObjectPlacement::Placed, nullptr);
     }
 
     /// A clock a test moves itself, read by the updater's workers as well as by the test.

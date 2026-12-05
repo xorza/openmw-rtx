@@ -490,6 +490,13 @@ screen.
   mesh and applies what moves at run time, and Recast's tile cache its obstacles over cached layers. Refused: moves
   under the mesh's resolution not told, Unity's threshold, which changes the mesh and bounds nothing by itself; a cap
   on the store, which still writes them (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
+- **The game says at the add whether an object stands where the content placed it**
+  (`DetourNavigator::ObjectPlacement`), by the user's decision, and one that does not is moved from the start: a
+  cell entered again or a save loaded adds an object where a script left it, which the navigator cannot tell from
+  the content's pose, and the game holds both. A reference no content file made has no placed pose and is moved.
+  Refused: a tile's first write held until it has stood a while, a threshold set by hand and a queue of writes;
+  every object whose record names a script, which marks each scripted door and container that never moves and
+  misses what another object's script moves (the same note).
 - **A quit asked under the preparation leaves the wait and stops it.** Refused: ending `Engine::go` early, a change to
   upstream's start.
 - **The scene graph stays the renderer's one input**: the store holds what the mirror derives, not models.

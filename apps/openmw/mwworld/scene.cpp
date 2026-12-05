@@ -44,6 +44,7 @@
 #include <components/detournavigator/heightfieldshape.hpp>
 #include <components/detournavigator/navigator.hpp>
 #include <components/detournavigator/objectid.hpp>
+#include <components/detournavigator/objectplacement.hpp>
 #include <components/detournavigator/updateguard.hpp>
 #include <components/detournavigator/waitconditiontype.hpp>
 #include <components/esm/esmbridge.hpp>
@@ -74,6 +75,7 @@
 #include "esmstore.hpp"
 #include "localscripts.hpp"
 #include "lowestpoints.hpp"
+#include "navigatorplacement.hpp"
 #include "player.hpp"
 #include "positioncellgrid.hpp"
 #include "store.hpp"
@@ -187,6 +189,9 @@ namespace
         {
             setLowestPoint(lowestPoints, *object);
 
+            const DetourNavigator::ObjectPlacement placement
+                = MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData());
+
             if (ptr.getClass().isDoor() && !ptr.getCellRef().getTeleport())
             {
                 btVector3 aabbMin;
@@ -218,12 +223,12 @@ namespace
 
                 navigator.addObject(DetourNavigator::ObjectId(object),
                     DetourNavigator::DoorShapes(object->getShapeInstance(), connectionStart, connectionEnd), transform,
-                    navigatorUpdateGuard);
+                    placement, navigatorUpdateGuard);
             }
             else if (object->getShapeInstance()->mVisualCollisionType == Resource::VisualCollisionType::None)
             {
                 navigator.addObject(DetourNavigator::ObjectId(object),
-                    DetourNavigator::ObjectShapes(object->getShapeInstance()), object->getTransform(),
+                    DetourNavigator::ObjectShapes(object->getShapeInstance()), object->getTransform(), placement,
                     navigatorUpdateGuard);
             }
         }
