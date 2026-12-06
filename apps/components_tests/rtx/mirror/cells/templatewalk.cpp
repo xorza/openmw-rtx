@@ -414,7 +414,7 @@ namespace Rtx::Testing
             two->addChild(makeQuad());
             walk.read(*two, ~0u, full, content);
             ASSERT_EQ(full.mParts.size(), PreparedModel::sPartsMost);
-            EXPECT_EQ(full.mParts.back().mDrawable, two->getChild(0));
+            EXPECT_EQ(full.mParts.back().mDrawable.get(), two->getChild(0));
             EXPECT_EQ(full.mRefused, "its parts past the 65535 a model stands are left out");
             PreparedModel one;
             walk.read(*two->getChild(0), ~0u, one, content);
