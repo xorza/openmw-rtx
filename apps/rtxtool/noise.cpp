@@ -220,13 +220,13 @@ namespace RtxTool
                   const std::optional<Rtx::ReconstructionRequest>& reconstruction,
                   const std::optional<Rtx::ExposureRule>& exposure, const std::optional<Rtx::Upscale> upscale) {
                   Stop stop = place;
-                  stop.mName += suffix;
+                  stop.mPlace.mName += suffix;
                   measureFrames(stop, frames);
                   stop.mSchedule.mAccumulate = summed ? frames : 0;
                   stop.mSchedule.mReconstruction = reconstruction;
                   stop.mSchedule.mExposure = exposure;
                   stop.mSchedule.mUpscale = upscale;
-                  stop.mActions.mCapture = Actions::Capture{ .mFile = noisePicture(folder, stop.mName, "") };
+                  stop.mActions.mCapture = Actions::Capture{ .mFile = noisePicture(folder, stop.mPlace.mName, "") };
                   return stop;
               };
 
@@ -246,22 +246,24 @@ namespace RtxTool
         const auto frame = [&](const Stop& place, const Rtx::ReconstructionRequest& side) {
             Stop stop = picture(place, "", flies ? sNoiseFlightFrames : 1, false, side, held, std::nullopt);
             if (leg.mWarmup.has_value())
-                stop.mSchedule.mSpec.mWarm = BenchSpan{ .mFrames = *leg.mWarmup };
+                stop.mSchedule.mSpec.mWarm = BenchSpan::frames(*leg.mWarmup);
             if (!flies)
                 return stop;
 
-            if (!place.mStand.mEye.has_value())
-                throw std::runtime_error(
-                    std::format("--strafe and --walk need a place that names an eye, and {} names none", place.mName));
+            if (!place.mPlace.mStand.mEye.has_value())
+                throw std::runtime_error(std::format(
+                    "--strafe and --walk need a place that names an eye, and {} names none", place.mPlace.mName));
 
             // An eye that started past the point it faces would fly in facing backwards.
             if (walk < 0.0f
-                && -walk >= osg::Vec3f(place.mStand.getLook() - *place.mStand.mEye) * place.mStand.getLevelAhead())
-                throw std::runtime_error(std::format("--walk={} starts past the point {} faces", walk, place.mName));
+                && -walk >= osg::Vec3f(place.mPlace.mStand.getLook() - *place.mPlace.mStand.mEye)
+                        * place.mPlace.mStand.getLevelAhead())
+                throw std::runtime_error(
+                    std::format("--walk={} starts past the point {} faces", walk, place.mPlace.mName));
 
-            Approach approach = stop.mStand.approachFrom(strafe, walk, ask.mStep, sNoiseFlightFrames);
-            stop.mStand = std::move(approach.mFrom);
-            stop.mSchedule.mRoute = approach.mRoute;
+            Approach approach = stop.mPlace.mStand.approachFrom(strafe, walk, ask.mStep, sNoiseFlightFrames);
+            stop.mPlace.mStand = std::move(approach.mFrom);
+            stop.mSchedule.mMotion = approach.mRoute;
             return stop;
         };
 
@@ -286,10 +288,10 @@ namespace RtxTool
             for (std::uint32_t draw = 0; draw < sNoiseMeanDraws; ++draw)
             {
                 Stop again = drawn;
-                again.mName = place.mName + std::string(suffix);
+                again.mPlace.mName = place.mPlace.mName + std::string(suffix);
                 again.mActions.mCapture.reset();
                 again.mActions.mMean = Actions::Mean{
-                    .mFile = noisePicture(folder, place.mName, suffix),
+                    .mFile = noisePicture(folder, place.mPlace.mName, suffix),
                     .mOf = sNoiseMeanDraws,
                 };
                 again.mSchedule.mSampleOffset = offsetAt(at + draw, later);
@@ -321,7 +323,7 @@ namespace RtxTool
                 // (`NoiseFrame::mBar`), which the session counts once the renderer has made the run's extents.
                 Stop averaged = picture(place, sNoiseBarSuffix, 0, false, side.unfiltered(), held, Rtx::Upscale::Off);
                 averaged.mSchedule.mHeld = leg.mBar;
-                averaged.mSchedule.mSpec.mWarm = BenchSpan{ .mFrames = sAirFrames };
+                averaged.mSchedule.mSpec.mWarm = BenchSpan::frames(sAirFrames);
                 averaged.mSchedule.mSampleOffset = offsetAt(1, shortened);
                 into.push_back(averaged);
                 drawMean(place, averaged, sNoiseBarLimitSuffix, 2, shortened, into);
@@ -341,19 +343,21 @@ namespace RtxTool
         plan.mVersusSides.reserve(versus.has_value() ? ask.mPlaces.size() : 0);
         for (const Stop& place : ask.mPlaces)
         {
-            plan.mSides.push_back(NoiseSide{
-                .mPlace = place.mName, .mFrame = place.mName, .mBar = place.mName, .mReference = place.mName });
+            plan.mSides.push_back(NoiseSide{ .mPlace = place.mPlace.mName,
+                .mFrame = place.mPlace.mName,
+                .mBar = place.mPlace.mName,
+                .mReference = place.mPlace.mName });
             drawSide(place, played, true, true, plan.mStops);
             if (!versus.has_value())
                 continue;
 
             // After the first side's reference, whose exposure every picture after it holds.
             Stop other = place;
-            other.mName += sNoiseVersusSuffix;
-            plan.mVersusSides.push_back(NoiseSide{ .mPlace = place.mName,
-                .mFrame = other.mName,
-                .mBar = ownBar ? other.mName : place.mName,
-                .mReference = ownReference ? other.mName : place.mName });
+            other.mPlace.mName += sNoiseVersusSuffix;
+            plan.mVersusSides.push_back(NoiseSide{ .mPlace = place.mPlace.mName,
+                .mFrame = other.mPlace.mName,
+                .mBar = ownBar ? other.mPlace.mName : place.mPlace.mName,
+                .mReference = ownReference ? other.mPlace.mName : place.mPlace.mName });
             drawSide(other, *versus, ownReference, ownBar, plan.mStops);
         }
 

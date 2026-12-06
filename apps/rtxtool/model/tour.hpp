@@ -146,8 +146,8 @@ namespace RtxTool
         /// The room a room's leg turns in, among the map's.
         std::optional<std::uint32_t> mRoom{};
 
-        /// The keys at their frames, and the line through them.
-        std::vector<TrackKey> mTrack{};
+        /// The line through the leg's keys, and when the eye passes each.
+        std::vector<KeyTiming> mTimings{};
         CameraPath mPath;
 
         /// The tour's frame the leg's first frame is, which its sky is counted from.
@@ -160,7 +160,7 @@ namespace RtxTool
         /// How far the eye flies over it, in world units.
         double mLength = 0.0;
 
-        std::uint32_t getFrames() const { return static_cast<std::uint32_t>(mTrack.back().mFrame) + 1; }
+        std::uint32_t getFrames() const { return static_cast<std::uint32_t>(mTimings.back().mFrame) + 1; }
     };
 
     /// The rooms one content file gives a tour: how many it adds and how many are visited.

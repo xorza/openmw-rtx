@@ -84,7 +84,7 @@ namespace RtxTool
         void beforeFrame() override;
 
         /// Through the frames of a take ahead of its measured ones: on those the world runs the clock, at the pace
-        /// the track's hours ask (`CameraDriver::step`) or the stop names (`StopSky::mClockTimes`).
+        /// the track's hours ask (`CameraDriver::step`) or the stop names (`Schedule::mClockTimes`).
         bool holdsGameClock() const override;
 
         /// None, in every verb: a run nobody plays has nobody to answer, and a box would stop the world as it stops

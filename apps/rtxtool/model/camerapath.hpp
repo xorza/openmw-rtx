@@ -9,7 +9,16 @@
 
 namespace RtxTool
 {
-    struct TrackKey;
+    /// One place a camera's path passes through. Where the eye goes, and nothing of when: that is a track's
+    /// (`KeyTiming`).
+    struct PathPoint
+    {
+        Misc::WorldPosition mEye;
+
+        /// Whether the camera stands still here, as on either side of a hold. A path's first and
+        /// last points always do.
+        bool mRests = false;
+    };
 
     /// The line a take's eye flies along: through every key's eye, smooth where it passes one and broken where it
     /// stands still, and measured by its length.
@@ -33,9 +42,8 @@ namespace RtxTool
         /// hundred-millionth of one against segments thousands long.
         static constexpr double sLengthTolerance = 1e-8;
 
-        /// Through `keys`' eyes, in order. Their frames play no part: the line is where the eye
-        /// goes, and when is the track's.
-        explicit CameraPath(std::span<const TrackKey> keys);
+        /// Through `points`' eyes, in order, one at the least.
+        explicit CameraPath(std::span<const PathPoint> points);
 
         /// The segments, one fewer than the keys.
         std::size_t getSegments() const { return mSegments.size(); }
@@ -44,8 +52,9 @@ namespace RtxTool
         /// for one that goes nowhere.
         double getLength(std::size_t segment) const { return mSegments[segment].mLength; }
 
-        /// The `key`th's own eye.
-        const Misc::WorldPosition& getEye(std::size_t key) const { return mEyes[key]; }
+        /// The points as they were given, in order: each one's eye, and whether it was told to rest, which a
+        /// track's facing and hour stop at as its eye does (`restsAt` is where the eye stands still, told or not).
+        std::span<const PathPoint> getPoints() const { return mPoints; }
 
         /// Whether the eye stands still at the `key`th: an end of the take, a key that rests, or one
         /// beside a segment that goes nowhere.
@@ -71,7 +80,7 @@ namespace RtxTool
             double lengthTo(double to) const;
         };
 
-        std::vector<Misc::WorldPosition> mEyes;
+        std::vector<PathPoint> mPoints;
         std::vector<Segment> mSegments;
 
         /// Per key, whether the eye stands still there: bytes, since a `std::vector<bool>` is no

@@ -199,7 +199,7 @@ namespace RtxTool
                 EXPECT_FALSE(checkName(check).empty()) << static_cast<std::int32_t>(check);
 
             Stop still;
-            still.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
+            still.mPlace.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
             Rtx::RenderProfile unheld;
             Rtx::RenderProfile held = unheld;
             held.mStressOverlapMs = 8.0;
@@ -217,22 +217,22 @@ namespace RtxTool
 
             // A take's flight leaves the camera where its track ends, with cells arriving under it.
             Stop tracked = still;
-            const std::vector<TrackKey> keys{ TrackKey{
-                                                  .mFrame = 0.0, .mEye = Misc::WorldPosition(1, 2, 3), .mRests = true },
-                TrackKey{ .mFrame = 10.0, .mEye = Misc::WorldPosition(100, 2, 3), .mRests = true } };
-            tracked.mSchedule.mTrack.emplace(keys, CameraPath(keys));
+            const std::vector<PathPoint> points{ PathPoint{ .mEye = Misc::WorldPosition(1, 2, 3), .mRests = true },
+                PathPoint{ .mEye = Misc::WorldPosition(100, 2, 3), .mRests = true } };
+            const std::vector<KeyTiming> timings{ KeyTiming{ .mFrame = 0.0 }, KeyTiming{ .mFrame = 10.0 } };
+            tracked.mSchedule.mMotion.emplace<CameraTrack>(CameraPath(points), timings);
             EXPECT_FALSE(canAsk(Check::CameraStands, tracked, unheld)) << "the eye ends where the track does";
             EXPECT_FALSE(canAsk(Check::FramesOverlap, tracked, unheld)) << "an arrival drains the ring";
             EXPECT_TRUE(canAsk(Check::Finite, tracked, unheld));
 
             Stop stormy = still;
-            stormy.mSky.mWeather = Rtx::Weather::Thunderstorm;
+            stormy.mPlace.mSky.mWeather = Rtx::Weather::Thunderstorm;
             EXPECT_TRUE(canAsk(Check::SkyNamed, stormy, unheld));
-            stormy.mSky.mTurnThrough = { Rtx::Weather::Clear };
+            stormy.mSchedule.mTurnThrough = { Rtx::Weather::Clear };
             EXPECT_FALSE(canAsk(Check::SkyNamed, stormy, unheld)) << "a turn stands under each weather in its time";
 
             Stop routed = still;
-            routed.mSchedule.mRoute = Route{ .mTo = Misc::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
+            routed.mSchedule.mMotion = Route{ .mTo = Misc::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
             EXPECT_TRUE(canAsk(Check::CrossingsAppend, routed, unheld));
             EXPECT_FALSE(canAsk(Check::FramesOverlap, routed, unheld)) << "an arrival drains the ring";
             EXPECT_FALSE(canAsk(Check::CameraStands, routed, unheld)) << "a route leaves the camera elsewhere";
@@ -377,8 +377,8 @@ namespace RtxTool
             Rtx::RenderProfile profile;
             profile.mUpscale = Rtx::Upscale::Quality;
             std::vector<Stop> stops(2);
-            stops[0].mName = "pier";
-            stops[1].mName = "pier-reference";
+            stops[0].mPlace.mName = "pier";
+            stops[1].mPlace.mName = "pier-reference";
             stops[1].mSchedule.mUpscale = Rtx::Upscale::Off;
             stops[1].mSchedule.mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = false };
             EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Noisy), std::nullopt)
@@ -399,7 +399,7 @@ namespace RtxTool
                                            "--upscaler"));
             EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Filtered), std::nullopt);
             std::vector<Stop> legs(3);
-            legs[0].mName = "leg-1-land";
+            legs[0].mPlace.mName = "leg-1-land";
             EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Noisy),
                 std::optional<std::string>("leg-1-land asks for the light unfiltered at the quality mode, and the "
                                            "upscaler filters the light itself there: name --filter=true or another "
@@ -442,12 +442,12 @@ namespace RtxTool
                 const std::vector<Stop>& stops = flown.value();
                 for (const Stop& stop : stops)
                     EXPECT_FALSE(stop.mSchedule.mHeld.has_value());
-                EXPECT_EQ(stops[1].mSchedule.mSpec.mRun.mFrames, 16u);
+                EXPECT_EQ(stops[1].mSchedule.mSpec.mRun, BenchSpan::frames(16u));
                 EXPECT_EQ(stops[1].mSchedule.mAccumulate, 16u);
-                EXPECT_EQ(stops[2].mSchedule.mSpec.mRun.mFrames, 30u) << "a stop of frames kept its own";
+                EXPECT_EQ(stops[2].mSchedule.mSpec.mRun, BenchSpan::frames(30u)) << "a stop of frames kept its own";
                 EXPECT_EQ(stops[2].mSchedule.mAccumulate, 0u);
-                EXPECT_EQ(stops[0].mSchedule.mAccumulate, stops[0].mSchedule.mSpec.mRun.mFrames);
-                return stops[0].mSchedule.mSpec.mRun.mFrames;
+                EXPECT_EQ(BenchSpan::frames(stops[0].mSchedule.mAccumulate), stops[0].mSchedule.mSpec.mRun);
+                return stops[0].mSchedule.mAccumulate;
             };
 
             EXPECT_EQ(settled(1707), 4u) << "NGX's quality";

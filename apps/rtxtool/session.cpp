@@ -151,7 +151,7 @@ namespace RtxTool
             return note;
 
         const auto [end, length] = std::format_to_n(mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()),
-            "{} - {} findings - {}", stop->mName, mWatch->getTable().getFindings().size(), note);
+            "{} - {} findings - {}", stop->mPlace.mName, mWatch->getTable().getFindings().size(), note);
         return std::string_view(mTitle.data(), std::min(static_cast<std::size_t>(length), mTitle.size()));
     }
 
@@ -160,7 +160,8 @@ namespace RtxTool
         const SessionRequest::Watching& watching = *mRequest.mWatching;
         mWatch->drainLog();
         std::string text = describeFindings(mWatch->getTable()) + mWatch->getLongest().describe();
-        text += std::format("\nflown through {}, stop {} of {}\n", stop.mName, mSequence.getAt() + 1, mStops.size());
+        text += std::format(
+            "\nflown through {}, stop {} of {}\n", stop.mPlace.mName, mSequence.getAt() + 1, mStops.size());
         mRecord.writeBeside(watching.mFindings, std::move(text));
         mRecord.count(countFindings(mWatch->getTable()));
         mRecord.save(mRequest);
@@ -275,12 +276,12 @@ namespace RtxTool
 
         // The world's own clock at the stop's pace, which the engine then advances a frame's step at a time, as a
         // player's game does under a script's `timescale`.
-        if (stop.mSky.mClockTimes.has_value())
+        if (stop.mSchedule.mClockTimes.has_value())
             MWBase::Environment::get().getWorld()->setGlobalFloat(
-                MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSky.mClockTimes);
+                MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSchedule.mClockTimes);
 
         mCamera.begin(stop, *mOwnTimeScale);
-        mNote.begin(stop);
+        mNote.begin(stop.mPlace);
         mMeasurer.begin(stop);
         if (mWatch.has_value())
             mWatch->begin(stop);
@@ -290,8 +291,9 @@ namespace RtxTool
         const float step = worldStep(mRequest.mStep);
         const std::uint32_t warmup = mMeasurer.getWarmup();
         Log(Debug::Info) << "Ray tracing session: stop " << (at + 1) << " of " << mStops.size() << ", "
-                         << (stop.mName.empty() ? "unnamed" : stop.mName) << " — the world standing whole, " << warmup
-                         << (warmup == 1 ? " frame" : " frames") << " warming up, then "
+                         << (stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName)
+                         << " — the world standing whole, " << warmup << (warmup == 1 ? " frame" : " frames")
+                         << " warming up, then "
                          << (stop.mSchedule.mSpec.mRun.isUntilClosed()
                                     ? std::string("a window until it is closed")
                                     : std::to_string(stop.mSchedule.mSpec.getMeasured(step)) + " measured");
@@ -369,7 +371,7 @@ namespace RtxTool
         if (stop == nullptr || mMeasurer.getSeen() != 0)
             return std::nullopt;
 
-        return stop->mSky.mAir;
+        return stop->mPlace.mSky.mAir;
     }
 
     void Session::beforeFrame()
@@ -471,7 +473,7 @@ namespace RtxTool
         // A track's clock is the world's on the measured frames (`CameraDriver::step`), and held ahead of them, so a
         // take begins at its hour however long the world took to stand.
         const Stop* stop = standingStop();
-        return stop != nullptr && stop->mSchedule.mTrack.has_value() && !mMeasurer.getMeasuredIndex().has_value();
+        return stop != nullptr && stop->mSchedule.getTrack() != nullptr && !mMeasurer.getMeasuredIndex().has_value();
     }
 
     void Session::frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report)
@@ -530,13 +532,13 @@ namespace RtxTool
 
     void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report)
     {
-        const std::optional<Route>& route = stop.mSchedule.mRoute;
+        const Route* const route = stop.mSchedule.getRoute();
 
         if (!mRequest.mPlayed)
             mNote.take(report.mAir);
 
         mRecord.add(
-            mMeasurer.finish(stop, context, report, route.has_value() ? mCamera.getTravelled(*route) : 1.0f, mWriter));
+            mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter));
 
         // What the process holds and what the stop spent, at every stop's end: a run cut short still says it, where
         // the report is printed at the run's end.

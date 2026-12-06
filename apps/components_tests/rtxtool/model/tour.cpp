@@ -73,20 +73,20 @@ namespace RtxTool
             EXPECT_EQ(leg.mKind, LegKind::Land);
             EXPECT_EQ(leg.mCell, CellAddress::exterior(0, 1));
             EXPECT_EQ(leg.mCells, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
-            ASSERT_EQ(leg.mTrack.size(), 2u);
-            EXPECT_EQ(leg.mTrack[0].mEye, Misc::WorldPosition(0.0, 1.5 * sCell, 2548.0));
-            EXPECT_EQ(leg.mTrack[1].mEye, Misc::WorldPosition(sCell, 1.5 * sCell, 2548.0));
+            ASSERT_EQ(leg.mTimings.size(), 2u);
+            EXPECT_EQ(leg.mPath.getPoints()[0].mEye, Misc::WorldPosition(0.0, 1.5 * sCell, 2548.0));
+            EXPECT_EQ(leg.mPath.getPoints()[1].mEye, Misc::WorldPosition(sCell, 1.5 * sCell, 2548.0));
             EXPECT_NEAR(leg.mLength, 8192.0, 1e-6);
-            EXPECT_EQ(leg.mTrack[1].mFrame, 82.0);
+            EXPECT_EQ(leg.mTimings[1].mFrame, 82.0);
             EXPECT_EQ(leg.getFrames(), 83u);
-            EXPECT_FLOAT_EQ(leg.mTrack[0].mRotation.z(), static_cast<float>(osg::PI_2)) << "facing east";
-            EXPECT_FLOAT_EQ(leg.mTrack[0].mRotation.x(), 0.35f) << "looking down";
+            EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.z(), static_cast<float>(osg::PI_2)) << "facing east";
+            EXPECT_FLOAT_EQ(leg.mTimings[0].mRotation.x(), 0.35f) << "looking down";
 
             const TourLeg& closing = plan.mLegs[1];
             EXPECT_EQ(closing.mKind, LegKind::Closing);
             EXPECT_EQ(closing.mFirstFrame, 0u);
             EXPECT_EQ(closing.mHour, leg.mHour);
-            EXPECT_EQ(closing.mTrack.back().mFrame, leg.mTrack.back().mFrame);
+            EXPECT_EQ(closing.mTimings.back().mFrame, leg.mTimings.back().mFrame);
             EXPECT_EQ(plan.mLegs.back().getFrames(), 83u) << "the closing leg, the first again";
 
             // The first land leg and the closing leg are the soak's two passes, and the closing leg covers its cells.
@@ -105,7 +105,7 @@ namespace RtxTool
             const TourPlan flown = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(4, 0) }), TourPacing{});
             ASSERT_EQ(legsOf(flown, LegKind::Land).size(), 1u);
             EXPECT_EQ(flown.mLegs[0].mCells, (std::vector<osg::Vec2i>{ osg::Vec2i(0, 0), osg::Vec2i(4, 0) }));
-            EXPECT_EQ(flown.mLegs[0].mTrack.size(), 6u) << "an edge a column, sea or land, from 0 to 5";
+            EXPECT_EQ(flown.mLegs[0].mTimings.size(), 6u) << "an edge a column, sea or land, from 0 to 5";
 
             const TourPlan cut = planTour(landAt({ osg::Vec2i(0, 0), osg::Vec2i(5, 0) }), TourPacing{});
             const std::vector<const TourLeg*> legs = legsOf(cut, LegKind::Land);
@@ -132,23 +132,23 @@ namespace RtxTool
             const std::vector<const TourLeg*> legs = legsOf(plan, LegKind::Land);
             ASSERT_EQ(legs.size(), 3u);
             EXPECT_FALSE(legs[0]->mContinues);
-            EXPECT_EQ(legs[0]->mTrack.front().mEye.x(), 0.0);
-            EXPECT_EQ(legs[0]->mTrack.back().mEye.x(), 3.0 * sCell);
+            EXPECT_EQ(legs[0]->mPath.getPoints().front().mEye.x(), 0.0);
+            EXPECT_EQ(legs[0]->mPath.getPoints().back().mEye.x(), 3.0 * sCell);
 
             EXPECT_TRUE(legs[1]->mContinues);
-            EXPECT_EQ(legs[1]->mTrack.front().mEye, legs[0]->mTrack.back().mEye);
-            EXPECT_EQ(legs[1]->mTrack[1].mEye, Misc::WorldPosition(3.0 * sCell, 4.5 * sCell, 2048.0));
-            EXPECT_EQ(legs[1]->mTrack.back().mEye.x(), 0.0) << "westward";
-            EXPECT_FLOAT_EQ(legs[1]->mTrack.back().mRotation.z(), static_cast<float>(-osg::PI_2));
+            EXPECT_EQ(legs[1]->mPath.getPoints().front().mEye, legs[0]->mPath.getPoints().back().mEye);
+            EXPECT_EQ(legs[1]->mPath.getPoints()[1].mEye, Misc::WorldPosition(3.0 * sCell, 4.5 * sCell, 2048.0));
+            EXPECT_EQ(legs[1]->mPath.getPoints().back().mEye.x(), 0.0) << "westward";
+            EXPECT_FLOAT_EQ(legs[1]->mTimings.back().mRotation.z(), static_cast<float>(-osg::PI_2));
 
             EXPECT_FALSE(legs[2]->mContinues);
             EXPECT_EQ(legs[2]->mCells, std::vector<osg::Vec2i>{ osg::Vec2i(30, 6) });
 
             const std::vector<Stop> stops = stopsFor(plan, legsFrom(plan));
             EXPECT_TRUE(stops[1].mSchedule.mContinues);
-            EXPECT_EQ(stops[1].mSchedule.mSpec.mWarm.mFrames, 0u);
+            EXPECT_EQ(stops[1].mSchedule.mSpec.mWarm, BenchSpan::frames(0u));
             EXPECT_FALSE(stops[2].mSchedule.mContinues);
-            EXPECT_EQ(stops[2].mSchedule.mSpec.mWarm.mFrames, sHistoryFrames);
+            EXPECT_EQ(stops[2].mSchedule.mSpec.mWarm, BenchSpan::frames(sHistoryFrames));
         }
 
         /// **The eye stands a clearance over the highest ground beside it**: a key at an edge reads the two columns
@@ -160,11 +160,11 @@ namespace RtxTool
             map.mLand.push_back(LandCell{ .mCell = osg::Vec2i(3, 2), .mHighest = 3000.0f });
             const TourPlan plan = planTour(map, TourPacing{});
             const TourLeg& leg = plan.mLegs[0];
-            ASSERT_EQ(leg.mTrack.size(), 9u);
+            ASSERT_EQ(leg.mTimings.size(), 9u);
             std::vector<double> heights;
-            heights.reserve(leg.mTrack.size());
-            for (const TrackKey& key : leg.mTrack)
-                heights.push_back(key.mEye.z());
+            heights.reserve(leg.mPath.getPoints().size());
+            for (const PathPoint& point : leg.mPath.getPoints())
+                heights.push_back(point.mEye.z());
             EXPECT_EQ(heights, (std::vector<double>{ 2048, 2048, 5048, 5048, 5048, 5048, 2048, 2048, 2048 }));
         }
 
@@ -262,12 +262,13 @@ namespace RtxTool
             ASSERT_EQ(plan.mLegs.size(), 1u);
             const TourLeg& leg = plan.mLegs[0];
             EXPECT_EQ(leg.mCell, CellAddress::interior("Balmora, Guild of Mages"));
-            ASSERT_EQ(leg.mTrack.size(), 5u);
-            for (std::size_t at = 0; at < leg.mTrack.size(); ++at)
+            ASSERT_EQ(leg.mTimings.size(), 5u);
+            for (std::size_t at = 0; at < leg.mTimings.size(); ++at)
             {
-                EXPECT_EQ(leg.mTrack[at].mFrame, 60.0 * static_cast<double>(at));
-                EXPECT_EQ(leg.mTrack[at].mEye, Misc::WorldPosition(1, 2, 3));
-                EXPECT_FLOAT_EQ(leg.mTrack[at].mRotation.z(), static_cast<float>(osg::PI_2 * static_cast<double>(at)));
+                EXPECT_EQ(leg.mTimings[at].mFrame, 60.0 * static_cast<double>(at));
+                EXPECT_EQ(leg.mPath.getPoints()[at].mEye, Misc::WorldPosition(1, 2, 3));
+                EXPECT_FLOAT_EQ(
+                    leg.mTimings[at].mRotation.z(), static_cast<float>(osg::PI_2 * static_cast<double>(at)));
             }
             EXPECT_EQ(leg.getFrames(), 241u);
 
@@ -307,19 +308,19 @@ namespace RtxTool
             const std::vector<Stop> whole = stopsFor(plan, legsFrom(plan));
             const std::vector<Stop> later = stopsFor(plan, legsFrom(plan, 2));
             ASSERT_EQ(later.size(), whole.size() - 2);
-            EXPECT_EQ(later[0].mName, whole[2].mName);
-            EXPECT_EQ(later[0].mSky.mHour, whole[2].mSky.mHour);
-            EXPECT_EQ(later[0].mSky.mDay, whole[2].mSky.mDay);
-            const TrackPose fromWhole = whole[2].mSchedule.mTrack->pose(10);
-            const TrackPose fromLater = later[0].mSchedule.mTrack->pose(10);
+            EXPECT_EQ(later[0].mPlace.mName, whole[2].mPlace.mName);
+            EXPECT_EQ(later[0].mPlace.mSky.mHour, whole[2].mPlace.mSky.mHour);
+            EXPECT_EQ(later[0].mPlace.mSky.mDay, whole[2].mPlace.mSky.mDay);
+            const TrackPose fromWhole = whole[2].mSchedule.getTrack()->pose(10);
+            const TrackPose fromLater = later[0].mSchedule.getTrack()->pose(10);
             EXPECT_EQ(fromLater.mWeather, fromWhole.mWeather);
             EXPECT_EQ(fromLater.mNextWeather, fromWhole.mNextWeather);
             EXPECT_EQ(fromLater.mCrossed, fromWhole.mCrossed);
-            EXPECT_EQ(later[0].mSky.mClockTimes, 24.0f) << "at the pacing's rate";
+            EXPECT_EQ(later[0].mSchedule.mClockTimes, 24.0f) << "at the pacing's rate";
 
             const std::vector<Stop> fromSecond = stopsFor(plan, legsFrom(plan, 1));
             EXPECT_FALSE(fromSecond[0].mSchedule.mContinues) << "the first leg flown is a cut";
-            EXPECT_EQ(fromSecond[0].mSchedule.mSpec.mWarm.mFrames, sHistoryFrames);
+            EXPECT_EQ(fromSecond[0].mSchedule.mSpec.mWarm, BenchSpan::frames(sHistoryFrames));
 
             // The second leg goes on from the first (`theSweepTurnsAtARowsEndAndCutsPastIt`) where the first flew just
             // before it, and is a cut where the first is left out, as above. A leg flown past one left out keeps the
@@ -328,15 +329,15 @@ namespace RtxTool
             EXPECT_TRUE(stopsFor(plan, std::vector<std::size_t>{ 0, 1 })[1].mSchedule.mContinues);
             const std::vector<Stop> sampled = stopsFor(plan, std::vector<std::size_t>{ 0, 2 });
             ASSERT_EQ(sampled.size(), 2u);
-            EXPECT_EQ(sampled[1].mName, whole[2].mName);
+            EXPECT_EQ(sampled[1].mPlace.mName, whole[2].mPlace.mName);
 
             const TourPlan again = planTour(map, TourPacing{});
             const std::vector<Stop> againStops = stopsFor(again, legsFrom(again));
             ASSERT_EQ(againStops.size(), whole.size());
             for (std::size_t leg = 0; leg < plan.mLegs.size(); ++leg)
             {
-                const CameraTrack& first = *whole[leg].mSchedule.mTrack;
-                const CameraTrack& second = *againStops[leg].mSchedule.mTrack;
+                const CameraTrack& first = *whole[leg].mSchedule.getTrack();
+                const CameraTrack& second = *againStops[leg].mSchedule.getTrack();
                 ASSERT_EQ(first.getFrames(), second.getFrames());
                 for (std::uint32_t frame = 0; frame < first.getFrames(); frame += 7)
                 {

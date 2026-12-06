@@ -112,7 +112,7 @@ namespace RtxTool
 
         /// Times `keys` along `path` at one speed, `speed` world units a frame or the nearest slower that ends the
         /// leg on a whole frame, eased from a rest at its ends: each key's frame and the speed it is passed at.
-        void timeFlight(std::vector<TrackKey>& keys, const CameraPath& path, const Cruise& cruise, const double speed)
+        void timeFlight(std::vector<KeyTiming>& keys, const CameraPath& path, const Cruise& cruise, const double speed)
         {
             std::vector<CruiseLeg> legs;
             legs.reserve(path.getSegments());
@@ -138,16 +138,23 @@ namespace RtxTool
             }
         }
 
+        /// A leg's keys as its planner lays them: where each stands, and its timing beside it, one a point.
+        struct LegKeys
+        {
+            std::vector<PathPoint> mPoints;
+            std::vector<KeyTiming> mTimings;
+        };
+
         /// The keys of a land leg along the row centred at `centre`, from column `from` to `to` either way, one at
         /// each edge between two columns and at both ends, each a clearance over the highest ground beside it.
-        std::vector<TrackKey> landKeys(const LandGrid& grid, const TourPacing& pacing, const std::int32_t centre,
+        LegKeys landKeys(const LandGrid& grid, const TourPacing& pacing, const std::int32_t centre,
             const std::int32_t from, const std::int32_t to)
         {
             const std::int32_t step = to >= from ? 1 : -1;
             const osg::Vec3d direction(step, 0.0, 0.0);
             const std::int32_t radius = pacing.mGridRadius;
 
-            std::vector<TrackKey> keys;
+            LegKeys keys;
             // The edges a leg crosses: the near edge of its first column to the far edge of its last.
             const std::int32_t firstEdge = step > 0 ? from : from + 1;
             const std::int32_t lastEdge = step > 0 ? to + 1 : to;
@@ -156,29 +163,32 @@ namespace RtxTool
                 // The ground of the two columns either side of the edge and one past each, so the spline between two
                 // keys does not dip into a rise it was not told of.
                 const float ground = grid.highestIn(edge - 2, edge + 1, centre - radius, centre + radius);
-                keys.push_back(TrackKey{ .mEye = Misc::WorldPosition(edge * sCellSize, (centre + 0.5) * sCellSize,
-                                             double{ ground + pacing.mClearance }),
-                    .mRotation = facingAlong(direction, pacing.mPitch) });
+                keys.mPoints.push_back(
+                    PathPoint{ .mEye = Misc::WorldPosition(edge * sCellSize, (centre + 0.5) * sCellSize,
+                                   double{ ground + pacing.mClearance }) });
+                keys.mTimings.push_back(KeyTiming{ .mRotation = facingAlong(direction, pacing.mPitch) });
                 if (edge == lastEdge)
                     break;
             }
-            keys.front().mRests = true;
-            keys.back().mRests = true;
+            keys.mPoints.front().mRests = true;
+            keys.mPoints.back().mRests = true;
             return keys;
         }
 
         /// The keys of a room's turn once round, standing at `eye`: a quarter turn each, which the facing's spline
         /// turns the short way between two.
-        std::vector<TrackKey> roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye)
+        LegKeys roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye)
         {
             constexpr std::size_t quarters = 4;
             const auto each = static_cast<double>(pacing.framesOf(pacing.mRoomSeconds / quarters));
-            std::vector<TrackKey> keys;
+            LegKeys keys;
             for (std::size_t quarter = 0; quarter <= quarters; ++quarter)
-                keys.push_back(TrackKey{ .mFrame = each * static_cast<double>(quarter),
-                    .mEye = eye,
-                    .mRotation = osg::Vec3f(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))),
-                    .mRests = quarter == 0 || quarter == quarters });
+            {
+                keys.mPoints.push_back(PathPoint{ .mEye = eye, .mRests = quarter == 0 || quarter == quarters });
+                keys.mTimings.push_back(KeyTiming{ .mFrame = each * static_cast<double>(quarter),
+                    .mRotation
+                    = osg::Vec3f(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))) });
+            }
             return keys;
         }
 
@@ -243,7 +253,7 @@ namespace RtxTool
 
     std::uint32_t TourPacing::framesOf(const float seconds) const
     {
-        return BenchSpan{ .mSeconds = seconds }.getFrames(mStep);
+        return BenchSpan::seconds(seconds).getFrames(mStep);
     }
 
     double TourPacing::getHoursPerFrame() const
@@ -253,10 +263,10 @@ namespace RtxTool
 
     SkyRun TourPlan::skyRunFrom(const std::uint32_t first) const
     {
-        // No clock of the track's own: the world runs it (`StopSky::mClockTimes`), and a clock the host set every
+        // No clock of the track's own: the world runs it (`Schedule::mClockTimes`), and a clock the host set every
         // frame would be told to the renderer as a jump.
         return SkyRun{ .mWeathers = mCircuit,
-            .mHoldFrames = BenchSpan{ .mSeconds = mPacing.mWeatherHold }.getFrames(mPacing.mStep),
+            .mHoldFrames = BenchSpan::seconds(mPacing.mWeatherHold).getFrames(mPacing.mStep),
             .mCrossingFrames = mPacing.framesOf(mPacing.mCrossingSeconds),
             .mFirstFrame = first };
     }
@@ -353,38 +363,40 @@ namespace RtxTool
                 {
                     const std::int32_t from = eastward ? run.mFirst : run.mLast;
                     const std::int32_t to = eastward ? run.mLast : run.mFirst;
-                    std::vector<TrackKey> keys = landKeys(grid, pacing, centre, from, to);
+                    LegKeys keys = landKeys(grid, pacing, centre, from, to);
 
                     // **A flight goes on from the leg before where the turn between them is no longer than a row's
                     // spacing**, the turn at a row's end, which a cut would restage for nothing.
-                    TourLeg leg{
-                        .mKind = LegKind::Land, .mCell = CellAddress::exterior(from, centre), .mPath = CameraPath(keys)
-                    };
+                    bool continues = false;
                     if (!plan.mLegs.empty() && plan.mLegs.back().mKind == LegKind::Land)
                     {
-                        const TrackKey& last = plan.mLegs.back().mTrack.back();
-                        const osg::Vec3d gap = keys.front().mEye - last.mEye;
+                        const TourLeg& before = plan.mLegs.back();
+                        const Misc::WorldPosition last = before.mPath.getPoints().back().mEye;
+                        const osg::Vec3d gap = keys.mPoints.front().mEye - last;
                         const double reach = static_cast<double>(spacing) * sCellSize;
                         if (std::abs(gap.x()) <= reach && std::abs(gap.y()) <= reach)
                         {
-                            TrackKey turn = last;
-                            turn.mRests = true;
-                            keys.front().mRests = false;
-                            keys.insert(keys.begin(), turn);
-                            leg.mContinues = true;
+                            keys.mPoints.front().mRests = false;
+                            keys.mPoints.insert(keys.mPoints.begin(), PathPoint{ .mEye = last, .mRests = true });
+                            keys.mTimings.insert(keys.mTimings.begin(), before.mTimings.back());
+                            continues = true;
                         }
                     }
+
+                    TourLeg leg{ .mKind = LegKind::Land,
+                        .mCell = CellAddress::exterior(from, centre),
+                        .mPath = CameraPath(keys.mPoints) };
+                    leg.mContinues = continues;
 
                     for (std::int32_t column = std::min(from, to); column <= std::max(from, to); ++column)
                         for (std::int32_t row = centre - radius; row <= centre + radius; ++row)
                             if (grid.mHighest.contains(std::pair(column, row)))
                                 leg.mCells.emplace_back(column, row);
 
-                    leg.mPath = CameraPath(keys);
-                    timeFlight(keys, leg.mPath, cruise, speed);
+                    timeFlight(keys.mTimings, leg.mPath, cruise, speed);
                     for (std::size_t segment = 0; segment < leg.mPath.getSegments(); ++segment)
                         leg.mLength += leg.mPath.getLength(segment);
-                    leg.mTrack = std::move(keys);
+                    leg.mTimings = std::move(keys.mTimings);
                     plan.mLegs.push_back(std::move(leg));
                 }
                 eastward = !eastward;
@@ -416,12 +428,12 @@ namespace RtxTool
 
         for (const VisitedRoom& room : visited)
         {
-            std::vector<TrackKey> keys = roomKeys(pacing, room.mEye);
+            LegKeys keys = roomKeys(pacing, room.mEye);
             TourLeg leg{ .mKind = LegKind::Room,
                 .mCell = CellAddress::interior(map.mRooms[room.mRoom].mName),
                 .mRoom = room.mRoom,
-                .mPath = CameraPath(keys) };
-            leg.mTrack = std::move(keys);
+                .mPath = CameraPath(keys.mPoints) };
+            leg.mTimings = std::move(keys.mTimings);
             plan.mLegs.push_back(std::move(leg));
         }
 
@@ -445,7 +457,7 @@ namespace RtxTool
             const double days = std::floor(hours / 24.0);
             leg.mHour = static_cast<float>(hours - days * 24.0);
             leg.mDay = pacing.mDay + static_cast<std::int32_t>(days);
-            for (TrackKey& key : leg.mTrack)
+            for (KeyTiming& key : leg.mTimings)
                 key.mHour = leg.mHour;
             if (leg.mKind != LegKind::Closing)
                 frame += leg.getFrames();
@@ -540,21 +552,22 @@ namespace RtxTool
             assert((!flownBefore.has_value() || number > *flownBefore) && "legs out of the plan's order");
             const TourLeg& leg = plan.mLegs[number];
             Stop& stop = stops.emplace_back();
-            stop.mName = legName(leg, number);
-            stop.mStand.mCell = leg.mCell;
-            stop.mStand.mEye = leg.mTrack.front().mEye;
-            stop.mStand.lookAt(leg.mTrack.front().mEye + osg::Vec3d(Stand::forwardOf(leg.mTrack.front().mRotation)));
-            stop.mSky.mHour = leg.mHour;
-            stop.mSky.mDay = leg.mDay;
-            stop.mSky.mClockTimes = plan.mPacing.mClock;
+            stop.mPlace.mName = legName(leg, number);
+            stop.mPlace.mStand.mCell = leg.mCell;
+            const Misc::WorldPosition& eye = leg.mPath.getPoints().front().mEye;
+            stop.mPlace.mStand.mEye = eye;
+            stop.mPlace.mStand.lookAt(eye + osg::Vec3d(Stand::forwardOf(leg.mTimings.front().mRotation)));
+            stop.mPlace.mSky.mHour = leg.mHour;
+            stop.mPlace.mSky.mDay = leg.mDay;
+            stop.mSchedule.mClockTimes = plan.mPacing.mClock;
 
             // A cut warms up the histories at the leg's first frame; a flight that goes on has them already. The
             // first leg flown is always a cut, and so is one whose leg before was not flown just before it.
             const bool continues = leg.mContinues && flownBefore.has_value() && *flownBefore + 1 == number;
             flownBefore = number;
-            stop.mSchedule.mSpec.mWarm = BenchSpan{ .mFrames = continues ? 0u : sHistoryFrames };
-            stop.mSchedule.mSpec.mRun = BenchSpan{ .mFrames = leg.getFrames() };
-            stop.mSchedule.mTrack.emplace(leg.mTrack, leg.mPath,
+            stop.mSchedule.mSpec.mWarm = BenchSpan::frames(continues ? 0u : sHistoryFrames);
+            stop.mSchedule.mSpec.mRun = BenchSpan::frames(leg.getFrames());
+            stop.mSchedule.mMotion.emplace<CameraTrack>(leg.mPath, leg.mTimings,
                 Cruise{ .mEase = double{ plan.mPacing.mEase } / double{ plan.mPacing.mStep } },
                 plan.skyRunFrom(leg.mFirstFrame));
             stop.mSchedule.mContinues = continues;

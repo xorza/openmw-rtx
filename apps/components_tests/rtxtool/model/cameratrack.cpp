@@ -20,20 +20,33 @@ namespace RtxTool
     {
         constexpr float sDegree = std::numbers::pi_v<float> / 180.0f;
 
-        TrackKey keyAt(double frame, double x, float yawDegrees = 0.0f, float hour = 12.0f,
+        /// A key as a test states one: where it stands and when it is passed, which a track takes apart.
+        struct Key
+        {
+            PathPoint mPoint;
+            KeyTiming mTiming;
+        };
+
+        Key keyAt(double frame, double x, float yawDegrees = 0.0f, float hour = 12.0f,
             Rtx::Weather weather = Rtx::Weather::Clear, bool rests = false)
         {
-            return TrackKey{ .mFrame = frame,
-                .mEye = Misc::WorldPosition(x, 0.0, 0.0),
-                .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),
-                .mHour = hour,
-                .mWeather = weather,
-                .mRests = rests };
+            return Key{ .mPoint = { .mEye = Misc::WorldPosition(x, 0.0, 0.0), .mRests = rests },
+                .mTiming = { .mFrame = frame,
+                    .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),
+                    .mHour = hour,
+                    .mWeather = weather } };
         }
 
-        CameraTrack trackOf(const std::vector<TrackKey>& keys, const Cruise cruise = {}, SkyRun sky = {})
+        CameraTrack trackOf(const std::vector<Key>& keys, const Cruise cruise = {}, SkyRun sky = {})
         {
-            return CameraTrack(keys, CameraPath(keys), cruise, std::move(sky));
+            std::vector<PathPoint> points;
+            std::vector<KeyTiming> timings;
+            for (const Key& key : keys)
+            {
+                points.push_back(key.mPoint);
+                timings.push_back(key.mTiming);
+            }
+            return CameraTrack(CameraPath(points), timings, cruise, std::move(sky));
         }
 
         /// **Two keys at one speed, eased from and to rest.** With no ease, a hundred units in ten
@@ -43,7 +56,7 @@ namespace RtxTool
         /// pose stands past the end.
         TEST(RtxCameraTrackTest, twoKeysFlyAtOneSpeedEasedFromAndToRest)
         {
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f), keyAt(10, 100.0f) };
+            const std::vector<Key> keys{ keyAt(0, 0.0f), keyAt(10, 100.0f) };
             const CameraTrack even = trackOf(keys);
 
             EXPECT_EQ(even.getFrames(), 11u);
@@ -61,13 +74,13 @@ namespace RtxTool
             // **A hundred cells out the eye moves by what its keys ask**: a unit in thirty-two frames is a
             // thirty-second a frame, where a float steps by a sixteenth and every other frame would stand still.
             // To a billionth, ten of a double's steps there.
-            const std::vector<TrackKey> farKeys{ keyAt(0, -966934.0), keyAt(32, -966933.0) };
+            const std::vector<Key> farKeys{ keyAt(0, -966934.0), keyAt(32, -966933.0) };
             const CameraTrack far = trackOf(farKeys);
             EXPECT_NEAR(far.pose(1).mEye.x(), -966933.96875, 1e-9);
             EXPECT_NEAR(far.pose(2).mEye.x(), -966933.9375, 1e-9);
             EXPECT_NEAR(far.pose(3).mEye.x(), -966933.90625, 1e-9);
 
-            const std::vector<TrackKey> one{ keyAt(0, 7.0f) };
+            const std::vector<Key> one{ keyAt(0, 7.0f) };
             const CameraTrack still = trackOf(one);
             EXPECT_EQ(still.getFrames(), 1u);
             EXPECT_DOUBLE_EQ(still.pose(3).mEye.x(), 7.0);
@@ -82,7 +95,7 @@ namespace RtxTool
         TEST(RtxCameraTrackTest, aKeyIsPassedAtOneSpeedUnlessItRests)
         {
             const Cruise cruise{ .mEase = 4.0 };
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f), keyAt(10, 100.0f), keyAt(20, 200.0f) };
+            const std::vector<Key> keys{ keyAt(0, 0.0f), keyAt(10, 100.0f), keyAt(20, 200.0f) };
             const CameraTrack track = trackOf(keys, cruise);
 
             EXPECT_DOUBLE_EQ(track.pose(10).mEye.x(), 100.0);
@@ -90,8 +103,8 @@ namespace RtxTool
             EXPECT_NEAR(track.pose(11).mEye.x(), 112.5, 1e-4);
             EXPECT_NEAR(track.pose(15).mEye.x(), 162.5, 1e-4) << "the cruise, 12.5 a frame";
 
-            const std::vector<TrackKey> resting{ keyAt(0, 0.0f),
-                keyAt(10, 100.0f, 0.0f, 12.0f, Rtx::Weather::Clear, true), keyAt(20, 200.0f) };
+            const std::vector<Key> resting{ keyAt(0, 0.0f), keyAt(10, 100.0f, 0.0f, 12.0f, Rtx::Weather::Clear, true),
+                keyAt(20, 200.0f) };
             const CameraTrack held = trackOf(resting, cruise);
             EXPECT_NEAR(held.pose(9).mEye.x(), 100.0 - 0.911458, 1e-4);
             EXPECT_NEAR(held.pose(11).mEye.x(), 100.0 + 0.911458, 1e-4);
@@ -106,10 +119,10 @@ namespace RtxTool
         TEST(RtxCameraTrackTest, aKeyBetweenASlowLegAndAFastOneIsPassedAtTheSlowSpeed)
         {
             const Cruise cruise{ .mEase = 4.0 };
-            std::vector<TrackKey> keys{ keyAt(0, 0.0f), keyAt(22, 100.0f), keyAt(44, 1100.0f) };
+            std::vector<Key> keys{ keyAt(0, 0.0f), keyAt(22, 100.0f), keyAt(44, 1100.0f) };
             const CameraTrack unpaced = trackOf(keys, cruise);
-            keys[1].mSpeed = 5.0;
-            keys[2].mSpeed = 50.0;
+            keys[1].mTiming.mSpeed = 5.0;
+            keys[2].mTiming.mSpeed = 50.0;
             const CameraTrack track = trackOf(keys, cruise);
 
             EXPECT_NEAR(track.pose(21).mEye.x(), 95.0, 1e-4);
@@ -121,9 +134,9 @@ namespace RtxTool
             EXPECT_DOUBLE_EQ(track.pose(44).mEye.x(), 1100.0);
             EXPECT_NEAR(unpaced.pose(23).mEye.x(), 150.0, 1e-3);
 
-            std::vector<TrackKey> back{ keyAt(0, 1100.0f), keyAt(22, 100.0f), keyAt(44, 0.0f) };
-            back[1].mSpeed = 50.0;
-            back[2].mSpeed = 5.0;
+            std::vector<Key> back{ keyAt(0, 1100.0f), keyAt(22, 100.0f), keyAt(44, 0.0f) };
+            back[1].mTiming.mSpeed = 50.0;
+            back[2].mTiming.mSpeed = 5.0;
             const CameraTrack returning = trackOf(back, cruise);
             for (std::uint32_t frame = 0; frame <= 44; ++frame)
                 EXPECT_NEAR(returning.pose(44 - frame).mEye.x(), track.pose(frame).mEye.x(), 1e-3) << "frame " << frame;
@@ -135,8 +148,7 @@ namespace RtxTool
         TEST(RtxCameraTrackTest, aKeyBetweenTwoFramesIsPassedAtSpeed)
         {
             constexpr float perFrame = 40.0f / 3.0f;
-            const std::vector<TrackKey> keys{ keyAt(0.0, 0.0f), keyAt(7.5, 100.0f),
-                keyAt(20.0, 100.0f + 12.5f * perFrame) };
+            const std::vector<Key> keys{ keyAt(0.0, 0.0f), keyAt(7.5, 100.0f), keyAt(20.0, 100.0f + 12.5f * perFrame) };
             const CameraTrack track = trackOf(keys);
 
             EXPECT_EQ(track.getFrames(), 21u);
@@ -149,7 +161,7 @@ namespace RtxTool
         /// whole pan while the yaw turns through it.
         TEST(RtxCameraTrackTest, aPanOnTheSpotDoesNotLeaveTheSpot)
         {
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f), keyAt(10, 1000.0f), keyAt(40, 1000.0f, 90.0f) };
+            const std::vector<Key> keys{ keyAt(0, 0.0f), keyAt(10, 1000.0f), keyAt(40, 1000.0f, 90.0f) };
             const CameraTrack track = trackOf(keys);
 
             for (std::uint32_t frame = 10; frame <= 40; ++frame)
@@ -169,7 +181,7 @@ namespace RtxTool
             EXPECT_NEAR(shortestTurn(0.0f, 270.0f * sDegree), -90.0f * sDegree, 1e-6f);
             EXPECT_NEAR(shortestTurn(-10.0f * sDegree, 10.0f * sDegree), 20.0f * sDegree, 1e-6f);
 
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f, 170.0f), keyAt(10, 0.0f, -170.0f) };
+            const std::vector<Key> keys{ keyAt(0, 0.0f, 170.0f), keyAt(10, 0.0f, -170.0f) };
             const CameraTrack track = trackOf(keys);
 
             EXPECT_NEAR(std::cos(track.pose(5).mRotation.z()), -1.0f, 1e-6f);
@@ -185,7 +197,7 @@ namespace RtxTool
             EXPECT_FLOAT_EQ(hoursForward(23.5f, 0.5f), 1.0f);
             EXPECT_FLOAT_EQ(hoursForward(1.0f, 23.0f), 22.0f);
 
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f, 0.0f, 22.0f), keyAt(10, 0.0f, 0.0f, 2.0f) };
+            const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 22.0f), keyAt(10, 0.0f, 0.0f, 2.0f) };
             const CameraTrack track = trackOf(keys);
             EXPECT_DOUBLE_EQ(track.pose(0).mHoursOn, 0.0);
             EXPECT_DOUBLE_EQ(track.pose(5).mHoursOn, 2.0);
@@ -199,7 +211,7 @@ namespace RtxTool
         /// eighth at frame 5. No frame runs the clock backwards.
         TEST(RtxCameraTrackTest, theClockNeverRunsBackwards)
         {
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f, 0.0f, 6.0f), keyAt(10, 0.0f, 0.0f, 7.0f),
+            const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 6.0f), keyAt(10, 0.0f, 0.0f, 7.0f),
                 keyAt(20, 0.0f, 0.0f, 18.0f), keyAt(60, 0.0f, 0.0f, 18.0f) };
             const CameraTrack track = trackOf(keys);
 
@@ -214,7 +226,7 @@ namespace RtxTool
         TEST(RtxCameraTrackTest, theSkyCrossesBetweenTwoKeysWeathers)
         {
             constexpr Rtx::Weather storm = Rtx::Weather::Thunderstorm;
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear),
+            const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear),
                 keyAt(10, 0.0f, 0.0f, 12.0f, storm), keyAt(20, 0.0f, 0.0f, 12.0f, storm) };
             const CameraTrack track = trackOf(keys);
 
@@ -246,7 +258,7 @@ namespace RtxTool
             constexpr Rtx::Weather cloudy = Rtx::Weather::Cloudy;
             constexpr Rtx::Weather rain = Rtx::Weather::Rain;
             constexpr Rtx::Weather snow = Rtx::Weather::Snow;
-            const std::vector<TrackKey> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear),
+            const std::vector<Key> keys{ keyAt(0, 0.0f, 0.0f, 12.0f, Rtx::Weather::Clear),
                 keyAt(10, 100.0f, 0.0f, 18.0f, rain) };
             const SkyRun run{ .mWeathers = { cloudy, rain, snow }, .mHoldFrames = 2, .mCrossingFrames = 4 };
             const CameraTrack track = trackOf(keys, {}, run);

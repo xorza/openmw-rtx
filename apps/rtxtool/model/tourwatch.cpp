@@ -46,7 +46,7 @@ namespace RtxTool
 
     void TourWatch::begin(const Stop& stop)
     {
-        mLeg = stop.mName;
+        mLeg = stop.mPlace.mName;
         mFrame = 0;
         mLastMs = 0.0;
         mLastActive.clear();
@@ -314,7 +314,7 @@ namespace RtxTool
     void TourWatch::failLeg(const Stop& stop, const std::string_view why, FindingPlaces& places)
     {
         drainLog();
-        add(FindingKind::LegFailed, std::format("{}: {}", stop.mName, why), places);
+        add(FindingKind::LegFailed, std::format("{}: {}", stop.mPlace.mName, why), places);
     }
 
     void TourWatch::mark(FindingPlaces& places)

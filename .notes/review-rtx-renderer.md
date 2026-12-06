@@ -964,31 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 10. The harness's nouns and verbs
-
-Files: `apps/rtxtool/model/place.hpp` (new), `benchrun.*`, `benchspec.hpp`, `viewfile.*`, `film.*`, `finding.*`,
-`camerapath.*`, `cameratrack.*`, `tour.*`, `plans.*`, `main.cpp`, `hosted.cpp`, `framed.cpp`, `toolline.hpp`,
-`tools/omw/benchab.py`, their tests. After batch 2.
-
-- [ ] `model/benchrun.hpp:472-485`, `viewfile.hpp:55-74`, `film.hpp:24-35`, `finding.hpp:58-64`,
-  `standingnote.hpp:47` — a view, a key's place, a finding's place, the note and where a run was left are each a
-  whole `Stop` → `Place`, `View`.
-- [ ] `model/benchrun.hpp:296-361`, `benchspec.hpp:11-29`, `toolline.hpp:180-186`, `cameradriver.cpp:68-121` — how
-  the eye moves and what a span is are optionals and a sentinel side by side, each reader deciding the precedence
-  again → `Motion`, `BenchSpan`; `ToolLine::Bench` loses `mSpan`.
-- [ ] `model/cameratrack.hpp:21-45,116`, `camerapath.hpp:74-79`, `tour.hpp:149-151`, `film.hpp:222-225` — a track's
-  eyes and rests live in its keys and in its path, and both travel together → `PathPoint`, `KeyTiming`.
-- [ ] `main.cpp:336-476`, `plans.cpp:467-471` — `noise` and `film` assemble their runs in the executable, out of a
-  test's reach, and `planTourRun` is the one plan that creates folders → `planFilmRun`, `planNoiseRun`, folders in
-  `runHosted`.
-- [ ] `hosted.cpp:43-73`, `main.cpp:96-182,657`, `framed.cpp:168-176` — three places write the settings registry,
-  and `main` compares `argv[1]` with two verbs' names → `HostedRun`'s four fields, `VerbPolicy::mRestartsOnHugePages`.
-- [ ] `tools/omw/benchab.py:54-83,136-138` — an A/B reads no header, so legs that differ in huge-page share or in a
-  remote session are tabled as one switch's difference, and its median of medians interpolates for an even count →
-  an A/B refuses, naming the premise, where two legs of one side differ in any header field but `hugePageShare`'s
-  value, or the two sides differ in `asserts`, `validating`, `session`, or in whether huge pages stood (`hugePageShare`
-  above nought); `statistics.median_low`. Test: a table of headers a case.
-
 ## 11. What is held or laid for the session
 
 Files: `components/rtx/preprocess/stampedrecords.hpp`, `sourceindex.*`, `components/contentstore/store.*`,
@@ -1129,6 +1104,22 @@ Files: as each item names. No behaviour changes.
 - **A run of bottom-level builds is handed to the device where it stands** (`mBuild.mBuilds.data() + begin`), and
   `mLiveBuilds` is gone. The poses a scene's construction stages stay: the skin pass's first dispatch over the
   arrivals reads them before any placement writes, and they are staged once a world.
+- **A stop is a `Place`, a `Schedule` and its `Actions`, and no `StopSky` stands beside the place's sky**: the two
+  things only a run has, `mTurnThrough` and `mClockTimes`, are what moves while a stop runs and went to
+  `Schedule`. `model/place.hpp` holds `CellAddress`, `Stand`, `Route` and `Approach` too, which a place and a view
+  are made of.
+- **`BenchSpan` is a class over a private variant with three named ways in** (`frames`, `seconds`, `untilClosed`),
+  not an alias of the variant: its three questions stay members, and no caller names an alternative.
+  `ToolLine::Bench::getSpan` derives the span from the line's two numbers.
+- **`CameraPath` keeps its points whole** (`getPoints`): a track's facing and hour stop at a point told to rest,
+  which is not where the eye stands still, since a room's turn rests its eye at every key and its facing at
+  the ends alone.
+- **The four things a line asks of the settings and the process are `HostAsks`**, on `Framed` and on `HostedRun`:
+  `frameFrom` writes no setting, and `runHosted` asks the process and writes the registry.
+- **`HostedRun::mFolders` names what `runHosted` makes**, so `checkAgainst` compares a folder not made yet by the
+  path it comes to, and `clearFrames` finds none in one.
+- **An A/B's premise is read off the record's own keys**: the header says `validation`, where the plan said
+  `validating`. A leg under another premise ends the run as its record is read, not after the last leg.
 
 ## Declined
 

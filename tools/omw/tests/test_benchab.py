@@ -7,7 +7,7 @@ from io import StringIO
 from pathlib import Path
 from typing import cast
 
-from omw.benchab import Plan, Row, ab, gather, plan, read_rows, table
+from omw.benchab import Plan, Row, ab, gather, plan, read_rows, refuse_unlike, table
 from omw.build import Build
 from omw.noise import Side
 from omw.record import Record
@@ -49,6 +49,15 @@ class FiguresTest(unittest.TestCase):
         self.assertAlmostEqual(row.spread, 0.4)
         self.assertAlmostEqual(row.p99, 2.1)
 
+    def test_an_even_count_of_legs_takes_the_lower_of_the_middle_two(self):
+        legs = [read_rows(_record("v", (median, median + 2.0), (6.0, 9.0))) for median in (1.4, 1.0, 1.1, 1.2)]
+        # The medians 1.0, 1.1, 1.2 and 1.4: the middle two are 1.1 and 1.2, and 1.1 is one a leg measured where
+        # their mean 1.15 is none. The p99s 3.0, 3.1, 3.2 and 3.4 likewise come to 3.1.
+        row = gather(legs)["v"]["trace"]
+        self.assertEqual(row.median, 1.1)
+        self.assertEqual(row.p99, 3.1)
+        self.assertAlmostEqual(row.spread, 0.4)
+
     def test_a_row_one_leg_lacks_is_left_out(self):
         whole = read_rows(_record("v", (1.0, 2.0), (6.0, 9.0)))
         lacking = {"v": {"cpu frame": (6.0, 9.0)}}
@@ -65,12 +74,60 @@ class FiguresTest(unittest.TestCase):
         self.assertTrue(lines[4].startswith("    bloom ") and lines[4].endswith("within the spread"), lines[4])
 
 
+_SIDES = (Side("on", "--variants=true"), Side("off", "--variants=false"))
+_ON = {"asserts": False, "validation": False, "session": None, "hugePageShare": 0.0, "variants": True}
+_OFF = _ON | {"variants": False}
+
+
+class PremiseTest(unittest.TestCase):
+    def test_legs_that_ran_under_one_premise_are_compared(self):
+        cases = {
+            "one leg a side": ([_ON], [_OFF]),
+            "a side yet to run": ([_ON], []),
+            "nothing read": ([], []),
+            "the switch's own field differs between the sides": ([_ON, _ON], [_OFF, _OFF]),
+            "huge pages stood on every leg, by different shares":
+                ([_ON | {"hugePageShare": 0.4}, _ON | {"hugePageShare": 0.9}],
+                 [_OFF | {"hugePageShare": 0.7}]),
+        }
+        for name, (first, second) in cases.items():
+            with self.subTest(name):
+                refuse_unlike(_SIDES, (first, second))
+
+    def test_a_leg_under_another_premise_is_refused_by_its_name(self):
+        cases = {
+            "a side's second leg in a remote session":
+                ([_ON, _ON | {"session": "rdp"}], [_OFF], "on-2 ran under another `session` than on-1"),
+            "a side's third leg with huge pages standing":
+                ([_ON], [_OFF, _OFF, _OFF | {"hugePageShare": 0.5}],
+                 "off-3 ran under another `huge pages` than off-1"),
+            "a side's legs that differ in any field at all":
+                ([_ON, _ON | {"upscale": "quality"}], [_OFF],
+                 "on-2 ran under another `upscale` than on-1"),
+            "a field one leg's header lacks":
+                ([_ON | {"maps": "shipped"}, _ON], [_OFF], "on-2 ran under another `maps` than on-1"),
+            "the sides differ in asserts":
+                ([_ON], [_OFF | {"asserts": True}], "on and off ran under different `asserts`"),
+            "the sides differ in validation":
+                ([_ON | {"validation": True}], [_OFF], "on and off ran under different `validation`"),
+            "the sides differ in session":
+                ([_ON], [_OFF | {"session": "rdp"}], "on and off ran under different `session`"),
+            "huge pages stood on one side alone":
+                ([_ON | {"hugePageShare": 0.25}], [_OFF], "on and off ran under different `huge pages`"),
+        }
+        for name, (first, second, said) in cases.items():
+            with self.subTest(name), self.assertRaises(Refusal) as refused:
+                refuse_unlike(_SIDES, (first, second))
+            self.assertIn(said, str(refused.exception), name)
+
+
 class _Harness:
     """A build whose harness writes a record wherever a leg asks for one, its trace a tenth slower on the second
     side; it keeps every line it was run with."""
 
-    def __init__(self):
+    def __init__(self, session_on_leg: int | None = None):
         self.lines: list[tuple[str, ...]] = []
+        self.session_on_leg = session_on_leg
 
     def build_harness(self) -> None:
         pass
@@ -81,7 +138,8 @@ class _Harness:
         if record:
             trace = 1.1 if "--variants=false" in args else 1.0
             written = _record("v", (trace, trace + 1.0), (6.0, 9.0))
-            Path(record).write_text(json.dumps({"header": written.header}) + "\n"
+            header = {"session": "rdp" if len(self.lines) == self.session_on_leg else None}
+            Path(record).write_text(json.dumps({"header": header}) + "\n"
                                     + "".join(json.dumps({"place": place}) + "\n" for place in written.places))
         return subprocess.CompletedProcess([verb, *args], 0)
 
@@ -96,3 +154,11 @@ class AbTest(unittest.TestCase):
                                  "--variants=false"])
         self.assertNotIn("--json", " ".join(built.lines[0]), "the warm-up keeps no record")
         self.assertIn("+0.100", printed.getvalue())
+
+    def test_a_leg_under_another_premise_ends_the_run_where_it_is_read(self):
+        # The warm-up is the first line, so the fourth is the first side's second leg.
+        built = _Harness(session_on_leg=4)
+        with tempfile.TemporaryDirectory() as out, redirect_stdout(StringIO()), self.assertRaises(Refusal) as refused:
+            ab(cast(Build, built), ["--ab=variants", "--legs=3", "--views=v", f"--out={out}"])
+        self.assertIn("on-2 ran under another `session` than on-1", str(refused.exception))
+        self.assertEqual(len(built.lines), 4, "no leg runs after the one refused")

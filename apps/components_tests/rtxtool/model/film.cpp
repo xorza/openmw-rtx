@@ -46,7 +46,7 @@ namespace RtxTool
         FilmKey keyAt(
             std::string name, const std::string& cell, Misc::WorldPosition eye, osg::Vec3d look = osg::Vec3d(0, 1e4, 0))
         {
-            return FilmKey{ .mStop = Stop{ .mName = std::move(name),
+            return FilmKey{ .mPlace = Place{ .mName = std::move(name),
                                 .mStand = { .mCell = CellAddress(cell), .mEye = eye, .mLook = eye + look },
                                 .mSky = { .mHour = sDefaultHour, .mWeather = sDefaultWeather } } };
         }
@@ -71,7 +71,7 @@ namespace RtxTool
         /// a name. What `view --keys` appends reads back with its day as well.
         TEST(RtxFilmTest, homeOutputPastedIsKeys)
         {
-            RtxTool::Stop dawn{ .mName = "balmora",
+            RtxTool::Place dawn{ .mName = "balmora",
                 .mStand = { .mCell = CellAddress("-3,-2"),
                     .mEye = Misc::WorldPosition(-18075.145, -17586.46, 638.41016),
                     .mLook = Misc::WorldPosition(-18625.098, -16765.438, 485.20374) },
@@ -80,34 +80,34 @@ namespace RtxTool
                     .mWeather = Rtx::Weather::Overcast,
                     .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 36000.123456789, .mCloudScroll = 0.5f },
                         .mCarried = osg::Vec2d(-123456.78901234, 0.1) } } };
-            RtxTool::Stop noon = dawn;
+            RtxTool::Place noon = dawn;
             noon.mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Rtx::Weather::Clear };
 
             const std::vector<FilmKey> keys = read(describeStanding(dawn) + describeStanding(noon) + describeKey(dawn));
             ASSERT_EQ(keys.size(), 3u);
 
-            EXPECT_EQ(keys[0].mStop.mName, "balmora");
-            EXPECT_EQ(keys[1].mStop.mName, "balmora");
+            EXPECT_EQ(keys[0].mPlace.mName, "balmora");
+            EXPECT_EQ(keys[1].mPlace.mName, "balmora");
             EXPECT_EQ(keys[0].getCell().getSpelling(), "-3,-2");
             EXPECT_EQ(keys[0].getEye(), *dawn.mStand.mEye);
             EXPECT_EQ(keys[0].getLook(), *dawn.mStand.mLook);
             EXPECT_EQ(keys[0].getHour(), 6.5f);
             EXPECT_EQ(keys[0].getWeather(), Rtx::Weather::Overcast);
-            EXPECT_FALSE(keys[0].mStop.mSky.mDay.has_value())
+            EXPECT_FALSE(keys[0].mPlace.mSky.mDay.has_value())
                 << "the block has no day; the command line beside it is a comment";
 
-            ASSERT_TRUE(keys[0].mStop.mSky.mAir.has_value()) << "a take begins in the air its first key saw";
-            EXPECT_EQ(keys[0].mStop.mSky.mAir->mSky.mSeconds, dawn.mSky.mAir->mSky.mSeconds);
-            EXPECT_EQ(keys[0].mStop.mSky.mAir->mSky.mCloudScroll, dawn.mSky.mAir->mSky.mCloudScroll);
-            EXPECT_EQ(keys[0].mStop.mSky.mAir->mCarried, dawn.mSky.mAir->mCarried);
-            EXPECT_FALSE(keys[1].mStop.mSky.mAir.has_value());
+            ASSERT_TRUE(keys[0].mPlace.mSky.mAir.has_value()) << "a take begins in the air its first key saw";
+            EXPECT_EQ(keys[0].mPlace.mSky.mAir->mSky.mSeconds, dawn.mSky.mAir->mSky.mSeconds);
+            EXPECT_EQ(keys[0].mPlace.mSky.mAir->mSky.mCloudScroll, dawn.mSky.mAir->mSky.mCloudScroll);
+            EXPECT_EQ(keys[0].mPlace.mSky.mAir->mCarried, dawn.mSky.mAir->mCarried);
+            EXPECT_FALSE(keys[1].mPlace.mSky.mAir.has_value());
 
             EXPECT_EQ(keys[1].getHour(), sDefaultHour);
             EXPECT_EQ(keys[1].getWeather(), sDefaultWeather);
 
             EXPECT_EQ(keys[2].getEye(), *dawn.mStand.mEye);
             EXPECT_EQ(keys[2].getHour(), 6.5f);
-            EXPECT_EQ(keys[2].mStop.mSky.mDay, 2);
+            EXPECT_EQ(keys[2].mPlace.mSky.mDay, 2);
             EXPECT_EQ(keys[2].getWeather(), Rtx::Weather::Overcast);
 
             const std::vector<FilmKey> timed
@@ -207,11 +207,11 @@ namespace RtxTool
                 keyAt("same", "0,0", there, eastUp),
                 keyAt("given", "0,0", Misc::WorldPosition(5000, 0, 0), up),
             };
-            keys[3].mStop.mSky.mHour = 12.0f;
+            keys[3].mPlace.mSky.mHour = 12.0f;
             for (std::size_t at = 4; at < keys.size(); ++at)
-                keys[at].mStop.mSky.mHour = 15.0f;
+                keys[at].mPlace.mSky.mHour = 15.0f;
             for (std::size_t at = 5; at < keys.size(); ++at)
-                keys[at].mStop.mSky.mWeather = Rtx::Weather::Rain;
+                keys[at].mPlace.mSky.mWeather = Rtx::Weather::Rain;
             keys[7].mSeconds = 2.5f;
 
             const FilmPlan plan = planFilm(keys, pacingForTests());
@@ -243,7 +243,7 @@ namespace RtxTool
             // Forty units and three hours: the flight's 0.4 s, and the clock's six seconds are what
             // it asks and does not get.
             std::vector<FilmKey> both{ keyAt("a", "0,0", spot), keyAt("b", "0,0", Misc::WorldPosition(40, 0, 0)) };
-            both[1].mStop.mSky.mHour = 15.0f;
+            both[1].mPlace.mSky.mHour = 15.0f;
             const FilmSegment hurried = planFilm(both, pacingForTests()).mTakes[0].mSegments[0];
             EXPECT_DOUBLE_EQ(hurried.mFrames, 4.0);
             EXPECT_EQ(hurried.mPace, FilmPace::Distance);
@@ -275,7 +275,7 @@ namespace RtxTool
             EXPECT_EQ(take.getFrames(), static_cast<std::uint32_t>(std::lround(flight)) + 1);
 
             const RtxTool::Stop stop = stopsFor(plan, "film/frames")[0];
-            const CameraTrack& track = *stop.mSchedule.mTrack;
+            const CameraTrack& track = *stop.mSchedule.getTrack();
             const double corner = take.mPath.getLength(0);
             const std::uint32_t last = take.getFrames() - 1;
             std::uint32_t checked = 0;
@@ -313,15 +313,15 @@ namespace RtxTool
             // ten million, and each speed off by as much.
             EXPECT_NEAR(take.mSegments[0].mSpeed, 10.0, 1e-7 * 10.0);
             EXPECT_NEAR(take.mSegments[1].mSpeed, 5000.0 / 95.0, 1e-7 * 5000.0 / 95.0);
-            EXPECT_EQ(take.mTrack[1].mFrame, 105.0);
-            EXPECT_EQ(take.mTrack[1].mSpeed, take.mSegments[0].mSpeed);
-            EXPECT_EQ(take.mTrack[2].mSpeed, take.mSegments[1].mSpeed);
+            EXPECT_EQ(take.mTimings[1].mFrame, 105.0);
+            EXPECT_EQ(take.mTimings[1].mSpeed, take.mSegments[0].mSpeed);
+            EXPECT_EQ(take.mTimings[2].mSpeed, take.mSegments[1].mSpeed);
             EXPECT_NE(describePlan(plan).find("(as the key says, 5000 units at 526 a second)\n"), std::string::npos)
                 << describePlan(plan);
 
             // The eye is single precision, a sixteenth of a thousandth apart at a thousand units.
             const RtxTool::Stop stop = stopsFor(plan, "film/frames")[0];
-            const CameraTrack& track = *stop.mSchedule.mTrack;
+            const CameraTrack& track = *stop.mSchedule.getTrack();
             EXPECT_NEAR(track.pose(104).mEye.x(), 990.0, 1e-3);
             EXPECT_DOUBLE_EQ(track.pose(105).mEye.x(), 1000.0);
             EXPECT_NEAR(track.pose(106).mEye.x(), 1010.4275, 1e-3);
@@ -351,8 +351,8 @@ namespace RtxTool
             EXPECT_DOUBLE_EQ(take.mSegments[0].mSpeed, 40.0);
             EXPECT_DOUBLE_EQ(take.mSegments[1].mSpeed, 40.0);
             EXPECT_DOUBLE_EQ(take.mSegments[2].mSpeed, 10.0);
-            EXPECT_DOUBLE_EQ(take.mTrack[1].mFrame, 25.0);
-            EXPECT_EQ(take.mTrack[2].mFrame, 50.0);
+            EXPECT_DOUBLE_EQ(take.mTimings[1].mFrame, 25.0);
+            EXPECT_EQ(take.mTimings[2].mFrame, 50.0);
             EXPECT_EQ(plan.getFrames(), 151u);
             EXPECT_NE(
                 describePlan(plan).find("12:00 Clear, at 5 s, 0,0  (1000 units at 400 a second)\n"), std::string::npos)
@@ -395,7 +395,7 @@ namespace RtxTool
                 keyAt("b", "0,0", Misc::WorldPosition(100, 0, 0)) };
             quarter[1].mAt = 0.25f;
             EXPECT_EQ(pacingForTests().framesOf(0.25f), 3u);
-            EXPECT_EQ(planFilm(quarter, pacingForTests()).mTakes[0].mTrack.back().mFrame, 3.0);
+            EXPECT_EQ(planFilm(quarter, pacingForTests()).mTakes[0].mTimings.back().mFrame, 3.0);
 
             const auto refusal = [&](std::vector<FilmKey> film) {
                 try
@@ -459,9 +459,9 @@ namespace RtxTool
             EXPECT_EQ(plan.mTakes[1].getFrames(), 16u);
             EXPECT_NEAR(plan.mTakes[0].mSegments[0].mSpeed, 3000.0 / 33.0, 1e-9);
             EXPECT_NEAR(plan.mTakes[1].mSegments[0].mSpeed, 100.0, 1e-9);
-            EXPECT_NEAR(plan.mTakes[0].mTrack[1].mFrame, 11.0, 1e-9);
-            EXPECT_EQ(plan.mTakes[1].mTrack[1].mFrame, 10.0) << "the hold";
-            EXPECT_EQ(plan.mTakes[1].mTrack[2].mFrame, 15.0);
+            EXPECT_NEAR(plan.mTakes[0].mTimings[1].mFrame, 11.0, 1e-9);
+            EXPECT_EQ(plan.mTakes[1].mTimings[1].mFrame, 10.0) << "the hold";
+            EXPECT_EQ(plan.mTakes[1].mTimings[2].mFrame, 15.0);
 
             std::vector<FilmKey> hop = keys;
             hop.push_back(keyAt("stair", "Balmora, Guild of Mages", Misc::WorldPosition(0, 0, 0)));
@@ -536,24 +536,26 @@ namespace RtxTool
                 keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
             };
             keys[1].mHold = 1.5f;
-            keys[3].mStop.mNote = "the arena";
-            keys[3].mStop.mSky.mDay = 5;
+            keys[3].mPlace.mNote = "the arena";
+            keys[3].mPlace.mSky.mDay = 5;
 
             const FilmPlan plan = planFilm(keys, pacingForTests());
             ASSERT_EQ(plan.mTakes.size(), 2u);
 
-            const std::vector<RtxTool::TrackKey>& track = plan.mTakes[0].mTrack;
+            const std::vector<RtxTool::KeyTiming>& track = plan.mTakes[0].mTimings;
+            const std::span<const RtxTool::PathPoint> points = plan.mTakes[0].mPath.getPoints();
             ASSERT_EQ(track.size(), 4u);
+            ASSERT_EQ(points.size(), 4u);
             EXPECT_EQ(track[0].mFrame, 0.0);
             EXPECT_EQ(track[1].mFrame, 100.0);
-            EXPECT_TRUE(track[1].mRests);
+            EXPECT_TRUE(points[1].mRests);
             EXPECT_EQ(track[2].mFrame, 115.0);
-            EXPECT_TRUE(track[2].mRests);
-            EXPECT_EQ(track[2].mEye, track[1].mEye);
+            EXPECT_TRUE(points[2].mRests);
+            EXPECT_EQ(points[2].mEye, points[1].mEye);
             EXPECT_EQ(track[3].mFrame, 215.0);
             EXPECT_EQ(plan.mTakes[0].getFrames(), 216u);
 
-            const std::vector<RtxTool::TrackKey>& still = plan.mTakes[1].mTrack;
+            const std::vector<RtxTool::KeyTiming>& still = plan.mTakes[1].mTimings;
             ASSERT_EQ(still.size(), 2u);
             EXPECT_EQ(still[1].mFrame, 40.0) << "the still's four seconds";
             EXPECT_EQ(plan.mTakes[1].mFirstFrame, 216u);
@@ -563,24 +565,24 @@ namespace RtxTool
             ASSERT_EQ(stops.size(), 2u);
 
             const RtxTool::Stop& room = stops[1];
-            EXPECT_EQ(room.mName, "take-2-room");
-            EXPECT_EQ(room.mNote, "the arena");
-            EXPECT_EQ(room.mStand.mCell.getSpelling(), "Vivec, Arena");
-            EXPECT_EQ(room.mStand.mEye, keys[3].getEye());
-            EXPECT_EQ(room.mSky.mHour, sDefaultHour);
-            EXPECT_EQ(room.mSky.mDay, 5);
-            EXPECT_EQ(room.mSky.mWeather, sDefaultWeather);
+            EXPECT_EQ(room.mPlace.mName, "take-2-room");
+            EXPECT_EQ(room.mPlace.mNote, "the arena");
+            EXPECT_EQ(room.mPlace.mStand.mCell.getSpelling(), "Vivec, Arena");
+            EXPECT_EQ(room.mPlace.mStand.mEye, keys[3].getEye());
+            EXPECT_EQ(room.mPlace.mSky.mHour, sDefaultHour);
+            EXPECT_EQ(room.mPlace.mSky.mDay, 5);
+            EXPECT_EQ(room.mPlace.mSky.mWeather, sDefaultWeather);
             EXPECT_EQ(room.mSchedule.mSpec.getWarmup(0.1f), 128u) << "four accumulators of thirty-two, at any step";
             EXPECT_EQ(room.mSchedule.mSpec.getMeasured(0.1f), 41u);
-            ASSERT_TRUE(room.mSchedule.mTrack.has_value());
-            EXPECT_EQ(room.mSchedule.mTrack->getFrames(), 41u);
+            ASSERT_NE(room.mSchedule.getTrack(), nullptr);
+            EXPECT_EQ(room.mSchedule.getTrack()->getFrames(), 41u);
             ASSERT_TRUE(room.mActions.mFilm.has_value());
             EXPECT_EQ(room.mActions.mFilm->mFirst, 216u);
             EXPECT_EQ(room.mActions.mFilm->mDirectory, std::filesystem::path("film/frames"));
 
-            EXPECT_EQ(stops[0].mSky.mDay, 0) << "the command line's day where a key names none";
-            EXPECT_EQ(stops[0].mSchedule.mTrack->pose(100).mEye, keys[1].getEye());
-            EXPECT_EQ(stops[0].mSchedule.mTrack->pose(110).mEye, keys[1].getEye()) << "held";
+            EXPECT_EQ(stops[0].mPlace.mSky.mDay, 0) << "the command line's day where a key names none";
+            EXPECT_EQ(stops[0].mSchedule.getTrack()->pose(100).mEye, keys[1].getEye());
+            EXPECT_EQ(stops[0].mSchedule.getTrack()->pose(110).mEye, keys[1].getEye()) << "held";
         }
 
         /// The plan a person reads before an hour of rendering.
@@ -591,8 +593,8 @@ namespace RtxTool
                 keyAt("shore", "-2,-9", Misc::WorldPosition(1000, 0, 0)),
                 keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
             };
-            keys[1].mStop.mSky.mHour = 18.0f;
-            keys[1].mStop.mSky.mWeather = Rtx::Weather::Rain;
+            keys[1].mPlace.mSky.mHour = 18.0f;
+            keys[1].mPlace.mSky.mWeather = Rtx::Weather::Rain;
 
             EXPECT_EQ(describePlan(planFilm(keys, pacingForTests())),
                 "film: 3 keys, 2 takes, 142 frames, 14.2 s at 10 frames a second\n"
@@ -620,9 +622,9 @@ namespace RtxTool
                 keyAt("shore", "-2,-9", Misc::WorldPosition(1000, 0, 0)),
                 keyAt("room", "Vivec, Arena", Misc::WorldPosition(0, 0, 0)),
             };
-            keys[1].mStop.mSky.mHour = 18.0f;
-            keys[1].mStop.mSky.mWeather = Rtx::Weather::Rain;
-            keys[2].mStop.mSky.mDay = 5;
+            keys[1].mPlace.mSky.mHour = 18.0f;
+            keys[1].mPlace.mSky.mWeather = Rtx::Weather::Rain;
+            keys[2].mPlace.mSky.mDay = 5;
 
             EXPECT_DOUBLE_EQ(planFilm(keys, pacingForTests()).mTakes[0].mSegments[0].mFrames, 100.0)
                 << "under the keys' clock";
@@ -639,8 +641,8 @@ namespace RtxTool
             EXPECT_EQ(flown.mPace, FilmPace::Distance);
 
             const SkyRun& second = plan.mTakes[1].mSky;
-            for (const TrackKey& key : plan.mTakes[0].mTrack)
-                EXPECT_EQ(key.mHour, plan.mTakes[0].mTrack.front().mHour) << "no key's hour pulls the world's clock";
+            for (const KeyTiming& key : plan.mTakes[0].mTimings)
+                EXPECT_EQ(key.mHour, plan.mTakes[0].mTimings.front().mHour) << "no key's hour pulls the world's clock";
             EXPECT_EQ(second.mHoldFrames, 10u);
             EXPECT_EQ(second.mCrossingFrames, 80u);
             EXPECT_EQ(second.mFirstFrame, plan.mTakes[1].mFirstFrame);
@@ -650,15 +652,15 @@ namespace RtxTool
             // weather the turn holds over.
             const std::vector<RtxTool::Stop> stops = stopsFor(plan, "film/frames");
             ASSERT_EQ(stops.size(), 2u);
-            EXPECT_EQ(stops[0].mSky.mHour, sDefaultHour);
-            EXPECT_EQ(stops[0].mSky.mDay, 0);
-            EXPECT_FALSE(stops[1].mSky.mHour.has_value());
-            EXPECT_FALSE(stops[1].mSky.mDay.has_value()) << "the key's day set against the running clock";
-            EXPECT_FALSE(stops[0].mSky.mWeather.has_value());
-            EXPECT_FALSE(stops[1].mSky.mWeather.has_value());
-            EXPECT_EQ(stops[0].mSky.mClockTimes, 512.0f);
-            EXPECT_EQ(stops[1].mSky.mClockTimes, 512.0f);
-            EXPECT_EQ(stopsFor(planFilm(keys, pacingForTests()), "film/frames")[0].mSky.mClockTimes, std::nullopt)
+            EXPECT_EQ(stops[0].mPlace.mSky.mHour, sDefaultHour);
+            EXPECT_EQ(stops[0].mPlace.mSky.mDay, 0);
+            EXPECT_FALSE(stops[1].mPlace.mSky.mHour.has_value());
+            EXPECT_FALSE(stops[1].mPlace.mSky.mDay.has_value()) << "the key's day set against the running clock";
+            EXPECT_FALSE(stops[0].mPlace.mSky.mWeather.has_value());
+            EXPECT_FALSE(stops[1].mPlace.mSky.mWeather.has_value());
+            EXPECT_EQ(stops[0].mSchedule.mClockTimes, 512.0f);
+            EXPECT_EQ(stops[1].mSchedule.mClockTimes, 512.0f);
+            EXPECT_EQ(stopsFor(planFilm(keys, pacingForTests()), "film/frames")[0].mSchedule.mClockTimes, std::nullopt)
                 << "the keys' own clock, without --clock";
 
             const std::string text = describePlan(plan);
@@ -697,10 +699,13 @@ namespace RtxTool
             EXPECT_TRUE(std::filesystem::exists(frames / "0000001.png"));
             EXPECT_TRUE(std::filesystem::exists(frames / "00000a.png"));
 
-            // A folder that cannot be listed is a film that would be written in among the last one's.
-            for (const std::filesystem::path& unlisted : { frames / "nowhere", frames / "notes.txt" })
-                EXPECT_EQ(Rtx::Testing::refusalOf([&] { clearFrames(unlisted); }),
-                    "the frames in " + Files::pathToUnicodeString(unlisted) + " could not be listed");
+            // A folder that cannot be listed is a film that would be written in among the last one's; one not made
+            // yet holds none, and is made where the run is hosted.
+            EXPECT_EQ(clearFrames(frames / "nowhere"), 0u);
+            EXPECT_FALSE(std::filesystem::exists(frames / "nowhere"));
+            const std::filesystem::path unlisted = frames / "notes.txt";
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { clearFrames(unlisted); }),
+                "the frames in " + Files::pathToUnicodeString(unlisted) + " could not be listed");
             EXPECT_EQ(frameName(42), "000042.png");
         }
 

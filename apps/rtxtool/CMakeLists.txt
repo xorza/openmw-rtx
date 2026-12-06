@@ -42,6 +42,7 @@ target_sources(
         model/longestframes.cpp
         model/measurewindow.cpp
         model/pictureshelf.cpp
+        model/place.cpp
         model/runphase.cpp
         model/runrecord.cpp
         model/skycrossing.cpp
@@ -104,6 +105,7 @@ target_sources(
                 model/longestframes.hpp
                 model/measurewindow.hpp
                 model/pictureshelf.hpp
+                model/place.hpp
                 model/runphase.hpp
                 model/runrecord.hpp
                 model/skycrossing.hpp

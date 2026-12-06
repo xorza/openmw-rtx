@@ -147,7 +147,7 @@ namespace RtxTool
     {
         mHeader.mHashed = std::ranges::any_of(stops, [](const Stop& stop) { return stop.mActions.mHash; });
         mHeader.mTurnsWeather
-            = std::ranges::any_of(stops, [](const Stop& stop) { return !stop.mSky.mTurnThrough.empty(); });
+            = std::ranges::any_of(stops, [](const Stop& stop) { return !stop.mSchedule.mTurnThrough.empty(); });
 
         // A stop this run never reached would read as the last run's picture: each stop's files, and the measured
         // frames' pictures.
@@ -174,9 +174,9 @@ namespace RtxTool
             const std::string name = Files::pathToUnicodeString(entry.path().filename());
             const bool ofAStop = std::ranges::any_of(stops, [&](const Stop& stop) {
                 constexpr std::string_view extension = ".png";
-                const std::size_t from = stop.mName.size() + 1;
-                if (name.size() <= from + extension.size() || !name.starts_with(stop.mName) || name[from - 1] != '-'
-                    || !name.ends_with(extension))
+                const std::size_t from = stop.mPlace.mName.size() + 1;
+                if (name.size() <= from + extension.size() || !name.starts_with(stop.mPlace.mName)
+                    || name[from - 1] != '-' || !name.ends_with(extension))
                     return false;
                 const std::string_view frame
                     = std::string_view(name).substr(from, name.size() - from - extension.size());
@@ -227,20 +227,20 @@ namespace RtxTool
 
     void RunRecord::skip(const Stop& stop, const std::string_view why)
     {
-        mReport += std::format("\n{}: passed over, {}{}\n", stop.mName.empty() ? "unnamed" : stop.mName, why,
-            stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on");
-        mPassedOver.push_back(stop.mName);
+        mReport += std::format("\n{}: passed over, {}{}\n", stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName,
+            why, stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on");
+        mPassedOver.push_back(stop.mPlace.mName);
         if (stop.mWhenAbsent == WhenAbsent::Fails)
             fail();
     }
 
     void RunRecord::fail(const Stop& stop, const std::string_view why)
     {
-        mReport += std::format("\n{}: failed, {}\n", stop.mName.empty() ? "unnamed" : stop.mName, why);
+        mReport += std::format("\n{}: failed, {}\n", stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName, why);
         fail();
     }
 
-    SessionResult RunRecord::conclude(const Stop* const left)
+    SessionResult RunRecord::conclude(const Place* const left)
     {
         SessionResult result;
         result.mExitStatus = mStatus;

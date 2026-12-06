@@ -151,6 +151,8 @@ namespace RtxTool
             framed.mSetup.mRun.mProfile.mReconstruction.mDenoise = true;
             const ShotPlan upscaled = planOf(Verb::Shot, line, planShot, framed);
             EXPECT_EQ(upscaled.mOut, out);
+            EXPECT_EQ(upscaled.mRun.mFolders, (std::vector<std::filesystem::path>{ out }));
+            EXPECT_FALSE(std::filesystem::exists(out)) << "a plan names its folder, and the run's host makes it";
             ASSERT_EQ(upscaled.mPictures.size(), 2u);
             EXPECT_EQ(upscaled.mPictures[0].mStop, "seyda-neen-ship");
             EXPECT_EQ(upscaled.mPictures[0].mPicture.mFile, "seyda-neen-ship.png");
@@ -215,6 +217,7 @@ namespace RtxTool
             EXPECT_EQ(plain.mRequest.mHashes, std::filesystem::path());
             EXPECT_EQ(plain.mRequest.mPictures, std::filesystem::path());
             EXPECT_TRUE(plain.mRequest.mMeasures);
+            EXPECT_TRUE(plain.mFolders.empty()) << "a bench that writes nothing names no folder";
             EXPECT_EQ(plain.mRequest.mSetup.mStandsAtChange, Rtx::HoldTier::Near)
                 << "a bench stands what is near at a change and waits for the rest before it measures";
 
@@ -224,6 +227,16 @@ namespace RtxTool
             EXPECT_TRUE(kept.mRequest.mStops.front().mActions.mHash);
             EXPECT_EQ(kept.mRequest.mHashes, out / sRunHashes);
             EXPECT_EQ(kept.mRequest.mPictures, out);
+            EXPECT_EQ(kept.mFolders, (std::vector<std::filesystem::path>{ out }));
+            const std::filesystem::path times = TestingOpenMW::currentTestDirPath() / "bench-times";
+            EXPECT_EQ(planOf(Verb::Bench,
+                          { "--views=seyda-neen-ship", "--out=" + Files::pathToUnicodeString(out),
+                              "--frame-times=" + Files::pathToUnicodeString(times) },
+                          planBench)
+                          .mFolders,
+                (std::vector<std::filesystem::path>{ out, times }));
+            EXPECT_FALSE(std::filesystem::exists(out));
+            EXPECT_FALSE(std::filesystem::exists(times));
 
             try
             {
@@ -247,12 +260,12 @@ namespace RtxTool
                 << "a window stands what is near and streams the rest in, as the game does";
             EXPECT_FALSE(open.mRequest.mQuitAtEnd);
             ASSERT_EQ(open.mRequest.mStops.size(), 1u);
-            EXPECT_EQ(open.mRequest.mStops.front().mName, "seyda-neen-ship") << "where the game starts";
-            EXPECT_EQ(open.mRequest.mStops.front().mSchedule.mSpec.mRun.mFrames, BenchSpan::sUntilClosed);
+            EXPECT_EQ(open.mRequest.mStops.front().mPlace.mName, "seyda-neen-ship") << "where the game starts";
+            EXPECT_TRUE(open.mRequest.mStops.front().mSchedule.mSpec.mRun.isUntilClosed());
 
             const HostedRun counted = planOf(Verb::View, { "--frames=30" }, planView);
             EXPECT_TRUE(counted.mRequest.mQuitAtEnd);
-            EXPECT_EQ(counted.mRequest.mStops.front().mSchedule.mSpec.mRun.mFrames, 30u);
+            EXPECT_EQ(counted.mRequest.mStops.front().mSchedule.mSpec.mRun, BenchSpan::frames(30u));
         }
 
         /// **A tour plans its legs where the world stands, from the map the world gives, and goes on past a leg
@@ -310,19 +323,19 @@ namespace RtxTool
             std::vector<std::string> names;
             names.reserve(stops.size());
             for (const Stop& stop : stops)
-                names.push_back(stop.mName);
+                names.push_back(stop.mPlace.mName);
             EXPECT_EQ(names,
                 (std::vector<std::string>{ "leg-1-land-0,1", "leg-2-land-10,1", "leg-3-room-Arrille's Tradehouse",
                     "leg-4-room-Balmora, Guild of Mages", "leg-5-closing-0,1" }));
             for (const Stop& stop : stops)
             {
-                EXPECT_TRUE(stop.mSchedule.mTrack.has_value()) << stop.mName << ": the tour's row follows tracks";
-                EXPECT_FALSE(stop.mSchedule.mFrozen) << stop.mName;
+                EXPECT_NE(stop.mSchedule.getTrack(), nullptr) << stop.mPlace.mName << ": the tour's row follows tracks";
+                EXPECT_FALSE(stop.mSchedule.mFrozen) << stop.mPlace.mName;
                 std::vector<Check> asked;
                 for (const Check check : everyCheck())
                     if (canAsk(check, stop, framed.mSetup.mRun.mProfile))
                         asked.push_back(check);
-                EXPECT_EQ(stop.mActions.mChecks, asked) << stop.mName << ": every claim a leg can answer";
+                EXPECT_EQ(stop.mActions.mChecks, asked) << stop.mPlace.mName << ": every claim a leg can answer";
             }
             EXPECT_EQ(stops.front().mActions.mCovers, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
             ASSERT_TRUE(request.mWatching.has_value());
@@ -344,14 +357,14 @@ namespace RtxTool
                 [&](const Command& command, Framed f) { return planTourRun(command, std::move(f), map); });
             std::vector<std::string> sampledNames;
             for (const Stop& stop : sampled.mRequest.mPlanWhereTheWorldStands(30.0f))
-                sampledNames.push_back(stop.mName);
+                sampledNames.push_back(stop.mPlace.mName);
             EXPECT_EQ(sampledNames,
                 (std::vector<std::string>{ "leg-1-land-0,1", "leg-3-room-Arrille's Tradehouse", "leg-5-closing-0,1" }));
 
             // **A leg's frames where `--frame-times` names a folder**, each under its leg's name as a file holds it,
             // and none written where it names none.
             for (const Stop& stop : stops)
-                EXPECT_TRUE(stop.mActions.mFrameTimes.empty()) << stop.mName << ": frames written unasked";
+                EXPECT_TRUE(stop.mActions.mFrameTimes.empty()) << stop.mPlace.mName << ": frames written unasked";
             const std::filesystem::path frameTimes = TestingOpenMW::currentTestDirPath() / "frames";
             const HostedRun timed
                 = planOf(Verb::Tour, { "--every=1", "--frame-times=" + Files::pathToUnicodeString(frameTimes) },
@@ -363,19 +376,21 @@ namespace RtxTool
                 (std::vector<std::filesystem::path>{ frameTimes / "leg-1-land-0_1.txt",
                     frameTimes / "leg-2-land-10_1.txt", frameTimes / "leg-3-room-Arrille's Tradehouse.txt",
                     frameTimes / "leg-4-room-Balmora_ Guild of Mages.txt", frameTimes / "leg-5-closing-0_1.txt" }));
-            EXPECT_TRUE(std::filesystem::is_directory(frameTimes)) << "the folder made before the first leg writes";
+            EXPECT_EQ(timed.mFolders, (std::vector<std::filesystem::path>{ "tour", frameTimes }))
+                << "the tour's own folder, and the one its legs' frame times go into";
+            EXPECT_FALSE(std::filesystem::exists(frameTimes)) << "made where the run is hosted, before a leg writes";
 
             const HostedRun later = planOf(Verb::Tour, { "--legs=4-", "--every=1" },
                 [&](const Command& command, Framed f) { return planTourRun(command, std::move(f), map); });
-            EXPECT_EQ(
-                later.mRequest.mPlanWhereTheWorldStands(30.0f).front().mName, "leg-4-room-Balmora, Guild of Mages");
+            EXPECT_EQ(later.mRequest.mPlanWhereTheWorldStands(30.0f).front().mPlace.mName,
+                "leg-4-room-Balmora, Guild of Mages");
 
             // The rooms alone, every second of them: the first room, under the whole tour's name.
             const HostedRun rooms = planOf(Verb::Tour, { "--legs=rooms", "--every=2" },
                 [&](const Command& command, Framed f) { return planTourRun(command, std::move(f), map); });
             const std::vector<Stop> roomStops = rooms.mRequest.mPlanWhereTheWorldStands(30.0f);
             ASSERT_EQ(roomStops.size(), 1u);
-            EXPECT_EQ(roomStops.front().mName, "leg-3-room-Arrille's Tradehouse");
+            EXPECT_EQ(roomStops.front().mPlace.mName, "leg-3-room-Arrille's Tradehouse");
 
             const HostedRun past = planOf(Verb::Tour, { "--legs=6" },
                 [&](const Command& command, Framed f) { return planTourRun(command, std::move(f), map); });
@@ -434,6 +449,80 @@ namespace RtxTool
                 "defaults.bin names no [Video] gamma");
         }
 
+        /// **A noise run flies its plan's stops at its suite's places, keeps every picture, and makes its renderer for
+        /// the most rays either side traces.** The suite's three places under two rays, against a side of four: the
+        /// renderer's count is four, each stop naming its own side's.
+        TEST_F(RtxPlanTest, aNoiseRunFliesItsPlanAndTracesTheMostRaysEitherSideDoes)
+        {
+            const std::filesystem::path out = TestingOpenMW::currentTestDirPath() / "noise";
+            Framed framed;
+            framed.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays = 2;
+            const NoiseRun alone
+                = planOf(Verb::Noise, { "--out=" + Files::pathToUnicodeString(out) }, planNoiseRun, framed);
+            EXPECT_EQ(alone.mFolder, out);
+            EXPECT_EQ(alone.mRun.mFolders, (std::vector<std::filesystem::path>{ out }));
+            EXPECT_FALSE(std::filesystem::exists(out));
+            EXPECT_EQ(alone.mRun.mRequest.mSuite, "noise");
+            EXPECT_TRUE(alone.mRun.mRequest.mKeepsPictures);
+            EXPECT_EQ(alone.mRun.mRequest.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays, 2u);
+            ASSERT_EQ(alone.mPlan.mSides.size(), 3u);
+            EXPECT_EQ(alone.mPlan.mSides[0].mPlace, "seyda-neen-pier");
+            EXPECT_EQ(alone.mPlan.mSides[2].mPlace, "balmora-mages-guild");
+            EXPECT_TRUE(alone.mPlan.mVersusSides.empty());
+            ASSERT_EQ(alone.mRun.mRequest.mStops.size(), alone.mPlan.mStops.size());
+            for (std::size_t at = 0; at < alone.mPlan.mStops.size(); ++at)
+                EXPECT_EQ(alone.mRun.mRequest.mStops[at].mPlace.mName, alone.mPlan.mStops[at].mPlace.mName);
+            for (const Stop& stop : alone.mRun.mRequest.mStops)
+                EXPECT_TRUE(stop.mSchedule.mFrozen) << stop.mPlace.mName << ": the verb's row freezes the world";
+
+            const NoiseRun versus = planOf(Verb::Noise,
+                { "--out=" + Files::pathToUnicodeString(out), "--views=seyda-neen-pier", "--versus=bounce-rays=4" },
+                planNoiseRun, framed);
+            EXPECT_EQ(versus.mRun.mRequest.mSuite, "") << "the line named the places";
+            EXPECT_EQ(versus.mRun.mRequest.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays, 4u);
+            ASSERT_EQ(versus.mPlan.mSides.size(), 1u);
+            ASSERT_EQ(versus.mPlan.mVersusSides.size(), 1u);
+            EXPECT_GT(versus.mPlan.mStops.size(), alone.mPlan.mStops.size() / 3) << "the other side's stops as well";
+        }
+
+        /// **A film is its keys' takes, stepped at its own rate, settled and at native under the line's upscaler.**
+        /// Two keys a cut apart are two takes, so two stops; the frames go into `frames` under `--out`, which the
+        /// plan names and does not make. No keys and no upscaler are each refused.
+        TEST_F(RtxPlanTest, aFilmIsItsKeysTakesAtItsOwnStepAndAtNative)
+        {
+            const std::filesystem::path out = TestingOpenMW::currentTestDirPath() / "film";
+            const std::filesystem::path keys = TestingOpenMW::currentTestDirPath() / "film-keys.cfg";
+            std::ofstream(keys) << "[one]\ncell = -2,-9\npos = 0, 0, 500\nlook = 0, 1000, 500\n"
+                                   "[two]\ncell = -2,-9\npos = 1000, 0, 500\nlook = 1000, 1000, 500\ncut = true\n";
+            const std::vector<std::string> line{ "--keys=" + Files::pathToUnicodeString(keys),
+                "--out=" + Files::pathToUnicodeString(out) };
+
+            Framed framed;
+            framed.mSetup.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Fsr;
+            framed.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Balanced;
+            const FilmRun film = planOf(Verb::Film, line, planFilmRun, framed);
+            EXPECT_EQ(film.mFrames, out / "frames");
+            EXPECT_EQ(film.mRun.mFolders, (std::vector<std::filesystem::path>{ out / "frames" }));
+            EXPECT_FALSE(std::filesystem::exists(out));
+            ASSERT_EQ(film.mPlan.mTakes.size(), 2u);
+            ASSERT_EQ(film.mRun.mRequest.mStops.size(), 2u);
+            EXPECT_EQ(film.mRun.mRequest.mStops[0].mPlace.mName, "take-1-one");
+            EXPECT_EQ(film.mRun.mRequest.mStops[1].mPlace.mName, "take-2-two");
+            EXPECT_NE(film.mRun.mRequest.mStops[0].mSchedule.getTrack(), nullptr) << "the verb's row follows tracks";
+            EXPECT_EQ(film.mRun.mRequest.mStep, film.mPlan.mPacing.mStep);
+            EXPECT_EQ(film.mRun.mRequest.mSetup.mSettled, true);
+            EXPECT_EQ(film.mRun.mRequest.mSetup.mRun.mProfile.mUpscale, sFilmUpscale);
+            EXPECT_EQ(film.mPlan.mPacing.mAspect, 1920.0f / 1080.0f);
+            EXPECT_EQ(film.mPlan.mPacing.mFieldOfView, 60.0f);
+
+            Framed traced = framed;
+            traced.mSetup.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Off;
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { planOf(Verb::Film, line, planFilmRun, traced); }),
+                "a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { planOf(Verb::Film, {}, planFilmRun, framed); }),
+                "a film needs --keys=<file>, the keys `view --keys` appends on Home");
+        }
+
         /// **A scene walks every place twice**, and digests it unless `--find` searches it instead.
         TEST_F(RtxPlanTest, aSceneWalksTwiceAndDigestsUnlessItSearches)
         {
@@ -442,7 +531,7 @@ namespace RtxTool
             const Actions& actions = digested.mRequest.mStops.front().mActions;
             EXPECT_TRUE(actions.mWalkTwice);
             EXPECT_TRUE(actions.mDigest);
-            EXPECT_EQ(digested.mRequest.mStops.front().mSchedule.mSpec.mRun.mFrames, 1u);
+            EXPECT_EQ(digested.mRequest.mStops.front().mSchedule.mSpec.mRun, BenchSpan::frames(1u));
 
             const HostedRun searched = planOf(Verb::Scene, { "--views=seyda-neen-ship", "--find=fargoth" }, planScene);
             EXPECT_FALSE(searched.mRequest.mStops.front().mActions.mDigest);

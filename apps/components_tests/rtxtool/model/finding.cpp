@@ -8,12 +8,12 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>

@@ -66,6 +66,13 @@ namespace RtxTool
             EXPECT_TRUE(checkAgainst(root / "shot", root / "missing").isOk())
                 << "a reference nobody wrote has nothing to overwrite";
             EXPECT_TRUE(checkAgainst(root / "shot", {}).isOk());
+
+            // **A folder not made yet is still where the run writes**: it is made where the run is hosted, after
+            // this is asked.
+            EXPECT_FALSE(checkAgainst(root / "unmade", root / "unmade").isOk());
+            EXPECT_FALSE(checkAgainst(root / "unmade", root / "before" / ".." / "unmade").isOk());
+            EXPECT_TRUE(checkAgainst(root / "unmade", root / "before").isOk());
+            EXPECT_FALSE(std::filesystem::exists(root / "unmade"));
         }
 
         /// The whole of what the report says, on a picture whose differences are counted by hand.

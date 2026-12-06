@@ -134,7 +134,7 @@ namespace RtxTool
         /// The whole result and never a field at a time: a launcher reads six of these, and an unfilled
         /// `SessionResult` is a valid one describing a camera at the origin, so a member-by-member hand-over loses
         /// whichever nobody remembered, silently. Hands the kept pictures over, so it is asked once.
-        SessionResult conclude(const Stop* left);
+        SessionResult conclude(const Place* left);
 
         /// Where every picture a stop writes is kept, where the request keeps them, or null.
         PictureShelf* getShelf() { return mKeepsPictures ? &mShelf : nullptr; }

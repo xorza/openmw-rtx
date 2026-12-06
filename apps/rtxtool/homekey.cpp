@@ -14,7 +14,7 @@
 
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
-#include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debugging.hpp>
@@ -50,7 +50,7 @@ namespace RtxTool
             press();
     }
 
-    void HomeKey::answer(const Stop* left, const MWRender::FrameReport& report, const Rtx::FrameExtents& extents)
+    void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, const Rtx::FrameExtents& extents)
     {
         collect();
 

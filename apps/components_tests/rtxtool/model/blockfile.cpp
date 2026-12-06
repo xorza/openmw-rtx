@@ -11,8 +11,8 @@
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/wholenumber.hpp>
-#include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
@@ -50,7 +50,7 @@ namespace RtxTool
         }
 
         /// The views in `text`, read the way `--list-views` reads them.
-        std::vector<Stop> viewsOf(const std::string& text)
+        std::vector<View> viewsOf(const std::string& text)
         {
             return readViews(readBlocks(text));
         }
@@ -133,11 +133,11 @@ namespace RtxTool
         /// that names one view twice is refused by the second's line rather than running one of them.
         TEST(RtxBlockFileTest, theViewsKeepTheFilesOrderAndARepeatedViewIsRefused)
         {
-            const std::vector<Stop> views = viewsOf("[zulu]\ncell = 1,1\n[alpha]\ncell = 2,2\n[mike]\ncell = 3,3\n");
+            const std::vector<View> views = viewsOf("[zulu]\ncell = 1,1\n[alpha]\ncell = 2,2\n[mike]\ncell = 3,3\n");
             ASSERT_EQ(views.size(), 3u);
-            EXPECT_EQ(views[0].mName, "zulu");
-            EXPECT_EQ(views[1].mName, "alpha");
-            EXPECT_EQ(views[2].mName, "mike");
+            EXPECT_EQ(views[0].mPlace.mName, "zulu");
+            EXPECT_EQ(views[1].mPlace.mName, "alpha");
+            EXPECT_EQ(views[2].mPlace.mName, "mike");
 
             try
             {

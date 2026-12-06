@@ -114,14 +114,14 @@ namespace RtxTool
         assert(!stop.mSchedule.mHeld.has_value() && "a stop begun before the session settled its length");
 
         const float step = worldStep(mRequest.mStep);
-        mProgress.mWindow = MeasureWindow(stop.mSchedule.mSpec.getWarmup(step),
-            BenchSpan{ .mSeconds = sPauseSeconds }.getFrames(step), mRequest.mPlayed,
-            stop.mSchedule.mContinues ? WorldStands::Already : WorldStands::Awaited);
+        mProgress.mWindow
+            = MeasureWindow(stop.mSchedule.mSpec.getWarmup(step), BenchSpan::seconds(sPauseSeconds).getFrames(step),
+                mRequest.mPlayed, stop.mSchedule.mContinues ? WorldStands::Already : WorldStands::Awaited);
         // A failure ended the run before a stop could follow it, where it still does (`WhenAStopFails`).
         mFailure.clear();
-        mProgress.mPlace.mView = stop.mName;
-        mProgress.mPlace.mCell = stop.mStand.mCell.getSpelling();
-        mProgress.mPlace.mNote = stop.mNote;
+        mProgress.mPlace.mView = stop.mPlace.mName;
+        mProgress.mPlace.mCell = stop.mPlace.mStand.mCell.getSpelling();
+        mProgress.mPlace.mNote = stop.mPlace.mNote;
 
         // Before the place's frames, so the first measured one pays no open.
         mProfiling.open();
@@ -158,11 +158,11 @@ namespace RtxTool
             // says why. Nothing for a world that stood whole on its first frame.
             if (window.getWaited() > 1)
                 mRecord.note(std::format("{}: the world stood whole on its frame {}, and the warm-up ran {} after it\n",
-                    stop.mName, window.getWaited(), window.getWarmup()));
+                    stop.mPlace.mName, window.getWaited(), window.getWarmup()));
             if (window.getWarmedPaused() > 0)
                 mRecord.note(
                     std::format("{}: the world stood paused on {} frames ahead of the measurement, held by {}\n",
-                        stop.mName, window.getWarmedPaused(), mProgress.mPausedBy));
+                        stop.mPlace.mName, window.getWarmedPaused(), mProgress.mPausedBy));
 
             // Sampled through the measured frames and not at their ends: the ends of a place agree to within a
             // couple of per cent while the card moves a fifth of its clock between them. Asked for and not opened
@@ -197,12 +197,12 @@ namespace RtxTool
                 mFailure = std::format(
                     "the world of {} did not stand whole through {} frames: {}, and the last {:.1f} s brought it no "
                     "nearer",
-                    stop.mName, window.getWaited(), describeUnstood(window.getUnstood()),
+                    stop.mPlace.mName, window.getWaited(), describeUnstood(window.getUnstood()),
                     window.getStalledMs() / 1000.0);
                 return Verdict::Failed;
             case MeasureWindow::Outcome::PausedTooLong:
                 mFailure = std::format("the world stood paused through {} frames ahead of {}, held by {}",
-                    window.getWarmedPaused(), stop.mName, mProgress.mPausedBy);
+                    window.getWarmedPaused(), stop.mPlace.mName, mProgress.mPausedBy);
                 return Verdict::Failed;
         }
 
@@ -242,8 +242,8 @@ namespace RtxTool
         // The scene of this frame under the number the backend gave the frame, which is what the
         // picture finds its row by when it comes back. A frame ahead of the measurement has no row.
         if (stop.mActions.mHash)
-            mRecord.getHashes().note(
-                stop.mName, drawn, report.mFrame, mDigester.digest(context.mMirror.getScene(), &report.mConstants));
+            mRecord.getHashes().note(stop.mPlace.mName, drawn, report.mFrame,
+                mDigester.digest(context.mMirror.getScene(), &report.mConstants));
 
         return drawn < measured && !arrived ? Verdict::Going : Verdict::Ended;
     }
@@ -353,7 +353,7 @@ namespace RtxTool
     std::optional<std::uint32_t> Measurer::probeSample(const Stop& stop) const
     {
         const std::optional<std::uint32_t> from = mProgress.mWindow.getMeasuredFrom();
-        if (!stop.mSchedule.mFrozen || stop.mSchedule.mRoute.has_value() || !stop.mActions.mHash
+        if (!stop.mSchedule.mFrozen || stop.mSchedule.getRoute() != nullptr || !stop.mActions.mHash
             || mProgress.mReconstruction.mJitter || !from.has_value())
             return std::nullopt;
 
@@ -377,12 +377,12 @@ namespace RtxTool
             // driver's second code could otherwise take apart, so a moved probe was traced on a swapped code
             // computing a division, a root or a transcendental differently, and the stop's frames are then two
             // codes' and no reference.
-            const std::optional<bool> moved = mRecord.getHashes().probeMoved(stop.mName, *finished->mDigest);
+            const std::optional<bool> moved = mRecord.getHashes().probeMoved(stop.mPlace.mName, *finished->mDigest);
             Crash::contract(moved.has_value(), "a still's probe with no first frame of its stop to hold it against");
             if (*moved)
             {
-                const std::string why
-                    = std::format("the driver's code changed during {}: its probe's depth or motion moved", stop.mName);
+                const std::string why = std::format(
+                    "the driver's code changed during {}: its probe's depth or motion moved", stop.mPlace.mName);
                 Log(Debug::Error) << "Ray tracing session: " << why;
                 mRecord.note(why + '\n');
                 mRecord.fail();
@@ -452,7 +452,7 @@ namespace RtxTool
             // The same guard over the measured frames, where a pause is no longer the world
             // arriving but the figures of a world standing still.
             const std::string why = std::format("the world stood paused on {} of {} measured frames of {}, held by {}",
-                mProgress.mPausedFrames, mProgress.mSamples.size(), stop.mName, mProgress.mPausedBy);
+                mProgress.mPausedFrames, mProgress.mSamples.size(), stop.mPlace.mName, mProgress.mPausedBy);
             Log(Debug::Error) << "Ray tracing session: " << why;
             mRecord.note(why + '\n');
             mRecord.fail();
@@ -479,8 +479,8 @@ namespace RtxTool
             StopFacts{
                 .mSamples = mProgress.mSamples,
                 .mCrossings = place.mCrossings,
-                .mStand = stop.mStand,
-                .mWeather = stop.mSky.mWeather,
+                .mStand = stop.mPlace.mStand,
+                .mWeather = stop.mPlace.mSky.mWeather,
                 .mOverlap = place.mOverlap,
                 .mZones = zones,
                 .mHold = mProgress.mHold,

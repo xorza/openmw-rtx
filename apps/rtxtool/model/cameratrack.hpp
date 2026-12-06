@@ -17,14 +17,13 @@
 
 namespace RtxTool
 {
-    /// One place a camera track passes through, at a frame of its take.
-    struct TrackKey
+    /// When a camera track passes one point of its path, and facing where and under what: the path says where the
+    /// eye is (`PathPoint`), so a track's eyes have the one owner.
+    struct KeyTiming
     {
         /// Frames from the take's first, strictly increasing along a track: a whole number at the
         /// take's last key, and between two frames wherever a flight at one speed passes a key.
         double mFrame = 0.0;
-
-        Misc::WorldPosition mEye;
 
         /// The facing, as `Stand::getRotation` gives it: `(pitch, 0, yaw)` in radians.
         osg::Vec3f mRotation{};
@@ -38,10 +37,6 @@ namespace RtxTool
         /// key the eye flies through is passed at, the slower of its two legs'. Nought into a take's
         /// first key and over a segment that goes nowhere.
         double mSpeed = 0.0;
-
-        /// Whether the camera stands still here, as on either side of a hold. A take's first and
-        /// last keys always do.
-        bool mRests = false;
     };
 
     /// Where a track stands at one frame, and under what.
@@ -49,7 +44,7 @@ namespace RtxTool
     {
         Misc::WorldPosition mEye;
 
-        /// `(pitch, 0, yaw)` in radians, as `TrackKey::mRotation`.
+        /// `(pitch, 0, yaw)` in radians, as `KeyTiming::mRotation`.
         osg::Vec3f mRotation;
 
         /// Game hours since the take's first frame. Never less than the frame before's, since a
@@ -65,7 +60,7 @@ namespace RtxTool
 
     /// A sky that turns on its own through a film or a tour, whatever the keys name: the weather turned through a
     /// list, round and round. Counted in frames of the run and not of the take, so a cut keeps the turn where it
-    /// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`StopSky::mClockTimes`).
+    /// was. A clock that runs on its own is the world's, at the `timescale` a stop sets (`Schedule::mClockTimes`).
     struct SkyRun
     {
         /// The weathers turned through, or none for the crossings the keys make.
@@ -109,11 +104,11 @@ namespace RtxTool
     class CameraTrack
     {
     public:
-        /// `keys` in order of frame, at least one, strictly increasing, the last at a whole frame:
-        /// a contract, since the planner that times a take is what numbers its frames. `path` is
-        /// the line through the same keys, `cruise` the pace along it in frames, and `sky` is
-        /// written over what the keys say of the sky.
-        CameraTrack(std::span<const TrackKey> keys, CameraPath path, Cruise cruise = {}, SkyRun sky = {});
+        /// `path` is the line the eye flies, and `timings` when it passes each of the path's points: one a point,
+        /// in order of frame, strictly increasing, the last at a whole frame. A contract, since the planner that
+        /// times a take is what numbers its frames. `cruise` is the pace along the path in frames, and `sky` is
+        /// written over what the timings say of the sky.
+        CameraTrack(CameraPath path, std::span<const KeyTiming> timings, Cruise cruise = {}, SkyRun sky = {});
 
         /// How many frames the take has: its last key's, and one.
         std::uint32_t getFrames() const;

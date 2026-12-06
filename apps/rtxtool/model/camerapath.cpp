@@ -7,8 +7,6 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/worldposition.hpp>
 
-#include "cameratrack.hpp"
-
 namespace RtxTool
 {
     namespace
@@ -81,21 +79,19 @@ namespace RtxTool
         return to <= 0.0 ? 0.0 : lengthOver([this](const double u) { return speedAt(u); }, 0.0, to);
     }
 
-    CameraPath::CameraPath(const std::span<const TrackKey> keys)
+    CameraPath::CameraPath(const std::span<const PathPoint> points)
     {
-        Crash::contract(!keys.empty(), "a camera path needs a key");
+        Crash::contract(!points.empty(), "a camera path needs a point");
 
-        const std::size_t count = keys.size();
-        mEyes.reserve(count);
-        for (const TrackKey& key : keys)
-            mEyes.emplace_back(key.mEye);
+        const std::size_t count = points.size();
+        mPoints.assign(points.begin(), points.end());
 
-        const auto eye = [&](const std::size_t at) { return mEyes[at]; };
-        const auto goes = [&](const std::size_t segment) { return mEyes[segment] != mEyes[segment + 1]; };
+        const auto eye = [&](const std::size_t at) { return mPoints[at].mEye; };
+        const auto goes = [&](const std::size_t segment) { return eye(segment) != eye(segment + 1); };
 
         mRests.resize(count);
         for (std::size_t at = 0; at < count; ++at)
-            mRests[at] = at == 0 || at + 1 == count || keys[at].mRests || !goes(at - 1) || !goes(at);
+            mRests[at] = at == 0 || at + 1 == count || points[at].mRests || !goes(at - 1) || !goes(at);
 
         mSegments.resize(count - 1);
         for (std::size_t at = 0; at + 1 < count; ++at)
@@ -129,9 +125,9 @@ namespace RtxTool
         // within its rounding, which one compiler lands on the bit and another an ulp off.
         const Segment& piece = mSegments[segment];
         if (piece.mLength <= 0.0 || along <= 0.0)
-            return mEyes[segment];
+            return mPoints[segment].mEye;
         if (along >= piece.mLength)
-            return mEyes[segment + 1];
+            return mPoints[segment + 1].mEye;
 
         // Newton on the length, from where an even pace would put it, and bisection wherever a step
         // would leave the bracket the steps before have narrowed.

@@ -16,7 +16,7 @@
 #include <apps/rtxtool/homekey.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/keyedge.hpp>
-#include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
@@ -31,9 +31,9 @@ namespace RtxTool
         constexpr std::array<std::uint8_t, 8> sPixels{ 255, 0, 0, 255, 0, 128, 255, 64 };
 
         /// A note that says which frame it was taken on, in its hour.
-        Stop noteOf(const std::uint64_t frame)
+        Place noteOf(const std::uint64_t frame)
         {
-            return Stop{ .mName = "pier",
+            return Place{ .mName = "pier",
                 .mStand = { .mCell = CellAddress("-2,-10"),
                     .mEye = Misc::WorldPosition(1, 2, 3),
                     .mLook = Misc::WorldPosition(1, 1002, 3) },
@@ -107,7 +107,7 @@ namespace RtxTool
 
                 home.press();
                 ASSERT_TRUE(home.wantsPicture());
-                Stop note = noteOf(10);
+                Place note = noteOf(10);
                 home.answer(&note, frameOf(10), extents);
                 EXPECT_FALSE(home.wantsPicture()) << "one press, one frame";
 
@@ -156,7 +156,7 @@ namespace RtxTool
 
             {
                 HomeKey home({}, pictures);
-                Stop note = noteOf(5);
+                Place note = noteOf(5);
 
                 home.press();
                 home.answer(&note, frameOf(5), extents);

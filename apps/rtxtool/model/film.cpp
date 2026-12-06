@@ -39,14 +39,14 @@ namespace RtxTool
             for (const Block& block : file.getBlocks())
             {
                 FilmKey& key
-                    = keys.emplace_back(FilmKey{ .mStop = Stop{ .mName = block.mName }, .mLine = block.mLine });
+                    = keys.emplace_back(FilmKey{ .mPlace = Place{ .mName = block.mName }, .mLine = block.mLine });
                 for (const BlockField& field : block.mFields)
                 {
-                    if (file.readPlace(field, key.mStop))
+                    if (file.readPlace(field, key.mPlace))
                         continue;
 
                     if (field.mName == "day")
-                        key.mStop.mSky.mDay = file.day(field);
+                        key.mPlace.mSky.mDay = file.day(field);
                     else if (field.mName == "seconds")
                         key.mSeconds = file.positive(field, "a length of time");
                     else if (field.mName == "at")
@@ -61,13 +61,13 @@ namespace RtxTool
 
                 // `pos` and `look` are the pair Home always writes, and a key without them has no
                 // facing to fly through.
-                const Stand& stand = key.mStop.mStand;
+                const Stand& stand = key.mPlace.mStand;
                 if (stand.mCell.empty())
                     file.refuse(block.mLine, std::format("key \"{}\" names no cell", block.mName));
                 if (!stand.mEye.has_value() || !stand.mLook.has_value())
                     file.refuse(block.mLine, std::format("key \"{}\" names no pos and look", block.mName));
 
-                StopSky& sky = key.mStop.mSky;
+                PlaceSky& sky = key.mPlace.mSky;
                 sky.mHour = sky.mHour.value_or(sDefaultHour);
                 sky.mWeather = sky.mWeather.value_or(sDefaultWeather);
             }
@@ -91,7 +91,7 @@ namespace RtxTool
 
     std::uint32_t FilmPacing::framesOf(const float seconds) const
     {
-        return std::max(1u, BenchSpan{ .mSeconds = seconds }.getFrames(mStep));
+        return std::max(1u, BenchSpan::seconds(seconds).getFrames(mStep));
     }
 
     std::uint32_t FilmPlan::getFrames() const
@@ -107,7 +107,7 @@ namespace RtxTool
 
         osg::Vec3f rotationOf(const FilmKey& key)
         {
-            return key.mStop.mStand.getRotation();
+            return key.mPlace.mStand.getRotation();
         }
 
         /// Why `key` cuts away from `before`, or nothing where the camera flies from one to the
@@ -167,13 +167,9 @@ namespace RtxTool
             return segment;
         }
 
-        TrackKey trackKey(const FilmKey& key, bool rests)
+        KeyTiming timingOf(const FilmKey& key)
         {
-            return TrackKey{ .mEye = key.getEye(),
-                .mRotation = rotationOf(key),
-                .mHour = key.getHour(),
-                .mWeather = key.getWeather(),
-                .mRests = rests };
+            return KeyTiming{ .mRotation = rotationOf(key), .mHour = key.getHour(), .mWeather = key.getWeather() };
         }
 
         /// Where a take begins and ends among the plan's keys, and why it cuts in.
@@ -250,7 +246,8 @@ namespace RtxTool
             const FilmPacing& pacing = plan.mPacing;
             const bool alone = range.mEnd - range.mFirst == 1;
 
-            std::vector<TrackKey> track;
+            std::vector<PathPoint> points;
+            std::vector<KeyTiming> timings;
             std::vector<std::size_t> leavesFrom;
             std::vector<std::uint32_t> holds;
             std::uint32_t fixed = 0;
@@ -260,15 +257,18 @@ namespace RtxTool
                 const float hold = alone ? std::max(key.mHold, pacing.mStillSeconds) : key.mHold;
                 const std::uint32_t held = hold > 0.0f ? pacing.framesOf(hold) : 0u;
 
-                track.push_back(trackKey(key, held > 0));
-                if (held > 0)
-                    track.push_back(trackKey(key, true));
-                leavesFrom.push_back(track.size() - 1);
+                // Once, or twice where it holds: the eye arrives, rests, and leaves from the second.
+                for (std::uint32_t stated = 0; stated < (held > 0 ? 2u : 1u); ++stated)
+                {
+                    points.push_back(PathPoint{ .mEye = key.getEye(), .mRests = held > 0 });
+                    timings.push_back(timingOf(key));
+                }
+                leavesFrom.push_back(points.size() - 1);
                 holds.push_back(held);
                 fixed += held;
             }
 
-            CameraPath path(track);
+            CameraPath path(points);
             const Cruise cruise = pacing.getCruise();
 
             std::vector<FilmSegment> segments;
@@ -313,7 +313,7 @@ namespace RtxTool
                                   .mCut = range.mCut,
                                   .mJump = range.mJump,
                                   .mSegments = std::move(segments),
-                                  .mTrack = std::move(track),
+                                  .mTimings = std::move(timings),
                                   .mPath = std::move(path) },
                 .mLeaves = std::move(leavesFrom),
                 .mHolds = std::move(holds),
@@ -411,12 +411,12 @@ namespace RtxTool
                         flown += segment.mFrames;
 
                     segment.mArrival = frame();
-                    take.mTrack[arrives].mSpeed = segment.mSpeed;
+                    take.mTimings[arrives].mSpeed = segment.mSpeed;
                 }
 
-                take.mTrack[arrives].mFrame = frame();
+                take.mTimings[arrives].mFrame = frame();
                 whole += draft.mHolds[at];
-                take.mTrack[leaves].mFrame = frame();
+                take.mTimings[leaves].mFrame = frame();
             }
 
             Crash::contract(flown == 0.0 && whole == draft.mFixed + flights, "a take timed off its own frames");
@@ -425,12 +425,12 @@ namespace RtxTool
 
         /// The sky `pacing` runs on its own, for the take that begins at the film's `first` frame.
         /// **No clock of the track's own**: a clock the pacing runs is the world's, at a `timescale` the stops set
-        /// (`StopSky::mClockTimes`), since a clock the host set every frame was told to the renderer as a jump on
+        /// (`Schedule::mClockTimes`), since a clock the host set every frame was told to the renderer as a jump on
         /// every frame.
         SkyRun skyRunOf(const FilmPacing& pacing, const std::uint32_t first)
         {
             return SkyRun{ .mWeathers = pacing.mTurn,
-                .mHoldFrames = BenchSpan{ .mSeconds = pacing.mWeatherHold }.getFrames(pacing.mStep),
+                .mHoldFrames = BenchSpan::seconds(pacing.mWeatherHold).getFrames(pacing.mStep),
                 .mCrossingFrames = pacing.framesOf(pacing.mCrossingSeconds),
                 .mFirstFrame = first };
         }
@@ -566,11 +566,11 @@ namespace RtxTool
                 if (at == 0 && frame != 0)
                     throw std::runtime_error(std::format(
                         "key \"{}\" on line {} is at {:g} s, and the first key is where the film starts, at 0 s",
-                        key.mStop.mName, key.mLine, *key.mAt));
+                        key.mPlace.mName, key.mLine, *key.mAt));
                 if (at > 0 && frame <= spans.back().mFrom)
                     throw std::runtime_error(
                         std::format("key \"{}\" on line {} is at {:g} s, no later than key \"{}\" on line {} at {:g} s",
-                            key.mStop.mName, key.mLine, *key.mAt, opens.mStop.mName, opens.mLine,
+                            key.mPlace.mName, key.mLine, *key.mAt, opens.mPlace.mName, opens.mLine,
                             opens.mAt.value_or(0.0f)));
                 if (at > 0)
                 {
@@ -625,15 +625,15 @@ namespace RtxTool
             const FilmKey& opens = plan.mKeys[last.mFromKey];
             const std::string after = timed
                 ? std::format(", {:.1f} s after key \"{}\" at {:g} s,", secondsOf(static_cast<std::uint64_t>(room + 1)),
-                      opens.mStop.mName, opens.mAt.value_or(0.0f))
+                      opens.mPlace.mName, opens.mAt.value_or(0.0f))
                 : std::string(",");
             if (named && room < 0)
                 throw std::runtime_error(std::format("--length is {} s, no later than key \"{}\" at {:g} s",
-                    asked.mSeconds, opens.mStop.mName, opens.mAt.value_or(0.0f)));
+                    asked.mSeconds, opens.mPlace.mName, opens.mAt.value_or(0.0f)));
             if (named && last.mLegs.empty())
                 throw std::runtime_error(
                     std::format("--length has nothing to set: no key {} is flown to, where {} s are",
-                        timed ? std::format("after key \"{}\"", opens.mStop.mName) : "of the film", asked.mSeconds));
+                        timed ? std::format("after key \"{}\"", opens.mPlace.mName) : "of the film", asked.mSeconds));
             if (named && room < needs)
                 throw std::runtime_error(std::format(
                     "--length is {} s{} and {} {}take {:.1f} s of {}, leaving less than a frame for each of the {} "
@@ -690,7 +690,7 @@ namespace RtxTool
                 const FilmKey& to = plan.mKeys[*span.mToKey];
                 const std::uint64_t between = *span.mTo - span.mFrom;
                 const std::string named = std::format("key \"{}\" on line {} is at {:g} s, {:.1f} s after key \"{}\"",
-                    to.mStop.mName, to.mLine, *to.mAt, secondsOf(between), from.mStop.mName);
+                    to.mPlace.mName, to.mLine, *to.mAt, secondsOf(between), from.mPlace.mName);
                 if (span.mLegs.empty() && span.mFixed != between)
                     throw std::runtime_error(std::format(
                         "{}, and {} between them take {:.1f} s, with no flight between them to take up the difference",
@@ -726,8 +726,8 @@ namespace RtxTool
             // A clock the world runs is pulled by no key's hour: the take's keys all stand at its first's, so the
             // camera driver runs it nowhere (`CameraDriver::step`).
             if (pacing.mClock.has_value())
-                for (TrackKey& key : take.mTrack)
-                    key.mHour = take.mTrack.front().mHour;
+                for (KeyTiming& key : take.mTimings)
+                    key.mHour = take.mTimings.front().mHour;
 
             for (std::size_t key = take.mFirst; key < take.mEnd; ++key)
                 if (const std::optional<float> time = plan.mKeys[key].mAt; time.has_value())
@@ -788,7 +788,7 @@ namespace RtxTool
             text += '\n';
 
             const std::uint32_t start = drawnAt(take.mFirstFrame, 0.0);
-            text += std::format("  {:<28} {} {}, {}{}{}\n", first.mStop.mName, first.getCell().getSpelling(),
+            text += std::format("  {:<28} {} {}, {}{}{}\n", first.mPlace.mName, first.getCell().getSpelling(),
                 describeHourAt(plan, start, first), weatherAt(plan, start, first),
                 first.mAt.has_value() ? std::format(", at {:g} s", *first.mAt) : std::string(),
                 first.mHold > 0.0f ? std::format(", holds {:.1f} s", first.mHold) : std::string());
@@ -798,7 +798,7 @@ namespace RtxTool
                 const FilmKey& key = plan.mKeys[segment.mTo];
                 const std::uint32_t arrival = drawnAt(take.mFirstFrame, segment.mArrival);
 
-                text += std::format("  -> {:<25} {:6.1f} s  {} {}, {}{}{}  ({})\n", key.mStop.mName,
+                text += std::format("  -> {:<25} {:6.1f} s  {} {}, {}{}{}  ({})\n", key.mPlace.mName,
                     seconds(segment.mFrames), describeHourAt(plan, arrival, key), weatherAt(plan, arrival, key),
                     key.mAt.has_value() ? std::format("at {:g} s, ", *key.mAt) : std::string(),
                     key.mHold > 0.0f ? std::format("holds {:.1f} s, ", key.mHold) : std::string(),
@@ -819,13 +819,12 @@ namespace RtxTool
             const FilmTake& take = plan.mTakes[number];
             const FilmKey& first = plan.mKeys[take.mFirst];
 
-            Stop& stop = stops.emplace_back();
-            stop = first.mStop;
-            stop.mName = std::format("take-{}-{}", number + 1, first.mStop.mName);
-            stop.mSky.mDay = first.mStop.mSky.mDay.value_or(plan.mPacing.mDay);
-            stop.mSchedule.mSpec.mWarm = BenchSpan{ .mFrames = sHistoryFrames };
-            stop.mSchedule.mSpec.mRun = BenchSpan{ .mFrames = take.getFrames() };
-            stop.mSchedule.mTrack.emplace(take.mTrack, take.mPath, plan.mPacing.getCruise(), take.mSky);
+            Stop& stop = stops.emplace_back(Stop{ .mPlace = first.mPlace });
+            stop.mPlace.mName = std::format("take-{}-{}", number + 1, first.mPlace.mName);
+            stop.mPlace.mSky.mDay = first.mPlace.mSky.mDay.value_or(plan.mPacing.mDay);
+            stop.mSchedule.mSpec.mWarm = BenchSpan::frames(sHistoryFrames);
+            stop.mSchedule.mSpec.mRun = BenchSpan::frames(take.getFrames());
+            stop.mSchedule.mMotion.emplace<CameraTrack>(take.mPath, take.mTimings, plan.mPacing.getCruise(), take.mSky);
             stop.mActions.mFilm = Actions::Film{ .mDirectory = frames, .mFirst = take.mFirstFrame };
 
             // A clock that runs through the film is set once, at its first take, and every take after takes up where
@@ -834,18 +833,18 @@ namespace RtxTool
             // The clock itself is the world's, at the `timescale` every take sets.
             if (plan.mPacing.mClock.has_value())
             {
-                stop.mSky.mClockTimes = plan.mPacing.mClock;
+                stop.mSchedule.mClockTimes = plan.mPacing.mClock;
                 if (number > 0)
                 {
-                    stop.mSky.mHour.reset();
-                    stop.mSky.mDay.reset();
+                    stop.mPlace.mSky.mHour.reset();
+                    stop.mPlace.mSky.mDay.reset();
                 }
             }
 
             // The turn holds the sky from the first frame, and a weather the stager settled under it
             // would be one nothing shows.
             if (!plan.mPacing.mTurn.empty())
-                stop.mSky.mWeather.reset();
+                stop.mPlace.mSky.mWeather.reset();
         }
 
         return stops;
@@ -864,6 +863,10 @@ namespace RtxTool
 
     std::size_t clearFrames(const std::filesystem::path& frames)
     {
+        // A folder not made yet holds no film's frames.
+        if (std::error_code ignored; !std::filesystem::exists(frames, ignored))
+            return 0;
+
         const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(frames);
         if (!listed.has_value())
             throw std::runtime_error(

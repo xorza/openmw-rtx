@@ -136,6 +136,11 @@ namespace RtxTool
         /// frame (`MeasureWindow`), with its clock held: that is when a frame is taken, not how the world loads.
         Rtx::HoldTier mStandsAtChange = Rtx::HoldTier::Near;
 
+        /// Whether the process starts again on huge pages before anything else (`main`): a timed run's figures
+        /// move run to run on small ones. Every other verb starts as the game does, asking for none, so the memory
+        /// a tour reports is the game's.
+        bool mRestartsOnHugePages = false;
+
         /// The width the light is traced at: the game's where frames are measured or played, since
         /// those are the frames a player sees and none is summed, and the reference's where they
         /// are not.

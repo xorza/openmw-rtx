@@ -130,14 +130,14 @@ namespace RtxTool
 
             // **A stop passed over fails the run where somebody named it**, and not where it came of every view.
             RunRecord passed;
-            passed.skip(Stop{ .mName = "mournhold-arrival", .mWhenAbsent = WhenAbsent::Skips },
+            passed.skip(Stop{ .mPlace = { .mName = "mournhold-arrival" }, .mWhenAbsent = WhenAbsent::Skips },
                 R"(no interior is called "Mournhold, Royal Palace: Reception Area")");
             EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Passed);
             EXPECT_EQ(passed.conclude(nullptr).mPassedOver, (std::vector<std::string>{ "mournhold-arrival" }));
             EXPECT_EQ(passed.getReport(),
                 "\nmournhold-arrival: passed over, no interior is called \"Mournhold, Royal Palace: Reception Area\", "
                 "which a run of every view does not fail on\n");
-            passed.skip(Stop{ .mName = "mournhold-palace" }, "no interior is called \"Mournhold\"");
+            passed.skip(Stop{ .mPlace = { .mName = "mournhold-palace" } }, "no interior is called \"Mournhold\"");
             EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Failed)
                 << "a named stop's absence fails the run";
             EXPECT_EQ(passed.conclude(nullptr).mPassedOver,
@@ -154,7 +154,7 @@ namespace RtxTool
         TEST(RtxRunRecordTest, theReportOpensWithWhatTheRunStoodUnder)
         {
             Stop turning;
-            turning.mSky.mTurnThrough = { Rtx::Weather::Rain };
+            turning.mSchedule.mTurnThrough = { Rtx::Weather::Rain };
             turning.mActions.mHash = true;
 
             SessionRequest request;
@@ -603,7 +603,7 @@ namespace RtxTool
             std::filesystem::create_directories(folder);
 
             Stop stop;
-            stop.mName = "pier";
+            stop.mPlace.mName = "pier";
             stop.mActions.mCapture = Actions::Capture{ .mFile = folder / "pier.png" };
             stop.mActions.mFrameTimes = folder / "pier.txt";
             stop.mActions.mMapTile = folder / "pier-map.png";

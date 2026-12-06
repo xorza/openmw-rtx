@@ -10,10 +10,13 @@
 #include <vector>
 
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/viewfile.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
 
 #include "compare.hpp"
 #include "framed.hpp"
+#include "noise.hpp"
 #include "toolline.hpp"
 #include "verbs.hpp"
 
@@ -53,6 +56,14 @@ namespace RtxTool
         /// The physics worker threads, where the run takes the game's own threaded physics; nothing for the frame's
         /// own thread, so a run is the same run twice (`applyHostedSettings`).
         std::optional<std::int32_t> mPhysicsThreads{};
+
+        /// What the line asks of the settings and the process, as the command was framed with (`Framed::mAsks`).
+        HostAsks mAsks{};
+
+        /// **Every folder the run writes into, made where the run is hosted and not where it is planned**, so a
+        /// plan is a function of its line that leaves nothing behind. A folder made on a key (`HomeKey`) or at the
+        /// first kept frame is its writer's.
+        std::vector<std::filesystem::path> mFolders{};
     };
 
     /// Where a verb writes its pictures: `--out`, or a directory named for the verb.
@@ -60,12 +71,12 @@ namespace RtxTool
 
     /// Every view a run names, settled: a condition named on the command line is every place's, and none of them
     /// keeps its own.
-    std::vector<Stop> stopsFrom(const std::vector<Stop>& views, const ToolLine& line, const Framed& framed);
+    std::vector<Stop> stopsFrom(const std::vector<View>& views, const ToolLine& line, const Framed& framed);
 
     /// The places a run of a suite visits, in the order it visits them.
     struct SuiteRun
     {
-        std::vector<Stop> mViews;
+        std::vector<View> mViews;
 
         /// Which suite, for the record's own header; empty where `--views` named the places.
         std::string mSuite;
@@ -137,6 +148,37 @@ namespace RtxTool
     /// printed, and its `--legs` flown; or nothing flown under `--plan`. A leg that fails is recorded and the
     /// next begins.
     HostedRun planTourRun(const Command& command, Framed framed, std::function<WorldMap()> readMap);
+
+    /// What `noise` runs, and what it is judged by afterwards.
+    struct NoiseRun
+    {
+        HostedRun mRun;
+
+        /// The stops as the run flies them, and which pictures each side is judged from.
+        NoisePlan mPlan;
+
+        /// Where the pictures and the record go.
+        std::filesystem::path mFolder;
+    };
+
+    /// What `noise` runs: its suite's places, each place's pictures (`planNoise`) under the line's legs, both sides
+    /// where `--versus` names one, the renderer made for the most rays either side traces, every picture kept.
+    NoiseRun planNoiseRun(const Command& command, Framed framed);
+
+    /// What `film` runs, and what it encodes afterwards.
+    struct FilmRun
+    {
+        HostedRun mRun;
+        FilmPlan mPlan;
+
+        /// Where the takes' frames are written, numbered through the film.
+        std::filesystem::path mFrames;
+    };
+
+    /// What `film` runs: the keys `--keys` names split into takes and timed (`planFilm`), stepped at the film's
+    /// own rate, settled and at native under the line's upscaler. Throws where the line names no keys or no
+    /// upscaler.
+    FilmRun planFilmRun(const Command& command, Framed framed);
 
     /// What a `shot` and a `bench --out` write their frames' hashes to, beside the pictures, and read a
     /// reference's from, in the directory `--against` names.

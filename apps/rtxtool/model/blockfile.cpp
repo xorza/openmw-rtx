@@ -18,7 +18,7 @@
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrun.hpp"
+#include "place.hpp"
 
 namespace RtxTool
 {
@@ -320,26 +320,26 @@ namespace RtxTool
         return field.mValue;
     }
 
-    bool BlockFile::readPlace(const BlockField& field, Stop& stop) const
+    bool BlockFile::readPlace(const BlockField& field, Place& place) const
     {
         if (field.mName == "cell")
-            stop.mStand.mCell = CellAddress(field.mValue);
+            place.mStand.mCell = CellAddress(field.mValue);
         else if (field.mName == "pos")
-            stop.mStand.mEye = point(field);
+            place.mStand.mEye = point(field);
         else if (field.mName == "look")
-            stop.mStand.mLook = point(field);
+            place.mStand.mLook = point(field);
         else if (field.mName == "note")
-            stop.mNote = field.mValue;
+            place.mNote = field.mValue;
         else if (field.mName == "hour")
-            stop.mSky.mHour = hour(field);
+            place.mSky.mHour = hour(field);
         else if (field.mName == "weather")
-            stop.mSky.mWeather = weather(field);
+            place.mSky.mWeather = weather(field);
         else if (field.mName == "air")
-            stop.mSky.mAir = air(field);
+            place.mSky.mAir = air(field);
         else if (field.mName == "lamps")
-            stop.mStand.mLamps = boolean(field);
+            place.mStand.mLamps = boolean(field);
         else if (field.mName == "arms")
-            stop.mStand.mArms = weaponId(field);
+            place.mStand.mArms = weaponId(field);
         else
             return false;
 
