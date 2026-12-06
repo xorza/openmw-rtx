@@ -49,3 +49,19 @@ The handheld was not measured: its processor is the slower, so its worst walk wo
 A quarter of a millisecond on the desk's worst crossing frame, more on the handheld's, against some twenty
 mebibytes of live rows. The decision to keep the transform stored was made on the rule that a frame reads what it
 was handed; these figures are what it can be reopened on.
+
+## The rows after one record a reference
+
+The desk's sampled Repack tour before the reference rows (`2363efac29`) and after them (`ebcf9748f2`), anonymous
+memory resident, MiB, from the tour's record a place:
+
+| | before | after |
+|---|---:|---:|
+| the first land leg | 1,898 | 1,899 |
+| the last land leg | 4,449 | 4,458 |
+| the tour's end | 5,028 | 5,016 |
+
+No difference the tour shows. By the types, a reference of one part held 136 bytes of placement, a 12-byte index
+entry and its 64-byte content place, 212 bytes, and holds a 96-byte placement, a 112-byte reference row and a
+4-byte index entry, 212 bytes: the saving is 52 bytes a part past a reference's first, and 40 a plant of the
+grass. How many parts a reference of the Repack has was not counted.

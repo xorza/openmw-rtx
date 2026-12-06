@@ -31,16 +31,7 @@ namespace Rtx
     void PlacementTable::count(const PlacementIndex slot)
     {
         const InstanceCounts share = shareOf(mRows.at(slot));
-        mCounts.mPlaced += share.mPlaced;
-        mCounts.mCutout += share.mCutout;
-        mCounts.mSeenThrough += share.mSeenThrough;
-        mCounts.mWater += share.mWater;
-        mCounts.mMedium += share.mMedium;
-        mCounts.mAdditive += share.mAdditive;
-        mCounts.mFirstPerson += share.mFirstPerson;
-        mCounts.mMapped += share.mMapped;
-        mCounts.mModMapped += share.mModMapped;
-        mCounts.mRelief += share.mRelief;
+        mCounts += share;
 
         if (share.mMedium + share.mAdditive > 0)
             mPresent.addMakingRoom(slot);
@@ -49,16 +40,7 @@ namespace Rtx
     void PlacementTable::discount(const PlacementIndex slot)
     {
         const InstanceCounts share = shareOf(mRows.at(slot));
-        mCounts.mPlaced -= share.mPlaced;
-        mCounts.mCutout -= share.mCutout;
-        mCounts.mSeenThrough -= share.mSeenThrough;
-        mCounts.mWater -= share.mWater;
-        mCounts.mMedium -= share.mMedium;
-        mCounts.mAdditive -= share.mAdditive;
-        mCounts.mFirstPerson -= share.mFirstPerson;
-        mCounts.mMapped -= share.mMapped;
-        mCounts.mModMapped -= share.mModMapped;
-        mCounts.mRelief -= share.mRelief;
+        mCounts -= share;
 
         if (share.mMedium + share.mAdditive > 0)
             mPresent.remove(slot);

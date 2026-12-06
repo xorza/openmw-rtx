@@ -40,19 +40,13 @@ namespace Rtx
         }
 
         /// Each map `material` reads off the mesh's coordinates, with the unit whose transform it is read through: the
-        /// diffuse's own companions at its place.
+        /// diffuse's own companions at its place (`sMaterialMaps`).
         template <class Visit>
         void forEachPlacedMap(const Material& material, Visit visit)
         {
-            visit(material.mDiffuse, material.mDiffuseUnit);
-            visit(material.mNormal, material.mDiffuseUnit);
-            visit(material.mSpecular, material.mDiffuseUnit);
-            visit(material.mEmissive, material.mEmissiveUnit);
-            visit(material.mDark, material.mDarkUnit);
-            visit(material.mDetail, material.mDetailUnit);
-            visit(material.mDecal, material.mDecalUnit);
-            visit(material.mBump, material.mBumpUnit);
-            visit(material.mGloss, material.mGlossUnit);
+            for (const MaterialMapField& map : sMaterialMaps)
+                if (map.mUnit != nullptr)
+                    visit(material.*map.mMap, material.*map.mUnit);
         }
     }
 
@@ -63,7 +57,7 @@ namespace Rtx
             return false;
 
         // Map by map in one order, so the two walks pair each map with the other's in its place.
-        std::array<std::pair<TextureIndex, float>, 9> reads;
+        std::array<std::pair<TextureIndex, float>, sMaterialMaps.size()> reads;
         std::size_t at = 0;
         forEachPlacedMap(one, [&](const TextureIndex map, const std::uint8_t unit) {
             reads[at++] = { map, stretchOf(one.mUnitTransforms[unit]) };

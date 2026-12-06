@@ -55,6 +55,14 @@ namespace Rtx
         VkDeviceSize mOffset = 0;
     };
 
+    /// Which of a ground's two maps a composite stands as (`TextureSource::GroundComposite` or `GroundGloss`), and
+    /// the format its description names for it.
+    struct GroundMapStood
+    {
+        TextureSource mSource;
+        TextureFormat mFormat;
+    };
+
     /// A sampled image on the GPU, the levels a content file brought for it, and what was measured on it — two
     /// `Image`s: the first uploaded, the second its companion, made off the first on the device as it arrives
     /// (`TextureCompanion`): for a normal map, the spread its levels lost, and none for anything else. The companion
@@ -107,8 +115,10 @@ namespace Rtx
         /// Stands a chunk's flattened ground in this one, which is empty, at `place`: `GROUND_COMPOSITE_EXTENT` square
         /// in BC7, with a chain to one texel, left undefined. Copied into by `TextureArray::bakeComposites`, in the
         /// placement after it arrives.
+        ///
+        /// @param map which of the ground's two maps it is, said by its description and never told from its format.
         void standComposite(
-            const Device& device, TextureFormat format, std::string_view name, const TexturePlace& place);
+            const Device& device, const GroundMapStood& map, std::string_view name, const TexturePlace& place);
 
         /// Stands one texel of `colour` in this one, which is empty, whole floats so the value is the one named, under
         /// the neutral map: what `TEXTURE_NEUTRAL` stands, once, when the array is made. Essential.

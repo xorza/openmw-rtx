@@ -964,25 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 7. The core's tables
-
-Files: `components/rtx/scene/texturetable.*`, `material.hpp`, `materialtable.cpp`, `mesh.hpp`, `placementtable.cpp`,
-`components/rtx/image/texturedata.hpp`, `texturekind.hpp` (new), `imageshape.hpp`, `components/rtx/common/slots.hpp`,
-`components/rtx/renderer/residency.cpp`, `components/rtxvulkan/texture/texture.cpp`, their tests.
-
-- [ ] `scene/texturetable.hpp:37-118`, `image/texturedata.hpp:100-176`, `renderer/residency.cpp:490-527,645,950-953`,
-  `rtxvulkan/texture/texture.cpp:273` — `TextureKind` and `TextureSource` name one fact and are mapped three ways,
-  once by testing the format for `Bc7Unorm` → the `TextureRow` and `TextureData` variants, `kindOf`.
-- [ ] `scene/material.hpp:252-256,347-368`, `materialtable.cpp:44-77` — a material's maps are listed three times in
-  two files, and a map added to two of them is held and never asked → `sMaterialMaps`.
-- [ ] `scene/mesh.hpp:305-345`, `placementtable.cpp:11-66` — `InstanceCounts`' ten fields are written out four
-  times, three of them gating what the trace compiles → `operator+=`, `operator-=`.
-- [ ] `common/slots.hpp:400-493` — `CountedRows::mHolds` under `HeldRows` is the sum of `mByTier`, kept level by two
-  writes a hold → `HeldRows` on `SlotRows`.
-- [ ] `apps/components_tests/rtx/scene/scenedesc.cpp` — 58 tests in 3,035 lines hold four tables' rules, because
-  their `add`, `hold` and `drop` are private to `SceneDesc` → `friend class RtxTextureTableTest;` and its kin, the
-  table-only tests in files of their own.
-
 ## 8. The backend's memory
 
 Files: `components/rtxvulkan/device/memory/*`, `device/device.*`, `device/physicaldevice.*`, `device/faultreport.*`,
@@ -1164,8 +1145,18 @@ Files: as each item names. No behaviour changes.
   target split it into three fields: `ReferenceWord::heard` and `standsBy` speak it already. A cell's grass has
   no references, a plant being told nothing: its rows are `GrassPlacement`, a `Stood` and its modes, and a turned
   placement carries its own model and part. The game's reader is handed the held cell (`heldCellAt`) and asks it
-  `referenceOf` and `partOf`. The Repack tour's rows before and after are the next round's records to read
-  (`.notes/tour-findings.md`, item 5).
+  `referenceOf` and `partOf`. **The tour shows no memory given back**: the desk's sampled Repack tour stands at
+  4,458 MiB of anonymous memory at its last land leg and 5,016 at its end, against 4,449 and 5,028 before. A
+  reference of one part cost 136 + 12 + 64 bytes and costs 96 + 112 + 4, the same 212; what is saved is the parts
+  past a reference's first, and 40 bytes a plant of the grass.
+- **A ground's map is told by its source and never by its format** (`Texture::standComposite` takes a
+  `GroundMapStood`), the one site that read a kind off `Bc7Unorm`; `TextureRow` and `TextureData` keep their fields
+  and the two enums, where the target made each a variant. The rows are built in three functions of
+  `TextureTable` (`add`, `addSpriteLight`, `addGround`), so a `File` row with a ground's material is a state none
+  of them builds; the variants would rewrite every reader of a texture row in residency's walk of every row and
+  some two hundred lines of tests to forbid it.
+- **`HeldRows` stands on `SlotRows`** and answers `getHolds` as the sum of its tiers, as targeted; `CountedRows`
+  stays for the deformers, which state no tier.
 
 ## Declined
 
@@ -1191,6 +1182,9 @@ Files: as each item names. No behaviour changes.
   the size rule, a moved reference, a gate, the modes, the turn, the ground's flattening and the asks' footprint
   are each asserted with exact values through the streamer's fixture today; a second fixture would assert the
   same values, over rows batch 6 changes.
+- **The tables' tests in files of their own behind `friend` fixtures**
+  (`apps/components_tests/rtx/scene/scenedesc.cpp`): the 58 tests reach the four tables through `SceneDesc`, which is their contract; friends of the tables would
+  test `add`, `hold` and `drop` as internals a refactor breaks, to move assertions that pass where they are.
 
 ## Decisions taken in the work
 

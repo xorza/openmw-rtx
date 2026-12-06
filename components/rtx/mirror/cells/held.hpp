@@ -111,6 +111,8 @@ namespace Rtx
         std::optional<std::uint32_t> mLight{};
     };
 
+    static_assert(sizeof(HeldReference) == 112, "a reference's row grew: one stands for every reference a ring holds");
+
     /// One placement the ring may stand: a part of a model at a reference. Its model, its part and what the game
     /// says of it are its reference's (`HeldCell::referenceOf`, `partOf`).
     struct Placement
