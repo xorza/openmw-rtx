@@ -11,10 +11,3 @@
   the cell grid nearest the eye (`bef32623b4`), which adds an instance's anchor to every transform a hit reads.
   The sphere map's floored divisor moves nothing there: the kernel reads 234 with it, without it, and with the
   floor inside the root.
-- An emitter described again under another key (`EmitterResolver::add`, `held.mKey = key`) lets go of the key it held
-  where it stands, on the frame's thread and outside `Released`, and the pair that key was made for stays in
-  `ChainKeys` until a sweep that frees a material or an emitter.
-- `RtxPresenterTest.aFrameUnderFifoWaitsForThePresentTwoBeforeIt`
-  (`apps/components_tests/rtxvulkan/present/presenter.cpp`) holds four frames to 300 ms by the wall clock, and the
-  whole test takes 299 to 305 ms run alone: a gate that changed nothing the presenter reads failed it once, its
-  frames at 315.7 ms.

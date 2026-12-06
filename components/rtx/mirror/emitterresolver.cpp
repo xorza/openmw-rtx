@@ -103,6 +103,7 @@ namespace Rtx
         // animates may: the slots for the old one go back and the new one's are taken. Unnamed
         // in between, or `retire` would give a slot back twice for a system that lost its sprite.
         releaseSprite(held);
+        mLetGo.keep(held.mSprite);
         held.mSprite = sprite;
         held.mWrap = use.mWrap;
         held.mFacts = nullptr;
@@ -173,6 +174,11 @@ namespace Rtx
         if (arrived || animatedThrough(shading) || key != held.mKey.get())
         {
             describeSprite(particles, held, shading);
+            if (held.mKey != nullptr && held.mKey.get() != key)
+            {
+                mLetGo.keep(held.mKey);
+                ++mKeysLetGo;
+            }
             held.mKey = key;
         }
         else if (held.mSprite != nullptr && held.mSlot.empty())
@@ -374,11 +380,13 @@ namespace Rtx
         // The sprite's own references go back with the emitter that took them, which is what makes
         // an emitter leaving enough to free its textures — a frame where no mesh and no material
         // died is exactly the frame the mirror's sweep returns from without looking.
-        return mHeld.retire(released, [&](HeldSprite& gone) {
+        released.keepAll(mLetGo);
+        const std::uint32_t systemsGone = mHeld.retire(released, [&](HeldSprite& gone) {
             releaseSprite(gone);
             released.keep(gone.mSprite);
             released.keep(gone.mKey);
         });
+        return std::exchange(mKeysLetGo, 0u) + systemsGone;
     }
 
     EmitterResolver::~EmitterResolver()

@@ -22,6 +22,7 @@
 
 #include "mirroridentity.hpp"
 #include "mirrorpass.hpp"
+#include "released.hpp"
 
 namespace osg
 {
@@ -83,7 +84,9 @@ namespace Rtx
         void flush(std::span<Glow> glows);
 
         /// Lets go of the textures of every system this epoch did not meet; the system, its image
-        /// and its key go to `released`. How many systems went, each of which held a chain's key.
+        /// and its key go to `released`, with what a system described again stopped holding since
+        /// the last sweep (`mLetGo`). How many chain keys went: one a system that went, and one a
+        /// system described under another.
         std::uint32_t retire(Released& released);
 
         /// Reserves the identity map once, so no frame rehashes it. `SceneExtractor` states the
@@ -203,5 +206,15 @@ namespace Rtx
         /// everything `NifOsg` builds, but that is the content's promise and not this walk's.
         /// Reading after the walk has settled is what makes the question stop existing.
         std::vector<Pending> mPending;
+
+        /// **What a system described again stopped holding, kept for the sweep** (`retire`): the key of the chain
+        /// it stood under and the image it drew with. Dropped where the walk stands, the last hold on a state set
+        /// its node had let go of ended it on the frame's thread. One of each at the most for each system noted since
+        /// the last sweep.
+        Released mLetGo;
+
+        /// The keys among them, which tell the sweep a key went: the pair the keys' table made for one is held by
+        /// nothing once its emitter is keyed by another.
+        std::uint32_t mKeysLetGo = 0;
     };
 }

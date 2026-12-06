@@ -598,6 +598,7 @@ target_sources(
                 pipeline/tracepipeline.hpp
                 present/presentfence.hpp
                 present/presenter.hpp
+                present/presentids.hpp
                 present/presenttarget.hpp
                 present/surface.hpp
                 present/swapchain.hpp

@@ -1,4 +1,3 @@
-#include <chrono>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -256,10 +255,11 @@ namespace Rtx
         }
 
         /// **Under FIFO a frame waits for the present two before it** (`Swapchain::awaitLatency`): each present
-        /// carries the next id, the wait names one the swapchain was given, and a wait the hidden window never answers
-        /// runs out once, a tenth of a second, and is not asked again. Validation holds the ids to the swapchain; the
-        /// clock holds the waits to one patience each. A card that cannot wait for a present, as a low-end AMD
-        /// integrated GPU under AMD's Windows driver cannot, waits for none, and its frames go on.
+        /// carries the next id and the wait names one the swapchain was given, which validation holds. Which present
+        /// a frame waits for, and that it waits for each once, is `PresentIds`' own test: a wait the hidden window
+        /// never answers runs its whole patience, so no clock here tells one wait from two. A card that cannot wait
+        /// for a present, as a low-end AMD integrated GPU under AMD's Windows driver cannot, waits for none, and its
+        /// frames go on.
         TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt)
         {
             const VkExtent2D extent{ 64, 32 };
@@ -269,7 +269,6 @@ namespace Rtx
                 *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On);
 
             constexpr std::int32_t frames = 4;
-            const auto began = std::chrono::steady_clock::now();
             // Every other frame left where the blit reads it, as the interface leaves it, which the
             // blit then takes with no barrier of its own: validation holds both to their uses.
             for (std::int32_t frame = 0; frame < frames; ++frame)
@@ -284,8 +283,6 @@ namespace Rtx
                     });
             }
             presenter.awaitLatency();
-            EXPECT_LT(std::chrono::steady_clock::now() - began, std::chrono::milliseconds(100) * (frames - 1))
-                << "a wait was asked twice for one present";
         }
     }
 }

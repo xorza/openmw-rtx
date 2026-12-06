@@ -203,6 +203,7 @@ target_sources(
         rtxvulkan/frametracer.cpp
         rtxvulkan/pipeline/dispatch.cpp
         rtxvulkan/pipeline/passbindings.cpp
+        rtxvulkan/present/presentids.cpp
         rtxvulkan/present/swapchain.cpp
         rtxvulkan/scene/backlog.cpp
         rtxvulkan/scene/sceneacceleration.cpp

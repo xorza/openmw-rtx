@@ -206,9 +206,7 @@ namespace Rtx
                     resultName(result)));
         checkVk(mDevice, result, "vkCreateSwapchainKHR");
         mHandle = Immediate<VkSwapchainKHR, vkDestroySwapchainKHR>(mDevice.getHandle(), made);
-        mPassed = 0;
-        mQueued = {};
-        mAwaited = 0;
+        mIds = PresentIds();
 
         mImages = enumerateVk<VkImage>(mDevice, "vkGetSwapchainImagesKHR", [&](std::uint32_t* count, VkImage* into) {
             return vkGetSwapchainImagesKHR(mDevice.getHandle(), mHandle.get(), count, into);
@@ -238,9 +236,7 @@ namespace Rtx
     {
         mHandle.reset();
         mImages.clear();
-        mPassed = 0;
-        mQueued = {};
-        mAwaited = 0;
+        mIds = PresentIds();
     }
 
     bool Swapchain::recreate(VkExtent2D extent)
@@ -315,10 +311,7 @@ namespace Rtx
             .pFences = &fence,
         };
 
-        // **Spent whether or not the queue takes it**: an id passed once is never passed again on
-        // the handle (`VUID-VkPresentIdKHR-presentIds-04999`), and a present the surface refused as
-        // out of date may be followed by another before the presenter rebuilds.
-        const std::uint64_t id = ++mPassed;
+        const std::uint64_t id = mIds.pass();
         const VkPresentIdKHR identified{
             .sType = VK_STRUCTURE_TYPE_PRESENT_ID_KHR,
             .pNext = presented != nullptr ? &signalled : nullptr,
@@ -342,7 +335,7 @@ namespace Rtx
         if (presented != nullptr)
             presented->answered(result);
         if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)
-            mQueued = { id, mQueued[0] };
+            mIds.queued();
         if (result == VK_SUBOPTIMAL_KHR)
             return Presented::Suboptimal;
         if (result == VK_ERROR_OUT_OF_DATE_KHR)
@@ -361,15 +354,13 @@ namespace Rtx
         if (!mDevice.hasPresentWait() || !refreshed || !isMade())
             return;
 
-        // The present before the last the queue took, which the next makes two behind the screen.
-        const std::uint64_t awaited = mQueued[1];
-        if (awaited == 0 || awaited <= mAwaited)
+        const std::optional<std::uint64_t> awaited = mIds.takeAwaited();
+        if (!awaited.has_value())
             return;
-        mAwaited = awaited;
 
         // A swapchain the surface outgrew or lost is the next present's to report, which the
         // presenter rebuilds from; a wait that ran out lets the frame go on.
-        const VkResult result = vkWaitForPresentKHR(mDevice.getHandle(), mHandle.get(), awaited, sPresentPatienceNs);
+        const VkResult result = vkWaitForPresentKHR(mDevice.getHandle(), mHandle.get(), *awaited, sPresentPatienceNs);
         if (result == VK_SUCCESS || result == VK_TIMEOUT || result == VK_SUBOPTIMAL_KHR
             || result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_ERROR_SURFACE_LOST_KHR)
             return;

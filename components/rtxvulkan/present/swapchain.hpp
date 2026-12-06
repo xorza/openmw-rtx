@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <span>
 #include <string_view>
@@ -10,6 +9,8 @@
 
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
+
+#include "presentids.hpp"
 
 namespace Rtx
 {
@@ -155,10 +156,7 @@ namespace Rtx
         VkExtent2D mExtent{};
         std::vector<VkImage> mImages;
 
-        /// The last id a present passed, the ids of the last two the queue took, the latest first, and
-        /// the last `awaitLatency` waited for: a handle's own, so all start again with it.
-        std::uint64_t mPassed = 0;
-        std::array<std::uint64_t, 2> mQueued{};
-        std::uint64_t mAwaited = 0;
+        /// The handle's own, so they start again with it.
+        PresentIds mIds;
     };
 }

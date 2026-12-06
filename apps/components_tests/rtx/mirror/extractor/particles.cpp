@@ -27,6 +27,7 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
+#include <osg/observer_ptr>
 #include <osg/ref_ptr>
 #include <osgParticle/ConstantRateCounter>
 #include <osgParticle/ModularEmitter>
@@ -686,6 +687,72 @@ namespace Rtx::Testing
             mExtractor.getReleased().clear();
             EXPECT_EQ(above->referenceCount(), 2) << "the pair outlived its emitter";
             EXPECT_EQ(own->referenceCount(), 2) << "the pair outlived its emitter";
+        }
+
+        /// **An emitter described again under another key lets the old one go at the sweep, which takes the pair
+        /// made for it.** A state set swapped above a system with no controller is another chain
+        /// (`anEmittersSpriteIsReadOnceUnlessItsChainAnimates`). Where the key is the one link that states, the
+        /// emitter's hold is the last once its node let go: dropped where the walk stood, the state set ended on the
+        /// frame's thread, as the image it drew with did. Where it is a pair, the keys' table holds it with both of
+        /// its links: swept only for an emitter that went, the three stayed until some later sweep.
+        TEST_F(RtxSceneExtractorTest, anEmitterDescribedUnderAnotherKeyLetsTheOldOneGoAtTheSweep)
+        {
+            const Plume plume = makePlume(osg::Matrix::identity(), /*additive=*/true);
+            emit(*plume.mParticles, osg::Vec3f(), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
+            const auto walkFrame = [&](const std::size_t frame) {
+                mScene.clearPlacement();
+                walk(*plume.mRoot, 0, frame);
+            };
+            const auto swapRootsStateSet = [&] {
+                plume.mRoot->setStateSet(new osg::StateSet(*plume.mRoot->getStateSet(), osg::CopyOp::SHALLOW_COPY));
+            };
+
+            walkFrame(1);
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            mExtractor.getReleased().clear();
+
+            // The one link that states is its own key, held by its node and by the emitter.
+            const osg::observer_ptr<osg::StateSet> alone = plume.mRoot->getStateSet();
+            swapRootsStateSet();
+            walkFrame(2);
+            EXPECT_TRUE(alone.valid()) << "the key an emitter let go of ended where the walk stood";
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            EXPECT_TRUE(alone.valid()) << "what the sweep let go of is the sink's until its owner hands it on";
+            mExtractor.getReleased().clear();
+            EXPECT_FALSE(alone.valid()) << "the key an emitter let go of is held past the sink";
+
+            // The image it drew with goes the same way: unit nought rebound by hand leaves the emitter the old image's
+            // one holder, and the chain keyed anew is read again.
+            const osg::observer_ptr<osg::Image> drawn = plume.mRoot->getStateSet()
+                                                            ->getTextureAttribute(0, osg::StateAttribute::TEXTURE)
+                                                            ->asTexture()
+                                                            ->getImage(0);
+            osg::ref_ptr<osg::Image> second = new osg::Image;
+            second->setFileName("textures/tx_fire_01.dds");
+            plume.mRoot->getStateSet()->setTextureAttribute(0, new osg::Texture2D(second), osg::StateAttribute::ON);
+            swapRootsStateSet();
+            walkFrame(3);
+            EXPECT_TRUE(drawn.valid()) << "the image an emitter stopped drawing with ended where the walk stood";
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            mExtractor.getReleased().clear();
+            EXPECT_FALSE(drawn.valid()) << "the image an emitter stopped drawing with is held past the sink";
+
+            // Two links that state are keyed by a pair, each link held by its node, by this test and by the pair.
+            plume.mParticles->getOrCreateStateSet()->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+            walkFrame(4);
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            mExtractor.getReleased().clear();
+            const osg::ref_ptr<const osg::StateSet> above = plume.mRoot->getStateSet();
+            const osg::ref_ptr<const osg::StateSet> own = plume.mParticles->getStateSet();
+            EXPECT_EQ(above->referenceCount(), 3);
+            EXPECT_EQ(own->referenceCount(), 3);
+
+            swapRootsStateSet();
+            walkFrame(5);
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u) << "no material went: the sweep is the emitter's key's";
+            mExtractor.getReleased().clear();
+            EXPECT_EQ(above->referenceCount(), 1) << "the pair outlived the key its emitter let go of";
+            EXPECT_EQ(own->referenceCount(), 3) << "its node, this test and the pair of the chain it stands under";
         }
 
         /// Gives a plume what makes it run: something emitting at a fixed rate, and the updater that integrates it.

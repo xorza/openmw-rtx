@@ -788,11 +788,11 @@ namespace Rtx
 
         // Swept whatever the two tables above did, because a sprite's texture goes stale on a frame
         // where no material died at all.
-        const std::uint32_t emittersGone = mEmitters.retire(mReleased);
+        const std::uint32_t emitterKeysGone = mEmitters.retire(mReleased);
 
-        // A key goes once neither a material nor an emitter is held under it, so only a sweep that let one of them
-        // go can have left a key held by nothing else: after both, which hold a key each.
-        if (went.mMaterials > 0 || emittersGone > 0)
+        // A key goes once neither a material nor an emitter is held under it, so only a sweep where one of them let
+        // a key go can have left one held by nothing else: after both, which hold a key each.
+        if (went.mMaterials > 0 || emitterKeysGone > 0)
             mChainKeys.retire(mReleased);
 
         // After the sweep and not before it, so that the walk which fills the next epoch is the
