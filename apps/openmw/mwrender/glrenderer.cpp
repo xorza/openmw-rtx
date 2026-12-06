@@ -798,9 +798,9 @@ namespace MWRender
         mWorld->removeWaterRippleEmitter(ptr);
     }
 
-    void GlRenderer::emitWaterRipple(const osg::Vec3f& position)
+    void GlRenderer::emitWaterRipple(const Misc::WorldPosition& position)
     {
-        mWorld->emitWaterRipple(position);
+        mWorld->emitWaterRipple(position.narrowed());
     }
 
     void GlRenderer::notifyWorldspaceChanged()

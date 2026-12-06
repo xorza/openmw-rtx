@@ -1011,7 +1011,7 @@ namespace MWRender
         mRenderer.removeWaterRippleEmitter(ptr);
     }
 
-    void RenderingManager::emitWaterRipple(const osg::Vec3f& pos)
+    void RenderingManager::emitWaterRipple(const Misc::WorldPosition& pos)
     {
         mRenderer.emitWaterRipple(pos);
     }

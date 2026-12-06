@@ -619,7 +619,7 @@ namespace MWWorld
             const auto hitPosition = Misc::Convert::toOsg(projectile->getHitPosition());
 
             if (projectile->getHitWater())
-                mRendering->emitWaterRipple(hitPosition);
+                mRendering->emitWaterRipple(Misc::WorldPosition(hitPosition));
 
             MWMechanics::projectileHit(caster, target, bow, projectileRef.getPtr(), hitPosition,
                 projectileState.mAttackStrength, projectileState.mAttackWindUp);
@@ -649,11 +649,13 @@ namespace MWWorld
 
             assert(target != caster);
 
-            auto hitPos = !active ? Misc::Convert::makeOsgVec3f(projectile->getHitPosition()) : pos.narrowed();
+            const Misc::WorldPosition hitAt
+                = !active ? Misc::WorldPosition(Misc::Convert::toOsg(projectile->getHitPosition())) : pos;
+            auto hitPos = hitAt.narrowed();
             auto hitNormal = Misc::Convert::makeOsgVec3f(projectile->getHitNormal());
 
             if (projectile->getHitWater())
-                mRendering->emitWaterRipple(hitPos);
+                mRendering->emitWaterRipple(hitAt);
 
             if (active)
             {

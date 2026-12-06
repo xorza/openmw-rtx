@@ -509,8 +509,7 @@ and upstream's two Lua storage tests writing there.
   `RenderingManager::moveObject` to `SceneUtil::PositionAttitudeTransform::_position`, and narrows once, into
   `ESM::Position`; `Misc::Convert::toBullet` takes a `Vec3d`, and `MWBase::World` includes the type its callers
   convert to. `interpolateMovements` adds the step scaled where it blended two places by two float weights, which
-  fall short of one by up to 2^-25 of the place, and is declared in `mtphysics.hpp` for its test. Velocities, normals, offsets and extents stay floats, and so do
-  `traceDown` and `getCollisionObjectPosition`, which begin or end in the record. Cost: a
+  fall short of one by up to 2^-25 of the place, and is declared in `mtphysics.hpp` for its test. Velocities, normals, offsets and extents stay floats. Cost: a
   conflict with an upstream edit to those lines, which its move from OSG's vectors to glm's makes once
   (upstream !5795); sixteen bytes a scene node, 312 for 296; a scene written by `SceneUtil::writeScene` holds a node's position as
   doubles.
@@ -536,6 +535,15 @@ and upstream's two Lua storage tests writing there.
   `Misc::WorldPosition(pos.asVec3())`. The solver's own arithmetic, the scene node and the camera keep `osg`'s
   vectors. Cost: a conflict with an upstream edit to those lines and to the seventeen calls, and an upstream call of
   `moveObject` that arrives in a merge takes the wrapping before it compiles.
+- **Standing a reference on the ground put its x and y back on its record's floats, and a strike on the water came
+  through the seam as floats** (the user's yes, 2026-12-07): `World::adjustPosition` changes a height alone, and read
+  and wrote all three axes of `ESM::Position`; it keeps the world position and replaces its height, which
+  `PhysicsSystem::traceDown` and `MovementSolver::traceDown` take and return as `Misc::WorldPosition`, computed in
+  doubles from `Actor::getCollisionObjectPosition`, an `osg::Vec3d` now. `World::fixPosition` and
+  `Scene::changePlayerCell`, the trace's other callers, hand it a position.
+  `RenderingManager::emitWaterRipple` takes a `Misc::WorldPosition`, as the seam's `Renderer::emitWaterRipple`
+  does, so Bullet's hit point reaches the ripples whole where `ProjectileManager` handed it to a float vector.
+  Cost: a conflict with an upstream edit to those lines.
 - `Files::LinuxPath` took a failed `read_symlink` for the executable's path (`ec.value() != -1` holds for every error).
 - `SettingsFileParser::saveSettingsFile` and `StateManager::saveGame` wrote in place, so a crash or a full disk left
   part of either: both write through `Platform::writeWhole`, synced (`openmw-platform-io`), and a save the system could

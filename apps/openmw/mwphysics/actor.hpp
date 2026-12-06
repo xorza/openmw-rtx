@@ -83,7 +83,7 @@ namespace MWPhysics
          * @note The collision shape's origin is in its center, so the position returned can be described as center of
          * the actor collision box in world space.
          */
-        osg::Vec3f getCollisionObjectPosition() const;
+        osg::Vec3d getCollisionObjectPosition() const;
 
         /**
          * Store the current position into mPreviousPosition, then move to this position.

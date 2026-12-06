@@ -3,6 +3,7 @@
 #include <osg/Vec3f>
 
 #include <components/misc/constants.hpp>
+#include <components/misc/worldposition.hpp>
 
 class btCollisionWorld;
 
@@ -40,7 +41,7 @@ namespace MWPhysics
     class MovementSolver
     {
     public:
-        static osg::Vec3f traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, Actor* actor,
+        static Misc::WorldPosition traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, Actor* actor,
             btCollisionWorld* collisionWorld, float maxHeight);
         static void move(
             ActorFrameData& actor, float time, const btCollisionWorld* collisionWorld, const WorldFrameData& worldData);

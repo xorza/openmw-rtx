@@ -214,3 +214,20 @@ wrote its record and its scene node; four seconds a run, a firepit at x −966,8
 - **The harness's own move of the body took its offset from the record**: under a film's track the body crept 0.005
   units a frame from the eye and fell back a float's step, over 0.06 units; taken from the place it stands on the
   eye, −966,944.37, on every frame.
+
+## What standing a body on the ground measured
+
+`20f89fb983` and the working tree over it on 2026-12-07, the desk, the Repack, the debug flavour, a still stand at
+−966,944 in cell −119, 11. An instrument of the day, kept out of the tree, moved the body 0.01 units along x off its
+float on one frame and called `World::adjustPosition` on it twenty frames later, as turning its collision on does.
+
+- **Before, the body went back to its float**: from −966,944.365 to −966,944.375.
+- **After, it stays**: −966,944.365 before the call and after it.
+- **And its height is the trace's own**, 8,352.80650 where the float it went through held 8,352.80664; a second trace
+  from where the first stood it lands 0.000002 units under, the float part of its 8,192 units' reach the tracer
+  keeps.
+- **Every actor is stood so once, and 15 of the 84 pictures of `shot --views=all` differ for it**, vanilla, the
+  upscaler off, against the same run at `20f89fb983`: 10 by one step of 255 on up to 0.11% of their pixels, within
+  the denoiser's noise on the card, and 5 by more, `seyda-neen-ship-armed` the most at 17 of 255 on 0.02% and
+  `seyda-neen-ship-dawn` the widest at 5 of 255 on 0.12%. With the wakes pressed at the record's floats again the
+  same 15 differ by the same figures, so none of it is the ripples'.

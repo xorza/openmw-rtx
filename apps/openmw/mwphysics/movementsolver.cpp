@@ -85,13 +85,15 @@ namespace MWPhysics
         };
     }
 
-    osg::Vec3f MovementSolver::traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, Actor* actor,
-        btCollisionWorld* collisionWorld, float maxHeight)
+    Misc::WorldPosition MovementSolver::traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position,
+        Actor* actor, btCollisionWorld* collisionWorld, float maxHeight)
     {
-        osg::Vec3f offset = actor->getCollisionObjectPosition() - ptr.getRefData().getPosition().asVec3();
+        const osg::Vec3d offset
+            = actor->getCollisionObjectPosition() - ptr.getRefData().getWorldPosition().fromOrigin();
+        const osg::Vec3d start = position.fromOrigin() + offset;
 
         ActorTracer tracer;
-        tracer.findGround(actor, position + offset, position + offset - osg::Vec3f(0, 0, maxHeight), collisionWorld);
+        tracer.findGround(actor, start, start - osg::Vec3d(0, 0, maxHeight), collisionWorld);
         if (tracer.mFraction >= 1.0f)
         {
             actor->setOnGround(false);
@@ -103,7 +105,7 @@ namespace MWPhysics
         // Check if we actually found a valid spawn point (use an infinitely thin ray this time).
         // Required for some broken door destinations in Morrowind.esm, where the spawn point
         // intersects with other geometry if the actor's base is taken into account
-        btVector3 from = Misc::Convert::toBullet(position);
+        btVector3 from = Misc::Convert::toBullet(position.fromOrigin());
         btVector3 to = from - btVector3(0, 0, maxHeight);
 
         btCollisionWorld::ClosestRayResultCallback resultCallback1(from, to);
@@ -117,12 +119,13 @@ namespace MWPhysics
                 || !isWalkableSlope(tracer.mPlaneNormal)))
         {
             actor->setOnSlope(!isWalkableSlope(resultCallback1.m_hitNormalWorld));
-            return Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3f(0.f, 0.f, sGroundOffset);
+            return Misc::WorldPosition(
+                Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3d(0.0, 0.0, sGroundOffset));
         }
 
         actor->setOnSlope(!isWalkableSlope(tracer.mPlaneNormal));
 
-        return tracer.mEndPos - offset + osg::Vec3f(0.f, 0.f, sGroundOffset);
+        return Misc::WorldPosition(tracer.mEndPos - offset + osg::Vec3d(0.0, 0.0, sGroundOffset));
     }
 
     void MovementSolver::move(

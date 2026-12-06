@@ -20,6 +20,7 @@
 
 #include <components/misc/cstringview.hpp>
 #include <components/misc/presentation.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
@@ -208,7 +209,7 @@ namespace MWRender
         virtual void removeCell(const MWWorld::CellStore* cell) {}
         virtual void addWaterRippleEmitter(const MWWorld::Ptr& ptr) {}
         virtual void removeWaterRippleEmitter(const MWWorld::Ptr& ptr) {}
-        virtual void emitWaterRipple(const osg::Vec3f& position) {}
+        virtual void emitWaterRipple(const Misc::WorldPosition& position) {}
 
         /// Brings `drawable`'s own vertices to the pose this frame shows before a ray cast on the CPU
         /// reads them: `SceneUtil::RigGeometry` and `MorphGeometry` pose that copy in a cull alone.

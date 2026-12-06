@@ -203,7 +203,7 @@ namespace MWPhysics
             std::int32_t collisionMask) const; ///< get handles this object collides with
         std::vector<ContactPoint> getCollisionsPoints(
             const MWWorld::ConstPtr& ptr, std::int32_t collisionGroup, std::int32_t collisionMask) const;
-        osg::Vec3f traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, float maxHeight);
+        Misc::WorldPosition traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, float maxHeight);
 
         /// @param ignore Optional, a list of Ptr to ignore in the list of results. targets are actors to filter for,
         /// ignoring all other actors.

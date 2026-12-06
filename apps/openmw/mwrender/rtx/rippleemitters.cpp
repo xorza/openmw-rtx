@@ -9,6 +9,7 @@
 #include <apps/openmw/mwrender/ripplerules.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/class.hpp>
+#include <components/misc/worldposition.hpp>
 
 namespace MWRender
 {
@@ -30,7 +31,7 @@ namespace MWRender
             [&](const MWWorld::ConstPtr& ptr) { return ptr.isInCell() && ptr.getCell() == &cell && ptr != player; });
     }
 
-    void RippleEmitters::splash(const osg::Vec3f& at)
+    void RippleEmitters::splash(const Misc::WorldPosition& at)
     {
         mStrikes.push_back(at);
     }
@@ -54,8 +55,8 @@ namespace MWRender
         if (!mEmitters.empty())
             pressWakes();
 
-        for (const osg::Vec3f& strike : mStrikes)
-            if (strikesWater(strike.z(), water.mHeight))
+        for (const Misc::WorldPosition& strike : mStrikes)
+            if (strikesWater(static_cast<float>(strike.z()), water.mHeight))
                 mImpulses.push_back(
                     Rtx::RippleImpulse{ .mAt = osg::Vec2d(strike.x(), strike.y()), .mSize = sRippleSize });
 
@@ -82,7 +83,7 @@ namespace MWRender
 
             // Every frame and not on a timer, as the rasterizer's own field is pressed: a ring a
             // frame is a wake, and one every second and a half is a row of rings.
-            const osg::Vec3f at = ptr.getRefData().getPosition().asVec3();
+            const Misc::WorldPosition& at = ptr.getRefData().getWorldPosition();
             mImpulses.push_back(Rtx::RippleImpulse{ .mAt = osg::Vec2d(at.x(), at.y()), .mSize = sRippleSize });
         }
     }

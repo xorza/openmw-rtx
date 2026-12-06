@@ -28,7 +28,6 @@
 #include <osg/Stats>
 #include <osg/Timer>
 #include <osg/Vec2i>
-#include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
@@ -422,7 +421,7 @@ namespace MWRender
         mRipples.remove(ptr);
     }
 
-    void RtxRenderer::emitWaterRipple(const osg::Vec3f& position) noexcept
+    void RtxRenderer::emitWaterRipple(const Misc::WorldPosition& position) noexcept
     {
         expectGameCall();
         mRipples.splash(position);

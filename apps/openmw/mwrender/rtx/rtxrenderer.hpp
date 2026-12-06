@@ -156,7 +156,7 @@ namespace MWRender
         /// strike on the surface.
         void addWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept override;
         void removeWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept override;
-        void emitWaterRipple(const osg::Vec3f& position) noexcept override;
+        void emitWaterRipple(const Misc::WorldPosition& position) noexcept override;
         void poseForIntersection(osg::Drawable& drawable) noexcept override;
 
         /// A `TracedGround`: the storage, the worldspace and the active grid, and no chunks.

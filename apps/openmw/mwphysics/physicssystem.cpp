@@ -329,7 +329,7 @@ namespace MWPhysics
     {
         const Actor* physactor = getActor(actor);
         if (physactor)
-            return physactor->getCollisionObjectPosition();
+            return osg::Vec3f(physactor->getCollisionObjectPosition());
         else
             return osg::Vec3f();
     }
@@ -361,11 +361,12 @@ namespace MWPhysics
         return actors;
     }
 
-    osg::Vec3f PhysicsSystem::traceDown(const MWWorld::Ptr& ptr, const osg::Vec3f& position, float maxHeight)
+    Misc::WorldPosition PhysicsSystem::traceDown(
+        const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, float maxHeight)
     {
         auto found = mActors.find(ptr.mRef);
         if (found == mActors.end())
-            return ptr.getRefData().getPosition().asVec3();
+            return ptr.getRefData().getWorldPosition();
         return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
     }
 

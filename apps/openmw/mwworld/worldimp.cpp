@@ -1255,7 +1255,7 @@ namespace MWWorld
             return;
         }
 
-        osg::Vec3f pos(ptr.getRefData().getPosition().asVec3());
+        const Misc::WorldPosition stood = ptr.getRefData().getWorldPosition();
 
         if (!ptr.getRefData().getBaseNode())
         {
@@ -1271,22 +1271,23 @@ namespace MWWorld
         }
 
         const float terrainHeight = ptr.getCell()->isExterior()
-            ? getTerrainHeightAt(pos, ptr.getCell()->getCell()->getWorldSpace())
+            ? getTerrainHeightAt(stood.narrowed(), ptr.getCell()->getCell()->getWorldSpace())
             : -std::numeric_limits<float>::max();
-        pos.z() = std::max(pos.z(), terrainHeight)
-            + 20; // place slightly above terrain. will snap down to ground with code below
+        // place slightly above terrain. will snap down to ground with code below
+        double height = std::max(stood.z(), double{ terrainHeight }) + 20;
 
         // We still should trace down dead persistent actors - they do not use the "swimdeath" animation.
         bool swims = ptr.getClass().isActor() && isSwimming(ptr)
             && !(ptr.getClass().isPersistent(ptr) && ptr.getClass().getCreatureStats(ptr).isDeathAnimationFinished());
         if (force || !ptr.getClass().isActor() || (!isFlying(ptr) && !swims && isActorCollisionEnabled(ptr)))
         {
-            auto height = static_cast<float>(ESM::getCellSize(ptr.getCell()->getCell()->getWorldSpace()));
-            osg::Vec3f traced = mPhysics->traceDown(ptr, pos, height);
-            pos.z() = std::min(pos.z(), traced.z());
+            auto reach = static_cast<float>(ESM::getCellSize(ptr.getCell()->getCell()->getWorldSpace()));
+            const Misc::WorldPosition traced
+                = mPhysics->traceDown(ptr, Misc::WorldPosition(stood.x(), stood.y(), height), reach);
+            height = std::min(height, traced.z());
         }
 
-        moveObject(ptr, ptr.getCell(), Misc::WorldPosition(pos));
+        moveObject(ptr, ptr.getCell(), Misc::WorldPosition(stood.x(), stood.y(), height));
     }
 
     void World::fixPosition()
@@ -1320,7 +1321,7 @@ namespace MWWorld
         }
         targetPos.z() += distance / 2.f; // move up a bit to get out from geometry, will snap down later
         auto height = static_cast<float>(ESM::getCellSize(actor.getCell()->getCell()->getWorldSpace()));
-        osg::Vec3f traced = mPhysics->traceDown(actor, targetPos, height);
+        const osg::Vec3f traced = mPhysics->traceDown(actor, Misc::WorldPosition(targetPos), height).narrowed();
         if (traced != pos)
         {
             esmPos.pos[0] = traced.x();
@@ -3108,7 +3109,7 @@ namespace MWWorld
         if (isUnderwater(MWMechanics::getPlayer().getCell(), worldPos))
         {
             MWMechanics::projectileHit(actor, Ptr(), bow, projectile, worldPos, attackStrength, attackWindUp);
-            mRendering->emitWaterRipple(worldPos);
+            mRendering->emitWaterRipple(Misc::WorldPosition(worldPos));
             return;
         }
 

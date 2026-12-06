@@ -3,10 +3,9 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3f>
-
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/scene/ripple.hpp>
 
 namespace MWWorld
@@ -36,7 +35,7 @@ namespace MWRender
 
         /// Something struck the water at `at`, which is pressed on the next `update` if it landed
         /// near enough the surface — `strikesWater`, the test `RippleSimulation::emitRipple` asks.
-        void splash(const osg::Vec3f& at);
+        void splash(const Misc::WorldPosition& at);
 
         /// Decides this frame's impulses: the wading emitters and the strikes since the last. Every
         /// frame, so the list is always this frame's: a paused one decides none and keeps its
@@ -65,7 +64,7 @@ namespace MWRender
 
         /// Strikes since the last update, and the impulses the last update decided. Both refilled
         /// per frame and never freed.
-        std::vector<osg::Vec3f> mStrikes;
+        std::vector<Misc::WorldPosition> mStrikes;
         std::vector<Rtx::RippleImpulse> mImpulses;
     };
 }

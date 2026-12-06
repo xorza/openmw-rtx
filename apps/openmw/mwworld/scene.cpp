@@ -906,7 +906,7 @@ namespace MWWorld
         // The player is loaded before the scene and by default it is grounded, with the scene fully loaded,
         // we validate and correct this. Only run once, during initial cell load.
         if (old.mCell == &cell)
-            mPhysics->traceDown(player, player.getRefData().getPosition().asVec3(), 10.f);
+            mPhysics->traceDown(player, player.getRefData().getWorldPosition(), 10.f);
 
         if (adjustPlayerPos)
         {

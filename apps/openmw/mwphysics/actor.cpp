@@ -193,10 +193,10 @@ namespace MWPhysics
         mCollisionObject->setWorldTransform(trans);
     }
 
-    osg::Vec3f Actor::getCollisionObjectPosition() const
+    osg::Vec3d Actor::getCollisionObjectPosition() const
     {
         std::scoped_lock lock(mPositionMutex);
-        return getScaledMeshTranslation() + mPosition;
+        return mPosition + getScaledMeshTranslation();
     }
 
     bool Actor::setPosition(const osg::Vec3d& position)

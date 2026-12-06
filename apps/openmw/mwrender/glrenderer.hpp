@@ -138,7 +138,7 @@ namespace MWRender
         void removeCell(const MWWorld::CellStore* cell) override;
         void addWaterRippleEmitter(const MWWorld::Ptr& ptr) override;
         void removeWaterRippleEmitter(const MWWorld::Ptr& ptr) override;
-        void emitWaterRipple(const osg::Vec3f& position) override;
+        void emitWaterRipple(const Misc::WorldPosition& position) override;
         void notifyWorldspaceChanged() override;
         void listAssetsToPreload(
             std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) override;
