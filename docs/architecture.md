@@ -712,6 +712,12 @@ screen.
   (`research/2026-11-30-bc7-decode-cost.md`). Refused: the file's `_SRGB` flag deciding. BC6H stays refused.
 - **A BC7 file's chain keeps its finest as the file holds it**. Refused: the finest encoded again, a second
   generation of BC7's loss.
+- **A block's alpha has one reader, rounded to the nearest byte, and BC2's and BC3's colour is four colours whatever
+  the endpoints' order**, as
+  [EXT_texture_compression_s3tc](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt)
+  states both: the three-colour mode is BC1's alone, and DXT5's alpha is exact fractions over 7 and 5. Refused: rgbcx's `unpack_bc3`, which floors the alpha and takes
+  BC1's three-colour branch; two bodies and a test that they agree; BC4 and BC5 through the rounded reader too,
+  which moves every stored normal chain by under one step of 255 and has no second reader to disagree with.
 - **A coarser level is encoded on the host in the file's format**, through rgbcx and bc7enc, made faster where they
   stand (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: an encoder of our own; encoding on the device.
 - **A file is read and its chain built on a worker**, a slot standing in until both land, and **a texture the device

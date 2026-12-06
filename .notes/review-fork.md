@@ -1172,25 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 2. One block decoder
-
-`components/rtx/image/{blockdecode,alphaimage,imagedescription}.*`, `apps/components_tests/rtx/image/`.
-
-- [ ] ✔ `blockdecode.cpp:70-73`: BC3's colour goes through `rgbcx::unpack_bc3`, which takes BC1's three-colour
-  branch where the first endpoint is not above the second (`extern/rgbcx/rgbcx.cpp:3149`, `3036`): a flat block's
-  texels of index 3 decode black. Reached by an interface image a mod ships as BC3
-  (`components/myguirtx/slottexture.cpp:149`). Target: BC3's colour through `decodeFourColours`, as BC2's.
-- [ ] ✔ `rgbcx.h:408-413` floors the alpha palette and `alphaimage.cpp:59-63` rounds it: endpoints 255 and 0 give
-  218 through `decodeBlocks` and 219 through the cover. Target: `decodeBc3Alpha`, the one body both call, and
-  `decodeBc2Alpha` beside it; BC4 and BC5 stay rgbcx's (Decisions).
-- [ ] Tests: `image/blockdecode.cpp`'s swapped-endpoint case run for BC3; BC3's alpha through `decodeBlocks` and
-  through the cover over all 65,536 endpoint pairs, each entry held to its fraction rounded.
-- [ ] `imagedescription.cpp:158-161`, `:336-343`: `checkUploadable` promises to refuse an image of no texels and
-  checks the sides alone, so an `osg::Image` that states its sides and holds no data yields a null span of non-zero
-  length (plausible). Target: `Err` in `checkFormat` where `image.data() == nullptr`, with its test.
-- [ ] `blockdecode.cpp:94,115,122`: three `reinterpret_cast`s with no reason beside them; `:115` decodes the first
-  block to learn the format and `:121` decodes it again.
-
 ### 3. The harness's runs and the driver's answers
 
 `apps/rtxtool/{plans,hosted,session}.*`, `apps/rtxtool/model/{runrecord,benchrun}.*`,
@@ -1476,6 +1457,10 @@ Moves alone; no behaviour. After everything above.
   `TextureResident::mDeferred`, with two additions. The count rides `WorldLack::mDeferred` to the harness, since a
   row left out of the missing was a stand-in no tour, stop or record named; and a deferral lapses once the plan gives
   its row nothing, since one kept past it had a row wanted again long after a shortage counted as deferred.
+
+- **An image of sides and no texels** (batch 2, `imagedescription.cpp`): refused in `describeLevels`, where its
+  bytes are spanned, and not in `checkFormat`, which `checkUploadable` asks of a header too, and a header holds no
+  texels by design.
 
 ## Declined
 

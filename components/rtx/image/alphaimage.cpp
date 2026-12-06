@@ -23,58 +23,6 @@ namespace Rtx
 {
     namespace
     {
-        /// The sixteen alphas of one block, counting along rows from the top left, which is the
-        /// order every one of these formats indexes by.
-        using BlockAlpha = std::array<std::uint8_t, 16>;
-
-        /// BC2's alpha: four bits a texel, sixteen of them in the block's first eight bytes.
-        /// Widened by seventeen rather than by shifting four places, so that fifteen lands on 255
-        /// and not on 240 — the difference is whether a fully opaque texel reads as fully opaque.
-        void bc2Alpha(std::span<const std::byte, 8> bytes, BlockAlpha& into)
-        {
-            for (std::size_t texel = 0; texel < into.size(); ++texel)
-            {
-                const auto packed = static_cast<std::uint8_t>(bytes[texel / 2]);
-                const std::uint8_t nibble = texel % 2 == 0 ? packed & 0x0Fu : packed >> 4;
-                into[texel] = static_cast<std::uint8_t>(nibble * 17);
-            }
-        }
-
-        /// BC3's alpha: two endpoints and sixteen three-bit indices into a palette built from them.
-        /// Which palette depends on the order the endpoints are stored in, exactly as BC1's
-        /// colour does: descending gives eight interpolated values, ascending gives six and spends
-        /// the last two entries on nought and full. A decoder that assumed one of them reads every
-        /// texel of half the blocks wrong.
-        ///
-        /// **Each interpolated entry rounded to the nearest byte**, as a device samples it: the
-        /// format states the mean in exact arithmetic, and `widenChannel` rounds the same way.
-        void bc3Alpha(std::span<const std::byte, 8> bytes, BlockAlpha& into)
-        {
-            const auto first = static_cast<std::uint8_t>(bytes[0]);
-            const auto second = static_cast<std::uint8_t>(bytes[1]);
-
-            std::array<std::uint8_t, 8> palette{ first, second };
-            if (first > second)
-                for (std::size_t i = 1; i < 7; ++i)
-                    palette[i + 1] = static_cast<std::uint8_t>(((7 - i) * first + i * second + 3) / 7);
-            else
-            {
-                for (std::size_t i = 1; i < 5; ++i)
-                    palette[i + 1] = static_cast<std::uint8_t>(((5 - i) * first + i * second + 2) / 5);
-
-                palette[6] = 0;
-                palette[7] = 255;
-            }
-
-            // Forty-eight bits, little-endian across the six bytes that follow the endpoints.
-            std::uint64_t indices = 0;
-            for (std::size_t i = 0; i < 6; ++i)
-                indices |= static_cast<std::uint64_t>(static_cast<std::uint8_t>(bytes[2 + i])) << (i * 8);
-
-            for (std::size_t texel = 0; texel < into.size(); ++texel)
-                into[texel] = palette[(indices >> (texel * 3)) & 0x7u];
-        }
-
         /// One block's alpha, whichever format it is in, `bytes` the whole block. The palette is built once for the
         /// block and not once for each of its sixteen texels, which is what a decode of every level of every sprite
         /// pays for otherwise.
@@ -95,11 +43,11 @@ namespace Rtx
                 // BC2 and BC3 put their eight bytes of alpha first.
                 case TextureFormat::Bc2Srgb:
                 case TextureFormat::Bc2Unorm:
-                    bc2Alpha(bytes.first<8>(), into);
+                    decodeBc2Alpha(bytes.first<8>(), into);
                     return;
                 case TextureFormat::Bc3Srgb:
                 case TextureFormat::Bc3Unorm:
-                    bc3Alpha(bytes.first<8>(), into);
+                    decodeBc3Alpha(bytes.first<8>(), into);
                     return;
                 case TextureFormat::Bc7Srgb:
                 case TextureFormat::Bc7Unorm:

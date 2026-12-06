@@ -32,8 +32,8 @@ namespace Rtx
     TextureData describeStandIn();
 
     /// Whether this renderer uploads `image` as `encoding`, and why not where it does not: a format
-    /// Morrowind does not produce, or an image of no size or no texels. The name is left to
-    /// whoever reports it.
+    /// Morrowind does not produce, or an image of no size. Asked of a header as of an image, so whether it holds
+    /// texels is `describeImage`'s to refuse. The name is left to whoever reports it.
     Result<void, std::string> checkUploadable(
         const osg::Image& image, TextureEncoding encoding = TextureEncoding::Colour);
 

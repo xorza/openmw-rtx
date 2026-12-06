@@ -433,6 +433,20 @@ namespace Rtx
             const Result<void, std::string> refused = checkUploadable(*Testing::makeImage("longer.dds", 1, 65536));
             ASSERT_FALSE(refused.isOk());
             EXPECT_EQ(refused.error(), "it is 1 by 65536 texels, a chain of more levels than a slot holds");
+
+            // Sides stated over no texels pass the check, which a header is asked too, and are refused where their
+            // bytes would be spanned.
+            const osg::ref_ptr<osg::Image> empty = new osg::Image;
+            empty->setFileName("empty.dds");
+            empty->setImage(4, 4, 1, GL_RGBA, GL_RGBA, GL_UNSIGNED_BYTE, nullptr, osg::Image::NO_DELETE);
+            EXPECT_TRUE(checkUploadable(*empty).isOk());
+            std::vector<MipLevel> levels;
+            std::vector<std::byte> laid;
+            const Result<TextureData, std::string> described
+                = describeImage(*empty, TextureEncoding::Colour, levels, laid);
+            ASSERT_FALSE(described.isOk());
+            EXPECT_EQ(described.error(), "it states its sides and holds no texels");
+            EXPECT_TRUE(levels.empty());
         }
 
         /// Every spelling OpenSceneGraph hands over, the format it reads as under each encoding, and

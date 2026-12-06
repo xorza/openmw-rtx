@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -51,6 +52,17 @@ namespace Rtx
                 (std::array<std::uint8_t, 4>{ 170, 0, 85, 255 }))
                 << "index 3 in four colours: two thirds of the second endpoint, red";
             EXPECT_EQ(texels[7], 0);
+
+            // The same swapped endpoints behind BC3's alpha, 255 and 0 with every index 2: six sevenths of 255,
+            // 218.57, is 219. rgbcx read this colour in three colours, its fourth transparent black.
+            const std::vector<std::byte> bc3 = bytesOf(
+                { 255, 0, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, 0x1F, 0x00, 0x00, 0xF8, 0xFF, 0xFF, 0xFF, 0xFF });
+            ASSERT_TRUE(decodeBlocks(TextureFormat::Bc3Unorm, bc3, 4, 4, texels));
+            for (std::size_t texel = 0; texel < 16; ++texel)
+                EXPECT_EQ((std::array{
+                              texels[texel * 4], texels[texel * 4 + 1], texels[texel * 4 + 2], texels[texel * 4 + 3] }),
+                    (std::array<std::uint8_t, 4>{ 170, 0, 85, 219 }))
+                    << "texel " << texel;
 
             const std::vector<std::byte> bc4 = bytesOf({ 200, 100, 0, 0, 0, 0, 0, 0 });
             ASSERT_TRUE(decodeBlocks(TextureFormat::Bc4Unorm, bc4, 4, 4, texels));
@@ -109,6 +121,67 @@ namespace Rtx
             EXPECT_FALSE(decodeBlocks(TextureFormat::Bc1RgbaSrgb, {}, 0, 4, untouched))
                 << "a level of no texels, whose first block is not there to read";
             EXPECT_EQ(untouched, std::vector<std::uint8_t>(16 * 4, 7));
+        }
+
+        /// **BC3's alpha is each entry's fraction rounded to the nearest byte, through both readers of it**: over all
+        /// 65,536 pairs of endpoints, a block whose first eight texels take the palette's eight entries in order. The
+        /// first above the second, sevenths; else fifths, then nought and full outright. `decodeBlocks` writes what
+        /// `decodeBc3Alpha` reads, so the cover and an image shown as it is cannot part.
+        TEST(RtxBlockDecodeTest, bc3AlphaIsEachFractionRoundedThroughBothReaders)
+        {
+            // Indices 0 to 7 in the first eight texels, three bits each from the bottom: 0o76543210 is 0xFAC688.
+            std::array<std::byte, 16> block{};
+            block[2] = std::byte{ 0x88 };
+            block[3] = std::byte{ 0xC6 };
+            block[4] = std::byte{ 0xFA };
+
+            std::uint32_t differing = 0;
+            std::array<std::uint8_t, 64> texels{};
+            for (std::uint32_t first = 0; first < 256; ++first)
+                for (std::uint32_t second = 0; second < 256; ++second)
+                {
+                    block[0] = static_cast<std::byte>(first);
+                    block[1] = static_cast<std::byte>(second);
+
+                    std::array<std::uint8_t, 8> expected{ static_cast<std::uint8_t>(first),
+                        static_cast<std::uint8_t>(second) };
+                    const std::uint32_t steps = first > second ? 7 : 5;
+                    for (std::uint32_t i = 1; i < steps; ++i)
+                        expected[i + 1]
+                            = static_cast<std::uint8_t>((2 * ((steps - i) * first + i * second) + steps) / (2 * steps));
+                    if (steps == 5)
+                    {
+                        expected[6] = 0;
+                        expected[7] = 255;
+                    }
+
+                    BlockAlpha alpha{};
+                    decodeBc3Alpha(std::span(block).first<8>(), alpha);
+                    decodeBlocks(TextureFormat::Bc3Unorm, block, 4, 4, texels);
+                    for (std::size_t entry = 0; entry < 8; ++entry)
+                        if (alpha[entry] != expected[entry] || texels[entry * 4 + 3] != expected[entry])
+                            ++differing;
+                    for (std::size_t texel = 8; texel < 16; ++texel)
+                        if (alpha[texel] != first || texels[texel * 4 + 3] != first)
+                            ++differing;
+                }
+            EXPECT_EQ(differing, 0u);
+
+            // One pair by hand, so the sweep's own arithmetic is held to something: 255 over 0 in sevenths.
+            block[0] = std::byte{ 255 };
+            block[1] = std::byte{ 0 };
+            BlockAlpha alpha{};
+            decodeBc3Alpha(std::span(block).first<8>(), alpha);
+            EXPECT_EQ((std::array{ alpha[0], alpha[1], alpha[2], alpha[3], alpha[4], alpha[5], alpha[6], alpha[7] }),
+                (std::array<std::uint8_t, 8>{ 255, 0, 219, 182, 146, 109, 73, 36 }))
+                << "218.57, 182.14, 145.71, 109.29, 72.86 and 36.43";
+
+            // BC2's nibbles 0 to 15 in texel order, each times seventeen.
+            const std::array<std::byte, 8> nibbles{ std::byte{ 0x10 }, std::byte{ 0x32 }, std::byte{ 0x54 },
+                std::byte{ 0x76 }, std::byte{ 0x98 }, std::byte{ 0xBA }, std::byte{ 0xDC }, std::byte{ 0xFE } };
+            decodeBc2Alpha(nibbles, alpha);
+            for (std::size_t texel = 0; texel < 16; ++texel)
+                EXPECT_EQ(alpha[texel], texel * 17) << "texel " << texel;
         }
     }
 }
