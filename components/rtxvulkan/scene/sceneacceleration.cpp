@@ -242,8 +242,8 @@ namespace Rtx
 
             // The same description the first build was given, which is what makes the structure
             // it produces the same size as the one already sitting at this mesh's offset.
-            mRefit.mGeometries[i] = describeTriangles(
-                mesh, poses.addressOf(mesh.mBindOffset), mIndices.getRun().addressOf(mesh.mIndices.mOffset));
+            mRefit.mGeometries[i] = describeTriangles(mesh, poses.addressOf(mesh.mDeformed.value().mBindOffset),
+                mIndices.getRun().addressOf(mesh.mIndices.mOffset));
 
             mRefit.mRanges[i] = VkAccelerationStructureBuildRangeInfoKHR{
                 .primitiveCount = mesh.getTriangleCount(), .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0

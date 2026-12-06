@@ -130,7 +130,8 @@ namespace RtxTool
             ASSERT_EQ(::mkfifo(path.c_str(), 0600), 0);
 
             std::int32_t reader = -1;
-            std::thread perf([&] {
+            // Joined however the test leaves, where a thread left running ended the binary.
+            std::jthread perf([&] {
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
                 // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX's open
                 reader = ::open(path.c_str(), O_RDONLY | O_NONBLOCK);

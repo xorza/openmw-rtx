@@ -71,7 +71,7 @@ namespace Rtx
         : mDevice(device)
         , mPasses(passes)
     {
-        assert(bins >= 1 && "a sprite bin past the frames in flight");
+        assert(bins >= 1 && "a trace chain with no sprite bin");
         assert(bins <= sFrameSlots && "a sprite bin past the frames in flight");
         mBins.reserve(bins);
         for (std::uint32_t at = 0; at < bins; ++at)

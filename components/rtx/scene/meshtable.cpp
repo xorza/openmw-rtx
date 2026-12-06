@@ -3,12 +3,13 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/misc/hashstate.hpp>
+#include "packedstreams.hpp"
 
 namespace Rtx
 {
@@ -58,10 +59,7 @@ namespace Rtx
         assert(mesh.mColours.empty() || mesh.mColours.size() == positions.size());
         assert(mesh.mTangents.empty() || mesh.mTangents.size() == positions.size());
         assert(indices.size() % 3 == 0);
-        assert(deformer == sNoRow
-            || (deformers.getRows().holds(deformer) && deformers.getRows()[deformer].mKind != Deform::None
-                && deformers.getRows()[deformer].getVertexCount() == positions.size()
-                && "a deformer moves exactly the vertices of the mesh on it"));
+        assert(deformer == sNoRow || deformers.getRows().holds(deformer));
 
         ++mRevision;
 
@@ -69,14 +67,14 @@ namespace Rtx
 
         // **One run of indices for every mesh that shares them**, held by a count and filed under their digest: a land
         // cell's ground carried its own copy of one triangulation, 96 KiB a cell on the host and as much on the device.
-        std::optional<MeshKey> sharedKey;
+        // **Under the key its reader made**, on its own thread: digesting the run here was 96 KiB hashed on the frame
+        // for each cell adopted.
+        const std::optional<MeshKey> sharedKey = mesh.mSharedIndexKey;
         Run elements;
-        const bool bringsIndices = !mesh.mSharedIndices;
-        if (mesh.mSharedIndices)
+        const bool bringsIndices = !sharedKey.has_value();
+        if (sharedKey.has_value())
         {
-            Misc::HashState digest;
-            digest.add(indices);
-            sharedKey = MeshKey{ .mWords = digest.getWords() };
+            assert(*sharedKey == sharedIndexKeyOf(indices) && "a shared run filed under a key that is not its own");
             auto [shared, made] = mSharedIndices.try_emplace(*sharedKey);
             if (made)
             {
@@ -98,13 +96,12 @@ namespace Rtx
             .mUnitSets = mesh.mUnitSets,
             .mTangents = !mesh.mTangents.empty(),
             .mShape = mesh.mShape,
-            .mDeformer = deformer,
+            .mDeformed = deformer != sNoRow ? std::optional(deformers.stand(deformer, vertices.mCount)) : std::nullopt,
             .mBounds = mesh.mBounds,
             .mUvDensity = mesh.mUvDensity,
             .mKey = std::nullopt,
         };
 
-        deformers.stand(range);
         mTriangles += range.getTriangleCount();
 
         const MeshIndex index = takeRow(range);
@@ -174,7 +171,8 @@ namespace Rtx
     void MeshTable::notePosed(MeshIndex mesh, const osg::BoundingBoxf& bounds)
     {
         MeshRange& range = rowAt(mesh);
-        range.mPosed = true;
+        assert(range.mDeformed.has_value() && "a pose noted of a mesh nothing deforms");
+        range.mDeformed->mPosed = true;
 
         // A pose the size of the last one still reaches somewhere else. An arm that came down is
         // the same count of vertices in a different place, and a box left where the bind pose put it
@@ -271,7 +269,11 @@ namespace Rtx
         else
             mIndexRuns.release(range.mIndices);
         mExtraRuns.release(range.mExtraTexCoords);
-        deformers.release(range);
+        if (range.mDeformed.has_value())
+        {
+            deformers.release(*range.mDeformed, range.mVertices.mCount);
+            range.mDeformed.reset();
+        }
         mTriangles -= range.getTriangleCount();
 
         range.mVertices.mCount = 0;

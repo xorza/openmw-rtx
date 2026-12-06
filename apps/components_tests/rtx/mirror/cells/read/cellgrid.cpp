@@ -8,7 +8,7 @@
 #include <osg/Vec3f>
 #include <osg/Vec4i>
 
-#include <components/rtx/mirror/cells/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
 namespace Rtx
 {

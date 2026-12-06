@@ -78,7 +78,7 @@ namespace RtxTool
         void hashInto(SessionRequest& request, const std::filesystem::path& out, const std::filesystem::path& against)
         {
             if (!out.empty())
-                request.mHashes = out / sRunHashes;
+                std::get<Flies>(request.mPurpose).mFiles.mHashes = out / sRunHashes;
             if (!against.empty())
                 request.mAgainst = against / sRunHashes;
         }
@@ -366,7 +366,7 @@ namespace RtxTool
         HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
         SessionRequest& request = hosted.mRequest;
         request.mSuite = run.mSuite;
-        request.mJson = line.mJson;
+        std::get<Flies>(request.mPurpose).mFiles.mJson = line.mJson;
         hashInto(request, out, against);
         if (line.mPictures)
             request.mPictures = out;
@@ -397,7 +397,7 @@ namespace RtxTool
 
         HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
         SessionRequest& request = hosted.mRequest;
-        request.mQuitAtEnd = frames > 0;
+        std::get<Flies>(request.mPurpose).mQuitAtEnd = frames > 0;
         request.mKeys = command.mLine.mKeys;
         request.mHomePictures = outOf(command);
         return hosted;
@@ -538,20 +538,26 @@ namespace RtxTool
         // physics, and its interface over the frame.
         hosted.mPreload = preloadFlownAt(command.mShipped, pacing.mSpeed);
         hosted.mPhysicsThreads = command.mShipped.get(Settings::physics().mAsyncNumThreads);
-        hosted.mFolders = { out };
-        if (!frameTimes.empty())
-            hosted.mFolders.push_back(frameTimes);
         SessionRequest& request = hosted.mRequest;
         request.mHud = true;
         request.mSetup.mInterface = true;
         request.mWhenAStopFails = WhenAStopFails::GoesOn;
-        request.mPlansOnly = line.mPlan;
-        request.mWatching = SessionRequest::Watching{ .mFailOn = line.mFailOn,
-            .mPaced = line.mPaced,
-            .mFindings = out / "findings.txt",
-            .mExpected = line.mExpected };
-        request.mJson = out / "tour.jsonl";
-        request.mHomePictures = out / "marks";
+        // **A plan states no path**: it flies nothing, so the last tour's record, findings and marks stand as they
+        // were, and no folder is made for it.
+        if (line.mPlan)
+            request.mPurpose = PlansOnly{};
+        else
+        {
+            hosted.mFolders = { out };
+            if (!frameTimes.empty())
+                hosted.mFolders.push_back(frameTimes);
+            request.mPurpose = Flies{ .mFiles = { .mJson = out / "tour.jsonl", .mHashes = {} } };
+            request.mWatching = SessionRequest::Watching{ .mFailOn = line.mFailOn,
+                .mPaced = line.mPaced,
+                .mFindings = out / "findings.txt",
+                .mExpected = line.mExpected };
+            request.mHomePictures = out / "marks";
+        }
         request.mPlanWhereTheWorldStands = [pacing, line, profile, frameTimes, readMap = std::move(readMap),
                                                policy = policyOf(command.mVerb)](const float ownTimeScale) mutable {
             pacing.mTimeScale = ownTimeScale;

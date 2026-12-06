@@ -4,9 +4,9 @@ import argparse
 import contextlib
 import functools
 import os
+import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -147,18 +147,17 @@ def status(code: int) -> int:
     return 128 - code if code < 0 else code
 
 
-@contextlib.contextmanager
-def temporary_folder(prefix: str) -> Iterator[Path]:
-    """A folder for a run's logs and pictures, removed where an exception leaves it empty and kept otherwise,
-    because the message names what is in it."""
-    folder = Path(tempfile.mkdtemp(prefix=prefix))
+def fresh_folder(folder: Path) -> Path:
+    """`folder` emptied and made, for a run's logs and pictures where its line names no place: one a verb under the
+    build's folder, so the verb's next run replaces the last and none gathers in the system's temporary folder,
+    whose cleaner takes what a message named."""
     try:
-        yield folder
-    except BaseException:
-        # `rmdir` removes only an empty folder, which is the whole of the rule.
-        with contextlib.suppress(OSError):
-            folder.rmdir()
-        raise
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+    except OSError as error:
+        raise Refusal(f"{folder}, where the run's files go, cannot be emptied and made: {error.strerror}") from error
+    return folder
 
 
 def _take_lock(held: IO[str], wait: bool) -> bool:

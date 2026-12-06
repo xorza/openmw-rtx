@@ -25,7 +25,7 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
+#include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
 #include <components/rtx/scene/placementtable.hpp>

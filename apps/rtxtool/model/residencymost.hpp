@@ -18,8 +18,10 @@ namespace RtxTool
         std::uint64_t mBytesCopied = 0;
         std::uint32_t mBelowWant = 0;
 
-        /// Shown textures drawing the stand-in, and shown meshes placing nothing.
+        /// Shown textures drawing the stand-in, those of them the feed deferred for want of the system's memory, and
+        /// shown meshes placing nothing.
         std::uint32_t mStandIns = 0;
+        std::uint32_t mDeferredTextures = 0;
         std::uint32_t mMeshesMissing = 0;
         std::uint32_t mStarvedTextures = 0;
         std::uint32_t mStarvedStructures = 0;
@@ -45,7 +47,8 @@ namespace RtxTool
             mBytesCopied = std::max(mBytesCopied, report.mBytesCopied);
             mBelowWant = std::max(mBelowWant, report.mBelowWant);
             const Rtx::MissingResidents& missing = report.mMissingShown;
-            mStandIns = std::max(mStandIns, missing.textures());
+            mStandIns = std::max(mStandIns, missing.textures() + report.mDeferredTextures);
+            mDeferredTextures = std::max(mDeferredTextures, report.mDeferredTextures);
             mMeshesMissing = std::max(mMeshesMissing, missing.mMeshes);
             mStarvedTextures = std::max(mStarvedTextures, report.mStarvedTextures);
             mStarvedStructures = std::max(mStarvedStructures, report.mStarvedStructures);

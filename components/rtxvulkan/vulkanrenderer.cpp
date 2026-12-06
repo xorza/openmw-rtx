@@ -318,8 +318,7 @@ namespace Rtx
             }
             if (picturesMove)
                 mPictures.release();
-            if (moves.mRenderExtent || moves.mArena)
-                mShownRadiance = nullptr;
+            mShownRadiance = nullptr;
             mDevice.collectIdle();
         }
 
@@ -867,11 +866,10 @@ namespace Rtx
 
     FrameTraced VulkanRenderer::renderFrame(const FrameRequest& request)
     {
-        WorldOptions described;
-        FrameTraced traced = mDescriber.describe(request, mScenes.at(SceneSlot::world()).getOrigin(), described);
-        traceFrame(traced.mConstants, request.mOptions, described);
-        traced.mShown = mDescriber.showsTaken();
-        return traced;
+        FrameDescribed described = mDescriber.describe(request, mScenes.at(SceneSlot::world()).getOrigin());
+        traceFrame(described.mTraced.mConstants, request.mOptions, described.mOptions);
+        described.mTraced.mShown = mDescriber.showsTaken();
+        return described.mTraced;
     }
 
     void VulkanRenderer::holdAir(const AirClock& air)

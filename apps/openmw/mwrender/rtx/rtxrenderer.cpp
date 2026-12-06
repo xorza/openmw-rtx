@@ -1,6 +1,7 @@
 #include "rtxrenderer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <cmath>
@@ -11,7 +12,6 @@
 #include <format>
 #include <limits>
 #include <optional>
-#include <ratio>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -52,11 +52,13 @@
 #include <components/misc/presentation.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguirtx/rendermanager.hpp>
+#include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/common/clock.hpp>
+#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
@@ -92,6 +94,7 @@
 #include "rtxsupport.hpp"
 #include "screenwait.hpp"
 #include "standwait.hpp"
+#include "storepreparation.hpp"
 #include "tracedground.hpp"
 #include "tracedoverlay.hpp"
 #include "tracedview.hpp"
@@ -183,14 +186,20 @@ namespace MWRender
 
         // A switch the player turned on for what this renderer declines is said, with the declaration's
         // reason, and not refused: the game plays the same without it.
-        const std::pair<Settings::CategorySetting, bool> switches[] = {
-            { { "Stereo", "stereo enabled" }, Settings::stereo().mStereoEnabled },
-            { { "Post Processing", "enabled" }, Settings::postProcessing().mEnabled },
+        struct Switch
+        {
+            std::string_view mCategory;
+            std::string_view mName;
+            bool mOn;
         };
-        for (const auto& [setting, on] : switches)
-            if (const std::string_view declined = rtxSupport().declinedSetting(setting.first, setting.second);
-                on && !declined.empty())
-                Log(Debug::Warning) << "[" << setting.first << "] " << setting.second << " is on: " << declined;
+        const std::array switches{
+            Switch{ "Stereo", "stereo enabled", Settings::stereo().mStereoEnabled },
+            Switch{ "Post Processing", "enabled", Settings::postProcessing().mEnabled },
+        };
+        for (const Switch& asked : switches)
+            if (const std::string_view declined = rtxSupport().declinedSetting(asked.mCategory, asked.mName);
+                asked.mOn && !declined.empty())
+                Log(Debug::Warning) << "[" << asked.mCategory << "] " << asked.mName << " is on: " << declined;
 
         mRenderer = createBackend(setup.mBackend, options);
         mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
@@ -518,7 +527,7 @@ namespace MWRender
         // through its own exits, and a hook that presented from inside one presented it twice.
         mPhase.step(Phase::Gui, Phase::Between);
         fitWindow();
-        present(PresentOf::Interface);
+        mLedger.addInterfacePresent(present(PresentOf::Interface).mTook);
     }
 
     void RtxRenderer::fitWindow()
@@ -530,7 +539,7 @@ namespace MWRender
     /// interop, which is what takes an interop path's frame of latency out. Traced or not, the frame is
     /// presented: leaving the target as it is is fine, but a surface that stops being fed gets the window
     /// reported as unresponsive. The GUI then goes over the last frame traced, or black where none was.
-    void RtxRenderer::present(const PresentOf whose)
+    RtxRenderer::Presented RtxRenderer::present(const PresentOf whose)
     {
         mPhase.expect(Phase::Gui);
         const Crash::NoteScope noted("drawing the interface and presenting");
@@ -548,18 +557,15 @@ namespace MWRender
         if (mWindow.hasSurface() && shown)
             mRenderer->presentFrame();
 
-        // Summed and not assigned: a loading screen presents through `renderGui` as often as it
-        // likes between two traces, and every one of those is inside the frame the next row is for. Only the
-        // world's present leaves the frame: the interface's are inside the gap, a share of its own stretch.
         const std::chrono::steady_clock::time_point ended = std::chrono::steady_clock::now();
-        if (whose == PresentOf::World)
-        {
-            mTimer.addPresent(Rtx::since(began, ended));
-            mTimer.leave(ended);
-        }
-        else
-            mTimer.addInterfacePresent(ended - began);
         mPhase.step(Phase::Between, Phase::Gui);
+        return Presented{ .mEnded = ended, .mTook = ended - began };
+    }
+
+    void RtxRenderer::leaveWorldFrame(const Rtx::FrameSpend& spent)
+    {
+        const Presented presented = present(PresentOf::World);
+        mLedger.leave(presented.mEnded, presented.mTook, spent);
     }
 
     void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listener& listener)
@@ -577,29 +583,17 @@ namespace MWRender
         Crash::annotate("content",
             std::format("{} models, {} land texture layers, {} run-time textures", content.mModels.size(),
                 content.mLayers.size(), content.mTextures.size()));
-        mMirror.startPreparing(
-            getResources(), std::move(content), std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1));
-
-        // **Whatever leaves here stops the preparation first**, which a finished one has no more of to stop: the wait
-        // below rethrows what a kernel's compile threw, and the hands, which load models through the managers this
-        // renderer derives for, would run on while it takes its derivers back and goes.
-        class StopsPreparing
-        {
-        public:
-            explicit StopsPreparing(WorldMirror& mirror)
-                : mMirror(mirror)
-            {
-            }
-
-            StopsPreparing(const StopsPreparing&) = delete;
-            StopsPreparing& operator=(const StopsPreparing&) = delete;
-
-            ~StopsPreparing() { mMirror.abandonPreparing(); }
-
-        private:
-            WorldMirror& mMirror;
-        };
-        const StopsPreparing stopped(mMirror);
+        // **Whatever leaves here stops the preparation first** (`~StorePreparation`), which a finished one has no
+        // more of to stop: the wait below rethrows what a kernel's compile threw, and the hands, which load models
+        // through the managers this renderer derives for, would run on while it takes its derivers back and goes.
+        ContentStore::Store* const kept = mContent.getStore();
+        std::optional<StorePreparation> preparation;
+        if (kept != nullptr)
+            preparation.emplace(StorePreparation::Setup{ .mResources = getResources(),
+                                    .mStore = *kept,
+                                    .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
+                                    .mDay = mContent.getDay() },
+                std::move(content));
 
         // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
         // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
@@ -612,29 +606,48 @@ namespace MWRender
                         return mRenderer->awaitKernels(mSetup.mKernels, patience);
                     },
                 .mQuits = quits });
+        if (waited != ScreenWait::Done)
+            return;
 
-        // A cold start waits here up to minutes, 364 s on a large mod list, and a player told nothing takes it for
-        // a hang (`docs/research/2026-11-09-content-preparation-cost.md`). Each file is let go of by the loader's
-        // caches as the last job reading it ends (`Rtx::ContentPreparation`, `Resource::SceneManager::letGo`):
-        // cleared once a second the caches held 7.3 GiB at the peak of a PBR start, and aged by their expiry, 14.7 GB.
-        if (waited == ScreenWait::Done)
+        if (preparation.has_value())
+        {
+            // A cold start waits here up to minutes, 364 s on a large mod list, and a player told nothing takes it
+            // for a hang (`docs/research/2026-11-09-content-preparation-cost.md`). Each file is let go of by the
+            // loader's caches as the last job reading it ends (`Rtx::ContentPreparation`,
+            // `Resource::SceneManager::letGo`): cleared once a second the caches held 7.3 GiB at the peak of a PBR
+            // start, and aged by their expiry, 14.7 GB.
             waited = awaitOnScreen(listener,
                 ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
                     .mNote = "#{OMWEngine:PreparingContentNote}",
-                    .mAwait
-                    = [&](const std::chrono::milliseconds patience) { return mMirror.awaitPreparing(patience); },
+                    .mAwait = [&](const std::chrono::milliseconds patience) { return preparation->await(patience); },
                     .mQuits = quits });
-        if (waited != ScreenWait::Done)
-            return;
-        mWalked.mSession.mLoading += mMirror.finishPreparing();
+            if (waited != ScreenWait::Done)
+                return;
+            mWalked.mSession.mLoading += preparation->finish();
 
-        // **And the store's own tail under the same screen** (`WorldMirror::awaitStored`): a quit asked here
-        // leaves the store writing, which its going finishes.
-        awaitOnScreen(listener,
-            ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
-                .mNote = "#{OMWEngine:PreparingContentNote}",
-                .mAwait = [&](const std::chrono::milliseconds patience) { return mMirror.awaitStored(patience); },
-                .mQuits = quits });
+            // The hands' memory goes before the store's tail is waited out, and glibc keeps what a thread's arena
+            // freed until a trim (`Platform::trimHeap`).
+            preparation.reset();
+            Platform::trimHeap();
+
+            // **And the store's own tail under the same screen**: how far the store came with what the preparation
+            // handed it, its writes and its stamps. **Before the first frame, which asks the store's memory alone**:
+            // an entry still on its way from the disk was computed again. Under the screen and not inside the
+            // preparation's end, where a day's first start stood undrawn for as long as its disk took to stamp every
+            // entry, 27 s on a handheld. A quit asked here leaves the store writing, which its going finishes. The
+            // count is the most that was ever left, so the bar fills as the store works them off.
+            awaitOnScreen(listener,
+                ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
+                    .mNote = "#{OMWEngine:PreparingContentNote}",
+                    .mAwait =
+                        [kept, most = std::uint32_t{ 0 }](const std::chrono::milliseconds patience) mutable {
+                            const auto left = static_cast<std::uint32_t>(std::min<std::size_t>(
+                                kept->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1));
+                            most = std::max(most, left);
+                            return Rtx::JobProgress::of(most - left, most, left == 0);
+                        },
+                    .mQuits = quits });
+        }
 
         // Drops what a job's files did not name, so the models a run keeps do not hang on the threads' timing.
         getResources().clearCache();
@@ -956,22 +969,15 @@ namespace MWRender
         // of the first traced frame after it reporting the whole gap.
         const std::chrono::steady_clock::time_point arrived = std::chrono::steady_clock::now();
         report.mArrived = arrived;
-        const FrameTimer::Gap gap = mTimer.gapTo(arrived, aside);
-        report.mSpend.at(Rtx::Timing::Update) = gap.mUpdateMs;
-        report.mSpend.at(Rtx::Timing::Interface) = gap.mInterfaceMs;
-        report.mSpend.at(Rtx::Timing::Hidden) = gap.mHiddenMs;
-        report.mSpend.at(Rtx::Timing::Sleep) = std::chrono::duration<double, std::milli>(getLastHold()).count();
-        const std::optional<double> since = mTimer.enter(arrived);
-        if (since.has_value())
-            report.mSpend.at(Rtx::Timing::Frame) = *since;
+        const FrameLedger::Arrival arrival = mLedger.arrive(arrived, aside, getLastHold());
+        report.mSpend = arrival.mSpend;
 
         // The span the arrival closes is the frame before's work with this frame's update, which is where a
         // hitch is read: a cell's placement shows in the frame that placed it, not in the one after.
-        if (since.has_value() && !frame.mPaused)
+        if (arrival.mClosed.has_value() && !frame.mPaused)
         {
-            const Rtx::FrameSpend closed = mBehind.closedBy(report.mSpend);
-            mStretchTimes.add(closed);
-            mSessionTimes.add(closed);
+            mStretchTimes.add(*arrival.mClosed);
+            mSessionTimes.add(*arrival.mClosed);
         }
 
         // The sky's own clock, stepped where the game stepped the dome's: every unpaused frame the
@@ -1028,8 +1034,7 @@ namespace MWRender
             mMirror.release(mPictureReleases);
             mPhase.step(Phase::Gui, Phase::Views);
             mResidency->closeFrame(*mRenderer);
-            present(PresentOf::World);
-            mBehind = report.mSpend;
+            leaveWorldFrame(report.mSpend);
             return;
         }
 
@@ -1080,15 +1085,14 @@ namespace MWRender
 
             // Once a second, which is how often `FrameTimer::addFrame` closes one — and the window is
             // asked then whether anybody can see it, rather than a copy of that being kept here.
-            if (since.has_value() && mTimer.addFrame(*since))
+            if (arrival.mClosed.has_value() && mTimer.addFrame(report.mSpend.at(Rtx::Timing::Frame)))
                 mWindow.setTitle(mTimer.writeTitle(mRun.describeTitle()));
         }
 
         // The one exit that stamps the frame as left, reached from a walk that placed nothing, a refused eye
         // or the run's hook after the trace.
         mPhase.step(Phase::Gui, Phase::Walking, Phase::Tracing, Phase::Run);
-        present(PresentOf::World);
-        mBehind = report.mSpend;
+        leaveWorldFrame(report.mSpend);
     }
 
     bool RtxRenderer::traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report)
@@ -1287,7 +1291,6 @@ namespace MWRender
         report.mAir = Rtx::AirClock{ .mSky = mSky.getClock(), .mCarried = traced.mCarried };
 
         report.mSpend.at(Rtx::Timing::Trace) = Rtx::since(tracing, std::chrono::steady_clock::now());
-        report.mSpend.at(Rtx::Timing::Present) = mTimer.takePresent();
 
         report.mWalked = mWalked;
         report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);

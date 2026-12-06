@@ -17,6 +17,9 @@
 #include <components/esm/refid.hpp>
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/common/slots.hpp>
+#include <components/rtx/mirror/templates/contentsource.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
@@ -25,9 +28,9 @@
 
 #include "cellworld.hpp"
 #include "groundreader.hpp"
-#include "prepared.hpp"
+#include "preparedcell.hpp"
+#include "preparedgrass.hpp"
 #include "readermemory.hpp"
-#include "templatewalk.hpp"
 
 namespace Rtx
 {

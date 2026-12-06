@@ -34,6 +34,17 @@ namespace Rtx
     class CommandPool
     {
     public:
+        /// What only the device can make, so the constructor is its alone and `std::make_unique` still reaches it.
+        class Key
+        {
+            friend class Device;
+            Key() = default;
+        };
+
+        /// The device's alone, because the device's waits are what collect it: a second pool's
+        /// retired buffers would wait for a collect that never came.
+        CommandPool(Key key, const Device& device);
+
         /// Records `record` into a fresh command buffer, submits it, and waits for the queue. For
         /// the one-off; anything that happens once per resource wants a `Batch`, or the queue is
         /// asked to do one thing three hundred times.
@@ -117,10 +128,6 @@ namespace Rtx
         /// What both share: every retired buffer stamped at or below `finished` goes to the spare
         /// list.
         void releaseRetired(std::uint64_t finished);
-
-        /// The device's alone, because the device's waits are what collect it: a second pool's
-        /// retired buffers would wait for a collect that never came.
-        explicit CommandPool(const Device& device);
 
         VkCommandBuffer beginBatch();
         void endAndWait(VkCommandBuffer commands);

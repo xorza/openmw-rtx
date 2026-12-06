@@ -7,6 +7,7 @@
 #include <set>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <apps/openmw/engine.hpp>
@@ -127,7 +128,8 @@ namespace RtxTool
 
         // **Whether the run was meant to end on its own**, which is what says an empty report is a
         // failure. A window somebody closes has finished no stop and owes no numbers.
-        const bool scheduled = request.mQuitAtEnd && !request.mPlansOnly;
+        const Flies* const flies = std::get_if<Flies>(&request.mPurpose);
+        const bool scheduled = flies != nullptr && flies->mQuitAtEnd;
 
         // Taken before the request is handed to the session that owns it from here on.
         const bool played = request.mPlayed;

@@ -19,7 +19,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/index.hpp>
+#include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/renderer/residencyop.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/commands.hpp>
@@ -33,8 +37,10 @@
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/texture/groundcompositepass.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
+#include <components/rtxvulkan/texture/texturecost.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
 
 namespace Rtx
@@ -339,6 +345,14 @@ namespace Rtx
             EXPECT_EQ(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
             EXPECT_EQ(textures.getHeld().mCount, 1u);
 
+            // **What it holds is what stands, at what the device prices it, under what it was made from.**
+            const auto bytesFrom = [&](const std::uint32_t level) {
+                return Texture::price(device, Texture::shapeOf(file.mData, level))->mBytes;
+            };
+            EXPECT_EQ(textures.getHeld().mBytes, bytesFrom(1));
+            EXPECT_EQ(textures.getHeld().mBySource.mFiles, bytesFrom(1));
+            ASSERT_GT(bytesFrom(1), bytesFrom(2));
+
             // A lowering names the slot it stood in, and copies on the device into another.
             const std::span<const ResidencyOp> stood = stander.operationsFor(arena, SceneSlot::world(), {});
             ASSERT_TRUE(stood.empty());
@@ -353,6 +367,9 @@ namespace Rtx
             lowering.mTexels = nullptr;
             execute(std::span<const ResidencyOp>(std::vector<ResidencyOp>{ lowering }));
             EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(16, 16));
+            EXPECT_EQ(textures.getHeld().mCount, 1u);
+            EXPECT_EQ(textures.getHeld().mBytes, bytesFrom(2));
+            EXPECT_EQ(textures.getHeld().mBySource.mFiles, bytesFrom(2));
 
             const std::vector<ResidencyOp> elsewhere{ DropImage{
                 .mTexture = TextureIndex(0), .mFrom = *lowering.mFrom } };
@@ -363,6 +380,47 @@ namespace Rtx
             execute(drop);
             EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
             EXPECT_EQ(textures.getHeld().mCount, 0u);
+            EXPECT_EQ(textures.getHeld().mBytes, 0u);
+            EXPECT_EQ(textures.getHeld().mBySource.mFiles, 0u);
+            EXPECT_EQ(textures.getHeld().mCanvasBytes, 0u) << "no canvas before the first composite";
+
+            // **A composite that arrives and goes before a placement bakes it is no bake**: its slot holds nothing,
+            // and a bake of nothing is nothing to record. While it stands it is counted as a ground's, and the canvas
+            // and the blocks a scene's composites are baked through are made with the first and stay.
+            constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
+            const TextureData composite{
+                .mSlot = TextureIndex(1),
+                .mSource = TextureSource::GroundComposite,
+                .mFrom = MaterialIndex(0),
+                .mFormat = TextureFormat::Bc7Srgb,
+            };
+            const VkDeviceSize compositeBytes = Texture::price(device,
+                ImageShape{ .mSource = TextureSource::GroundComposite,
+                    .mFormat = TextureFormat::Bc7Srgb,
+                    .mWidth = extent,
+                    .mHeight = extent,
+                    .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) })
+                                                    ->mBytes;
+            const VkDeviceSize canvasBytes = priceCanvas().standing() + priceBlocks().standing();
+            execute(stander.operationsFor(arena, SceneSlot::world(), std::span(&composite, 1)));
+            EXPECT_EQ(textures.getHeld().mCount, 1u);
+            EXPECT_EQ(textures.getHeld().mBytes, compositeBytes);
+            EXPECT_EQ(textures.getHeld().mBySource.mGroundComposites, compositeBytes);
+            EXPECT_EQ(textures.getHeld().mBySource.mGroundGloss, 0u);
+            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvasBytes);
+
+            constexpr std::array<TextureIndex, 1> gone{ TextureIndex(1) };
+            execute(stander.operationsFor(arena, SceneSlot::world(), {}, gone));
+            EXPECT_EQ(textures.getHeld().mCount, 0u);
+            EXPECT_EQ(textures.getHeld().mBySource.mGroundComposites, 0u);
+            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvasBytes);
+
+            syncSet(textures, pool, FrameSlot{});
+            const GroundCompositePass ground(device, layout);
+            Batch bake(pool);
+            EXPECT_FALSE(
+                textures.bakeComposites(bake.getCommands(), ground, FrameSlot{}, Shaders::GpuTables{}, nullptr));
+            bake.flush();
         }
     }
 }

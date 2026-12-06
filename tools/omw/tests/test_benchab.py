@@ -2,7 +2,7 @@ import json
 import subprocess
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from typing import cast
@@ -125,9 +125,10 @@ class _Harness:
     """A build whose harness writes a record wherever a leg asks for one, its trace a tenth slower on the second
     side; it keeps every line it was run with."""
 
-    def __init__(self, session_on_leg: int | None = None):
+    def __init__(self, session_on_leg: int | None = None, status: int = 0):
         self.lines: list[tuple[str, ...]] = []
         self.session_on_leg = session_on_leg
+        self.status = status
 
     def build_harness(self) -> None:
         pass
@@ -141,10 +142,20 @@ class _Harness:
             header = {"session": "rdp" if len(self.lines) == self.session_on_leg else None}
             Path(record).write_text(json.dumps({"header": header}) + "\n"
                                     + "".join(json.dumps({"place": place}) + "\n" for place in written.places))
-        return subprocess.CompletedProcess([verb, *args], 0)
+        return subprocess.CompletedProcess([verb, *args], self.status)
 
 
 class AbTest(unittest.TestCase):
+    def test_a_leg_that_did_not_pass_ends_the_run_in_its_own_class(self):
+        # A refused line stays a refusal; a difference, a failure and a signal are a leg that failed.
+        for status, expected in ((2, 2), (1, 1), (3, 1), (-9, 1)):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as out, redirect_stdout(StringIO()), \
+                    redirect_stderr(StringIO()) as said:
+                built = _Harness(status=status)
+                self.assertEqual(ab(cast(Build, built), ["--ab=variants", "--views=v", f"--out={out}"]), expected)
+                self.assertEqual(len(built.lines), 1, "no leg runs after the warm-up that failed")
+                self.assertIn(f"the leg failed with status {status}", said.getvalue())
+
     def test_the_sides_take_turns_after_a_warmup(self):
         built = _Harness()
         with tempfile.TemporaryDirectory() as out, redirect_stdout(StringIO()) as printed:

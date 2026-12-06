@@ -23,7 +23,6 @@ target_sources(
         instruments/reportfile.cpp
         instruments/resourcecaches.cpp
         instruments/scenedigest.cpp
-        instruments/scenereport.cpp
         instruments/threadcounters.cpp
         model/benchrecord.cpp
         model/benchrun.cpp
@@ -45,6 +44,7 @@ target_sources(
         model/place.cpp
         model/runphase.cpp
         model/runrecord.cpp
+        model/scenereport.cpp
         model/skycrossing.cpp
         model/stopdescription.cpp
         model/tour.cpp
@@ -82,7 +82,6 @@ target_sources(
                 instruments/png.hpp
                 instruments/reportfile.hpp
                 instruments/scenedigest.hpp
-                instruments/scenereport.hpp
                 instruments/threadcounters.hpp
                 instruments/wholenumber.hpp
                 model/benchrecord.hpp
@@ -108,6 +107,7 @@ target_sources(
                 model/place.hpp
                 model/runphase.hpp
                 model/runrecord.hpp
+                model/scenereport.hpp
                 model/skycrossing.hpp
                 model/stopdescription.hpp
                 model/tour.hpp

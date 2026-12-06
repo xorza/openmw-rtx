@@ -1,9 +1,11 @@
 #include <chrono>
+#include <cstdint>
 #include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 
@@ -19,6 +21,7 @@
 #include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
+#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -76,8 +79,9 @@ namespace MWRender
             const std::filesystem::path index = store.getDirectory() / KeptSources::sIndexName;
             Rtx::ImageDerivation derivation(&store, 1);
             Rtx::FileFacts derived;
+            constexpr std::uint32_t day = 20000;
             {
-                KeptSources kept(store, std::chrono::seconds::zero());
+                KeptSources kept(store, day, std::chrono::seconds::zero());
                 HeaderSources sources(*vfs, derivation, &kept);
                 const Resource::HeaderLookup unknown = sources.find(known);
                 EXPECT_FALSE(unknown.mFound.has_value());
@@ -106,13 +110,29 @@ namespace MWRender
             EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "the unsettled file filed under nothing";
 
             {
-                KeptSources kept(store);
+                KeptSources kept(store, day + Rtx::sRecordUnnamedDaysMost);
                 HeaderSources next(*vfs, derivation, &kept);
                 const Resource::HeaderLookup found = next.find(known);
                 ASSERT_TRUE(found.mFound.has_value());
                 EXPECT_EQ(found.mFound->mShape, shape);
                 EXPECT_EQ(factsOf(found.mFound->mDerived).mFile, derived.mFile);
                 EXPECT_EQ(factsOf(found.mFound->mDerived).mFacts.mAlphaRange, derived.mFacts.mAlphaRange);
+            }
+
+            // **The day is the session's, handed over**: the session above named the record on its own day, 30 after
+            // the first's, which a session of the day after would else drop as 31 days unnamed. One 30 days after
+            // that naming keeps it still, and one 31 days after it drops it as it ends.
+            store.flush();
+            constexpr std::uint32_t named = day + Rtx::sRecordUnnamedDaysMost;
+            for (const auto& [later, records] :
+                { std::pair{ named + 1, 1u }, std::pair{ named + Rtx::sRecordUnnamedDaysMost, 1u },
+                    std::pair{ named + Rtx::sRecordUnnamedDaysMost + 1, 0u } })
+            {
+                {
+                    const KeptSources kept(store, later);
+                }
+                store.flush();
+                EXPECT_EQ(Rtx::SourceIndex(index).size(), records) << "ended on day " << later;
             }
 
             HeaderSources none(*vfs, derivation, nullptr);

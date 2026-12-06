@@ -300,10 +300,24 @@ namespace Rtx
                 scene.mFailed.push_back(FailedRow{ .mTexture = request.mTexture,
                     .mGeneration = texture.mGeneration,
                     .mWhy = std::move(failed->mWhy) });
+                texture.mDeferred.reset();
                 stand(scene, request.mTexture, StandingFailed{ .mCause = failed->mCause });
                 mPlanStale = true;
                 continue;
             }
+            // **A deferred row stands as it stood before it was asked, and is asked again**: nothing is wrong with
+            // its file, so it is no failure, and the wait grows as a refused block's does (`ArenaBlocks::refused`).
+            if (std::holds_alternative<FeedDeferred>(arrival->mOutcome))
+            {
+                const std::optional<TextureStands> stood = arriving->mNow;
+                texture.mDeferred = Deferral::after(texture.mDeferred, mTick);
+                if (stood.has_value())
+                    stand(scene, request.mTexture, *stood);
+                else
+                    stand(scene, request.mTexture, NotStanding{});
+                continue;
+            }
+            texture.mDeferred.reset();
 
             // **Texels made in another shape than planned stand as they are**: the classes are priced again and the
             // plan run again, so the slot reserved holds what arrived.
@@ -488,48 +502,45 @@ namespace Rtx
             stand(scene, row, StandingFailed{ .mCause = Refused::Texture });
             return std::optional(std::move(why));
         };
-        switch (described.mKind)
+        if (const FileTexture* const file = std::get_if<FileTexture>(&described.mSource))
         {
-            case TextureKind::File:
-                if (described.mImage == nullptr)
-                    return failed(std::string(sNoImage));
-                // **A file in the wrong slot says so**, as the upload's own check words it: a normal map's BC5 read
-                // as a colour is a known format, not an unreadable file.
-                if (described.mFormat == TextureFormat::Unnamed)
-                {
-                    const Result<void, std::string> uploadable
-                        = checkUploadable(*described.mImage, described.mEncoding);
-                    return failed(uploadable.isOk() ? std::string("its format is not one this renderer uploads")
-                                                    : uploadable.error());
-                }
-                shapeTexture(
-                    scene, row, shapeOfFile(*described.mImage, described.mPartner.get(), described.mEncoding), device);
-                break;
-            case TextureKind::SpriteLight:
+            if (file->mImage == nullptr)
+                return failed(std::string(sNoImage));
+            // **A file in the wrong slot says so**, as the upload's own check words it: a normal map's BC5 read
+            // as a colour is a known format, not an unreadable file.
+            if (file->mFormat == TextureFormat::Unnamed)
             {
-                // Shaped as its source stands, which the source's own resident says once it is synced.
-                const TextureIndex source = described.mBakedFrom;
-                if (!table.isLive(source) || table.getRows()[source].mSpriteLight != row)
-                    return failed("no file of its own is held to bake from");
-                plan.mBakedFrom = source;
-                texture.mBakedFromGeneration = table.generationOf(source);
-                return std::nullopt;
+                const Result<void, std::string> uploadable = checkUploadable(*file->mImage, described.mEncoding);
+                return failed(uploadable.isOk() ? std::string("its format is not one this renderer uploads")
+                                                : uploadable.error());
             }
-            case TextureKind::GroundAlbedo:
-            case TextureKind::GroundGloss:
-            {
-                constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
-                const bool gloss = described.mKind == TextureKind::GroundGloss;
-                texture.mGroundOf = described.mGroundOf;
-                shapeTexture(scene, row,
-                    ImageShape{ .mSource = gloss ? TextureSource::GroundGloss : TextureSource::GroundComposite,
-                        .mFormat = gloss ? TextureFormat::Bc7Unorm : TextureFormat::Bc7Srgb,
-                        .mWidth = extent,
-                        .mHeight = extent,
-                        .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
-                    device);
-                break;
-            }
+            shapeTexture(scene, row, shapeOfFile(*file->mImage, file->mPartner.get(), described.mEncoding), device);
+        }
+        else if (const SpriteLightTexture* const bake = std::get_if<SpriteLightTexture>(&described.mSource))
+        {
+            // Shaped as its source stands, which the source's own resident says once it is synced.
+            const TextureIndex source = bake->mBakedFrom;
+            const FileTexture* const from
+                = table.isLive(source) ? std::get_if<FileTexture>(&table.getRows()[source].mSource) : nullptr;
+            if (from == nullptr || from->mSpriteLight != row)
+                return failed("no file of its own is held to bake from");
+            plan.mBakedFrom = source;
+            texture.mBakedFromGeneration = table.generationOf(source);
+            return std::nullopt;
+        }
+        else
+        {
+            const auto& ground = std::get<GroundTexture>(described.mSource);
+            constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
+            const bool gloss = ground.mMap == GroundMap::Gloss;
+            texture.mGroundOf = ground.mGroundOf;
+            shapeTexture(scene, row,
+                ImageShape{ .mSource = gloss ? TextureSource::GroundGloss : TextureSource::GroundComposite,
+                    .mFormat = gloss ? TextureFormat::Bc7Unorm : TextureFormat::Bc7Srgb,
+                    .mWidth = extent,
+                    .mHeight = extent,
+                    .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
+                device);
         }
         if (!scene.mClassAt[row][plan.mFloor].isNone())
             return std::nullopt;
@@ -561,9 +572,11 @@ namespace Rtx
             const TextureIndex row(at);
             if (!table.isLive(row) || !isDemanded(table.getTier(row)))
                 continue;
-            if (const TextureIndex source = rows[row].mBakedFrom; source != sNoRow && source.at() < mLayerTiers.size())
-                mLayerTiers[source.at()] = std::min(mLayerTiers[source.at()], table.getTier(row));
-            if (rows[row].mGroundOf == sNoRow)
+            if (const SpriteLightTexture* const bake = std::get_if<SpriteLightTexture>(&rows[row].mSource);
+                bake != nullptr && bake->mBakedFrom.at() < mLayerTiers.size())
+                mLayerTiers[bake->mBakedFrom.at()] = std::min(mLayerTiers[bake->mBakedFrom.at()], table.getTier(row));
+            const GroundTexture* const ground = std::get_if<GroundTexture>(&rows[row].mSource);
+            if (ground == nullptr)
                 continue;
             const TexturePlanRow& composite = scene.mTexturePlans[row];
             const bool same
@@ -571,8 +584,7 @@ namespace Rtx
             if (same && (composite.mKind == PlanRowKind::Failed || composite.mStanding.has_value()))
                 continue;
             const HoldTier tier = table.getTier(row);
-            for (const MaterialLayer& layer :
-                materials.getRows()[rows[row].mGroundOf].mLayers.in(materials.getLayers()))
+            for (const MaterialLayer& layer : materials.getRows()[ground->mGroundOf].mLayers.in(materials.getLayers()))
                 if (layer.mDiffuse != Shaders::TEXTURE_NEUTRAL && layer.mDiffuse < mLayerTiers.size())
                     mLayerTiers[layer.mDiffuse] = std::min(mLayerTiers[layer.mDiffuse], tier);
         }
@@ -708,9 +720,9 @@ namespace Rtx
                 plan.mKind = PlanRowKind::Weighed;
                 structure.mGeneration = table.generationOf(row);
                 const MeshRange& mesh = rows[row];
-                structure.mShape = StructureShape{
-                    .mTriangles = mesh.getTriangleCount(), .mVertices = mesh.mVertices.mCount, .mRefits = mesh.deforms()
-                };
+                structure.mShape = StructureShape{ .mTriangles = mesh.getTriangleCount(),
+                    .mVertices = mesh.mVertices.mCount,
+                    .mRefits = mesh.mDeformed.has_value() };
                 if (structure.mShape.mTriangles > 0)
                 {
                     structure.mLoosePrice = handing.mDevice.priceStructure(structure.mShape);
@@ -796,7 +808,10 @@ namespace Rtx
             if (const TexturePlanRow& plan = scene.mTexturePlans[row];
                 plan.mKind != PlanRowKind::Weighed || plan.mPlanned.has_value())
                 continue;
-            const TextureResident& texture = scene.mTextures[row];
+            // **A deferral lapses with the plan's want of the row**: one kept past it had a row wanted again long after
+            // a shortage counted as deferred, which no change of cells waits for.
+            TextureResident& texture = scene.mTextures[row];
+            texture.mDeferred.reset();
             if (std::holds_alternative<NotStanding>(texture.mStanding))
                 continue;
             if (const auto* arriving = std::get_if<TextureArriving>(&texture.mStanding))
@@ -1077,17 +1092,19 @@ namespace Rtx
 
                 // **Once one is refused for room, the room is closed to those behind it this hand-over**, so it is the
                 // first asked once room comes and is never passed for ever by smaller ones; what takes no room goes
-                // on. Once the feed has no slot, nothing more goes.
-                if (slotless)
+                // on. Once the feed has no slot, nothing more goes. A row the feed deferred is passed until its wait
+                // ends.
+                if (slotless || (texture.mDeferred.has_value() && texture.mDeferred->waitsAt(mTick)))
                     continue;
                 const TextureRow& described = table.getRows()[row];
+                const FileTexture* const file = std::get_if<FileTexture>(&described.mSource);
                 const FeedTicket ticket{ mNextTicket };
                 const FeedAdmission admitted = feed.ask(FeedRequest{ .mTicket = ticket,
                                                             .mScene = indexOf(scene),
                                                             .mTexture = row,
                                                             .mGeneration = texture.mGeneration,
-                                                            .mFile = described.mImage,
-                                                            .mPartner = described.mPartner,
+                                                            .mFile = file != nullptr ? file->mImage : nullptr,
+                                                            .mPartner = file != nullptr ? file->mPartner : nullptr,
                                                             .mEncoding = described.mEncoding,
                                                             .mShape = texture.mShape,
                                                             .mLevel = planned },
@@ -1207,7 +1224,7 @@ namespace Rtx
             if (handing.mScene.textures().isLive(failed.mTexture)
                 && handing.mScene.textures().generationOf(failed.mTexture) == failed.mGeneration)
                 mRefused.push_back(Refusal{ .mKind = Refused::Texture,
-                    .mName = handing.mScene.textures().getRows()[failed.mTexture].getName(),
+                    .mName = nameOf(handing.mScene.textures().getRows()[failed.mTexture]),
                     .mWhy = std::move(failed.mWhy) });
         scene.mFailed.clear();
 
@@ -1251,6 +1268,7 @@ namespace Rtx
 
         MissingResidents missing;
         MissingResidents missingNear;
+        std::uint32_t deferred = 0;
         for (const Scene& each : mScenes)
         {
             for (const TextureIndex row : everyRow<TextureIndex>(each.mTextures.size()))
@@ -1262,6 +1280,11 @@ namespace Rtx
                 if (!isShown(plan.mTier) || !plan.mPlanned.has_value() || plan.mStanding.has_value())
                     continue;
                 const TextureResident& texture = each.mTextures[row];
+                if (texture.mDeferred.has_value())
+                {
+                    ++deferred;
+                    continue;
+                }
                 const auto* const arriving = std::get_if<TextureArriving>(&texture.mStanding);
                 const auto why = [&]() -> std::uint32_t MissingResidents::* {
                     if (arriving != nullptr)
@@ -1295,6 +1318,7 @@ namespace Rtx
         missing.mMeshesForRoomLarge = mStructuresRoomlessLarge;
         mReport.mMissingShown = missing;
         mReport.mMissingNear = missingNear;
+        mReport.mDeferredTextures = deferred;
         return HandedOver{
             .mEpoch = epoch, .mRefused = mRefused, .mTextures = mStandingChanges, .mMeshes = mStructureStandingChanges
         };

@@ -134,7 +134,7 @@ namespace Rtx
                     if (range.mVertices.empty())
                         continue;
                     const MeshGeometry geometry = tables.meshes().getArrival(at);
-                    if (!range.deforms())
+                    if (!range.mDeformed.has_value())
                         mStaged->mPositions.writeAt(uploads, range.mVertices.mOffset, geometry.mPositions);
                     mStaged->mIndices.writeAt(uploads, range.mIndices.mOffset, geometry.mIndices);
                 }
@@ -178,7 +178,7 @@ namespace Rtx
                 const ContentPrice price = BottomLevelStore::price(getDevice(),
                     StructureShape{ .mTriangles = range.getTriangleCount(),
                         .mVertices = range.mVertices.mCount,
-                        .mRefits = range.deforms() });
+                        .mRefits = range.mDeformed.has_value() });
                 return BuildStructure{ .mMesh = mesh,
                     .mGeneration = mScene.meshes().generationOf(mesh),
                     .mLoose = reserve(price.mBytes, price.mAlignment),

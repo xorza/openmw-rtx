@@ -11,6 +11,7 @@
 #include <components/misc/digestwords.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/runs.hpp>
+#include <components/rtx/common/scratch.hpp>
 #include <components/rtx/common/slots.hpp>
 
 #include "material.hpp"
@@ -33,7 +34,7 @@ namespace Rtx
     struct ArrivedRuns
     {
         /// What the weights keep of their capacity past `clear`, so a crossing's masks allocate nothing: a world's
-        /// first hand-over, its every land cell's, is given back.
+        /// first hand-over, its every land cell's, is cut back to this.
         static constexpr std::size_t sKeptBytes = std::size_t{ 1 } << 20;
 
         std::vector<Run> mLayers;
@@ -49,10 +50,7 @@ namespace Rtx
         {
             mLayers.clear();
             mMasks.clear();
-            if (mWeights.capacity() * sizeof(float) > sKeptBytes)
-                mWeights = std::vector<float>();
-            else
-                mWeights.clear();
+            emptyKeeping(mWeights, sKeptBytes / sizeof(float));
         }
     };
 

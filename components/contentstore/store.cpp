@@ -289,16 +289,6 @@ namespace ContentStore
             return versions;
         }
 
-        void writeMarker(
-            const std::filesystem::path& path, const std::uint32_t kinds, const std::span<const std::uint32_t> versions)
-        {
-            const std::array<std::uint32_t, 3> head{ sMarkerMagic, kinds,
-                static_cast<std::uint32_t>(versions.size() / kinds) };
-            const std::array<std::span<const std::byte>, 2> parts{ std::as_bytes(std::span(head)),
-                std::as_bytes(versions) };
-            std::ignore = Platform::writeWhole(path, parts, Platform::Durability::Whole);
-        }
-
         /// The folders under `directory` of the versions that are their kind's in none of `kept`'s tables, `kinds`
         /// versions each: each kind's folder listed, a few names, and no entry opened.
         std::vector<std::filesystem::path> foldersNoBuildMakes(const std::filesystem::path& directory,
@@ -802,7 +792,15 @@ namespace ContentStore
                 for (const std::filesystem::path& folder : foldersNoBuildMakes(mDirectory, kinds, mKept))
                     retired = retire(folder) && retired;
             if (retired)
-                writeMarker(marker, kinds, mKept);
+            {
+                // Through the store's own folder of temporaries, as an entry is, which is the one folder swept for
+                // what a killed process left.
+                const std::array<std::uint32_t, 3> head{ sMarkerMagic, kinds,
+                    static_cast<std::uint32_t>(mKept.size() / kinds) };
+                const std::array<std::span<const std::byte>, 2> parts{ std::as_bytes(std::span(head)),
+                    std::as_bytes(std::span<const std::uint32_t>(mKept)) };
+                std::ignore = Platform::writeWhole(marker, parts, Platform::Durability::Whole, mTemporaries);
+            }
         }
 
         mRetired = std::move(found.mRetired);

@@ -7,8 +7,8 @@
 
 #include <components/rtx/common/index.hpp>
 
-#include "cellworld.hpp"
 #include "held.hpp"
+#include "worldaround.hpp"
 
 namespace Rtx
 {

@@ -102,54 +102,69 @@ namespace Rtx
         }
     }
 
-    ImageDescription Texture::describe(const ImageShape& shape)
+    namespace
     {
-        ImageDescription image{ .mWidth = shape.mWidth,
-            .mHeight = shape.mHeight,
-            .mFormat = toVulkanFormat(shape.mFormat),
-            .mUsage = sUploadedTextureUsage,
-            .mMipLevels = shape.mLevels };
-        // A bake the device writes is created as the format its description states and stored through the one its
-        // dispatch declares.
-        if (shape.mSource == TextureSource::SpriteBake)
+        /// What an image of `shape` is made as.
+        ImageDescription describeImage(const ImageShape& shape)
         {
-            image.mFormat = writtenAs(shape.mFormat);
-            image.mUsage = sWrittenTextureUsage;
-            image.mStorageFormat = sWrittenFormat;
+            ImageDescription image{ .mWidth = shape.mWidth,
+                .mHeight = shape.mHeight,
+                .mFormat = toVulkanFormat(shape.mFormat),
+                .mUsage = sUploadedTextureUsage,
+                .mMipLevels = shape.mLevels };
+            // A bake the device writes is created as the format its description states and stored through the one
+            // its dispatch declares.
+            if (shape.mSource == TextureSource::SpriteBake)
+            {
+                image.mFormat = writtenAs(shape.mFormat);
+                image.mUsage = sWrittenTextureUsage;
+                image.mStorageFormat = sWrittenFormat;
+            }
+            return image;
         }
-        return image;
+
+        /// What stands beside an image of `shape`, nothing where nothing does.
+        std::optional<ImageDescription> describeBeside(const ImageShape& shape)
+        {
+            // A normal map's spread, `NormalSpreadPass`'s: a byte a texel from half the map's sides down to one
+            // texel, sampled and written by the pass a level at a time.
+            if (shape.mCompanion != TextureCompanion::Spread)
+                return std::nullopt;
+            const std::uint32_t across = std::max(shape.mWidth / 2, 1u);
+            const std::uint32_t down = std::max(shape.mHeight / 2, 1u);
+            return ImageDescription{ .mWidth = across,
+                .mHeight = down,
+                .mFormat = toVulkanFormat(NORMAL_SPREAD_FORMAT),
+                .mUsage = sWrittenTextureUsage,
+                .mMipLevels = levelsTo1x1(across, down) };
+        }
     }
 
-    std::optional<ImageDescription> Texture::describeCompanion(const ImageShape& shape)
-    {
-        // A normal map's spread, `NormalSpreadPass`'s: a byte a texel from half the map's sides down to one texel,
-        // sampled and written by the pass a level at a time.
-        if (shape.mCompanion != TextureCompanion::Spread)
-            return std::nullopt;
-        const std::uint32_t across = std::max(shape.mWidth / 2, 1u);
-        const std::uint32_t down = std::max(shape.mHeight / 2, 1u);
-        return ImageDescription{ .mWidth = across,
-            .mHeight = down,
-            .mFormat = toVulkanFormat(NORMAL_SPREAD_FORMAT),
-            .mUsage = sWrittenTextureUsage,
-            .mMipLevels = levelsTo1x1(across, down) };
-    }
-
-    std::optional<ContentPrice> Texture::price(const Device& device, const ImageShape& shape)
+    std::optional<TextureLayout> Texture::layOut(const Device& device, const ImageShape& shape)
     {
         const std::uint32_t side = std::min(device.getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST);
         if (shape.mFormat == TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side
             || shape.mHeight > side)
             return std::nullopt;
-        const VkMemoryRequirements image = Image::requirementsFor(device, describe(shape));
-        ContentPrice price{ .mBytes = image.size, .mAlignment = image.alignment };
-        if (const std::optional<ImageDescription> companion = describeCompanion(shape))
+
+        TextureLayout layout{ .mImage = describeImage(shape), .mCompanion = std::nullopt, .mPrice = {} };
+        const VkMemoryRequirements image = Image::requirementsFor(device, layout.mImage);
+        layout.mPrice = ContentPrice{ .mBytes = image.size, .mAlignment = image.alignment };
+        if (const std::optional<ImageDescription> companion = describeBeside(shape))
         {
             const VkMemoryRequirements beside = Image::requirementsFor(device, *companion);
-            price.mBytes = alignUp(price.mBytes, beside.alignment) + beside.size;
-            price.mAlignment = std::max(price.mAlignment, beside.alignment);
+            const VkDeviceSize offset = alignUp(image.size, beside.alignment);
+            layout.mCompanion = TextureLayout::Beside{ .mImage = *companion, .mOffset = offset };
+            layout.mPrice.mBytes = offset + beside.size;
+            layout.mPrice.mAlignment = std::max(layout.mPrice.mAlignment, beside.alignment);
         }
-        return price;
+        return layout;
+    }
+
+    std::optional<ContentPrice> Texture::price(const Device& device, const ImageShape& shape)
+    {
+        const std::optional<TextureLayout> layout = layOut(device, shape);
+        return layout.has_value() ? std::optional(layout->mPrice) : std::nullopt;
     }
 
     ImageShape Texture::shapeOf(const TextureData& data, const std::uint32_t first)
@@ -167,31 +182,31 @@ namespace Rtx
     void Texture::make(const Device& device, const ImageShape& shape, std::string_view name, const TexturePlace& place)
     {
         assert(isEmpty() && "a texture stood over one that stands");
-        const ImageDescription image = describe(shape);
-        const std::optional<ImageDescription> companion = describeCompanion(shape);
+        const std::optional<TextureLayout> laid = layOut(device, shape);
+        assert(laid.has_value() && "a texture made of a shape the device takes no image of");
+        const TextureLayout& layout = *laid;
         std::string companionName;
         if constexpr (sDebugNames)
             companionName = std::string(name) + " spread";
 
-        // **At the slot residency reserved**, which a price of this shape sized: the companion after the image.
+        // **At the slot residency reserved**, which this layout's price sized: the companion where the layout
+        // stands it after the image. A slot begins at the price's alignment, which is the companion's at least.
         if (place.mMemory != nullptr)
         {
-            mImage = Image(device, image, *place.mMemory, place.mOffset, name);
-            if (companion.has_value())
-            {
-                const VkMemoryRequirements beside = Image::requirementsFor(device, *companion);
-                const VkDeviceSize after = alignUp(place.mOffset + Image::bytesFor(device, image), beside.alignment);
-                mCompanion = Image(device, *companion, *place.mMemory, after, companionName);
-            }
+            assert(place.mOffset % layout.mPrice.mAlignment == 0 && "a texture's slot begun off its alignment");
+            mImage = Image(device, layout.mImage, *place.mMemory, place.mOffset, name);
+            if (layout.mCompanion.has_value())
+                mCompanion = Image(device, layout.mCompanion->mImage, *place.mMemory,
+                    place.mOffset + layout.mCompanion->mOffset, companionName);
         }
         else
         {
-            mImage = Image(MemoryUse::Essential, device, image, name);
-            if (companion.has_value())
-                mCompanion = Image(MemoryUse::Essential, device, *companion, companionName);
+            mImage = Image(MemoryUse::Essential, device, layout.mImage, name);
+            if (layout.mCompanion.has_value())
+                mCompanion = Image(MemoryUse::Essential, device, layout.mCompanion->mImage, companionName);
         }
         mShape = shape;
-        mBytes = price(device, shape).value_or(ContentPrice{}).mBytes;
+        mBytes = layout.mPrice.mBytes;
     }
 
     void Texture::standFile(const Device& device, Batch& batch, TextureArrival& arrival, const TextureData& data,
@@ -384,7 +399,6 @@ namespace Rtx
                 assert(slot.mStoodAt == dropping->mFrom && "a texture dropped from another slot than it stands in");
                 replace(slot);
                 slot.mStoodAt = Rtx::Slot{};
-                count(slot);
                 owe(dropping->mTexture);
             }
         }
@@ -405,8 +419,11 @@ namespace Rtx
     {
         reserve(std::size_t{ stand.mTexture.at() } + 1);
         Slot& slot = mSlots[stand.mTexture];
-        assert((!stand.mFrom.has_value() || slot.mStoodAt == *stand.mFrom)
-            && "a texture stood again from another slot than it stands in");
+        if (stand.mFrom.has_value())
+        {
+            assert(slot.mStoodAt == *stand.mFrom && "a texture stood again from another slot than it stands in");
+            assert(slot.mGeneration == stand.mGeneration && "a texture stood again from another tenant's");
+        }
 
         // Named only where a capture or a validation message could read it back.
         std::string name;

@@ -532,9 +532,8 @@ namespace Rtx::Shaders
         /// shared across geometries and the binding is each geometry's own.
         uint mUnitSets;
 
-        /// Where this mesh's posed vertices sit among the deforming meshes' (`Rtx::MeshRange::
-        /// mBindOffset`), or `NO_RUN` for a mesh that stands: what lets a hit on a body read where its
-        /// triangle stood last frame.
+        /// Where this mesh's posed vertices sit among the deforming meshes' (`Rtx::DeformedBy::mBindOffset`), or
+        /// `NO_RUN` for a mesh that stands: what lets a hit on a body read where its triangle stood last frame.
         uint mBindOffset;
 
         /// What a vertex id is moved by to name its normal and its tangent: nought for a mesh that
@@ -1090,7 +1089,7 @@ namespace Rtx::Shaders
         float mWidth;
 
         /// The bake of the sprite texture's alpha, or `NO_TEXTURE` for one lit as a flat card.
-        /// `Rtx::TextureKind::SpriteLight` says what it holds and `spritesAlong` how it is read.
+        /// `Rtx::SpriteLightTexture` says what it holds and `spritesAlong` how it is read.
         uint mLighting;
 
 #ifdef RTX_HOST

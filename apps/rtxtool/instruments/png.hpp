@@ -30,10 +30,24 @@ namespace RtxTool
     /// A picture read back, of either depth: tightly packed RGBA, top row first, every channel on
     /// the sixteen-bit scale. **An eight-bit level `v` reads as `257 v`**, which maps nought to 255
     /// onto nought to 65535 exactly, so a picture and a mean of pictures compare on one scale.
-    struct PngImage
+    ///
+    /// **Four samples a pixel, `width × height` of them**, held by the one constructor, so a reader indexes by the
+    /// sides and never asks the length. A picture of no pixels is one: what a file that was not there compares as.
+    class PngImage
     {
-        std::uint32_t mWidth = 0;
-        std::uint32_t mHeight = 0;
+    public:
+        PngImage(std::uint32_t width, std::uint32_t height, std::vector<std::uint16_t> samples);
+
+        std::uint32_t getWidth() const { return mWidth; }
+        std::uint32_t getHeight() const { return mHeight; }
+        std::span<const std::uint16_t> getSamples() const { return mSamples; }
+
+        /// The samples to write over, never more or fewer of them.
+        std::span<std::uint16_t> getSamples() { return mSamples; }
+
+    private:
+        std::uint32_t mWidth;
+        std::uint32_t mHeight;
         std::vector<std::uint16_t> mSamples;
     };
 

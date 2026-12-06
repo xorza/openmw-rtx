@@ -43,14 +43,14 @@
 #include <components/nifosg/controller.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/colour.hpp>
-#include <components/rtx/mirror/cells/modelmaterials.hpp>
-#include <components/rtx/mirror/cells/nightday.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
-#include <components/rtx/mirror/cells/templatewalk.hpp>
 #include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/templates/modelmaterials.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
@@ -402,6 +402,24 @@ namespace Rtx::Testing
                 EXPECT_TRUE(next.mRefused.empty()) << "a refusal carried into the next model";
                 EXPECT_EQ(next.mParts.size(), 1u);
             }
+
+            // **And a part past the most a model stands** (`PreparedModel::sPartsMost`), a count the file states and
+            // the placer narrowed to sixteen bits under an assert alone: a model one short of it takes the next
+            // drawable, and the one after is left out with nothing of it read into the model.
+            static_assert(PreparedModel::sPartsMost == 65535);
+            PreparedModel full;
+            full.mParts.resize(PreparedModel::sPartsMost - 1);
+            osg::ref_ptr<osg::Group> two = new osg::Group;
+            two->addChild(makeQuad());
+            two->addChild(makeQuad());
+            walk.read(*two, ~0u, full, content);
+            ASSERT_EQ(full.mParts.size(), PreparedModel::sPartsMost);
+            EXPECT_EQ(full.mParts.back().mDrawable.get(), two->getChild(0));
+            EXPECT_EQ(full.mRefused, "its parts past the 65535 a model stands are left out");
+            PreparedModel one;
+            walk.read(*two->getChild(0), ~0u, one, content);
+            EXPECT_EQ(full.mStreams.getContentBytes(), one.mStreams.getContentBytes())
+                << "the part left out left streams behind";
         }
 
         /// **A model's materials are read with none of its meshes, each chain of state sets once**: two quads under

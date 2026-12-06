@@ -485,6 +485,24 @@ namespace Rtx
         return faces;
     }
 
+    void MeshReader::forgetFaces()
+    {
+        mFacesOf = nullptr;
+        mFaces.clear();
+        mFaceIndex.clear();
+        mFacePositions.clear();
+        mFaceNormals.clear();
+        mFaceTriangles.clear();
+    }
+
+    void MeshReader::letGoOfModel(Released& released)
+    {
+        released.keep(mFacesOf);
+        for (const ShapeFaces& faces : mFaces)
+            released.keep(faces.mGeometry);
+        forgetFaces();
+    }
+
     void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self, const osg::BoundingBoxf& reach)
     {
         mBesidePositions.clear();
@@ -495,12 +513,8 @@ namespace Rtx
 
         if (mFacesOf.get() != &model)
         {
+            forgetFaces();
             mFacesOf = &model;
-            mFaces.clear();
-            mFaceIndex.clear();
-            mFacePositions.clear();
-            mFaceNormals.clear();
-            mFaceTriangles.clear();
         }
 
         // One set of normals for two places in the model is a split that is right for one of them.

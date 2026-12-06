@@ -210,6 +210,13 @@ rules the user's (`research/2026-12-04-repack-heap-by-owner.md`).
   largest buffer fails through its hand (`FeedFailed`). Refused: an admission value of its own, a second way for
   residency to file a refusal; a reserve answering nothing, which reads as no room and is asked again each
   hand-over.
+- **A chain the system's memory has no room to make defers its request, and a failure is the file's**
+  (`FeedDeferred`): a file the trace reads as it stands is handed over so, and one it cannot is asked again after a
+  wait that doubles to `ArenaBlocks::sAskAgainMost`, standing meanwhile as it stood. A change of cells does not wait
+  for it and a picture kept does, by the user's decision: the loading screen brings no memory, and a tile painted
+  with a stand-in is kept in the save. Refused: failing the row for its tenant's life, which made a moment's
+  shortage the texture's for the session; a wait of two fields, a frame and a count, either set without the other;
+  a wall clock, which a repeated run does not share.
 - **A chain holds sixteen levels at the most, a side of 32768** (`sChainLevelsMost`), and a longer side is refused
   where it is described. Refused: a table sized to a header's word, which a crafted one sets.
 - **Residency's one open frame is an assert and an order**, the hook called after the close. Refused: a scoped frame,
@@ -272,11 +279,6 @@ implemented by upstream's OSG manager and by `MyGUIRtx::RenderManager` over `Rtx
 textures and one call that draws triangles. A picture inside the interface is traced from a scene of its own, with no
 history.
 
-- **The frame a loading screen holds up is written through its texture's own lock, and no picture of it is kept**
-  (`FrameReader::freeze`): the bytes a lock lends are the renderer's, where an image under a shared texture stood
-  in main memory for the session, 33 MB at 3840 by 2160. The texture is the interface's, which ends before the
-  renderer does. Refused: a handle the frame reader owns, which ended the texture through an interface already
-  gone.
 - **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
   (`GuiDrawer::present`), so no frame defers the interface's vertices for a submit nothing makes, as a minimised
   window's did (GitHub #94). Refused: no interface on an unshown frame, which leaves a screenshot without it.
@@ -315,7 +317,7 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 | `frame/`            | what a frame is asked for and sampled with: the camera, the reconstruction |
 | `world/`            | the sky, the air and the water a frame is told, and the sea's waves      |
 | `renderer/`         | `Rtx::Renderer` and what it hands, reports and writes                    |
-| `mirror/`           | the walk from the scene graph, how it reads a surface and a lamp; the cell ring in `cells/` |
+| `mirror/`           | the walk from the scene graph, how it reads a surface and a lamp; a model's template in `templates/`, the cell ring in `cells/` |
 | `prepare/`          | the loading screen's walk of every model the content names into the store |
 | `environment/`      | the sky read out of the content files                                    |
 | `view/`             | the pictures traced away from the eye                                    |
@@ -402,6 +404,11 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 `mirror/cells/` stands the world past the loaded cells, which rays reach: the ground, the statics as instances of
 their templates, the lamps. A reader thread prepares cells and the frame adopts them.
 
+- **The ring's files stand by the thread that owns them, in the order they include each other**: `templates/`
+  beside it, what any thread reads of a model and knows no cell; `cells/read/`, what the reader thread is made from
+  and what it makes; `cells/supply/`, the hand-over; `cells/`, the frame's. `RtxSourceTreeTest` holds the order and
+  the fence. Refused: one flat folder, under which the loading screen's walk included a cell's world for a model's
+  template, and the table and the supply included each other.
 - **One table between the frame and the cell reader, a record a cell** (`Rtx::CellTable`), each read a stage under one
   monitor; the thread is `CellSupply`'s and the policy `CellStreamer`'s. Refused: request lists re-sent as the eye
   moved, kept in step by hand; one class of the thread, the lock and the policy.
@@ -412,6 +419,12 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   behind, the batch behind a threshold.
 - **The reader runs at most `CellTable::sReadAheadMost` reads ahead of the frame**, and lends cells and models and
   nothing else. Refused: a ground texture's reading lent and given back, a fourth stream of returns.
+- **No read waits outside a band, and a settled walk waits for the nearest read any band lacks**
+  (`CellTable::retarget`, `findOwed`), by the user's decision, so the cell a settled frame adopts is the targets'
+  answer and never the reader's clock; the kept ring keeps what the frame adopted. Refused: a read kept while the
+  ring keeps its cell, adopted or withdrawn by whether the reader had filed it when the band moved; a wait for the
+  eye's band alone, after which a predicted band's cell was adopted on whichever frame it arrived
+  (`research/2026-12-06-a-settled-walk-waits-for-every-band.md`).
 - **What the frame gives back is appended into room the reader made when it lent it** (`CellReturns::makeRoom`), so a
   publish reaches the heap for nothing. Refused: a list grown where it is appended, under the lock.
 - **The world is whole before a frame shows it** (`Renderer::standWhole`), at a door, a load and a crossing alike:
@@ -541,6 +554,11 @@ screen.
   decision. Refused: a child tool behind a pipe; a launcher tab, a second route.
 - **The preparation's memory is dispatched**, by the user's decisions: the largest queued chain that fits the budget
   goes first and smaller ones backfill (EASY, Lifka 1995). Refused: a semaphore, which blocks on its head.
+- **A job's keys say what it owes**: a chain made alone is admitted inside the preprocessor's run, after its key is
+  noted and the store asked, so one not admitted leaves a key the store does not hold and its job is walked at the
+  next start (`PreparationManifest::standingDigest`). Refused: a count of chains unmade beside the keys, a second
+  statement of them; admitting before the lookup, which asked the system's memory for a chain the store held; a
+  retry inside the run, which waits on memory nothing in the run frees.
 - **The preparation is incremental by each file's stamp; the lookup is by content**, as ccache's direct mode: a lying
   stamp costs a miss, never a wrong answer.
 - **The key is the content** (`ContentStore::Key`): the pass's name and version and every byte it reads. Refused: path,
@@ -700,6 +718,13 @@ screen.
   (`research/2026-11-30-bc7-decode-cost.md`). Refused: the file's `_SRGB` flag deciding. BC6H stays refused.
 - **A BC7 file's chain keeps its finest as the file holds it**. Refused: the finest encoded again, a second
   generation of BC7's loss.
+- **A block's alpha has one reader, rounded to the nearest byte, and BC2's and BC3's colour is four colours whatever
+  the endpoints' order**, as
+  [EXT_texture_compression_s3tc](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt)
+  states both: the three-colour mode is BC1's alone, and DXT5's alpha is exact fractions over 7 and 5. Refused:
+  rgbcx's `unpack_bc3`, which floors the alpha and takes BC1's three-colour branch; two bodies and a test that they
+  agree; BC4 and BC5 through the rounded reader too, which moves every stored normal chain by under one step of 255
+  and has no second reader to disagree with.
 - **A coarser level is encoded on the host in the file's format**, through rgbcx and bc7enc, made faster where they
   stand (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: an encoder of our own; encoding on the device.
 - **A file is read and its chain built on a worker**, a slot standing in until both land, and **a texture the device
@@ -1116,28 +1141,21 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
 | `rtx-gpu-tests`    | what opens a device; fails without one                   |
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
 
-- **A stop is a place, a schedule and what it writes, and a view is a place and the route it flies**
-  (`RtxTool::Place`, `Stop`, `View`): a film's key, a finding's place and where a window was left are places, and
-  only a stop carries a schedule and actions. A stop's motion is one of standing, a route or a track, and a span
-  one of frames, seconds or until closed, as `std::chrono` keeps a point apart from a length. Refused: one `Stop`
-  for all of them, whose schedule a view could state and no reader of a view meant.
-- **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks
-  the process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is under test with no engine.
-  Refused: folders made and the registry written where a command is framed, which a test of the frame then did
-  too.
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move. Refused:
   counting from the stop's first frame, under which two runs of one binary drew one place differently.
-- **A stop is a place, a schedule and what it writes** (`RtxTool::Place`, `Stop`): a view, a film's key, a finding's
-  place, the standing note and where a run was left are each a place, and a view the place and the route it flies.
-  Refused: one `Stop` for all of them, whose schedule and actions a view could state and nothing read.
+- **A stop is a place, a schedule and what it writes** (`RtxTool::Place`, `Stop`, `View`): a view, a film's key, a
+  finding's place, the standing note and where a run was left are each a place, and a view the place and the route
+  it flies. Refused: one `Stop` for all of them, whose schedule and actions a view could state and nothing read.
 - **A stop's motion is one of standing, a route or a track, and its span one of frames, seconds or until closed**
-  (`Motion`, `BenchSpan`). Refused: optionals and a sentinel side by side, each reader deciding which wins.
+  (`Motion`, `BenchSpan`), as `std::chrono` keeps a point apart from a length. Refused: optionals and a sentinel
+  side by side, each reader deciding which wins.
 - **A camera's path owns its points and a track is the path and when each point is passed** (`CameraPath`, `KeyTiming`);
   the path keeps whether a point was told to rest, which a track's facing stops at where its eye may stand still without
   one. Refused: keys that carried each eye beside a path built of them.
 - **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
-  process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is made under test and leaves nothing
-  behind. Refused: folders made where a run is planned and settings written where a command is framed.
+  process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is made under test, with no engine, and
+  leaves nothing behind. Refused: folders made where a run is planned and settings written where a command is
+  framed, which a test of the frame then did too.
 - **A run is a sequence of phases, one step a way a stop ends** (`RunSequence`), and a profile the upscaler cannot trace
   is refused as the renderer is made, of every run (`refusalOf`). Refused: the refusal where a tour plans, a traced
   frame too late.

@@ -20,8 +20,6 @@
 #include <components/rtx/scene/uvdensity.hpp>
 #include <components/rtx/shaders/tangent.h>
 
-#include "cellworld.hpp"
-
 namespace Rtx
 {
     namespace
@@ -67,6 +65,8 @@ namespace Rtx
         Terrain::BufferCache buffers;
         copyGrid(buffers, static_cast<std::uint32_t>(mVerts), mGridIndices, mGridCorners);
         copyGrid(buffers, 2, mQuadIndices, mQuadCorners);
+        mGridIndexKey = sharedIndexKeyOf(mGridIndices);
+        mQuadIndexKey = sharedIndexKeyOf(mQuadIndices);
     }
 
     osg::Vec4f GroundReader::diffuseTransform(const std::int32_t tileCount)
@@ -125,6 +125,7 @@ namespace Rtx
                 into.mNormals.push_back(Shaders::packNormal(normal));
             into.mTexCoords = mGridCorners;
             into.mIndices = mGridIndices;
+            into.mSharedIndexKey = mGridIndexKey;
 
             // Decoded here, because a hit interpolates between two of these. The land stores a
             // byte a channel and the trace works in light, and the two orders do not agree: a
@@ -154,6 +155,7 @@ namespace Rtx
 
             into.mTexCoords = mQuadCorners;
             into.mIndices = mQuadIndices;
+            into.mSharedIndexKey = mQuadIndexKey;
         }
 
         // Bounded and keyed here, on the reader's thread, and not where the frame adopts it.

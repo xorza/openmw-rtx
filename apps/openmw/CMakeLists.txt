@@ -684,6 +684,7 @@ target_sources(
         mwrender/rtx/framereader.cpp
         mwrender/rtx/headersources.cpp
         mwrender/rtx/keptsources.cpp
+        mwrender/rtx/frameledger.cpp
         mwrender/rtx/frametimer.cpp
         mwrender/rtx/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
@@ -701,13 +702,17 @@ target_sources(
         mwrender/rtx/tracedterrain.cpp
         mwrender/rtx/traceclocks.cpp
         mwrender/rtx/tracedview.cpp
+        mwrender/rtx/scenecontent.cpp
+        mwrender/rtx/storepreparation.cpp
         mwrender/rtx/vfsstamps.cpp
         mwrender/rtx/viewqueue.cpp
         mwrender/rtx/worldmirror.cpp
         mwrender/sceneframe.cpp
         mwrender/screenshotmanager.cpp
+        mwrender/simulationfacts.cpp
         mwrender/sky.cpp
         mwrender/skyutil.cpp
+        mwrender/terrainsettings.cpp
         mwrender/terrainstorage.cpp
         mwrender/texturereport.cpp
         mwrender/transparentpass.cpp
@@ -784,6 +789,7 @@ target_sources(
                 mwrender/rtx/debugwalk.hpp
                 mwrender/rtx/framereader.hpp
                 mwrender/rtx/framereport.hpp
+                mwrender/rtx/frameledger.hpp
                 mwrender/rtx/frametimer.hpp
                 mwrender/rtx/headersources.hpp
                 mwrender/rtx/keptsources.hpp
@@ -805,6 +811,8 @@ target_sources(
                 mwrender/rtx/tracedterrain.hpp
                 mwrender/rtx/traceclocks.hpp
                 mwrender/rtx/tracedview.hpp
+                mwrender/rtx/scenecontent.hpp
+                mwrender/rtx/storepreparation.hpp
                 mwrender/rtx/vfsstamps.hpp
                 mwrender/rtx/viewqueue.hpp
                 mwrender/rtx/viewschedule.hpp
@@ -812,9 +820,11 @@ target_sources(
                 mwrender/sceneframe.hpp
                 mwrender/screenshotmanager.hpp
                 mwrender/searules.hpp
+                mwrender/simulationfacts.hpp
                 mwrender/sky.hpp
                 mwrender/skystate.hpp
                 mwrender/skyutil.hpp
+                mwrender/terrainsettings.hpp
                 mwrender/terrainstorage.hpp
                 mwrender/texturereport.hpp
                 mwrender/transparentpass.hpp

@@ -22,8 +22,8 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/rtx/mirror/cells/groundreader.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
+#include <components/rtx/mirror/cells/read/groundreader.hpp>
+#include <components/rtx/mirror/cells/read/preparedground.hpp>
 #include <components/terrain/buffercache.hpp>
 #include <components/terrain/defs.hpp>
 #include <components/vfs/pathutil.hpp>

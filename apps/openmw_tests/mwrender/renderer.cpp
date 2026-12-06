@@ -35,6 +35,7 @@
 #include <apps/openmw/mwrender/rendersupport.hpp>
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
+#include <apps/openmw_tests/settingscope.hpp>
 #include <components/misc/frameclock.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -266,8 +267,8 @@ namespace MWRender
         /// height, 1280 × 1080 / 720 = 1920 wide, and (2560 − 1920) / 2 = 320 beside it.
         TEST(RendererTest, thePresentationIsAppliedWhenItMovesAndOnlyThen)
         {
-            Settings::video().mResolutionX.set(0);
-            Settings::video().mResolutionY.set(0);
+            const TestingOpenMW::SettingScope<std::int32_t> width(Settings::video().mResolutionX, 0);
+            const TestingOpenMW::SettingScope<std::int32_t> height(Settings::video().mResolutionY, 0);
             Misc::LoopClock wall;
             RecordingRenderer renderer(wall);
 
@@ -292,9 +293,6 @@ namespace MWRender
             EXPECT_EQ(renderer.getPresentation().mFrame, osg::Vec2i(1280, 720)) << "the frame kept its size";
             EXPECT_EQ(renderer.getPresentation().mShownOrigin, osg::Vec2i(320, 0));
             EXPECT_EQ(renderer.getPresentation().mShownSize, osg::Vec2i(1920, 1080));
-
-            Settings::video().mResolutionX.set(0);
-            Settings::video().mResolutionY.set(0);
         }
 
         /// The storage a world would stand in, which none does: what `attachWorld` is handed where

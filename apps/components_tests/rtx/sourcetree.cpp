@@ -612,17 +612,17 @@ namespace Rtx
             EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
         }
 
-        /// One library's or program's folders in the order they may include each other: a folder
-        /// includes only the folders before it, and a folder inside one of them is a part of it,
-        /// which the two may both reach into. `""` is a file straight under the root, which the
-        /// tree spells from the source root.
+        /// One library's or program's folders in the order they may include each other, or those of one of its
+        /// folders: a folder includes only the folders before it, and a folder inside one of them is a part of it,
+        /// which the two may both reach into unless an order of its own says otherwise. `""` is a file straight
+        /// under the root, which the tree spells from the source root.
         struct FolderOrder
         {
             std::string_view mRoot;
             std::vector<std::string_view> mOrder;
         };
 
-        const std::array<FolderOrder, 7> sFolderOrders{
+        const std::array<FolderOrder, 8> sFolderOrders{
             FolderOrder{ "components/rtx",
                 { "shaders", "common", "image", "scene", "preprocess", "frame", "world", "renderer", "mirror",
                     "prepare", "environment", "view", "tables" } },
@@ -634,6 +634,25 @@ namespace Rtx
             FolderOrder{ "apps/openmw/mwrender/rtx", { "" } },
             FolderOrder{ "apps/rtxtool", { "instruments", "model", "" } },
             FolderOrder{ "apps/rtxbuild", { "" } },
+            // The cell ring by the thread that owns a file: the reader's, the hand-over, the frame's.
+            FolderOrder{ "components/rtx/mirror/cells", { "read", "supply", "" } },
+        };
+
+        /// A folder and one it includes nothing of, where no order says so: the two stand in one layer, or the
+        /// second is another program's.
+        struct Fence
+        {
+            std::string_view mFolder;
+            std::string_view mNever;
+            std::string_view mWhy;
+        };
+
+        constexpr std::array<Fence, 3> sFences{
+            Fence{ "components/rtx/mirror/templates", "components/rtx/mirror/cells/",
+                "a model's template is read with no world around it" },
+            Fence{ "components/rtx/prepare", "components/rtx/mirror/cells/",
+                "the loading screen's walk reads templates and no cell" },
+            Fence{ "apps/rtxtool/instruments", "apps/openmw/", "an instrument knows no world" },
         };
 
         /// **The backend reaches into the core up to the renderer and no further**: what the core makes after
@@ -752,6 +771,35 @@ namespace Rtx
                     if (!met.contains(folder))
                         found.push_back(std::string(order.mRoot) + ": `" + std::string(folder)
                             + "` is in the order and holds no file — drop it");
+            }
+
+            // A folder under an order of its own is walked by its library's too, and a line both refuse is said once.
+            std::ranges::sort(found);
+            found.erase(std::ranges::unique(found).begin(), found.end());
+            EXPECT_TRUE(found.empty()) << joined(found);
+        }
+
+        /// **A fenced folder includes nothing past its fence** (`sFences`): what the folders' order cannot say,
+        /// since a folder beside another in one layer may include it. Read off the lines of the folder's own
+        /// files, as the order is.
+        TEST_F(RtxSourceTreeTest, aFencedFolderIncludesNothingPastItsFence)
+        {
+            std::vector<std::string> found;
+            for (const Fence& fence : sFences)
+            {
+                std::size_t includes = 0;
+                for (const std::filesystem::path& file : sTree->filesUnder(sRoot / fence.mFolder))
+                    for (const std::string& line : sTree->linesOf(file))
+                    {
+                        const std::optional<Included> included = includedBy(line);
+                        if (!included.has_value())
+                            continue;
+                        ++includes;
+                        if (!included->mQuoted && included->mPath.starts_with(fence.mNever))
+                            found.push_back(std::format("{}: <{}> — {}", genericName(file.lexically_relative(sRoot)),
+                                included->mPath, fence.mWhy));
+                    }
+                EXPECT_GT(includes, 0u) << fence.mFolder << " includes nothing, so its fence matches nothing";
             }
 
             EXPECT_TRUE(found.empty()) << joined(found);
@@ -916,31 +964,38 @@ namespace Rtx
             return files;
         }
 
-        /// **Every file under the backend's shaders is named in its CMake file**: an entry shader left
-        /// out of `RTX_SHADERS` is never built and fails only when a pass asks for it, and an
-        /// include or a shared header left out is one the IDE lists nowhere. Named as `shaders/…`,
-        /// which is how every list there spells it.
-        TEST_F(RtxSourceTreeTest, everyShaderFileIsNamedInTheBackendsCMakeFile)
+        /// **Every file of the core and of the backend is named in its folder's CMake file**: an entry shader left out
+        /// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
+        /// layer's file set is one no IDE lists and no install carries. Named from the folder, which is how every
+        /// list there spells it; the CMake file, the linter's and a document are files of no list.
+        TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile)
         {
-            std::set<std::string, std::less<>> named;
-            for (const std::string& line : sTree->linesOf(sBackend / "CMakeLists.txt"))
-            {
-                std::size_t at = 0;
-                while ((at = line.find("shaders/", at)) != std::string::npos)
-                {
-                    const std::size_t end = line.find_first_of(" \t()\"", at);
-                    named.insert(line.substr(at, end == std::string::npos ? std::string::npos : end - at));
-                    at = end == std::string::npos ? line.size() : end;
-                }
-            }
-
-            ASSERT_FALSE(named.empty()) << "the backend's CMake file names no shader";
             std::vector<std::string> found;
-            for (const std::filesystem::path& file : sTree->filesUnder(sBackend / "shaders"))
+            for (const std::filesystem::path& folder : { sCore, sBackend })
             {
-                const std::string relative = genericName(file.lexically_relative(sBackend));
-                if (!named.contains(relative))
-                    found.push_back(relative + " is named in no list of components/rtxvulkan/CMakeLists.txt");
+                std::set<std::string, std::less<>> named;
+                for (const std::string& line : sTree->linesOf(folder / "CMakeLists.txt"))
+                {
+                    constexpr std::string_view between = " \t()\"";
+                    for (std::size_t at = line.find_first_not_of(between); at != std::string::npos;)
+                    {
+                        const std::size_t end = line.find_first_of(between, at);
+                        named.insert(line.substr(at, end == std::string::npos ? std::string::npos : end - at));
+                        at = end == std::string::npos ? end : line.find_first_not_of(between, end);
+                    }
+                }
+
+                const std::string list = genericName((folder / "CMakeLists.txt").lexically_relative(sRoot));
+                ASSERT_FALSE(named.empty()) << list << " names no file";
+                for (const std::filesystem::path& file : sTree->filesUnder(folder))
+                {
+                    const std::string name = genericName(file.filename());
+                    if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md")
+                        continue;
+                    const std::string relative = genericName(file.lexically_relative(folder));
+                    if (!named.contains(relative))
+                        found.push_back(std::format("{} is named in no list of {}", relative, list));
+                }
             }
 
             EXPECT_TRUE(found.empty()) << joined(found);

@@ -529,7 +529,7 @@ namespace Rtx::Testing
             EXPECT_EQ(boneAt(mScene.getMeshPose(standing), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 11.0f))
                 << "the sweep kept the actor from the cell that unloaded";
             EXPECT_EQ(mScene.deformers().getRows().size(), 2u) << "a rig is a slot and keeps its index";
-            EXPECT_EQ(mScene.deformers().getHolds(mScene.meshes().getRows()[standing].mDeformer), 1u)
+            EXPECT_EQ(mScene.deformers().getHolds(mScene.meshes().getRows()[standing].mDeformed.value().mDeformer), 1u)
                 << "the rig of the one that left went with it and the survivor's stayed";
         }
 
@@ -707,7 +707,7 @@ namespace Rtx::Testing
             // so reclaiming one renumbers the rest and rebuilds the array, a fifth of a second to save a texture's
             // bytes. What goes is what was in it.
             EXPECT_EQ(mScene.textures().getRows().size(), 1u);
-            EXPECT_TRUE(mScene.textures().getRows()[TextureIndex(0)].mPath.value().empty())
+            EXPECT_TRUE(pathOf(mScene.textures().getRows()[TextureIndex(0)]).empty())
                 << "a texture nothing names was kept";
         }
 

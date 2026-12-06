@@ -1,7 +1,7 @@
 """`omw lint [check...]`: the checks CI runs besides the formatting, run by the gate through the same code: upstream's
-file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver and audit of the
-workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so run in a leg that
-holds the set.
+file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver, the driver's own tests
+and the audit of the workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so
+run in a leg that holds the set.
 
 **Ruff, mypy and zizmor are the driver's own** (`deps`), fetched at the versions and digests `pins.py` names and
 never installed: one of each on every desk and CI, and no part of a check is whatever an index serves that day."""
@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unittest
 from collections.abc import Callable
 from pathlib import Path
 
@@ -126,13 +127,55 @@ def _driver() -> list[str]:
     return found
 
 
+def _driver_tests() -> list[str]:
+    """The driver's own tests, in this process, which take a second: the one statement of how they run, for the
+    gate and for CI."""
+    tools = ROOT / "tools"
+    suite = unittest.defaultTestLoader.discover(str(tools / "omw" / "tests"), top_level_dir=str(tools))
+    passed = unittest.TextTestRunner(verbosity=0).run(suite).wasSuccessful()
+    return [] if passed else ["the driver's tests failed"]
+
+
 # The image every Linux build runs in, pinned by digest in one place: the release base's `FROM`.
 RELEASE_BASE_FILE = Path("env") / "release-base.Dockerfile"
 
 
+# The paths a merge of upstream keeps deleted, a line each, which `upstream.yml` reads, and the note that says which
+# of the fork's deletions are kept so.
+KEPT_DELETED_FILE = Path(".github") / "kept-deleted.txt"
+UPSTREAM_NOTE = Path(".notes") / "UPSTREAM.md"
+
+
 def _workflows() -> list[str]:
-    """zizmor, offline, and every workflow's container the release base's image: a finding is a failure."""
-    return _containers(ROOT) + _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+    """zizmor, offline, every workflow's container the release base's image, and the paths a merge keeps deleted:
+    a finding is a failure."""
+    return _containers(ROOT) + _kept_deleted(ROOT) + _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+
+
+def _kept_deleted(root: Path) -> list[str]:
+    """**A path a merge keeps deleted is one the tree has not got, and every path the note calls kept deleted is
+    listed.** The workflow hands each line to `git rm` as it stands, so a line is one path, once, and nothing else;
+    a path listed that the tree holds is one the next merge of upstream would delete. The note says it of the
+    backticked paths in a parenthesis that ends `, kept deleted)`."""
+    name = KEPT_DELETED_FILE.as_posix()
+    lines = read_text(root / KEPT_DELETED_FILE).splitlines()
+    found = []
+    for number, line in enumerate(lines, 1):
+        if not line or line != line.strip():
+            found.append(f"{name}:{number}: a line is one path and nothing else")
+        elif line in lines[:number - 1]:
+            found.append(f"{name}:{number}: {line} is listed twice")
+        elif (root / line).exists():
+            found.append(f"{name}:{number}: {line} is in the tree, and the next merge of upstream would delete it")
+
+    def listed(path: str) -> bool:
+        return any(path == line or (line.endswith("/") and path.startswith(line)) for line in lines)
+
+    note = " ".join(read_text(root / UPSTREAM_NOTE).split())
+    for said in re.findall(r"\(([^()]*), kept deleted\)", note):
+        found += [f"{UPSTREAM_NOTE.as_posix()}: {path} is called kept deleted, and {name} does not list it"
+                  for path in re.findall(r"`([^`]+)`", said) if not listed(path)]
+    return found
 
 
 def _containers(root: Path) -> list[str]:
@@ -156,6 +199,7 @@ CHECKS: dict[str, Callable[[], list[str]]] = {
     "pragmas": _pragmas,
     "translations": _translations,
     "driver": _driver,
+    "driver-tests": _driver_tests,
     "workflows": _workflows,
 }
 

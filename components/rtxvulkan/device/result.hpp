@@ -26,6 +26,14 @@ namespace Rtx
     /// the fault, which is the one moment that question may be asked. `VK_INCOMPLETE` is a failure
     /// here; `enumerateVk` is the one caller that answers it. One overload wherever a device
     /// stands, so no call that can lose it takes the path that cannot say so (`RtxSourceTreeTest`).
+    ///
+    /// **A `DeviceError` raised with a device standing ends that device's use.** Nothing catches one to go on
+    /// with the device it came from: a start that raises ends in the error box, a run is abandoned, a teardown
+    /// reports (`tearDown`). So a call that raises between two steps owes what it owns its release, which its
+    /// members' destructors give, and owes nobody the state it stood in before: a batch whose blocks went back
+    /// ahead of the wait that raised (`Batch::flush`), a block stood before its buffer was bound
+    /// (`ContentArena::collect`), an acquire slot passed before its image was taken (`Presenter`) are read by
+    /// nothing again. A caller that would go on after one owes those places the strong guarantee first.
     void checkVk(const Device& device, VkResult result, const char* call);
 
     /// The same for a call on the instance or a physical device, which no device stands behind to

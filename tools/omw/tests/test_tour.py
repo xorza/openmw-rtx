@@ -10,7 +10,7 @@ from omw.build import Build
 from omw.exitstatus import ExitStatus
 from omw.record import read_record
 from omw.system import Refusal
-from omw.tour import RECORD, Content, Outcome, plan, read_counts, run, table, wants_each, worst
+from omw.tour import RECORD, Content, Outcome, plan, read_counts, run, table, wants_each
 
 
 class PlanTest(unittest.TestCase):
@@ -38,14 +38,6 @@ class ReportTest(unittest.TestCase):
                   '{"place": {"view": "leg-2"}}\n{"findings": {"faults": 2, "costs": 7, "expected": 1}}\n')
         self.assertEqual(read_counts(read_record(stated)), (2, 7))
         self.assertIsNone(read_counts(read_record('{"header": {}}\n')))
-
-    def test_the_worst_status_is_a_refusal_then_a_failure_then_a_difference(self):
-        self.assertEqual(worst([0, 3, 1]), ExitStatus.FAILED)
-        self.assertEqual(worst([0, 2, 1]), ExitStatus.REFUSED)
-        self.assertEqual(worst([0, 3]), ExitStatus.DIFFERED)
-        self.assertEqual(worst([0, 0]), ExitStatus.PASSED)
-        self.assertEqual(worst([0, -11]), ExitStatus.FAILED, "a crash's signal is a failure")
-        self.assertEqual(worst([]), ExitStatus.PASSED)
 
     def test_the_table_is_a_content_a_line(self):
         self.assertEqual(table([Outcome("vanilla", 0, 0, 3), Outcome("mfr", -11, None, None)]).splitlines(), [

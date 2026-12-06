@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+#include <type_traits>
+#include <variant>
 
 #include <osg/Vec3f>
 #include <osg/Vec4f>
@@ -39,7 +41,7 @@ namespace Rtx
     void packRig(
         const Shaders::GpuBone& transform, const std::span<const Shaders::GpuBone> bones, std::vector<PoseWord>& into)
     {
-        into.resize(poseWordsFor(Deform::Rig, static_cast<std::uint32_t>(bones.size())));
+        into.resize(rigPoseWords(static_cast<std::uint32_t>(bones.size())));
         const std::span<PoseWord> words(into);
         layBone(transform, words.first(3));
         for (std::size_t at = 0; at < bones.size(); ++at)
@@ -50,7 +52,7 @@ namespace Rtx
     {
         // Zeroed whole and then written, so the padding past the last weight is a value two runs
         // agree on: the compare in `pose` reads the whole run, and the digest hashes it.
-        into.assign(poseWordsFor(Deform::Morph, static_cast<std::uint32_t>(weights.size())), PoseWord{});
+        into.assign(morphPoseWords(static_cast<std::uint32_t>(weights.size())), PoseWord{});
         if (!weights.empty())
             std::memcpy(into.data(), weights.data(), weights.size_bytes());
     }
@@ -71,6 +73,28 @@ namespace Rtx
     {
         assert(std::size_t{ at } / 4 < pose.size() && "a weight past the pose");
         return pose[at / 4].mValues[at % 4];
+    }
+
+    Deform kindOf(const Deformer& deformer)
+    {
+        return std::holds_alternative<Rig>(deformer.mBy) ? Deform::Rig : Deform::Morph;
+    }
+
+    std::uint32_t vertexCountOf(const Deformer& deformer)
+    {
+        if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy))
+            return rig->mRuns.mCount;
+
+        const auto& morph = std::get<Morph>(deformer.mBy);
+        return morph.mTargets > 0 ? morph.mOffsets.mCount / morph.mTargets : 0;
+    }
+
+    std::uint32_t poseWordsOf(const Deformer& deformer)
+    {
+        if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy))
+            return rigPoseWords(rig->mBones);
+
+        return morphPoseWords(std::get<Morph>(deformer.mBy).mTargets);
     }
 
     DeformerIndex DeformerTable::take(const Deformer& deformer)
@@ -100,12 +124,7 @@ namespace Rtx
         const Run words = mRuns.allocate(runs);
         const Run shares = influences.empty() ? mInfluences.allocateZeroed(1) : mInfluences.allocate(influences);
 
-        return take(Deformer{
-            .mKind = Deform::Rig,
-            .mRuns = words,
-            .mInfluences = shares,
-            .mRows = rig.mBones,
-        });
+        return take(Deformer{ .mBy = Rig{ .mRuns = words, .mInfluences = shares, .mBones = rig.mBones } });
     }
 
     DeformerIndex DeformerTable::addMorph(const MorphSpec& morph)
@@ -114,21 +133,14 @@ namespace Rtx
         assert(std::ranges::all_of(morph.mOffsets, [](const osg::Vec3f& offset) { return isFinite(offset); })
             && "a morph offset that is not finite, which the resolver refuses");
 
-        return take(Deformer{
-            .mKind = Deform::Morph,
-            .mOffsets = mOffsets.allocate(morph.mOffsets),
-            .mRows = morph.mTargets,
-        });
+        return take(
+            Deformer{ .mBy = Morph{ .mOffsets = mOffsets.allocate(morph.mOffsets), .mTargets = morph.mTargets } });
     }
 
-    bool DeformerTable::pose(const MeshRange& range, const std::span<const PoseWord> words)
+    bool DeformerTable::pose(const DeformedBy& mesh, const std::span<const PoseWord> words)
     {
-        assert(range.deforms() && "a pose for a mesh nothing deforms");
-
-        const Deformer& deformer = rowAt(range.mDeformer);
-
         const std::span<PoseWord> held
-            = mPoses.in(Run{ .mOffset = range.mPoseOffset, .mCount = deformer.getPoseWords() });
+            = mPoses.in(Run{ .mOffset = mesh.mPoseOffset, .mCount = poseWordsOf(rowAt(mesh.mDeformer)) });
         assert(words.size() == held.size() && "a pose written over a run of another length");
         assert(std::ranges::all_of(words, [](const PoseWord& word) {
             return std::ranges::all_of(word.mValues, [](float value) { return std::isfinite(value); });
@@ -136,60 +148,59 @@ namespace Rtx
 
         // Compared rather than trusted, because the walk poses every rig it meets and cannot know
         // which of them the engine animated.
-        if (range.mPosed && std::equal(words.begin(), words.end(), held.begin()))
+        if (mesh.mPosed && std::equal(words.begin(), words.end(), held.begin()))
             return false;
 
         std::copy(words.begin(), words.end(), held.begin());
         return true;
     }
 
-    std::span<const PoseWord> DeformerTable::getMeshPose(const MeshRange& range) const
+    std::span<const PoseWord> DeformerTable::getMeshPose(const DeformedBy& mesh) const
     {
-        assert(range.deforms());
-        return getPoses().subspan(range.mPoseOffset, rowAt(range.mDeformer).getPoseWords());
+        return getPoses().subspan(mesh.mPoseOffset, poseWordsOf(rowAt(mesh.mDeformer)));
     }
 
-    void DeformerTable::release(MeshRange& range)
+    void DeformerTable::release(const DeformedBy& mesh, const std::uint32_t vertices)
     {
-        if (!range.deforms())
+        mBindRuns.release(Run{ .mOffset = mesh.mBindOffset, .mCount = vertices });
+
+        Deformer& deformer = rowAt(mesh.mDeformer);
+        mPoses.release(Run{ .mOffset = mesh.mPoseOffset, .mCount = poseWordsOf(deformer) });
+
+        // The deformer goes with its last mesh, and its runs with it. Nothing downstream is told: what a backend
+        // holds of a deformer is data at an offset, read by no frame once no mesh names it, and the next one to land
+        // in the run is what names it again.
+        if (!dropRow(mesh.mDeformer))
             return;
 
-        mBindRuns.release(Run{ .mOffset = range.mBindOffset, .mCount = range.mVertices.mCount });
-
-        Deformer& deformer = rowAt(range.mDeformer);
-        mPoses.release(Run{ .mOffset = range.mPoseOffset, .mCount = deformer.getPoseWords() });
-
-        // The deformer goes with its last mesh, and its runs with it — every run it holds, and
-        // an empty one is nothing to release. Nothing downstream is told: what a backend holds of
-        // a deformer is data at an offset, read by no frame once no mesh names it, and the next
-        // one to land in the run is what names it again.
-        if (dropRow(range.mDeformer))
-        {
-            mRuns.release(deformer.mRuns);
-            mInfluences.release(deformer.mInfluences);
-            mOffsets.release(deformer.mOffsets);
-            deformer = Deformer{};
-            freeRow(range.mDeformer);
-            mArrived.remove(range.mDeformer);
-        }
-
-        range.mDeformer = sNoRow;
-        range.mPosed = false;
+        std::visit(
+            [&]<class By>(const By& by) {
+                if constexpr (std::is_same_v<By, Rig>)
+                {
+                    mRuns.release(by.mRuns);
+                    mInfluences.release(by.mInfluences);
+                }
+                else
+                    mOffsets.release(by.mOffsets);
+            },
+            deformer.mBy);
+        deformer = Deformer{};
+        freeRow(mesh.mDeformer);
+        mArrived.remove(mesh.mDeformer);
     }
 
-    void DeformerTable::stand(MeshRange& range)
+    DeformedBy DeformerTable::stand(const DeformerIndex deformer, const std::uint32_t vertices)
     {
-        if (!range.deforms())
-            return;
+        assert(vertexCountOf(rowAt(deformer)) == vertices && "a deformer moves exactly the vertices of the mesh on it");
 
-        // A run in the bind table whichever kind it is, because the bind pose is the mesh's
-        // vertices and both kinds are computed from them.
-        range.mBindOffset = mBindRuns.allocate(range.mVertices.mCount).mOffset;
-
-        // And a run of words, zeroed. A first pose may equal them, and `MeshRange::mPosed` is what
-        // says it names the mesh regardless.
-        holdRow(range.mDeformer);
-        range.mPoseOffset = mPoses.allocateZeroed(rowAt(range.mDeformer).getPoseWords()).mOffset;
+        // A run in the bind table whichever kind it is, because the bind pose is the mesh's vertices and both kinds
+        // are computed from them; and a run of words, zeroed.
+        holdRow(deformer);
+        return DeformedBy{
+            .mDeformer = deformer,
+            .mBindOffset = mBindRuns.allocate(vertices).mOffset,
+            .mPoseOffset = mPoses.allocateZeroed(poseWordsOf(rowAt(deformer))).mOffset,
+        };
     }
 
     void DeformerTable::compact()

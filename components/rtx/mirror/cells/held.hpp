@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -18,13 +19,12 @@
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>
-
-#include "nightday.hpp"
-#include "prepared.hpp"
 
 namespace osg
 {
@@ -232,8 +232,16 @@ namespace Rtx
 
         /// How many of `mPlacements` the size rule admitted on the last `CellPlacer::place`: every
         /// placement before this stands unless a script disabled it, and none after it does. What a
-        /// walk touches is the two ends of this and not the vector.
+        /// walk touches is the two ends of this and not the vector. Written by `show` alone.
         std::size_t mShown = 0;
+
+        /// **The two radii, squared, the size rule's threshold stood between when it admitted `mShown`**: the last
+        /// placement shown's, and the first hidden's. While the threshold squared stays in `(mHiddenAt, mShownAt]`
+        /// the rule admits what it admitted, so a walk reads these two and searches nothing, where it searched
+        /// every held cell's placements through their references on every frame, 0.2 ms of one at a reach of
+        /// thirty cells. Infinite where there is no such placement.
+        float mShownAt = std::numeric_limits<float>::infinity();
+        float mHiddenAt = -std::numeric_limits<float>::infinity();
 
         std::vector<PreparedModel*> mModels;
 
@@ -252,6 +260,19 @@ namespace Rtx
         std::vector<std::uint32_t> mByGate;
 
         const HeldReference& referenceOf(const Placement& placement) const { return mReferences[placement.mReference]; }
+
+        /// Says the size rule admits the first `shown` placements, and between which two radii it does.
+        void show(const std::size_t shown)
+        {
+            assert(shown <= mPlacements.size());
+            const auto radiusSquaredAt = [&](const std::size_t at) {
+                const float radius = referenceOf(mPlacements[at]).mRadius;
+                return radius * radius;
+            };
+            mShown = shown;
+            mShownAt = shown > 0 ? radiusSquaredAt(shown - 1) : std::numeric_limits<float>::infinity();
+            mHiddenAt = shown < mPlacements.size() ? radiusSquaredAt(shown) : -std::numeric_limits<float>::infinity();
+        }
 
         /// The part of its reference's model `placement` places.
         const PreparedPart& partOf(const Placement& placement) const

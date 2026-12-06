@@ -31,7 +31,7 @@
 #include <components/rtx/scene/meshtable.hpp>
 
 #include "modelmaterials.hpp"
-#include "prepared.hpp"
+#include "preparedmodel.hpp"
 
 namespace Rtx
 {
@@ -261,6 +261,13 @@ namespace Rtx
         if (!isFinite(osg::Matrixf(mHere)))
         {
             refuse(into, "its place is not a finite number");
+            return;
+        }
+
+        if (into.mParts.size() == PreparedModel::sPartsMost)
+        {
+            refuse(into,
+                "its parts past the " + std::to_string(PreparedModel::sPartsMost) + " a model stands are left out");
             return;
         }
 

@@ -1,21 +1,15 @@
 #include "worldmirror.hpp"
 
-#include <algorithm>
 #include <cassert>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <format>
 #include <memory>
 #include <optional>
 #include <span>
-#include <string>
-#include <utility>
 #include <vector>
 
 #include <osg/Geometry>
-#include <osg/Image>
 #include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/PositionAttitudeTransform>
@@ -31,30 +25,22 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/nifosg/nifloader.hpp>
-#include <components/platform/heap.hpp>
-#include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/imagedescription.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
-#include <components/rtx/mirror/cells/nightday.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/meshreader.hpp>
 #include <components/rtx/mirror/released.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/preprocess/texturefeed.hpp>
@@ -77,40 +63,13 @@
 
 #include "classmasks.hpp"
 #include "mirrorknobs.hpp"
+#include "scenecontent.hpp"
 #include "tracedgroundcover.hpp"
-#include "vfsstamps.hpp"
 
 namespace MWRender
 {
     namespace
     {
-        /// The game's own models and images, as `Rtx::CellReader` asks for them.
-        class SceneContent final : public Rtx::ContentSource
-        {
-        public:
-            explicit SceneContent(Resource::SceneManager& scenes)
-                : mScenes(scenes)
-            {
-            }
-
-            osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override
-            {
-                // Uncompiled, because nothing here has a context to compile for: `compile` queues
-                // the model's OpenGL objects, and this renderer initialises no OpenGL.
-                return mScenes.getTemplate(path, false);
-            }
-
-            Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override
-            {
-                return Rtx::openImage(*mScenes.getImageManager(), path);
-            }
-
-            void letGo(std::span<const std::string> paths) override { mScenes.letGo(paths); }
-
-        private:
-            Resource::SceneManager& mScenes;
-        };
-
         /// Which child the ring's day-night switches show: the game's mode, whose value is the
         /// child's index as the ring's is, or the child each file opens on where the game drives
         /// no switch.
@@ -126,20 +85,6 @@ namespace MWRender
             assert(*world.mNightDayMode <= MWWorld::InteriorDay && "a day-night mode the ring has no name for");
             return static_cast<Rtx::NightDayMode>(*world.mNightDayMode);
         }
-
-        /// What every walk this renderer makes takes: an exclusion of what the ray tracer draws itself, never a
-        /// selection. A node mask is AND-ed at every node, so naming `Mask_WeatherParticles` for "the weather
-        /// subtree" extracted every storm without its particles, which are marked `Mask_ParticleSystem`; which
-        /// subtree is walked is where the walk starts. The ground is the ring's: what `TracedTerrain` stands
-        /// under `Mask_Terrain` is the intersector's, and walked it would be placed a second time.
-        ///
-        /// `Mask_UpdateVisitor` is what the content hides with, named here rather than asked of
-        /// `NifOsg::Loader`, which `RenderingManager` tells only after this renderer is built: asked, the
-        /// mask would subtract nought and every node a `NifOsg::VisController` hides would be traced (the
-        /// Heart of Lorkhan wearing its whole destruction). `MWRender::ObjectPaging` does the same with the
-        /// same bit, and `WorldMirror::mirror` checks the loader against it.
-        constexpr osg::Node::NodeMask sWorldTraversal = ~static_cast<osg::Node::NodeMask>(
-            Mask_Sky | Mask_Sun | Mask_SimpleWater | Mask_Terrain | Mask_UpdateVisitor);
 
         /// What each walk over the one extractor is anchored at: four roots the walk cannot tell apart by
         /// structure. The world's is nought, which `SceneExtractor::extract` calls a caller that walks one
@@ -201,130 +146,6 @@ namespace MWRender
         for (const ClassMask& held : sClassMasks)
             if (held.mClass != Rtx::InstanceClass::Static)
                 mExtractor.setClassMask(held.mClass, held.mNodes);
-    }
-
-    namespace
-    {
-        /// What the loading screen keeps beside the preparation, out of what the system leaves the process: the
-        /// store's queue of writes (64 MiB at most), the screen's own growth (51 MB on the Fullrest Repack),
-        /// and the rest for a compile still running (`docs/research/2026-11-09-content-preparation-cost.md`,
-        /// "The reserve"). Nothing after the preparation is reserved: it lets go of everything before the
-        /// world loads.
-        constexpr std::uint64_t sPreparationReserve = std::uint64_t{ 1 } << 30;
-
-        /// The bytes the preparation's jobs may hold together, read once at its start off the arbiter's last
-        /// figure, or nothing where the system states no memory.
-        std::optional<std::uint64_t> preparationBudget(const Resource::MemoryArbiter& memory)
-        {
-            const std::optional<std::uint64_t> available = memory.getAvailable();
-            if (!available.has_value())
-                return std::nullopt;
-            return *available - std::min(*available, sPreparationReserve);
-        }
-    }
-
-    /// The preparation and what it reads, which outlive it: made together, gone together. Pinned:
-    /// the run holds its sources by reference.
-    struct WorldMirror::Preparing
-    {
-        Preparing(Resource::ResourceSystem& resources, ContentStore::Store& store, Rtx::PreparationContent content,
-            const std::size_t hands)
-            : mContent(*resources.getSceneManager())
-            , mStamps(*resources.getVFS())
-            // With the world's own mask and with no state set above them: the scene's root is the
-            // rendering manager's, which stands after the loading screen, and what stands above a
-            // part keys its material, not a pass.
-            , mRun(Rtx::PreparationSetup{ .mContent = mContent,
-                       .mStamps = mStamps,
-                       .mStore = store,
-                       .mMask = sWorldTraversal,
-                       .mAutoMaps = resources.getSceneManager()->getAutoMaps(),
-                       .mHands = hands,
-                       .mBudget = preparationBudget(resources.getMemoryArbiter()),
-                       .mMemory = &resources.getMemoryArbiter(),
-                       .mDay = static_cast<std::uint32_t>(
-                           std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())
-                               .time_since_epoch()
-                               .count()) },
-                  std::move(content))
-        {
-        }
-
-        SceneContent mContent;
-        VfsStamps mStamps;
-        Rtx::ContentPreparation mRun;
-    };
-
-    void WorldMirror::startPreparing(
-        Resource::ResourceSystem& resources, Rtx::PreparationContent content, const std::size_t hands)
-    {
-        assert(mPreparing == nullptr && "a preparation started over one that runs");
-        if (mStore != nullptr)
-            mPreparing = std::make_unique<Preparing>(resources, *mStore, std::move(content), hands);
-    }
-
-    Rtx::JobProgress WorldMirror::awaitPreparing(const std::chrono::milliseconds patience)
-    {
-        return mPreparing != nullptr ? mPreparing->mRun.awaitProgress(patience) : Rtx::JobProgress{};
-    }
-
-    Rtx::ContentStats WorldMirror::finishPreparing()
-    {
-        if (mPreparing == nullptr)
-            return {};
-
-        mPreparing->mRun.finish();
-
-        const Rtx::ContentStats stats = mPreparing->mRun.getStats();
-
-        // The wall against the threads' CPU says whether they waited, and the passes say on what the CPU went.
-        const Rtx::PreparationTimes times = mPreparing->mRun.getTimes();
-        using Seconds = std::chrono::duration<double>;
-        Log(Debug::Info) << std::format(
-            "Prepared {} of {} models, ground layers and textures in {:.2f} s, {:.1f} s of CPU on {} threads; the rest "
-            "stood as the last preparation found them",
-            mPreparing->mRun.getWalked(), mPreparing->mRun.awaitProgress(std::chrono::milliseconds::zero()).mCount,
-            Seconds(times.mWall).count(), Seconds(times.mThreadsCpu).count(), times.mThreads);
-        if (times.mBudget.has_value())
-            Log(Debug::Info) << std::format("  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB",
-                Rtx::mebibytes(times.mHeldMost), Rtx::mebibytes(*times.mBudget));
-        else
-            Log(Debug::Info) << std::format("  its jobs held at most {:.0f} MiB, with no budget the system states",
-                Rtx::mebibytes(times.mHeldMost));
-        for (const auto& [pass, name] : Rtx::sContentPasses.mNames)
-        {
-            const Rtx::PassStats& counted = stats.at(pass);
-            if (counted.mAsked > 0)
-                Log(Debug::Info) << std::format(
-                    "  {:<12} {:>7} asked, {:>7} found, {:>10.1f} ms keying, {:>10.1f} ms reading found, "
-                    "{:>10.1f} ms running",
-                    name, counted.mAsked, counted.mHits, counted.mKeyMs, counted.mFoundMs, counted.mRunMs);
-        }
-        if (stats.mFileKeys.mAsked > 0)
-            Log(Debug::Info) << std::format("  {:<12} {:>7} keyed by their texels, {:.1f} MiB read", "files",
-                stats.mFileKeys.mAsked, Rtx::mebibytes(stats.mFileKeys.mKeyBytes));
-        mPreparing.reset();
-
-        // glibc keeps what a thread's arena freed until a trim (`Platform::trimHeap`).
-        Platform::trimHeap();
-        return stats;
-    }
-
-    Rtx::JobProgress WorldMirror::awaitStored(const std::chrono::milliseconds patience)
-    {
-        if (mStore == nullptr)
-            return Rtx::JobProgress{};
-
-        // The count is the most that was ever left, so the bar fills as the store works them off.
-        const auto left = static_cast<std::uint32_t>(
-            std::min<std::size_t>(mStore->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1));
-        mStoringMost = std::max(mStoringMost, left);
-        return Rtx::JobProgress::of(mStoringMost - left, mStoringMost, left == 0);
-    }
-
-    void WorldMirror::abandonPreparing()
-    {
-        mPreparing.reset();
     }
 
     void WorldMirror::attach(Resource::ResourceSystem& resources, SceneUtil::UnrefQueue& released)

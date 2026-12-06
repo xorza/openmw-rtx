@@ -15,7 +15,6 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/skycontent.hpp>
 
 namespace Rtx
@@ -105,16 +104,15 @@ namespace Rtx
             FrameRequest request;
             request.mSky = &sky;
             request.mView = viewpoint();
-            WorldOptions described;
 
             request.mView.mEye = before;
-            const FrameTraced first = describer.describe(request, held, described);
+            const FrameTraced first = describer.describe(request, held).mTraced;
             EXPECT_EQ(first.mConstants.mOrigin, osg::Vec3f(-4095.875f, 0.0f, 100.0f));
             std::ignore = describer.takePast(HistoryLoss::None);
             describer.traced(first.mConstants, first.mConstants, held);
 
             request.mView.mEye = after;
-            const FrameTraced second = describer.describe(request, taken, described);
+            const FrameTraced second = describer.describe(request, taken).mTraced;
             EXPECT_EQ(second.mConstants.mOrigin, osg::Vec3f(4095.25f, 0.0f, 103.0f));
 
             const std::optional<FrameBefore> past
@@ -138,13 +136,11 @@ namespace Rtx
             request.mView = viewpoint();
             request.mSampleFrame = 3;
             request.mSky = &sky;
-            WorldOptions described;
-            std::ignore = describer.describe(request, SceneOrigin(), described);
+            std::ignore = describer.describe(request, SceneOrigin());
 
-            FrameTraced traced;
-            EXPECT_EQ(
-                Testing::allocationsIn([&] { traced = describer.describe(request, SceneOrigin(), described); }), 0u);
-            EXPECT_EQ(traced.mConstants.mFrame, 3u);
+            FrameDescribed described;
+            EXPECT_EQ(Testing::allocationsIn([&] { described = describer.describe(request, SceneOrigin()); }), 0u);
+            EXPECT_EQ(described.mTraced.mConstants.mFrame, 3u);
         }
 
         /// **A picture is described off its viewpoint and its options alone**: its own sun and

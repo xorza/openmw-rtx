@@ -36,6 +36,7 @@
 #include <components/rtx/mirror/modelderivation.hpp>
 #include <components/rtx/mirror/modelfold.hpp>
 #include <components/rtx/mirror/nodekind.hpp>
+#include <components/rtx/mirror/released.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/packedstreams.hpp>
@@ -216,6 +217,23 @@ namespace Rtx::Testing
             };
             EXPECT_EQ(normalsOf(*wall, *growing), wallIn(*growing)) << "the wall, read after the floor";
             EXPECT_EQ(normalsOf(*floor, *fresh), beside) << "the floor in another model";
+
+            // **And the model last read beside, with the shape its faces were read off, goes to the sink at the
+            // sweep**, where the next model's read let go of both in place, on the frame's thread; the read after it
+            // finds the faces again from nothing.
+            const osg::Node* const freshWall = fresh->getChild(1);
+            EXPECT_EQ(fresh->referenceCount(), 2) << "the test's and the reader's";
+            EXPECT_EQ(freshWall->referenceCount(), 2) << "its model's and the reader's";
+            Released released;
+            reader.letGoOfModel(released);
+            EXPECT_EQ(released.get().size(), 2u) << "the model and its wall";
+            EXPECT_EQ(fresh->referenceCount(), 2) << "the test's and the sink's";
+            released.clear();
+            EXPECT_EQ(fresh->referenceCount(), 1);
+            EXPECT_EQ(freshWall->referenceCount(), 1);
+            reader.letGoOfModel(released);
+            EXPECT_TRUE(released.isEmpty()) << "a reader that holds no model let go of one";
+            EXPECT_EQ(normalsOf(*floor, *fresh), beside) << "read again after the sweep";
         }
 
         /// **A model's derivation keeps each geometry's fold on it, and a read that keys alike takes it**: the floor

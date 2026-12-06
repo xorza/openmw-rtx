@@ -133,6 +133,7 @@ namespace RtxTool
         // reads the same counters for as long as it stands.
         if (mCounterNames.empty() && !counterNames.empty())
         {
+            assert(counterNames.size() <= Rtx::sMaxZoneCounters && "more counters than a zone holds readings of");
             mCounterNames.assign(counterNames.begin(), counterNames.end());
             reserveReadings();
         }

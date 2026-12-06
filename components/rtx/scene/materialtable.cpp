@@ -87,13 +87,13 @@ namespace Rtx
     {
         constexpr float none = -std::numeric_limits<float>::infinity();
         const RowSpan<const TextureRow, TextureIndex> rows = textures.getRows();
-        const auto imageOf = [&](const TextureIndex slot) -> const osg::Image* {
-            return rows.holds(slot) ? rows[slot].mImage.get() : nullptr;
+        const auto imageAt = [&](const TextureIndex slot) -> const osg::Image* {
+            return rows.holds(slot) ? imageOf(rows[slot]) : nullptr;
         };
 
         forEachPlacedMap(material, [&](const TextureIndex map, const std::uint8_t unit) {
             if (map != sNoRow)
-                visit(map, offsetOf(imageOf(map), stretchOf(material.mUnitTransforms[unit])), sTextureLevels - 1);
+                visit(map, offsetOf(imageAt(map), stretchOf(material.mUnitTransforms[unit])), sTextureLevels - 1);
         });
 
         if (material.mEnvironment != sNoRow)
@@ -111,7 +111,7 @@ namespace Rtx
 
                 // The bake's level, `groundLod`: the layer's texels across the chunk along its wider axis against
                 // the composite's, rounded down.
-                const osg::Image* const image = imageOf(map);
+                const osg::Image* const image = imageAt(map);
                 std::size_t ceiling = 0;
                 if (image != nullptr && image->s() > 0 && image->t() > 0)
                 {
@@ -164,7 +164,7 @@ namespace Rtx
         for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
         {
             const float offset = frame.mUnit.has_value()
-                ? offsetOf(rows[frame.mTexture].mImage.get(), stretchOf(row.mUnitTransforms[*frame.mUnit]))
+                ? offsetOf(imageOf(rows[frame.mTexture]), stretchOf(row.mUnitTransforms[*frame.mUnit]))
                 : -std::numeric_limits<float>::infinity();
             moveAsk(textures, TextureRead{ .mSlot = frame.mTexture, .mOffset = offset, .mCeiling = sTextureLevels - 1 },
                 before, after);

@@ -214,10 +214,12 @@ namespace RtxTool
             ahead.mLack.mMissing.mAsked = 9;
             ahead.mBelowWant = 1;
             watch.frame(ahead, places);
+            // The third frame's three are one asked and two the feed deferred: a stand-in drawn either way.
             for (const std::uint32_t standIns : { 0u, 3u, 0u, 1u, 0u })
             {
                 WatchFrame frame = world.frame(10.0);
-                frame.mLack.mMissing.mAsked = standIns;
+                frame.mLack.mMissing.mAsked = std::min(standIns, 1u);
+                frame.mLack.mDeferred = standIns - std::min(standIns, 1u);
                 watch.frame(frame, places);
             }
             for (std::uint32_t at = 0; at < sBelowWantFramesMost; ++at)

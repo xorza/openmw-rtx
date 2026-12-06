@@ -42,6 +42,7 @@ class LintTest(unittest.TestCase):
               mock.patch.object(lint.deps, "mypy", return_value=["python", "-c", "mypy"]),
               mock.patch.object(lint.deps, "zizmor", return_value=Path("fetched/zizmor")),
               mock.patch.object(lint, "_containers", return_value=[]),
+              mock.patch.object(lint, "_kept_deleted", return_value=[]),
               mock.patch.object(lint.subprocess, "run", side_effect=run)):
             self.assertEqual(lint._driver(), ["mypy for win32 exited with 3"])
             self.assertEqual(lint._workflows(), [])
@@ -86,6 +87,46 @@ class LintTest(unittest.TestCase):
 
         # The tree's own workflows hold.
         self.assertEqual(lint._containers(lint.ROOT), [])
+
+    def test_a_path_kept_deleted_is_out_of_the_tree_and_what_the_note_calls_kept_deleted_is_listed(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        (root / ".github").mkdir()
+        (root / ".notes").mkdir()
+        (root / "docs").mkdir()
+        (root / "docs" / "kept.md").write_text("still here\n")
+        (root / "files" / "mac").mkdir(parents=True)
+        (root / ".github" / "kept-deleted.txt").write_text(
+            "files/logo/\n"
+            "docs/kept.md\n"
+            "\n"
+            " CI/padded.sh\n"
+            "files/logo/\n"
+            "files/mac/\n"
+            "files/openmw.appdata.xml\n")
+        # Wrapped as the note is: a parenthesis that ends `, kept deleted)` names its paths, and one under a listed
+        # folder is listed. A path the note names anywhere else is nothing to the list.
+        (root / ".notes" / "UPSTREAM.md").write_text(
+            "- The logo goes (`files/logo/star.png`, `files/shaders/logo.vert` and\n"
+            "  `files/shaders/logo.frag`, kept deleted), and `apps/kept.cpp` stays.\n"
+            "- The metadata (`files/openmw.appdata.xml`, kept deleted).\n")
+        self.assertEqual(lint._kept_deleted(root), [
+            ".github/kept-deleted.txt:2: docs/kept.md is in the tree, and the next merge of upstream would delete it",
+            ".github/kept-deleted.txt:3: a line is one path and nothing else",
+            ".github/kept-deleted.txt:4: a line is one path and nothing else",
+            ".github/kept-deleted.txt:5: files/logo/ is listed twice",
+            ".github/kept-deleted.txt:6: files/mac/ is in the tree, and the next merge of upstream would delete it",
+            ".notes/UPSTREAM.md: files/shaders/logo.vert is called kept deleted, "
+            "and .github/kept-deleted.txt does not list it",
+            ".notes/UPSTREAM.md: files/shaders/logo.frag is called kept deleted, "
+            "and .github/kept-deleted.txt does not list it",
+        ])
+
+        # The tree's own list holds, and names what the note calls kept deleted: the logo and the metadata.
+        self.assertEqual(lint._kept_deleted(lint.ROOT), [])
+        kept = (lint.ROOT / ".github" / "kept-deleted.txt").read_text().splitlines()
+        for path in ["files/logo/", "files/shaders/compatibility/logo.vert", "files/openmw.appdata.xml"]:
+            self.assertIn(path, kept)
 
     def test_lupdate_is_the_vcpkg_sets_and_nothing_on_the_path_or_in_the_environment(self):
         with mock.patch.object(lint.deps, "set_tool", return_value=Path("set/lupdate")) as tool, \

@@ -21,7 +21,7 @@
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "contentcodec.hpp"
+#include "contentbytes.hpp"
 #include "filekeys.hpp"
 
 namespace Rtx

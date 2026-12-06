@@ -7,6 +7,7 @@
 
 #include <apps/openmw/mwrender/rtx/contentmodels.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
+#include <apps/openmw_tests/settingscope.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadarmo.hpp>
 #include <components/esm3/loadbody.hpp>
@@ -62,13 +63,11 @@ namespace MWRender
             store.insertStatic(part);
 
             const auto listed = [&](bool weapons, bool shields) {
-                Settings::game().mWeaponSheathing.set(weapons);
-                Settings::game().mShieldSheathing.set(shields);
-                std::vector<std::string> models = contentModels(store, resources);
-                Settings::game().mWeaponSheathing.set(false);
-                Settings::game().mShieldSheathing.set(false);
-                return models;
+                const TestingOpenMW::SettingScope sheathedWeapons(Settings::game().mWeaponSheathing, weapons);
+                const TestingOpenMW::SettingScope sheathedShields(Settings::game().mShieldSheathing, shields);
+                return contentModels(store, resources);
             };
+            const bool found = Settings::game().mWeaponSheathing;
 
             // The sky's models, which the settings name whatever the content holds, among the rest.
             EXPECT_EQ(listed(false, false),
@@ -79,6 +78,7 @@ namespace MWRender
                 (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif",
                     "meshes/sky_atmosphere.nif", "meshes/sky_clouds_01.nif", "meshes/sky_night_01.nif",
                     "meshes/w/axe.nif", "meshes/w/sword.nif", "meshes/w/sword_sh.nif" }));
+            EXPECT_EQ(Settings::game().mWeaponSheathing, found) << "a scope left the setting it wrote";
             EXPECT_EQ(listed(false, true),
                 (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif",
                     "meshes/a/shield_part_sh.nif", "meshes/a/shield_sh.nif", "meshes/sky_atmosphere.nif",

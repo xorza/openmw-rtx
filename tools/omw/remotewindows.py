@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from xml.sax.saxutils import escape
 
+from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
 from omw.system import ROOT, Refusal, output, run, status
 
 SSH = ("-o", "BatchMode=yes")
@@ -136,15 +137,20 @@ class WindowsHost:
     def call(self, line: str) -> int:
         return subprocess.run([self.ssh, *SSH, self.host, line], check=False).returncode
 
+    def asked_for(self, path: PureWindowsPath) -> int:
+        """0 where `path` stands on the host, 1 where it does not, and ssh's own status where it could not ask."""
+        return self.call(f"if exist {cmd_quote(str(path))} (exit 0) else (exit 1)")
+
     def exists(self, path: PureWindowsPath) -> bool:
-        return self.call(f"if exist {cmd_quote(str(path))} (exit 0) else (exit 1)") == 0
+        return self.asked_for(path) == 0
 
     def put(self, local: Path, remote: PureWindowsPath) -> None:
         run([self.scp, "-q", *SSH, "-r", str(local), scp_path(self.host, remote)])
 
-    def fetch(self, remote: PureWindowsPath, local: Path) -> int:
-        return subprocess.run([self.scp, "-q", *SSH, "-r", scp_path(self.host, remote), str(local)],
-                              check=False, stderr=subprocess.DEVNULL).returncode
+    def fetch(self, remote: PureWindowsPath, local: Path) -> Fetched:
+        """`remote` into the folder `local`, asked of the host first whether the run wrote it."""
+        return fetched(self.asked_for(remote), lambda: subprocess.run(
+            [self.scp, "-q", *SSH, "-r", scp_path(self.host, remote), str(local)], check=False).returncode)
 
     def write(self, remote: PureWindowsPath, text: str) -> None:
         """`text` into `remote`, through PowerShell, which decodes it whole where cmd's echo splits lines and quotes."""
@@ -193,7 +199,7 @@ def windows_args(args: list[str], paths: list[Path], run_: WindowsRun) -> list[s
 
 def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, args: list[str],
                    env: list[tuple[str, str]], outputs: list[Path], inputs: list[Path],
-                   git: Callable[[list[str]], str]) -> int:
+                   git: Callable[[list[str]], str]) -> RemoteEnded:
     """The run on a Windows host: `args` as `remote_line` made them, their paths mapped into the run's folder there."""
     host = WindowsHost(ssh, scp, host_name)
     tree = host.profile / CLONES / ROOT.name
@@ -214,6 +220,7 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
     host.write(run_.script, windows_script(tree / "out" / flavour, run_, verb, line, env))
     host.write(run_.task, task_definition(run_.script))
     host.cmd(f"schtasks /create /tn {TASK} /xml {cmd_quote(str(run_.task))} /f")
+    remove_files(outputs)
     host.cmd(f"schtasks /run /tn {TASK}")
     print(f"remote: {verb} runs in {host_name}'s session, its output in {run_.log}", flush=True)
 
@@ -231,7 +238,4 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
 
     code = int(host.cmd(f"type {cmd_quote(str(run_.done))}").strip() or "1")
     print(host.cmd(f"type {cmd_quote(str(run_.log))}"), end="", flush=True)
-    for path in outputs:
-        fetched = host.fetch(run_.mapped(path), path.parent)
-        print(f"remote: {path}{'' if fetched == 0 else ' was not written there'}", flush=True)
-    return status(code)
+    return RemoteEnded(status(code), tuple((path, host.fetch(run_.mapped(path), path.parent)) for path in outputs))

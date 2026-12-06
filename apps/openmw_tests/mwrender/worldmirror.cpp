@@ -38,7 +38,6 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/resource/sptfilemanager.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>

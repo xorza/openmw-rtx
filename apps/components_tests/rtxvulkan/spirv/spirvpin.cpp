@@ -6,6 +6,7 @@
 #include <initializer_list>
 #include <limits>
 #include <map>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -19,6 +20,7 @@
 #include <spirv/unified1/GLSL.std.450.h>
 #include <spirv/unified1/spirv.hpp>
 
+#include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
 
 namespace Rtx
@@ -881,6 +883,9 @@ namespace Rtx
                 { "an opcode newer than the headers",
                     [](Writer& w) { w.op(static_cast<spv::Op>(0xFFFF), w.mFloat, {}); },
                     "newer than the SPIR-V headers" },
+                { "a constant cut short of its result",
+                    [](Writer& w) { w.raw(w.mTypes, spv::OpConstant, { w.mFloat }); },
+                    "OpConstant is missing its operand 1" },
             };
 
             for (const Case& one : cases)
@@ -896,6 +901,33 @@ namespace Rtx
                 {
                     EXPECT_NE(std::string(refused.what()).find(one.mSaid), std::string::npos)
                         << one.mName << ": " << refused.what();
+                }
+            }
+
+            // **An instruction cut short is refused by the two passes beside the pinning too**, which read a module's
+            // words where they stand: a sum with no result to guard, and a capability that names none.
+            Writer sumless;
+            sumless.raw(sumless.mBody, spv::OpFAdd, { sumless.mFloat });
+            Writer nameless;
+            nameless.raw(nameless.mCapabilities, spv::OpCapability, {});
+            struct Pass
+            {
+                std::string_view mName;
+                std::vector<std::uint32_t> (*mRun)(std::span<const std::uint32_t> module);
+                std::vector<std::uint32_t> mModule;
+            };
+            for (const Pass& pass : { Pass{ "the guard", &guardFloatArithmetic, sumless.finish() },
+                     Pass{ "the reconvergence", &withoutRayQueryReconvergence, nameless.finish() } })
+            {
+                try
+                {
+                    pass.mRun(pass.mModule);
+                    ADD_FAILURE() << pass.mName << " read an instruction cut short";
+                }
+                catch (const Rtx::InputError& refused)
+                {
+                    EXPECT_NE(std::string_view(refused.what()).find("operands and none at"), std::string_view::npos)
+                        << pass.mName << ": " << refused.what();
                 }
             }
 

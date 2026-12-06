@@ -13,6 +13,14 @@
 
 namespace Rtx
 {
+    /// A frame as `FrameDescriber::describe` describes it: the block it is traced with, and what rides beside the
+    /// block for the display chain and the sea.
+    struct FrameDescribed
+    {
+        FrameTraced mTraced;
+        WorldOptions mOptions;
+    };
+
     /// What a frame is described with before a backend traces it, and what it carries from one
     /// frame to the next: the air's drift downwind, the histories' losses since the last trace, and
     /// the camera the next frame reprojects against. A picture inside the interface is described
@@ -23,12 +31,11 @@ namespace Rtx
     public:
         /// The block `request` asks to be traced with, before its sampling: the viewpoint's half
         /// (`constantsFor`) about `origin`, what the eye draws, the sampler's frame, and the world laid over it
-        /// (`describeWorld`), which steps the drift by the reading's clock. What rides beside the
-        /// block goes into `described`.
+        /// (`describeWorld`), which steps the drift by the reading's clock, with what rides beside the block.
         ///
         /// @param origin the origin of the scene the frame is traced against, as it was handed over
         ///        (`SceneDesc::getOrigin`).
-        FrameTraced describe(const FrameRequest& request, const SceneOrigin& origin, WorldOptions& described);
+        FrameDescribed describe(const FrameRequest& request, const SceneOrigin& origin);
 
         /// The block a picture inside the interface is traced with, off `view` about its scene's `origin` and the
         /// light, classes and backdrop `options` name: its sun and ambient its own, no sky shadows, and a

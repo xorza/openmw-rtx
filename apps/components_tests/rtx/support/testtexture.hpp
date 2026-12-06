@@ -34,8 +34,8 @@ namespace Rtx::Testing
             if (!table.isLive(slot))
                 continue;
             const TextureRow& row = rows[slot];
-            if (row.mKind == TextureKind::File && row.mEncoding == TextureEncoding::Colour && !row.mRest.mResting
-                && row.mPath.value() == path.value())
+            if (std::holds_alternative<FileTexture>(row.mSource) && row.mEncoding == TextureEncoding::Colour
+                && !row.mRest.mResting && pathOf(row) == path.value())
                 return slot;
         }
         return sNoRow;

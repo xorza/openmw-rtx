@@ -15,12 +15,11 @@
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/scene/placementkey.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/rtx/shaders/scene.h>
-
-#include "cellgrid.hpp"
 
 namespace Rtx
 {
@@ -60,13 +59,14 @@ namespace Rtx
 
             // A normal map tiles with the diffuse; one the table has no room for is no normal map,
             // and the layer keeps the chunk's normal and its own coordinates.
-            if (!layer.mNormalPath.empty())
+            const TextureIndex normal = layer.mNormalPath.empty()
+                ? sNoRow
+                : mScene.textures().add(
+                      layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat, TextureEncoding::Normal);
+            if (normal != sNoRow)
             {
-                row.mNormal = mScene.textures()
-                                  .add(layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat,
-                                      TextureEncoding::Normal)
-                                  .at();
-                if (layer.mRelief.has_value() && row.mNormal != Shaders::NO_TEXTURE)
+                row.mNormal = normal.at();
+                if (layer.mRelief.has_value())
                 {
                     row.mFlags |= Shaders::LAYER_PARALLAX;
                     relief = relief.has_value() ? AlphaRange{ .mLow = std::min(relief->mLow, layer.mRelief->mLow),

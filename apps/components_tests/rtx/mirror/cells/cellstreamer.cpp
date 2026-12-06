@@ -63,20 +63,25 @@
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
-#include <components/rtx/mirror/cells/cellreader.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
-#include <components/rtx/mirror/cells/cellsupply.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
-#include <components/rtx/mirror/cells/groundcoversource.hpp>
-#include <components/rtx/mirror/cells/nightday.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
-#include <components/rtx/mirror/cells/readermemory.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellreader.hpp>
+#include <components/rtx/mirror/cells/read/cellworld.hpp>
+#include <components/rtx/mirror/cells/read/groundcoversource.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
+#include <components/rtx/mirror/cells/read/preparedground.hpp>
+#include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/mirror/cells/ringstanding.hpp>
+#include <components/rtx/mirror/cells/supply/cellsupply.hpp>
+#include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/mirror/templates/contentsource.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
@@ -853,15 +858,15 @@ namespace Rtx::Testing
                 EXPECT_EQ(layers[0].mFlags, 0u);
                 ASSERT_NE(layers[1].mNormal, Shaders::NO_TEXTURE);
                 const TextureRow& normal = mScene.textures().getRows()[TextureIndex(layers[1].mNormal)];
-                EXPECT_EQ(normal.mPath, "textures/rock_nh.dds");
+                EXPECT_EQ(pathOf(normal), "textures/rock_nh.dds");
                 EXPECT_EQ(normal.mWrap, TextureWrap::Repeat);
                 EXPECT_EQ(normal.mEncoding, TextureEncoding::Normal);
 
                 // Each slot keeps the image the reader opened on its thread, which is what the
                 // upload reads: the frame it lands on opens no file.
                 EXPECT_EQ(
-                    normal.mImage, mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_nh.dds")).value());
-                EXPECT_EQ(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)].mImage,
+                    imageOf(normal), mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_nh.dds")).value());
+                EXPECT_EQ(imageOf(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)]),
                     mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_diffusespec.dds")).value());
                 EXPECT_EQ(layers[1].mFlags, Shaders::LAYER_AUTHORED | Shaders::LAYER_PARALLAX);
                 EXPECT_TRUE(material.mLayersMapped);
@@ -983,7 +988,7 @@ namespace Rtx::Testing
             ASSERT_EQ(awayLayers.size(), 2u);
             EXPECT_EQ(awayLayers[1].mFlags, Shaders::LAYER_AUTHORED | Shaders::LAYER_PARALLAX);
             ASSERT_NE(awayLayers[1].mNormal, Shaders::NO_TEXTURE);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(awayLayers[1].mNormal)].mPath, "textures/rock_nh.dds");
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(awayLayers[1].mNormal)]), "textures/rock_nh.dds");
             EXPECT_TRUE(awayMaterial.mLayersMapped);
 
             // **And the heights it spans**, a grey of 128 throughout, on the material: the one layer with a height.
@@ -1481,7 +1486,9 @@ namespace Rtx::Testing
             start();
 
             const ExtractionStats filled = fill();
-            EXPECT_EQ(mScene.refusals().count(Refused::Model), 2u) << "the broken model, and the tree at no number";
+            // The lamp at no number is a reference of its model too, refused by its path before the model is asked for.
+            EXPECT_EQ(mScene.refusals().count(Refused::Model), 3u)
+                << "the broken model, the tree at no number and the lamp's model at none";
             EXPECT_EQ(mScene.refusals().count(Refused::Lamp), 1u);
             EXPECT_EQ(mContent.mBrokenAsked, 1u) << "a refused model walked again for its second reference";
 
@@ -1492,7 +1499,7 @@ namespace Rtx::Testing
             const TextureIndex lost
                 = Testing::findFile(mScene.textures(), VFS::Path::Normalized("textures/rock_diffusespec.dds"));
             ASSERT_NE(lost, sNoRow) << "a layer whose image does not read was dropped rather than stood in for";
-            EXPECT_EQ(mScene.textures().getRows()[lost].mImage, nullptr)
+            EXPECT_EQ(imageOf(mScene.textures().getRows()[lost]), nullptr)
                 << "the slot the upload stands in keeps no image";
         }
 
@@ -1734,6 +1741,28 @@ namespace Rtx::Testing
             for (std::size_t distance = 0; distance < sRingDistances; ++distance)
                 if (distance != 3)
                     EXPECT_EQ(held.mByDistance[distance].mPlacements, 0u) << distance;
+
+            // **A threshold that stays between the third tree's radius and the fourth's moves nothing**, at either
+            // end of the two: 1272.8 clears 1200, and 848.5 does not clear 900. One past either end is searched for:
+            // 300 admits all five, 2000 the largest alone, 2200 none, and 1000 the three again, in the slots the
+            // free list hands back.
+            for (const float inside : { 1200.0f, 900.0f, 1000.0f })
+            {
+                mRing.setMinSize(inside / sDistance);
+                EXPECT_EQ(walk(mWalked++).mDistantStatics, 3u) << inside;
+                EXPECT_EQ(standing(), three) << inside;
+            }
+            mRing.setMinSize(300.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 5u);
+            EXPECT_EQ(heights(standing()), trees({ 1, 2, 3, 4, 5 }));
+            mRing.setMinSize(2000.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 1u);
+            EXPECT_EQ(heights(standing()), trees({ 5 }));
+            mRing.setMinSize(2200.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 0u);
+            mRing.setMinSize(1000.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 3u);
+            EXPECT_EQ(standing(), three) << "the lowest free slots, which are the ones the three stood in";
 
             mRing.setMinSize(600.0f / sDistance);
             EXPECT_EQ(walk(mWalked++).mDistantStatics, 4u) << "the fourth clears 600";
@@ -2415,7 +2444,7 @@ namespace Rtx::Testing
         /// ten cells east and comes back, twice, lets go of cells and adopts them again into the rows, the slots
         /// and the lists the first crossing grew. What arrived is forgotten after each walk, as the hand-over that
         /// reads it forgets it each frame: a band's masks left to gather pass what the weights keep of their room
-        /// (`ArrivedRuns::sKeptBytes`), which is given back and made again.
+        /// (`ArrivedRuns::sKeptBytes`), which the room is then cut back to.
         TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore)
         {
             const osg::Vec3f home = mAround.mEye;
@@ -2991,7 +3020,7 @@ namespace Rtx::Testing
             // **A frame that waits is woken by the read it waits for**, well inside its patience.
             EXPECT_TRUE(supply.awaitFiledFor(
                 std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
-            supply.awaitOwed(ReadKind::Cell, at(osg::Vec2i(10, 0)));
+            supply.awaitOwed(ReadKind::Cell);
             std::vector<PreparedCell*> read;
             std::vector<PreparedGrass*> grass;
             supply.collectFiled(read, grass);
@@ -3046,12 +3075,18 @@ namespace Rtx::Testing
         }
 
         /// And a model the walk refused, which no cell holds, is counted as filed and never as lent.
+        /// **A model whose every reference stands at no number is not read at all**: the fern's one reference is
+        /// refused by its path before its model is asked for, where the model was read, filed with its parts and,
+        /// lent to no cell, never given back.
         TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth)
         {
             FakeLand land;
             FewStatics storage;
             storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
             storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
+            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0),
+                .mModel = "fern.nif",
+                .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) });
             FewContent content;
             CellReader reader(CellWorld{ .mStorage = &storage,
                 .mGround = &land,
@@ -3064,6 +3099,10 @@ namespace Rtx::Testing
 
             PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
             ASSERT_EQ(cell.mModels.size(), 1u);
+            ASSERT_EQ(cell.mRefusals.size(), 2u) << "the broken model, and the fern at no number";
+            EXPECT_EQ(cell.mRefusals[1].mName, "meshes/fern.nif");
+            EXPECT_EQ(cell.mRefusals[1].mWhy,
+                "a reference of it stands at a position, a rotation or a scale that is not a number");
             PreparedModel& tree = *cell.mModels.front();
             ASSERT_FALSE(tree.mParts.empty()) << "the sheet was read";
             const std::size_t positions = tree.readingOf(tree.mParts.front()).mPositions.size();
@@ -3072,7 +3111,7 @@ namespace Rtx::Testing
             const ReaderMemory lent = reader.measure();
             EXPECT_EQ(lent.mLentModels, 1u);
             EXPECT_EQ(lent.mSpareModels, 0u);
-            EXPECT_EQ(lent.mFiledModels, 1u) << "the broken model, which no cell holds";
+            EXPECT_EQ(lent.mFiledModels, 1u) << "the broken model, which no cell holds, and never the fern";
             EXPECT_EQ(lent.mLentBytes, tree.getRoomBytes());
             EXPECT_EQ(lent.mSpareBytes, 0u);
             // What it fills of the room: its positions among it, and never past the room.

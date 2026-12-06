@@ -57,9 +57,9 @@ namespace Rtx
 
     std::optional<ChainAdmission::Ticket> ChainAdmission::admit(const ChainScratch& scratch, const osg::Image& file)
     {
-        // **A chain whose making needs more than the system has left is not made**, and its file's own chain draws:
-        // allocated on this thread, it ended the game. Asked as it starts and not as it is queued, since what the
-        // system has left moves with the world.
+        // **A chain whose making needs more than the system has left is not made**, and what its file stands as
+        // meanwhile is the asker's to say: allocated on this thread, it ended the game. Asked as it starts and not as
+        // it is queued, since what the system has left moves with the world.
         const std::uint64_t bytes = scratch.total();
         const std::optional<std::uint64_t> available
             = mMemory != nullptr ? mMemory->getAvailable() : std::optional<std::uint64_t>();
@@ -74,8 +74,8 @@ namespace Rtx
             }
         }
 
-        Log(Debug::Warning) << "Ray tracing keeps the chain of \"" << SceneUtil::EmbeddedImage::nameOf(file)
-                            << "\" as it stands: making it again needs "
+        Log(Debug::Warning) << "Ray tracing does not make the chain of \"" << SceneUtil::EmbeddedImage::nameOf(file)
+                            << "\" now: making it needs "
                             << std::format(
                                    "{:.1f} MiB, and the system has {:.1f} MiB left, {:.1f} MiB of it held by "
                                    "the chains being made",

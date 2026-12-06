@@ -3,21 +3,21 @@
 then N legs of each side in turn, a then b, so what the card drifts by over the run falls on both alike. Each
 zone and each of the host's rows, by its median and its p99 over the legs, beside the spread of the legs' own
 medians: a difference the spread does not exceed is no difference. Every leg keeps its record and its log, under
-`--out` or a folder of its own.
+`--out` or the build's `bench-ab`, which the next A/B replaces.
 
 **A leg that ran under another premise ends the run** (`refuse_unlike`), as each record is read: the table is one
 switch's difference only while nothing else differs."""
 
-import contextlib
 import statistics
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from omw.build import Build
+from omw.exitstatus import ExitStatus, worst
 from omw.noise import Side, sides_of
 from omw.record import Record, read_record
-from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
+from omw.system import Refusal, Switches, fresh_folder, named_path, read_text
 
 # How many legs a side runs where the line names none: enough that the median of their medians is not one
 # leg's luck, few enough that the run stays minutes.
@@ -54,7 +54,7 @@ def plan(args: list[str]) -> Plan:
     switches = Switches("bench", "one switch's timing A/B on `bench`; the rest of the line goes to every leg")
     switches.add_argument("--ab", required=True, help="the switch, or `<switch>=<a>,<b>` for two values")
     switches.add_argument("--legs", type=int, default=DEFAULT_LEGS, help="how many legs each side runs")
-    switches.add_argument("--out", type=named_path, help="where the legs go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the legs go, the build's `bench-ab` if not given")
     asked, rest = switches.parse_known_args(args)
     if asked.legs < 2:
         raise Refusal(f"--legs={asked.legs} gives no spread to read a difference against: two or more")
@@ -152,36 +152,35 @@ def table(sides: tuple[Side, Side], first: dict[str, dict[str, Row]], second: di
 def ab(build: Build, args: list[str]) -> int:
     asked = plan(args)
     build.build_harness()
-    stated = contextlib.nullcontext(asked.out) if asked.out else temporary_folder("omw-bench-ab-")
-    with stated as out:
-        out.mkdir(parents=True, exist_ok=True)
+    out = asked.out or fresh_folder(build.dir / "bench-ab")
+    out.mkdir(parents=True, exist_ok=True)
 
-        def leg(side: Side, name: str, record: Path | None) -> bool:
-            log = out / f"{name}.log"
-            print(f"bench: {name}, {side.switch}", flush=True)
-            json_switch = [f"--json={record}"] if record else []
-            with log.open("w", encoding="utf-8") as written:
-                ended = build.harness("bench", side.switch, *json_switch, *asked.rest, stdout=written,
-                                      stderr=written)
-            if ended.returncode != 0 or (record is not None and not record.is_file()):
-                print(f"the leg failed with status {ended.returncode}, see {log}", file=sys.stderr)
-                return False
-            return True
+    def leg(side: Side, name: str, record: Path | None) -> int:
+        log = out / f"{name}.log"
+        print(f"bench: {name}, {side.switch}", flush=True)
+        json_switch = [f"--json={record}"] if record else []
+        with log.open("w", encoding="utf-8") as written:
+            ended = build.harness("bench", side.switch, *json_switch, *asked.rest, stdout=written, stderr=written)
+        if ended.returncode != 0 or (record is not None and not record.is_file()):
+            print(f"the leg failed with status {ended.returncode}, see {log}", file=sys.stderr)
+            # A failure at the least: a leg that differed, or passed and wrote no record, is no leg of an A/B.
+            return worst([ended.returncode, ExitStatus.FAILED])
+        return ExitStatus.PASSED
 
-        if not leg(asked.sides[0], "warmup", None):
-            return 1
-        read: tuple[list, list] = ([], [])
-        headers: tuple[list[dict], list[dict]] = ([], [])
-        for index in range(1, asked.legs + 1):
-            for at, side in enumerate(asked.sides):
-                record = out / f"{side.label}-{index}.jsonl"
-                if not leg(side, f"{side.label}-{index}", record):
-                    return 1
-                written = read_record(read_text(record))
-                headers[at].append(written.header)
-                refuse_unlike(asked.sides, headers)
-                read[at].append(read_rows(written))
+    if (failed := leg(asked.sides[0], "warmup", None)) != ExitStatus.PASSED:
+        return failed
+    read: tuple[list, list] = ([], [])
+    headers: tuple[list[dict], list[dict]] = ([], [])
+    for index in range(1, asked.legs + 1):
+        for at, side in enumerate(asked.sides):
+            record = out / f"{side.label}-{index}.jsonl"
+            if (failed := leg(side, f"{side.label}-{index}", record)) != ExitStatus.PASSED:
+                return failed
+            written = read_record(read_text(record))
+            headers[at].append(written.header)
+            refuse_unlike(asked.sides, headers)
+            read[at].append(read_rows(written))
 
-        print(table(asked.sides, gather(read[0]), gather(read[1])))
-        print(f"\nthe legs are in {out}")
-        return 0
+    print(table(asked.sides, gather(read[0]), gather(read[1])))
+    print(f"\nthe legs are in {out}")
+    return ExitStatus.PASSED

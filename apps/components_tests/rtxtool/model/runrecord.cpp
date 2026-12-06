@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -29,7 +30,7 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
@@ -76,7 +77,7 @@ namespace RtxTool
             const SessionResult result = kept.conclude(nullptr);
             const PngImage* const found = result.mShelf.find(file);
             ASSERT_NE(found, nullptr);
-            EXPECT_EQ(found->mWidth, 1u);
+            EXPECT_EQ(found->getWidth(), 1u);
             ASSERT_TRUE(result.mTraced.has_value());
             EXPECT_EQ(result.mTraced->mRenderWidth, 638u);
             EXPECT_EQ(result.mTraced->mOutputHeight, 539u);
@@ -159,8 +160,9 @@ namespace RtxTool
 
             SessionRequest request;
             request.mStops = { turning };
-            request.mHashes = TestingOpenMW::currentTestDirPath() / "premises-hashes.csv";
-            request.mJson = TestingOpenMW::currentTestDirPath() / "premises.json";
+            std::get<Flies>(request.mPurpose).mFiles.mHashes
+                = TestingOpenMW::currentTestDirPath() / "premises-hashes.csv";
+            std::get<Flies>(request.mPurpose).mFiles.mJson = TestingOpenMW::currentTestDirPath() / "premises.json";
             Rtx::RenderProfile& profile = request.mSetup.mRun.mProfile;
             profile.mReconstruction.mDenoise = false;
             profile.mReconstruction.mJitter = false;
@@ -441,7 +443,7 @@ namespace RtxTool
             EXPECT_EQ(unplayed.getReport().find("the process"), std::string::npos) << "a system that said nothing";
             EXPECT_EQ(unplayed.getReport().find("the machine"), std::string::npos);
             std::ostringstream read;
-            read << std::ifstream(request.mJson).rdbuf();
+            read << std::ifstream(std::get<Flies>(request.mPurpose).mFiles.mJson).rdbuf();
 
             const std::string json = read.str();
             constexpr std::string_view premises
@@ -495,7 +497,7 @@ namespace RtxTool
             };
 
             SessionRequest request;
-            request.mJson = folder / "tour.jsonl";
+            std::get<Flies>(request.mPurpose).mFiles.mJson = folder / "tour.jsonl";
             {
                 // **Nothing before the first place**: a tour whose first leg failed saves there, and a header
                 // written then would state the whole record's extents and reconstruction before any stop filled
@@ -503,7 +505,8 @@ namespace RtxTool
                 RunRecord record;
                 record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mExpected = 0 });
                 record.save(request);
-                EXPECT_FALSE(std::filesystem::exists(request.mJson)) << "a save ahead of the first place wrote";
+                EXPECT_FALSE(std::filesystem::exists(std::get<Flies>(request.mPurpose).mFiles.mJson))
+                    << "a save ahead of the first place wrote";
                 record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mExpected = 0 });
                 record.add(placeAt("leg-1"));
                 record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mExpected = 0 });
@@ -514,18 +517,20 @@ namespace RtxTool
                 record.add(placeAt("leg-3"));
                 record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mExpected = 0 });
                 record.finish(request);
-                EXPECT_NE(
-                    record.getReport().find("wrote " + Files::pathToUnicodeString(request.mJson)), std::string::npos)
+                EXPECT_NE(record.getReport().find(
+                              "wrote " + Files::pathToUnicodeString(std::get<Flies>(request.mPurpose).mFiles.mJson)),
+                    std::string::npos)
                     << record.getReport();
             }
-            EXPECT_EQ(linesOf(request.mJson),
+            EXPECT_EQ(linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson),
                 (std::vector<std::string>{ R"({"header": {"recor)", R"({"place": {"view":)", R"({"findings": {"fau)",
                     R"({"place": {"view":)", R"({"place": {"view":)", R"({"findings": {"fau)" }));
 
-            request.mJson = folder / "nothing.jsonl";
+            std::get<Flies>(request.mPurpose).mFiles.mJson = folder / "nothing.jsonl";
             RunRecord nothing;
             nothing.finish(request);
-            EXPECT_EQ(linesOf(request.mJson), (std::vector<std::string>{ R"({"header": {"recor)" }));
+            EXPECT_EQ(linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson),
+                (std::vector<std::string>{ R"({"header": {"recor)" }));
         }
 
         /// **A record that cannot be written fails the run and keeps its report.** The close runs inside
@@ -543,8 +548,8 @@ namespace RtxTool
             const std::string place = record.getReport();
 
             SessionRequest request;
-            request.mHashes = nowhere / "hashes.csv";
-            request.mJson = nowhere / "record.json";
+            std::get<Flies>(request.mPurpose).mFiles.mHashes = nowhere / "hashes.csv";
+            std::get<Flies>(request.mPurpose).mFiles.mJson = nowhere / "record.json";
             record.finish(request);
 
             const SessionResult result = record.conclude(nullptr);
@@ -579,7 +584,7 @@ namespace RtxTool
             record.getHashes().note("seyda-neen", 2, 11, ScenePartDigests{});
 
             SessionRequest request;
-            request.mHashes = hashes;
+            std::get<Flies>(request.mPurpose).mFiles.mHashes = hashes;
             record.abandon(request);
 
             EXPECT_EQ(record.conclude(nullptr).mExitStatus, ExitStatus::Failed);
@@ -612,8 +617,8 @@ namespace RtxTool
 
             SessionRequest request;
             request.mStops = { stop };
-            request.mHashes = folder / "hashes.csv";
-            request.mJson = folder / "begun.json";
+            std::get<Flies>(request.mPurpose).mFiles.mHashes = folder / "hashes.csv";
+            std::get<Flies>(request.mPurpose).mFiles.mJson = folder / "begun.json";
             request.mPictures = folder;
 
             const std::vector<std::string> earlier{ "hashes.csv", "begun.json", "pier.png", "pier.txt", "pier-map.png",
@@ -636,6 +641,19 @@ namespace RtxTool
                 EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";
             for (const std::string& name : kept)
                 EXPECT_TRUE(std::filesystem::exists(folder / name)) << name << " is no output of this run";
+
+            // **A run that only plans removes nothing and writes nothing**: the record of the tour before it stands.
+            // Written as bytes: a text stream writes the newline as two on Windows, and the size below is the bytes'.
+            std::ofstream(folder / "begun.json", std::ios::binary) << "the tour before\n";
+            SessionRequest plan;
+            plan.mPurpose = PlansOnly{};
+            RunRecord planned;
+            planned.begin(plan, std::nullopt);
+            planned.save(plan);
+            planned.finish(plan);
+            EXPECT_EQ(std::filesystem::file_size(folder / "begun.json"), 16u) << "\"the tour before\" and its newline";
+            EXPECT_EQ(planned.getReport().find("wrote"), std::string::npos) << planned.getReport();
+            EXPECT_EQ(planned.conclude(nullptr).mExitStatus, ExitStatus::Passed);
         }
     }
 }

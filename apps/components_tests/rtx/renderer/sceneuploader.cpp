@@ -10,7 +10,7 @@
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
-#include <components/rtx/renderer/nulldevice.hpp>
+#include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
 #include <components/rtx/renderer/slot.hpp>
@@ -32,7 +32,7 @@ namespace Rtx
         struct Rig
         {
             Testing::CountingRenderer mRenderer;
-            NullFeed mFeed;
+            Testing::NullFeed mFeed;
             Residency mResidency{ mRenderer, SlotLayout{} };
 
             Rig() = default;

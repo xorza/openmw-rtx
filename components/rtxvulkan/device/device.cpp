@@ -83,8 +83,7 @@ namespace Rtx
         const std::span<const char* const> required = getRequiredDeviceExtensions();
         std::vector<const char*> extensions(required.begin(), required.end());
         for (const std::string& extension : askedExtensions)
-            if (std::ranges::none_of(
-                    extensions, [&](const char* held) { return std::strcmp(held, extension.c_str()) == 0; }))
+            if (std::ranges::none_of(extensions, [&](const char* held) { return std::string_view(held) == extension; }))
                 extensions.push_back(extension.c_str());
 
         // The swapchain rests on the surface, which the instance loads for a window and never
@@ -143,7 +142,7 @@ namespace Rtx
         dropUnmetNeeds(getOptionalExtensions(), taken, [&](const char* const name) {
             return instance.hasExtension(name)
                 || std::any_of(extensions.begin(), extensions.end(),
-                    [&](const char* const held) { return std::strcmp(held, name) == 0; });
+                    [&](const char* const held) { return std::string_view(held) == name; });
         });
 
         for (const OptionalExtensions& option : getOptionalExtensions())
@@ -244,8 +243,7 @@ namespace Rtx
         mBudget = std::make_unique<MemoryBudget>(*mMemory);
         mTimeline = std::make_unique<Timeline>(*this);
         mGraveyard = std::make_unique<Graveyard>(*this);
-        // `new` and not `make_unique`, which the pool's private constructor does not admit.
-        mPool.reset(new CommandPool(*this));
+        mPool = std::make_unique<CommandPool>(CommandPool::Key{}, *this);
         mContent = std::make_unique<ContentArena>(*this, *mMemory);
 
         mFaults = std::make_unique<FaultReport>(*this, faultEntries, has(DeviceOption::UncachedMarkers));

@@ -1,7 +1,9 @@
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -314,13 +316,35 @@ namespace Rtx
                 EXPECT_EQ(flat.profile().mObstacle,
                     "missing format features for " + std::string(getRequiredFormats().front().mFor));
 
-                // **Every row of the table is a requirement**, and none a slot a fixed size left
-                // empty: an empty one asked every device about an undefined format for no reason.
-                for (const RequiredFormat& required : getRequiredFormats())
+                // **What is asked is the storage table's optional rows, in its order**: the seven formats the
+                // specification's "Required Format Support" tables leave a device to store images in or not,
+                // each for the storage image and by the qualifier a kernel declares it with.
+                constexpr std::array sAsked{
+                    VK_FORMAT_R8_UNORM,
+                    VK_FORMAT_R8G8_UNORM,
+                    VK_FORMAT_R16_UNORM,
+                    VK_FORMAT_R16_SFLOAT,
+                    VK_FORMAT_R16G16_SFLOAT,
+                    VK_FORMAT_R16G16B16A16_UNORM,
+                    VK_FORMAT_R8_UINT,
+                };
+                const std::span<const RequiredFormat> required = getRequiredFormats();
+                ASSERT_EQ(required.size(), sAsked.size());
+                for (std::size_t at = 0; at < sAsked.size(); ++at)
                 {
-                    EXPECT_NE(required.mFormat, VK_FORMAT_UNDEFINED);
-                    EXPECT_FALSE(std::string_view(required.mFor).empty());
+                    EXPECT_EQ(required[at].mFormat, sAsked[at]) << at;
+                    EXPECT_EQ(required[at].mFeatures, VkFormatFeatureFlags{ VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT })
+                        << at;
                 }
+                EXPECT_EQ(required.front().mFor, "storage images of r8");
+                EXPECT_EQ(required.back().mFor, "storage images of r8ui");
+
+                // And each is asked for alone: a device short of the fifth and the last is told both.
+                Card short2(&describeTuring);
+                short2.mFormats[4].optimalTilingFeatures = 0;
+                short2.mFormats.back().optimalTilingFeatures = 0;
+                EXPECT_EQ(short2.profile().mObstacle,
+                    "missing format features for storage images of rg16f, storage images of r8ui");
             }
             {
                 // Subgroups in the fragment stage alone, and in compute only the basic operations.

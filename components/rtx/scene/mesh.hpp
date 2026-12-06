@@ -222,6 +222,28 @@ namespace Rtx
         std::size_t operator()(const MeshKey& key) const noexcept { return static_cast<std::size_t>(key.mWords[0]); }
     };
 
+    /// What a mesh that deforms holds of its deformer, made as the mesh is stood on it (`DeformerTable::stand`).
+    struct DeformedBy
+    {
+        /// The rig or the morph that poses it, into `DeformerTable::getRows`.
+        DeformerIndex mDeformer;
+
+        /// Where this mesh's bind pose sits among the deforming meshes' vertices, which is what a
+        /// backend's bind table is indexed by. A run as long as `MeshRange::mVertices` beside the mesh's
+        /// own, allocated only for a mesh that deforms: the shared vertex buffers hold every mesh,
+        /// and a bind table that mirrored them would hold megabytes of the cell for a few bodies.
+        std::uint32_t mBindOffset = 0;
+
+        /// Where this mesh's pose starts in `DeformerTable::getPoses`, in words. The count is the
+        /// deformer's.
+        std::uint32_t mPoseOffset = 0;
+
+        /// Whether a pose has been written since the mesh arrived. The first pose names the mesh
+        /// whatever it is, so a body whose first pose happens to equal the zeroed rows still
+        /// reaches the device.
+        bool mPosed = false;
+    };
+
     struct MeshRange
     {
         /// Where this mesh's vertices sit, which the positions, the normals and the texture
@@ -253,24 +275,10 @@ namespace Rtx
         /// means; the scene keeps them and draws nothing from them.
         FoldedShape mShape;
 
-        /// The rig or the morph that poses it, into `DeformerTable::getRows`. `sNoRow` for
-        /// a mesh that stands.
-        DeformerIndex mDeformer = sNoRow;
-
-        /// Where this mesh's bind pose sits among the deforming meshes' vertices, which is what a
-        /// backend's bind table is indexed by. A run as long as `mVertices` beside the mesh's
-        /// own, allocated only for a mesh that deforms: the shared vertex buffers hold every mesh,
-        /// and a bind table that mirrored them would hold megabytes of the cell for a few bodies.
-        std::uint32_t mBindOffset = 0;
-
-        /// Where this mesh's pose starts in `DeformerTable::getPoses`, in words. The count is the
-        /// deformer's.
-        std::uint32_t mPoseOffset = 0;
-
-        /// Whether a pose has been written since the mesh arrived. The first pose names the mesh
-        /// whatever it is, so a body whose first pose happens to equal the zeroed rows still
-        /// reaches the device.
-        bool mPosed = false;
+        /// What poses it, for a mesh `SceneDesc::pose` poses again — a skinned body, a morphed face — which is what
+        /// tells a backend to build its structure so it can be refitted rather than built again. Nothing for a mesh
+        /// that stands. Which kernel poses it is the deformer's to say, `DeformerTable::kindOf`.
+        std::optional<DeformedBy> mDeformed;
 
         /// The box this mesh's vertices fit in, in the space they are stated in. Invalid where the
         /// slot is free. Taken once as the vertices arrive, and for a mesh that deforms from what
@@ -294,11 +302,6 @@ namespace Rtx
         RestPlace<MeshIndex> mRest{};
 
         std::uint32_t getTriangleCount() const { return mIndices.mCount / 3; }
-
-        /// Whether this mesh is re-posed by `SceneDesc::pose` — a skinned body, a morphed face —
-        /// which is what tells a backend to build its structure so it can be refitted rather than
-        /// built again. Which kernel poses it is the deformer's to say, `DeformerTable::kindOf`.
-        bool deforms() const { return mDeformer != sNoRow; }
     };
 
     /// How many instances a scene places, and how many of those each kind of traversal has to stop

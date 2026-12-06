@@ -7,6 +7,7 @@
 #include <components/rtx/common/runs.hpp>
 
 #include "scenedesc.hpp"
+#include "sceneroom.hpp"
 #include "texturetable.hpp"
 
 namespace Rtx
@@ -53,9 +54,18 @@ namespace Rtx
     ///
     /// **No threads and no bytes**: the frame a chunk is taken on is a count, `sCompositesPerFrame`
     /// a frame in the order asked, which is the same on every run.
+    ///
+    /// **At most one ask a material waits**, an ask a newer one replaced being dropped before the ring grows: made
+    /// with a scene's room, the ring grows only where the material table has outgrown that room itself.
     class CompositeQueue
     {
     public:
+        CompositeQueue() = default;
+
+        /// A queue with room for an ask of every material `room` holds, as a scene made with it has
+        /// (`SceneDesc::getRoom`).
+        explicit CompositeQueue(const SceneRoom& room);
+
         /// Hands the chunks this walk marked to the schedule, then takes the next few in order,
         /// and says how many. Before anything reads what arrived, because a chunk taken takes a
         /// texture slot and is an arrival like any other.
@@ -85,7 +95,8 @@ namespace Rtx
         /// (`TextureTable::getRoomMade`).
         std::size_t take(SceneDesc& scene, const LayerStanding& standing, std::size_t limit);
 
-        /// Puts `asked` at the back of the schedule, growing the ring where it is full.
+        /// Puts `asked` at the back of the schedule. A full ring first lets go of the asks a newer one replaced, and
+        /// grows where every ask it holds is still a material's.
         void wait(const Asked& asked);
 
         /// Puts `asked`, the ask just taken from the front, back where it stood.

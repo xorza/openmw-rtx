@@ -8,6 +8,8 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
+#include <variant>
 #include <vector>
 
 #include <osg/Image>
@@ -25,79 +27,90 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
 
+#include "pathchars.hpp"
 #include "residentrows.hpp"
 #include "sceneroom.hpp"
 #include "textureasks.hpp"
 
 namespace Rtx
 {
-    /// What stands in a live texture slot, and so which of the row's two names carries it, stated
-    /// rather than deduced from two names. Whether a slot is live is the table's to say
-    /// (`HeldRows::isLive`), and a free row's kind means nothing.
-    enum class TextureKind : std::uint8_t
+    /// A file the content named.
+    struct FileTexture
     {
-        /// A file the content named. `TextureRow::mPath` carries it.
-        File,
+        /// Its path, in the table's own characters (`PathChars`), which stand while a slot or a bake of the file
+        /// does.
+        std::string_view mPath;
 
-        /// What a sprite's own texture leaves of the light crossing it, baked from its alpha:
-        /// six-way lighting, because a billboard has no thickness and its alpha is the only record
-        /// of where the thick parts are. For every texel and each of the four in-plane directions,
-        /// how much light from that side reaches it through the texels between; the two
-        /// out-of-plane directions are the alpha itself, so the shader derives them. A texel of
-        /// alpha `a` seen through one sprite width has transmittance `1 - a`, so every texel a
-        /// sideways ray passes multiplies by `(1 - a) ^ (1 / N)` for a level `N` texels across.
-        /// Baked per level from that level's own alpha, because the shader samples both at one
-        /// level. The channels are light from `+u`, `-u`, `+v`, `-v` in the texture's own
-        /// coordinates, as `sprites.glsl` reads.
-        ///
-        /// Made on the device as the sprite arrives, `spritelight.comp`, and held by a test to the
-        /// host's statement of it, `Testing::SpriteLightBake`. `TextureRow::mPath` carries the file
-        /// the bake is made from.
-        SpriteLight,
-
-        /// A chunk's ground, flattened from its layer stack: the albedo, and the gloss.
-        /// `TextureRow::mGroundOf` carries the chunk's material.
-        GroundAlbedo,
-        GroundGloss,
-    };
-
-    /// One slot of the table: what stands in it, what it is made from under the kind, and how it
-    /// is addressed past its edges.
-    struct TextureRow
-    {
-        TextureKind mKind = TextureKind::File;
-
-        /// The file a `File` slot holds and a `SpriteLight` slot is baked from; empty for a ground.
-        VFS::Path::Normalized mPath{};
-
-        /// The material a ground composite flattens, so a slot says whose ground it is however
-        /// long ago it was made; `sNoRow` for every other kind.
-        MaterialIndex mGroundOf = sNoRow;
-
-        /// The file slot a `SpriteLight` slot is baked from, the one its sprite reads: `sNoRow` for every other kind.
-        /// A slot and not the file's name, since a file stands in a slot a wrap, and the one found by name was
-        /// whichever came first, held by whoever else wore the file.
-        TextureIndex mBakedFrom = sNoRow;
-
-        /// The light bake made of a `File` slot (`TextureTable::addSpriteLight`), or `sNoRow`.
-        TextureIndex mSpriteLight = sNoRow;
-
-        TextureWrap mWrap = TextureWrap::Repeat;
-
-        /// What the slot is read as: a file's as it was taken, a bake's as its kind makes it.
-        TextureEncoding mEncoding = TextureEncoding::Colour;
-
-        /// A file's image, which the upload reads: the one the adder held, so the frame that
-        /// uploads it opens nothing. Null for a bake, and for a file nothing reads at.
+        /// The file's image, which the upload reads: the one the adder held, so the frame that
+        /// uploads it opens nothing. Null for a file nothing reads at, and while the slot rests.
         osg::ref_ptr<const osg::Image> mImage{};
 
         /// A converted slot's other file (`isConverted`): its `_spec` beside a base colour, its diffuse
         /// beside a metal-roughness map. Null for every other slot.
         osg::ref_ptr<const osg::Image> mPartner{};
 
-        /// `mImage`'s format as `mEncoding` reads it, read once when the slot is taken.
+        /// `mImage`'s format as the row's encoding reads it, read when the image is taken.
         /// `TextureFormat::Unnamed` where there is no image.
         TextureFormat mFormat = TextureFormat::Unnamed;
+
+        /// The light bake made of the slot (`TextureTable::addSpriteLight`), or `sNoRow`.
+        TextureIndex mSpriteLight = sNoRow;
+    };
+
+    /// What a sprite's own texture leaves of the light crossing it, baked from its alpha:
+    /// six-way lighting, because a billboard has no thickness and its alpha is the only record
+    /// of where the thick parts are. For every texel and each of the four in-plane directions,
+    /// how much light from that side reaches it through the texels between; the two
+    /// out-of-plane directions are the alpha itself, so the shader derives them. A texel of
+    /// alpha `a` seen through one sprite width has transmittance `1 - a`, so every texel a
+    /// sideways ray passes multiplies by `(1 - a) ^ (1 / N)` for a level `N` texels across.
+    /// Baked per level from that level's own alpha, because the shader samples both at one
+    /// level. The channels are light from `+u`, `-u`, `+v`, `-v` in the texture's own
+    /// coordinates, as `sprites.glsl` reads.
+    ///
+    /// Made on the device as the sprite arrives, `spritelight.comp`, and held by a test to the
+    /// host's statement of it, `Testing::SpriteLightBake`.
+    struct SpriteLightTexture
+    {
+        /// The path of the file it is baked from, which the bake keeps standing in the table's characters: what
+        /// names it once its source went.
+        std::string_view mPath;
+
+        /// The file slot it is baked from, the one its sprite reads. A slot and not the file's name, since a file
+        /// stands in a slot a wrap, and the one found by name was whichever came first, held by whoever else wore
+        /// the file.
+        TextureIndex mBakedFrom = sNoRow;
+    };
+
+    /// Which of a chunk's two flattened maps a ground slot is.
+    enum class GroundMap : std::uint8_t
+    {
+        Albedo,
+        Gloss,
+    };
+
+    inline constexpr std::size_t sGroundMapCount = 2;
+
+    /// A chunk's ground, flattened from its layer stack.
+    struct GroundTexture
+    {
+        /// The material the composite flattens, so a slot says whose ground it is however long ago it was made.
+        MaterialIndex mGroundOf = sNoRow;
+
+        GroundMap mMap = GroundMap::Albedo;
+    };
+
+    /// One slot of the table: what stands in it, and how it is addressed past its edges. **What it is made from is
+    /// one of three, each with its own facts and no other's**, and a live slot never becomes another; a free row's
+    /// source means nothing, as whether a slot is live is the table's to say (`HeldRows::isLive`).
+    struct TextureRow
+    {
+        std::variant<FileTexture, SpriteLightTexture, GroundTexture> mSource;
+
+        TextureWrap mWrap = TextureWrap::Repeat;
+
+        /// What the slot is read as: a file's as it was taken, a bake's as its source makes it.
+        TextureEncoding mEncoding = TextureEncoding::Colour;
 
         /// Whether the device stands something of it, as residency last said (`TextureTable::setStanding`): what lets a
         /// file rest once nothing names it, its device image kept for the next take.
@@ -111,11 +124,17 @@ namespace Rtx
         /// the finest footprint asked of the material makes of it, and one at level 0 for each holder that reads it
         /// itself. Empty where nothing reads it.
         TextureAsks mAsks{};
-
-        /// What a person reads the slot as, in a refusal or a legend: a file's path, and what a bake
-        /// or a composite was made from.
-        std::string getName() const;
     };
+
+    /// The path of the file `row` holds or is baked from; empty for a ground.
+    std::string_view pathOf(const TextureRow& row);
+
+    /// The image a file's slot holds for its upload; null for every other slot, and for a file with none.
+    const osg::Image* imageOf(const TextureRow& row);
+
+    /// What a person reads `row` as, in a refusal or a legend: a file's path, and what a bake or a composite was
+    /// made from.
+    std::string nameOf(const TextureRow& row);
 
     /// Every texture the scene names, what still names each one, and which slots changed. A slot
     /// is live from its take, before anything names it, and reference counted from the hold that
@@ -148,6 +167,7 @@ namespace Rtx
             reserveRows(room.mTextures);
             mChanges.reserve(room.mTextures);
             mPathIndex.reserve(room.mTextures);
+            mPathChars.reserve(std::size_t{ room.mTextures } * sPathCharsRoom);
             mGroundIndex.reserve(room.mMaterials);
         }
 
@@ -158,7 +178,7 @@ namespace Rtx
         /// @param image what the upload reads for the slot: kept by the add that takes it, and
         ///        counted in `getFormats` while the slot stands. Null where nothing reads at `path`,
         ///        which the upload stands in for and refuses.
-        /// @param partner a converted slot's other file, `TextureRow::mPartner`, whose path `path`
+        /// @param partner a converted slot's other file, `FileTexture::mPartner`, whose path `path`
         ///        names beside `image`'s.
         TextureIndex add(VFS::Path::NormalizedView path, const osg::Image* image,
             TextureWrap wrap = TextureWrap::Repeat, TextureEncoding encoding = TextureEncoding::Colour,
@@ -177,13 +197,11 @@ namespace Rtx
         /// Clamped, because a bake is one image whose coordinates run edge to edge. `sNoRow` as `add` answers it.
         TextureIndex addSpriteLight(TextureIndex source);
 
-        /// The slot for the ground `kind` of the chunk `material` flattens, taking one where
+        /// The slot for the ground `map` of the chunk `material` flattens, taking one where
         /// the material has none: the albedo as a colour, the gloss as data. One material is one
         /// chunk, and one that takes the material over is a different chunk that wants the slot
         /// overwritten. Clamped and refused as `addSpriteLight` is.
-        ///
-        /// @param kind `GroundAlbedo` or `GroundGloss`.
-        TextureIndex addGround(MaterialIndex material, TextureKind kind);
+        TextureIndex addGround(MaterialIndex material, GroundMap map);
 
         /// **The first level `slot` is wanted from**, the finest its readers ask (`TextureRow::mAsks`), and nothing
         /// where nothing asks: no distance is known for it, which is not a want of level 0, though a texture demanded
@@ -269,14 +287,17 @@ namespace Rtx
 
         /// Frees the slot that has rested longest of those no bake is made from, where the table is full or past its
         /// bound (`SceneDesc::boundResting`), and answers whether there was one. **A file a sprite's light bake is made
-        /// from stays while the bake does** (`TextureRow::mSpriteLight`): residency shapes the bake from its source's
+        /// from stays while the bake does** (`FileTexture::mSpriteLight`): residency shapes the bake from its source's
         /// slot, and a bake whose source went is refused for good.
         bool releaseOldest();
 
         /// The slot `releaseOldest` would free, or `sNoRow`.
         TextureIndex oldestReleasable()
         {
-            return oldestResting([](const TextureRow& row) { return row.mSpriteLight == sNoRow; });
+            return oldestResting([](const TextureRow& row) {
+                const FileTexture* const file = std::get_if<FileTexture>(&row.mSource);
+                return file != nullptr && file->mSpriteLight == sNoRow;
+            });
         }
 
         /// Puts `row` in a free slot where there is one, in a new one otherwise, and counts the
@@ -288,8 +309,23 @@ namespace Rtx
 
         SlotChanges<TextureIndex> mChanges;
 
-        /// A material's ground slots, the albedo's and the gloss's, `sNoRow` where it holds none.
-        using GroundSlots = std::array<TextureIndex, 2>;
+        /// A material's ground slots, one a `GroundMap`, `sNoRow` where it holds none.
+        using GroundSlots = std::array<TextureIndex, sGroundMapCount>;
+
+        /// What stands of one path: its slots, its characters, and how many bakes of it stand. The entry and its
+        /// characters go once no slot and no bake names them.
+        struct PathHeld
+        {
+            FileSlots mSlots;
+            Run mChars;
+            std::uint32_t mBakes = 0;
+        };
+
+        /// Lets go of `held`, a path's entry no slot and no bake names any more, with its characters.
+        void releasePath(SteadyMap<std::string_view, PathHeld>::iterator held);
+
+        /// The characters a table made with its room holds a texture: content's paths run to some forty.
+        static constexpr std::size_t sPathCharsRoom = 64;
 
         /// Takes a slot for a bake, clamped, or `sNoRow` where the table has no room.
         TextureIndex takeBaked(TextureRow row);
@@ -299,7 +335,9 @@ namespace Rtx
         /// resolved. A path's entry leaves its map when its last slot is freed. **No node an entry**: a table a
         /// world fills and empties cell by cell is a steady map, and a ground's slots are a row its material indexes,
         /// where each file met and each chunk flattened was a node taken from the heap on the frame it arrived.
-        SteadyMap<VFS::Path::Normalized, FileSlots, VFS::Path::Hash, std::equal_to<>> mPathIndex;
+        /// **A path is kept once**, in `mPathChars`: the lookup's key and the rows' views are the one copy.
+        PathChars mPathChars;
+        SteadyMap<std::string_view, PathHeld> mPathIndex;
         RowVector<GroundSlots, MaterialIndex> mGroundIndex;
 
         std::uint64_t mRevision = 0;

@@ -38,7 +38,6 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/contentcache.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
@@ -642,7 +641,7 @@ namespace Rtx
             {
                 ContentStore::Store store(folder, sContentStorePolicy);
                 ContentPreprocessor content(&store);
-                ASSERT_TRUE(content.prepareChain(input));
+                ASSERT_EQ(content.prepareChain(input, nullptr), Making::Made);
                 const PassStats stats = content.takeStats().at(ContentPassId::Chain);
                 EXPECT_EQ(stats.mHits, 0u) << "the store lacked it, so it ran";
                 EXPECT_EQ(stats.mAsked, 1u);
@@ -650,7 +649,7 @@ namespace Rtx
 
             ContentStore::Store next(folder, sContentStorePolicy);
             ContentPreprocessor content(&next);
-            ASSERT_TRUE(content.prepareChain(input));
+            ASSERT_EQ(content.prepareChain(input, nullptr), Making::Made);
             EXPECT_EQ(content.takeStats().at(ContentPassId::Chain).mHits, 1u) << "a stored ask read what it made";
 
             std::optional<MadeChain> read = Testing::chainOf(content, input);
@@ -879,7 +878,7 @@ namespace Rtx
                 ContentPreprocessor content(&store);
                 PooledChain made;
                 PoolCredit room1 = *pool.reserve(5488);
-                ASSERT_TRUE(content.chain(input, 0, room1, made));
+                ASSERT_EQ(content.chain(input, 0, room1, made), Making::Made);
                 EXPECT_EQ(made.mForm, ChainForm::Bc7);
                 ASSERT_EQ(made.mBytes.bytes().size(), 5488u);
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
@@ -895,7 +894,7 @@ namespace Rtx
             ContentPreprocessor content(&next);
             PooledChain found;
             PoolCredit room2 = *pool.reserve(5488);
-            ASSERT_TRUE(content.chain(input, 0, room2, found));
+            ASSERT_EQ(content.chain(input, 0, room2, found), Making::Made);
             EXPECT_EQ(found.mForm, ChainForm::Bc7);
             EXPECT_EQ(found.mFirst, 0u);
             EXPECT_EQ(Misc::ByteBuffer(found.mBytes.bytes().begin(), found.mBytes.bytes().end()), madeBytes);
@@ -913,7 +912,7 @@ namespace Rtx
             EXPECT_EQ(sFromThird.bytes(), 5488u - 5120u);
             PooledChain coarse;
             PoolCredit room3 = *pool.reserve(368);
-            ASSERT_TRUE(content.chain(input, 2, room3, coarse));
+            ASSERT_EQ(content.chain(input, 2, room3, coarse), Making::Made);
             EXPECT_EQ(coarse.mFirst, 2u);
             EXPECT_EQ(Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
                 Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end()))
@@ -921,7 +920,7 @@ namespace Rtx
             coarse = PooledChain();
             ContentPreprocessor alone(nullptr);
             PoolCredit room4 = *pool.reserve(368);
-            ASSERT_TRUE(alone.chain(input, 2, room4, coarse));
+            ASSERT_EQ(alone.chain(input, 2, room4, coarse), Making::Made);
             EXPECT_EQ(coarse.mFirst, 2u);
             EXPECT_EQ(Misc::ByteBuffer(coarse.mBytes.bytes().begin(), coarse.mBytes.bytes().end()),
                 Misc::ByteBuffer(madeBytes.begin() + 5120, madeBytes.end()))
@@ -994,7 +993,7 @@ namespace Rtx
                 ContentPreprocessor content(&store);
                 PooledChain made;
                 PoolCredit room5 = *pool.reserve(112);
-                ASSERT_TRUE(content.chain(input, 0, room5, made));
+                ASSERT_EQ(content.chain(input, 0, room5, made), Making::Made);
                 madeBytes.assign(made.mBytes.bytes().begin(), made.mBytes.bytes().end());
                 store.flush();
                 path = store.pathOf(digest.getKey(), storeKindOf(ContentPassId::Chain));
@@ -1014,7 +1013,7 @@ namespace Rtx
             ContentPreprocessor content(&next);
             PooledChain again;
             PoolCredit room6 = *pool.reserve(112);
-            ASSERT_TRUE(content.chain(input, 0, room6, again));
+            ASSERT_EQ(content.chain(input, 0, room6, again), Making::Made);
             EXPECT_EQ(Misc::ByteBuffer(again.mBytes.bytes().begin(), again.mBytes.bytes().end()), madeBytes);
             EXPECT_EQ(pool.getHeld().mCharged, std::size_t{ 64 } << 10);
             EXPECT_EQ(next.getStats().mRefused, 1u) << "the level's digest";
@@ -1057,7 +1056,7 @@ namespace Rtx
             ContentPreprocessor content(&store);
             PooledChain made;
             PoolCredit room7 = *pool.reserve(112);
-            ASSERT_TRUE(content.chain(input, 0, room7, made));
+            ASSERT_EQ(content.chain(input, 0, room7, made), Making::Made);
             EXPECT_EQ(made.mForm, ChainForm::Bc7);
             EXPECT_EQ(made.mBytes.bytes().size(), 112u);
             EXPECT_EQ(pool.getHeld().mCharged, std::size_t{ 64 } << 10);
@@ -1230,6 +1229,43 @@ namespace Rtx
             EXPECT_EQ(admission.getHeld(), 0u);
             EXPECT_TRUE(admission.admit(scratch, *file).has_value()) << "alone once the first went";
             EXPECT_EQ(admission.getHeld(), 0u) << "a ticket dropped at once";
+        }
+
+        /// **A preparation's ask says what it came to and notes its key before the store or the memory is asked**: an
+        /// 8-square loose file under an admission that read nothing left is not admitted, and its key is noted and
+        /// held by no store, which is what leaves its job owed; with no admission it is made and the store holds the
+        /// key; and under the admission that admits nothing it is then found, the store asked first. One key, noted
+        /// at each of the three asks.
+        TEST(RtxContentPreprocessorTest, aPreparedChainSaysWhatItCameToAndNotesItsKeyFirst)
+        {
+            ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
+            ContentPreprocessor content(&store);
+            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
+            Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+            memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
+            ChainAdmission none(&memory);
+            const osg::ref_ptr<osg::Image> loose = makeLoose(8, 8);
+            const ChainPass::Input input{ .mImage = *loose, .mEncoding = TextureEncoding::Colour };
+            std::vector<StoredKey> keys;
+            content.collectKeys(&keys);
+
+            EXPECT_EQ(content.prepareChain(input, &none), Making::NotAdmitted);
+            ASSERT_EQ(keys.size(), 1u);
+            EXPECT_EQ(keys[0].mPass, ContentPassId::Chain);
+            store.flush();
+            EXPECT_FALSE(store.holds(keys[0].mKey, storeKindOf(ContentPassId::Chain)));
+
+            EXPECT_EQ(content.prepareChain(input, nullptr), Making::Made);
+            store.flush();
+            EXPECT_TRUE(store.holds(keys[0].mKey, storeKindOf(ContentPassId::Chain)));
+
+            EXPECT_EQ(content.prepareChain(input, &none), Making::Made) << "found, with no memory asked";
+            EXPECT_EQ(keys, (std::vector<StoredKey>{ keys[0], keys[0], keys[0] }));
+            const PassStats stats = content.takeStats().at(ContentPassId::Chain);
+            EXPECT_EQ(stats.mAsked, 3u);
+            EXPECT_EQ(stats.mHits, 1u);
+            EXPECT_EQ(none.getHeld(), 0u);
+            content.collectKeys(nullptr);
         }
 
         /// A sum is pass by pass and figure by figure, and the whole is every key, every found output's

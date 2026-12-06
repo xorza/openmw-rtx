@@ -12,9 +12,8 @@
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/ownedby.hpp>
+#include <components/rtx/mirror/templates/modelmaterials.hpp>
 #include <components/rtx/scene/rowhold.hpp>
-
-#include "modelmaterials.hpp"
 
 namespace ContentStore
 {

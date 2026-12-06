@@ -64,7 +64,9 @@ namespace Rtx
         /// Whether the driver's compiler takes `MaximallyReconvergesKHR` on a module that traces ray queries,
         /// as the pinning declares it (`pinModule`). AMD's Windows driver 26.8.1 reads a null pointer compiling one
         /// (`bounce.comp`, `visibility.comp`; the module without ray queries compile), so it is handed those
-        /// modules without the mode, and its lanes reconverge where its compiler happens to put them.
+        /// modules without the mode, and its lanes reconverge where its compiler happens to put them. **Every
+        /// later driver of AMD's is held to it until one is seen to compile them**: the two modules made as
+        /// pipelines with the mode on that driver and no crash, which bounds this by that driver's version.
         bool mReconvergesRayQueries = true;
 
         /// What a device of `vendorId` running `driver` comes to.

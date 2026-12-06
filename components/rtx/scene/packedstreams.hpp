@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -37,8 +38,10 @@ namespace Rtx
         std::span<const std::uint32_t> mTangents{};
         std::span<const std::uint32_t> mIndices{};
 
-        /// `MeshArrays::mSharedIndices`.
-        bool mSharedIndices = false;
+        /// What its indices are filed under where many meshes carry them alike (`MeshArrays::mSharedIndices`,
+        /// `sharedIndexKeyOf`), made by its reader as its key is, so the frame that adopts it digests nothing;
+        /// nothing for a mesh whose indices are its own.
+        std::optional<MeshKey> mSharedIndexKey{};
 
         FoldedShape mShape{};
 
@@ -57,6 +60,9 @@ namespace Rtx
     /// bounds aside.
     MeshKey keyOf(const PackedMesh& mesh);
 
+    /// What a run of indices many meshes share is filed under (`PackedMesh::mSharedIndexKey`): their digest.
+    MeshKey sharedIndexKeyOf(std::span<const std::uint32_t> indices);
+
     /// A vertex's colour as the device reads it, three halves, and white where a channel stands past the largest half,
     /// which a hit would multiply into the light as an infinity.
     Shaders::GpuVertexColour packColour(const osg::Vec3f& colour);
@@ -72,7 +78,7 @@ namespace Rtx
         Run mTangents;
         Run mIndices;
         std::uint32_t mUnitSets = 0;
-        bool mSharedIndices = false;
+        std::optional<MeshKey> mSharedIndexKey;
         FoldedShape mShape;
         osg::BoundingBoxf mBounds;
         UvDensity mUvDensity;

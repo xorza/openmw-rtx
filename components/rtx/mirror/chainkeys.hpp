@@ -51,9 +51,9 @@ namespace Rtx
 
         /// Drops every pair this epoch's walks did not meet and whose key nothing but this table and `released` holds,
         /// and keeps the state sets it held with it in `released`. A material's entry holds its key, and a pair holds
-        /// the key above it, so a chain goes once nothing is keyed on it, the nearest pair first. **Met is kept**: an
-        /// emitter's chain, the water's and a refused mesh's hold their key nowhere else, and each erased while its
-        /// node stood was a state set made again on the walk after.
+        /// the key above it, so a chain goes once nothing is keyed on it, the nearest pair first. **Met is kept**: the
+        /// water's chain and a refused mesh's hold their key nowhere else, and each erased while its node stood was a
+        /// state set made again on the walk after. An emitter holds its key, so this runs after the emitters' sweep.
         void retire(Released& released);
 
         /// Room for `count` pairs before the table rehashes, which no frame of a walk should pay.

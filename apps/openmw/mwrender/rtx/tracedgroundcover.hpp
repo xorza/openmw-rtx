@@ -11,7 +11,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/readerscache.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/rtx/mirror/cells/groundcoversource.hpp>
+#include <components/rtx/mirror/cells/read/groundcoversource.hpp>
 #include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>

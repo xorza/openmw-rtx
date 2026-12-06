@@ -19,7 +19,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/common/namehash.hpp>
 
-#include "contentcodec.hpp"
+#include "contentbytes.hpp"
 
 namespace ContentStore
 {

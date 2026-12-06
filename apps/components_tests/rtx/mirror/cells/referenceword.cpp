@@ -11,8 +11,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/mirror/cells/held.hpp>
-#include <components/rtx/mirror/cells/nightday.hpp>
 #include <components/rtx/mirror/cells/referenceword.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 namespace Rtx

@@ -35,7 +35,7 @@ namespace Rtx
         /// What this scene's bodies are posed from.
         SkinTables& mTables;
 
-        /// Where the posed vertices, normals and tangents go, each indexed by `MeshRange::mBindOffset`:
+        /// Where the posed vertices, normals and tangents go, each indexed by `DeformedBy::mBindOffset`:
         /// a copy of the vertices a frame in flight, and one of the normals and tangents.
         SlotBlocks<MeshIndex>& mPoses;
         BlockRun& mNormals;

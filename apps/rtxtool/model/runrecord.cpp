@@ -139,8 +139,11 @@ namespace RtxTool
         // own: a run that dies before `finish` would leave the last run's hashes beside its own pictures for a later
         // `--against` to compare. The record and the hashes here, and each stop's files where the stops are known
         // (`expect`).
-        removeEarlier(request.mHashes);
-        removeEarlier(request.mJson);
+        if (const RecordFiles* const files = filesOf(request.mPurpose))
+        {
+            removeEarlier(files->mHashes);
+            removeEarlier(files->mJson);
+        }
     }
 
     void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& request)
@@ -292,9 +295,10 @@ namespace RtxTool
         if (mChecked > 0)
             mReport += std::format("\n{} checks asked, {} failed\n", mChecked, mFailed);
 
-        if (!request.mHashes.empty() && wrote(mHashes.write(request.mHashes)))
+        const RecordFiles* const files = filesOf(request.mPurpose);
+        if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(files->mHashes)))
             mReport += std::format(
-                "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(request.mHashes));
+                "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(files->mHashes));
 
         if (!request.mAgainst.empty())
         {
@@ -313,8 +317,8 @@ namespace RtxTool
         bool written = true;
         for (const std::string& failure : mFiles.finish())
             written = wrote(Result<void, std::string>(Err{ failure })) && written;
-        if (written && !request.mJson.empty())
-            mReport += "wrote " + Files::pathToUnicodeString(request.mJson) + '\n';
+        if (written && files != nullptr && !files->mJson.empty())
+            mReport += "wrote " + Files::pathToUnicodeString(files->mJson) + '\n';
     }
 
     void RunRecord::save(const SessionRequest& request)
@@ -325,20 +329,21 @@ namespace RtxTool
 
     void RunRecord::saveOwed(const SessionRequest& request)
     {
-        if (request.mJson.empty())
+        const RecordFiles* const files = filesOf(request.mPurpose);
+        if (files == nullptr || files->mJson.empty())
             return;
 
+        const std::filesystem::path& json = files->mJson;
         if (!mHeaderSaved)
         {
-            mFiles.write(request.mJson, recordHeaderLine(mHeader), FileWriter::As::Whole);
+            mFiles.write(json, recordHeaderLine(mHeader), FileWriter::As::Whole);
             mHeaderSaved = true;
         }
         for (; mPlacesSaved < mPlaces.size(); ++mPlacesSaved)
-            mFiles.write(
-                request.mJson, recordPlaceLine(mPlaces[mPlacesSaved], spentAt(mPlacesSaved)), FileWriter::As::Appended);
+            mFiles.write(json, recordPlaceLine(mPlaces[mPlacesSaved], spentAt(mPlacesSaved)), FileWriter::As::Appended);
         if (mFindingCounts.has_value() && mFindingCounts != mCountsSaved)
         {
-            mFiles.write(request.mJson, recordFindingsLine(*mFindingCounts), FileWriter::As::Appended);
+            mFiles.write(json, recordFindingsLine(*mFindingCounts), FileWriter::As::Appended);
             mCountsSaved = mFindingCounts;
         }
     }

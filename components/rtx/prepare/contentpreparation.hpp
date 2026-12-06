@@ -220,8 +220,11 @@ namespace Rtx
         /// thread where one was walked and a write is due. Outside the lock.
         void fileEnded(Hand& hand);
 
-        /// Makes `queued`, which the caller took out of `mChains` under the lock.
-        void makeChain(Hand& hand, const QueuedChain& queued);
+        /// Makes `queued`, which the caller took out of `mChains` under the lock, and leaves its key in `hand.mKeys`
+        /// whatever the making came to.
+        /// @param alone what admits its run: `mAdmission` for a chain dispatched alone, null for one the dispatcher's
+        ///        budget holds room for.
+        void makeChain(Hand& hand, const QueuedChain& queued, ChainAdmission* alone);
 
         void walk(Hand& hand, std::size_t at);
         void read(Hand& hand, const PreparationLayer& layer);

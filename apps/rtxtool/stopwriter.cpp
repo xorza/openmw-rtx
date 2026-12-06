@@ -25,9 +25,9 @@
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
-#include <apps/rtxtool/instruments/scenereport.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <apps/rtxtool/model/scenereport.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/files/conversion.hpp>
@@ -302,7 +302,7 @@ namespace RtxTool
             if (material.mDiffuse == Rtx::sNoRow)
                 return;
 
-            const std::string_view path = rows[material.mDiffuse].mPath.value();
+            const std::string_view path = Rtx::pathOf(rows[material.mDiffuse]);
             if (path.find(needle) == std::string_view::npos)
                 return;
 

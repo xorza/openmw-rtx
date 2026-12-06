@@ -193,7 +193,7 @@ namespace Rtx
             const ImageFacts* mFacts = nullptr;
 
             /// A converted slot this image stands in beside another partner than the one its slot in
-            /// `mSlots` was taken beside (`TextureRow::mPartner`): a diffuse paired with two classic
+            /// `mSlots` was taken beside (`FileTexture::mPartner`): a diffuse paired with two classic
             /// `_spec` maps, each pair its own base colour. Empty but in that case.
             struct OtherPair
             {

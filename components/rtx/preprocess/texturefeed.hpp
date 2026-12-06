@@ -149,11 +149,20 @@ namespace Rtx
         std::string mWhy{};
     };
 
+    /// A request the feed could not start and that is worth asking again: nothing was made and nothing is wrong with
+    /// the file, the system's memory holding no room for its making now (`ChainAdmission`).
+    struct FeedDeferred
+    {
+    };
+
+    /// What a request came to.
+    using FeedOutcome = std::variant<FeedMade, FeedFailed, FeedDeferred>;
+
     /// A request answered, with the request whole.
     struct FeedArrival
     {
         FeedRequest mRequest;
-        std::variant<FeedMade, FeedFailed> mOutcome;
+        FeedOutcome mOutcome;
     };
 
     /// **Where a texture's texels come from**: requests issued by residency, completions taken in the order asked, so

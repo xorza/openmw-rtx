@@ -10,6 +10,7 @@
 #include <string_view>
 #include <thread>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -161,7 +162,7 @@ namespace RtxTool
             EXPECT_EQ(upscaled.mPictures[1].mStop, "seyda-neen-ship");
             EXPECT_EQ(upscaled.mPictures[1].mPicture.mFile, "seyda-neen-ship-map.png");
             EXPECT_EQ(upscaled.mPictures[1].mPicture.mRule, PictureRule::Denoised);
-            EXPECT_EQ(upscaled.mRun.mRequest.mHashes, out / sRunHashes);
+            EXPECT_EQ(std::get<Flies>(upscaled.mRun.mRequest.mPurpose).mFiles.mHashes, out / sRunHashes);
             EXPECT_EQ(upscaled.mRun.mRequest.mAgainst, std::filesystem::path());
 
             Framed native;
@@ -215,7 +216,7 @@ namespace RtxTool
             const HostedRun plain = planOf(Verb::Bench, { "--views=seyda-neen-ship" }, planBench);
             ASSERT_EQ(plain.mRequest.mStops.size(), 1u);
             EXPECT_FALSE(plain.mRequest.mStops.front().mActions.mHash);
-            EXPECT_EQ(plain.mRequest.mHashes, std::filesystem::path());
+            EXPECT_EQ(std::get<Flies>(plain.mRequest.mPurpose).mFiles.mHashes, std::filesystem::path());
             EXPECT_EQ(plain.mRequest.mPictures, std::filesystem::path());
             EXPECT_TRUE(plain.mRequest.mMeasures);
             EXPECT_TRUE(plain.mFolders.empty()) << "a bench that writes nothing names no folder";
@@ -226,7 +227,7 @@ namespace RtxTool
             const HostedRun kept = planOf(Verb::Bench,
                 { "--views=seyda-neen-ship", "--pictures", "--out=" + Files::pathToUnicodeString(out) }, planBench);
             EXPECT_TRUE(kept.mRequest.mStops.front().mActions.mHash);
-            EXPECT_EQ(kept.mRequest.mHashes, out / sRunHashes);
+            EXPECT_EQ(std::get<Flies>(kept.mRequest.mPurpose).mFiles.mHashes, out / sRunHashes);
             EXPECT_EQ(kept.mRequest.mPictures, out);
             EXPECT_EQ(kept.mFolders, (std::vector<std::filesystem::path>{ out }));
             const std::filesystem::path times = TestingOpenMW::currentTestDirPath() / "bench-times";
@@ -274,13 +275,13 @@ namespace RtxTool
             EXPECT_TRUE(open.mRequest.mPlayed);
             EXPECT_EQ(open.mRequest.mSetup.mStandsAtChange, Rtx::HoldTier::Near)
                 << "a window stands what is near and streams the rest in, as the game does";
-            EXPECT_FALSE(open.mRequest.mQuitAtEnd);
+            EXPECT_FALSE(std::get<Flies>(open.mRequest.mPurpose).mQuitAtEnd);
             ASSERT_EQ(open.mRequest.mStops.size(), 1u);
             EXPECT_EQ(open.mRequest.mStops.front().mPlace.mName, "seyda-neen-ship") << "where the game starts";
             EXPECT_TRUE(open.mRequest.mStops.front().mSchedule.mSpec.mRun.isUntilClosed());
 
             const HostedRun counted = planOf(Verb::View, { "--frames=30" }, planView);
-            EXPECT_TRUE(counted.mRequest.mQuitAtEnd);
+            EXPECT_TRUE(std::get<Flies>(counted.mRequest.mPurpose).mQuitAtEnd);
             EXPECT_EQ(counted.mRequest.mStops.front().mSchedule.mSpec.mRun, BenchSpan::frames(30u));
         }
 
@@ -435,8 +436,20 @@ namespace RtxTool
             const HostedRun planned = planOf(Verb::Tour, { "--plan" },
                 [&](const Command& command, Framed f) { return planTourRun(command, std::move(f), map); });
             EXPECT_TRUE(planned.mRequest.mPlanWhereTheWorldStands(30.0f).empty()) << "--plan flies nothing";
-            EXPECT_TRUE(planned.mRequest.mPlansOnly);
-            EXPECT_FALSE(request.mPlansOnly);
+            // **A plan states no path**, so nothing of the last tour's is removed or written over and no folder is
+            // made; a tour flown states its record, its findings and its marks under `--out`.
+            EXPECT_TRUE(std::holds_alternative<PlansOnly>(planned.mRequest.mPurpose));
+            EXPECT_EQ(filesOf(planned.mRequest.mPurpose), nullptr);
+            EXPECT_TRUE(quitsAtEnd(planned.mRequest.mPurpose));
+            EXPECT_TRUE(planned.mFolders.empty());
+            EXPECT_EQ(planned.mRequest.mWatching, std::nullopt);
+            EXPECT_EQ(planned.mRequest.mHomePictures, std::filesystem::path());
+            ASSERT_NE(filesOf(request.mPurpose), nullptr);
+            EXPECT_EQ(filesOf(request.mPurpose)->mJson, std::filesystem::path("tour") / "tour.jsonl");
+            EXPECT_EQ(filesOf(request.mPurpose)->mHashes, std::filesystem::path());
+            EXPECT_TRUE(quitsAtEnd(request.mPurpose));
+            EXPECT_EQ(request.mWatching->mFindings, std::filesystem::path("tour") / "findings.txt");
+            EXPECT_EQ(request.mHomePictures, std::filesystem::path("tour") / "marks");
         }
 
         /// **A tour sees ten cells, upscales Balanced, and through the upscaler the game ships**, where a measured run

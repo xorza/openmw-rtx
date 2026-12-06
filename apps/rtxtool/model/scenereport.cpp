@@ -10,6 +10,8 @@
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
+#include <apps/rtxtool/instruments/digest.hpp>
+#include <apps/rtxtool/instruments/scenedigest.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/image/formatcensus.hpp>
@@ -25,9 +27,6 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
-
-#include "digest.hpp"
-#include "scenedigest.hpp"
 
 namespace RtxTool
 {

@@ -73,17 +73,15 @@ namespace Rtx
             .mBlend = Blend::None,
             .mSource = AlphaForm::Straight,
             .mLayout = VK_IMAGE_LAYOUT_GENERAL });
+        // Every upload recorded so far goes ahead of the submit that draws, before a view of what it wrote is read.
+        mTextures.handOver();
         for (const GuiBatch& batch : batches)
         {
-            const VkImageView view = mTextures.getView(batch.mTexture);
-            assert(view != VK_NULL_HANDLE && "a batch names a texture this renderer does not hold");
-
-            // A slot nothing holds would be a null descriptor, which is undefined rather than
-            // blank. The assert above is where a caller finds out; a release build drops the batch.
-            if (view != VK_NULL_HANDLE)
-                mDraws.push_back(GuiDraw{ view, first + batch.mFirstVertex, batch.mVertexCount,
-                    batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over,
-                    mTextures.alphaOf(batch.mTexture) });
+            // A slot nothing holds would be a null descriptor, which is undefined and not blank.
+            assert(mTextures.holds(batch.mTexture) && "a batch names a texture this renderer does not hold");
+            mDraws.push_back(GuiDraw{ mTextures.getView(batch.mTexture), first + batch.mFirstVertex, batch.mVertexCount,
+                batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over,
+                mTextures.alphaOf(batch.mTexture) });
         }
 
         mPrepared = true;

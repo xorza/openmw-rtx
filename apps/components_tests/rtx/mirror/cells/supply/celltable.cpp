@@ -1,6 +1,10 @@
 #include <array>
 #include <cstddef>
+#include <deque>
 #include <optional>
+#include <span>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -9,10 +13,11 @@
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
-#include <components/rtx/mirror/cells/cellsupply.hpp>
-#include <components/rtx/mirror/cells/celltable.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
+#include <components/rtx/mirror/cells/supply/cellsupply.hpp>
+#include <components/rtx/mirror/cells/supply/celltable.hpp>
 
 namespace Rtx
 {
@@ -133,9 +138,12 @@ namespace Rtx
             EXPECT_EQ(nearest->mKind, ReadKind::Grass) << "its groundcover first";
         }
 
-        /// **What a band lets go of goes back by who knew it.** A read in hand as its band leaves is filed as no
-        /// band's and given back by the reader; a read the frame counted goes to `dropped`, one it never counted
-        /// straight back with its holds; a cell stood past the band's keep is no longer stood.
+        /// **What a band lets go of goes back by who knew it, and no read waits outside the bands.** The eye two cells
+        /// east, the new band wants (1, 0), keeps (0, y) at a cell and a half and is past (-1, 0): the read it wants
+        /// waits, the cell stood within its keep stays stood, and every other read goes back though the band keeps
+        /// its cell, one the frame counted to `dropped` and one it never counted straight back with its holds. A read
+        /// in hand as its band leaves is filed as no band's and given back by the reader. Ten cells east, the cells
+        /// stood are past the band's keep and stood no longer.
         TEST_F(RtxCellTableTest, whatABandLetsGoOfGoesBackByWhoKnewIt)
         {
             mTable.retarget(targetAt(osg::Vec2i(0, 0)), mBack, mDropped);
@@ -153,20 +161,32 @@ namespace Rtx
             EXPECT_EQ(mTable.adoptCell(), cells[0]);
             EXPECT_EQ(mTable.countStood(ReadKind::Cell), 1u);
             EXPECT_EQ(readNextCell(), osg::Vec2i(0, 1)) << "filed after the count, so never counted";
+            EXPECT_EQ(readNextCell(), osg::Vec2i(1, 0));
 
-            // Ten cells east, every cell of the old band is past what the new one keeps.
-            mTable.retarget(targetAt(osg::Vec2i(10, 0)), mBack, mDropped);
+            mTable.retarget(targetAt(osg::Vec2i(2, 0)), mBack, mDropped);
             ASSERT_EQ(mDropped.mCells.size(), 1u);
             EXPECT_EQ(mDropped.mCells[0]->mCell, osg::Vec2i(-1, 0)) << "counted, so the frame's to give back";
             ASSERT_EQ(mBack.mCells.size(), 1u);
-            EXPECT_EQ(mBack.mCells[0]->mCell, osg::Vec2i(0, 1)) << "never counted, so straight back";
-            EXPECT_EQ(mTable.countStood(ReadKind::Cell), 0u) << "the stood cell, let go";
+            EXPECT_EQ(mBack.mCells[0]->mCell, osg::Vec2i(0, 1)) << "kept and not wanted, never counted: straight back";
+            EXPECT_EQ(mTable.countStood(ReadKind::Cell), 1u) << "the stood cell, within what the band keeps";
 
             PreparedCell late;
             late.mCell = inHand->mCell;
             EXPECT_FALSE(mTable.file(*inHand, late)) << "in hand as its band left, so the reader's to give back";
-            EXPECT_EQ(mTable.findOwed(ReadKind::Cell, targetAt(osg::Vec2i(10, 0))), std::optional<std::size_t>(0))
-                << "the new band's nearest";
+
+            cells.clear();
+            mTable.collectFiled(cells, grasses);
+            ASSERT_EQ(cells.size(), 1u);
+            EXPECT_EQ(cells[0]->mCell, osg::Vec2i(1, 0)) << "the one read both bands want";
+            EXPECT_EQ(mTable.adoptCell(), cells[0]);
+            EXPECT_EQ(mTable.adoptCell(), nullptr) << "a read waits that no band wants";
+            EXPECT_FALSE(mTable.hasRead());
+
+            mTable.retarget(targetAt(osg::Vec2i(10, 0)), mBack, mDropped);
+            EXPECT_EQ(mDropped.mCells.size(), 1u);
+            EXPECT_EQ(mBack.mCells.size(), 1u);
+            EXPECT_EQ(mTable.countStood(ReadKind::Cell), 0u) << "the stood cells, let go";
+            EXPECT_EQ(mTable.findOwed(ReadKind::Cell), std::optional<std::size_t>(0)) << "the new band's nearest";
         }
 
         /// **A predicted band's cells are wanted after the eye's, and kept as the eye's are**: the eye at (0, 0) and a
@@ -247,14 +267,145 @@ namespace Rtx
             }()) << "a centre dropped leaves nothing behind it";
         }
 
-        /// **A settled walk is owed the nearest read its band lacks**, within the band alone: nothing once the band
-        /// stands, though a read kept past the band is still in hand.
+        /// When a reader's thread runs beside a settled walk, which is the system's to say: every read it may take
+        /// as soon as it may, none but the one the frame waits for, or a read picked on one frame and filed on the
+        /// next, in hand across whatever the frame did between.
+        enum class ReaderRuns
+        {
+            Ahead,
+            WhenWaitedFor,
+            HeldInHand,
+        };
+
+        /// **A settled walk over `targets`, a frame each**, beside a reader that runs as `runs` says: the cell each
+        /// frame adopted, or nothing. A frame retargets where its target moved, waits for the read it is owed as
+        /// `CellSupply::awaitOwed` does, counts what was filed and adopts one cell.
+        std::vector<std::optional<osg::Vec2i>> adoptedOver(
+            const std::span<const CellTarget> targets, const ReaderRuns runs)
+        {
+            CellTable table;
+            CellReturns back;
+            CellsDropped dropped;
+            std::deque<PreparedCell> made;
+            std::optional<CellPick> inHand;
+            const auto file = [&](const CellPick& pick) {
+                PreparedCell& read = made.emplace_back();
+                read.mCell = pick.mCell;
+                std::ignore = table.file(pick, read);
+            };
+            const auto readOne = [&] {
+                const std::optional<CellPick> pick = table.pick();
+                if (pick.has_value())
+                    file(*pick);
+                return pick.has_value();
+            };
+
+            std::vector<std::optional<osg::Vec2i>> adopted;
+            std::vector<PreparedCell*> cells;
+            std::vector<PreparedGrass*> grass;
+            std::optional<CellTarget> asked;
+            for (const CellTarget& target : targets)
+            {
+                if (asked != target)
+                    table.retarget(target, back, dropped);
+                asked = target;
+
+                if (inHand.has_value())
+                    file(*std::exchange(inHand, std::nullopt));
+                if (const std::optional<std::size_t> owed = table.findOwed(ReadKind::Cell))
+                    while (!table.isRead(*owed, ReadKind::Cell))
+                        if (!readOne())
+                        {
+                            ADD_FAILURE() << "a walk waits for a read the reader may not take";
+                            return adopted;
+                        }
+
+                table.collectFiled(cells, grass);
+                const PreparedCell* const cell = table.adoptCell();
+                adopted.push_back(cell != nullptr ? std::optional(cell->mCell) : std::nullopt);
+
+                if (runs == ReaderRuns::Ahead)
+                    while (readOne())
+                    {
+                    }
+                if (runs == ReaderRuns::HeldInHand)
+                    inHand = table.pick();
+            }
+            return adopted;
+        }
+
+        /// **Which cell a settled frame adopts is the targets' answer and never the reader's clock**: one walk beside
+        /// a reader that reads ahead, one that reads only what is waited for, and one that holds a read in hand
+        /// across a frame adopt the same cell on every frame. With no prediction and the eye still, the band's nine,
+        /// nearest first. With a predicted centre, its nine after the eye's, where a walk that waited for the eye's
+        /// band alone adopted them on whichever frames the reader had them by. And across a band's move, where a
+        /// read the old band wanted and the new one only keeps was adopted if the reader had filed it by the move and
+        /// withdrawn if not: no read is one a band does not want, so it goes back either way.
+        TEST(RtxCellTableSettledTest, theCellAFrameAdoptsIsNotTheReadersTiming)
+        {
+            const auto cellsOnly = [](const osg::Vec2i& cell) {
+                CellTarget target = targetAt(cell);
+                target.mGrassBand = 0.0f;
+                target.mGrassKept = 0.0f;
+                return target;
+            };
+            const auto each = [](const std::vector<std::optional<osg::Vec2i>>& adopted) {
+                std::vector<osg::Vec2i> cells;
+                for (const std::optional<osg::Vec2i>& cell : adopted)
+                    if (cell.has_value())
+                        cells.push_back(*cell);
+                return cells;
+            };
+
+            const std::vector<CellTarget> still(12, cellsOnly(osg::Vec2i(0, 0)));
+
+            CellTarget predicting = cellsOnly(osg::Vec2i(0, 0));
+            predicting.predict(std::array{ targetAt(osg::Vec2i(10, 0)).mEye });
+            const std::vector<CellTarget> predicted(20, predicting);
+
+            // Three frames at the origin, then two cells east: (1, y) is in both bands, (0, y) only kept by the new
+            // one at a cell and a half, and (-1, y) past what it keeps.
+            std::vector<CellTarget> moved(3, cellsOnly(osg::Vec2i(0, 0)));
+            moved.insert(moved.end(), 12, cellsOnly(osg::Vec2i(2, 0)));
+            // And a prediction that comes and goes while the eye walks on.
+            std::vector<CellTarget> passing = moved;
+            for (std::size_t frame = 2; frame < 6; ++frame)
+                passing[frame].predict(std::array{ targetAt(osg::Vec2i(10, 0)).mEye });
+
+            const std::vector<osg::Vec2i> eyes(sNearestFirst.begin(), sNearestFirst.end());
+            std::vector<osg::Vec2i> both = eyes;
+            for (const osg::Vec2i& cell : sNearestFirst)
+                both.push_back(cell + osg::Vec2i(10, 0));
+            // The first three of the old band, then the new band's nine less (1, 0), which the old band's third
+            // frame had not reached: its own cell, its sides, its corners.
+            const std::vector<osg::Vec2i> walked{ osg::Vec2i(0, 0), osg::Vec2i(-1, 0), osg::Vec2i(0, -1),
+                osg::Vec2i(2, 0), osg::Vec2i(1, 0), osg::Vec2i(2, -1), osg::Vec2i(2, 1), osg::Vec2i(3, 0),
+                osg::Vec2i(1, -1), osg::Vec2i(1, 1), osg::Vec2i(3, -1), osg::Vec2i(3, 1) };
+
+            const std::array<std::pair<const std::vector<CellTarget>*, const std::vector<osg::Vec2i>*>, 3> exact{
+                std::pair{ &still, &eyes }, std::pair{ &predicted, &both }, std::pair{ &moved, &walked }
+            };
+            for (const auto& [targets, expected] : exact)
+            {
+                SCOPED_TRACE(targets->size());
+                const std::vector<std::optional<osg::Vec2i>> waitedFor
+                    = adoptedOver(*targets, ReaderRuns::WhenWaitedFor);
+                EXPECT_EQ(each(waitedFor), *expected);
+                EXPECT_EQ(adoptedOver(*targets, ReaderRuns::Ahead), waitedFor);
+                EXPECT_EQ(adoptedOver(*targets, ReaderRuns::HeldInHand), waitedFor);
+            }
+
+            const std::vector<std::optional<osg::Vec2i>> waitedFor = adoptedOver(passing, ReaderRuns::WhenWaitedFor);
+            EXPECT_EQ(adoptedOver(passing, ReaderRuns::Ahead), waitedFor);
+            EXPECT_EQ(adoptedOver(passing, ReaderRuns::HeldInHand), waitedFor);
+        }
+
+        /// **A settled walk is owed the nearest read its bands lack**: nothing once the band stands.
         TEST_F(RtxCellTableTest, aSettledWalkIsOwedTheNearestReadItsBandLacks)
         {
             mTable.retarget(targetAt(osg::Vec2i(0, 0)), mBack, mDropped);
             ASSERT_TRUE(mTable.pick().has_value()) << "the groundcover";
-            const CellTarget target = targetAt(osg::Vec2i(0, 0));
-            const std::optional<std::size_t> owed = mTable.findOwed(ReadKind::Cell, target);
+            const std::optional<std::size_t> owed = mTable.findOwed(ReadKind::Cell);
             ASSERT_EQ(owed, std::optional<std::size_t>(0));
             EXPECT_FALSE(mTable.isRead(*owed, ReadKind::Cell));
             EXPECT_EQ(readNextCell(), osg::Vec2i(0, 0));
@@ -272,9 +423,8 @@ namespace Rtx
                 EXPECT_NE(mTable.adoptCell(), nullptr);
             }
             EXPECT_EQ(mTable.countStood(ReadKind::Cell), 9u);
-            EXPECT_FALSE(mTable.findOwed(ReadKind::Cell, target).has_value()) << "the band stands whole";
-            EXPECT_EQ(mTable.findOwed(ReadKind::Grass, target), std::optional<std::size_t>(0))
-                << "its groundcover in hand";
+            EXPECT_FALSE(mTable.findOwed(ReadKind::Cell).has_value()) << "the band stands whole";
+            EXPECT_EQ(mTable.findOwed(ReadKind::Grass), std::optional<std::size_t>(0)) << "its groundcover in hand";
         }
     }
 }

@@ -49,13 +49,13 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
-#include <components/rtx/mirror/cells/templatewalk.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
 #include <components/rtx/mirror/statereading.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
@@ -294,8 +294,7 @@ namespace Rtx::Testing
 
             ASSERT_EQ(mScene.materials().getRows().size(), 1u);
             ASSERT_EQ(mScene.textures().getRows().size(), 1u);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(0)].mPath,
-                VFS::Path::NormalizedView("textures/tx_stone_01.dds"));
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(0)]), "textures/tx_stone_01.dds");
             EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, TextureIndex(0));
 
             // Nothing on the chain turned culling off, so the surface shows one face: the scene
@@ -596,8 +595,8 @@ namespace Rtx::Testing
             EXPECT_NEAR(material.mEnvironmentColour.z(), 0.0f, 1.0e-6f);
 
             EXPECT_NE(material.mDiffuse, material.mEmissive) << "one file under two wraps is two slots";
-            EXPECT_EQ(mScene.textures().getRows()[material.mDiffuse].mPath,
-                mScene.textures().getRows()[material.mEmissive].mPath);
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[material.mDiffuse]),
+                pathOf(mScene.textures().getRows()[material.mEmissive]));
             EXPECT_EQ(mScene.textures().getRows()[material.mDiffuse].mWrap, TextureWrap::Repeat);
             EXPECT_EQ(mScene.textures().getRows()[material.mEmissive].mWrap, TextureWrap::Clamp);
             EXPECT_EQ(mScene.textures().getRows().size(), 4u);
@@ -687,7 +686,7 @@ namespace Rtx::Testing
             EXPECT_NE(diffuse[0], sNoRow);
             EXPECT_EQ(diffuse[0], diffuse[1]) << "two images of one record took two slots";
             EXPECT_EQ(diffuse[2], sNoRow) << "the nameless image took a slot";
-            EXPECT_EQ(mScene.textures().getRows()[diffuse[0]].mPath.value(), "meshes/i/tx_crystal_02.nif#7");
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[diffuse[0]]), "meshes/i/tx_crystal_02.nif#7");
             EXPECT_EQ(mScene.refusals().count(Refused::Texture), 1u);
         }
 
@@ -699,6 +698,14 @@ namespace Rtx::Testing
         /// no eye to shift by; its relief spans the lowest and highest alpha its texels hold, here 30 and 200.
         TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecularMapOnlyInItsLayout)
         {
+            // The rows as they stood, and their paths apart: a row names its path in its table's characters, which go
+            // with the scene.
+            struct Extracted
+            {
+                Rtx::Material mMaterial;
+                std::vector<TextureRow> mRows;
+                std::vector<std::string> mPaths;
+            };
             Rtx::SceneIdentities identities;
             const auto extractOne = [&identities](std::optional<std::array<std::uint8_t, 4>> specularTexel,
                                         TextureRole normalRole, bool cutout = false) {
@@ -735,46 +742,49 @@ namespace Rtx::Testing
                 extractor.extract(*quad, osg::Matrixd::identity(), 0);
 
                 EXPECT_EQ(scene.materials().getRows().size(), 1u);
-                return std::pair{ scene.materials().getRows().items().front(),
-                    std::vector<TextureRow>(scene.textures().getRows().begin(), scene.textures().getRows().end()) };
+                Extracted extracted{ .mMaterial = scene.materials().getRows().items().front(),
+                    .mRows{ scene.textures().getRows().begin(), scene.textures().getRows().end() },
+                    .mPaths{} };
+                for (const TextureRow& row : extracted.mRows)
+                    extracted.mPaths.emplace_back(pathOf(row));
+                return extracted;
             };
 
             constexpr std::array<std::uint8_t, 4> grey{ 128, 128, 128, 255 };
             constexpr std::array<std::uint8_t, 4> metalRough{ 0, 200, 255, 255 };
-            const auto [classic, classicRows] = extractOne(grey, TextureRole::NormalHeight);
+            const auto [classic, classicRows, classicPaths] = extractOne(grey, TextureRole::NormalHeight);
             ASSERT_NE(classic.mNormal, sNoRow);
-            EXPECT_EQ(classicRows[classic.mNormal.at()].mPath, VFS::Path::NormalizedView("textures/tx_a_steel_nh.dds"));
+            EXPECT_EQ(classicPaths[classic.mNormal.at()], "textures/tx_a_steel_nh.dds");
             EXPECT_EQ(classicRows[classic.mNormal.at()].mEncoding, TextureEncoding::Normal);
             EXPECT_EQ(classicRows[classic.mDiffuse.at()].mEncoding, TextureEncoding::ConvertedColour);
-            EXPECT_EQ(classicRows[classic.mDiffuse.at()].mPath,
-                VFS::Path::NormalizedView("textures/tx_a_steel.dds|textures/tx_a_steel_spec.dds"));
+            EXPECT_EQ(classicPaths[classic.mDiffuse.at()], "textures/tx_a_steel.dds|textures/tx_a_steel_spec.dds");
             ASSERT_NE(classic.mSpecular, sNoRow);
-            EXPECT_EQ(classicRows[classic.mSpecular.at()].mPath,
-                VFS::Path::NormalizedView("textures/tx_a_steel_spec.dds|textures/tx_a_steel.dds"));
+            EXPECT_EQ(classicPaths[classic.mSpecular.at()], "textures/tx_a_steel_spec.dds|textures/tx_a_steel.dds");
             EXPECT_EQ(classicRows[classic.mSpecular.at()].mEncoding, TextureEncoding::ConvertedSpecular);
-            EXPECT_NE(classicRows[classic.mSpecular.at()].mPartner, nullptr) << "the diffuse beside it";
+            EXPECT_NE(std::get<FileTexture>(classicRows[classic.mSpecular.at()].mSource).mPartner, nullptr)
+                << "the diffuse beside it";
             EXPECT_EQ(classicRows.size(), 3u);
             ASSERT_TRUE(classic.mRelief.has_value()) << "a normal map with its height";
             EXPECT_EQ(classic.mRelief->mLow, 30u);
             EXPECT_EQ(classic.mRelief->mHigh, 200u);
             EXPECT_TRUE(classic.getTraversed().mRelief) << "a relief of more than one height";
 
-            const auto [read, readRows] = extractOne(metalRough, TextureRole::Normal);
+            const auto [read, readRows, readPaths] = extractOne(metalRough, TextureRole::Normal);
             ASSERT_NE(read.mNormal, sNoRow);
             ASSERT_NE(read.mSpecular, sNoRow);
-            EXPECT_EQ(readRows[read.mSpecular.at()].mPath, VFS::Path::NormalizedView("textures/tx_a_steel_spec.dds"));
+            EXPECT_EQ(readPaths[read.mSpecular.at()], "textures/tx_a_steel_spec.dds");
             EXPECT_EQ(readRows[read.mSpecular.at()].mEncoding, TextureEncoding::Data);
             EXPECT_EQ(readRows[read.mDiffuse.at()].mEncoding, TextureEncoding::Colour) << "an authored base colour";
             EXPECT_EQ(readRows.size(), 3u);
             EXPECT_FALSE(read.mRelief.has_value()) << "a normal map without one";
             EXPECT_FALSE(read.getTraversed().mRelief);
-            EXPECT_EQ(readRows[read.mSpecular.at()].mPartner, nullptr);
+            EXPECT_EQ(std::get<FileTexture>(readRows[read.mSpecular.at()].mSource).mPartner, nullptr);
 
-            const auto [bare, bareRows] = extractOne(std::nullopt, TextureRole::Normal);
+            const auto [bare, bareRows, barePaths] = extractOne(std::nullopt, TextureRole::Normal);
             EXPECT_EQ(bare.mSpecular, sNoRow);
             EXPECT_EQ(bareRows[bare.mDiffuse.at()].mEncoding, TextureEncoding::Colour) << "no specular map, as painted";
 
-            const auto [cut, cutRows] = extractOne(grey, TextureRole::NormalHeight, true);
+            const auto [cut, cutRows, cutPaths] = extractOne(grey, TextureRole::NormalHeight, true);
             EXPECT_TRUE(cut.isCutout());
             EXPECT_FALSE(cut.mRelief.has_value()) << "a cutout, shifted where it shades and not where it is cut";
 
@@ -847,11 +857,9 @@ namespace Rtx::Testing
             ASSERT_NE(firstColour, sNoRow);
             ASSERT_NE(secondColour, sNoRow);
             EXPECT_NE(firstColour, secondColour);
-            EXPECT_EQ(
-                rows[firstColour].mPath, VFS::Path::NormalizedView("textures/tx_ore.dds|textures/tx_ore_a_spec.dds"));
-            EXPECT_EQ(
-                rows[secondColour].mPath, VFS::Path::NormalizedView("textures/tx_ore.dds|textures/tx_ore_b_spec.dds"));
-            EXPECT_EQ(rows[secondColour].mPartner, second);
+            EXPECT_EQ(pathOf(rows[firstColour]), "textures/tx_ore.dds|textures/tx_ore_a_spec.dds");
+            EXPECT_EQ(pathOf(rows[secondColour]), "textures/tx_ore.dds|textures/tx_ore_b_spec.dds");
+            EXPECT_EQ(std::get<FileTexture>(rows[secondColour].mSource).mPartner, second);
         }
 
         /// A controller that shows a different sheet every frame, out of `mSheets`, on the unit the enchantment's
@@ -1619,11 +1627,11 @@ namespace Rtx::Testing
                 const Rtx::Material& worn
                     = mScene.materials()
                           .getRows()[mScene.placements().getRows()[PlacementIndex(0)].mInstance.mMaterial];
-                EXPECT_EQ(mScene.textures().getRows()[worn.mDiffuse].mPath,
+                EXPECT_EQ(pathOf(mScene.textures().getRows()[worn.mDiffuse]),
                     VFS::Path::NormalizedView(frame < 4 ? "textures/w_sword.dds" : "textures/w_axe.dds"))
                     << "on frame " << frame;
                 ASSERT_NE(worn.mEnvironment, Rtx::sNoRow) << "on frame " << frame;
-                EXPECT_EQ(mScene.textures().getRows()[worn.mEnvironment].mPath.value(),
+                EXPECT_EQ(pathOf(mScene.textures().getRows()[worn.mEnvironment]),
                     "textures/magicitem/caust" + std::to_string(frame - 1) + ".dds")
                     << "the sheet shown on frame " << frame;
                 EXPECT_TRUE(worn.mAnimated) << "on frame " << frame;
@@ -1678,7 +1686,7 @@ namespace Rtx::Testing
                         const Rtx::Material& worn
                             = scene.materials().getRows()[placements.items()[at].mInstance.mMaterial];
                         ASSERT_NE(worn.mEnvironment, Rtx::sNoRow) << "on frame " << frame << where;
-                        EXPECT_EQ(scene.textures().getRows()[worn.mEnvironment].mPath,
+                        EXPECT_EQ(pathOf(scene.textures().getRows()[worn.mEnvironment]),
                             VFS::Path::Normalized(glows[at]->mSheets[glows[at]->mShown]->getFileName()))
                             << "placement " << at << " on frame " << frame << where;
                     }
@@ -2133,7 +2141,7 @@ namespace Rtx::Testing
                 const Material& worn = materials[placements[at].mInstance.mMaterial];
                 EXPECT_TRUE(worn.mTwoSided) << "the quad's own state set is in force at " << at.at();
                 ASSERT_NE(worn.mDiffuse, sNoRow);
-                EXPECT_EQ(textures[worn.mDiffuse].mPath,
+                EXPECT_EQ(pathOf(textures[worn.mDiffuse]),
                     VFS::Path::NormalizedView(at.at() == 0 ? "textures/tx_first.dds" : "textures/tx_second.dds"))
                     << "placement " << at.at() << " wears its own parent's texture";
             }

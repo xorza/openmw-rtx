@@ -75,12 +75,14 @@ openmw_rtx_layer(
         common/emptying.hpp
         common/error.hpp
         common/finite.hpp
+        common/halffloat.hpp
         common/holdtier.hpp
         common/index.hpp
         common/job.hpp
         common/jobprogress.hpp
         common/leasedpool.hpp
         common/letgo.hpp
+        common/maproom.hpp
         common/mebibytes.hpp
         common/menu.hpp
         common/namedenum.hpp
@@ -96,6 +98,7 @@ openmw_rtx_layer(
         common/scratch.hpp
         common/slotledger.hpp
         common/slots.hpp
+        common/steadymap.hpp
         common/stepped.hpp
 )
 
@@ -116,6 +119,7 @@ openmw_rtx_layer(
         image/textureformat.cpp
     HEADERS
         image/alphaimage.hpp
+        image/alpharange.hpp
         image/blockdecode.hpp
         image/chainbuild.hpp
         image/colour.hpp
@@ -146,6 +150,7 @@ openmw_rtx_layer(
         scene/meshdigest.cpp
         scene/meshtable.cpp
         scene/packedstreams.cpp
+        scene/pathchars.cpp
         scene/placementtable.cpp
         scene/refusals.cpp
         scene/scenedesc.cpp
@@ -167,6 +172,7 @@ openmw_rtx_layer(
         scene/meshdigest.hpp
         scene/meshtable.hpp
         scene/packedstreams.hpp
+        scene/pathchars.hpp
         scene/placementkey.hpp
         scene/placementtable.hpp
         scene/refusal.hpp
@@ -180,6 +186,7 @@ openmw_rtx_layer(
         scene/sceneorigin.hpp
         scene/sceneroom.hpp
         scene/sprite.hpp
+        scene/structurerevision.hpp
         scene/surface.hpp
         scene/textureasks.hpp
         scene/texturetable.hpp
@@ -209,6 +216,7 @@ openmw_rtx_layer(
         preprocess/texture/conversionpass.cpp
         preprocess/texture/filefactspass.cpp
     HEADERS
+        preprocess/contentbytes.hpp
         preprocess/contentcache.hpp
         preprocess/contentcodec.hpp
         preprocess/contentpass.hpp
@@ -282,10 +290,12 @@ openmw_rtx_layer(
         world/weather.cpp
     HEADERS
         world/atmosphere.hpp
+        world/cloudshell.hpp
         world/fogbuilder.hpp
         world/fognoise.hpp
         world/frameworld.hpp
         world/moon.hpp
+        world/nightsky.hpp
         world/skycontent.hpp
         world/skylight.hpp
         world/sunglare.hpp
@@ -313,6 +323,7 @@ openmw_rtx_layer(
         renderer/channel.hpp
         renderer/crossinghold.hpp
         renderer/denoiserimage.hpp
+        renderer/devicetraffic.hpp
         renderer/framedescriber.hpp
         renderer/framedigest.hpp
         renderer/frameimage.hpp
@@ -350,21 +361,21 @@ openmw_rtx_layer(
     openmw-rtx-renderer
     SOURCES
         mirror/billboardfacing.cpp
-        mirror/cells/cellgrid.cpp
         mirror/cells/cellplacer.cpp
-        mirror/cells/cellreader.cpp
         mirror/cells/cellstreamer.cpp
-        mirror/cells/cellsupply.cpp
-        mirror/cells/celltable.cpp
-        mirror/cells/cellworld.cpp
         mirror/cells/groundadopter.cpp
-        mirror/cells/groundreader.cpp
         mirror/cells/held.cpp
         mirror/cells/materialsahead.cpp
         mirror/cells/predictedbands.cpp
+        mirror/cells/read/cellgrid.cpp
+        mirror/cells/read/cellreader.cpp
+        mirror/cells/read/cellworld.cpp
+        mirror/cells/read/groundreader.cpp
         mirror/cells/referenceword.cpp
         mirror/cells/ringasks.cpp
-        mirror/cells/templatewalk.cpp
+        mirror/cells/supply/cellreturns.cpp
+        mirror/cells/supply/cellsupply.cpp
+        mirror/cells/supply/celltable.cpp
         mirror/chainkeys.cpp
         mirror/drawableposer.cpp
         mirror/emitterresolver.cpp
@@ -385,31 +396,33 @@ openmw_rtx_layer(
         mirror/statereading.cpp
         mirror/statesetanimator.cpp
         mirror/surfacedescription.cpp
+        mirror/templates/templatewalk.cpp
     HEADERS
         mirror/billboardfacing.hpp
         mirror/cells/adoptionbacklog.hpp
-        mirror/cells/cellgrid.hpp
         mirror/cells/cellplacer.hpp
-        mirror/cells/cellreader.hpp
         mirror/cells/cellrows.hpp
         mirror/cells/cellstreamer.hpp
-        mirror/cells/cellsupply.hpp
-        mirror/cells/celltable.hpp
-        mirror/cells/cellworld.hpp
-        mirror/cells/groundcoversource.hpp
         mirror/cells/groundadopter.hpp
-        mirror/cells/groundreader.hpp
         mirror/cells/held.hpp
         mirror/cells/materialsahead.hpp
-        mirror/cells/modelmaterials.hpp
-        mirror/cells/nightday.hpp
         mirror/cells/predictedbands.hpp
-        mirror/cells/prepared.hpp
-        mirror/cells/readermemory.hpp
+        mirror/cells/read/cellgrid.hpp
+        mirror/cells/read/cellreader.hpp
+        mirror/cells/read/cellworld.hpp
+        mirror/cells/read/groundcoversource.hpp
+        mirror/cells/read/groundreader.hpp
+        mirror/cells/read/preparedcell.hpp
+        mirror/cells/read/preparedgrass.hpp
+        mirror/cells/read/preparedground.hpp
+        mirror/cells/read/readermemory.hpp
         mirror/cells/ringstanding.hpp
         mirror/cells/referenceword.hpp
         mirror/cells/ringasks.hpp
-        mirror/cells/templatewalk.hpp
+        mirror/cells/supply/cellreturns.hpp
+        mirror/cells/supply/cellsupply.hpp
+        mirror/cells/supply/celltable.hpp
+        mirror/cells/worldaround.hpp
         mirror/chainkeys.hpp
         mirror/contentmemory.hpp
         mirror/drawableposer.hpp
@@ -426,14 +439,21 @@ openmw_rtx_layer(
         mirror/modelderivation.hpp
         mirror/modelfold.hpp
         mirror/nodekind.hpp
+        mirror/pastroom.hpp
         mirror/posecull.hpp
         mirror/poseupdate.hpp
+        mirror/released.hpp
         mirror/sceneadopter.hpp
         mirror/sceneextractor.hpp
         mirror/shading.hpp
         mirror/statereading.hpp
         mirror/statesetanimator.hpp
         mirror/surfacedescription.hpp
+        mirror/templates/contentsource.hpp
+        mirror/templates/modelmaterials.hpp
+        mirror/templates/nightday.hpp
+        mirror/templates/preparedmodel.hpp
+        mirror/templates/templatewalk.hpp
         mirror/walkcontext.hpp
         mirror/worlddescent.hpp
 )

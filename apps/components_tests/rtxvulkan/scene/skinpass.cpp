@@ -238,14 +238,16 @@ namespace Rtx
             EXPECT_TRUE(poseAndRead(FrameSlot{ 0 })) << "four meshes owed and nothing recorded";
 
             const auto positionOf = [&](MeshIndex mesh, std::uint32_t vertex) {
-                return readAt<osg::Vec3f>(readPositions, scene.meshes().getRows()[mesh].mBindOffset + vertex);
+                return readAt<osg::Vec3f>(
+                    readPositions, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex);
             };
             const auto normalOf = [&](MeshIndex mesh, std::uint32_t vertex) {
-                return Shaders::unpackNormal(
-                    readAt<std::uint32_t>(readNormals, scene.meshes().getRows()[mesh].mBindOffset + vertex));
+                return Shaders::unpackNormal(readAt<std::uint32_t>(
+                    readNormals, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex));
             };
             const auto tangentOf = [&](MeshIndex mesh, std::uint32_t vertex) {
-                return readAt<std::uint32_t>(readTangents, scene.meshes().getRows()[mesh].mBindOffset + vertex);
+                return readAt<std::uint32_t>(
+                    readTangents, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex);
             };
 
             // One bone at five: every corner five up, and an upward normal left as it was.
@@ -336,11 +338,11 @@ namespace Rtx
             const MeshIndex arrived = moreArrived.mMesh;
             const MeshRange& taken = scene.meshes().getRows()[arrived];
             ASSERT_EQ(arrived, blended) << "the slot was not handed out again";
-            ASSERT_EQ(taken.mBindOffset, went.mBindOffset) << "the bind run was not handed out again";
-            ASSERT_EQ(taken.mPoseOffset, went.mPoseOffset) << "the rows were not handed out again";
-            ASSERT_EQ(scene.deformers().getRows()[twoMore].mRuns, wentRig.mRuns) << "the run words were not";
-            ASSERT_EQ(scene.deformers().getRows()[twoMore].mInfluences, wentRig.mInfluences)
-                << "the influences were not";
+            ASSERT_EQ(taken.mDeformed.value().mBindOffset, went.mDeformed.value().mBindOffset)
+                << "the bind run was not handed out again";
+            ASSERT_EQ(taken.mDeformed.value().mPoseOffset, went.mDeformed.value().mPoseOffset)
+                << "the rows were not handed out again";
+            ASSERT_EQ(scene.deformers().getRows()[twoMore], wentRig) << "the run words and the influences were not";
 
             const std::array oneAndThree{ Testing::boneUp(1.0f), Testing::boneUp(3.0f) };
             Testing::poseRig(scene, arrived, oneAndThree, anywhere);
@@ -452,7 +454,7 @@ namespace Rtx
                 normals.getBlock(0).copyTo(commands, readNormals, normalBytes);
             });
 
-            const std::uint32_t bind = scene.meshes().getRows()[mesh].mBindOffset;
+            const std::uint32_t bind = scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset;
             EXPECT_EQ(readAt<osg::Vec3f>(readPositions, bind + 0), osg::Vec3f(10.0f, 0.0f, 4.0f));
             EXPECT_EQ(readAt<osg::Vec3f>(readPositions, bind + 1), osg::Vec3f(10.5f, 0.0f, 2.0f))
                 << "the transform's translation was scaled by the weights";
@@ -595,7 +597,7 @@ namespace Rtx
             });
 
             const auto positionOf = [&](MeshIndex mesh, std::uint32_t vertex) {
-                return readAt<osg::Vec3f>(read, scene.meshes().getRows()[mesh].mBindOffset + vertex);
+                return readAt<osg::Vec3f>(read, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex);
             };
             for (std::uint32_t vertex = 0; vertex < 4; ++vertex)
             {

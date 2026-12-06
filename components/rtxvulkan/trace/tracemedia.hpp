@@ -19,6 +19,11 @@
 #include "ripplepass.hpp"
 #include "wavepass.hpp"
 
+namespace Rtx::Testing
+{
+    class RendererProbe;
+}
+
 namespace Rtx
 {
     class DescriptorWrites;
@@ -54,17 +59,6 @@ namespace Rtx
         const RipplePass& getRipples() const { return mRipples; }
         const FogTile& getFog() const { return mFog; }
 
-        // Read and written by the tests and by nothing else: the game's sea and fog field are the ones the media
-        // is made with, and a test's renderer stands under another without being made again.
-        /// What the sea's amplitudes were last drawn for.
-        const SeaState& getSea() const { return mWaves.getSea(); }
-
-        /// Draws another sea's amplitudes, which a frame in flight does not feel: `WavePass::describe`.
-        void describeSea(const SeaState& sea) { mWaves.describe(sea); }
-
-        /// Draws another fog field. Nothing may be in flight.
-        void describeFog(const Device& device, const FogField fog) { mFog.describe(device, fog); }
-
         /// Copies what the world's scene says disturbed the water, at the two places the world's
         /// scene passes through: built and placed. A copy and not a span, because the scene's list
         /// is cleared by the next walk and nothing here would say so.
@@ -94,6 +88,10 @@ namespace Rtx
         void placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const;
 
     private:
+        /// Draws another sea or another fog field under a renderer that stands, which the game never does: its sea
+        /// and its fog field are the ones the media is made with.
+        friend class Testing::RendererProbe;
+
         WavePass mWaves;
         RipplePass mRipples;
 

@@ -28,11 +28,11 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
-#include <components/rtx/mirror/cells/templatewalk.hpp>
 #include <components/rtx/mirror/flipbook.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/templates/contentsource.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
@@ -341,25 +341,17 @@ namespace Rtx
                 case Dispatch::Kind::Chain:
                 {
                     // **Alone past the budget, and not at all past what the system has left**: the chain
-                    // is the file's own, as play keeps it (`TextureHands`).
+                    // is the file's own, as play keeps it (`TextureHands`), and its key, which the store then
+                    // does not hold, keeps its walk owed at the next start (`PreparationManifest`).
                     // Outside the lock, the log and the ask of the system's memory both: the chain is this
                     // hand's alone, and the other hands queue and take beside it.
                     const QueuedChain& queuedChain = mChains[dispatch.mJob];
                     lock.unlock();
-                    std::optional<ChainAdmission::Ticket> admitted = ChainAdmission::Ticket{};
                     if (dispatch.mAlone)
-                    {
                         Log(Debug::Info) << "The content's preparation makes the chain of \""
                                          << SceneUtil::EmbeddedImage::nameOf(*queuedChain.mImage)
                                          << "\" alone: it needs more than the whole budget of memory";
-                        admitted = mAdmission.admit(
-                            needOf(*queuedChain.mImage, queuedChain.mPartner.get(), queuedChain.mEncoding).mScratch,
-                            *queuedChain.mImage);
-                    }
-                    if (admitted.has_value())
-                        makeChain(hand, queuedChain);
-                    else
-                        hand.mKeys.clear();
+                    makeChain(hand, queuedChain, dispatch.mAlone ? &mAdmission : nullptr);
                     lock.lock();
                     QueuedChain& made = mChains[dispatch.mJob];
                     // Its keys filed under the walk that claimed it, which is filed with its last chain's.
@@ -471,6 +463,8 @@ namespace Rtx
         for (QueuedChain& queued : hand.mQueued)
             queued.mWalk = at;
 
+        // The job's own file first, as its walk filed it, and the files it named after it in their order.
+        assert(!hand.mFiles.empty() && "a job walked that filed no file, its own first");
         std::sort(hand.mFiles.begin() + 1, hand.mFiles.end());
         hand.mFiles.erase(std::unique(hand.mFiles.begin() + 1, hand.mFiles.end()), hand.mFiles.end());
         std::sort(hand.mKeys.begin(), hand.mKeys.end(),
@@ -483,20 +477,24 @@ namespace Rtx
         };
     }
 
-    void ContentPreparation::makeChain(Hand& hand, const QueuedChain& queued)
+    void ContentPreparation::makeChain(Hand& hand, const QueuedChain& queued, ChainAdmission* const alone)
     {
         hand.mKeys.clear();
         hand.mContent.mPreprocessor.collectKeys(&hand.mKeys);
         // The header a model holds, whose texels a run reads for the make alone: a chain the store holds reads none.
+        // What the making came to is the key's to say: one not admitted or not made leaves a key the store lacks.
         if (queued.mPartner != nullptr)
             std::ignore = hand.mContent.mPreprocessor.prepareConversion(ConversionPass::Input{ .mImage = *queued.mImage,
-                .mPartner = *queued.mPartner,
-                .mEncoding = queued.mEncoding,
-                .mWhy = TexelRead::Preparation,
-                .mPartnerWhy = TexelRead::Preparation });
+                                                                            .mPartner = *queued.mPartner,
+                                                                            .mEncoding = queued.mEncoding,
+                                                                            .mWhy = TexelRead::Preparation,
+                                                                            .mPartnerWhy = TexelRead::Preparation },
+                alone);
         else
-            std::ignore = hand.mContent.mPreprocessor.prepareChain(ChainPass::Input{
-                .mImage = *queued.mImage, .mEncoding = queued.mEncoding, .mWhy = TexelRead::Preparation });
+            std::ignore = hand.mContent.mPreprocessor.prepareChain(
+                ChainPass::Input{
+                    .mImage = *queued.mImage, .mEncoding = queued.mEncoding, .mWhy = TexelRead::Preparation },
+                alone);
         hand.mContent.mPreprocessor.collectKeys(nullptr);
     }
 

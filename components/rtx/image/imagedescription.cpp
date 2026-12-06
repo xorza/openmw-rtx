@@ -282,6 +282,10 @@ namespace Rtx
 
             if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk())
                 return Err{ uploadable.error() };
+            // Sides stated over no texels, as a loader that failed midway leaves an image: spanned, a null span of
+            // the levels' length.
+            if (image.data() == nullptr)
+                return Err{ "it states its sides and holds no texels" };
 
             const TexelLayout layout = layoutOf(format);
             const auto width = static_cast<std::uint32_t>(image.s());

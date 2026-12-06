@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -11,7 +12,6 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
-#include <components/rtxvulkan/shaders/shared/tone.h>
 
 namespace Rtx
 {
@@ -319,16 +319,48 @@ namespace Rtx
 
     namespace
     {
-        constexpr std::array sRequiredFormats{
-            // A normal map's spread is written by a dispatch straight into the byte the trace samples —
-            // `NormalSpreadPass` — and a storage image of a format is one of the features Vulkan leaves
-            // optional.
-            RequiredFormat{ toVulkanFormat(NORMAL_SPREAD_FORMAT), VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
-                "the normal spread's dispatch" },
-            // And the curve's sixteen-bit picture of a summed frame, the same way — `TONE_DEEP_FORMAT`.
-            RequiredFormat{ toVulkanFormat(TONE_DEEP_FORMAT), VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
-                "the summed picture's sixteen bits" },
+        constexpr std::size_t sOptionalStorageCount = static_cast<std::size_t>(
+            std::ranges::count(sStorageFormats, StorageSupport::Optional, &StorageFormatRow::mSupport));
+
+        /// What a device short of one optional row is told it lacks, the row's qualifier after the words.
+        struct StoredFor
+        {
+            static constexpr std::string_view sWords = "storage images of ";
+
+            std::array<char, 32> mChars{};
+            std::size_t mLength = 0;
         };
+
+        constexpr std::array<StoredFor, sOptionalStorageCount> sStoredFor = [] {
+            std::array<StoredFor, sOptionalStorageCount> all{};
+            std::size_t at = 0;
+            for (const StorageFormatRow& row : sStorageFormats)
+            {
+                if (row.mSupport != StorageSupport::Optional)
+                    continue;
+                StoredFor& one = all.at(at++);
+                for (const std::string_view part : { StoredFor::sWords, row.mQualifier })
+                    for (const char letter : part)
+                        one.mChars.at(one.mLength++) = letter;
+            }
+            return all;
+        }();
+
+        /// **The storage table's optional rows, and nothing written beside it**: a format a kernel stores in is
+        /// asked of a device by being a row (`StorageSupport`).
+        constexpr std::array<RequiredFormat, sOptionalStorageCount> sRequiredFormats = [] {
+            std::array<RequiredFormat, sOptionalStorageCount> required{};
+            std::size_t at = 0;
+            for (const StorageFormatRow& row : sStorageFormats)
+            {
+                if (row.mSupport != StorageSupport::Optional)
+                    continue;
+                required.at(at) = RequiredFormat{ row.mVulkan, VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
+                    std::string_view(sStoredFor.at(at).mChars.data(), sStoredFor.at(at).mLength) };
+                ++at;
+            }
+            return required;
+        }();
     }
 
     std::span<const RequiredFormat> getRequiredFormats()

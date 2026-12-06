@@ -269,10 +269,10 @@ namespace Rtx
                 continue;
 
             const MeshGeometry geometry = scene.meshes().getArrival(mesh);
-            if (range.deforms())
+            if (range.mDeformed.has_value())
             {
-                mNormals.getOwn().at(FrameSlot{}).writeAt(uploads, range.mBindOffset, geometry.mNormals);
-                mTangents.getOwn().at(FrameSlot{}).writeAt(uploads, range.mBindOffset, geometry.mTangents);
+                mNormals.getOwn().at(FrameSlot{}).writeAt(uploads, range.mDeformed->mBindOffset, geometry.mNormals);
+                mTangents.getOwn().at(FrameSlot{}).writeAt(uploads, range.mDeformed->mBindOffset, geometry.mTangents);
             }
             else
             {
@@ -300,10 +300,10 @@ namespace Rtx
                 .mExtraTexCoordOffset = mesh.mExtraTexCoords.empty() ? Shaders::NO_RUN : mesh.mExtraTexCoords.mOffset,
                 .mVertexCount = mesh.mVertices.mCount,
                 .mUnitSets = mesh.mUnitSets,
-                .mBindOffset = mesh.deforms() ? mesh.mBindOffset : Shaders::NO_RUN,
-                .mNormalShift = mesh.deforms()
-                    ? Shaders::POSED_FIRST_BLOCK * Shaders::VERTEX_BLOCK + mesh.mBindOffset - mesh.mVertices.mOffset
-                    : 0u,
+                .mBindOffset = mesh.mDeformed.has_value() ? mesh.mDeformed->mBindOffset : Shaders::NO_RUN,
+                .mNormalShift = mesh.mDeformed.has_value() ? Shaders::POSED_FIRST_BLOCK * Shaders::VERTEX_BLOCK
+                        + mesh.mDeformed->mBindOffset - mesh.mVertices.mOffset
+                                                           : 0u,
             };
         }
 

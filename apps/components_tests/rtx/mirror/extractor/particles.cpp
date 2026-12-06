@@ -115,11 +115,10 @@ namespace Rtx::Testing
 
             // The texture, and beside it the bake of its alpha the sprites are lit by.
             ASSERT_EQ(mScene.textures().getRows().size(), 2u);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(0)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(1)].mKind, TextureKind::SpriteLight);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(1)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(0)]), "textures/tx_fire_00.dds");
+            EXPECT_TRUE(
+                std::holds_alternative<SpriteLightTexture>(mScene.textures().getRows()[TextureIndex(1)].mSource));
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(1)]), "textures/tx_fire_00.dds");
             EXPECT_EQ(mScene.emitters().front().mTexture, 0u);
             EXPECT_EQ(mScene.emitters().front().mLighting, 1u);
 
@@ -414,9 +413,9 @@ namespace Rtx::Testing
 
             EXPECT_EQ(mScene.refusals().count(Refused::Emitter), 0u);
             ASSERT_EQ(mScene.textures().getRows().size(), 2u);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(0)].mPath,
-                VFS::Path::NormalizedView("meshes/e/magic_cast.nif#3"));
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(1)].mKind, TextureKind::SpriteLight);
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(0)]), "meshes/e/magic_cast.nif#3");
+            EXPECT_TRUE(
+                std::holds_alternative<SpriteLightTexture>(mScene.textures().getRows()[TextureIndex(1)].mSource));
             ASSERT_EQ(mScene.emitters().size(), 1u);
             EXPECT_EQ(mScene.emitters().front().mTexture, 0u);
 
@@ -463,11 +462,11 @@ namespace Rtx::Testing
             // No slot is reclaimed, so what this asserts is that the sprite's texture is still *named*, which is what
             // the emitter map exists for: a sprite hangs off no material. The stone's went with its material.
             ASSERT_EQ(mScene.textures().getRows().size(), 3u);
-            EXPECT_TRUE(mScene.textures().getRows()[TextureIndex(0)].mPath.value().empty())
+            EXPECT_TRUE(pathOf(mScene.textures().getRows()[TextureIndex(0)]).empty())
                 << "the stone's texture outlived the stone";
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(1)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(2)].mKind, TextureKind::SpriteLight)
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(1)]), "textures/tx_fire_00.dds");
+            EXPECT_TRUE(
+                std::holds_alternative<SpriteLightTexture>(mScene.textures().getRows()[TextureIndex(2)].mSource))
                 << "the sprite's bake went with the stone";
 
             // And the emitter still draws with it.
@@ -485,16 +484,15 @@ namespace Rtx::Testing
             mScene.clearPlacement();
             walk(*both);
             ASSERT_TRUE(mExtractor.retire().empty());
-            ASSERT_EQ(mScene.textures().getRows()[TextureIndex(0)].mPath,
-                VFS::Path::NormalizedView("textures/tx_stone_01.dds"));
+            ASSERT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(0)]), "textures/tx_stone_01.dds");
 
             mScene.clearPlacement();
             walk(*stone);
 
             EXPECT_TRUE(mExtractor.retire().empty()) << "an emitter is neither a mesh nor a material";
-            EXPECT_TRUE(mScene.textures().getRows()[TextureIndex(1)].mPath.value().empty())
+            EXPECT_TRUE(pathOf(mScene.textures().getRows()[TextureIndex(1)]).empty())
                 << "the sprite outlived the emitter";
-            EXPECT_TRUE(mScene.textures().getRows()[TextureIndex(2)].mPath.value().empty())
+            EXPECT_TRUE(pathOf(mScene.textures().getRows()[TextureIndex(2)]).empty())
                 << "the bake outlived the emitter";
         }
 
@@ -555,8 +553,7 @@ namespace Rtx::Testing
             walk(*plume.mRoot);
             ASSERT_EQ(mScene.emitters().size(), 1u);
             const std::uint32_t first = mScene.emitters().front().mTexture;
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(first)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(first)]), "textures/tx_fire_00.dds");
 
             // Unit nought rebound by hand, which no controller did.
             osg::ref_ptr<osg::Image> second = new osg::Image;
@@ -576,8 +573,7 @@ namespace Rtx::Testing
             walk(*plume.mRoot);
             ASSERT_EQ(mScene.emitters().size(), 1u);
             const std::uint32_t reread = mScene.emitters().front().mTexture;
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(reread)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_01.dds"))
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(reread)]), "textures/tx_fire_01.dds")
                 << "a chain whose state set was swapped kept the sprite of the one it replaced";
 
             /// A controller on the root, which is what makes the chain one the walk reads again.
@@ -605,16 +601,14 @@ namespace Rtx::Testing
             walk(*plume.mRoot);
             ASSERT_EQ(mScene.emitters().size(), 1u);
             const std::uint32_t swapped = mScene.emitters().front().mTexture;
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(swapped)].mPath,
-                VFS::Path::NormalizedView("textures/tx_fire_01.dds"))
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(swapped)]), "textures/tx_fire_01.dds")
                 << "an animated chain kept the sprite it no longer wears";
 
             // The old sheet and its bake went back with the first swap and the new pair took their
             // slots: nothing else named them, and the table is no longer than it was.
             EXPECT_EQ(mScene.textures().getRows().size(), 2u);
             for (const TextureRow& row : mScene.textures().getRows())
-                EXPECT_NE(row.mPath, VFS::Path::NormalizedView("textures/tx_fire_00.dds"))
-                    << "the sprite an emitter stopped wearing was kept";
+                EXPECT_NE(pathOf(row), "textures/tx_fire_00.dds") << "the sprite an emitter stopped wearing was kept";
 
             // And a chain that animates to an image with no file is a system that draws nothing:
             // its slots go back once, on the frame it lost them, and the sweep after gives back
@@ -635,7 +629,8 @@ namespace Rtx::Testing
         /// **A chain whose key nothing but the keys' table holds keeps it while the walk meets it.** An emitter's
         /// and a refused mesh's chains are two stating links each, keyed by a pair nothing else holds; a painted
         /// quad's material goes on frame 2, which sweeps the keys. Swept by whether anything held them, the pairs
-        /// would go and frame 3 would make a new state set for each: it must reach the heap not at all.
+        /// would go and frame 3 would make a new state set for each: it must reach the heap not at all. A key the walk
+        /// meets no more goes on the sweep that takes what held it, an emitter as a material.
         TEST_F(RtxSceneExtractorTest, aKeyTheWalkMeetsIsKeptWhenASweepTakesAMaterial)
         {
             const Plume plume = makePlume(osg::Matrix::identity(), /*additive=*/true);
@@ -675,6 +670,22 @@ namespace Rtx::Testing
                     EXPECT_EQ(spent, 0u) << spent << " allocations on the frame after the sweep";
                 }
             }
+
+            // **And an emitter's key goes with its emitter, on a sweep that frees no material**: the emitter held
+            // its key, so swept before the emitters, or only where a material went, the pair stayed with both of its
+            // state sets until some later sweep freed a material. Each is held by its node, by this test and, while
+            // the pair stands, by the pair.
+            const osg::ref_ptr<const osg::StateSet> above = plume.mRoot->getStateSet();
+            const osg::ref_ptr<const osg::StateSet> own = plume.mParticles->getStateSet();
+            EXPECT_EQ(above->referenceCount(), 3);
+            EXPECT_EQ(own->referenceCount(), 3);
+            root->removeChild(plume.mRoot);
+            mScene.clearPlacement();
+            walk(*root, 0, 4);
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            mExtractor.getReleased().clear();
+            EXPECT_EQ(above->referenceCount(), 2) << "the pair outlived its emitter";
+            EXPECT_EQ(own->referenceCount(), 2) << "the pair outlived its emitter";
         }
 
         /// Gives a plume what makes it run: something emitting at a fixed rate, and the updater that integrates it.

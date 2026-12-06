@@ -7,8 +7,9 @@ namespace Rtx
     namespace
     {
         /// **A frame lacks nothing where no cell is left to stand and nothing demanded stands nothing, and is whole
-        /// where nothing arrived on it either**: each of the three alone keeps a frame from whole, and content
-        /// arriving alone keeps none from lacking nothing.
+        /// where nothing arrived on it either**: each of the four alone keeps a frame from whole, and content
+        /// arriving alone keeps none from lacking nothing. A texture the feed deferred drew its stand-in as one
+        /// missing did: 2 + 3 = 5 stand-ins.
         TEST(RtxWorldLackTest, aFrameLacksNothingWhateverArrivedAndIsWholeWhereNothingDid)
         {
             constexpr WorldLack nothing{};
@@ -30,6 +31,13 @@ namespace Rtx
             constexpr WorldLack mesh{ .mMissing = { .mMeshes = 1 } };
             static_assert(!mesh.lacksNothing());
             static_assert(!mesh.isWhole());
+            static_assert(mesh.standIns() == 0);
+
+            constexpr WorldLack deferred{ .mDeferred = 1 };
+            static_assert(!deferred.lacksNothing());
+            static_assert(!deferred.isWhole());
+            static_assert(deferred.standIns() == 1);
+            static_assert((WorldLack{ .mMissing = { .mAsked = 2, .mMeshes = 4 }, .mDeferred = 3 }.standIns() == 5));
         }
 
         /// **The most two frames lacked is the most of each count, and arriving where either was**: each kind of
@@ -47,6 +55,7 @@ namespace Rtx
                     .mMeshes = 7,
                     .mMeshesForRoom = 80,
                     .mMeshesForRoomLarge = 9 },
+                .mDeferred = 11,
                 .mArriving = false };
             constexpr WorldLack right{ .mCellsToStand = 2,
                 .mMissing = { .mAsked = 10,
@@ -58,6 +67,7 @@ namespace Rtx
                     .mMeshes = 70,
                     .mMeshesForRoom = 8,
                     .mMeshesForRoomLarge = 90 },
+                .mDeferred = 4,
                 .mArriving = true };
             constexpr WorldLack both{ .mCellsToStand = 3,
                 .mMissing = { .mAsked = 10,
@@ -69,6 +79,7 @@ namespace Rtx
                     .mMeshes = 70,
                     .mMeshesForRoom = 80,
                     .mMeshesForRoomLarge = 90 },
+                .mDeferred = 11,
                 .mArriving = true };
             EXPECT_EQ(most(left, right), both);
             EXPECT_EQ(most(right, left), both);

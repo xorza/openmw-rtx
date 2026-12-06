@@ -30,8 +30,8 @@ namespace Rtx
         // cannot timestamp at all — asked of the device once, when it was chosen.
         const std::uint32_t bits = device.getPhysicalDevice().getTimestampBits();
 
-        // Before anything can return: `open` files a zone whether or not the queue times it, and
-        // hands its checkpoint's address to the queue, which a vector that grew would move.
+        // Before anything can return: `open` files a zone whether or not the queue times it, and a
+        // frame's zones are to grow nothing, so the room is the pool's own bound, which `open` asserts.
         mZones.reserve(sMaxGpuZones);
 
         // A period of zero is the driver saying its clock does not advance, which no amount of

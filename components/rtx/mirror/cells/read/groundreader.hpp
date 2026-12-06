@@ -17,7 +17,7 @@
 #include <components/terrain/storage.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "prepared.hpp"
+#include "preparedground.hpp"
 
 namespace Rtx
 {
@@ -64,6 +64,10 @@ namespace Rtx
         std::vector<osg::Vec2f> mGridCorners;
         std::vector<std::uint32_t> mQuadIndices;
         std::vector<osg::Vec2f> mQuadCorners;
+
+        /// What each shape's indices are filed under (`sharedIndexKeyOf`), digested once and not a cell.
+        MeshKey mGridIndexKey;
+        MeshKey mQuadIndexKey;
 
         // What the storage fills, refilled per cell.
         osg::ref_ptr<osg::Vec3Array> mPositions = new osg::Vec3Array;

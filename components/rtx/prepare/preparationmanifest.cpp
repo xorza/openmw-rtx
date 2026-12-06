@@ -13,7 +13,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
+#include <components/rtx/preprocess/contentbytes.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "filestamps.hpp"

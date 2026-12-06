@@ -167,7 +167,7 @@ namespace RtxTool
             return;
 
         ++mMeasured;
-        if (const std::uint32_t standIns = frame.mLack.mMissing.textures(); standIns > 0)
+        if (const std::uint32_t standIns = frame.mLack.standIns(); standIns > 0)
         {
             if (mStandInFrames++ == 0)
                 mStandInFirst = places.read(mLeg, mFrame, mAir);
@@ -294,7 +294,7 @@ namespace RtxTool
             return;
         }
         mCellFrames += lack.mCellsToStand > 0 ? 1u : 0u;
-        mMissingFrames += lack.mMissing.total() > 0 ? 1u : 0u;
+        mMissingFrames += lack.mMissing.total() + lack.mDeferred > 0 ? 1u : 0u;
         mMost = most(mMost, lack);
     }
 

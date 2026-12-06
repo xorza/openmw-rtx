@@ -18,20 +18,22 @@
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/specularlayout.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "cellrows.hpp"
-#include "cellworld.hpp"
 #include "groundadopter.hpp"
 #include "held.hpp"
-#include "nightday.hpp"
-#include "prepared.hpp"
 #include "referenceword.hpp"
 #include "ringasks.hpp"
 #include "ringstanding.hpp"
+#include "worldaround.hpp"
 
 namespace Rtx
 {
@@ -39,6 +41,14 @@ namespace Rtx
     class SceneDesc;
     struct PreparedCell;
     struct PreparedGrass;
+
+    /// Where a moved reference stands against the cell its content placed it in: there, or away in another, which the
+    /// game shows once that cell is loaded (`CellPlacer::moveReference`).
+    enum class ReferenceStands : std::uint8_t
+    {
+        InItsCell,
+        Away,
+    };
 
     /// What a gate that decided says of one reference: whether it stands.
     struct GateVerdict

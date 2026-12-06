@@ -64,6 +64,21 @@ namespace Rtx
         TextureFormat mFormat;
     };
 
+    /// Where a texture's image and its companion stand in the room one price sizes.
+    struct TextureLayout
+    {
+        /// The companion, and where it begins from the image's own offset: after the image, at its own alignment.
+        struct Beside
+        {
+            ImageDescription mImage;
+            VkDeviceSize mOffset = 0;
+        };
+
+        ImageDescription mImage;
+        std::optional<Beside> mCompanion;
+        ContentPrice mPrice;
+    };
+
     /// A sampled image on the GPU, the levels a content file brought for it, and what was measured on it — two
     /// `Image`s: the first uploaded, the second its companion, made off the first on the device as it arrives
     /// (`TextureCompanion`): for a normal map, the spread its levels lost, and none for anything else. The companion
@@ -75,13 +90,12 @@ namespace Rtx
         /// A slot with nothing in it yet, which is what the array holds while it is being filled.
         Texture() = default;
 
-        /// What an image of `shape` is made as, and its companion, nothing where none stands beside it: the one
-        /// statement a price and a stand both read.
-        static ImageDescription describe(const ImageShape& shape);
-        static std::optional<ImageDescription> describeCompanion(const ImageShape& shape);
+        /// Where a texture of `shape` stands, the one statement a price and a stand both read; nothing where the
+        /// device takes no image of it.
+        static std::optional<TextureLayout> layOut(const Device& device, const ImageShape& shape);
 
-        /// What a texture of `shape` takes of a slot, its companion after its image at the companion's alignment;
-        /// nothing where the device takes no image of it.
+        /// What a texture of `shape` takes of a slot, its layout's price; nothing where the device takes no image
+        /// of it.
         static std::optional<ContentPrice> price(const Device& device, const ImageShape& shape);
 
         /// The shape a file stands as from level `first`, and what the image a texture stands holds.

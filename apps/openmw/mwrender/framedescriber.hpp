@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <concepts>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -12,10 +13,12 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
+#include <apps/openmw/mwworld/ptr.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/sceneutil/stableidentity.hpp>
 
 #include "sceneframe.hpp"
+#include "simulationfacts.hpp"
 #include "waterwakes.hpp"
 
 namespace osg
@@ -35,31 +38,14 @@ namespace Terrain
     class World;
 }
 
-namespace MWWorld
-{
-    class Cell;
-    class CellStore;
-}
-
 namespace MWRender
 {
-    /// Where a frame stands: outdoors, a room under a sky or a room, with a room's facts off its record.
-    struct FramePlace
-    {
-        Location mLocation = Location::Interior;
-        std::optional<ESM::Cell::AMBIstruct> mRoom;
-    };
-
-    /// A cell's place: outdoors, a room under a sky, or a room, with a room's facts off its record. The ray tracer
-    /// lights a room from the record alone.
-    FramePlace placeOf(const MWWorld::Cell& cell);
-
     class FogManager;
     class Precipitation;
 
-    /// What a frame's description reads off the objects upstream's `RenderingManager` owns, handed
-    /// over at the moment the frame is described rather than kept: they are made in that class's
-    /// constructor body and the terrain changes with the worldspace.
+    /// What a frame's description reads off the objects upstream's `RenderingManager` owns and off the
+    /// simulation, handed over at the moment the frame is described rather than kept: the objects are made in
+    /// that class's constructor body and the terrain changes with the worldspace.
     struct FrameSources
     {
         osg::Node& mScene;
@@ -83,11 +69,15 @@ namespace MWRender
 
         /// Everything of the eye but its projection, which is the describer's own (`setProjection`).
         EyeState mEye;
+
+        SimulationFacts mSimulation;
     };
 
     /// What the game decides about a frame beyond what upstream's objects already hold, and the
     /// frame itself. Every fact this fork added beside `RenderingManager` lives here, so that class
     /// keeps one member for them and `renderingmanager.cpp` reads as upstream's with the seam edits.
+    /// **It reads the simulation through what it is handed alone** (`SimulationFacts`), never the game's
+    /// environment, so a frame is described with no world stood.
     class FrameDescriber
     {
     public:
@@ -147,14 +137,20 @@ namespace MWRender
             mDescribed = false;
         }
 
-        /// Describes this frame off `sources` and the facts kept here, and keeps it until the next.
-        const SceneFrame& describe(const FrameSources& sources);
+        /// Describes this frame off `sources` and the facts kept here, where the player stands, and keeps it until
+        /// the next. `wades` answers whether an actor the wakes keep wades: asked here, on the main thread and before
+        /// any renderer draws, so none asks the world who wades while the scripts' worker runs.
+        template <std::predicate<const MWWorld::ConstPtr&> Wades>
+        const SceneFrame& describe(const FrameSources& sources, Wades wades)
+        {
+            return describeWith(sources, mWakes.decide(mWater, !mPaused, wades));
+        }
 
         /// The world as it stands in `destination`, still and carrying no jump, for a wait under the loading screen
-        /// (`Renderer::standWhole`): the place is the cell the change arrived in and never the scene's, so the wait
-        /// stands the cells of where it goes however its caller has moved the scene. The step and the jumps stay for
-        /// the next `describe`, whose frame is drawn.
-        const SceneFrame& describeStill(const FrameSources& sources, const MWWorld::CellStore& destination);
+        /// (`Renderer::standWhole`): the place is the cell's the change arrived in and never the player's, so the
+        /// wait stands the cells of where it goes however its caller has moved the scene. The step and the jumps
+        /// stay for the next `describe`, whose frame is drawn.
+        const SceneFrame& describeStill(const FrameSources& sources, const FramePlace& destination);
 
         /// The frame `describe` last made. Asserts that it has.
         const SceneFrame& get() const;
@@ -164,6 +160,9 @@ namespace MWRender
         WaterWakes& getWakes() { return mWakes; }
 
     private:
+        /// `describe`, with the rings its wakes decided.
+        const SceneFrame& describeWith(const FrameSources& sources, std::span<const WaterRing> rings);
+
         /// See `WorldState` in sceneframe.hpp.
         WorldState describeWorld(const FrameSources& sources, const FramePlace& place) const;
 

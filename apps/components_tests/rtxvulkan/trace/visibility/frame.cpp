@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -47,6 +48,7 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
+#include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -136,6 +138,57 @@ namespace Rtx::Testing
             EXPECT_EQ(parallel, 16u * 16u);
             EXPECT_EQ(pinhole, 8u * 8u);
             EXPECT_NE(parallel, pinhole);
+        }
+
+        /// **A frame drawn while its own tuple's kernels are still being made is the frame they draw**, value for
+        /// value: it runs the whole tuple's (`TraceKernels::tupleFor`), which compute what each tuple's would, a
+        /// constant a tuple sets false standing in front of a test the frame already answers no. The path a player's
+        /// first frames take. A wall under the sun has no sea, no map and no relief, the tuple furthest from the
+        /// whole one; a flooded bed seen at a graze through the water has the sea's stages too.
+        TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDraws)
+        {
+            constexpr std::uint32_t size = 64;
+
+            /// Says the tuples made again however the test ends, since the renderer is every test's.
+            struct Unmade
+            {
+                explicit Unmade(Testing::RendererProbe& probe)
+                    : mProbe(probe)
+                {
+                    mProbe.setTuplesMade(false);
+                }
+                Unmade(const Unmade&) = delete;
+                Unmade& operator=(const Unmade&) = delete;
+                ~Unmade() { mProbe.setTuplesMade(true); }
+
+                Testing::RendererProbe& mProbe;
+            };
+
+            for (const bool sea : { false, true })
+            {
+                SCOPED_TRACE(sea ? "with a sea" : "with no sea");
+                SceneIdentities identities;
+                const SceneDesc scene = sea ? makeFlooded(identities, 4000.0f, 200.0f) : makeWall(identities);
+                Shaders::VisibilityConstants camera
+                    = sea ? grazingTheWater(size) : wallCamera(size, osg::Vec3f(2.0f, 1.5f, 1.0f));
+                if (sea)
+                    litThroughWater(camera);
+
+                mProbe.setTuplesMade(true);
+                const Frame own = shoot(scene, {}, camera, size);
+                ASSERT_GT(own.mHits, 0u);
+                EXPECT_EQ(mProbe.getTupleWanted(), std::nullopt)
+                    << "a frame found its tuple unmade with every one made";
+                const Frame whole = [&] {
+                    const Unmade unmade(mProbe);
+                    Frame drawn = shoot(scene, {}, camera, size);
+                    EXPECT_EQ(mProbe.getTupleWanted(), (TraceTuple{ .mSea = sea, .mClass = StageClass::Plain }))
+                        << "the frame found its own tuple made, or is of another tuple than the scene says";
+                    return drawn;
+                }();
+                EXPECT_EQ(whole.mHits, own.mHits);
+                EXPECT_EQ(whole.mRadiance, own.mRadiance);
+            }
         }
 
         /// The same scene with the camera turned around. Nothing is in front of it, so nothing is hit

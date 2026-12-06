@@ -9,12 +9,12 @@
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
-#include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/picturerenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
@@ -119,8 +119,7 @@ namespace Rtx
             renderer.standScene(SceneSlot::world(), scene);
 
             FrameDescriber describer;
-            WorldOptions described;
-            const FrameTraced expected = describer.describe(skied(), SceneOrigin(), described);
+            const FrameTraced expected = describer.describe(skied(), SceneOrigin()).mTraced;
             const FrameTraced traced = renderer.renderFrame(skied());
             EXPECT_EQ(traced.mConstants.mFrame, 5u);
             // The constants compared byte for byte as the device would read them.
@@ -175,7 +174,7 @@ namespace Rtx
         {
             NullRenderer renderer(optionsOf(8, 4));
             Residency residency(renderer, SlotLayout{});
-            NullFeed feed;
+            Testing::NullFeed feed;
 
             Testing::expectAssertDies(
                 [&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened");
@@ -193,7 +192,7 @@ namespace Rtx
             NullRenderer renderer(optionsOf(8, 4));
             SceneDesc scene(identities);
             Residency residency(renderer, SlotLayout{});
-            NullFeed feed;
+            Testing::NullFeed feed;
             Testing::addModel(scene, VFS::Path::NormalizedView("textures/one.dds"));
 
             const auto hand = [&](const SceneSlot slot) {

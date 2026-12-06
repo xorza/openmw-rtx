@@ -14,7 +14,7 @@
 #include <components/contentstore/store.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
+#include <components/rtx/preprocess/contentbytes.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>

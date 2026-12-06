@@ -66,8 +66,10 @@
 #include "postprocessor.hpp"
 #include "recastmesh.hpp"
 #include "renderer.hpp"
+#include "ripplerules.hpp"
 #include "sky.hpp"
 #include "skystate.hpp"
+#include "terrainsettings.hpp"
 #include "terrainstorage.hpp"
 #include "util.hpp"
 #include "vismask.hpp"
@@ -150,14 +152,7 @@ namespace MWRender
 
         mEffectManager = std::make_unique<EffectManager>(sceneRoot, mResourceSystem);
 
-        const std::string& normalMapPattern = Settings::shaders().mNormalMapPattern;
-        const std::string& heightMapPattern = Settings::shaders().mNormalHeightMapPattern;
-        const std::string& specularMapPattern = Settings::shaders().mTerrainSpecularMapPattern;
-        const bool useTerrainNormalMaps = Settings::shaders().mAutoUseTerrainNormalMaps;
-        const bool useTerrainSpecularMaps = Settings::shaders().mAutoUseTerrainSpecularMaps;
-
-        mTerrainStorage = std::make_unique<TerrainStorage>(mResourceSystem, normalMapPattern, heightMapPattern,
-            useTerrainNormalMaps, specularMapPattern, useTerrainSpecularMaps);
+        mTerrainStorage = makeTerrainStorage(*mResourceSystem);
 
         mGround = &getGround(ESM::Cell::sDefaultWorldspaceId);
         mTerrain = &mGround->getTerrain();
@@ -517,6 +512,7 @@ namespace MWRender
             .mTerrain = *mTerrain,
             .mObjectStorage = mObjectStorage,
             .mEye = describeEye(),
+            .mSimulation = readSimulation(),
         };
     }
 
@@ -525,7 +521,9 @@ namespace MWRender
         // A strike on a world nothing shows rings no water once it is shown again.
         if (!mRenderer.isWorldShown())
             mFrame.getWakes().dropStrikes();
-        mRenderer.describeFrame(mFrame.describe(frameSources()));
+        const MWBase::World& world = *MWBase::Environment::get().getWorld();
+        mRenderer.describeFrame(
+            mFrame.describe(frameSources(), [&](const MWWorld::ConstPtr& actor) { return isWading(world, actor); }));
     }
 
     void RenderingManager::standWhole(
@@ -533,7 +531,7 @@ namespace MWRender
     {
         assert(MWBase::Environment::get().getWorld()->isCellExterior() == destination.isExterior()
             && "the scene stands in the cell its change arrived in");
-        mRenderer.standWhole(mFrame.describeStill(frameSources(), destination),
+        mRenderer.standWhole(mFrame.describeStill(frameSources(), placeOf(*destination.getCell())),
             WorldChanged{ .mChange = change, .mPosition = position },
             *MWBase::Environment::get().getWindowManager()->getLoadingScreen());
     }

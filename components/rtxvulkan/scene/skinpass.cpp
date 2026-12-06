@@ -1,6 +1,7 @@
 #include "skinpass.hpp"
 
 #include <cassert>
+#include <variant>
 #include <vector>
 
 #include <volk.h>
@@ -32,7 +33,7 @@ namespace Rtx
         /// by a mesh that stands, has nothing: its run in the poses holds what the arrival wrote.
         bool posable(const MeshRange& mesh)
         {
-            return mesh.deforms() && !mesh.mVertices.empty();
+            return mesh.mDeformed.has_value() && !mesh.mVertices.empty();
         }
 
         /// Orders the dispatches just recorded against everything that reads what they wrote: the
@@ -66,23 +67,25 @@ namespace Rtx
         const MeshRange& mesh = scene.meshes().getRows()[index];
         assert(posable(mesh) && "a pose of a mesh with nothing to pose");
 
-        const VkDeviceAddress posed = into.addressOf(mesh.mBindOffset);
-        const VkDeviceAddress shaded = normalsInto.addressOf(mesh.mBindOffset);
-        const VkDeviceAddress turned = tangentsInto.addressOf(mesh.mBindOffset);
+        const DeformedBy& deformed = *mesh.mDeformed;
+
+        const VkDeviceAddress posed = into.addressOf(deformed.mBindOffset);
+        const VkDeviceAddress shaded = normalsInto.addressOf(deformed.mBindOffset);
+        const VkDeviceAddress turned = tangentsInto.addressOf(deformed.mBindOffset);
 
         // The pose, whichever kind: the bones as rows or the weights four to a word, as
         // `Rtx::PoseWord` lays them, at the one address either kernel reads from nought.
-        const VkDeviceAddress pose = tables.getPose(mesh, what.mSlot);
+        const VkDeviceAddress pose = tables.getPose(deformed, what.mSlot);
 
-        const Deformer& deformer = scene.deformers().getRows()[mesh.mDeformer];
-        if (deformer.mKind == Deform::Rig)
+        const Deformer& deformer = scene.deformers().getRows()[deformed.mDeformer];
+        if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy))
         {
             const Shaders::SkinConstants push{
-                .mBindPositions = tables.getBindPositions(mesh),
-                .mBindNormals = tables.getBindNormals(mesh),
-                .mBindTangents = tables.getBindTangents(mesh),
-                .mRuns = tables.getRuns(deformer),
-                .mInfluences = tables.getInfluences(deformer),
+                .mBindPositions = tables.getBindPositions(deformed),
+                .mBindNormals = tables.getBindNormals(deformed),
+                .mBindTangents = tables.getBindTangents(deformed),
+                .mRuns = tables.getRuns(*rig),
+                .mInfluences = tables.getInfluences(*rig),
                 .mBones = pose,
                 .mPositions = posed,
                 .mNormals = shaded,
@@ -101,13 +104,14 @@ namespace Rtx
         }
         else
         {
+            const auto& morph = std::get<Morph>(deformer.mBy);
             const Shaders::MorphConstants push{
-                .mBase = tables.getBindPositions(mesh),
-                .mOffsets = tables.getMorphOffsets(deformer),
+                .mBase = tables.getBindPositions(deformed),
+                .mOffsets = tables.getMorphOffsets(morph),
                 .mWeights = pose,
                 .mPositions = posed,
                 .mCount = mesh.mVertices.mCount,
-                .mTargets = deformer.mRows,
+                .mTargets = morph.mTargets,
             };
 
             if (bound != &mMorph)
