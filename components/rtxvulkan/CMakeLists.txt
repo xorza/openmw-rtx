@@ -530,6 +530,7 @@ target_sources(
                 device/handles.hpp
                 device/instance.hpp
                 device/loaderlayers.hpp
+                device/markerring.hpp
                 device/notfinitecensus.hpp
                 device/memory/accelerationstructure.hpp
                 device/memory/barriers.hpp

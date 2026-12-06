@@ -74,9 +74,20 @@ namespace Rtx
 
     FaultReport::~FaultReport() = default;
 
-    void FaultReport::writeMarker(const VkCommandBuffer commands, const Checkpoint* const checkpoint) const
+    void FaultReport::checkpoint(const VkCommandBuffer commands, const Checkpoint& checkpoint)
     {
-        mMarkers->mark(commands, checkpoint);
+        if (mEntries.mSetCheckpoint == nullptr && mMarkers == nullptr)
+            return;
+
+        const std::uint32_t marker = mRing.mark(checkpoint);
+        if (mEntries.mSetCheckpoint != nullptr)
+        {
+            // The marker is a value the driver hands back and never reads through: the number, as wide as a pointer.
+            // NOLINTNEXTLINE(performance-no-int-to-ptr)
+            mEntries.mSetCheckpoint(commands, reinterpret_cast<const void*>(std::uintptr_t{ marker }));
+        }
+        if (mMarkers != nullptr)
+            mMarkers->mark(commands, marker);
     }
 
     std::string FaultReport::describeMarkers() const
@@ -85,8 +96,8 @@ namespace Rtx
             return {};
 
         const BufferMarkers::Passed passed = mMarkers->read();
-        return describePassedStage(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, passed.mTop)
-            + describePassedStage(VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, passed.mBottom);
+        return describePassedStage(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, mRing.find(passed.mTop))
+            + describePassedStage(VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, mRing.find(passed.mBottom));
     }
 
     std::string FaultReport::describeCheckpoints() const
@@ -113,11 +124,12 @@ namespace Rtx
         std::string report;
         for (const auto& at : passed)
         {
-            const auto* checkpoint = static_cast<const Checkpoint*>(at.pCheckpointMarker);
-            if (checkpoint == nullptr)
+            // The number `checkpoint` handed the driver as its marker, nought where the stage passed none.
+            const auto marker = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(at.pCheckpointMarker));
+            if (marker == 0)
                 continue;
 
-            report += describePassedStage(at.stage, checkpoint);
+            report += describePassedStage(at.stage, mRing.find(marker));
         }
 
         return report;

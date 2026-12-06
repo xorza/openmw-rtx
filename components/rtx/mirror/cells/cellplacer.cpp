@@ -288,6 +288,12 @@ namespace Rtx
     {
         for (std::size_t at = 0; at < adopted.mParts.size(); ++at)
         {
+            // **A part whose mesh the walk refused stands nowhere** (`MeshResolver::adopt`): it has no row to place,
+            // and its hold goes back with its model's (`CellHolds::releaseParts`). Its key is its part's index, so
+            // the parts after it keep theirs.
+            if (adopted.mParts[at].mMesh == sNoRow)
+                continue;
+
             const PreparedPart& part = model.mParts[at];
             const Placement placement{
                 .mStood = {

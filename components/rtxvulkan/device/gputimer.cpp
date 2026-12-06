@@ -123,9 +123,8 @@ namespace Rtx
         assert(mZones.size() < sMaxGpuZones && "the zones' counts come to more than the pool they are summed into");
 
         const auto first = static_cast<std::uint32_t>(mZones.size()) * 2;
-        const Zone& opened = mZones.emplace_back(
-            Zone{ .mCheckpoint = Checkpoint{ .mName = name, .mFrame = mFrame }, .mZone = zone, .mFirstQuery = first });
-        mDevice.getFaults().checkpoint(commands, &opened.mCheckpoint);
+        mZones.push_back(Zone{ .mZone = zone, .mFirstQuery = first });
+        mDevice.getFaults().checkpoint(commands, Checkpoint{ .mName = name, .mFrame = mFrame });
 
         if (!mTimes)
             return;

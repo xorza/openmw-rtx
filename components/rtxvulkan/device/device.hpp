@@ -203,8 +203,9 @@ namespace Rtx
         /// pool is not: every pipeline holds the device by const reference.
         PipelineReport& getPipelineReport() const { return *mPipelineReport; }
 
-        /// What the device says of where its queue was when it was lost, or a wait ran out.
-        const FaultReport& getFaults() const { return *mFaults; }
+        /// What the device says of where its queue was when it was lost, or a wait ran out. Not const although the
+        /// device is, as the pool is not: a checkpoint set is kept in it.
+        FaultReport& getFaults() const { return *mFaults; }
 
         /// Attaches a name to a Vulkan object so captures and validation messages name it. Compiled
         /// to nothing in release: an unreadable capture is a debugging session that does not

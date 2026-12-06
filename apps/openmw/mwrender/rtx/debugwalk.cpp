@@ -8,17 +8,19 @@
 #include <osg/GL>
 #include <osg/Geometry>
 #include <osg/Matrix>
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/Node>
 #include <osg/PolygonMode>
 #include <osg/PrimitiveSet>
 #include <osg/StateSet>
 #include <osg/TemplatePrimitiveIndexFunctor>
 #include <osg/Transform>
+#include <osg/Vec3d>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/vismask.hpp>
+#include <components/misc/worldposition.hpp>
 
 namespace MWRender
 {
@@ -61,7 +63,8 @@ namespace MWRender
         {
             const osg::Vec3Array* mPositions = nullptr;
             const Painted* mPainted = nullptr;
-            const osg::Matrixf* mHere = nullptr;
+            const osg::Matrixd* mHere = nullptr;
+            Rtx::SceneOrigin mOrigin;
             std::vector<Rtx::DebugVertex>* mLines = nullptr;
             std::vector<Rtx::DebugVertex>* mTriangles = nullptr;
 
@@ -74,7 +77,7 @@ namespace MWRender
                     colour.a() = 1.0f;
 
                 return Rtx::DebugVertex{
-                    .mPosition = (*mPositions)[index] * *mHere,
+                    .mPosition = mOrigin.about(Misc::WorldPosition(osg::Vec3d((*mPositions)[index]) * *mHere)),
                     .mColour = colour,
                 };
             }
@@ -126,12 +129,13 @@ namespace MWRender
     {
     }
 
-    Rtx::DebugLines DebugWalk::walk(osg::Node& root, const std::uint32_t view)
+    Rtx::DebugLines DebugWalk::walk(osg::Node& root, const std::uint32_t view, const Rtx::SceneOrigin& origin)
     {
         setTraversalMask(view & ~Mask_Scene);
         mLines.clear();
         mTriangles.clear();
         mHere.makeIdentity();
+        mOrigin = origin;
         mDrawn = {};
         mUnderDebug = false;
 
@@ -175,17 +179,16 @@ namespace MWRender
 
     void DebugWalk::apply(osg::Transform& transform)
     {
-        const osg::Matrixf above = mHere;
+        const osg::Matrixd above = mHere;
         const Drawn drawnAbove = mDrawn;
         const bool underAbove = mUnderDebug;
         enter(transform);
 
-        // In the graph's own precision, as `computeLocalToWorldMatrix` takes it — `osg::Matrix`
-        // is double on this box and single on a distribution's OSG — and back to the single the
-        // lines are drawn in.
+        // Through the graph's own precision, as `computeLocalToWorldMatrix` takes it: `osg::Matrix` is double
+        // on this box and single on a distribution's OSG.
         osg::Matrix here(mHere);
         transform.computeLocalToWorldMatrix(here, this);
-        mHere = osg::Matrixf(here);
+        mHere = osg::Matrixd(here);
 
         traverse(transform);
         mHere = above;
@@ -219,6 +222,7 @@ namespace MWRender
         taker.mPositions = positions;
         taker.mPainted = &painted;
         taker.mHere = &mHere;
+        taker.mOrigin = mOrigin;
         taker.mLines = &mLines;
         taker.mTriangles = &mTriangles;
 

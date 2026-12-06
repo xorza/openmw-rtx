@@ -24,5 +24,16 @@ namespace Rtx
         /// How many of the sprites a puff's light is asked for (`puffLight`): every one but an additive emitter's,
         /// whose glow is its own.
         std::uint32_t mLitSpriteCount = 0;
+
+        /// This, for a camera that draws no sprites: no sprite, no emitter and none lit, in the one statement that
+        /// clears the three counts, and the presences as they are, which are met whatever the camera draws.
+        constexpr SpriteSource withoutSprites() const
+        {
+            SpriteSource without = *this;
+            without.mSpriteCount = 0;
+            without.mEmitterCount = 0;
+            without.mLitSpriteCount = 0;
+            return without;
+        }
     };
 }

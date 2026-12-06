@@ -338,9 +338,9 @@ namespace MWRender
 
         /// Traces the world the walk has just mirrored and closes the report. Its refusals (an empty world, a
         /// camera with no roll) are no reason not to present, so they end here and not in `renderFrame`.
-        /// `since` is how long the frame before this one stood for, or nothing on the first.
-        void traceWorld(
-            const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report, std::optional<double> since);
+        ///
+        /// @return whether a frame was traced, which the run's hook is then told of.
+        [[nodiscard]] bool traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
 
         /// One frame under a cover: the world walked from `view` and handed over, residency's frame opened and closed,
         /// and no trace and no present. What `standWhole` loops, the frame stamp advanced before each, so the ring
@@ -363,8 +363,7 @@ namespace MWRender
 
         /// Traces one frame from `request`, with the world the frame stands in read into it, and
         /// closes the report with what it came to.
-        void trace(
-            const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report, std::optional<double> since);
+        void trace(const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report);
 
         /// What a measured stop is allowed to look at beyond the report.
         FrameContext describeContext();

@@ -75,13 +75,9 @@ namespace Rtx
         /// Whether the zones write timestamps: asked to, on a queue that can.
         bool mTimes = false;
 
-        /// The first of the two queries bracketing a zone, and the checkpoint the queue was set
-        /// at its open. The checkpoint is in here rather than beside it because the queue keeps a
-        /// pointer to it: `mZones` is reserved to `sMaxGpuZones` and never grows past that, so an
-        /// element stays where it is until the slot's next `beginFrame`.
+        /// The first of the two queries bracketing a zone.
         struct Zone
         {
-            Checkpoint mCheckpoint;
             FrameZone mZone = FrameZone::Count;
             std::uint32_t mFirstQuery = 0;
         };

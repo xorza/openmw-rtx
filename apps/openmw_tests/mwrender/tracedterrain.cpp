@@ -202,7 +202,7 @@ namespace MWRender
             EXPECT_EQ(borders.getChild(0)->getNodeMask(), static_cast<std::uint32_t>(Mask_Debug));
 
             DebugWalk walk;
-            const Rtx::DebugLines lines = walk.walk(*making.mWorldRoot, ~0u);
+            const Rtx::DebugLines lines = walk.walk(*making.mWorldRoot, ~0u, Rtx::SceneOrigin());
             ASSERT_EQ(lines.mLines.size(), 160u);
             EXPECT_TRUE(lines.mTriangles.empty());
 
@@ -224,7 +224,8 @@ namespace MWRender
 
             // A ground turned off hides its borders with it, and gives them the terrain's mask back.
             ground.enable(false);
-            EXPECT_TRUE(walk.walk(*making.mWorldRoot, ~0u).mLines.empty()) << "the borders of a ground turned off";
+            EXPECT_TRUE(walk.walk(*making.mWorldRoot, ~0u, Rtx::SceneOrigin()).mLines.empty())
+                << "the borders of a ground turned off";
             ground.enable(true);
             EXPECT_EQ(borders.getNodeMask(), static_cast<std::uint32_t>(Mask_Terrain));
 

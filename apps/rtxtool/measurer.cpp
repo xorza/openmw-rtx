@@ -359,11 +359,13 @@ namespace RtxTool
 
     void Measurer::probe(const Stop& stop, Rtx::Renderer& renderer, const std::uint64_t submitted)
     {
+        bool met = false;
         while (const std::optional<Rtx::FrameResult> finished = renderer.finishFrame())
         {
             if (finished->mFrame != submitted)
                 continue;
 
+            met = true;
             Crash::contract(finished->mDigest.has_value(), "a still's probe came back without its digest");
 
             // The same frame, traced again after the last measured one with the first one's sample, so its surface
@@ -371,7 +373,9 @@ namespace RtxTool
             // driver's second code could otherwise take apart, so a moved probe was traced on a swapped code
             // computing a division, a root or a transcendental differently, and the stop's frames are then two
             // codes' and no reference.
-            if (mRecord.getHashes().probeMoved(stop.mName, *finished->mDigest))
+            const std::optional<bool> moved = mRecord.getHashes().probeMoved(stop.mName, *finished->mDigest);
+            Crash::contract(moved.has_value(), "a still's probe with no first frame of its stop to hold it against");
+            if (*moved)
             {
                 const std::string why
                     = std::format("the driver's code changed during {}: its probe's depth or motion moved", stop.mName);
@@ -380,6 +384,9 @@ namespace RtxTool
                 mRecord.fail();
             }
         }
+
+        // A probe that compared nothing reads as one that stood: the frame asked for is among those drained.
+        Crash::contract(met, "a still's probe never came back from the ring");
     }
 
     BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& context,

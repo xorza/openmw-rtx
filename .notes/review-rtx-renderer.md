@@ -429,19 +429,12 @@ null for a map read by direction.
 
 ```cpp
 // components/contentstore/store.hpp
-static bool Store::stands(const Platform::FileStat& stat);
 void Store::writeBeside(std::string_view name, std::function<Misc::ByteBuffer()> lay);
-
-// components/rtx/preprocess/texturefeed.hpp
-enum class FeedAdmission : std::uint8_t { Admitted, NoRoom, NoSlot, TooLarge };
 ```
 
-`stands` is the one test of whether an entry's file counts (its size at least a trailer's), asked by `holds` and by
-`writeFile`. A size read off a content file is checked where it enters:
-`TextureHands::ask` answers `TooLarge` for a request whose pooled bytes pass `BufferPool::sClassMost`, for ever and
-unlike `NoRoom`, and residency files the texture as refused, as it files a read that failed, and asks no more.
-`BufferPool::reserve` keeps its assert, which its one caller with the world's numbers now holds, and a
-`static_assert` ties `sClassMost` to `Store::sPayloadMost`. `writeBeside` runs `lay` on the store's
+An entry's file counts by one test, `entryStands` in `store.cpp`, asked by `holds` and by a write; a request whose
+texels pass the pool's largest class is admitted with no room and failed by its hand (both built; see Changed).
+`writeBeside` runs `lay` on the store's
 thread, so the source index is encoded off the thread that filed the last record.
 
 #### The log
@@ -971,55 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 1. Bugs with a local fix
-
-Files: as each item names. Each fix comes with the test that fails without it.
-
-- [ ] `apps/openmw/mwrender/rtx/debugwalk.cpp:77,186`, `components/rtxvulkan/shaders/display/line.vert:27`,
-  `components/rtx/frame/debuglines.hpp:14` — since `bef32623b4` the frame's origin is the eye about the scene's
-  corner, and debug vertices are still world coordinates in floats, so cell borders, collision shapes, the navmesh
-  and the pathgrid are drawn `(tileX, tileY) * 8192` units away wherever the eye is not by the world's origin →
-  `DebugWalk::walk(root, view, origin)` in `osg::Matrixd`, laid with `origin.about`. Test: a `DebugWalk` case at a
-  far corner; a harness check that draws a debug line away from the origin.
-- [ ] `components/contentstore/store.cpp:596-606,881-884` — `holds` calls a file shorter than its trailer missing
-  and `writeFile` skips any file that exists, so each such entry is made again at every loading screen and never
-  written → `Store::stands`, asked by both. Test: after `holds` answers false for a short file, a `write` of the key
-  leaves a whole entry.
-- [ ] `components/rtx/preprocess/texelreads.hpp:39-40`, `texturehands.cpp:433-437`,
-  `contentpreprocessor.cpp:172-174` — `mChainsFoundWhole` and `mCancelled` are summed, differenced and printed, and
-  nothing increments them → count the first where `runPooled`'s read answers true and the second where
-  `TextureHands::serve` drops a forgotten job. Test: both through `TextureHands`.
-- [ ] *plausible* `components/rtx/common/bufferpool.cpp:112-121,146,189` — a size off a content file's header
-  reaches `classBytesOf` behind an assert alone, and past `sClassMost` indexes beyond `mFree` in release →
-  `FeedAdmission::TooLarge` from `TextureHands::ask`, a refusal filed by residency, and a `static_assert` against
-  `Store::sPayloadMost`. Confirm: a `TextureHands` test asking a 32768-square `Rgb565` header.
-- [ ] `components/rtx/mirror/cells/cellplacer.cpp:285-315`, `held.cpp:46-63` — a part whose mesh `MeshResolver::adopt`
-  answered `sNoRow` for becomes a placement, and standing it indexes no mesh row → `appendPlacements` skips it.
-  Test: a streamer case that adopts a cell after a walk refused its template's drawable.
-- [ ] `components/rtxvulkan/trace/tracechain.cpp:223-228`, `spritebin.cpp:75-76` — a camera without
-  `MASK_PARTICLE` zeroes two of three sprite counts, so a lit sprite anywhere in the scene raises `AIR_LIGHTS` and
-  the fog's three passes are recorded for a picture nothing reads the air of, the local map's tiles among them →
-  `SpriteSource::withoutSprites`, and `SpriteBin::take` returning `SpriteTables` (`getTables`, `mPuffs`, `mLitPuffs`
-  go). Test: `RtxTraceChainTest`, one lit emitter traced by a camera that draws none rests its volume.
-- [ ] `components/rtxvulkan/shaders/lib/texturing.glsl:314-316` — `spherePoint` divides by nought where the
-  reflection is `(0, 0, -1)` → `max(m, 1e-6)`. `./omw kernels --against` names what moved.
-- [ ] `components/rtxvulkan/picturetracer.cpp:44,136`, `device/gputimer.cpp:86,126-128`,
-  `device/buffermarkers.hpp:18-48` — the picture tracer's one timer rewrites checkpoint storage the queue and the
-  marker ring still point at, so a lost device's report can name another picture or zone → `MarkerRing` of values,
-  `FaultReport::checkpoint(commands, const Checkpoint&)`, the number as NVIDIA's marker. Test: a marker read back
-  after its timer began another frame names its own checkpoint, and one 256 behind names none.
-- [ ] `apps/openmw/mwrender/rtx/rtxrenderer.cpp:1113,1165,1380,562-579` — the run hook's `drawViewsAtStop` opens
-  residency frames inside the world frame's, so the totals lose that frame's hand-over and count the last picture's
-  twice → the world's frame is closed before `RtxRun::frame`; `Residency::openFrame` and `closeFrame` assert.
-- [ ] `apps/rtxtool/worldwatch.cpp:56-58` — a longest frame's "ended" stamp is taken after the arriving frame's
-  walk and trace, latest exactly around hitches → `FrameReport::mArrived`, set where `drawFrame` reads `arrived`.
-- [ ] *plausible* `apps/rtxtool/measurer.cpp:360-383`, `instruments/framehashes.cpp:361-366` — the still's probe
-  returns silently where its loop never met the submitted frame → a contract that it did, and `probeMoved` answering
-  `std::optional<bool>`.
-- [ ] **upstream, approved 2026-12-06** `components/debug/debugging.cpp:55-58`, `debuglog.*` — `setLogListener`
-  assigns a global `std::function` with no lock while loader, navigator and physics threads read it, and
-  `Session::beginStop` calls it mid-run → `Debug::lockLog`, taken by the setter. Recorded in `.notes/UPSTREAM.md`.
-
 ## 2. The harness's run as a sequence
 
 Files: `apps/rtxtool/session.*`, `measurer.*`, `model/runphase.hpp` (new), `model/runrecord.*`,
@@ -1282,3 +1226,26 @@ Files: as each item names. No behaviour changes.
 - [ ] *plausible* `rtxvulkan/vulkanrenderer.hpp:293` — `mShownRadiance`, a pointer into a display chain's image,
   nulled by hand and read by the tests' probe alone → a question asked of the display chain at the read. Confirm
   first: who owns the image on each display path.
+
+## Changed
+
+- **An entry's file counts by `entryStands`, a function of `store.cpp`'s own**, where the target named a static
+  `Store::stands` in the header: nothing outside the file asks it, and `EntryTrailer` is the file's.
+- **A request past the pool's largest buffer is admitted with the least room and failed by its hand**
+  (`FeedFailed`, "its texels are more than a buffer of the pool holds"), where the target added
+  `FeedAdmission::TooLarge` and a branch in residency: it is the path a file the scene refuses already takes, and
+  residency keeps its one way of failing a texture.
+- **The lit-sprite count is tested at the bin and at `SpriteSource::withoutSprites`**, where the target named a
+  case through `TraceChain::record`: a chain's volume says nothing of itself a test can read without a probe into
+  the chain, and the rule is the one statement that clears the three counts.
+- **Three fixes carry no test**: `spherePoint`'s floored divisor, a direction of measure nought on an
+  environment-mapped sheet (`omw kernels --against` named the shading kernels as moved, and every view's picture
+  is the same); the longest frames' stamp, a wiring of `FrameReport::mArrived` into `WorldWatch::frameOf`, which
+  needs a world; and the log's lock, whose listener no test binary installs.
+
+## Decisions taken in the work
+
+- **A size the content states is checked where it enters and failed as content is**: `TextureHands::ask` reads the
+  request's bytes off the file's header, and `make` answers `FeedFailed` for one past `BufferPool::sClassMost`.
+  Refused: an admission value of its own, a second way for residency to file a refusal; `BufferPool::reserve`
+  answering nothing, which the caller reads as no room and asks again every hand-over.

@@ -411,11 +411,12 @@ namespace RtxTool
             FrameHashes still;
             add(still, 1, sPixels, partsOf(100));
             add(still, 2, sOtherPixels, partsOf(100), deeper);
-            EXPECT_FALSE(still.probeMoved("somewhere", digestOf(100))) << "the first frame again";
-            EXPECT_FALSE(still.probeMoved("somewhere", lit)) << "the light moved and nothing else";
-            EXPECT_TRUE(still.probeMoved("somewhere", deeper)) << "the depth moved";
-            EXPECT_TRUE(still.probeMoved("somewhere", moving)) << "the motion moved";
-            EXPECT_FALSE(still.probeMoved("nowhere", deeper)) << "a view with no frames moved nothing";
+            EXPECT_EQ(still.probeMoved("somewhere", digestOf(100)), false) << "the first frame again";
+            EXPECT_EQ(still.probeMoved("somewhere", lit), false) << "the light moved and nothing else";
+            EXPECT_EQ(still.probeMoved("somewhere", deeper), true) << "the depth moved";
+            EXPECT_EQ(still.probeMoved("somewhere", moving), true) << "the motion moved";
+            EXPECT_EQ(still.probeMoved("nowhere", deeper), std::nullopt)
+                << "a view with no frame to hold a probe against answered that it stood";
 
             // Another view first, with other depth: its first frame is its own, and this one's
             // first frame is still frame 1.
@@ -423,9 +424,9 @@ namespace RtxTool
             elsewhereFirst.note("elsewhere", 1, 50, partsOf(100));
             elsewhereFirst.picture(Finished{ 50, sPixels, deeper }.result());
             add(elsewhereFirst, 1, sPixels, partsOf(100));
-            EXPECT_FALSE(elsewhereFirst.probeMoved("somewhere", digestOf(100)));
-            EXPECT_FALSE(elsewhereFirst.probeMoved("elsewhere", deeper));
-            EXPECT_TRUE(elsewhereFirst.probeMoved("elsewhere", digestOf(100)));
+            EXPECT_EQ(elsewhereFirst.probeMoved("somewhere", digestOf(100)), false);
+            EXPECT_EQ(elsewhereFirst.probeMoved("elsewhere", deeper), false);
+            EXPECT_EQ(elsewhereFirst.probeMoved("elsewhere", digestOf(100)), true);
         }
 
         TEST(RtxFrameHashesTest, whatTheFrameHandedTheReconstructionIsAColumnOfItsOwn)

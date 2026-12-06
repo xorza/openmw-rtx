@@ -43,7 +43,8 @@ namespace Rtx
         mReport.writable<std::uint32_t>(0, 1).front() = 0;
     }
 
-    void SpriteBin::take(const VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera)
+    SpriteTables SpriteBin::take(
+        const VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera)
     {
         const Timeline& timeline = mDevice.getTimeline();
         const std::uint32_t count = source.mSpriteCount;
@@ -72,9 +73,6 @@ namespace Rtx
         // the buffer holds.
         mTileList.ensure(mListSize.getBytes());
 
-        mPuffs = count > 0 || source.mPresenceCount > 0;
-        mLitPuffs = source.mLitSpriteCount > 0 || source.mPresenceCount > 0;
-
         // The placement's table, whole, because the shade writes over what it reads: the copy lets a second trace
         // against the same placement start from sprites nothing has shaded. On the queue and not from the host, so
         // nothing a submit in flight reads is written under it; the barrier `CommandPool::begin` records at the head of
@@ -83,6 +81,13 @@ namespace Rtx
         if (bytes > 0)
             source.mSprites->copyTo(commands, mSprites.get(), bytes);
         mSprites.get().transition(commands, Use::sBufferCopyWrite, Use::sBufferShaderReadWrite);
+
+        return SpriteTables{ .mSprites = mSprites.get().addressFor(),
+            .mEmitterFrames = mEmitterFrames.get().addressFor(),
+            .mTileList = mTileList.get().addressFor(),
+            .mPresence = mPresence.get().addressFor(),
+            .mPuffs = count > 0 || source.mPresenceCount > 0,
+            .mLitPuffs = source.mLitSpriteCount > 0 || source.mPresenceCount > 0 };
     }
 
     void SpriteBin::record(VkCommandBuffer commands, const Binning& what)

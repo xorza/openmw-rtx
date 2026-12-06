@@ -19,7 +19,9 @@
 
 #include <apps/openmw/mwrender/rtx/debugwalk.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 
 namespace MWRender
 {
@@ -93,13 +95,14 @@ namespace MWRender
             osg::ref_ptr<osg::Group> bordered = new osg::Group;
             bordered->addChild(terrain);
             DebugWalk walk;
-            const Rtx::DebugLines shown = walk.walk(*bordered, sView);
+            const Rtx::DebugLines shown = walk.walk(*bordered, sView, Rtx::SceneOrigin());
             ASSERT_EQ(shown.mLines.size(), 2u) << "the border under the ground the view keeps";
             EXPECT_EQ(shown.mLines[1].mPosition, osg::Vec3f(8.0f, 0.0f, 5.0f));
             EXPECT_TRUE(shown.mTriangles.empty()) << "the ground's own mesh is no debug node";
-            EXPECT_TRUE(walk.walk(*bordered, sView & ~Mask_Terrain).empty()) << "a border under `tws`";
+            EXPECT_TRUE(walk.walk(*bordered, sView & ~Mask_Terrain, Rtx::SceneOrigin()).empty())
+                << "a border under `tws`";
 
-            const Rtx::DebugLines lines = walk.walk(*root, sView);
+            const Rtx::DebugLines lines = walk.walk(*root, sView, Rtx::SceneOrigin());
 
             // A strip of three is two lines of two vertices, each where the transform put it and
             // each its own colour, opaque where nothing blends.
@@ -122,20 +125,52 @@ namespace MWRender
                 EXPECT_EQ(vertex.mColour, osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f));
 
             // And the next walk starts over rather than adding to the last.
-            const Rtx::DebugLines again = walk.walk(*root, sView);
+            const Rtx::DebugLines again = walk.walk(*root, sView, Rtx::SceneOrigin());
             EXPECT_EQ(again.mLines.size(), 4u);
             EXPECT_EQ(again.mTriangles.size(), 6u);
 
             // With no debug node under it, a root answers nothing.
             osg::ref_ptr<osg::Group> plain = new osg::Group;
             plain->addChild(scene);
-            EXPECT_TRUE(walk.walk(*plain, sView).empty());
+            EXPECT_TRUE(walk.walk(*plain, sView, Rtx::SceneOrigin()).empty());
         }
 
         /// **Under `PolygonMode::LINE` a polygon is its edges**, as the collision drawer's shapes
         /// draw under `tcb`: a triangle three lines and a quad its four sides with no diagonal,
         /// fourteen vertices and no face. A `FILL` stated further down puts faces back, as the
         /// rasterizer's state stack does: the quad below it is two triangles again.
+        /// **A vertex is laid about the frame's origin by its place in the world, the difference taken in
+        /// doubles.** A line from its node's own nought to (0.5, 0, 0), the node standing at
+        /// (-966,934.37109375, 94,475.6875, 8,477.25), a 256th short of a float along x where a float steps by a
+        /// sixteenth. The frame's corner there is -118 and 12 tiles, (-966,656, 98,304), so the ends are
+        /// (-278.37109375, -3,828.3125, 8,477.25) and half a unit on. Laid in the world's floats and then
+        /// less the corner they came to -278.375 and -277.875, and about no corner at all the lines stood a
+        /// hundred and eighteen cells from where the frame drew.
+        TEST(RtxDebugWalkTest, aVertexIsLaidAboutTheFramesOrigin)
+        {
+            const Misc::WorldPosition stands(-966934.37109375, 94475.6875, 8477.25);
+            const Rtx::SceneOrigin origin = Rtx::SceneOrigin::nearest(stands);
+            ASSERT_EQ(origin.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
+
+            osg::ref_ptr<osg::MatrixTransform> placed
+                = new osg::MatrixTransform(osg::Matrix::translate(stands.fromOrigin()));
+            placed->setNodeMask(Mask_Debug);
+            placed->addChild(drawn({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.5f, 0.0f, 0.0f) },
+                { osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) }, GL_LINES));
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            root->addChild(placed);
+
+            DebugWalk walk;
+            const Rtx::DebugLines lines = walk.walk(*root, sView, origin);
+            ASSERT_EQ(lines.mLines.size(), 2u);
+            EXPECT_EQ(lines.mLines[0].mPosition, osg::Vec3f(-278.37109375f, -3828.3125f, 8477.25f));
+            EXPECT_EQ(lines.mLines[1].mPosition, osg::Vec3f(-277.87109375f, -3828.3125f, 8477.25f));
+
+            // The same walk about the world's own corner, as a frame by the origin lays it.
+            const Rtx::DebugLines world = walk.walk(*root, sView, Rtx::SceneOrigin());
+            EXPECT_EQ(world.mLines[0].mPosition, stands.narrowed());
+        }
+
         TEST(RtxDebugWalkTest, aPolygonUnderLineModeIsItsEdges)
         {
             osg::ref_ptr<osg::Group> shapes = new osg::Group;
@@ -157,7 +192,7 @@ namespace MWRender
             shapes->addChild(filled);
 
             DebugWalk walk;
-            const Rtx::DebugLines lines = walk.walk(*shapes, sView);
+            const Rtx::DebugLines lines = walk.walk(*shapes, sView, Rtx::SceneOrigin());
 
             ASSERT_EQ(lines.mLines.size(), 14u) << "three edges and four sides";
             EXPECT_EQ(lines.mLines[4].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f)) << "the triangle closes";

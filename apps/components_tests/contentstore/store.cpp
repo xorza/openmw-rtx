@@ -524,6 +524,43 @@ namespace ContentStore
             EXPECT_EQ(std::memcmp(file.data(), first.data(), first.size()), 0) << "the file was written again";
         }
 
+        /// **A file shorter than a trailer is no entry to a write either**: the empty file an unsynced rename leaves
+        /// after a power loss, and one cut to 63 bytes, a byte short. `holds` answers no for each and deletes
+        /// nothing; the write of the key that follows leaves a whole entry, which is held and read back. A write
+        /// that passed over the file because it existed left the entry asked for, and made, at every start.
+        TEST(ContentStoreTest, aWriteOverAFileShorterThanATrailerLeavesAWholeEntry)
+        {
+            for (const std::size_t left : { std::size_t{ 0 }, std::size_t{ 63 } })
+            {
+                const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / std::to_string(left);
+                const Misc::ByteBuffer payload = payloadOf(sLarge, 5);
+                {
+                    Store store(folder, sPolicy);
+                    store.write(
+                        Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
+                }
+
+                Store again(folder, sPolicy);
+                again.flush();
+                const std::filesystem::path path = again.pathOf(sKey, sFact);
+                std::vector<char> bytes = readAll(path);
+                bytes.resize(left);
+                writeAll(path, bytes);
+                ASSERT_FALSE(again.holds(sKey, sFact)) << left;
+                ASSERT_TRUE(std::filesystem::exists(path)) << left;
+
+                again.write(
+                    Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
+                again.flush();
+                EXPECT_EQ(again.getStats().mWritten, 1u) << left;
+                EXPECT_TRUE(again.holds(sKey, sFact)) << left;
+                Misc::ByteBuffer read;
+                ASSERT_TRUE(again.read(sKey, sFact, 3, read)) << left;
+                ASSERT_EQ(read.size(), payload.size());
+                EXPECT_EQ(std::memcmp(read.data(), payload.data(), payload.size()), 0) << left;
+            }
+        }
+
         /// **A discarded entry is gone from its folder once the store's thread has refused it**, and counted refused.
         TEST(ContentStoreTest, aDiscardedEntryIsGoneFromItsFolder)
         {

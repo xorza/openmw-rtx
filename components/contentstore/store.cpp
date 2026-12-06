@@ -80,6 +80,16 @@ namespace ContentStore
             return std::uint64_t{ segments } * sizeof(SegmentRecord) + sizeof(EntryTrailer);
         }
 
+        /// Whether the file at `path` counts as an entry before anything of it is read: one `stat`, and at least a
+        /// trailer long. **The one test `holds` and a write share**: a file a fault cut shorter, the empty one an
+        /// unsynced rename leaves after a power loss among them, is held by neither, so the write that follows a
+        /// `holds` that answered no writes over it.
+        bool entryStands(const std::filesystem::path& path)
+        {
+            const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(path);
+            return stat.isOk() && stat.value().mSize >= sizeof(EntryTrailer);
+        }
+
         /// "RTXC", read as a little-endian word: the ray tracer's store had the format first, and a magic of
         /// another would have refused every entry it holds.
         constexpr std::uint32_t sMagic = 0x43585452u;
@@ -596,11 +606,7 @@ namespace ContentStore
     bool Store::holds(const Key& key, const std::uint32_t kind)
     {
         const std::filesystem::path path = pathOf(key, kind);
-        const auto whole = [&] {
-            const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(path);
-            return stat.isOk() && stat.value().mSize >= sizeof(EntryTrailer);
-        };
-        const bool found = whole() || (adopt(key, kind, path) && whole());
+        const bool found = entryStands(path) || (adopt(key, kind, path) && entryStands(path));
         mMonitor.under([&] { ++(found ? mStats.mHeld : mStats.mUnheld); });
         return found;
     }
@@ -879,8 +885,9 @@ namespace ContentStore
         std::error_code failed;
 
         // A key whose file stands is not written again: a key is its entry's whole input, so the file holds these
-        // bytes. A file a fault left is refused by the next read that reaches it, and the next write makes it.
-        if (std::filesystem::exists(path, failed))
+        // bytes. A file a fault left as long as a trailer is refused by the next read that reaches it, and the next
+        // write makes it; a shorter one is written over here (`entryStands`).
+        if (entryStands(path))
             return;
 
         std::filesystem::create_directories(path.parent_path(), failed);

@@ -165,13 +165,21 @@ namespace Rtx
         return true;
     }
 
+    static_assert(BufferPool::sClassMost >= ContentStore::Store::sPayloadMost,
+        "a stored payload the pool has no class to read into");
+
     template <ContentPass Pass>
     bool ContentPreprocessor::runPooled(
         Pass& pass, const typename Pass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         return runCached(
             pass, input,
-            [&](const ContentStore::Key& key) { return readPooled<Pass>(key, input, first, credit, made); },
+            [&](const ContentStore::Key& key) {
+                if (!readPooled<Pass>(key, input, first, credit, made))
+                    return false;
+                ++mStats.mTexelReads.mChainsFoundWhole;
+                return true;
+            },
             [&](const std::optional<ContentStore::Key>& key) {
                 pass.run(input, mMade);
                 if (mMade.mUnread.has_value())

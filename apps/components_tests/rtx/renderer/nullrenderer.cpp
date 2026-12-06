@@ -168,6 +168,23 @@ namespace Rtx
             EXPECT_EQ(second->mReconstruction.mUpscale, Upscale::Off) << "the menu after the trace reached the frame";
         }
 
+        /// **One residency frame is open at a time**: the report an open zeroes is the one the close adds to the
+        /// totals, so a frame opened inside another lost the outer one's counts and added the inner one's twice. An
+        /// open inside an open, and a close with none open, each end the process where asserts are on.
+        TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies)
+        {
+            NullRenderer renderer(optionsOf(8, 4));
+            Residency residency(renderer, SlotLayout{});
+            NullFeed feed;
+
+            Testing::expectAssertDies(
+                [&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened");
+            residency.openFrame(renderer, feed, {});
+            Testing::expectAssertDies(
+                [&] { residency.openFrame(renderer, feed, {}); }, "a residency frame opened inside another");
+            residency.closeFrame(renderer);
+        }
+
         /// What the null renderer says it holds is what an uploader decides by: a scene it was given
         /// is placed, not built again, and grown, not built again, as on a device.
         TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHolds)

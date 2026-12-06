@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <iostream>
+#include <mutex>
 
 namespace Debug
 {
@@ -15,6 +16,9 @@ namespace Debug
         Debug = 5,
         All = 6,
     };
+
+    /// The lock a `Log` line holds while it is written, for what a logging thread reads under it.
+    [[nodiscard]] std::unique_lock<std::mutex> lockLog();
 }
 
 class Log

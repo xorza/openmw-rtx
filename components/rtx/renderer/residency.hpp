@@ -312,6 +312,8 @@ namespace Rtx
         /// Once a frame, before any scene is handed over: what the device finished and found, its cap, and what the
         /// feed made.
         ///
+        /// Never inside another frame: the frame before is closed first.
+        ///
         /// @param sinceLast the frame's step on the host's clock: the wall's in play, the stated step in a measured
         ///        run, and nought while a stop holds the clock, so a want that fell is not taken under a cover.
         void openFrame(ResidencyDevice& device, TextureFeed& feed, std::chrono::duration<double> sinceLast);
@@ -534,6 +536,10 @@ namespace Rtx
         /// so a picture's resting content always ranked behind the world's.
         std::chrono::duration<double> mClock{};
         std::uint32_t mTick = 0;
+
+        /// Whether a frame is open, between `openFrame` and `closeFrame`: one at a time, since the report an open
+        /// zeroes is the one the close adds to the totals.
+        bool mFrameOpen = false;
 
         /// What this frame has spent of its share, and what this hand-over issues and gives back.
         Shares mSpent;

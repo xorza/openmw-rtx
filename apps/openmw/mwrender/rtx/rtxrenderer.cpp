@@ -1047,6 +1047,7 @@ namespace MWRender
         // trace, so a frame hidden, with nothing placed, or refused by `describeTrace` closes a span of its own instead
         // of the first traced frame after it reporting the whole gap.
         const std::chrono::steady_clock::time_point arrived = std::chrono::steady_clock::now();
+        report.mArrived = arrived;
         const FrameTimer::Gap gap = mTimer.gapTo(arrived, aside);
         report.mSpend.at(Rtx::Timing::Update) = gap.mUpdateMs;
         report.mSpend.at(Rtx::Timing::Interface) = gap.mInterfaceMs;
@@ -1161,8 +1162,24 @@ namespace MWRender
         // After the last walk, because a walk clears the frame's lists.
         mMirror.addRipples(mRipples.getImpulses());
 
-        traceWorld(frame, view, report, since);
+        const bool traced = traceWorld(frame, view, report);
         mResidency->closeFrame(*mRenderer);
+
+        // **The run's hook after the frame's residency is closed**: what a stop draws of its pictures there
+        // (`drawViewsAtStop`) opens frames of its own, which inside this one zeroed its counts before they reached
+        // the totals and added the last picture's twice. Every traced frame, whether or not the device has
+        // answered for one yet, and the first too, which a save or a skipped menu traces: the run counts the
+        // frames it traced, and `RtxRun::frame` says why a count of answers is not that.
+        if (traced)
+        {
+            mPhase.step(Phase::Run, Phase::Tracing);
+            mRun.frame(describeContext(), report);
+
+            // Once a second, which is how often `FrameTimer::addFrame` closes one — and the window is
+            // asked then whether anybody can see it, rather than a copy of that being kept here.
+            if (since.has_value() && mTimer.addFrame(*since))
+                mWindow.setTitle(mTimer.writeTitle(mRun.describeTitle()));
+        }
 
         // The one exit that stamps the frame as left, reached from a walk that placed nothing, a refused eye
         // or the run's hook after the trace.
@@ -1171,11 +1188,10 @@ namespace MWRender
         mBehind = report.mSpend;
     }
 
-    void RtxRenderer::traceWorld(
-        const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report, const std::optional<double> since)
+    bool RtxRenderer::traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report)
     {
         if (mMirror.getScene().placements().getCounts().mPlaced == 0)
-            return;
+            return false;
 
         // Described first, since a refused eye collects no frame: `RtxRun::frame` takes traced frames alone,
         // so the answer for the frame behind would reach no run. Left in the ring, the next traced frame
@@ -1209,10 +1225,11 @@ namespace MWRender
         if (!request.has_value())
         {
             mRenderer->skipFrame();
-            return;
+            return false;
         }
 
-        trace(frame, *request, report, since);
+        trace(frame, *request, report);
+        return true;
     }
 
     void RtxRenderer::finishBehind(FrameReport& report)
@@ -1317,8 +1334,7 @@ namespace MWRender
         };
     }
 
-    void RtxRenderer::trace(
-        const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report, const std::optional<double> since)
+    void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report)
     {
         mSky.follow(
             frame.mSky, mMirror.getScene(), *getResources().getSceneManager(), mMirror.getWalkContext().mContent);
@@ -1359,7 +1375,7 @@ namespace MWRender
         // What the debug modes drew, read off the world root here, after the game's own update
         // has rebuilt them for this frame and before the frame is recorded.
         if (mWorldRoot != nullptr)
-            request.mOptions.mDebug = mDebugWalk.walk(*mWorldRoot, worldViewMask());
+            request.mOptions.mDebug = mDebugWalk.walk(*mWorldRoot, worldViewMask(), mMirror.getScene().getOrigin());
 
         report.mFrame = mRenderer->getFrameCount();
         const Rtx::FrameTraced traced = mRenderer->renderFrame(request);
@@ -1372,16 +1388,5 @@ namespace MWRender
 
         report.mWalked = mWalked;
         report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);
-
-        // Every traced frame, whether or not the device has answered for one yet, and the first
-        // too, which a save or a skipped menu traces: the run counts the frames it traced, and
-        // `RtxRun::frame` says why a count of answers is not that.
-        mPhase.step(Phase::Run, Phase::Tracing);
-        mRun.frame(describeContext(), report);
-
-        // Once a second, which is how often `FrameTimer::addFrame` closes one — and the window is
-        // asked then whether anybody can see it, rather than a copy of that being kept here.
-        if (since.has_value() && mTimer.addFrame(*since))
-            mWindow.setTitle(mTimer.writeTitle(mRun.describeTitle()));
     }
 }

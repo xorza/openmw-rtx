@@ -239,6 +239,8 @@ namespace Rtx
 
     void Residency::openFrame(ResidencyDevice& device, TextureFeed& feed, const std::chrono::duration<double> sinceLast)
     {
+        assert(!mFrameOpen && "a residency frame opened inside another");
+        mFrameOpen = true;
         mClock += sinceLast;
         ++mTick;
         const ContentBudget budget = device.openFrame(mEvents);
@@ -1297,6 +1299,8 @@ namespace Rtx
 
     void Residency::closeFrame(ResidencyDevice& device)
     {
+        assert(mFrameOpen && "a residency frame closed that none opened");
+        mFrameOpen = false;
         mBlocks.close(ArenaBlocks::Closing{ .mDevice = device,
             .mLedger = mLedger,
             .mCounts = mPlan.getCounts(),

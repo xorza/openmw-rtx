@@ -126,9 +126,15 @@ namespace Rtx::Testing
             // anything was ever binned into it.
             const SpriteShadePass shading(device);
             const SpriteBinPass binning(device);
-            const SpriteBin bin(device, shading, binning);
-            addressed.mSprites = bin.getTables().mSprites;
-            addressed.mSpriteTileList = bin.getTables().mTileList;
+            SpriteBin bin(device, shading, binning);
+            SpriteTables binned;
+            pool.submitAndWait([&](VkCommandBuffer commands) {
+                binned = bin.take(commands, SpriteSource{},
+                    Testing::makeCamera(osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(), 60.0f, 16, 16, 1000.0f)
+                        .mEyes.mWorld);
+            });
+            addressed.mSprites = binned.mSprites;
+            addressed.mSpriteTileList = binned.mTileList;
 
             struct Named
             {
