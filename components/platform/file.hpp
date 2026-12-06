@@ -16,10 +16,12 @@ namespace Platform::File
         Invalid = -1
     };
 
+    /// Throws `std::system_error`, the system's own error on either system, where the file does not open.
     Handle open(const std::filesystem::path& filename);
 
     void close(Handle handle);
 
+    /// Throws `std::system_error`, the system's own error on either system, where the system does not say.
     std::size_t size(Handle handle);
 
     /// Reads `size` bytes at `offset` into `data`, whatever the handle's own position: what any number of

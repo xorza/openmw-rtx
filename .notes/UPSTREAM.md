@@ -137,6 +137,10 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   writing and deletion; read on from a short count, and a failure answered as a `Result`, which the stream throws.
   Cost: a conflict with an edit to the stream buffer, `BSAFile::open` and `close`, or where the four archive kinds open
   an entry's stream.
+- `Platform::File::open` and `size` throw `std::system_error` on Windows as on POSIX, the code `GetLastError`'s in the
+  system's category, where they threw `std::runtime_error` with the number in its text: one failure on either system,
+  which `ContentStore::Store::openFile` catches as that, and a log that says the error in words. Cost: a conflict with
+  an edit to those two throws. The user's yes, 2026-12-06.
 - The caches kept by a byte budget in one least-recently-used order (`Resource::CacheBudget`, owned by `ResourceSystem`)
   in place of `cache expiry delay`; each load states its bytes (`Resource::Loaded`), and `navmeshtool` and
   `bulletobjecttool` hand a budget with no bound, as upstream's delay there was never applied. A run may hold it under a limit (`CacheBudget::limit`, the harness's

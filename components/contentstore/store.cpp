@@ -13,7 +13,6 @@
 #include <limits>
 #include <optional>
 #include <span>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -515,8 +514,7 @@ namespace ContentStore
             opened.mFile = Platform::File::open(opened.mPath);
             fileBytes = Platform::File::size(opened.mFile);
         }
-        // Either system's: POSIX throws `std::system_error` and Windows its base.
-        catch (const std::runtime_error&)
+        catch (const std::system_error&)
         {
             opened.mFile = Platform::File::ScopedHandle();
             return false;

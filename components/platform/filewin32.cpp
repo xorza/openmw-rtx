@@ -7,7 +7,6 @@
 #include <cstdio>
 #include <format>
 #include <limits>
-#include <stdexcept>
 #include <string>
 #include <system_error>
 
@@ -36,8 +35,10 @@ namespace Platform::File
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
         if (handle == INVALID_HANDLE_VALUE)
         {
-            throw std::runtime_error(std::format(
-                "Failed to open '{}' for reading: {}", Files::pathToUnicodeString(filename), GetLastError()));
+            // Read before the path is converted, which asks the system again.
+            const DWORD error = GetLastError();
+            throw std::system_error(static_cast<std::int32_t>(error), std::system_category(),
+                std::format("Failed to open '{}' for reading", Files::pathToUnicodeString(filename)));
         }
         return static_cast<Handle>(reinterpret_cast<std::intptr_t>(handle));
     }
@@ -53,7 +54,8 @@ namespace Platform::File
         const auto nativeHandle = getNativeHandle(handle);
         LARGE_INTEGER li;
         if (!GetFileSizeEx(nativeHandle, &li))
-            throw std::runtime_error(std::format("Failed to get file size: {}", GetLastError()));
+            throw std::system_error(
+                static_cast<std::int32_t>(GetLastError()), std::system_category(), "Failed to get file size");
 
         return static_cast<std::size_t>(li.QuadPart);
     }

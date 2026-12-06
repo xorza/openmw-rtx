@@ -18,7 +18,3 @@
   (`apps/components_tests/rtxvulkan/present/presenter.cpp`) holds four frames to 300 ms by the wall clock, and the
   whole test takes 299 to 305 ms run alone: a gate that changed nothing the presenter reads failed it once, its
   frames at 315.7 ms.
-- Upstream's: `open` and `size` in `components/platform/filewin32.cpp` throw `std::runtime_error`, where the same
-  two in `fileposix.cpp` throw `std::system_error`.
-- Upstream's: an idle navigator worker wakes every 10 ms, the timeout `AsyncNavMeshUpdater::getNextJob`
-  (`components/detournavigator/asyncnavmeshupdater.cpp`) waits for a job with.

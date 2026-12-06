@@ -39,4 +39,22 @@ namespace
         EXPECT_EQ(readAt(100, 5), "");
         EXPECT_EQ(readAt(3, 0), "");
     }
+
+    /// **A file that is not there fails its open as the system's own error, one case on either system**: POSIX's
+    /// `ENOENT` and Windows' `ERROR_FILE_NOT_FOUND` both compare equal to `std::errc::no_such_file_or_directory`,
+    /// and the message names the file.
+    TEST(PlatformFileTest, aFileThatIsNotThereFailsItsOpenAsTheSystemsError)
+    {
+        const std::filesystem::path absent = TestingOpenMW::currentTestDirPath() / "absent";
+        try
+        {
+            const Platform::File::ScopedHandle opened(Platform::File::open(absent));
+            FAIL() << "a file that is not there opened";
+        }
+        catch (const std::system_error& failed)
+        {
+            EXPECT_TRUE(failed.code() == std::errc::no_such_file_or_directory) << failed.code().message();
+            EXPECT_NE(std::string_view(failed.what()).find("absent"), std::string_view::npos) << failed.what();
+        }
+    }
 }
