@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <ios>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -642,7 +643,8 @@ namespace RtxTool
                 EXPECT_TRUE(std::filesystem::exists(folder / name)) << name << " is no output of this run";
 
             // **A run that only plans removes nothing and writes nothing**: the record of the tour before it stands.
-            std::ofstream(folder / "begun.json") << "the tour before\n";
+            // Written as bytes: a text stream writes the newline as two on Windows, and the size below is the bytes'.
+            std::ofstream(folder / "begun.json", std::ios::binary) << "the tour before\n";
             SessionRequest plan;
             plan.mPurpose = PlansOnly{};
             RunRecord planned;
