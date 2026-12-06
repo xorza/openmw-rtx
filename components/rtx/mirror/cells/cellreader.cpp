@@ -51,19 +51,22 @@ namespace Rtx
             return transform;
         }
 
-        /// The transform of `ref`, or nothing and a refusal of `model` where it is not finite: a
+        /// The transform of `ref`, or nothing and a refusal naming `model` where it is not finite: a
         /// content file's position, rotation or scale that is not a number. The walk refuses the
         /// same at the top level of what it stands (`SceneExtractor`), where a NaN is a structure the
         /// trace walks to no answer every frame it stands.
+        ///
+        /// **Asked before the model is read**, so a model is read only for a reference that will stand: one read
+        /// for a reference refused here was filed, lent to no cell, and so never given back.
         std::optional<osg::Matrixf> finiteTransformOf(
-            const Terrain::PagedCellRef& ref, const PreparedModel& model, std::vector<Refusal>& refusals)
+            const Terrain::PagedCellRef& ref, const VFS::Path::NormalizedView model, std::vector<Refusal>& refusals)
         {
             osg::Matrixf transform = transformOf(ref);
             if (isFinite(transform))
                 return transform;
 
             refusals.push_back(Refusal{ .mKind = Refused::Model,
-                .mName = model.mPath,
+                .mName = std::string(model.value()),
                 .mWhy = "a reference of it stands at a position, a rotation or a scale that is not a number" });
             return std::nullopt;
         }
@@ -299,12 +302,12 @@ namespace Rtx
         if (model.empty())
             return;
 
-        PreparedModel* read = readStanding(model, ModelUse::Reference, prepared.mRefusals);
-        if (read == nullptr)
+        const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, model, prepared.mRefusals);
+        if (!transform.has_value())
             return;
 
-        const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, *read, prepared.mRefusals);
-        if (!transform.has_value())
+        PreparedModel* read = readStanding(model, ModelUse::Reference, prepared.mRefusals);
+        if (read == nullptr)
             return;
 
         addReference(*read,
@@ -371,12 +374,12 @@ namespace Rtx
                 if (path.empty())
                     continue;
 
-                PreparedModel* const read = readStanding(path, ModelUse::Groundcover, into.mRefusals);
-                if (read == nullptr)
+                const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, path, into.mRefusals);
+                if (!transform.has_value())
                     continue;
 
-                const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, *read, into.mRefusals);
-                if (!transform.has_value())
+                PreparedModel* const read = readStanding(path, ModelUse::Groundcover, into.mRefusals);
+                if (read == nullptr)
                     continue;
 
                 // No size rule and no gate: a plant is small everywhere it stands, and no script

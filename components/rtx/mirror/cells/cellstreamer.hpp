@@ -227,9 +227,10 @@ namespace Rtx
         void standNothing();
 
         /// How far out a cell asked for within `band` is kept: one cell past it, nought for a band of
-        /// nought. A cell is read at the band and let go a cell further out, so an eye that walks to
-        /// and fro across the band's edge reads nothing again — a load range and a wider unload
-        /// range, as every open-world streamer keeps. What stands is the reach whatever is held.
+        /// nought. A cell is read at the band and, once adopted, let go a cell further out, so an eye
+        /// that walks to and fro across the band's edge reads no cell again that it stood — a load range
+        /// and a wider unload range, as every open-world streamer keeps. A read not yet adopted goes back
+        /// where its band leaves it (`CellTable::retarget`). What stands is the reach whatever is held.
         float keptTo(float band) const;
 
         /// Whether the table, asked `asked`, still serves `target`: the same bands and grid, and the eye and each

@@ -635,7 +635,8 @@ namespace Rtx::Testing
         /// **A chain whose key nothing but the keys' table holds keeps it while the walk meets it.** An emitter's
         /// and a refused mesh's chains are two stating links each, keyed by a pair nothing else holds; a painted
         /// quad's material goes on frame 2, which sweeps the keys. Swept by whether anything held them, the pairs
-        /// would go and frame 3 would make a new state set for each: it must reach the heap not at all.
+        /// would go and frame 3 would make a new state set for each: it must reach the heap not at all. A key the walk
+        /// meets no more goes on the sweep that takes what held it, an emitter as a material.
         TEST_F(RtxSceneExtractorTest, aKeyTheWalkMeetsIsKeptWhenASweepTakesAMaterial)
         {
             const Plume plume = makePlume(osg::Matrix::identity(), /*additive=*/true);
@@ -675,6 +676,22 @@ namespace Rtx::Testing
                     EXPECT_EQ(spent, 0u) << spent << " allocations on the frame after the sweep";
                 }
             }
+
+            // **And an emitter's key goes with its emitter, on a sweep that frees no material**: the emitter held
+            // its key, so swept before the emitters, or only where a material went, the pair stayed with both of its
+            // state sets until some later sweep freed a material. Each is held by its node, by this test and, while
+            // the pair stands, by the pair.
+            const osg::ref_ptr<const osg::StateSet> above = plume.mRoot->getStateSet();
+            const osg::ref_ptr<const osg::StateSet> own = plume.mParticles->getStateSet();
+            EXPECT_EQ(above->referenceCount(), 3);
+            EXPECT_EQ(own->referenceCount(), 3);
+            root->removeChild(plume.mRoot);
+            mScene.clearPlacement();
+            walk(*root, 0, 4);
+            EXPECT_EQ(mExtractor.retire().mMaterials, 0u);
+            mExtractor.getReleased().clear();
+            EXPECT_EQ(above->referenceCount(), 2) << "the pair outlived its emitter";
+            EXPECT_EQ(own->referenceCount(), 2) << "the pair outlived its emitter";
         }
 
         /// Gives a plume what makes it run: something emitting at a fixed rate, and the updater that integrates it.

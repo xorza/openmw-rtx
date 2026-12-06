@@ -60,13 +60,14 @@ namespace Rtx
 
             // A normal map tiles with the diffuse; one the table has no room for is no normal map,
             // and the layer keeps the chunk's normal and its own coordinates.
-            if (!layer.mNormalPath.empty())
+            const TextureIndex normal = layer.mNormalPath.empty()
+                ? sNoRow
+                : mScene.textures().add(
+                      layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat, TextureEncoding::Normal);
+            if (normal != sNoRow)
             {
-                row.mNormal = mScene.textures()
-                                  .add(layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat,
-                                      TextureEncoding::Normal)
-                                  .at();
-                if (layer.mRelief.has_value() && row.mNormal != Shaders::NO_TEXTURE)
+                row.mNormal = normal.at();
+                if (layer.mRelief.has_value())
                 {
                     row.mFlags |= Shaders::LAYER_PARALLAX;
                     relief = relief.has_value() ? AlphaRange{ .mLow = std::min(relief->mLow, layer.mRelief->mLow),

@@ -59,26 +59,28 @@ namespace Rtx
         assert(!mStopped && "a ring stopped under a throw, told of a world again");
         mTurn.step(Turn::Followed, Turn::Collected, Turn::Followed);
         mAround = around;
-        mPlacer.setNightDay(around.mNightDay);
         mAhead.follow(
             MaterialsAhead::World{
                 .mAbove = around.mWorld.mAbove, .mMask = around.mWorld.mMask, .mStore = around.mWorld.mStore },
             mAdopter.getScene());
 
-        if (mSupply.isReading(around.mWorld))
-            return;
+        if (!mSupply.isReading(around.mWorld))
+        {
+            // Said, with what moved: a reader made again drops every cell it held, which a field that changes when
+            // nothing should, as a mask or the state above, would do every frame.
+            if (mSupply.hasReader())
+                Log(Debug::Info) << "Ray tracing reads the cells again, for "
+                                 << describeChange(mSupply.getWorld(), around.mWorld);
 
-        // Said, with what moved: a reader made again drops every cell it held, which a field that changes when
-        // nothing should, as a mask or the state above, would do every frame.
-        if (mSupply.hasReader())
-            Log(Debug::Info) << "Ray tracing reads the cells again, for "
-                             << describeChange(mSupply.getWorld(), around.mWorld);
+            // Everything held names the reader that is about to go, so it is let go of before the
+            // supply is pointed anywhere else. Nothing is given back: what the frame held dies with the
+            // reader that lent it.
+            forget();
+            mSupply.follow(around.mWorld);
+        }
 
-        // Everything held names the reader that is about to go, so it is let go of before the
-        // supply is pointed anywhere else. Nothing is given back: what the frame held dies with the
-        // reader that lent it.
-        forget();
-        mSupply.follow(around.mWorld);
+        // After the cells of another world went, which a mode that moved with the world would restand first.
+        mPlacer.setNightDay(around.mNightDay);
     }
 
     void CellStreamer::forget()
@@ -474,11 +476,11 @@ namespace Rtx
             retarget(target);
 
         // Waited for after the retarget that names it and never before, because what the reader is about to file is
-        // what that retarget wants. Nothing is owed where the band is whole, and then there is nothing to wait for.
+        // what that retarget wants. Nothing is owed where the bands are whole, and then there is nothing to wait for.
         if (mSettled)
         {
-            mSupply.awaitOwed(ReadKind::Cell, *mAsked);
-            mSupply.awaitOwed(ReadKind::Grass, *mAsked);
+            mSupply.awaitOwed(ReadKind::Cell);
+            mSupply.awaitOwed(ReadKind::Grass);
         }
 
         mBacklog.open(frame, mBandCells - mBandHeld);

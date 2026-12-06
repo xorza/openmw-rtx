@@ -463,6 +463,8 @@ namespace Rtx
         for (QueuedChain& queued : hand.mQueued)
             queued.mWalk = at;
 
+        // The job's own file first, as its walk filed it, and the files it named after it in their order.
+        assert(!hand.mFiles.empty() && "a job walked that filed no file, its own first");
         std::sort(hand.mFiles.begin() + 1, hand.mFiles.end());
         hand.mFiles.erase(std::unique(hand.mFiles.begin() + 1, hand.mFiles.end()), hand.mFiles.end());
         std::sort(hand.mKeys.begin(), hand.mKeys.end(),

@@ -1481,7 +1481,9 @@ namespace Rtx::Testing
             start();
 
             const ExtractionStats filled = fill();
-            EXPECT_EQ(mScene.refusals().count(Refused::Model), 2u) << "the broken model, and the tree at no number";
+            // The lamp at no number is a reference of its model too, refused by its path before the model is asked for.
+            EXPECT_EQ(mScene.refusals().count(Refused::Model), 3u)
+                << "the broken model, the tree at no number and the lamp's model at none";
             EXPECT_EQ(mScene.refusals().count(Refused::Lamp), 1u);
             EXPECT_EQ(mContent.mBrokenAsked, 1u) << "a refused model walked again for its second reference";
 
@@ -2991,7 +2993,7 @@ namespace Rtx::Testing
             // **A frame that waits is woken by the read it waits for**, well inside its patience.
             EXPECT_TRUE(supply.awaitFiledFor(
                 std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
-            supply.awaitOwed(ReadKind::Cell, at(osg::Vec2i(10, 0)));
+            supply.awaitOwed(ReadKind::Cell);
             std::vector<PreparedCell*> read;
             std::vector<PreparedGrass*> grass;
             supply.collectFiled(read, grass);
@@ -3046,12 +3048,18 @@ namespace Rtx::Testing
         }
 
         /// And a model the walk refused, which no cell holds, is counted as filed and never as lent.
+        /// **A model whose every reference stands at no number is not read at all**: the fern's one reference is
+        /// refused by its path before its model is asked for, where the model was read, filed with its parts and,
+        /// lent to no cell, never given back.
         TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth)
         {
             FakeLand land;
             FewStatics storage;
             storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
             storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
+            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0),
+                .mModel = "fern.nif",
+                .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) });
             FewContent content;
             CellReader reader(CellWorld{ .mStorage = &storage,
                 .mGround = &land,
@@ -3064,6 +3072,10 @@ namespace Rtx::Testing
 
             PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
             ASSERT_EQ(cell.mModels.size(), 1u);
+            ASSERT_EQ(cell.mRefusals.size(), 2u) << "the broken model, and the fern at no number";
+            EXPECT_EQ(cell.mRefusals[1].mName, "meshes/fern.nif");
+            EXPECT_EQ(cell.mRefusals[1].mWhy,
+                "a reference of it stands at a position, a rotation or a scale that is not a number");
             PreparedModel& tree = *cell.mModels.front();
             ASSERT_FALSE(tree.mParts.empty()) << "the sheet was read";
             const std::size_t positions = tree.readingOf(tree.mParts.front()).mPositions.size();
@@ -3072,7 +3084,7 @@ namespace Rtx::Testing
             const ReaderMemory lent = reader.measure();
             EXPECT_EQ(lent.mLentModels, 1u);
             EXPECT_EQ(lent.mSpareModels, 0u);
-            EXPECT_EQ(lent.mFiledModels, 1u) << "the broken model, which no cell holds";
+            EXPECT_EQ(lent.mFiledModels, 1u) << "the broken model, which no cell holds, and never the fern";
             EXPECT_EQ(lent.mLentBytes, tree.getRoomBytes());
             EXPECT_EQ(lent.mSpareBytes, 0u);
             // What it fills of the room: its positions among it, and never past the room.

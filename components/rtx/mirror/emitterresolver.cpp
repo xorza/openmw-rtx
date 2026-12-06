@@ -366,7 +366,7 @@ namespace Rtx
         }
     }
 
-    void EmitterResolver::retire(Released& released)
+    std::uint32_t EmitterResolver::retire(Released& released)
     {
         // After the flush, because a pending emitter points into the map this erases from.
         assert(mPending.empty() && "a sweep with emitters noted and not yet placed");
@@ -374,7 +374,7 @@ namespace Rtx
         // The sprite's own references go back with the emitter that took them, which is what makes
         // an emitter leaving enough to free its textures — a frame where no mesh and no material
         // died is exactly the frame the mirror's sweep returns from without looking.
-        mHeld.retire(released, [&](HeldSprite& gone) {
+        return mHeld.retire(released, [&](HeldSprite& gone) {
             releaseSprite(gone);
             released.keep(gone.mSprite);
             released.keep(gone.mKey);

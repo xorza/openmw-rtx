@@ -361,14 +361,13 @@ namespace Rtx
                         .mModel = &model,
                         .mPart = &part,
                         .mReference = ref.mTransform });
-                assert(
-                    at <= std::numeric_limits<std::uint16_t>::max() && "a model of more parts than a placement names");
+                assert(at < PreparedModel::sPartsMost && "a model of more parts than a placement names");
                 held.mPlacements.push_back(Placement{ .mStood = stood,
                     .mReference = reference,
                     .mPart = static_cast<std::uint16_t>(at),
                     .mModes = part.mModes });
             });
-            assert(held.mPlacements.size() - first <= std::numeric_limits<std::uint16_t>::max()
+            assert(held.mPlacements.size() - first <= PreparedModel::sPartsMost
                 && "a reference of more placements than its row counts");
             held.mReferences.push_back(HeldReference{
                 .mState = mWord.heard(ref.mRefNum, ref.mGate),

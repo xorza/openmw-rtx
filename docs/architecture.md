@@ -419,6 +419,12 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   behind, the batch behind a threshold.
 - **The reader runs at most `CellTable::sReadAheadMost` reads ahead of the frame**, and lends cells and models and
   nothing else. Refused: a ground texture's reading lent and given back, a fourth stream of returns.
+- **No read waits outside a band, and a settled walk waits for the nearest read any band lacks**
+  (`CellTable::retarget`, `findOwed`), by the user's decision, so the cell a settled frame adopts is the targets'
+  answer and never the reader's clock; the kept ring keeps what the frame adopted. Refused: a read kept while the
+  ring keeps its cell, adopted or withdrawn by whether the reader had filed it when the band moved; a wait for the
+  eye's band alone, after which a predicted band's cell was adopted on whichever frame it arrived
+  (`research/2026-12-06-a-settled-walk-waits-for-every-band.md`).
 - **What the frame gives back is appended into room the reader made when it lent it** (`CellReturns::makeRoom`), so a
   publish reaches the heap for nothing. Refused: a list grown where it is appended, under the lock.
 - **The world is whole before a frame shows it** (`Renderer::standWhole`), at a door, a load and a crossing alike:
@@ -715,9 +721,10 @@ screen.
 - **A block's alpha has one reader, rounded to the nearest byte, and BC2's and BC3's colour is four colours whatever
   the endpoints' order**, as
   [EXT_texture_compression_s3tc](https://registry.khronos.org/OpenGL/extensions/EXT/EXT_texture_compression_s3tc.txt)
-  states both: the three-colour mode is BC1's alone, and DXT5's alpha is exact fractions over 7 and 5. Refused: rgbcx's `unpack_bc3`, which floors the alpha and takes
-  BC1's three-colour branch; two bodies and a test that they agree; BC4 and BC5 through the rounded reader too,
-  which moves every stored normal chain by under one step of 255 and has no second reader to disagree with.
+  states both: the three-colour mode is BC1's alone, and DXT5's alpha is exact fractions over 7 and 5. Refused:
+  rgbcx's `unpack_bc3`, which floors the alpha and takes BC1's three-colour branch; two bodies and a test that they
+  agree; BC4 and BC5 through the rounded reader too, which moves every stored normal chain by under one step of 255
+  and has no second reader to disagree with.
 - **A coarser level is encoded on the host in the file's format**, through rgbcx and bc7enc, made faster where they
   stand (`research/2026-11-13-preparation-cpu-by-codec.md`). Refused: an encoder of our own; encoding on the device.
 - **A file is read and its chain built on a worker**, a slot standing in until both land, and **a texture the device

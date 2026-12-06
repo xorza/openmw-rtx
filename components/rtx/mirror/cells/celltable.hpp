@@ -37,7 +37,7 @@ namespace Rtx
     {
     };
 
-    /// In the reader's hands, and whether a band still wants it as the read ends: one no band keeps is given back by
+    /// In the reader's hands, and whether a band still wants it as the read ends: one no band wants is given back by
     /// the reader and never handed.
     struct Reading
     {
@@ -81,9 +81,10 @@ namespace Rtx
         ReadKind mKind = ReadKind::Cell;
     };
 
-    /// What the bands want: a cell within `mBand` of the eye or of a predicted centre is read, and one past `mKept` of
-    /// every one let go, a cell further out so that an eye walking to and fro across the band's edge reads nothing
-    /// again; the groundcover's likewise about the eye alone, nought where the world has none.
+    /// What the bands want: a cell within `mBand` of the eye or of a predicted centre is read, and one the frame
+    /// adopted is let go past `mKept` of every one, a cell further out, so that an eye walking to and fro across the
+    /// band's edge reads no cell again that it stood; the groundcover's likewise about the eye alone, nought where
+    /// the world has none.
     struct CellTarget
     {
         /// **The most predicted centres a target keeps**, by the user's decision: each is a whole band of cells read
@@ -158,9 +159,10 @@ namespace Rtx
         /// Forgets every record, for a reader that is gone with everything it lent.
         void clear() { mRecords.clear(); }
 
-        /// Moves the bands to `target`: a read past what its band keeps is let go, a cell of the band not yet held is
-        /// wanted, and the records are ordered nearest the new eye first. A read never adopted is let go into `back`
-        /// where the frame never counted its models, and into `dropped` where it did.
+        /// Moves the bands to `target`: a read outside its band and a cell stood past what the band keeps are let go,
+        /// a cell of the band not yet held is wanted, and the records are ordered nearest the new eye first. A read
+        /// never adopted is let go into `back` where the frame never counted its models, and into `dropped` where it
+        /// did.
         void retarget(const CellTarget& target, CellReturns& back, CellsDropped& dropped);
 
         /// Withdraws every read not begun, for an eye with no band: a room.
@@ -182,14 +184,16 @@ namespace Rtx
         /// room it makes for every record's read whatever the count.
         void collectFiled(std::vector<PreparedCell*>& cells, std::vector<PreparedGrass*>& grass);
 
-        /// The nearest known read of a cell, or of a cell's groundcover, marked stood. Null where none is.
+        /// The nearest known read of a cell, or of a cell's groundcover, marked stood. Null where none is. Every read
+        /// is one a band wants, so the nearest is the one `findOwed` named once it is read.
         PreparedCell* adoptCell();
         PreparedGrass* adoptGrass();
 
-        /// Where the nearest read of `kind` the band of `target` lacks stands, which a settled walk waits for: wanted,
-        /// in hand or read, within its band. Nothing where the band holds all of its cells. `target` is the one the
-        /// table was last retargeted to, the caller's to hand: the table keeps no copy of it.
-        std::optional<std::size_t> findOwed(ReadKind kind, const CellTarget& target) const;
+        /// Where the nearest read of `kind` a band wants and lacks stands, the eye's band or a predicted one, which a
+        /// settled walk waits for: wanted, in hand for a band, or read. Nothing where the bands hold all of their
+        /// cells. **Every band and not the eye's alone**: a walk that waited for the eye's and then adopted the
+        /// nearest read took a predicted band's cell on whichever frame the reader had it by.
+        std::optional<std::size_t> findOwed(ReadKind kind) const;
 
         /// Whether the read of `kind` at `at` is read and waiting.
         bool isRead(std::size_t at, ReadKind kind) const;

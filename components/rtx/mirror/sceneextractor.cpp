@@ -786,14 +786,14 @@ namespace Rtx
         mMeshesFreed = mScene.meshes().getFreedCount();
         mMaterialsFreed = mScene.materials().getFreedCount();
 
-        // A key goes once no material is held under it, so only a sweep that let a material go
-        // can have left one held by nothing else.
-        if (went.mMaterials > 0)
-            mChainKeys.retire(mReleased);
-
         // Swept whatever the two tables above did, because a sprite's texture goes stale on a frame
         // where no material died at all.
-        mEmitters.retire(mReleased);
+        const std::uint32_t emittersGone = mEmitters.retire(mReleased);
+
+        // A key goes once neither a material nor an emitter is held under it, so only a sweep that let one of them
+        // go can have left a key held by nothing else: after both, which hold a key each.
+        if (went.mMaterials > 0 || emittersGone > 0)
+            mChainKeys.retire(mReleased);
 
         // After the sweep and not before it, so that the walk which fills the next epoch is the
         // one this is measured against. Every entry that survived is still carrying the old stamp

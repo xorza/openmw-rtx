@@ -542,6 +542,9 @@ namespace Rtx
         // mesh on it is met. Nearly always two comparisons and nothing else, because a deformer goes
         // stale only where a mesh on it died.
         mDeformers.retire(released);
+
+        // The model the last mesh was read beside is the game's to drop from here on.
+        mReader.letGoOfModel(released);
     }
 
     MeshResolver::~MeshResolver()

@@ -104,12 +104,12 @@ namespace Rtx
         mMonitor.under([&] { mTable.withdraw(); });
     }
 
-    void CellSupply::awaitOwed(const ReadKind kind, const CellTarget& target)
+    void CellSupply::awaitOwed(const ReadKind kind)
     {
         mOnFrame.check();
 
         // The records stay where they stand through the wait: only the frame orders or erases them.
-        const std::optional<std::size_t> owed = mMonitor.under([&] { return mTable.findOwed(kind, target); });
+        const std::optional<std::size_t> owed = mMonitor.under([&] { return mTable.findOwed(kind); });
         if (owed.has_value())
             mMonitor.await([&] { return mTable.isRead(*owed, kind); });
     }

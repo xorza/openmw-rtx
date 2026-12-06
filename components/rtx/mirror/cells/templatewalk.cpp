@@ -264,6 +264,13 @@ namespace Rtx
             return;
         }
 
+        if (into.mParts.size() == PreparedModel::sPartsMost)
+        {
+            refuse(into,
+                "its parts past the " + std::to_string(PreparedModel::sPartsMost) + " a model stands are left out");
+            return;
+        }
+
         PreparedPart part;
         part.mDrawable = &drawable;
         part.mMaterial = MaterialResolver::read(mShading, *mContent);

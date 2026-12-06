@@ -24,6 +24,7 @@
 #include <components/rtx/scene/mesh.hpp>
 
 #include "nodekind.hpp"
+#include "released.hpp"
 #include "shading.hpp"
 
 namespace osg
@@ -134,6 +135,11 @@ namespace Rtx
         Result<MeshRead, std::string> read(
             ContentPreprocessor& content, const DrawableRead& read, const osg::Node* model, MeshReading& into);
 
+        /// Hands the model last read beside, and the shapes its faces were read off, to `released`: held past the
+        /// walk they were the game's to drop, and the next model's read dropped them where it stood, on the frame's
+        /// thread. Nothing where no model is held.
+        void letGoOfModel(Released& released);
+
     private:
         class BesideWalk;
 
@@ -174,6 +180,9 @@ namespace Rtx
         /// The faces of `geometry`, read the first time a read of the model the faces are of asks.
         /// Good until the next call, which may move every entry.
         const ShapeFaces& facesOf(const osg::Geometry& geometry);
+
+        /// Forgets the model the faces are of and every face read off it, keeping their room.
+        void forgetFaces();
 
         /// The triangles as the drawable names them, and the ones the fold kept. Refilled per
         /// drawable rather than reallocated, because a cell is tens of thousands of them.
@@ -216,8 +225,8 @@ namespace Rtx
         /// **Each shape of a model read once as faces, however many of its drawables read beside it** (`facesOf`): a
         /// model of S shapes was S reads of up to S shapes each. A shape's arrays are read once because nothing writes
         /// them after the loader: what deforms is a rig or a morph, which is no `osg::Geometry` and which the walk
-        /// never collects. Kept for the model of the last read and dropped for the next one, held so that no address in
-        /// them is another's while they stand.
+        /// never collects. Kept for the model of the last read and dropped for the next one or at the sweep
+        /// (`letGoOfModel`), held so that no address in them is another's while they stand.
         osg::ref_ptr<const osg::Node> mFacesOf;
         std::vector<ShapeFaces> mFaces;
         boost::unordered_flat_map<const osg::Geometry*, std::size_t> mFaceIndex;

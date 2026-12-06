@@ -30,15 +30,20 @@ namespace Rtx
             return left.mCell < right.mCell;
         }
 
+        /// Whether a band wants the read and the frame has yet to adopt it: every read `relax` leaves but one in hand
+        /// for no band.
         template <class Prepared>
-        bool isPending(const CellStage<Prepared>& stage)
+        bool isOwed(const CellStage<Prepared>& stage)
         {
-            return std::holds_alternative<Wanted>(stage) || std::holds_alternative<Reading>(stage)
-                || std::holds_alternative<Read<Prepared>>(stage);
+            if (const auto* const reading = std::get_if<Reading>(&stage))
+                return reading->mWanted;
+            return std::holds_alternative<Wanted>(stage) || std::holds_alternative<Read<Prepared>>(stage);
         }
 
-        /// The stage after the bands moved: a read not begun outside its band is withdrawn, one in hand is kept while
-        /// it is within what the band keeps, and what was read or stood past that is let go.
+        /// The stage after the bands moved. **No read is one a band does not want**: outside its band a read not begun
+        /// is withdrawn, one in hand is marked to go back as it ends, and one read and waiting goes back now. Kept
+        /// past the band, each was adopted or not by whether the reader had filed it when the band moved, which is
+        /// the reader's clock and no rule. A cell the frame adopted stays while the kept ring holds it.
         template <class Prepared>
         void relax(CellStage<Prepared>& stage, const bool inBand, const bool inKept, CellReturns& back,
             std::vector<Prepared*>& dropped)
@@ -51,12 +56,12 @@ namespace Rtx
             }
             if (auto* const reading = std::get_if<Reading>(&stage))
             {
-                reading->mWanted = inKept;
+                reading->mWanted = inBand;
                 return;
             }
             if (auto* const read = std::get_if<Read<Prepared>>(&stage))
             {
-                if (inKept)
+                if (inBand)
                     return;
                 if (read->mKnown)
                     dropped.push_back(read->mPrepared);
@@ -322,20 +327,12 @@ namespace Rtx
         return adoptFirst(mRecords, &CellRecord::mGrassStage);
     }
 
-    std::optional<std::size_t> CellTable::findOwed(const ReadKind kind, const CellTarget& target) const
+    std::optional<std::size_t> CellTable::findOwed(const ReadKind kind) const
     {
-        const float band = kind == ReadKind::Cell ? target.mBand : target.mGrassBand;
-        if (!(band > 0.0f))
-            return std::nullopt;
-
-        for (std::size_t at = 0; at < mRecords.size(); ++at)
-        {
-            const CellRecord& record = mRecords[at];
-            const bool pending = kind == ReadKind::Cell ? isPending(record.mCellStage) : isPending(record.mGrassStage);
-            if (pending && target.mGrid.withinReach(record.mCell, target.mEye, band))
-                return at;
-        }
-        return std::nullopt;
+        const auto owed = std::ranges::find_if(mRecords, [&](const CellRecord& record) {
+            return kind == ReadKind::Cell ? isOwed(record.mCellStage) : isOwed(record.mGrassStage);
+        });
+        return owed == mRecords.end() ? std::nullopt : std::optional(static_cast<std::size_t>(owed - mRecords.begin()));
     }
 
     bool CellTable::isRead(const std::size_t at, const ReadKind kind) const

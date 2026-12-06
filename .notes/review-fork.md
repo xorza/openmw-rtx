@@ -1172,40 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 4. The mirror's ends of life
-
-`components/rtx/mirror/{sceneextractor,meshreader,meshresolver}.*`,
-`components/rtx/mirror/cells/{cellreader,celltable,cellsupply,cellstreamer,cellplacer,groundadopter,templatewalk}.*`,
-`components/rtx/prepare/contentpreparation.cpp`, their tests.
-
-- [ ] ✔ `sceneextractor.cpp:788-796`: `ChainKeys::retire` runs only where a material was freed, and before
-  `mEmitters.retire`, though `EmitterResolver::HeldSprite::mKey` holds a key too. An effect's emitter that ends while
-  the eye stands still leaves its pairs, state sets and image held until some later sweep frees a material. Target:
-  emitters first, and the sweep gated on anything let go. Test: an emitter retired on a sweep that frees no material.
-- [ ] ✔ `cellreader.cpp:302-306`, `:374-378`: `readStanding` files the model before `finiteTransformOf` refuses the
-  reference, so a model none of whose references is finite is never lent and never given back. Target:
-  `finiteTransformOf` first, taking the model's path, in `readStatic` and in the groundcover's read; a lamp's light
-  files no model. Test: `ReaderMemory::mFiledModels` counts no model with parts after such a cell.
-- [ ] `cellplacer.cpp:364-372`: a model's part index and a reference's placement count are narrowed to
-  `std::uint16_t` under `assert` alone, a count the content supplies. Target: `TemplateWalk::take` refuses the model
-  past the bound.
-- [ ] `celltable.cpp:40-66`, `:129-141`, `:325-339`: under `setSettled(true)` the walk waits for the eye band's
-  nearest read and then adopts any `Read` record, a kept-ring or predicted-band read whose arrival is the reader's
-  timing among them, so two `repeat` processes can hold different cells (plausible). Write the test first: two runs
-  with the reader held at different points adopt the same cells on the same frames, with and without a predicted
-  centre and across a band's move. Target, once it fails: `relax` gives back a read no band wants and marks
-  `Reading::mWanted` by the band; `findOwed(kind)` over every band, `awaitOwed(kind)`; `adoptCell` as it is. A test
-  that a band's move leaves no `Read` outside the bands. The kept ring's promise for reads (`celltable.hpp:84-86`,
-  and `docs/architecture.md` where it states it) is reworded to adopted cells.
-- [ ] `meshreader.hpp:167,221`, `meshreader.cpp:496-504`: the last model read and its geometries are let go where
-  the next is read, on the frame thread, outside `Released`. Target: `MeshReader::letGoOfModel`.
-- [ ] `groundadopter.cpp`: `row.mNormal != Shaders::NO_TEXTURE` after `add(…).at()` holds only because `~0u` is both
-  constants' value; the diffuse two lines up asks `sNoRow`. Target: ask `sNoRow`.
-- [ ] `contentpreparation.cpp`, `walkJob`: sorts from `hand.mFiles.begin() + 1`, defined only because two callers
-  push the job's name first. Target: an assert, or the name kept apart.
-- [ ] `cellstreamer.cpp:62` restands every switched placement before `:80` drops them all at a world change. Target:
-  `setNightDay` after the `forget`.
-
 ### 5. The game-side owner
 
 `apps/openmw/mwrender/rtx/{rtxrenderer,frametimer,frameledger,worldmirror,storepreparation,scenecontent,`

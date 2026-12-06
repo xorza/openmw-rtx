@@ -83,8 +83,8 @@ namespace Rtx
         void flush(std::span<Glow> glows);
 
         /// Lets go of the textures of every system this epoch did not meet; the system, its image
-        /// and its key go to `released`.
-        void retire(Released& released);
+        /// and its key go to `released`. How many systems went, each of which held a chain's key.
+        std::uint32_t retire(Released& released);
 
         /// Reserves the identity map once, so no frame rehashes it. `SceneExtractor` states the
         /// budget.

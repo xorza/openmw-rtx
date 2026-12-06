@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -259,6 +260,11 @@ namespace Rtx
         /// Whether a part, in any branch of a day-night switch, gives light of its own
         /// (`SurfaceDescription::emits`), which exempts its references from the size rule.
         bool mEmits = false;
+
+        /// **The most parts a model stands**, which a placement names its part by in sixteen bits and a reference
+        /// counts its placements in (`Placement::mPart`, `HeldReference::mCount`): the walk leaves out what is past
+        /// it and says so (`TemplateWalk`), since how many drawables a file holds is the content's to say.
+        static constexpr std::size_t sPartsMost = std::numeric_limits<std::uint16_t>::max();
 
         std::vector<PreparedPart> mParts;
 
