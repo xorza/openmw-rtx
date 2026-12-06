@@ -14,7 +14,7 @@ namespace Rtx::Testing
 {
     /// **A chain as a test reads it**: the pooled ask the hands make (`ContentPreprocessor::chain` into a pool), with
     /// the whole of a pool of 256 MiB reserved for it, its bytes copied out of the pool's buffer, or nothing where the
-    /// run was not admitted.
+    /// run was not admitted or not made.
     template <class Input>
     std::optional<MadeChain> chainOf(ContentPreprocessor& content, const Input& input)
     {
@@ -22,12 +22,12 @@ namespace Rtx::Testing
         BufferPool pool(poolBytes);
         std::optional<PoolCredit> credit = pool.reserve(poolBytes);
         PooledChain pooled;
-        bool made = false;
+        Making made = Making::NotMade;
         if constexpr (std::is_same_v<Input, ConversionPass::Input>)
             made = content.convert(input, 0, *credit, pooled);
         else
             made = content.chain(input, 0, *credit, pooled);
-        if (!made)
+        if (made != Making::Made)
             return std::nullopt;
         MadeChain chain{ .mForm = pooled.mForm, .mBytes = {} };
         const std::span<const std::byte> bytes = std::as_const(pooled.mBytes).bytes();

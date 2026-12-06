@@ -58,7 +58,7 @@ namespace Rtx
 
         /// `file`'s making, which holds `scratch` at most, admitted where it fits what the system had left at the
         /// arbiter's last tick (`Resource::MemoryArbiter::getAvailable`) less what the makings admitted hold; nothing
-        /// where it does not, which is logged, the file's own chain drawing.
+        /// where it does not, which is logged: the asker keeps the file as it stands or asks again.
         std::optional<Ticket> admit(const ChainScratch& scratch, const osg::Image& file);
 
         /// What the makings admitted hold.

@@ -65,12 +65,14 @@ namespace RtxTool
         // cells all stood and whose images were still being made, steadily, stalled. A cell nearer brings its own
         // images, so the fewest images are counted from there again.
         const bool cellNearer = mWaited++ == 0 || frame.mLack.mCellsToStand < mUnstood.mCellsToStand;
-        const bool imageNearer = frame.mLack.mMissing.total() < mUnstood.mMissing.total();
+        const bool imageNearer
+            = frame.mLack.mMissing.total() + frame.mLack.mDeferred < mUnstood.mMissing.total() + mUnstood.mDeferred;
         if (cellNearer)
             mUnstood.mCellsToStand = frame.mLack.mCellsToStand;
         if (cellNearer || imageNearer)
         {
             mUnstood.mMissing = frame.mLack.mMissing;
+            mUnstood.mDeferred = frame.mLack.mDeferred;
             mStalledMs = 0.0;
         }
         else
@@ -109,6 +111,8 @@ namespace RtxTool
         add(missing.mMeshes > 0,
             std::format("{} meshes still being built ({} with no room, {} of them of a large class)", missing.mMeshes,
                 missing.mMeshesForRoom, missing.mMeshesForRoomLarge));
+        add(unstood.mDeferred > 0,
+            std::format("{} images deferred for want of the system's memory", unstood.mDeferred));
         add(unstood.mArriving, "content still arriving");
         return text;
     }

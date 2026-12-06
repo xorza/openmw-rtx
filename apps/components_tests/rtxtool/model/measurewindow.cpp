@@ -221,6 +221,23 @@ namespace RtxTool
             EXPECT_EQ(describeUnstood(Rtx::WorldLack{ .mMissing
                           = Rtx::MissingResidents{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }),
                 "3 meshes still being built (2 with no room, 1 of them of a large class)");
+
+            // **A texture the feed deferred keeps a stop from whole and is nearer as one made is**: three deferred,
+            // then two, then two again for a second a frame, named as what they wait on.
+            const auto deferring = [](const std::uint32_t deferred) {
+                WindowFrame frame = standing(0, 1000.0);
+                frame.mLack.mDeferred = deferred;
+                return frame;
+            };
+            MeasureWindow deferred(0, 30, false);
+            EXPECT_EQ(deferred.take(deferring(3)).mOutcome, Outcome::Ahead);
+            deferred.take(deferring(3));
+            EXPECT_DOUBLE_EQ(deferred.getStalledMs(), 1000.0);
+            deferred.take(deferring(2));
+            EXPECT_DOUBLE_EQ(deferred.getStalledMs(), 0.0) << "one made";
+            deferred.take(deferring(2));
+            EXPECT_DOUBLE_EQ(deferred.getStalledMs(), 1000.0);
+            EXPECT_EQ(describeUnstood(deferred.getUnstood()), "2 images deferred for want of the system's memory");
         }
 
         /// A pause ahead of the measurement fails the stop on the frame past its limit: a limit of

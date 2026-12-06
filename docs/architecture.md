@@ -210,6 +210,13 @@ rules the user's (`research/2026-12-04-repack-heap-by-owner.md`).
   largest buffer fails through its hand (`FeedFailed`). Refused: an admission value of its own, a second way for
   residency to file a refusal; a reserve answering nothing, which reads as no room and is asked again each
   hand-over.
+- **A chain the system's memory has no room to make defers its request, and a failure is the file's**
+  (`FeedDeferred`): a file the trace reads as it stands is handed over so, and one it cannot is asked again after a
+  wait that doubles to `ArenaBlocks::sAskAgainMost`, standing meanwhile as it stood. A change of cells does not wait
+  for it and a picture kept does, by the user's decision: the loading screen brings no memory, and a tile painted
+  with a stand-in is kept in the save. Refused: failing the row for its tenant's life, which made a moment's
+  shortage the texture's for the session; a wait of two fields, a frame and a count, either set without the other;
+  a wall clock, which a repeated run does not share.
 - **A chain holds sixteen levels at the most, a side of 32768** (`sChainLevelsMost`), and a longer side is refused
   where it is described. Refused: a table sized to a header's word, which a crafted one sets.
 - **Residency's one open frame is an assert and an order**, the hook called after the close. Refused: a scoped frame,
@@ -541,6 +548,11 @@ screen.
   decision. Refused: a child tool behind a pipe; a launcher tab, a second route.
 - **The preparation's memory is dispatched**, by the user's decisions: the largest queued chain that fits the budget
   goes first and smaller ones backfill (EASY, Lifka 1995). Refused: a semaphore, which blocks on its head.
+- **A job's keys say what it owes**: a chain made alone is admitted inside the preprocessor's run, after its key is
+  noted and the store asked, so one not admitted leaves a key the store does not hold and its job is walked at the
+  next start (`PreparationManifest::standingDigest`). Refused: a count of chains unmade beside the keys, a second
+  statement of them; admitting before the lookup, which asked the system's memory for a chain the store held; a
+  retry inside the run, which waits on memory nothing in the run frees.
 - **The preparation is incremental by each file's stamp; the lookup is by content**, as ccache's direct mode: a lying
   stamp costs a miss, never a wrong answer.
 - **The key is the content** (`ContentStore::Key`): the pass's name and version and every byte it reads. Refused: path,

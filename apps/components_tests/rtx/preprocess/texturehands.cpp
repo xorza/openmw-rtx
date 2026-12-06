@@ -26,6 +26,8 @@
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/resource/imagemanager.hpp>
+#include <components/resource/memoryarbiter.hpp>
+#include <components/resource/systemsampler.hpp>
 #include <components/rtx/common/bufferpool.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/texturefeed.hpp>
@@ -95,6 +97,19 @@ namespace Rtx
                 GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_UNSIGNED_BYTE, data,
                 osg::Image::USE_NEW_DELETE);
             image->setMipmapLevels(offsets);
+            return image;
+        }
+
+        /// A block file of `side` in `format`, sixteen bytes a block, with its finest level alone, under `name`: one
+        /// whose chain is made.
+        osg::ref_ptr<osg::Image> oneLevel(const std::string& name, const std::uint32_t side, const GLenum format)
+        {
+            osg::ref_ptr<osg::Image> image = new osg::Image;
+            image->setFileName(name);
+            const std::size_t blocks = std::max<std::size_t>(side / 4, 1);
+            auto* const data = new std::uint8_t[blocks * blocks * 16]{};
+            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
+                static_cast<GLint>(format), format, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
             return image;
         }
 
@@ -398,6 +413,82 @@ namespace Rtx
                     ASSERT_EQ(going.ask(requestOf(loose, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
             }
             EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a buffer or a credit a dropped request held";
+        }
+
+        /// **A chain the system's memory has no room to make defers its request where the file cannot stand as it is,
+        /// and fails none**: an arbiter that read nothing left. A classic pair's `_spec` and a normal map of two
+        /// channels stand only as made, and a 256-square file of three bytes a texel lays 262,144 bytes where its
+        /// chain was asked 87,408: each is deferred, which is the machine's state and nothing of the file. A block
+        /// colour file of one level stands as its 64 bytes. Asked again once the arbiter reads ten gibibytes left,
+        /// each of the three is made, so the wait was the memory's and no other cause.
+        TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile)
+        {
+            constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
+            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
+            Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+            memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
+            BufferPool pool(TextureHands::sPoolBytes);
+            TextureHands hands(nullptr, pool, 1, &memory);
+
+            const osg::ref_ptr<const osg::Image> diffuse = Testing::makeImage("textures/classic.tga", 8, 8);
+            const osg::ref_ptr<const osg::Image> specular = Testing::makeImage("textures/classic_spec.tga", 8, 8);
+            const osg::ref_ptr<const osg::Image> normal
+                = oneLevel("textures/two_n.dds", 8, GL_COMPRESSED_RED_GREEN_RGTC2_EXT);
+            const osg::ref_ptr<const osg::Image> widened
+                = Testing::makeImage("textures/widened.tga", 256, 256, GL_RGB, GL_UNSIGNED_BYTE);
+            const osg::ref_ptr<const osg::Image> block
+                = oneLevel("textures/block.dds", 8, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT);
+            const auto asking
+                = [](const osg::ref_ptr<const osg::Image>& file, const osg::ref_ptr<const osg::Image>& partner,
+                      const TextureEncoding encoding, const std::uint32_t ticket) {
+                      return FeedRequest{ .mTicket = FeedTicket{ ticket },
+                          .mFile = file,
+                          .mPartner = partner,
+                          .mEncoding = encoding,
+                          .mShape = shapeOfFile(*file, partner.get(), encoding),
+                          .mLevel = 0 };
+                  };
+            const auto askAll = [&](const std::uint32_t from) {
+                EXPECT_EQ(
+                    hands.ask(asking(specular, diffuse, TextureEncoding::ConvertedSpecular, from), FeedRoom::Open),
+                    FeedAdmission::Admitted);
+                EXPECT_EQ(hands.ask(asking(normal, nullptr, TextureEncoding::Normal, from + 1), FeedRoom::Open),
+                    FeedAdmission::Admitted);
+                EXPECT_EQ(hands.ask(asking(widened, nullptr, TextureEncoding::Colour, from + 2), FeedRoom::Open),
+                    FeedAdmission::Admitted);
+                EXPECT_EQ(hands.ask(asking(block, nullptr, TextureEncoding::Colour, from + 3), FeedRoom::Open),
+                    FeedAdmission::Admitted);
+                hands.flush();
+                return takeAll(hands);
+            };
+            ASSERT_TRUE(isChainMade(*specular, TextureEncoding::ConvertedSpecular));
+            ASSERT_TRUE(isChainMade(*normal, TextureEncoding::Normal));
+            ASSERT_TRUE(isChainMade(*widened, TextureEncoding::Colour));
+            ASSERT_TRUE(isChainMade(*block, TextureEncoding::Colour));
+            ASSERT_EQ(pooledBytesOf(asking(widened, nullptr, TextureEncoding::Colour, 0)), 87'408u);
+
+            std::vector<FeedArrival> starved = askAll(1);
+            ASSERT_EQ(starved.size(), 4u);
+            for (std::size_t at = 0; at < 3; ++at)
+                EXPECT_TRUE(std::holds_alternative<FeedDeferred>(starved[at].mOutcome))
+                    << starved[at].mRequest.mFile->getFileName();
+            const auto* const stands = std::get_if<FeedMade>(&starved[3].mOutcome);
+            ASSERT_NE(stands, nullptr);
+            EXPECT_EQ(stands->mTexels.mFormat, TextureFormat::Bc3Srgb);
+            EXPECT_EQ(stands->mTexels.mBytes.size(), 64u);
+            EXPECT_EQ(stands->mTexels.mLevels.size(), 1u);
+            EXPECT_TRUE(std::holds_alternative<HeldFile>(stands->mHolds));
+            starved.clear();
+            EXPECT_EQ(hands.getScratchBytes(), 0u);
+            EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a deferred request holds no room";
+
+            memory.take(Resource::SystemReading{ .mAvailable = 10 * gib, .mHeapFree = 0, .mAt = {} });
+            const std::vector<FeedArrival> roomy = askAll(5);
+            ASSERT_EQ(roomy.size(), 4u);
+            for (const FeedArrival& arrival : roomy)
+                EXPECT_TRUE(std::holds_alternative<FeedMade>(arrival.mOutcome))
+                    << arrival.mRequest.mFile->getFileName();
+            EXPECT_EQ(std::get<FeedMade>(roomy[3].mOutcome).mTexels.mLevels.size(), 4u) << "its chain made";
         }
 
         /// **A file whose texels are more than the pool's largest buffer fails its request, with no room taken**: a

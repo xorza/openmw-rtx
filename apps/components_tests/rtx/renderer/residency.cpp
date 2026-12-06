@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <random>
 #include <string>
@@ -1484,6 +1485,124 @@ namespace Rtx
             world.frames(3);
             EXPECT_EQ(world.mFeed.getAsked().size(), asked);
             EXPECT_FALSE(world.mResidency.owes(SceneSlot::world()));
+        }
+
+        /// **Texels the feed defers are asked again once a wait ends, and what stood is kept meanwhile**: stood a level
+        /// down as `texelsThatFailGiveBackWhatStood` stands it, its raise is deferred once. The row stands at level 1
+        /// as it did, with no drop and no failure; it is passed on the hand-over of the tick it was deferred on, a
+        /// wait of one, asked on the next, and stands at level 0 once that asking is made. Standing something, it
+        /// is among neither the missing nor the deferred, and it keeps residency from settled until the raise stands.
+        TEST(RtxResidencyTest, texelsDeferredAreAskedAgainAndWhatStoodIsKept)
+        {
+            World world(sChunk);
+            const TextureIndex texture = world.texture("textures/large.dds", 2048, HoldTier::Shown);
+            world.texture("textures/other.dds", 512, HoldTier::Shown);
+            world.frames(3);
+            ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(1));
+            const Slot stood = std::get<TextureStands>(world.residentOf(texture).mStanding).mSlot;
+
+            world.mFeed.defer(texture, 1);
+            world.mDevice.setCap(3 * sChunk);
+            world.frame();
+            const std::size_t asked = world.mFeed.getAsked().size();
+            ASSERT_TRUE(std::holds_alternative<TextureArriving>(world.residentOf(texture).mStanding));
+
+            world.frame();
+            const auto* const kept = std::get_if<TextureStands>(&world.residentOf(texture).mStanding);
+            ASSERT_NE(kept, nullptr);
+            EXPECT_EQ(*kept, (TextureStands{ .mLevel = 1, .mSlot = stood }));
+            ASSERT_TRUE(world.residentOf(texture).mDeferred.has_value());
+            EXPECT_EQ(world.residentOf(texture).mDeferred->mPeriod, 1u);
+            EXPECT_FALSE(world.mResidency.hasFailed(SceneSlot::world(), texture));
+            EXPECT_TRUE(world.mDevice.getLastOps().empty()) << "nothing dropped";
+            EXPECT_EQ(world.mFeed.getAsked().size(), asked) << "passed on the tick it was deferred on";
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
+            EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, 0u) << "it stands a level";
+            EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
+
+            world.frame();
+            EXPECT_EQ(world.mFeed.getAsked().size(), asked + 1) << "asked on the tick the wait ended";
+            world.frame();
+            EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(0));
+            EXPECT_EQ(world.residentOf(texture).mDeferred, std::nullopt);
+            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+        }
+
+        /// **A deferral waits twice the last, `ArenaBlocks::sAskAgainMost` at the most, and a row it leaves standing
+        /// nothing is deferred and not missing**: a texture deferred ten times. An asking arrives a tick later and the
+        /// wait runs from there, so the askings stand 1 + 1, 1 + 2, 1 + 4 ... 1 + 256 ticks apart and the tenth
+        /// 1 + 256 again, 256 and not 512. While it waits it is the one deferred texture, in no count of the missing,
+        /// never failed, and residency is not settled; the eleventh asking is made and it stands. A wait is counted
+        /// by the ticks left, so the tick's wrap ends none early and holds none for ever. And a deferral lapses once
+        /// the plan gives its row nothing.
+        TEST(RtxResidencyTest, aDeferralWaitsTwiceTheLastAtTheMostAndIsNotMissing)
+        {
+            static_assert(Deferral::after(std::nullopt, 7) == Deferral{ .mPeriod = 1, .mAskAt = 8 });
+            static_assert(
+                Deferral::after(Deferral{ .mPeriod = 4, .mAskAt = 0 }, 7) == Deferral{ .mPeriod = 8, .mAskAt = 15 });
+            static_assert(Deferral::after(Deferral{ .mPeriod = 128, .mAskAt = 0 }, 0).mPeriod == 256);
+            static_assert(Deferral::after(Deferral{ .mPeriod = 256, .mAskAt = 0 }, 0).mPeriod == 256);
+            static_assert(ArenaBlocks::sAskAgainMost == 256);
+            constexpr std::uint32_t last = std::numeric_limits<std::uint32_t>::max();
+            constexpr Deferral wrapped = Deferral::after(Deferral{ .mPeriod = 1, .mAskAt = 0 }, last);
+            static_assert(wrapped == Deferral{ .mPeriod = 2, .mAskAt = 1 });
+            static_assert(wrapped.waitsAt(last));
+            static_assert(wrapped.waitsAt(0));
+            static_assert(!wrapped.waitsAt(1));
+            static_assert(!wrapped.waitsAt(2));
+            static_assert(!wrapped.waitsAt(last - 1), "the tick before it was deferred is 2^32 - 1 ticks after");
+
+            World world(3 * sChunk);
+            const TextureIndex texture = world.texture("textures/deferred.dds", 512, HoldTier::Shown);
+            world.mFeed.defer(texture, 10);
+            std::vector<std::uint32_t> askedAt;
+            for (std::uint32_t frame = 0;; ++frame)
+            {
+                ASSERT_LT(frame, 1000u);
+                const std::size_t before = world.mFeed.getAsked().size();
+                world.frame();
+                if (world.mFeed.getAsked().size() != before)
+                    askedAt.push_back(frame);
+                if (world.standingOf(texture).has_value())
+                    break;
+                const bool deferred = world.residentOf(texture).mDeferred.has_value();
+                EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, deferred ? 1u : 0u) << frame;
+                EXPECT_EQ(world.mResidency.getReport().mMissingShown,
+                    deferred ? MissingResidents{} : MissingResidents{ .mAsked = 1 })
+                    << frame;
+                EXPECT_FALSE(world.mResidency.hasFailed(SceneSlot::world(), texture)) << frame;
+                EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown)) << frame;
+            }
+            std::vector<std::uint32_t> apart;
+            for (std::size_t at = 1; at < askedAt.size(); ++at)
+                apart.push_back(askedAt[at] - askedAt[at - 1]);
+            EXPECT_EQ(apart, (std::vector<std::uint32_t>{ 2, 3, 5, 9, 17, 33, 65, 129, 257, 257 }));
+            EXPECT_EQ(world.residentOf(texture).mDeferred, std::nullopt);
+            EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, 0u);
+            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
+            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+
+            // **A deferral lapses with the plan's want of the row**: deferred three times over seven frames, a wait
+            // of four that ends at the eleventh tick. Under a cap of nothing the plan gives the row nothing and the
+            // wait is gone; wanted again on the ninth it is asked there, and deferred once more waits one tick and
+            // not eight.
+            World lapsed(3 * sChunk);
+            const TextureIndex row = lapsed.texture("textures/lapsed.dds", 512, HoldTier::Shown);
+            lapsed.mFeed.defer(row, 4);
+            lapsed.frames(7);
+            ASSERT_TRUE(lapsed.residentOf(row).mDeferred.has_value());
+            EXPECT_EQ(lapsed.residentOf(row).mDeferred->mPeriod, 4u);
+            lapsed.mDevice.setCap(0);
+            lapsed.frame();
+            EXPECT_EQ(lapsed.planOf(row).mPlanned, std::nullopt);
+            EXPECT_EQ(lapsed.residentOf(row).mDeferred, std::nullopt);
+            lapsed.mDevice.setCap(3 * sChunk);
+            const std::size_t asked = lapsed.mFeed.getAsked().size();
+            lapsed.frame();
+            EXPECT_EQ(lapsed.mFeed.getAsked().size(), asked + 1) << "two ticks before the wait would have ended";
+            lapsed.frame();
+            ASSERT_TRUE(lapsed.residentOf(row).mDeferred.has_value());
+            EXPECT_EQ(lapsed.residentOf(row).mDeferred->mPeriod, 1u);
         }
 
         /// **A failure is the tenant's that failed**: a texture's texels fail as a frame opens, the walk frees its row

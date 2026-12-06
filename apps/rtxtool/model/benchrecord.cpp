@@ -237,12 +237,12 @@ namespace RtxTool
         {
             return std::format(
                 R"({{"frames": {}, "opsIssued": {}, "bytesUploaded": {}, "bytesCopied": {}, "belowWant": {}, )"
-                R"("standIns": {}, "meshesMissing": {}, "starvedTextures": {}, "starvedStructures": {}, )"
-                R"("slotsLive": {}, "slotsRetiring": {}, "bytesHeld": {}, "capBytesLeast": {}, )"
-                R"("bytesUnusedAtMost": {}}})",
+                R"("standIns": {}, "deferredTextures": {}, "meshesMissing": {}, "starvedTextures": {}, )"
+                R"("starvedStructures": {}, "slotsLive": {}, "slotsRetiring": {}, "bytesHeld": {}, )"
+                R"("capBytesLeast": {}, "bytesUnusedAtMost": {}}})",
                 most.mFrames, most.mOpsIssued, most.mBytesUploaded, most.mBytesCopied, most.mBelowWant, most.mStandIns,
-                most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
-                most.mSlotsRetiring, most.mBytesHeld, most.mCapBytesLeast, most.mBytesUnusedAtMost);
+                most.mDeferredTextures, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures,
+                most.mSlotsLive, most.mSlotsRetiring, most.mBytesHeld, most.mCapBytesLeast, most.mBytesUnusedAtMost);
         }
 
         /// What the process held, or null where the system said nothing: what is kept elsewhere under the key of
@@ -660,12 +660,12 @@ namespace RtxTool
             return {};
         return std::format(
             "  residency at most   ops {}   uploaded {:.1f} MiB   copied {:.1f} MiB   below want {}   "
-            "stand-ins {}   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
+            "stand-ins {}, {} of them deferred   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
             "retiring   held {:.1f} MiB, {:.1f} of it in no slot, under a cap of {:.1f} MiB at the least\n",
             most.mOpsIssued, Rtx::mebibytes(most.mBytesUploaded), Rtx::mebibytes(most.mBytesCopied), most.mBelowWant,
-            most.mStandIns, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures, most.mSlotsLive,
-            most.mSlotsRetiring, Rtx::mebibytes(most.mBytesHeld), Rtx::mebibytes(most.mBytesUnusedAtMost),
-            Rtx::mebibytes(most.mCapBytesLeast));
+            most.mStandIns, most.mDeferredTextures, most.mMeshesMissing, most.mStarvedTextures, most.mStarvedStructures,
+            most.mSlotsLive, most.mSlotsRetiring, Rtx::mebibytes(most.mBytesHeld),
+            Rtx::mebibytes(most.mBytesUnusedAtMost), Rtx::mebibytes(most.mCapBytesLeast));
     }
 
     std::string describeHostMemory(const HostMemory& host)

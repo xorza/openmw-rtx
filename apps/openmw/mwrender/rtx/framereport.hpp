@@ -120,6 +120,7 @@ namespace MWRender
         {
             return Rtx::WorldLack{ .mCellsToStand = mCellsToStand,
                 .mMissing = mResidency.mMissingShown,
+                .mDeferred = mResidency.mDeferredTextures,
                 .mArriving = mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
         }
     };

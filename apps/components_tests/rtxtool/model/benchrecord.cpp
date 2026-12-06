@@ -206,7 +206,8 @@ namespace RtxTool
         /// **The residency line says each figure at its most over a place's frames, the cap at its least, and what of
         /// the most held stood in no slot**: three frames. The first issues 30 operations and copies 4 MiB under a cap
         /// of 900 MiB with 5 stand-ins, 2 of them come and waiting for room, and holds 512 MiB, 500 of it in slots; the
-        /// second issues 12 and uploads 16 MiB under 800 with 1 mesh missing, and holds 256, 200 of it in slots; the
+        /// second issues 12 and uploads 16 MiB under 800 with 1 mesh missing and 6 textures deferred, each a
+        /// stand-in drawn, and holds 256, 200 of it in slots; the
         /// third holds 512 again, 505 in slots. Held at the most on the first and the third, 12 and 7 MiB in no slot:
         /// 7, and the second's 56 is no figure of an arena at its fullest. And no line for a place that took none.
         TEST(RtxBenchRecordTest, theResidencyLineSaysEachFigureAtItsMost)
@@ -230,6 +231,7 @@ namespace RtxTool
             second.mBytesUploadedAgain = 6 * sMiB;
             second.mCapBytes = 800 * sMiB;
             second.mMissingShown = Rtx::MissingResidents{ .mMeshes = 1 };
+            second.mDeferredTextures = 6;
             second.mStarvedTextures = 2;
             second.mSlots.mSlotsRetiring = 6;
             second.mSlots.mBytesHeld = 256 * sMiB;
@@ -246,9 +248,10 @@ namespace RtxTool
             most.take(third);
             EXPECT_EQ(most.mFrames, 3u);
             EXPECT_EQ(describeResidency(most),
-                "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 5   "
-                "meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held 512.0 MiB, 7.0 of it "
-                "in no slot, under a cap of 800.0 MiB at the least\n");
+                "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 6, 6 of "
+                "them deferred   meshes missing 1   starved 2 textures 0 meshes   slots 70 live 6 retiring   held "
+                "512.0 "
+                "MiB, 7.0 of it in no slot, under a cap of 800.0 MiB at the least\n");
         }
 
         /// **The host line says what is anonymous, what of it is kept elsewhere and how, every resident page now and
@@ -640,6 +643,7 @@ namespace RtxTool
             residency.mBytesCopied = 83;
             residency.mBelowWant = 84;
             residency.mMissingShown = Rtx::MissingResidents{ .mAsked = 85, .mMeshes = 86 };
+            residency.mDeferredTextures = 8;
             residency.mStarvedTextures = 87;
             residency.mStarvedStructures = 88;
             residency.mSlots.mSlotsLive = 89;
@@ -769,7 +773,8 @@ namespace RtxTool
                     R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
                     R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "machine": {"available": 128, )"
                     R"("fileCache": 129}}, "peak": {"residency": {"frames": 1, "opsIssued": 81, )"
-                    R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 85, )"
+                    R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 93, )"
+                    R"("deferredTextures": 8, )"
                     R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
                     R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31}, )"
                     R"("systemReadMs": 2.500, "hostResidentSinceStart": 131}, "spent": {"process": )"

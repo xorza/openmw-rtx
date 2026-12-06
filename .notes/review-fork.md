@@ -1172,42 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 1. A refusal that may pass is not a failure
-
-`components/rtx/preprocess/{contentpreprocessor,texturefeed,texturehands,sourceindex}.*`,
-`components/rtx/renderer/residency.*`, `components/rtx/prepare/contentpreparation.*`,
-`components/contentstore/store.cpp`, their tests.
-
-- [ ] ✔ `texturehands.cpp:354-356`, `:376-378`, from `contentpreprocessor.cpp:75-77`: a store miss the arbiter
-  refuses for want of memory returns the same `false` as a chain that cannot be made, so a classic `_spec` map and a
-  BC5 normal map answer `FeedFailed` and a widened loose file fails its credit; `Residency` stands the row
-  `StandingFailed` for its tenant's life (`residency.cpp:295-305`). Target: `Making`, `FeedDeferred`,
-  `TextureResident::mDeferred`; a chain not admitted still stands as its file wherever the trace reads it so.
-- [ ] Tests: a `TextureHands` with an arbiter that reports no memory, for the three cases and for a
-  block-compressed colour file that must still stand as it is — every test today passes a null arbiter; a `NullFeed`
-  that defers and then makes, the row asked again at the tick the wait ends and what stood kept meanwhile; a second
-  deferral waits twice the first, and the ninth no longer than `ArenaBlocks::sAskAgainMost`; a deferred row that
-  stands nothing is in `mDeferredTextures` and in no count of the missing, and `isSettled` is false while it waits.
-- [ ] ✔ `contentpreparation.cpp:349-369`, `:413`: a chain made alone and refused by `ChainAdmission::admit` leaves
-  no key (`hand.mKeys.clear()`), `--mChainsLeft` still reaches nought and the walk is kept in the manifest owing
-  nothing, which `standingDigest` then holds standing on every later start; and the admission is asked before the
-  store is, for a chain it may hold. Target: `prepareChain(input, alone)`, `prepareConversion(input, alone)`, the
-  key noted first; `mChainsLeft` and `fileEnded` as they are. Tests: a chain refused, then a second preparation
-  over the same store walks the job again; a chain the store holds is made alone with no admission asked.
-- [ ] `contentpreprocessor.cpp`, `runCached`, with `preparationmanifest.cpp:171-190`: a chain that cannot be made
-  notes its key and stores nothing, so its job stands in no manifest and is walked at every start, the file read
-  and refused again (plausible: whether the store keeps anything of a making that failed was not read past
-  `runCached`). Count such jobs over a large mod list's preparation first. Target: open until counted.
-- [ ] `sourceindex.cpp:181`: `markWritten()` runs in `serialise`, before the store's thread has written; a write
-  that fails is not laid again until another record is filed (plausible). Target: marked by the write's outcome.
-  Test beside `aWriteIsDueOnceAnIntervalAndLandsBesideTheStore`: a write that does not land is due again.
-- [ ] `store.cpp:442-477`, `:654-660`, `:890`: an entry hard-linked from another kept build and discarded can be
-  adopted again before its rewrite, which `writeFile` then skips (plausible, low; heals at the next decoding read).
-  Target: a bounded `mDiscarded` list `adopt` consults. Write the test first; drop the item if it cannot be made to
-  fail.
-- [ ] `store.cpp:292-300`: the marker is written through the three-argument `Platform::writeWhole`, whose temporary
-  no sweep reaches; entries pass `mTemporaries`. Target: the marker through the same route.
-
 ### 2. One block decoder
 
 `components/rtx/image/{blockdecode,alphaimage,imagedescription}.*`, `apps/components_tests/rtx/image/`.
@@ -1505,6 +1469,32 @@ Moves alone; no behaviour. After everything above.
   the test tree.
 - [ ] `apps/rtxtool/instruments/scenereport.cpp` includes `<apps/openmw/mwrender/rtx/framereport.hpp>`, and
   `RtxSourceTreeTest` (`sourcetree.cpp:635`) would pass a game header from `instruments/`. Target: `model/`.
+
+## Changed
+
+- **A deferred row** (batch 1, `texturehands.cpp`, `residency.cpp`): built as `Making`, `FeedDeferred` and
+  `TextureResident::mDeferred`, with two additions. The count rides `WorldLack::mDeferred` to the harness, since a
+  row left out of the missing was a stand-in no tour, stop or record named; and a deferral lapses once the plan gives
+  its row nothing, since one kept past it had a row wanted again long after a shortage counted as deferred.
+
+## Declined
+
+- **A making that fails is walked at every start** (`contentpreprocessor.cpp`, `runCached`): counted first, as the
+  item asked. A warm start walks 0 of 46,284 jobs on a large mod list and 0 of 6,981 with PBR replacers, so no
+  content at hand holds such a job.
+- **The source index marked written before its write lands** (`sourceindex.cpp:181`): a write that fails loses records
+  the next session derives again, and marking by the write's outcome needs a completion back from the store's
+  thread, which `Store::writeBeside` is asynchronous to avoid.
+- **An entry adopted again after a discard** (`store.cpp`, `adopt`): it costs one run at the next decoding read, which
+  a miss costs anyway, and needs two kept builds that disagree on one entry version, which the version rule forbids.
+  A list of discarded keys would be state kept for that.
+
+## Decisions
+
+- **A refusal of the system's memory is logged at each asking, and says nothing of what the file stands as.** A
+  deferred row asks again, so the line repeats, at most once a row in `ArenaBlocks::sAskAgainMost` ticks once its
+  wait has grown. Refused: one line until the next admission, which names the first file alone; a line a second,
+  a clock in the admission for a log's sake.
 
 ## Coverage
 

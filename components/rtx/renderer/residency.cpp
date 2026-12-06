@@ -300,10 +300,24 @@ namespace Rtx
                 scene.mFailed.push_back(FailedRow{ .mTexture = request.mTexture,
                     .mGeneration = texture.mGeneration,
                     .mWhy = std::move(failed->mWhy) });
+                texture.mDeferred.reset();
                 stand(scene, request.mTexture, StandingFailed{ .mCause = failed->mCause });
                 mPlanStale = true;
                 continue;
             }
+            // **A deferred row stands as it stood before it was asked, and is asked again**: nothing is wrong with
+            // its file, so it is no failure, and the wait grows as a refused block's does (`ArenaBlocks::refused`).
+            if (std::holds_alternative<FeedDeferred>(arrival->mOutcome))
+            {
+                const std::optional<TextureStands> stood = arriving->mNow;
+                texture.mDeferred = Deferral::after(texture.mDeferred, mTick);
+                if (stood.has_value())
+                    stand(scene, request.mTexture, *stood);
+                else
+                    stand(scene, request.mTexture, NotStanding{});
+                continue;
+            }
+            texture.mDeferred.reset();
 
             // **Texels made in another shape than planned stand as they are**: the classes are priced again and the
             // plan run again, so the slot reserved holds what arrived.
@@ -796,7 +810,10 @@ namespace Rtx
             if (const TexturePlanRow& plan = scene.mTexturePlans[row];
                 plan.mKind != PlanRowKind::Weighed || plan.mPlanned.has_value())
                 continue;
-            const TextureResident& texture = scene.mTextures[row];
+            // **A deferral lapses with the plan's want of the row**: one kept past it had a row wanted again long after
+            // a shortage counted as deferred, which no change of cells waits for.
+            TextureResident& texture = scene.mTextures[row];
+            texture.mDeferred.reset();
             if (std::holds_alternative<NotStanding>(texture.mStanding))
                 continue;
             if (const auto* arriving = std::get_if<TextureArriving>(&texture.mStanding))
@@ -1077,8 +1094,9 @@ namespace Rtx
 
                 // **Once one is refused for room, the room is closed to those behind it this hand-over**, so it is the
                 // first asked once room comes and is never passed for ever by smaller ones; what takes no room goes
-                // on. Once the feed has no slot, nothing more goes.
-                if (slotless)
+                // on. Once the feed has no slot, nothing more goes. A row the feed deferred is passed until its wait
+                // ends.
+                if (slotless || (texture.mDeferred.has_value() && texture.mDeferred->waitsAt(mTick)))
                     continue;
                 const TextureRow& described = table.getRows()[row];
                 const FeedTicket ticket{ mNextTicket };
@@ -1251,6 +1269,7 @@ namespace Rtx
 
         MissingResidents missing;
         MissingResidents missingNear;
+        std::uint32_t deferred = 0;
         for (const Scene& each : mScenes)
         {
             for (const TextureIndex row : everyRow<TextureIndex>(each.mTextures.size()))
@@ -1262,6 +1281,11 @@ namespace Rtx
                 if (!isShown(plan.mTier) || !plan.mPlanned.has_value() || plan.mStanding.has_value())
                     continue;
                 const TextureResident& texture = each.mTextures[row];
+                if (texture.mDeferred.has_value())
+                {
+                    ++deferred;
+                    continue;
+                }
                 const auto* const arriving = std::get_if<TextureArriving>(&texture.mStanding);
                 const auto why = [&]() -> std::uint32_t MissingResidents::* {
                     if (arriving != nullptr)
@@ -1295,6 +1319,7 @@ namespace Rtx
         missing.mMeshesForRoomLarge = mStructuresRoomlessLarge;
         mReport.mMissingShown = missing;
         mReport.mMissingNear = missingNear;
+        mReport.mDeferredTextures = deferred;
         return HandedOver{
             .mEpoch = epoch, .mRefused = mRefused, .mTextures = mStandingChanges, .mMeshes = mStructureStandingChanges
         };

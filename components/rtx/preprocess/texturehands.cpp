@@ -236,7 +236,7 @@ namespace Rtx
                 Job& job = jobAt(0);
                 mFront = (mFront + 1) % mJobs.size();
                 --mCount;
-                std::variant<FeedMade, FeedFailed>& outcome = std::get<Done>(job.mState).mOutcome;
+                FeedOutcome& outcome = std::get<Done>(job.mState).mOutcome;
                 if (job.mForgotten)
                 {
                     if (auto* const made = std::get_if<FeedMade>(&outcome))
@@ -297,7 +297,7 @@ namespace Rtx
         return bytes;
     }
 
-    std::variant<FeedMade, FeedFailed> TextureHands::make(Hand& hand, const FeedRequest& request, PoolCredit credit)
+    FeedOutcome TextureHands::make(Hand& hand, const FeedRequest& request, PoolCredit credit)
     {
         // **The header a model holds, keyed by its derivation**: a chain the store holds whole reads nothing of the
         // file, and a run reads its texels through the header.
@@ -308,6 +308,8 @@ namespace Rtx
 
         osg::ref_ptr<const osg::Image> pixels;
         std::optional<MadeLayout> layout;
+        // Whether a chain was asked and its run not admitted: what cannot stand as its file then is asked again.
+        bool unadmitted = false;
         if (isChainMade(file, encoding))
         {
             if (request.mPartner != nullptr)
@@ -315,14 +317,18 @@ namespace Rtx
                 const ConversionPass::Input input{
                     .mImage = file, .mPartner = *request.mPartner, .mEncoding = encoding, .mRead = &pixels
                 };
-                if (hand.mContent.convert(input, request.mLevel, credit, hand.mChain))
+                const Making making = hand.mContent.convert(input, request.mLevel, credit, hand.mChain);
+                if (making == Making::Made)
                     layout = ConversionPass::madeLayout(input, hand.mChain.mForm);
+                unadmitted = making == Making::NotAdmitted;
             }
             else
             {
                 const ChainPass::Input input{ .mImage = file, .mEncoding = encoding, .mRead = &pixels };
-                if (hand.mContent.chain(input, request.mLevel, credit, hand.mChain))
+                const Making making = hand.mContent.chain(input, request.mLevel, credit, hand.mChain);
+                if (making == Making::Made)
                     layout = ChainPass::madeLayout(input, hand.mChain.mForm);
+                unadmitted = making == Making::NotAdmitted;
             }
         }
 
@@ -353,7 +359,11 @@ namespace Rtx
             const TextureFormat format = readFormat(file, encoding);
             if (encoding == TextureEncoding::ConvertedSpecular
                 || (encoding == TextureEncoding::Normal && format == TextureFormat::Bc5Unorm))
+            {
+                if (unadmitted)
+                    return FeedDeferred{};
                 return FeedFailed{ .mCause = Refused::Texture, .mWhy = "its chain could not be made" };
+            }
             if (pixels == nullptr)
             {
                 const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> read
@@ -374,8 +384,12 @@ namespace Rtx
             // then, where an unbounded buffer was made for it.
             const std::size_t laid = laidBytes(*pixels, format);
             if (laid > credit.getCharged())
+            {
+                if (unadmitted)
+                    return FeedDeferred{};
                 return FeedFailed{ .mCause = Refused::Texture,
                     .mWhy = "its texels laid out take more room than its chain was asked" };
+            }
             const auto describeInto = [&](const std::span<std::byte> into) -> std::optional<FeedFailed> {
                 Result<TextureData, std::string> described
                     = describeImage(*pixels, format, encoding, made.layLevels(count), into);
@@ -430,7 +444,7 @@ namespace Rtx
                     if (Job& queued = jobAt(age); std::holds_alternative<Queued>(queued.mState))
                     {
                         credit = std::move(std::get<Queued>(queued.mState).mCredit);
-                        queued.mState = Making{};
+                        queued.mState = InHand{};
                         request = queued.mRequest;
                         forgotten = queued.mForgotten;
                         job = &queued;
@@ -442,9 +456,8 @@ namespace Rtx
                     return;
                 // **A job forgotten before it started is cancelled**: nothing waits for what it would read, and the
                 // room it was admitted with goes back with its credit.
-                std::variant<FeedMade, FeedFailed> outcome = forgotten
-                    ? std::variant<FeedMade, FeedFailed>(FeedFailed{})
-                    : make(hand, request, std::exchange(credit, PoolCredit()));
+                FeedOutcome outcome
+                    = forgotten ? FeedOutcome(FeedFailed{}) : make(hand, request, std::exchange(credit, PoolCredit()));
                 credit = PoolCredit();
                 request = FeedRequest{};
                 ContentStats stats = hand.mContent.takeStats();

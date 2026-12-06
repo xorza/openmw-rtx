@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <chrono>
 #include <optional>
 #include <utility>
@@ -36,16 +37,17 @@ namespace Rtx
 
     template <ContentPass Pass>
     std::optional<ChainAdmission::Ticket> ContentPreprocessor::admits(
-        const Pass& /*pass*/, const typename Pass::Input& input)
+        const Pass& /*pass*/, const typename Pass::Input& input, ChainAdmission* const admission)
     {
         if constexpr (requires { Pass::scratchOf(input); })
-            if (mAdmission != nullptr)
-                return mAdmission->admit(Pass::scratchOf(input), input.mImage);
+            if (admission != nullptr)
+                return admission->admit(Pass::scratchOf(input), input.mImage);
         return ChainAdmission::Ticket{};
     }
 
     template <ContentPass Pass, class Found, class Make>
-    bool ContentPreprocessor::runCached(Pass& pass, const typename Pass::Input& input, Found&& found, Make&& make)
+    Making ContentPreprocessor::runCached(
+        Pass& pass, const typename Pass::Input& input, ChainAdmission* const admission, Found&& found, Make&& make)
     {
         PassStats& stats = mStats.at(Pass::sPass);
         ++stats.mAsked;
@@ -68,37 +70,38 @@ namespace Rtx
             {
                 ++stats.mHits;
                 stats.mFoundMs += since(keyed, std::chrono::steady_clock::now());
-                return true;
+                return Making::Made;
             }
         }
 
-        const std::optional<ChainAdmission::Ticket> admitted = admits(pass, input);
+        const std::optional<ChainAdmission::Ticket> admitted = admits(pass, input, admission);
         if (!admitted.has_value())
-            return false;
+            return Making::NotAdmitted;
         const bool made = make(key);
         stats.mRunMs += since(keyed, std::chrono::steady_clock::now());
-        return made;
+        return made ? Making::Made : Making::NotMade;
     }
 
     template <ContentPass Pass>
-    bool ContentPreprocessor::run(Pass& pass, const typename Pass::Input& input, typename Pass::Output& output)
+    void ContentPreprocessor::run(Pass& pass, const typename Pass::Input& input, typename Pass::Output& output)
     {
-        return runCached(
-            pass, input, [&](const ContentStore::Key& key) { return mCache.find<Pass>(key, input, output); },
+        [[maybe_unused]] const Making made = runCached(
+            pass, input, nullptr, [&](const ContentStore::Key& key) { return mCache.find<Pass>(key, input, output); },
             [&](const std::optional<ContentStore::Key>& key) {
                 pass.run(input, output);
                 if (key.has_value())
                     mCache.keep<Pass>(*key, input, output);
                 return true;
             });
+        assert(made == Making::Made && "a fact or a shape that was not made");
     }
 
     template <ContentPass Pass>
-    bool ContentPreprocessor::runStored(Pass& pass, const typename Pass::Input& input)
+    Making ContentPreprocessor::runStored(Pass& pass, const typename Pass::Input& input, ChainAdmission* const alone)
     {
         // What the run made moves into the store's payload, as nothing reads it here.
         return runCached(
-            pass, input, [&](const ContentStore::Key& key) { return mCache.stands<Pass>(key); },
+            pass, input, alone, [&](const ContentStore::Key& key) { return mCache.stands<Pass>(key); },
             [&](const std::optional<ContentStore::Key>& key) {
                 pass.run(input, mMade);
                 // A file whose texels were not its header's made no chain of the file: nothing is filed under its key.
@@ -169,11 +172,11 @@ namespace Rtx
         "a stored payload the pool has no class to read into");
 
     template <ContentPass Pass>
-    bool ContentPreprocessor::runPooled(
+    Making ContentPreprocessor::runPooled(
         Pass& pass, const typename Pass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         return runCached(
-            pass, input,
+            pass, input, mAdmission,
             [&](const ContentStore::Key& key) {
                 if (!readPooled<Pass>(key, input, first, credit, made))
                     return false;
@@ -239,24 +242,24 @@ namespace Rtx
         return key;
     }
 
-    bool ContentPreprocessor::prepareChain(const ChainPass::Input& input)
+    Making ContentPreprocessor::prepareChain(const ChainPass::Input& input, ChainAdmission* const alone)
     {
         // A chain takes milliseconds to seconds of a thread, all of it inside the file's decode and the
         // encoders, so a crash there names the file and how it is read.
         const Crash::NoteScope noted("making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
             sTextureEncodings.name(input.mEncoding));
-        return runStored(mChain, input);
+        return runStored(mChain, input, alone);
     }
 
-    bool ContentPreprocessor::prepareConversion(const ConversionPass::Input& input)
+    Making ContentPreprocessor::prepareConversion(const ConversionPass::Input& input, ChainAdmission* const alone)
     {
         const Crash::NoteScope noted("converting \"{}\" with \"{}\" as {}",
             SceneUtil::EmbeddedImage::nameOf(input.mImage), SceneUtil::EmbeddedImage::nameOf(input.mPartner),
             sTextureEncodings.name(input.mEncoding));
-        return runStored(mConversion, input);
+        return runStored(mConversion, input, alone);
     }
 
-    bool ContentPreprocessor::chain(
+    Making ContentPreprocessor::chain(
         const ChainPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         const Crash::NoteScope noted("making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
@@ -264,7 +267,7 @@ namespace Rtx
         return runPooled(mChain, input, first, credit, made);
     }
 
-    bool ContentPreprocessor::convert(
+    Making ContentPreprocessor::convert(
         const ConversionPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made)
     {
         const Crash::NoteScope noted("converting \"{}\" with \"{}\" as {}",

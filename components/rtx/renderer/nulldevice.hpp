@@ -131,8 +131,8 @@ namespace Rtx
     };
 
     /// **A feed with no files**: every request made on the frame after it was asked, in the order asked, at most
-    /// `sInFlightMost` in flight, a texture a test names failed, and one a test names taking room, which it has where
-    /// the test says so and `FeedRoom` is open.
+    /// `sInFlightMost` in flight, a texture a test names failed or deferred, and one a test names taking room, which
+    /// it has where the test says so and `FeedRoom` is open.
     class NullFeed final : public TextureFeed
     {
     public:
@@ -154,6 +154,9 @@ namespace Rtx
         /// Every request of this texture fails.
         void fail(TextureIndex texture) { mFailing.push_back(texture); }
 
+        /// The next `times` requests of this texture to arrive are deferred, and those after them made.
+        void defer(TextureIndex texture, std::uint32_t times) { mDeferring.push_back(Deferring{ texture, times }); }
+
         /// Every request of this texture is made in `shape`, where it is made in the shape asked: a file a chain was
         /// made of anew, or widened.
         void answerShape(TextureIndex texture, const ImageShape& shape) { mShapes.emplace_back(texture, shape); }
@@ -172,8 +175,15 @@ namespace Rtx
             bool mForgotten = false;
         };
 
+        struct Deferring
+        {
+            TextureIndex mTexture;
+            std::uint32_t mTimesLeft = 0;
+        };
+
         std::deque<InFlight> mInFlight;
         std::vector<TextureIndex> mFailing;
+        std::vector<Deferring> mDeferring;
         std::vector<std::pair<TextureIndex, ImageShape>> mShapes;
         std::vector<TextureIndex> mRoomy;
         bool mHasRoom = true;

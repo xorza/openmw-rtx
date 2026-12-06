@@ -30,6 +30,9 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/nifosg/controller.hpp>
+#include <components/resource/cachebudget.hpp>
+#include <components/resource/memoryarbiter.hpp>
+#include <components/resource/systemsampler.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/mirror/cells/cellworld.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
@@ -483,6 +486,48 @@ namespace Rtx
             EXPECT_EQ(prepare(setup, {}, { bare }).mWalked, 1u);
             EXPECT_EQ(prepare(setup, {}, { bare }).mWalked, 0u);
             EXPECT_EQ(prepare(setup, {}, layers).mWalked, 0u) << "the layer with its normal map stood";
+        }
+
+        /// **A chain made alone that the system has no memory for is owed at the next start, and one the store holds
+        /// asks no memory**: a ground layer's two chains under a budget of a byte, each dispatched alone, and an
+        /// arbiter that read nothing left. Both are asked and neither made; the next start, with ten gibibytes left,
+        /// walks the layer again and makes both, where a job filed owing nothing stood for ever with no chain. With
+        /// nothing left again and the normal map's stamp moved, the layer is walked and both chains are found: the
+        /// store is asked before the memory is.
+        TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart)
+        {
+            constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
+            const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
+            ContentStore::Store store(folder, sContentStorePolicy);
+            TwoModels content;
+            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
+            Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+            const PreparationSetup setup{
+                .mContent = content, .mStamps = content, .mStore = store, .mHands = 1, .mBudget = 1, .mMemory = &memory
+            };
+            const std::vector<PreparationLayer> layers{ PreparationLayer{
+                .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } };
+
+            memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
+            const Prepared starved = prepare(setup, {}, layers);
+            EXPECT_EQ(starved.mWalked, 1u);
+            EXPECT_EQ(starved.mChains, 2u);
+            EXPECT_EQ(starved.mChainsFound, 0u);
+
+            memory.take(Resource::SystemReading{ .mAvailable = 10 * gib, .mHeapFree = 0, .mAt = {} });
+            const Prepared roomy = prepare(setup, {}, layers);
+            EXPECT_EQ(roomy.mWalked, 1u) << "the layer whose chains were not made";
+            EXPECT_EQ(roomy.mChains, 2u);
+            EXPECT_EQ(roomy.mChainsFound, 0u) << "nothing was kept of a chain not admitted";
+            EXPECT_EQ(prepare(setup, {}, layers).mWalked, 0u) << "every chain it claimed held";
+
+            memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
+            content.mStamps["textures/tx_rock_n.dds"] = 3;
+            const Prepared held = prepare(setup, {}, layers);
+            EXPECT_EQ(held.mWalked, 1u);
+            EXPECT_EQ(held.mChains, 2u);
+            EXPECT_EQ(held.mChainsFound, 2u) << "found with no memory asked";
+            EXPECT_EQ(prepare(setup, {}, layers).mWalked, 0u);
         }
 
         /// **A texture the game hangs on a model at run time is read as a colour**: no template states an effect's

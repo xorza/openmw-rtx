@@ -94,6 +94,20 @@ namespace Rtx
         std::uint8_t mFirst = 0;
     };
 
+    /// What asking for a chain or a conversion came to. `NotAdmitted` is a state of the machine, which the next
+    /// asking may find otherwise; `NotMade` is the file's, and no asking changes it.
+    enum class Making : std::uint8_t
+    {
+        /// What was asked stands: found in the store, or made.
+        Made,
+
+        /// The store held none and the run was not admitted (`ChainAdmission`): nothing was made.
+        NotAdmitted,
+
+        /// The run read texels that were not its header's (`MadeChain::mUnread`), of which nothing is filed.
+        NotMade,
+    };
+
     /// The one way the renderer computes anything from what the content files hold. Every pass is
     /// asked through here: where there is a store, its key is made of everything it reads, the cache
     /// is asked for the output under that key, and the pass runs only where the cache has none — and
@@ -128,26 +142,28 @@ namespace Rtx
         FileFacts derive(const osg::Image& texels);
 
         /// **`ChainPass`, held by the store and read by nothing**: a preparation's ask, which reads no entry the store
-        /// holds and hands the store what a run made. False where the store held none and its run was not admitted
-        /// (`ChainAdmission`), or read texels that were not its header's (`MadeChain::mUnread`), of which nothing is
-        /// filed.
-        bool prepareChain(const ChainPass::Input& input);
+        /// holds and hands the store what a run made. **Its key is noted before the store is asked** (`collectKeys`),
+        /// so a run not admitted and a run not made each leave a key the store does not hold, which is how a
+        /// preparation's manifest knows the chain is still owed (`PreparationManifest::standingDigest`).
+        /// @param alone what admits the run where the store holds none: the preparation's admission for a chain it
+        ///        dispatched alone, null for one its dispatcher's budget holds room for already.
+        Making prepareChain(const ChainPass::Input& input, ChainAdmission* alone);
 
         /// `ConversionPass`, as `prepareChain` answers: a classic pair's base colour or metal-roughness map.
-        bool prepareConversion(const ConversionPass::Input& input);
+        Making prepareConversion(const ConversionPass::Input& input, ChainAdmission* alone);
 
         /// **A chain as the device is handed it, from level `first` down, into a buffer `credit` is spent on**: read
         /// from the store's entry a segment a level, from the first asked, where it holds one that fits `input`, every
         /// level's digest checked, and made and copied in otherwise, so a hand-over allocates nothing once the pool is
         /// warm and reads none of a level finer than its plan (`docs/architecture.md`, "A made chain is handed over in
-        /// a buffer of a bounded pool, read a segment at a time"). False where its run is not admitted. `credit` holds
-        /// room for what any form of `input` makes from `first` (`pooledBytesOf`), so nothing here waits for a buffer:
-        /// spent where a chain's bytes are handed back, and left whole with the caller where none are, the file
-        /// standing as it is or its run not made, for the file's own texels to be held with.
-        bool chain(const ChainPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
+        /// a buffer of a bounded pool, read a segment at a time"). Its run is admitted by the admission it was made
+        /// with. `credit` holds room for what any form of `input` makes from `first` (`pooledBytesOf`), so nothing
+        /// here waits for a buffer: spent where a chain's bytes are handed back, and left whole with the caller where
+        /// none are, the file standing as it is or its run not made, for the file's own texels to be held with.
+        Making chain(const ChainPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// `ConversionPass` as the device is handed it, as `chain` answers.
-        bool convert(const ConversionPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
+        Making convert(const ConversionPass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// What every pass cost since the last take, and nothing counted from here on.
         ContentStats takeStats();
@@ -172,23 +188,24 @@ namespace Rtx
 
     private:
         /// **The one ask of a pass through the cache**: `input` keyed, `found` asked of the key, and where it answers
-        /// nothing and the run is admitted (`admits`), `make` run with the key, where there is a store, to make, keep
-        /// and hand out what was asked. Answers whether what was asked stands: false only where its run was not
-        /// admitted, or `make` could not hand it out. Each step timed into the pass's stats.
+        /// nothing and `admission` admits the run (`admits`), `make` run with the key, where there is a store, to
+        /// make, keep and hand out what was asked; `make` answers whether it could. Each step timed into the pass's
+        /// stats.
         template <ContentPass Pass, class Found, class Make>
-        bool runCached(Pass& pass, const typename Pass::Input& input, Found&& found, Make&& make);
+        Making runCached(
+            Pass& pass, const typename Pass::Input& input, ChainAdmission* admission, Found&& found, Make&& make);
 
         /// A fact's or a shape's ask: `output` from the store's entry, or the pass run and offered to the store.
         template <ContentPass Pass>
-        bool run(Pass& pass, const typename Pass::Input& input, typename Pass::Output& output);
+        void run(Pass& pass, const typename Pass::Input& input, typename Pass::Output& output);
 
         /// A chain's or a conversion's ask held by the store and read by nothing (`prepareChain`).
         template <ContentPass Pass>
-        bool runStored(Pass& pass, const typename Pass::Input& input);
+        Making runStored(Pass& pass, const typename Pass::Input& input, ChainAdmission* alone);
 
         /// A chain's or a conversion's ask into a buffer `credit` is spent on (`chain`'s pooled form).
         template <ContentPass Pass>
-        bool runPooled(
+        Making runPooled(
             Pass& pass, const typename Pass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
 
         /// The stored entry under `key` read into a buffer `credit` is spent on, where it stands and fits `input`: its
@@ -202,9 +219,10 @@ namespace Rtx
         ContentStore::Key keyOf(const osg::Image& texels);
 
         /// Whether `pass`'s run of `input` is made, and what it holds while it is: a chain or a conversion as
-        /// `mAdmission` admits it, every other pass holding nothing.
+        /// `admission` admits it, every one where it is null, and every other pass holding nothing.
         template <ContentPass Pass>
-        std::optional<ChainAdmission::Ticket> admits(const Pass& pass, const typename Pass::Input& input);
+        static std::optional<ChainAdmission::Ticket> admits(
+            const Pass& pass, const typename Pass::Input& input, ChainAdmission* admission);
 
         ContentStats mStats;
         ShapePass mShape;
@@ -216,6 +234,8 @@ namespace Rtx
         ConversionPass mConversion{ mBuild, mKeys, mStats.mTexelReads };
 
         ContentCache mCache;
+
+        /// What admits a chain or a conversion `chain` and `convert` make; null admits every one.
         ChainAdmission* mAdmission = nullptr;
 
         /// What a chain's run makes before it is copied into its buffer or moved into the store, kept for the next.

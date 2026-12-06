@@ -215,6 +215,12 @@ namespace Rtx
             if (fails)
                 return FeedArrival{ .mRequest = flight.mRequest,
                     .mOutcome = FeedFailed{ .mCause = Refused::Texture, .mWhy = "failed" } };
+            if (const auto deferring = std::ranges::find(mDeferring, flight.mRequest.mTexture, &Deferring::mTexture);
+                deferring != mDeferring.end() && deferring->mTimesLeft > 0)
+            {
+                --deferring->mTimesLeft;
+                return FeedArrival{ .mRequest = flight.mRequest, .mOutcome = FeedDeferred{} };
+            }
             FeedMade made;
             made.mShape = shaped != mShapes.end() ? shaped->second : flight.mRequest.mShape;
             return FeedArrival{ .mRequest = flight.mRequest, .mOutcome = std::move(made) };

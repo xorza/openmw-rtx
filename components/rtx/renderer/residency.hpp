@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -67,6 +68,32 @@ namespace Rtx
 
     using TextureStanding = std::variant<NotStanding, TextureStands, TextureArriving, StandingFailed>;
 
+    /// A row the feed deferred (`FeedDeferred`), as `ArenaBlocks::Refusal` is a block the device refused: a wait of
+    /// one tick of residency's, or of twice the last, `ArenaBlocks::sAskAgainMost` at the most, and the tick it ends
+    /// at.
+    struct Deferral
+    {
+        std::uint32_t mPeriod = 1;
+        std::uint32_t mAskAt = 0;
+
+        /// The wait after `last`, from `tick`.
+        static constexpr Deferral after(const std::optional<Deferral>& last, const std::uint32_t tick)
+        {
+            const std::uint32_t period = last.has_value() ? std::min(2 * last->mPeriod, ArenaBlocks::sAskAgainMost) : 1;
+            return Deferral{ .mPeriod = period, .mAskAt = tick + period };
+        }
+
+        /// Whether the wait has not ended at `tick`. By the ticks left, so the tick's wrap is no case: a wait is never
+        /// longer than its period.
+        constexpr bool waitsAt(const std::uint32_t tick) const
+        {
+            const std::uint32_t left = mAskAt - tick;
+            return left != 0 && left <= mPeriod;
+        }
+
+        friend bool operator==(const Deferral&, const Deferral&) = default;
+    };
+
     /// **One texture row's residency, beside the scene's own row, indexed by it**: what stands and what is on its way.
     /// What a plan reads of it is its `TexturePlanRow`, beside it, and nothing here.
     struct TextureResident
@@ -88,6 +115,11 @@ namespace Rtx
         std::chrono::duration<double> mFellAt{};
 
         std::uint32_t mGeneration = 0;
+
+        /// The wait the feed's last deferral left, kept until texels come or fail, or the plan gives the row nothing,
+        /// so the next is twice it: the row is asked of the feed again once it ends, and stands meanwhile as it
+        /// stood.
+        std::optional<Deferral> mDeferred{};
 
         /// The finest level this tenant's texels were uploaded for, nothing before the first: what an upload is held
         /// against to count the bytes that come again (`ResidencyReport::mBytesUploadedAgain`).
@@ -166,6 +198,10 @@ namespace Rtx
         /// Of those, the residents of `HoldTier::Near` and above: what a change of cells waits on but in a tour. The
         /// room's counts (`MissingResidents::mMeshesForRoom`) are the whole's alone.
         MissingResidents mMissingNear;
+
+        /// Shown textures the feed deferred that stand nothing: apart from the missing, so no change of cells waits
+        /// for what only the system's memory can bring, and counted, so a frame that drew their stand-in says so.
+        std::uint32_t mDeferredTextures = 0;
 
         /// Textures of `HoldTier::Shown` and above the frame's hand-overs so far raised from a level that stood to a
         /// finer one: each sharpened in view, where it was drawn.
