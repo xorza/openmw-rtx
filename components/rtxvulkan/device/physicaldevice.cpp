@@ -173,6 +173,9 @@ namespace Rtx
         {
             std::unique_ptr<DeviceProperties> mProperties;
             PhysicalDevice::Profile mProfile;
+
+            /// Every extension the device lists, kept for the device that is made of it.
+            std::vector<std::string> mOffered;
         };
 
         Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& presentsTo)
@@ -196,7 +199,8 @@ namespace Rtx
             // **The extensions before any structure of theirs is asked**: a structure of an extension
             // the device does not list is no valid member of a query's chain, which a candidate
             // with no ray tracing — an integrated card, lavapipe — is asked as surely as one with.
-            const std::vector<std::string> extensions = getDeviceExtensions(handle);
+            found.mOffered = getDeviceExtensions(handle);
+            const std::vector<std::string>& extensions = found.mOffered;
 
             found.mProperties = std::make_unique<DeviceProperties>(extensions);
             vkGetPhysicalDeviceProperties2(handle, &found.mProperties->mProperties2);
@@ -536,6 +540,7 @@ namespace Rtx
         best.mHandle = handles[*chosen];
         best.mProperties = std::move(candidates[*chosen].mProperties);
         best.mProfile = std::move(candidates[*chosen].mProfile);
+        best.mOffered = std::move(candidates[*chosen].mOffered);
 
         // Every report from here on names the card and the driver it ran on.
         const DeviceProperties& properties = *best.mProperties;

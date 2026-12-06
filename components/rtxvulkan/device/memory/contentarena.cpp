@@ -64,6 +64,7 @@ namespace Rtx
 
     void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes)
     {
+        mThread.check();
         assert((arena == arenaOf(SlotKind::Image) || arena == arenaOf(SlotKind::Buffer))
             && "a block of an arena content does not stand in");
         if (block.at() >= mBlocks.size())
@@ -78,6 +79,7 @@ namespace Rtx
 
     void ContentArena::release(const BlockIndex block)
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block given back that the arena holds not");
         assert(mBlocks[block].has_value() && "a block given back that the arena holds not");
         mSupply.give(std::move(mBlocks[block]->mMemory));
@@ -86,6 +88,7 @@ namespace Rtx
 
     void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIndex>& refused)
     {
+        mThread.check();
         mSupply.take(mMade);
         for (BlockMade& made : mMade)
         {
@@ -125,6 +128,7 @@ namespace Rtx
 
     const DeviceMemory& ContentArena::getBlock(const BlockIndex block) const
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block the arena never asked for");
         assert(mBlocks[block].has_value() && "a block that has not arrived");
         return mBlocks[block]->mMemory;
@@ -132,6 +136,7 @@ namespace Rtx
 
     VkBuffer ContentArena::getBuffer(const BlockIndex block) const
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block the arena never asked for");
         assert(mBlocks[block].has_value() && "a block that has not arrived");
         assert(mBlocks[block]->mBuffer.get() != VK_NULL_HANDLE && "a structure in a block of an arena of images");

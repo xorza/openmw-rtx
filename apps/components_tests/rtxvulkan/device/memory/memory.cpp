@@ -26,6 +26,7 @@
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
@@ -278,8 +279,9 @@ namespace Rtx
         TEST_F(RtxMemoryTest, theReportCountsWhatWasReservedAndWhatIsLive)
         {
             MemoryAllocator& memory = getDevice().getMemory();
+            MemoryBudget& budget = getDevice().getBudget();
 
-            const MemoryReport before = memory.report();
+            const MemoryReport before = budget.report();
             ASSERT_GT(before.mHeapCount, 0u) << "a device with no memory heaps";
 
             const auto live = [](const MemoryReport& report) {
@@ -295,7 +297,7 @@ namespace Rtx
             constexpr VkDeviceSize wanted = 4 * 1024 * 1024;
             const Bound held = bind(getDevice(), wanted, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
 
-            const MemoryReport during = memory.report();
+            const MemoryReport during = budget.report();
             EXPECT_EQ(during.mHeapCount, before.mHeapCount);
             EXPECT_GE(live(during), live(before) + wanted)
                 << "a range of " << wanted << " bytes did not show in the live figure";
@@ -322,7 +324,7 @@ namespace Rtx
             const VkPhysicalDeviceMemoryProperties& properties
                 = getDevice().getPhysicalDevice().getProperties().mMemory;
 
-            const MemoryReport report = getDevice().getMemory().report();
+            const MemoryReport report = getDevice().getBudget().report();
             ASSERT_EQ(report.mHeapCount, properties.memoryHeapCount);
             for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap)
             {
@@ -374,10 +376,11 @@ namespace Rtx
         {
             Device& device = getDevice();
             MemoryAllocator& memory = device.getMemory();
+            MemoryBudget& budget = device.getBudget();
             memory.refreshBudget(device.getTimeline().getNext());
-            const Testing::BudgetLimit roomy(memory, Testing::budgetForCap(device, VkDeviceSize{ 4 } << 30));
+            const Testing::BudgetLimit roomy(budget, Testing::budgetForCap(device, VkDeviceSize{ 4 } << 30));
             const VkDeviceSize essential = memory.getLargestOwed();
-            EXPECT_EQ(memory.report().mUses.mEssentialGrowth, essential);
+            EXPECT_EQ(budget.report().mUses.mEssentialGrowth, essential);
 
             // Larger than any growth the device owes already, so its own is the largest.
             const VkDeviceSize sized = std::max(VkDeviceSize{ 1 } << 20, essential);
@@ -400,15 +403,15 @@ namespace Rtx
                     .mUsage = VK_IMAGE_USAGE_STORAGE_BIT },
                 "frame target");
             const VkDeviceSize frame = memory.getHeld(memory.getVideoHeap(), MemoryUse::Frame);
-            const VkDeviceSize reserve = memory.getFrameReserve();
-            memory.reserveFrame(frame);
-            EXPECT_EQ(memory.getOwedOutside(), essential) << "a reserve the targets fill owes nothing more";
-            const VkDeviceSize targeted = memory.contentCap(SlotLayout{}.mChunkBytes);
-            memory.reserveFrame(frame + 2 * sContentBlockBytes);
-            EXPECT_EQ(memory.getOwedOutside(), essential + 2 * sContentBlockBytes);
-            EXPECT_EQ(targeted - memory.contentCap(SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
+            const VkDeviceSize reserve = budget.getFrameReserve();
+            budget.reserveFrame(frame);
+            EXPECT_EQ(budget.getOwedOutside(), essential) << "a reserve the targets fill owes nothing more";
+            const VkDeviceSize targeted = budget.contentCap(SlotLayout{}.mChunkBytes);
+            budget.reserveFrame(frame + 2 * sContentBlockBytes);
+            EXPECT_EQ(budget.getOwedOutside(), essential + 2 * sContentBlockBytes);
+            EXPECT_EQ(targeted - budget.contentCap(SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
                 << "the reserve beyond the targets";
-            memory.reserveFrame(reserve);
+            budget.reserveFrame(reserve);
             device.waitIdle();
             device.collectIdle();
         }
@@ -428,6 +431,7 @@ namespace Rtx
         TEST_F(RtxMemoryTest, anArenasBlockIsContentsAndEssentialMemoryIsMadeUnderABudgetOfNought)
         {
             MemoryAllocator& memory = getDevice().getMemory();
+            MemoryBudget& budget = getDevice().getBudget();
             const std::uint32_t heap = memory.getVideoHeap();
             const auto held = [&] {
                 return std::array{ memory.getHeld(heap, MemoryUse::Frame), memory.getHeld(heap, MemoryUse::Essential),
@@ -446,7 +450,7 @@ namespace Rtx
             memory.giveBlock(std::move(*block));
             EXPECT_EQ(held()[2], before[2]) << "a block given back was still counted";
 
-            const Testing::BudgetLimit none(memory, 0);
+            const Testing::BudgetLimit none(budget, 0);
             const Bound essential = bind(getDevice(), VkDeviceSize{ 40 } << 20, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
             EXPECT_NE(essential.mMemory.getHandle(), VK_NULL_HANDLE);
         }
@@ -490,6 +494,7 @@ namespace Rtx
         TEST_F(RtxMemoryTest, aBlockPastWhatTheHeapIsHeldToIsRefusedByName)
         {
             MemoryAllocator& memory = getDevice().getMemory();
+            MemoryBudget& budget = getDevice().getBudget();
             ContentArena& arena = getDevice().getContent();
             const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
             const ArenaIndex images = arena.arenaOf(SlotKind::Image);
@@ -497,7 +502,7 @@ namespace Rtx
             std::vector<BlockIndex> arrived;
             std::vector<BlockIndex> refused;
             {
-                const Testing::BudgetLimit limit(memory, VkDeviceSize{ 1 });
+                const Testing::BudgetLimit limit(budget, VkDeviceSize{ 1 });
                 EXPECT_FALSE(memory.takeBlock(type, megabyte).has_value());
                 arena.acquire(BlockIndex(0), images, megabyte);
                 arena.awaitIdle();
@@ -522,6 +527,7 @@ namespace Rtx
         TEST_F(RtxMemoryTest, whatEachUseHoldsIsItsRangesExactly)
         {
             MemoryAllocator& memory = getDevice().getMemory();
+            MemoryBudget& budget = getDevice().getBudget();
             const std::uint32_t heap = memory.getVideoHeap();
 
             const auto held = [&] {
@@ -547,10 +553,10 @@ namespace Rtx
             // moves by a buried block of its own, and by nothing else** (`MemoryAllocator::getVideoBudget`): this
             // megabyte stands in a block it shares, which the driver counts until the block goes, so its burial takes
             // nothing off what is held.
-            const VkDeviceSize heldWith = memory.getVideoBudget().mHeld;
+            const VkDeviceSize heldWith = budget.getVideoBudget().mHeld;
             table.reset();
             EXPECT_EQ(held()[1] - before[1], requirements.size) << "a range given back before any submit ran";
-            EXPECT_EQ(memory.getVideoBudget().mHeld, heldWith)
+            EXPECT_EQ(budget.getVideoBudget().mHeld, heldWith)
                 << "a range of a shared block left the heap as it was buried";
 
             // A range the size of a block is an allocation of its own, which goes back once its frames are done: held
@@ -558,9 +564,9 @@ namespace Rtx
             std::optional<Bound> own
                 = bindAs(getDevice(), sContentBlockBytes, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MemoryUse::Essential);
             const VkDeviceSize ownSize = own->mMemory.getSize();
-            const VkDeviceSize heldOwn = memory.getVideoBudget().mHeld;
+            const VkDeviceSize heldOwn = budget.getVideoBudget().mHeld;
             own.reset();
-            EXPECT_EQ(heldOwn - memory.getVideoBudget().mHeld, ownSize) << "a buried block of its own was held";
+            EXPECT_EQ(heldOwn - budget.getVideoBudget().mHeld, ownSize) << "a buried block of its own was held";
 
             // And one on memory the host reads, which stands on this heap on a device whose memory is the system's and
             // on another on a card with memory of its own: taken off this heap as far as it stood on it.
@@ -568,9 +574,9 @@ namespace Rtx
             std::optional<Bound> staged = bindAs(getDevice(), sContentBlockBytes,
                 VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, MemoryUse::Essential);
             const VkDeviceSize stagedHere = held()[1] - essentialBefore;
-            const VkDeviceSize heldStaged = memory.getVideoBudget().mHeld;
+            const VkDeviceSize heldStaged = budget.getVideoBudget().mHeld;
             staged.reset();
-            EXPECT_EQ(heldStaged - memory.getVideoBudget().mHeld, stagedHere)
+            EXPECT_EQ(heldStaged - budget.getVideoBudget().mHeld, stagedHere)
                 << "a buried block of another heap was taken off the video heap's";
             getDevice().waitIdle();
             getDevice().collectIdle();

@@ -422,6 +422,7 @@ target_sources(
         device/memory/imagearena.cpp
         device/memory/joinedblocks.cpp
         device/memory/memory.cpp
+        device/memory/memorybudget.cpp
         device/memory/largestowed.cpp
         device/memory/owedgrowth.cpp
         device/memory/stagingring.cpp
@@ -547,11 +548,13 @@ target_sources(
                 device/memory/image.hpp
                 device/memory/chunksupply.hpp
                 device/memory/contentarena.hpp
+                device/memory/contentcap.hpp
                 device/memory/imagearena.hpp
                 device/memory/imageuse.hpp
                 device/memory/joinedblocks.hpp
                 device/memory/largestowed.hpp
                 device/memory/memory.hpp
+                device/memory/memorybudget.hpp
                 device/memory/owedgrowth.hpp
                 device/memory/referencealignment.hpp
                 device/memory/slottable.hpp

@@ -973,19 +973,8 @@ Files: `components/rtxvulkan/device/memory/*`, `device/device.*`, `device/physic
   `scene/skintables.cpp:126` and some fifteen `stageInto` sites — `HostWritten` is `DeviceLocal` since writes are
   staged, and a staged write has a tracked route and an untracked one → one `BufferKind`, every write through
   `Uploads`.
-- [ ] `device/memory/memory.hpp:203-429`, `memory.cpp:224-234,383-521` — the allocator is also the content cap's
-  policy; a refused take on a worker reads budget members the frame writes; the limit is stored twice; the cap
-  cannot be given numbers without a card → `contentCapOf`, `MemoryBudget`, `MemoryAllocator::reportHeaps`, an
-  `OwnedBy` in `ContentArena`. Test: `contentCapOf` with exact values on any machine.
 - [ ] `device/memory/contentarena.cpp:101-120` — the arena spells a second buffer by hand, a create-info literal
   that repeats `createInfoOf` → `Buffer::placed`, `Block { DeviceMemory, Buffer }`.
-- [ ] `device/memory/accelerationstructure.cpp:52-67`, `memory.cpp:71-100`, `owedgrowth.hpp:28-42`,
-  `device/commands.cpp:308-325`, `texture/texture.hpp:118-119` — four owners write their moves by hand beside the
-  `Emptying` idiom, and `Texture`'s husk still answers `getBytes()` → `Emptying` members, defaulted moves.
-- [ ] `device/memory/memory.cpp:155-157`, `memorypricing.cpp:35-51`, `device/device.cpp:76-79` — three places ask
-  the driver again what `PhysicalDevice` read, against "asked here and nowhere else" → `Profile::mUnified`, the
-  kept extension list.
-- [ ] `device/device.hpp:290` — `DeviceReport mReport` is read only inside the constructor → a parameter.
 - [ ] *plausible* `device/memory/slottable.hpp:129-163`, `gui/guidrawer.cpp:37-41`, `vulkanrenderer.cpp:584-595` —
   `finishReads` and `waitIdle` on device-local buffers guard a host write that can no longer happen, and one of
   them is a submit-and-wait on a view scene's third placement in a frame → the waits kept for descriptor sets and
@@ -1157,6 +1146,14 @@ Files: as each item names. No behaviour changes.
   some two hundred lines of tests to forbid it.
 - **`HeldRows` stands on `SlotRows`** and answers `getHolds` as the sum of its tiers, as targeted; `CountedRows`
   stays for the deformers, which state no tier.
+- **`MemoryBudget` reads the allocator through `readVideoHeap`**, the driver's budget, usage and what was let go
+  as one answer, and `owedOutsideOf` stands beside `contentCapOf`, the two halves the arena's cap and the report
+  both state. `Device::describeInFlight`, which any thread may reach, says the heaps by `reportHeaps`.
+- **Two of the four hand-written moves are defaulted over `Emptying`**, the acceleration structure's address and
+  the texture's bytes, whose husk now holds none. `DeviceMemory`, `OwedGrowth` and `LentCommands` keep theirs:
+  each assignment gives something back first (`bury`, `set(0)`, `giveBack`), which no defaulted move does.
+- **Whether the device's memory is the system's is `PhysicalDevice::isUnified`**, read off the properties it
+  keeps, where the target added a field to its profile; the offered extensions are kept as targeted.
 
 ## Declined
 

@@ -54,6 +54,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 #include <components/rtxvulkan/device/memory/uploads.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
@@ -214,7 +215,7 @@ namespace Rtx
             assert(std::ranges::all_of(mReservedUpscales, [](Upscale mode) { return mode == Upscale::Off; })
                 && "a mode reserved under no upscaler");
         }
-        mDevice.getMemory().limitBudget(options.mRun.mMemoryBudget);
+        mDevice.getBudget().limit(options.mRun.mMemoryBudget);
 
         // **NGX's hazards between its own commands on its own resources are not the renderer's to answer
         // for** (seen in Ray Reconstruction 310.9.16: a clear after its own layout transition).
@@ -344,10 +345,10 @@ namespace Rtx
 
         // **The world stays whatever the reserve does**: a reserve that moves moves the arena's cap, which residency's
         // plan follows over the next frames.
-        MemoryAllocator& memory = mDevice.getMemory();
+        MemoryBudget& memory = mDevice.getBudget();
         const VkDeviceSize reserved = memory.getFrameReserve();
         const auto reserve = [&](const VkDeviceSize bytes) {
-            memory.refreshBudget(mDevice.getTimeline().getNext());
+            mDevice.getMemory().refreshBudget(mDevice.getTimeline().getNext());
             memory.reserveFrame(bytes);
         };
 
@@ -410,7 +411,7 @@ namespace Rtx
 
         // What the video memory comes to once the frame's targets stand, and what the system leaves the
         // process beside it: the two figures a report of running short is read against.
-        report += "\nmemory\n" + describeMemory(mDevice.getMemory().report());
+        report += "\nmemory\n" + describeMemory(mDevice.getBudget().report());
         const Result<std::uint64_t, Platform::MemoryUnread> system = Platform::availableMemory();
         report += system.isOk()
             ? std::format("  system memory the process may still take: {:.1f} MiB\n", mebibytes(system.value()))
@@ -535,8 +536,7 @@ namespace Rtx
     ContentBudget VulkanRenderer::openFrame(DeviceEvents& events)
     {
         events.clear();
-        MemoryAllocator& memory = mDevice.getMemory();
-        memory.refreshBudget(mDevice.getTimeline().getNext());
+        mDevice.getMemory().refreshBudget(mDevice.getTimeline().getNext());
         ContentArena& content = mDevice.getContent();
         content.collect(events.mBlocksArrived, events.mBlocksRefused);
         // What the last wait left, and not what the queue has signalled since (`Timeline`): a slot is free on a frame
@@ -544,7 +544,7 @@ namespace Rtx
         events.mFinished = DeviceEpoch{ .mValue = mDevice.getTimeline().getKnownFinished() };
         mScenes.forEach([&](const SceneSlot slot, DeviceScene& scene) { scene.readAnswers(slot, events.mTightSizes); });
 
-        return ContentBudget{ .mCapBytes = memory.contentCap(SlotLayout{}.mChunkBytes) };
+        return ContentBudget{ .mCapBytes = mDevice.getBudget().contentCap(SlotLayout{}.mChunkBytes) };
     }
 
     void VulkanRenderer::acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes)
@@ -647,12 +647,12 @@ namespace Rtx
 
     std::optional<std::uint64_t> VulkanRenderer::getSystemHeld() const
     {
-        return mDevice.getMemory().getSystemHeld();
+        return mDevice.getBudget().getSystemHeld();
     }
 
     void VulkanRenderer::setSystemBound(const std::optional<std::uint64_t> bound)
     {
-        mDevice.getMemory().setSystemBound(bound);
+        mDevice.getBudget().setSystemBound(bound);
     }
 
     MemoryPrices VulkanRenderer::priceMemory() const
@@ -667,7 +667,7 @@ namespace Rtx
 
     MemoryReport VulkanRenderer::getMemoryReport() const
     {
-        return mDevice.getMemory().report();
+        return mDevice.getBudget().report();
     }
 
     DeviceTraffic VulkanRenderer::getTraffic() const

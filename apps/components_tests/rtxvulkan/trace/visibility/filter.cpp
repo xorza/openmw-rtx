@@ -37,6 +37,7 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -522,8 +523,8 @@ namespace Rtx::Testing
             // world stays, residency following the cap.
             EXPECT_EQ(settle(bright), lit);
             {
-                MemoryAllocator& memory = mProbe.getDevice().getMemory();
-                const Testing::BudgetLimit tight(memory, Testing::budgetForCap(mProbe.getDevice(), 0));
+                MemoryBudget& budget = mProbe.getDevice().getBudget();
+                const Testing::BudgetLimit tight(budget, Testing::budgetForCap(mProbe.getDevice(), 0));
                 mRenderer.setUpscale(Upscale::Quality);
                 mRenderer.setUpscale(Upscale::Off);
             }

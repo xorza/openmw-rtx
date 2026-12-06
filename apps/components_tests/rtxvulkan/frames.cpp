@@ -42,6 +42,7 @@
 #include <components/rtx/world/skycontent.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 #include <components/rtxvulkan/scene/sceneacceleration.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
@@ -648,14 +649,15 @@ namespace Rtx
         TEST_F(RtxFramesTest, theReserveIsTheRunningModesAndTheWorldStaysWhateverItDoes)
         {
             MemoryAllocator& memory = mProbe.getDevice().getMemory();
+            MemoryBudget& budget = mProbe.getDevice().getBudget();
             const std::uint32_t heap = memory.getVideoHeap();
             const auto worldHeld
                 = [&] { return mRenderer.describeHeld(Rtx::SceneSlot::world()).mIdentity != SceneIdentity{}; };
             const auto runAt = [&](Upscale mode) {
                 mRenderer.setUpscale(mode);
-                EXPECT_LE(memory.getHeld(heap, MemoryUse::Frame), memory.getFrameReserve())
+                EXPECT_LE(memory.getHeld(heap, MemoryUse::Frame), budget.getFrameReserve())
                     << "targets past their reserve under " << sUpscaleNames.name(mode);
-                return memory.getFrameReserve();
+                return budget.getFrameReserve();
             };
 
             ASSERT_TRUE(worldHeld());
@@ -669,7 +671,7 @@ namespace Rtx
             EXPECT_TRUE(worldHeld()) << "a reserve that shrank built again a world nothing was held back from";
 
             {
-                const Testing::BudgetLimit atTheHeap(memory, Testing::budgetForCap(mProbe.getDevice(), 0));
+                const Testing::BudgetLimit atTheHeap(budget, Testing::budgetForCap(mProbe.getDevice(), 0));
                 EXPECT_EQ(runAt(Upscale::Native), upscaled);
             }
             EXPECT_TRUE(worldHeld()) << "a reserve that grew past what content left built the world again";
@@ -684,7 +686,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), mScene, {});
             mProbe.traceFrame(ahead(), FrameOptions{ .mAccumulate = 1 });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());
-            EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), memory.getFrameReserve())
+            EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), budget.getFrameReserve())
                 << "the reserve and what a summing frame holds differ";
 
             // **And under the upscaler**, whose images the frame's arena shares with the trace's: the
@@ -692,7 +694,7 @@ namespace Rtx
             runAt(Upscale::Native);
             mProbe.traceFrame(ahead(), FrameOptions{ .mAccumulate = 1 });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());
-            EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), memory.getFrameReserve())
+            EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), budget.getFrameReserve())
                 << "the reserve and what an upscaled summing frame holds differ";
             runAt(Upscale::Off);
 
@@ -700,7 +702,7 @@ namespace Rtx
             ASSERT_TRUE(worldHeld());
             EXPECT_EQ(runAt(Upscale::Off), upscaled) << "the reserve kept no room for a mode the run named";
             {
-                const Testing::BudgetLimit atTheHeap(memory, Testing::budgetForCap(mProbe.getDevice(), 0));
+                const Testing::BudgetLimit atTheHeap(budget, Testing::budgetForCap(mProbe.getDevice(), 0));
                 EXPECT_EQ(runAt(Upscale::Native), upscaled);
                 EXPECT_TRUE(worldHeld()) << "a move between two modes the run named built the world again";
                 EXPECT_EQ(runAt(Upscale::Off), upscaled);

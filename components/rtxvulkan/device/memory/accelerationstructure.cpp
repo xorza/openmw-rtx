@@ -1,7 +1,5 @@
 #include "accelerationstructure.hpp"
 
-#include <utility>
-
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/result.hpp>
 
@@ -47,21 +45,5 @@ namespace Rtx
         AccelerationStructure made(device, VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, storage.getHandle(), 0, size);
         device.setName(made.mHandle.get(), name);
         return made;
-    }
-
-    AccelerationStructure::AccelerationStructure(AccelerationStructure&& other) noexcept
-        : mHandle(std::move(other.mHandle))
-        , mAddress(std::exchange(other.mAddress, 0))
-    {
-    }
-
-    AccelerationStructure& AccelerationStructure::operator=(AccelerationStructure&& other) noexcept
-    {
-        if (this != &other)
-        {
-            mHandle = std::move(other.mHandle);
-            mAddress = std::exchange(other.mAddress, 0);
-        }
-        return *this;
     }
 }

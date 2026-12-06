@@ -16,6 +16,7 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 
 #include "commands.hpp"
 #include "extensionfilter.hpp"
@@ -50,13 +51,12 @@ namespace Rtx
     }
 
     Device::Device(const Instance& instance, PhysicalDevice&& physicalDevice, const ShaderSet& shaders,
-        const PipelineCacheSpec& cache, DeviceReport report)
+        const PipelineCacheSpec& cache, const DeviceReport& report)
         : mPhysicalDevice(std::move(physicalDevice))
         , mInstance(instance.getHandle())
         , mValidationLog(instance.getValidationLog())
         , mWatchesSubmits(instance.watchesSubmits())
         , mShaders(shaders)
-        , mReport(std::move(report))
     {
         const Crash::NoteScope noted("making the device");
         // `ShaderSet::find` and the census's words both read the modules in name order, each name once.
@@ -64,25 +64,19 @@ namespace Rtx
             std::ranges::adjacent_find(mShaders.mModules, std::ranges::greater_equal{}, &ShaderModule::mName)
                 == mShaders.mModules.end(),
             "a shader set out of name order, or naming a module twice");
-        mPipelineReport = std::make_unique<PipelineReport>(*this, mReport.mCodeFolder);
+        mPipelineReport = std::make_unique<PipelineReport>(*this, report.mCodeFolder);
 
         // **What else needs the device is asked before it exists**, since an extension cannot be enabled
         // after `vkCreateDevice`. **Only what the device offers is enabled**: an extension the driver
         // lists but the card lacks makes `vkCreateDevice` fail. Asked of the device itself, as
         // `hasOptionalExtension` knows only the renderer's own optional list.
         std::vector<std::string> askedExtensions;
-        if (mReport.mAskedExtensions != nullptr)
+        if (report.mAskedExtensions != nullptr)
         {
-            const std::vector<VkExtensionProperties> offered = enumerateVk<VkExtensionProperties>(
-                "vkEnumerateDeviceExtensionProperties", [&](std::uint32_t* count, VkExtensionProperties* into) {
-                    return vkEnumerateDeviceExtensionProperties(mPhysicalDevice.getHandle(), nullptr, count, into);
-                });
-            std::vector<std::string_view> offeredNames;
-            offeredNames.reserve(offered.size());
-            for (const VkExtensionProperties& extension : offered)
-                offeredNames.emplace_back(extension.extensionName);
-            askedExtensions = filterOfferedExtensions(mReport.mAskedExtensions(instance.getHandle(),
-                                                          mPhysicalDevice.getHandle(), mPhysicalDevice.getDriver()),
+            const std::span<const std::string> offered = mPhysicalDevice.getOfferedExtensions();
+            const std::vector<std::string_view> offeredNames(offered.begin(), offered.end());
+            askedExtensions = filterOfferedExtensions(
+                report.mAskedExtensions(instance.getHandle(), mPhysicalDevice.getHandle(), mPhysicalDevice.getDriver()),
                 offeredNames);
         }
 
@@ -110,12 +104,12 @@ namespace Rtx
             taken[static_cast<std::size_t>(option.mOption)]
                 = std::all_of(option.mExtensions.begin(), option.mExtensions.end(),
                     [&](const char* const name) { return mPhysicalDevice.hasOptionalExtension(name); });
-        taken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= mReport.mCounters;
+        taken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= report.mCounters;
         taken[static_cast<std::size_t>(DeviceOption::PresentFencesExt)]
             &= !taken[static_cast<std::size_t>(DeviceOption::PresentFences)];
-        taken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= mReport.mCheckpoints;
-        taken[static_cast<std::size_t>(DeviceOption::BufferMarkers)] &= mReport.mMarkers;
-        taken[static_cast<std::size_t>(DeviceOption::UncachedMarkers)] &= mReport.mMarkers;
+        taken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mCheckpoints;
+        taken[static_cast<std::size_t>(DeviceOption::BufferMarkers)] &= report.mMarkers;
+        taken[static_cast<std::size_t>(DeviceOption::UncachedMarkers)] &= report.mMarkers;
         const auto has = [&](const DeviceOption option) { return taken[static_cast<std::size_t>(option)]; };
 
         // Only what is still taken is chained, into the query and into the creation alike.
@@ -247,6 +241,7 @@ namespace Rtx
             MemoryExtensions{ .mBudget = has(DeviceOption::MemoryBudget),
                 .mPriority = has(DeviceOption::MemoryPriority),
                 .mDeviceCoherent = has(DeviceOption::UncachedMarkers) });
+        mBudget = std::make_unique<MemoryBudget>(*mMemory);
         mTimeline = std::make_unique<Timeline>(*this);
         mGraveyard = std::make_unique<Graveyard>(*this);
         // `new` and not `make_unique`, which the pool's private constructor does not admit.
@@ -260,7 +255,7 @@ namespace Rtx
 
         if (has(DeviceOption::PerformanceQuery))
             mZoneCounters = std::make_unique<ZoneCounters>(*this);
-        else if (mReport.mCounters)
+        else if (report.mCounters)
             Log(Debug::Warning) << "zone counters: the driver offers no VK_KHR_performance_query";
     }
 
@@ -280,6 +275,11 @@ namespace Rtx
     MemoryAllocator& Device::getMemory() const
     {
         return *mMemory;
+    }
+
+    MemoryBudget& Device::getBudget() const
+    {
+        return *mBudget;
     }
 
     VkPipelineCache Device::getPipelineCache() const
@@ -330,7 +330,7 @@ namespace Rtx
 
     std::string Device::describeInFlight() const
     {
-        return Rtx::describeInFlight(mTimeline->getNext() - 1, mTimeline->getKnownFinished(), mMemory->report());
+        return Rtx::describeInFlight(mTimeline->getNext() - 1, mTimeline->getKnownFinished(), mMemory->reportHeaps());
     }
 
     void Device::setNameImpl(VkObjectType type, std::uint64_t handle, const char* name) const

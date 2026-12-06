@@ -7,6 +7,7 @@
 
 #include <volk.h>
 
+#include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slotledger.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
@@ -66,6 +67,10 @@ namespace Rtx
             DeviceMemory mMemory;
             Owned<VkBuffer, vkDestroyBuffer> mBuffer;
         };
+
+        /// The frame's thread, which asks for blocks, gives them back and reads them: the supply's thread makes them
+        /// and touches nothing here.
+        OwnedBy mThread;
 
         const Device& mDevice;
         ChunkSupply mSupply;

@@ -29,6 +29,7 @@ namespace Rtx
     class ValidationLog;
     class ContentArena;
     class MemoryAllocator;
+    class MemoryBudget;
     class NotFiniteCensus;
     class Timeline;
     class PipelineCache;
@@ -134,7 +135,7 @@ namespace Rtx
         ///        pipeline is compiled from source every run.
         /// @param report what the pipelines are made to say of themselves (`PipelineReport`).
         Device(const Instance& instance, PhysicalDevice&& physicalDevice, const ShaderSet& shaders,
-            const PipelineCacheSpec& cache, DeviceReport report);
+            const PipelineCacheSpec& cache, const DeviceReport& report);
         ~Device();
 
         /// Pinned: every resource holds it by reference, and its allocator its physical device's heaps.
@@ -159,6 +160,10 @@ namespace Rtx
         /// hundred images. Not const although the device is, because every resource that asks holds
         /// the device by const reference.
         MemoryAllocator& getMemory() const;
+
+        /// What the device's thread decides of the video heap: the limits, the frame's reserve and the content
+        /// arena's cap (`MemoryBudget`). The device's thread's alone.
+        MemoryBudget& getBudget() const;
 
         /// The memory content stands in, which residency names by block (`ContentArena`).
         ContentArena& getContent() const { return *mContent; }
@@ -288,7 +293,6 @@ namespace Rtx
         bool mWatchesSubmits = false;
 
         ShaderSet mShaders;
-        DeviceReport mReport;
 
         // Last, so that they are torn down first, and in this order: everything after the graveyard buries
         // into it as it goes, the graveyard ends what it holds against the clock and gives memory back to
@@ -296,6 +300,7 @@ namespace Rtx
         // last of all.
         std::unique_ptr<PipelineCache> mPipelineCache;
         std::unique_ptr<MemoryAllocator> mMemory;
+        std::unique_ptr<MemoryBudget> mBudget;
         std::unique_ptr<Timeline> mTimeline;
         std::unique_ptr<Graveyard> mGraveyard;
         std::unique_ptr<CommandPool> mPool;

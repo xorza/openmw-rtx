@@ -181,6 +181,7 @@ target_sources(
         rtxvulkan/device/extensionfilter.cpp
         rtxvulkan/device/faultreport.cpp
         rtxvulkan/device/instance.cpp
+        rtxvulkan/device/memory/contentcap.cpp
         rtxvulkan/device/memory/formats.cpp
         rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp

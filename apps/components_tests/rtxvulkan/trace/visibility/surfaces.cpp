@@ -269,7 +269,7 @@ namespace Rtx::Testing
             TextureData second = describeTexel(blueTexel, scene.materials().getRows()[blue].mDiffuse);
             second.mName = "blue";
             {
-                const Testing::BudgetLimit none(mProbe.getDevice().getMemory(), 0);
+                const Testing::BudgetLimit none(mProbe.getDevice().getBudget(), 0);
                 Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), scene, std::span(&second, 1));
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             }

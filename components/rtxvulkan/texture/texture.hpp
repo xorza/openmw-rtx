@@ -14,6 +14,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/misc/result.hpp>
+#include <components/rtx/common/emptying.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slots.hpp>
@@ -172,7 +173,9 @@ namespace Rtx
         ImageShape mShape;
 
         TextureWrap mWrap = TextureWrap::Repeat;
-        VkDeviceSize mBytes = 0;
+
+        /// Nought again once moved from: a husk stands nothing, and counted, its bytes were counted twice.
+        Emptying<VkDeviceSize> mBytes;
     };
 
     /// What a texture array stands: how many of its slots hold a texture, and what those come to, kept as each slot
