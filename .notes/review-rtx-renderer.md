@@ -65,24 +65,26 @@ enum class StopEnd : std::uint8_t { Measured, PassedOver, Failed };
 class RunSequence
 {
 public:
-    RunSequence(std::size_t stops, WhenAStopFails whenAStopFails);
+    explicit RunSequence(WhenAStopFails whenAStopFails);
     const RunPhase& getPhase() const;
     const Running* running() const;
+    void adopted(std::size_t stops);
     void began(std::size_t stop);
     void ended(StopEnd how, std::optional<std::uint32_t> probe);
     void probed();
     void abandoned();
-    void planned(std::size_t stops);
 private:
-    RunPhase mPhase;
-    std::size_t mStops;
+    RunPhase mPhase = AwaitingStop{ 0 };
+    std::optional<std::size_t> mStops;
     WhenAStopFails mWhenAStopFails;
 };
 ```
 
 Where a run stands, and the only writer of it. Invariant: a transition exists only from a phase that has it, held by
 `std::visit` over the variant and an assert in each member; no world, so `RtxRunSequenceTest` drives every row of the
-table. `planned` is a tour's late count, legal in `AwaitingStop{0}` alone.
+table. The count arrives one way, `adopted`, once, before the first `began`: `Session::adoptStops` calls it for a run
+that states its stops and for a tour that plans them. `adopted(0)` is `Done`. `ended(Failed, …)` is `Done` under
+`WhenAStopFails::EndsTheRun` and the next stop otherwise; a probe is legal after `Measured` alone.
 
 ```cpp
 // apps/rtxtool/session.hpp
@@ -100,8 +102,9 @@ void RunRecord::begin(const SessionRequest& request, const std::optional<Platfor
 void RunRecord::expect(std::span<const Stop> stops, const SessionRequest& request);
 
 // apps/rtxtool/measurer.hpp
-enum class Closing : std::uint8_t { Measured, Unmeasured };
-BenchPlace Measurer::close(Closing how, const Stop& stop, const Rtx::SceneDesc& scene);
+BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report, float travelled, StopWriter& writer);
+void Measurer::leave();
 
 // apps/rtxtool/model/measurewindow.hpp
 std::optional<bool> MeasureWindow::takePendingCrossing();
@@ -111,8 +114,21 @@ std::optional<bool> MeasureWindow::takePendingCrossing();
 the world first stands for a tour: it asks `refusalUnder`, settles the lengths, calls `RunRecord::expect` and both
 reserves, once. `mRequest` is `const`, so nothing rewrites it under `Measurer`'s reference. `RunRecord::begin` takes
 the machine's baseline once; `expect` holds what depends on the stops. `RunRecord::save` writes the header with the
-first place or at `finish`, never before. `Measurer::close` runs on every way out of a stop: it stops the card watch,
-the thread counters and the perf fifo, advances the refused-texture mark and counts a pending crossing.
+first place or at `finish`, never before.
+
+A stop the measurer began ends one of two ways: `finish`, as now, for a stop that measured, or `leave` for one that
+failed or was abandoned after `begin`. Both end in one private closing that stops the card watch, the thread counters
+and the perf fifo, and `begin` asserts the stop before was closed, so a way out that forgets is loud at the next stop.
+`finish` counts `takePendingCrossing` at the last frame's own time. The refused-texture mark is read at the stop's
+first frame (`scene.refusals().count()` in `Measurer::frame`) and no longer carried from the stop before, so no way
+out has to advance it. `Session` ends a stop in three places and each tells the sequence how:
+
+- `beginStop`, the staging refused: nothing began; `mSequence.ended(PassedOver, {})`.
+- `frame`, `Verdict::Failed`: `mMeasurer.leave()`, the failure recorded, `mSequence.ended(Failed, {})`.
+- `endStop`: `mMeasurer.finish(…)`, the place recorded, then `ended(Failed, {})` where the measurer names a failure
+  and `ended(Measured, probe)` otherwise.
+
+`abandon` calls `leave` where a stop is running and unfinished, then `mSequence.abandoned()`.
 
 #### The harness's nouns
 
@@ -123,7 +139,7 @@ struct PlaceSky { std::optional<float> mHour; std::optional<std::int32_t> mDay;
 struct Place    { std::string mName; std::string mNote; Stand mStand; PlaceSky mSky; };
 
 // apps/rtxtool/model/viewfile.hpp
-struct View { Place mPlace; std::optional<Route> mRoute; };
+struct View { Place mPlace; std::optional<Route> mRoute; WhenAbsent mWhenAbsent = WhenAbsent::Fails; };
 std::vector<View> readViews(const BlockFile& file);
 Stop stopFor(const View& view, const PlaceSky& given);
 
@@ -136,8 +152,7 @@ using BenchSpan = std::variant<Frames, Seconds, UntilClosed>;
 // apps/rtxtool/model/benchrun.hpp
 struct Stands {};
 using Motion = std::variant<Stands, Route, CameraTrack>;
-using Length = std::variant<BenchSpan, HeldFrames>;
-struct Schedule { Motion mMotion; Length mLength; /* the rest as now */ };
+struct Schedule { Motion mMotion; /* mSpec, mAccumulate, mHeld and the rest as now */ };
 struct Stop { Place mPlace; StopSky mSky; Schedule mSchedule; Actions mActions; WhenAbsent mWhenAbsent; };
 
 // apps/rtxtool/model/camerapath.hpp
@@ -150,10 +165,12 @@ class CameraTrack { public: CameraTrack(CameraPath path, std::span<const KeyTimi
 ```
 
 A `Place` is where and under what sky; a `View`, a film key's place, a finding's place, the standing note and where a
-run was left are each a `Place`, and only a `Stop` carries a schedule and actions. `Motion`, `BenchSpan` and `Length`
-make a stop with a route and a track, or a span of frames and seconds, unrepresentable. The path owns where a key
-stands and the timings say when: `CameraTrack`'s constructor asserts one timing a path point, and no leg or take
-carries the eyes twice. `StopSky` keeps what only a run has (`mTurnThrough`, `mClockTimes`) beside a `PlaceSky`.
+run was left are each a `Place`, and only a `Stop` carries a schedule and actions. `chooseViews` answers views, and
+marks the ones it chose by "every view" `WhenAbsent::Skips`. `Motion` and `BenchSpan` make a stop with a route and a
+track, or a span of frames and seconds, unrepresentable; `BenchSpan::getFrames`, `empty` and `isUntilClosed` stay, as
+visits. The path owns where a key stands and the timings say when: `CameraTrack`'s constructor asserts one timing a
+path point, and no leg or take carries the eyes twice. `StopSky` keeps what only a run has (`mTurnThrough`,
+`mClockTimes`) beside a `PlaceSky`.
 
 ```cpp
 // apps/rtxtool/plans.hpp
@@ -186,10 +203,11 @@ public:
 class StandWait
 {
 public:
-    enum class Verdict : std::uint8_t { Whole, CoverAgain, AwaitCell, GaveUp };
-    StandWait(Rtx::HoldTier tier, std::chrono::steady_clock::duration patience);
-    Verdict covered(const Rtx::WorldLack& lack, std::uint32_t nearCells, std::chrono::steady_clock::time_point now);
-    std::chrono::duration<double> sinceLastCover(std::chrono::steady_clock::time_point now, bool statedStep);
+    struct Covered { Rtx::WorldLack mLack; Rtx::WorldLack mNearLack; };
+    enum class Next : std::uint8_t { Whole, CoverAgain, AwaitCell, GaveUp };
+    explicit StandWait(std::chrono::steady_clock::duration patience);
+    bool begin(const Covered& first, std::chrono::steady_clock::time_point now);
+    Next covered(const Covered& after, std::chrono::steady_clock::time_point now);
     Rtx::JobProgress getProgress() const;
     Rtx::CrossingHold getHold(std::chrono::steady_clock::time_point now) const;
 };
@@ -202,8 +220,14 @@ OffscreenTrace(const PictureHost& host, const ViewRequest& request);
 
 `ContentPipeline` is pinned and declares the store, the kept sources, the two derivations, the hands and what was
 handed to the managers in the one order they are made and ended in; `attach` is called once and asserts it.
-`StandWait` is the wait's rule with no device and no clock of its own: wholeness is `Rtx::WorldLack`'s, the one
-statement of it, and `sinceLastCover` is what a covered frame hands residency, nought under a stated step.
+`StandWait` is the wait's rule with no device and no clock of its own. The caller covers a frame and hands what it
+left: `mLack` for the tier the change waits on (its `mArriving` set where the whole reach is waited for and the
+hand-over did more than place) and `mNearLack` by the game's own near rule. What is left is nought where
+`mLack.isWhole()`, `Rtx::WorldLack`'s one statement of it, and else its cells and missing residents, one at the
+least. `begin` takes the first cover and answers whether there is anything to wait for; `covered` answers `Whole`,
+`GaveUp` once `patience` has passed since the count last fell, `AwaitCell` where this cover came no nearer than the
+one before, and `CoverAgain` otherwise. The screen's own patience a call stays the caller's loop. It counts its
+covers and keeps when the near rule first stood, which `getHold` reports.
 `PictureHost` holds references, so a picture cannot be made before the residency and the hands exist;
 `WalkContext` keeps `mTraversals` and `mContent` and loses its two pointers, and `SceneExtractor::getContext` goes.
 
@@ -218,7 +242,8 @@ public:
     void updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated);
     void removeCell(const MWWorld::CellStore& cell, const MWWorld::Ptr& player);
     void strike(const Misc::WorldPosition& at);
-    std::span<const WaterRing> decide(const MWBase::World& world, const WaterState& water, bool simulated);
+    template <std::predicate<const MWWorld::ConstPtr&> Wades>
+    std::span<const WaterRing> decide(const WaterState& water, bool simulated, Wades wades);
 };
 
 // apps/openmw/mwrender/sceneframe.hpp
@@ -236,8 +261,14 @@ Rtx::DebugLines DebugWalk::walk(osg::Node& root, std::uint32_t view, const Rtx::
 
 The game decides a frame's rings once, above the seam, on the main thread before the frame is described; the frame
 carries them, and `addWaterRippleEmitter`, `removeWaterRippleEmitter` and `emitWaterRipple` leave
-`MWRender::Renderer`. `updatePtr` is what today's list never hears. The world is a parameter of `decide`, so the
-list's rules are tested against a fake. The debug walk accumulates in `osg::Matrixd` and lays each vertex with
+`MWRender::Renderer`. `updatePtr` is what today's list never hears; the player's handle is renewed by
+`RenderingManager::setupPlayer`, which removes and adds it at every change, so the walk's own refresh of it goes.
+`decide` presses a ring at each kept actor's `getWorldPosition()` for which `wades` answers, and at each strike near
+enough the surface (`strikesWater`), and clears the strikes; a frame the simulation stood still on decides none and
+keeps its strikes, and hidden water drops them, as `RippleEmitters::update` does now. `RenderingManager` hands `wades`
+as `isWading` over its world; a test hands a lambda, since `MWBase::World` is 188 pure virtuals no fake stands in for.
+`WaterRing` is the seam's own type and not `Rtx::RippleImpulse`: `sceneframe.hpp` includes nothing of the core, and
+the ray tracer copies one into the other. The debug walk accumulates in `osg::Matrixd` and lays each vertex with
 `origin.about(Misc::WorldPosition(...))`, the one narrowing every drawn place takes.
 
 #### The mirror and the ring
@@ -249,7 +280,6 @@ struct WalkTold { std::size_t mFrame = 0; std::optional<ViewBasis> mEye; std::sp
 class WorldWalk
 {
 public:
-    SceneAdopter& adopter();
     ExtractionStats end();
 };
 
@@ -258,7 +288,10 @@ class SceneExtractor
 public:
     void stepClock(double seconds, double step);
     ExtractionStats extract(const osg::Node& node, const osg::Matrixd& place, std::size_t anchor, const WalkTold& told);
+    ExtractionStats extractPrecipitation(const osg::Node* fall, const Misc::WorldPosition& eye, std::size_t anchor,
+        const WalkTold& told);
     [[nodiscard]] WorldWalk beginWorld(const osg::Node& root, std::size_t anchor, const WalkTold& told);
+    void detach();
 };
 
 // components/rtx/mirror/statesetanimator.hpp
@@ -272,8 +305,8 @@ public:
     std::uint32_t getPastRoom() const;
 };
 
-// components/rtx/mirror/chainkeys.hpp
-const osg::StateSet* ChainKeys::hold(const osg::StateSet* above, const osg::StateSet* own);
+// components/rtx/mirror/chainkeys.hpp: keyOf as now, and
+void ChainKeys::hold(const osg::StateSet* key);
 void ChainKeys::drop(const osg::StateSet* key);
 
 // components/rtx/renderer/sceneuploader.hpp
@@ -290,12 +323,16 @@ std::optional<std::size_t> CellTable::findOwed(ReadKind kind, const CellTarget& 
 ```
 
 A walk's inputs are read at its call: `WalkTold` replaces `setEye`, `setJumped` and `setSimulationTime`, and no span
-outlives the call that borrowed it. `WorldWalk` is the world's walk as a scope its owner sequences
-(`WorldMirror::mirror` opens it, hands `walk.adopter()` to `CellStreamer::collect`, and ends it), so the extractor
-names no `CellStreamer` and the ring no extractor; an assert in `end` holds that the ring collected inside the walk.
-`ChainKeys` counts its holders in a `Reach`, as every other map of the mirror does. `HandedOver` is what one
-hand-over yielded, and `ResidencyReport` keeps only what is a frame's. `Residency::openFrame` asserts no frame is
-open and `closeFrame` that one is.
+outlives the call that borrowed it. `WorldWalk` is the world's walk as a scope its owner sequences:
+`WorldMirror::mirror` opens it, calls `CellStreamer::collect(frame, eye)` and ends it, and `WorldMirror::detach` calls
+`CellStreamer::releaseHolds` ahead of `SceneExtractor::detach`, so the extractor names no `CellStreamer`. The ring
+keeps the `SceneAdopter&` it is built with, which `WorldMirror`, pinned, wires to its extractor;
+`CellStreamer::adoptsThrough` goes. `end` thaws, flushes the emitters and makes the glows' lamps; the extractor's
+phase asserts that `retire` follows an `end`. `ChainKeys::keyOf` finds or makes a key and takes no hold;
+`MaterialResolver` and `EmitterResolver` call `hold` where they file a key and `drop` where they let one go, a pair
+holds the key above it, and `retire` erases what neither the epoch nor a hold keeps, as `Kept::retire` does.
+`HandedOver` is what one hand-over yielded, and `ResidencyReport` keeps only what is a frame's. `Residency::openFrame`
+asserts no frame is open and `closeFrame` that one is.
 
 ```cpp
 // components/rtx/mirror/cells/held.hpp
@@ -395,14 +432,27 @@ null for a map read by direction.
 static bool Store::stands(const Platform::FileStat& stat);
 void Store::writeBeside(std::string_view name, std::function<Misc::ByteBuffer()> lay);
 
-// components/rtx/common/bufferpool.hpp
-std::optional<Credit> BufferPool::reserve(std::size_t bytes);
+// components/rtx/preprocess/texturefeed.hpp
+enum class FeedAdmission : std::uint8_t { Admitted, NoRoom, NoSlot, TooLarge };
 ```
 
 `stands` is the one test of whether an entry's file counts (its size at least a trailer's), asked by `holds` and by
-`writeFile`. `reserve` answers nothing for a size past `sClassMost`, which the hand-over already treats as a refused
-texture, and a `static_assert` ties `sClassMost` to `Store::sPayloadMost`. `writeBeside` runs `lay` on the store's
+`writeFile`. A size read off a content file is checked where it enters:
+`TextureHands::ask` answers `TooLarge` for a request whose pooled bytes pass `BufferPool::sClassMost`, for ever and
+unlike `NoRoom`, and residency files the texture as refused, as it files a read that failed, and asks no more.
+`BufferPool::reserve` keeps its assert, which its one caller with the world's numbers now holds, and a
+`static_assert` ties `sClassMost` to `Store::sPayloadMost`. `writeBeside` runs `lay` on the store's
 thread, so the source index is encoded off the thread that filed the last record.
+
+#### The log
+
+```cpp
+// components/debug/debuglog.hpp (upstream)
+namespace Debug { [[nodiscard]] std::unique_lock<std::mutex> lockLog(); }
+```
+
+The mutex a `Log` line holds while it is written and its listener called, lent to `Debug::setLogListener`, which
+assigns under it. A raw `std::cout` write that goes round `Log` is no better synchronised than it is today.
 
 #### The backend's memory
 
@@ -440,33 +490,60 @@ public:
     void holdOutside(VkDeviceSize bytes);
     void limit(std::optional<VkDeviceSize> bytes);
     void setSystemBound(std::optional<VkDeviceSize> bound);
-    void refresh();
+    std::optional<VkDeviceSize> getSystemHeld() const;
+    VideoBudget getVideoBudget() const;
+    VkDeviceSize getOwedOutside() const;
     VkDeviceSize contentCap(VkDeviceSize transitBytes) const;
+    MemoryUses uses() const;
     MemoryReport report() const;
 private:
     OwnedBy mThread;
+    MemoryAllocator& mAllocator;
+    std::optional<VkDeviceSize> mLimit;
+    std::optional<VkDeviceSize> mSystemBound;
+    VkDeviceSize mFrameReserve = 0;
+    VkDeviceSize mHeldOutside = 0;
 };
 
 // components/rtxvulkan/device/memory/memory.hpp
 class MemoryAllocator
 {
 public:
-    /* take x3, takeBlock, giveBlock: as now */
+    /* take x3, takeBlock, giveBlock, refreshBudget, getBlockCount: as now */
     void setBlockLimit(VkDeviceSize bytes);
-    HeapCounts snapshot() const;
+    MemoryReport reportHeaps() const;
+};
+
+// components/rtxvulkan/device/buffermarkers.hpp
+class MarkerRing
+{
+public:
+    static constexpr std::uint32_t sKept = 256;
+    std::uint32_t mark(const Checkpoint& checkpoint);
+    const Checkpoint* find(std::uint32_t marker) const;
+private:
+    std::array<Checkpoint, sKept> mCheckpoints{};
+    std::uint32_t mCount = 0;
 };
 
 // components/rtxvulkan/device/faultreport.hpp
-const Checkpoint* FaultReport::keep(const Checkpoint& checkpoint) const;
+void FaultReport::checkpoint(VkCommandBuffer commands, const Checkpoint& checkpoint) const;
 ```
 
 A buffer's kind is its memory and nothing else, and `Uploads` is the one route of a staged write, whose destructor
 asserts that nothing staged was left unordered; `stageInto`, `Batch::stageRuns` and `orderStagedWrites` become what
 `Uploads` is written with. `MemoryAllocator` is thread-safe as it says: what is left reads atomics and the library.
-`MemoryBudget` is the device's thread's, asserted in every member; a refused take on a worker builds its message from
-`snapshot()` alone. `contentCapOf` is the cap's formula with exact numbers in and out. `ContentArena` takes an
-`OwnedBy` as `Timeline` and `CommandPool` have. `FaultReport::keep` copies a checkpoint into a ring of values and
-hands back the address the queue is given, so no timer's reuse can rewrite what a fault names.
+`reportHeaps` is the report's heaps with the library's own budgets and no `MemoryUses`, and is what a refused take
+describes itself with, on any thread. `MemoryBudget` is the device's thread's, asserted in every member: it holds the
+four settings, each written in one place, `limit` being the one writer of the limit and the caller of
+`setBlockLimit`; `report` is `reportHeaps` with the limit and the system's bound laid over the budgets and `uses`
+filled. `contentCapOf` is the cap's formula with exact numbers in and out. `ContentArena` takes an
+`OwnedBy` as `Timeline` and `CommandPool` have. A checkpoint the queue names is a number into `MarkerRing`, which
+keeps the last 256 by value: AMD's buffer markers write the number, as now, and NVIDIA's checkpoints carry the same
+number as their opaque marker in place of an address into a timer. `find` answers nothing for nought and for a
+number more than `sKept` behind, which the report already words as a checkpoint the host no longer names, so a stale
+one is caught and never misread. `FaultReport` owns the one ring for both routes, and `GpuTimer::Zone` keeps no
+checkpoint.
 `AccelerationStructure`, `DeviceMemory`, `OwedGrowth`, `LentCommands` and `Texture` hold `Emptying` members and
 default their moves. `PhysicalDevice::Profile` gains `bool mUnified` and `PhysicalDevice` keeps its extension list;
 `Device::Device` reads its `DeviceReport` as a parameter and stores none.
@@ -574,12 +651,11 @@ OMW::Engine                                                     main thread
 │  │  │  ├─ owns MeshResolver, MaterialResolver, EmitterResolver, FrozenRoots
 │  │  │  ├─ owns StateSetAnimator
 │  │  │  └─ owns ChainKeys                                      holders counted in a Reach
-│  │  └─ owns CellStreamer
+│  │  └─ owns CellStreamer                                      borrows SceneAdopter& (the extractor, its sibling)
 │  │     ├─ owns CellSupply: Monitor { CellTable, returns }     [thread: the reader]
 │  │     ├─ owns CellHolds
 │  │     └─ owns CellPlacer: CellRows<HeldCell>
 │  │        └─ HeldCell owns HeldReference[], Placement[]       handle PlacementIndex → PlacementTable
-│  ├─ owns StandWait                                            built for one wait, by value
 │  ├─ owns ViewQueue                                            borrows TracedView*, TracedOverlay* (each registers)
 │  ├─ owns SkyReader, DebugWalk, FrameReader, FrameTimer
 │  ├─ const RunSetup
@@ -602,7 +678,7 @@ VulkanRenderer (pinned)                                         the device's thr
 │  ├─ owns Timeline, Graveyard (mutex), CommandPool, StagingRing
 │  ├─ owns ContentArena                                         OwnedBy; ChunkSupply [thread], two bounded queues
 │  │  └─ Block { DeviceMemory, Buffer (placed) }
-│  └─ owns PipelineReport, FaultReport { ring of Checkpoint values, BufferMarkers }
+│  └─ owns PipelineReport, FaultReport { MarkerRing: 256 Checkpoint values by number; BufferMarkers }
 ├─ owns FrameRing, PresentTarget, Presenter, GuiDrawer, DisplayChain, Upscaler
 ├─ owns ScenePasses, SceneSlots → DeviceScene
 │  ├─ owns SceneBuffers { Tables: array<GrowableBuffer, FrameTable> a slot }, SkinTables, TextureArray
@@ -634,10 +710,10 @@ Replaced:
 - `RippleEmitters`' kept `MWWorld::ConstPtr` list below the seam → `WaterWakes` above it.
 - `MemoryAllocator::mBudgetLimit`, `mFrameReserve`, `mSystemBound`, `mHeldOutside`, plain members read from any
   thread, and `mBlockLimit` beside `mBudgetLimit` → `MemoryBudget` on the device's thread and one atomic limit.
-- `GpuTimer::Zone::mCheckpoint`'s address handed to the queue from `PictureTracer`'s one timer → a value in
-  `FaultReport`'s ring.
+- `GpuTimer::Zone::mCheckpoint`'s address handed to the queue, and `MarkerRing`'s pointers to the same storage → a
+  number into `MarkerRing`'s values.
 - `Debug`'s one log listener, replaced mid-run with no lock (`session.cpp`) → the setter takes the log's lock
-  (upstream, needs the user's yes).
+  (upstream, approved 2026-12-06).
 - `FrameReader`'s frozen `osg::Image`, held by the texture and by `SharedTexture::mSeen` for the session → written
   once through `MyGUIRtx::Texture::lock`.
 - `Measurer`'s `const SessionRequest&` to a request its owner rewrites → the request is `const`.
@@ -682,13 +758,13 @@ Engine::go, a frame                                             main thread
 ├─ Engine::frame: scripts, physics, World::update
 │  └─ RenderingManager::standWhole(WorldChanged{ WorldPosition })   [noexcept]
 │     └─ RtxRenderer::standWhole
-│        ├─ StandWait wait(tier, patience)
-│        └─ loop: coverFrame(wait.sinceLastCover(now, stated))        [GPU]
-│           ├─ Residency::openFrame(step) ... closeFrame              asserts one open
-│           └─ wait.covered(lack, nearCells, now) -> Verdict
+│        ├─ StandWait wait(patience); coverFrame; wait.begin(Covered, now) -> bool
+│        └─ loop: coverFrame(frame, view, report)                     [GPU]
+│           ├─ Residency::openFrame(residencyStep(now)) ... closeFrame   asserts one open
+│           └─ wait.covered(Covered, now) -> Next
 ├─ RenderingManager::describeFrame
 │  └─ FrameDescriber::describe -> const SceneFrame&
-│     ├─ WaterWakes::decide(world, water, simulated) -> span<WaterRing>
+│     ├─ WaterWakes::decide(water, simulated, wades) -> span<WaterRing>
 │     └─ make(sources, place, deltaTime, paused, jumped)
 ├─ RenderingManager::renderFrame -> RtxRenderer::drawFrame            [throws]
 │  ├─ Residency::openFrame(step)
@@ -697,12 +773,12 @@ Engine::go, a frame                                             main thread
 │  │  ├─ SceneExtractor::extract(precipitation, place, anchor, WalkTold)
 │  │  ├─ CellStreamer::follow(WorldAround)
 │  │  ├─ SceneExtractor::beginWorld(root, anchor, WalkTold) -> WorldWalk
-│  │  ├─ CellStreamer::collect(walk.adopter(), frame, eye)           [locks]
+│  │  ├─ CellStreamer::collect(frame, eye)                           [locks]
 │  │  │  ├─ CellSupply::retarget(target) | awaitOwed(target) | collectFiled | adoptCell
-│  │  │  ├─ CellHolds::adoptParts(model, adopter)
+│  │  │  ├─ CellHolds::adoptParts(model, SceneAdopter&)              the ring's own borrow
 │  │  │  └─ CellPlacer::place: per held cell, per HeldReference: asks, turn [0, mShown), stand
 │  │  └─ WorldWalk::end() -> ExtractionStats
-│  ├─ SceneDesc::addRipples(frame.mRings)
+│  ├─ WorldMirror::addRipples(frame.mRings)                           a WaterRing copied to a RippleImpulse
 │  ├─ traceWorld
 │  │  ├─ handScene(scenes, handing) -> SceneUpload
 │  │  │  └─ Residency::handOver(what) -> HandedOver                   [GPU: one submit]
@@ -734,23 +810,24 @@ TraceChain::record(commands, TraceRecording) -> TraceResult     per trace
 └─ CompositePass::record(commands, Composition)                      [GPU]
 
 MemoryAllocator::take (any thread)                              a refusal
-└─ checkTaken -> describeRefusedTake(..., snapshot())                [fallible: DeviceError]
+└─ checkTaken -> describeRefusedTake(..., reportHeaps())                [fallible: DeviceError]
 VulkanRenderer::openFrame (the device's thread)
-└─ MemoryBudget::refresh; contentCap(transit) -> contentCapOf(CapTerms)
+└─ MemoryAllocator::refreshBudget(frame); MemoryBudget::contentCap(transit) -> contentCapOf(CapTerms)
 
 Session::beforeFrame                                            the harness, per frame
 ├─ AwaitingStop: beginStop
 │  ├─ a tour, once: adoptStops(plan(timescale), traced, input)       [fallible: refused]
-│  │  └─ refusalUnder; settleUnder; RunRecord::expect; reserve; RunSequence::planned
+│  │  └─ refusalUnder; settleUnder; RunRecord::expect; reserve; RunSequence::adopted
 │  ├─ Staging::stage(Stop, request) -> Result<Hold, string>          [world] [fallible: passed over]
 │  └─ CameraDriver::begin; Measurer::begin; RunSequence::began
 └─ Running: clock, keys, CameraDriver::step(Stop, measured, seconds)
 Session::frame(FrameContext, FrameReport)
 ├─ Measurer::frame -> Verdict
-└─ Ended | failed | passed over: endStop(StopEnd)
-   ├─ Measurer::close(Closing, stop, scene) -> BenchPlace            [GPU drain] [I/O]
+├─ Failed: Measurer::leave(); RunRecord::fail; RunSequence::ended(Failed, {})
+└─ Ended: endStop
+   ├─ Measurer::finish(stop, context, report, travelled, writer) -> BenchPlace   [GPU drain] [I/O]
    ├─ RunRecord::add; TourWatch::endLeg; RunRecord::save             [thread]
-   └─ RunSequence::ended(how, probe)
+   └─ RunSequence::ended(Measured | Failed, probe)
 
 ContentPreprocessor::prepareChain (a prepare hand)              the loading screen
 ├─ Store::holds(key) -> Store::stands(stat)
@@ -786,7 +863,8 @@ The module graph has ten cycles today. After the plan:
 - **`rtxvulkan/trace`: `fogvolume` → `tracekernels` → `traceinputs` → `fogvolume`, `tracemedia`** (4 modules). Cut at
   `fogvolume.cpp:31`, the images' owner recording passes with the kernels: `recordFog` moves to `fogrecord`.
 - **`rtx/mirror`: `sceneextractor` ↔ `cells/cellstreamer`** through `SceneAdopter` and a forward declaration, which
-  the include graph does not show. Cut at `sceneextractor.cpp:29`: the walk is a scope its owner sequences.
+  the include graph does not show. Cut at `sceneextractor.cpp:29`: the walk is a scope its owner sequences, and
+  the ring's edge to the extractor through `SceneAdopter` is the one that stays.
 - **`rtx/mirror/cells`: `celltable` ↔ `cellsupply`.** Cut at `celltable.cpp:15`: `CellReturns` moves to its own
   header.
 - **`rtxtool/model`: `camerapath` ↔ `cameratrack`.** Cut at `camerapath.cpp:10`: the path takes `PathPoint`s.
@@ -813,25 +891,28 @@ The module graph has ten cycles today. After the plan:
   world, which test the double.
 - **What one call needs is a parameter and what it yields is its return** (`WalkTold`, `HandedOver`,
   `SpriteBin::take`, `CellTable::findOwed`), as Core Guidelines
-  [I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-typed) and
-  [F.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-out-multi). Refused: setters entered and
-  left around the call, whose forgotten reset is a later walk's fault.
+  [I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-explicit), "make interfaces explicit", and
+  [F.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-out), return values over output state.
+  Refused: setters entered and left around the call, whose forgotten reset is a later walk's fault.
 - **The world's walk is a scope its owner sequences**, RAII as
   [R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii), and pushing the branch up to the one
   parent as matklad's ["push ifs up"](https://matklad.github.io/2023/11/15/push-ifs-up-and-fors-down.html). Refused:
-  the ring as a parameter of `extractWorld`, kept so "no caller can forget it": it costs a callback interface of one
-  implementer and a cycle, for one caller in the game and one in the harness; `[[nodiscard]]` and an assert in `end`
-  hold the same promise.
+  the ring as a parameter of `extractWorld`, kept so "no caller can forget it": it costs a cycle, for one caller in
+  the game and one in the harness, and a walk whose ring was not collected sweeps the whole ring's ground, which no
+  picture hides; a witness value `collect` returns and `end` takes, a type for two call sites; `SceneAdopter`
+  dropped for the extractor itself, since it narrows what the ring may call and keeps the ring's headers off the
+  resolvers'.
 - **A key's holders are counted by the table that owns it.** A use count is no basis for logic: C++17 deprecated
   `shared_ptr::unique` for that reason ([P0521R0](https://open-std.org/JTC1/SC22/WG21/docs/papers/2016/p0521r0.html)),
-  and OSG's count has the same promise. Refused: today's count less the sink's copies, which any later `ref_ptr`
-  changes silently.
+  and nothing in OSG promises more of `referenceCount()`. Refused: today's count less the sink's copies, which any
+  later `ref_ptr` changes silently.
 - **The ring keeps one record a reference and a run of placements under it**, the parent-and-children normal form of
-  Fabian's [Data-Oriented Design](https://www.dataorienteddesign.com/dodbook/). **A placement keeps its transform.**
-  Refused: composing it where a placement stands, which would take a placement from about 136 bytes to 20 and is the
-  larger saving, because it is work on the frame a crossing's cells enter the reach on, made again each time a
-  placement leaves and returns, where the rule is that a frame reads what it was handed; a measurement that the 64
-  bytes matter more than that frame would reopen it. Not the refused "held row's trim": the rows keep their room.
+  Fabian's [Data-Oriented Design](https://www.dataorienteddesign.com/dodbook/). **A placement keeps its transform**
+  (the user's decision, 2026-12-06): 96 bytes where it is 136 and a 12-byte index entry, measured. Refused:
+  composing it where a placement stands, about 32 bytes and the larger saving, because the product moves onto the
+  frame a cell enters the reach, where a row of cells can enter at once, and is made again each time a placement
+  leaves and returns, where the rule is that a frame reads what it was handed; it is measured on a tour first, as
+  the ring's other trims were. Not the refused "held row's trim": the rows keep their room.
 - **What stands in a texture slot is a `std::variant` with no second tag**, as
   [C.181](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ru-naked). Refused: one enum and a `kindOf`
   at three sites over today's fields, which leaves a row able to say `File` with a ground's material.
@@ -848,15 +929,18 @@ The module graph has ten cycles today. After the plan:
   from its [budget query](https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/staying_within_budget.html).
   Refused: a mutex over the budget's members, a lock on every take for a message printed once before the process
   ends.
-- **A checkpoint the queue names is a value the fault report owns.** The driver hands back the pointer it was given
-  and never reads through it
+- **A checkpoint the queue names is a number into a ring of values, on both vendors.** NVIDIA's marker is a value
+  the driver hands back and never reads through
   ([vkCmdSetCheckpointNV](https://registry.khronos.org/vulkan/specs/1.3-extensions/man/html/vkCmdSetCheckpointNV.html)),
-  so its storage must outlive the fault. Refused: a wait before each picture's timer is reused, a stall for a
-  diagnostic.
-- **Who rings the water is decided above the seam and carried by the frame**, by `SceneFrame`'s own rule, "handed
-  down rather than reached up for". It needs the user's yes, since the rasterizer would press `frame.mRings` through
-  `RippleSimulation::emitRipple`. Refused, if the yes is not given: the fork's list alone moved above the seam, two
-  routes where there is one; then two lines in `RenderingManager::updatePtr` are the whole fix.
+  and AMD's is a 32-bit number already, which `MarkerRing` exists for: one mechanism, and a handle whose staleness
+  is a comparison. Refused: a ring of values whose address the queue is given, where a wrapped slot is read as the
+  checkpoint it no longer is; a wait before each picture's timer is reused, a stall for a diagnostic.
+- **Who rings the water is decided above the seam and carried by the frame** (the user's decision, 2026-12-06), by
+  `SceneFrame`'s own rule, "handed down rather than reached up for". Upstream's `renderingmanager.cpp` changes in
+  the ripple wrappers the fork already points at the seam, and by one line in `updatePtr`; `ripplesimulation.cpp`
+  and `water.cpp` do not, the rasterizer pressing the frame's rings through `Water::emitRipple` from `GlWorld`.
+  Refused: a fourth seam call, `updateWaterRippleEmitter`, which mends the stale handle and leaves the ray tracer
+  asking the world inside `drawFrame` beside the Lua worker, with a list no test can reach.
 - **Debug lines are laid about the frame's origin on the host**, the one narrowing a drawn place takes
   (`SceneOrigin::about`), as Unreal's translated world space
   ([Large World Coordinates rendering](https://dev.epicgames.com/documentation/en-us/unreal-engine/large-world-coordinates-rendering-in-unreal-engine-5)).
@@ -865,18 +949,27 @@ The module graph has ten cycles today. After the plan:
   zero-length file after a power loss is what an unsynced rename leaves
   ([LWN, "ext4 and data loss"](https://lwn.net/Articles/322823/)). Refused: `holds` deleting what it refuses, a
   write on the path that promises one `stat`.
+- **The log's listener is assigned under the log's own lock** (the user's decision, 2026-12-06), the lock every
+  reader of it already holds, as [CP.2](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rconc-races).
+  Refused: an atomic or a second mutex about the listener alone, a lock more a logged line for a write made three
+  times a run; leaving it, on a race that is one assignment wide.
 - **Residency's one open frame is an assert and an order**, the hook called after the close. Refused: an RAII frame,
   whose close submits to the device and may throw.
+- **An A/B of records that are not one run twice is refused, and says which premise differs**, by the posture's
+  "refusing to answer beats answering wrong" and by what `BenchHeader` says it is for. Huge pages are compared as
+  stood or not, since the share's value moves a few per cent between runs of one build and no tolerance on it has a
+  reason. Refused: the table printed under a warning, which a reader of the table's last lines does not see.
 - **Left as they are, each looked at**: `HeldRows`' layers each growing their own vector (one site each; only the
   doubled count goes); `Deformer`'s tag beside its runs; `ContentPreparation`'s hand-written wait;
-  `SceneAdopter` (it narrows what the ring may call, and stays as `WorldWalk::adopter`'s type); the device's
+  `SceneAdopter`; `Schedule::mHeld`, set by one planner and settled at the one door every stop now passes, where a
+  second stop type for the unsettled plan would cost more than its two asserts; the device's
   25-module unit; `VulkanRenderer` as a composition root.
 
 # Part two: plan
 
-Each batch leaves the build and the tests green. An item marked **upstream** changes upstream's code and waits for
-the user's yes, with its entry in `.notes/UPSTREAM.md`. An item marked *plausible* names what confirms it first.
-Whoever addresses an item deletes it.
+Each batch leaves the build and the tests green. An item marked **upstream** changes upstream's code: one marked
+approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
+*plausible* names what confirms it first. Whoever addresses an item deletes it.
 
 ## 1. Bugs with a local fix
 
@@ -898,8 +991,8 @@ Files: as each item names. Each fix comes with the test that fails without it.
   `TextureHands::serve` drops a forgotten job. Test: both through `TextureHands`.
 - [ ] *plausible* `components/rtx/common/bufferpool.cpp:112-121,146,189` — a size off a content file's header
   reaches `classBytesOf` behind an assert alone, and past `sClassMost` indexes beyond `mFree` in release →
-  `BufferPool::reserve` answers nothing past `sClassMost`, and a `static_assert` against `Store::sPayloadMost`.
-  Confirm: a `TextureHands` test asking a 32768-square `Rgb565` header.
+  `FeedAdmission::TooLarge` from `TextureHands::ask`, a refusal filed by residency, and a `static_assert` against
+  `Store::sPayloadMost`. Confirm: a `TextureHands` test asking a 32768-square `Rgb565` header.
 - [ ] `components/rtx/mirror/cells/cellplacer.cpp:285-315`, `held.cpp:46-63` — a part whose mesh `MeshResolver::adopt`
   answered `sNoRow` for becomes a placement, and standing it indexes no mesh row → `appendPlacements` skips it.
   Test: a streamer case that adopts a cell after a walk refused its template's drawable.
@@ -910,9 +1003,11 @@ Files: as each item names. Each fix comes with the test that fails without it.
   go). Test: `RtxTraceChainTest`, one lit emitter traced by a camera that draws none rests its volume.
 - [ ] `components/rtxvulkan/shaders/lib/texturing.glsl:314-316` — `spherePoint` divides by nought where the
   reflection is `(0, 0, -1)` → `max(m, 1e-6)`. `./omw kernels --against` names what moved.
-- [ ] `components/rtxvulkan/picturetracer.cpp:44,136`, `device/gputimer.cpp:86,126-128` — the picture tracer's one
-  timer rewrites checkpoint storage the queue still names, so a lost device's report can name another picture or
-  zone → `FaultReport::keep`. Test: two pictures' markers read back after the second begins.
+- [ ] `components/rtxvulkan/picturetracer.cpp:44,136`, `device/gputimer.cpp:86,126-128`,
+  `device/buffermarkers.hpp:18-48` — the picture tracer's one timer rewrites checkpoint storage the queue and the
+  marker ring still point at, so a lost device's report can name another picture or zone → `MarkerRing` of values,
+  `FaultReport::checkpoint(commands, const Checkpoint&)`, the number as NVIDIA's marker. Test: a marker read back
+  after its timer began another frame names its own checkpoint, and one 256 behind names none.
 - [ ] `apps/openmw/mwrender/rtx/rtxrenderer.cpp:1113,1165,1380,562-579` — the run hook's `drawViewsAtStop` opens
   residency frames inside the world frame's, so the totals lose that frame's hand-over and count the last picture's
   twice → the world's frame is closed before `RtxRun::frame`; `Residency::openFrame` and `closeFrame` assert.
@@ -921,12 +1016,9 @@ Files: as each item names. Each fix comes with the test that fails without it.
 - [ ] *plausible* `apps/rtxtool/measurer.cpp:360-383`, `instruments/framehashes.cpp:361-366` — the still's probe
   returns silently where its loop never met the submitted frame → a contract that it did, and `probeMoved` answering
   `std::optional<bool>`.
-- [ ] **upstream** `apps/openmw/mwrender/renderingmanager.cpp:885-889` — `updatePtr` tells the renderer nothing, so
-  an actor that walked between two loaded cells stops ringing the water once the cell it left unloads → two lines
-  forwarding to the emitters, unless batch 4's `WaterWakes` is taken, which hears it.
-- [ ] **upstream** `components/debug/debugging.cpp:55-58` — `setLogListener` assigns a global `std::function` with
-  no lock while loader, navigator and physics threads read it, and `Session::beginStop` calls it mid-run → the
-  setter takes the lock a logging thread holds.
+- [ ] **upstream, approved 2026-12-06** `components/debug/debugging.cpp:55-58`, `debuglog.*` — `setLogListener`
+  assigns a global `std::function` with no lock while loader, navigator and physics threads read it, and
+  `Session::beginStop` calls it mid-run → `Debug::lockLog`, taken by the setter. Recorded in `.notes/UPSTREAM.md`.
 
 ## 2. The harness's run as a sequence
 
@@ -945,10 +1037,12 @@ Files: `apps/rtxtool/session.*`, `measurer.*`, `model/runphase.hpp` (new), `mode
 - [ ] `model/runrecord.cpp:316-320` — `save` writes the header on its first call, which a tour's failed first leg
   reaches before any stop filled it: zero extents and a default reconstruction for the whole record → the header is
   written with the first place or at `finish`. Test: a save with no place writes no header line.
-- [ ] `measurer.cpp:167-169,391-395,457-460` — the card watch, the counters, the perf fifo and the refused-texture
-  mark are closed in `finish` alone, one of five ways out → `Measurer::close(Closing, stop, scene)` on every one.
+- [ ] `measurer.cpp:167-169,391-395,457-460`, `session.cpp:476-552` — the card watch, the counters and the perf
+  fifo are stopped in `finish` alone, one of the ways out, and the refused-texture mark is carried from the stop
+  before → `Measurer::leave`, the assert in `begin`, the mark read at the stop's first frame. Test: a stop that
+  fails after its window opened leaves the next stop's `begin` its assert satisfied and its refusals its own.
 - [ ] `model/measurewindow.cpp:32-40` — a crossing seen on a stop's last frame is handed to a frame that never
-  comes, and every eastward tour leg ends on one (`tour.cpp:152-161`) → `takePendingCrossing`, counted in `close`.
+  comes, and every eastward tour leg ends on one (`tour.cpp:152-161`) → `takePendingCrossing`, counted in `finish`.
   Test: a window whose last frame crosses.
 
 ## 3. The game-side owner in parts
@@ -962,9 +1056,12 @@ Files: `apps/openmw/mwrender/rtx/rtxrenderer.*`, `contentpipeline.*` and `standw
   twice" branch goes for an assert.
 - [ ] `rtxrenderer.cpp:709-821` — `standWhole` is 113 lines with three lambdas, six clock reads and its own
   restatement of `Rtx::WorldLack` → `StandWait`. Test: `RtxStandWaitTest`, when it gives up, what a hold reports.
-- [ ] `rtxrenderer.cpp:731-742,833` — every covered frame hands residency the loop's step again, so its clock runs
-  ahead of the wall through a wait and `Residency::sWantHold` elapses early at a crossing (*plausible* for the cost:
-  log residency's clock against the wall over one played crossing) → `StandWait::sinceLastCover`.
+- [ ] *plausible* `rtxrenderer.cpp:731-742,833,1113` — every covered frame hands residency the loop's step again,
+  and the frame the wait returns into once more, so its clock runs ahead of the wall through a wait and
+  `Residency::sWantHold` elapses early at a crossing → one private `residencyStep(now)` asked at both `openFrame`
+  calls: on the wall, the time since the open before; under a stated step, the loop's step as now. Confirm first:
+  residency's clock logged against the wall over one played crossing, and what `Misc::LoopClock::getStep` answers
+  inside a nested frame.
 - [ ] `components/rtx/mirror/walkcontext.hpp:20-23`, `rtxrenderer.cpp:211,328`, `offscreentrace.cpp:40,59-60` —
   two nullable renderer pointers written into the mirror's context from outside, one dereferenced unchecked →
   `PictureHost`; `SceneExtractor::getContext` goes.
@@ -980,12 +1077,16 @@ Files: `apps/openmw/mwrender/worldchange.hpp`, `framedescriber.*`, `sceneframe.h
   `rtx/tracedground.cpp:96` — places cross the seam and the owner as `osg::Vec3f`, two of them narrowed from doubles
   with no line saying so → `Misc::WorldPosition` in `WorldChanged` and `FrameSources`,
   `WaterState::isUnderwater(double)`, the two narrowings by name, `blacklistReference` reading `getWorldPosition()`.
-  **upstream** for three wrapped calls in `scene.cpp`.
-- [ ] **upstream** `renderer.hpp:208-212`, `rtx/rippleemitters.cpp:28,68-76`, `ripplesimulation.cpp:208` — who
-  rings the water is decided below the seam, twice, from actor handles the renderer keeps and by reaching up to
-  `MWBase::World` inside `drawFrame` while the Lua worker runs → `WaterWakes` in `FrameDescriber`,
-  `SceneFrame::mRings`, three seam virtuals gone. Test: `add`, `remove`, `updatePtr`, `removeCell` and the wakes
-  against a fake world.
+  The three `standWhole` calls in `scene.cpp` are lines the fork added there; they wrap their record's floats as
+  `moveObject`'s callers do, and `.notes/UPSTREAM.md`'s entry says so.
+- [ ] **upstream, approved 2026-12-06** `renderer.hpp:208-212`, `rtx/rippleemitters.cpp:28,68-76`,
+  `renderingmanager.cpp:568,598,885-889,973-974,1004-1016`, `glworld.cpp:244-256` — who rings the water is decided
+  below the seam, twice, from actor handles the renderer keeps and by reaching up to `MWBase::World` inside
+  `drawFrame` while the Lua worker runs; `updatePtr` reaches neither list, so an actor that walked between two
+  loaded cells stops ringing once the cell it left unloads → `WaterWakes` in `FrameDescriber`,
+  `SceneFrame::mRings`, three seam virtuals gone, `GlWorld` pressing the frame's rings. Recorded in
+  `.notes/UPSTREAM.md`. Test: `add`, `remove`, `updatePtr`, `removeCell`, the wakes with a lambda for `wades`, a
+  far strike whole, a still frame keeping its strikes.
 - [ ] `framedescriber.cpp:102-157` — `describe` and `describeStill` build the same eleven-field frame in two lists
   → one private `make`. Test: `noteJumped` (3, 1, 3 gives 1, 3), the reset step, a still frame's empty jumps.
 
@@ -997,11 +1098,12 @@ Files: `components/rtx/mirror/sceneextractor.*`, `materialresolver.*`, `stateset
 
 - [ ] `sceneextractor.hpp:172-237`, `worldmirror.cpp:443-444,462,512-514` — the eye, the clock and the jumps are
   set around the walk, `setJumped` over a borrowed span and reset by hand → `WalkTold`, `stepClock`.
-- [ ] `sceneextractor.cpp:29,644,716,750`, `sceneadopter.hpp:28-62`, `cells/cellstreamer.cpp:155,405-411` — the
-  extractor calls the ring and the ring calls back through an interface of one implementer → `WorldWalk`,
-  sequenced by `WorldMirror::mirror`.
+- [ ] `sceneextractor.cpp:29,644,716,750`, `cells/cellstreamer.hpp:160-170` — the extractor calls the ring in the
+  middle of its walk and at `detach`, and the ring calls back through `SceneAdopter` → `WorldWalk`, sequenced by
+  `WorldMirror::mirror` and `detach`; `adoptsThrough` goes.
 - [ ] `chainkeys.cpp:56-98` — a key lives while `referenceCount()` less the sink's copies says so, forty lines and
-  two scratch vectors to undo the sink → `ChainKeys::hold`, `drop`, a `Reach` a pair.
+  two scratch vectors to undo the sink → `ChainKeys::hold`, `drop`, a `Reach` a pair. Test: a key held by a
+  material and by a pair above it goes when both let go, and not before.
 - [ ] `materialresolver.hpp:325-453`, `materialresolver.cpp:105-229` — 230 lines of state-set controller
   bookkeeping that read none of its materials → `StateSetAnimator`.
 - [ ] `residency.hpp:321,352-382`, `sceneuploader.cpp:107-113` — a hand-over's results are read back through three
@@ -1026,7 +1128,11 @@ Files: `components/rtx/mirror/cells/held.*`, `cellplacer.*`, `referenceword.*`, 
   model and gate are copied onto every placement of every part and on its lamp, written one by one through an index
   of one spot a placement → `HeldReference`, `Placement` of a `Stood`, a reference index and a part index,
   `mByRefNum` and `mByGate` one entry a reference. `CellStreamer::placementsIn` hands an accessor that composes the
-  model and the part from the reference. Measure `sizeof(Placement)` and a Repack tour's held rows before and after.
+  model and the part from the reference. `static_assert(sizeof(Placement) == 96)`; a Repack tour's held rows
+  before and after (`.notes/tour-findings.md`, item 5).
+- [ ] A measurement, no code kept: over a Repack tour, the most placements stood on one frame and the time of
+  `standingOf` a placement, which say what composing the transform at the stand would cost the frame a cell enters
+  the reach on; the figures go to `docs/research/` and reopen the decision or close it.
 
 ## 7. The core's tables
 
@@ -1058,7 +1164,7 @@ Files: `components/rtxvulkan/device/memory/*`, `device/device.*`, `device/physic
   `Uploads`.
 - [ ] `device/memory/memory.hpp:203-429`, `memory.cpp:224-234,383-521` — the allocator is also the content cap's
   policy; a refused take on a worker reads budget members the frame writes; the limit is stored twice; the cap
-  cannot be given numbers without a card → `contentCapOf`, `MemoryBudget`, `MemoryAllocator::snapshot`, an
+  cannot be given numbers without a card → `contentCapOf`, `MemoryBudget`, `MemoryAllocator::reportHeaps`, an
   `OwnedBy` in `ContentArena`. Test: `contentCapOf` with exact values on any machine.
 - [ ] `device/memory/contentarena.cpp:101-120` — the arena spells a second buffer by hand, a create-info literal
   that repeats `createInfoOf` → `Buffer::placed`, `Block { DeviceMemory, Buffer }`.
@@ -1119,8 +1225,8 @@ Files: `apps/rtxtool/model/place.hpp` (new), `benchrun.*`, `benchspec.hpp`, `vie
   `standingnote.hpp:47` — a view, a key's place, a finding's place, the note and where a run was left are each a
   whole `Stop` → `Place`, `View`.
 - [ ] `model/benchrun.hpp:296-361`, `benchspec.hpp:11-29`, `toolline.hpp:180-186`, `cameradriver.cpp:68-121` — how
-  the eye moves, how long a stop runs and what a span is are optionals side by side, each reader deciding the
-  precedence again → `Motion`, `Length`, `BenchSpan`; `ToolLine::Bench` loses `mSpan`.
+  the eye moves and what a span is are optionals and a sentinel side by side, each reader deciding the precedence
+  again → `Motion`, `BenchSpan`; `ToolLine::Bench` loses `mSpan`.
 - [ ] `model/cameratrack.hpp:21-45,116`, `camerapath.hpp:74-79`, `tour.hpp:149-151`, `film.hpp:222-225` — a track's
   eyes and rests live in its keys and in its path, and both travel together → `PathPoint`, `KeyTiming`.
 - [ ] `main.cpp:336-476`, `plans.cpp:467-471` — `noise` and `film` assemble their runs in the executable, out of a
@@ -1130,7 +1236,9 @@ Files: `apps/rtxtool/model/place.hpp` (new), `benchrun.*`, `benchspec.hpp`, `vie
   and `main` compares `argv[1]` with two verbs' names → `HostedRun`'s four fields, `VerbPolicy::mRestartsOnHugePages`.
 - [ ] `tools/omw/benchab.py:54-83,136-138` — an A/B reads no header, so legs that differ in huge-page share or in a
   remote session are tabled as one switch's difference, and its median of medians interpolates for an even count →
-  `gather` refuses legs whose premises differ, `statistics.median_low`.
+  an A/B refuses, naming the premise, where two legs of one side differ in any header field but `hugePageShare`'s
+  value, or the two sides differ in `asserts`, `validating`, `session`, or in whether huge pages stood (`hugePageShare`
+  above nought); `statistics.median_low`. Test: a table of headers a case.
 
 ## 11. What is held or laid for the session
 
@@ -1158,7 +1266,7 @@ Files: as each item names. No behaviour changes.
   `scene/scenedesc.hpp:418-420`, `preprocess/threadcontent.hpp:30`, `scene/packedstreams.hpp:21-22`,
   `prepare/contentpreparation.hpp:238-241`, `rtxvulkan/device/device.cpp:203-205`, `device/memory/buffer.hpp:25,87`,
   `device/memory/slottable.hpp:130-131`, `vulkanrenderer.cpp:594-595`, `texture/texture.hpp:316`,
-  `apps/openmw/mwrender/rtx/rippleemitters.cpp:73`, `apps/rtxtool/session.hpp:162-165`,
+  `apps/rtxtool/session.hpp:162-165`,
   `model/tourwatch.hpp:155`, `model/pictureshelf.hpp:15`, `model/benchrun.cpp:82,109`.
 - [ ] One name for one thing: `reserveGrowing` and `makeRoomFor` (`common/scratch.hpp:17-22,178-183`);
   `everyIndexBelow` over `everyRow`; `NameHash` declared twice (`preprocess/stampedrecords.hpp:60-64`,
