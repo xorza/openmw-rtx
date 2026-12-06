@@ -1,7 +1,5 @@
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
-#include <ctime>
 #include <filesystem>
 #include <optional>
 #include <span>
@@ -9,7 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include <apps/components_tests/rtx/support/bound.hpp>
 #include <components/platform/process.hpp>
+#include <components/platform/thread.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/testing/util.hpp>
 
@@ -86,8 +86,10 @@ namespace
 
     /// **The system's own reading grows by what the process does between two of them**: a megabyte written through
     /// its calls and read back is at least a megabyte each way in at least a call each, and 60 ms of processor
-    /// burned, by the process's own clock, is at least 40 ms of its two times together, a system's tick of some
-    /// 16 ms off either end; and no count runs back.
+    /// burned on this thread is at least 40 ms of the process's two times together, a system's tick of some 16 ms
+    /// between the two counts; and no count runs back. **Burned by the thread's own count of the processor**
+    /// (`cpuTimeOfThisThread`), which is a share of the process's whatever runs beside the test: `std::clock` is
+    /// the wall's on Windows, where 60 ms of it beside other tests was 31.25 ms of processor.
     TEST(RtxPlatformProcessTest, whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadings)
     {
         const std::optional<Usage> before = Platform::Process::usage();
@@ -102,11 +104,10 @@ namespace
         ASSERT_TRUE(Platform::readWhole(path, read, Platform::sUnbounded).isOk());
         ASSERT_EQ(read.size(), sBytes);
 
-        const std::clock_t started = std::clock();
-        std::uint64_t spun = 0;
-        while (std::clock() - started < 60 * CLOCKS_PER_SEC / 1000)
-            ++spun;
-        ASSERT_GT(spun, 0u);
+        const Rtx::Testing::WaitBound bound(std::chrono::seconds(10));
+        const std::chrono::nanoseconds started = Platform::cpuTimeOfThisThread();
+        while (Platform::cpuTimeOfThisThread() - started < std::chrono::milliseconds(60))
+            ASSERT_FALSE(bound.passed()) << "ten seconds gave this thread no 60 ms of a processor";
 
         const std::optional<Usage> after = Platform::Process::usage();
         ASSERT_TRUE(after.has_value());

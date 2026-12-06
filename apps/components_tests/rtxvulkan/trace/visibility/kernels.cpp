@@ -234,7 +234,9 @@ namespace Rtx
             // `panes` at 192 where the frame has neither a sea nor a mod's maps
             // (`docs/research/2026-11-30-stage-records-and-stores.md`). With a hit's colours interpolated ahead of the
             // rows read past the ground stack, `panes` at 192 in every tuple with no sea, where the maps' held 234
-            // (`docs/research/2026-12-03-resolve-order-registers.md`).
+            // (`docs/research/2026-12-03-resolve-order-registers.md`). A step that compiler fits the kernel to and
+            // a line from 234: a hit's inverse is made where its place reads it, which holds it there with an
+            // instance's anchor in its transforms (`docs/research/2026-12-06-panes-registers-at-a-step.md`).
             constexpr std::array<Row, 4> sAmd{ {
                 { "water", {}, { 0, 161, 2048 } },
                 { "media", {}, { 0, 192, 2048 } },

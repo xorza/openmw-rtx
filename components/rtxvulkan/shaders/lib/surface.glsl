@@ -239,9 +239,12 @@ Hit committedHit(uint instance, uint primitive, vec2 bary, float distance, float
     // **The vertex fetches a hit takes, here so that the transform need not survive the call.** The test is
     // on the mesh's own normal rather than on the transformed one: a mesh with no normals stores zeros, and
     // a scale that shrank a real normal past the threshold would otherwise change which branch it took.
+    //
+    // **The inverse where the place reads it, and not beside the transform**: nothing else reads it, and made
+    // ahead of the mesh's fetches it held `panes` with a mod's maps at 234 registers of 192 on AMD's Windows
+    // driver (`docs/research/2026-12-06-panes-registers-at-a-step.md`).
     const GpuInstance placement = instanceAt(instance);
     const mat4x3 toWorld = toWorldOf(placement);
-    const mat4x3 toObject = toObjectOf(placement);
     hit.mMesh = placement.mMesh;
     const GpuMesh mesh = meshAt(hit.mMesh);
     hit.mCorner = triangleCorners(mesh, primitive);
@@ -249,7 +252,7 @@ Hit committedHit(uint instance, uint primitive, vec2 bary, float distance, float
     vec3 corners[3];
     trianglePositions(mesh, hit.mCorner, corners);
     hit.mEdges = triangleEdges(corners, toWorld);
-    const HitPlace place = placeOf(corners, bary, toWorld, toObject);
+    const HitPlace place = placeOf(corners, bary, toWorld, toObjectOf(placement));
     hit.mPosition = place.mPosition;
     hit.mRounding = place.mRounding;
 

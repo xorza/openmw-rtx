@@ -1,13 +1,2 @@
 # Open issues
 
-- `RtxPlatformProcessTest.whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadings`
-  (`apps/components_tests/platform/process.cpp`) fails on Windows where other tests run beside it: it spins sixty
-  milliseconds by `std::clock`, which MSVC counts by the wall, and then holds the process's user and system time
-  to forty; a gate on the Windows machine read 31.25 ms.
-- `RtxVisibilityKernelsTest.noKernelSpillsPastItsCeiling` fails under AMD's Windows driver: `panes maps` holds 234
-  registers against its ceiling of 192, the figure it held before its hit's colours were interpolated ahead of
-  the rows (`docs/research/2026-12-03-resolve-order-registers.md`). The gate passed there at `rtx-v26.12.3`, and
-  the one change to a shader between that and the kernel read at 234 is the scene's space begun at the corner of
-  the cell grid nearest the eye (`bef32623b4`), which adds an instance's anchor to every transform a hit reads.
-  The sphere map's floored divisor moves nothing there: the kernel reads 234 with it, without it, and with the
-  floor inside the root.
