@@ -1,9 +1,9 @@
 #pragma once
 
 #include <cstdint>
-#include <vector>
 
 #include <QFrame>
+#include <QList>
 #include <QStringList>
 
 class QModelIndex;
@@ -25,7 +25,7 @@ namespace CSVWidget
         SceneToolListPanel(std::int32_t textColumnCount, QWidget* parent);
 
         /// \note The panel closes when it is left without rows.
-        void setRows(const std::vector<QStringList>& rows);
+        void setRows(const QList<QStringList>& rows, const QStringList& toolTips = {});
 
         /// \note A panel without rows stays closed.
         void showAt(const QPoint& position);
