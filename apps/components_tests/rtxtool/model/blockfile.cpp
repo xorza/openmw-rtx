@@ -8,13 +8,13 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2d>
-#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/instruments/wholenumber.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
 namespace RtxTool
@@ -59,19 +59,19 @@ namespace RtxTool
         /// anything else is none, the empty text among it, and the caller says so in its own words.
         TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse)
         {
-            EXPECT_EQ(parseVec3("1,-2.5,3"), osg::Vec3d(1.0, -2.5, 3.0));
-            EXPECT_EQ(parseVec3(" -8292, -73376 ,320 "), osg::Vec3d(-8292.0, -73376.0, 320.0));
+            EXPECT_EQ(parsePosition("1,-2.5,3"), Misc::WorldPosition(1.0, -2.5, 3.0));
+            EXPECT_EQ(parsePosition(" -8292, -73376 ,320 "), Misc::WorldPosition(-8292.0, -73376.0, 320.0));
 
             // **To the double the text spells**: a hundred cells out a float steps by a sixteenth, and would
             // read this x as -966,934.375.
-            EXPECT_EQ(
-                parseVec3("-966934.37109375,94475.6875,8477.25"), osg::Vec3d(-966934.37109375, 94475.6875, 8477.25));
+            EXPECT_EQ(parsePosition("-966934.37109375,94475.6875,8477.25"),
+                Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25));
 
             // **And no further than a float reaches**, 3.4028235e38, where the game's own place of a body ends.
-            EXPECT_EQ(parseVec3("0,0,-3.4e38"), osg::Vec3d(0.0, 0.0, -3.4e38));
+            EXPECT_EQ(parsePosition("0,0,-3.4e38"), Misc::WorldPosition(0.0, 0.0, -3.4e38));
             for (const std::string_view text : { "", "1,2", "1,2,3,", "1,,3", "1,2,3,4", "a,b,c", "1,2,3x", ",,",
                      "inf,0,0", "0,nan,0", "0,0,1e39", "0,0,3.5e38", "-3.5e38,0,0" })
-                EXPECT_FALSE(parseVec3(text).has_value()) << '"' << text << '"';
+                EXPECT_FALSE(parsePosition(text).has_value()) << '"' << text << '"';
 
             // Read straight to a float: 1 + 2^-24 is halfway between 1 and the float after it, and
             // this text lies past it by less than a double's step, so read through a double it

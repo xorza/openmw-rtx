@@ -23,6 +23,7 @@
 
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/misc/result.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
@@ -646,12 +647,12 @@ namespace Rtx
     }
 
     ExtractionStats SceneExtractor::extractPrecipitation(
-        const osg::Node* fall, const osg::Vec3d& eye, const std::size_t anchor, const std::size_t frame)
+        const osg::Node* fall, const Misc::WorldPosition& eye, const std::size_t anchor, const std::size_t frame)
     {
         if (fall == nullptr)
             return {};
 
-        return walk(*fall, osg::Matrixd::translate(eye), anchor, frame, nullptr, Placed::Falling);
+        return walk(*fall, osg::Matrixd::translate(eye.fromOrigin()), anchor, frame, nullptr, Placed::Falling);
     }
 
     SceneExtractor::WalkGuard::WalkGuard(
@@ -819,7 +820,7 @@ namespace Rtx
     void SceneExtractor::addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place,
         double simulationTime, WalkGlows& glows, const InstanceClass owner)
     {
-        const osg::Vec3f position = mScene.getOrigin().about(place.getTrans());
+        const osg::Vec3f position = mScene.getOrigin().about(Misc::WorldPosition(place.getTrans()));
 
         // The recorded colours and this frame's scalars, never the colours the rasterizer draws
         // from (`lightColour`). `LightSource::getEmpty` drops no light: it means the model this light

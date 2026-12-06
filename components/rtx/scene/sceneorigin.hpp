@@ -10,6 +10,7 @@
 #include <osg/Vec3d>
 #include <osg/Vec3f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "worldtransform.hpp"
@@ -45,7 +46,7 @@ namespace Rtx
         ///
         /// A place with no number along an axis, a camera the game handed a number that is none, is laid about
         /// the world's own there.
-        static SceneOrigin nearest(const osg::Vec3d& place)
+        static SceneOrigin nearest(const Misc::WorldPosition& place)
         {
             return SceneOrigin(tileNearest(place.x()), tileNearest(place.y()));
         }
@@ -54,14 +55,15 @@ namespace Rtx
         osg::Vec2i getTile() const { return osg::Vec2i(mTileX, mTileY); }
 
         /// Where it stands in the world.
-        osg::Vec3d getWorld() const { return osg::Vec3d(mTileX * sTile, mTileY * sTile, 0.0); }
+        Misc::WorldPosition getWorld() const { return Misc::WorldPosition(mTileX * sTile, mTileY * sTile, 0.0); }
 
-        /// A place in the world, in the scene's space.
-        osg::Vec3f about(const osg::Vec3d& world) const { return osg::Vec3f(world - getWorld()); }
+        /// A place in the world, in the scene's space: **the one narrowing of a place that is drawn**, of its
+        /// difference from the origin and never of the place.
+        osg::Vec3f about(const Misc::WorldPosition& world) const { return osg::Vec3f(world - getWorld()); }
 
         /// A place in the scene's space, in the world: to a double's step there, under a billionth of a unit
         /// a hundred cells out.
-        osg::Vec3d inWorld(const osg::Vec3f& about) const { return osg::Vec3d(about) + getWorld(); }
+        Misc::WorldPosition inWorld(const osg::Vec3f& about) const { return getWorld() + osg::Vec3d(about); }
 
         /// A transform to the world, to the scene's space, before it is narrowed: for what composes or inverts it
         /// first, as a row's motion is `inverse(now) * before` of two of these.

@@ -1016,7 +1016,7 @@ namespace MWWorld
     }
 
     MWWorld::Ptr World::moveObject(
-        const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics, bool keepActive)
+        const Ptr& ptr, CellStore* newCell, const Misc::WorldPosition& position, bool movePhysics, bool keepActive)
     {
         // Physics placed outright is a reference put somewhere else in one step; physics stepped
         // is a reference walking there.
@@ -1024,10 +1024,10 @@ namespace MWWorld
             ptr, newCell, position, movePhysics, keepActive, movePhysics ? MoveKind::Placed : MoveKind::Walked);
     }
 
-    MWWorld::Ptr World::moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics,
-        bool keepActive, MoveKind kind)
+    MWWorld::Ptr World::moveObject(const Ptr& ptr, CellStore* newCell, const Misc::WorldPosition& position,
+        bool movePhysics, bool keepActive, MoveKind kind)
     {
-        ptr.getRefData().setPlace(position);
+        ptr.getRefData().setWorldPosition(position);
         const ESM::Position pos = ptr.getRefData().getPosition();
 
         CellStore* currCell = ptr.isInCell()
@@ -1134,7 +1134,7 @@ namespace MWWorld
         }
 
         if (isPlayer)
-            mWorldScene->playerMoved(position);
+            mWorldScene->playerMoved(position.narrowed());
         else
         {
             mRendering->pagingMovedObject(mStore.find(ptr.getCellRef().getRefId()), ptr, newPtr);
@@ -1144,9 +1144,10 @@ namespace MWWorld
         return newPtr;
     }
 
-    MWWorld::Ptr World::moveObject(const Ptr& ptr, const osg::Vec3d& position, bool movePhysics, bool moveToActive)
+    MWWorld::Ptr World::moveObject(
+        const Ptr& ptr, const Misc::WorldPosition& position, bool movePhysics, bool moveToActive)
     {
-        return moveObject(ptr, cellForMove(ptr, position, moveToActive), position, movePhysics);
+        return moveObject(ptr, cellForMove(ptr, position.narrowed(), moveToActive), position, movePhysics);
     }
 
     CellStore* World::cellForMove(const Ptr& ptr, const osg::Vec3f& position, bool moveToActive)
@@ -1170,12 +1171,12 @@ namespace MWWorld
     MWWorld::Ptr World::moveObjectBy(const Ptr& ptr, const osg::Vec3d& vec, bool moveToActive)
     {
         auto* actor = mPhysics->getActor(ptr);
-        const osg::Vec3d newpos = ptr.getRefData().getPlace() + vec;
+        const Misc::WorldPosition newpos = ptr.getRefData().getWorldPosition() + vec;
         if (actor)
             actor->adjustPosition(vec);
         if (ptr.getClass().isActor())
             return moveObject(ptr, newpos, false, moveToActive && ptr != getPlayerPtr());
-        return moveObject(ptr, cellForMove(ptr, newpos, false), newpos, true, false, MoveKind::Walked);
+        return moveObject(ptr, cellForMove(ptr, newpos.narrowed(), false), newpos, true, false, MoveKind::Walked);
     }
 
     void World::scaleObject(const Ptr& ptr, float scale, bool force)
@@ -1285,7 +1286,7 @@ namespace MWWorld
             pos.z() = std::min(pos.z(), traced.z());
         }
 
-        moveObject(ptr, ptr.getCell(), pos);
+        moveObject(ptr, ptr.getCell(), Misc::WorldPosition(pos));
     }
 
     void World::fixPosition()
@@ -2090,7 +2091,7 @@ namespace MWWorld
                 pos.pos[0] -= adjust.x();
                 pos.pos[1] -= adjust.y();
                 pos.pos[2] -= adjust.z();
-                moveObject(object, pos.asVec3());
+                moveObject(object, Misc::WorldPosition(pos.asVec3()));
             }
         }
     }
@@ -3757,7 +3758,7 @@ namespace MWWorld
                         return true;
 
                     const ESM::Position& origPos = ptr.getCellRef().getPosition();
-                    mWorld.moveObject(ptr, origPos.asVec3());
+                    mWorld.moveObject(ptr, Misc::WorldPosition(origPos.asVec3()));
                     mWorld.rotateObject(ptr, origPos.asRotationVec3());
                     ptr.getClass().adjustPosition(ptr, true);
                 }

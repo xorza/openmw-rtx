@@ -1679,7 +1679,7 @@ namespace Rtx
 
             // **A scene taken about another origin names no row to write**: a row is laid about a corner of
             // its own (`InstanceRecord::mAbout`). Ten tiles along x.
-            const SceneOrigin away = SceneOrigin::nearest(osg::Vec3d(81920.0, 0.0, 0.0));
+            const SceneOrigin away = SceneOrigin::nearest(Misc::WorldPosition(81920.0, 0.0, 0.0));
             scene.setOrigin(away);
             EXPECT_EQ(scene.getOrigin(), away);
             EXPECT_TRUE(scene.placements().getMoved().empty()) << "a row written again for the frame's origin";

@@ -18,7 +18,6 @@
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
-#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
@@ -29,6 +28,7 @@
 #include <apps/rtxtool/toolline.hpp>
 #include <apps/rtxtool/verbs.hpp>
 #include <components/files/configurationmanager.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -281,7 +281,7 @@ namespace RtxTool
             EXPECT_EQ(named.mFrame.mUpscaler.mValue, Rtx::UpscalerChoice::Off);
             EXPECT_TRUE(named.mFrame.mUpscaler.mNamed);
             EXPECT_TRUE(named.mPlaces.mCell.isExterior());
-            EXPECT_EQ(named.mPlaces.mPos, osg::Vec3d(1.0, 2.0, 3.0));
+            EXPECT_EQ(named.mPlaces.mPos, Misc::WorldPosition(1.0, 2.0, 3.0));
             EXPECT_EQ(named.mOut, std::filesystem::path("pictures"));
             EXPECT_EQ(named.mFrame.mSize.mWidth, 640u);
             EXPECT_EQ(named.mFrame.mSize.mHeight, 360u);

@@ -8,11 +8,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
-
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/noise.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/upscale.hpp>
@@ -82,8 +81,9 @@ namespace RtxTool
         Stop pier()
         {
             return Stop{ .mName = "pier",
-                .mStand
-                = { .mCell = CellAddress("Seyda Neen"), .mEye = osg::Vec3d(0, 0, 0), .mLook = osg::Vec3d(0, 100, 0) } };
+                .mStand = { .mCell = CellAddress("Seyda Neen"),
+                    .mEye = Misc::WorldPosition(0, 0, 0),
+                    .mLook = Misc::WorldPosition(0, 100, 0) } };
         }
 
         NoiseAsk askAt(const std::span<const Stop> places)

@@ -4,16 +4,15 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
-
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
+#include <components/misc/worldposition.hpp>
 
 namespace RtxTool
 {
     namespace
     {
-        TrackKey keyAt(const osg::Vec3d& eye, bool rests = false)
+        TrackKey keyAt(const Misc::WorldPosition& eye, bool rests = false)
         {
             return TrackKey{ .mEye = eye, .mRests = rests };
         }
@@ -25,8 +24,8 @@ namespace RtxTool
         /// half way along each is its middle.
         TEST(RtxCameraPathTest, alongALineALengthIsTheDistance)
         {
-            const std::vector<TrackKey> keys{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
-                keyAt(osg::Vec3d(3000, 0, 0)) };
+            const std::vector<TrackKey> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
+                keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(3000, 0, 0)) };
             const CameraPath path(keys);
 
             ASSERT_EQ(path.getSegments(), 2u);
@@ -36,7 +35,7 @@ namespace RtxTool
             EXPECT_NEAR(path.at(1, 1000.0).x(), 2000.0, 1e-5);
             // At the length the path measured, which a build's rounding puts within the bound above of 2000
             // and not always on it: ThreadSanitizer's measured past it, and 2000 fell an ulp short.
-            EXPECT_EQ(path.at(1, path.getLength(1)), osg::Vec3d(3000, 0, 0)) << "the last eye, to the bit";
+            EXPECT_EQ(path.at(1, path.getLength(1)), Misc::WorldPosition(3000, 0, 0)) << "the last eye, to the bit";
         }
 
         /// **Round a corner the length is the curve's, and equal lengths are equal steps.** Three
@@ -46,8 +45,8 @@ namespace RtxTool
         /// by other means, short of the curve only by what a chord cuts off its arc.
         TEST(RtxCameraPathTest, roundACornerEqualLengthsAreEqualSteps)
         {
-            const std::vector<TrackKey> keys{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
-                keyAt(osg::Vec3d(1000, 1000, 0)) };
+            const std::vector<TrackKey> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
+                keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath path(keys);
 
             for (std::size_t segment = 0; segment < 2; ++segment)
@@ -61,10 +60,10 @@ namespace RtxTool
                 double polyline = 0.0;
                 double widest = 0.0;
                 double narrowest = even * 2.0;
-                osg::Vec3d before = path.at(segment, 0.0);
+                Misc::WorldPosition before = path.at(segment, 0.0);
                 for (std::size_t at = 1; at <= steps; ++at)
                 {
-                    const osg::Vec3d point = path.at(segment, even * static_cast<double>(at));
+                    const Misc::WorldPosition point = path.at(segment, even * static_cast<double>(at));
                     const double stride = (point - before).length();
                     polyline += stride;
                     widest = std::max(widest, stride);
@@ -85,8 +84,8 @@ namespace RtxTool
         /// segment that goes nowhere is nought long and keeps its eye.
         TEST(RtxCameraPathTest, smoothThroughAnEyeItPassesBrokenWhereItStands)
         {
-            const std::vector<TrackKey> corner{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0)),
-                keyAt(osg::Vec3d(1000, 1000, 0)) };
+            const std::vector<TrackKey> corner{ keyAt(Misc::WorldPosition(0, 0, 0)),
+                keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath smooth(corner);
             const double before = smooth.getLength(0);
             osg::Vec3d in = smooth.at(0, before) - smooth.at(0, before - 1e-3);
@@ -98,19 +97,20 @@ namespace RtxTool
             EXPECT_TRUE(smooth.restsAt(0));
             EXPECT_TRUE(smooth.restsAt(2));
 
-            const std::vector<TrackKey> held{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0), true),
-                keyAt(osg::Vec3d(1000, 0, 0), true), keyAt(osg::Vec3d(1000, 1000, 0)) };
+            const std::vector<TrackKey> held{ keyAt(Misc::WorldPosition(0, 0, 0)),
+                keyAt(Misc::WorldPosition(1000, 0, 0), true), keyAt(Misc::WorldPosition(1000, 0, 0), true),
+                keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath stops(held);
             ASSERT_EQ(stops.getSegments(), 3u);
             EXPECT_NEAR(stops.getLength(0), 1000.0, 1e-6) << "from rest to rest along the chord";
             EXPECT_EQ(stops.getLength(1), 0.0);
-            EXPECT_EQ(stops.at(1, 0.0), osg::Vec3d(1000, 0, 0));
+            EXPECT_EQ(stops.at(1, 0.0), Misc::WorldPosition(1000, 0, 0));
             EXPECT_NEAR(stops.getLength(2), 1000.0, 1e-6);
             for (std::size_t key = 0; key < 4; ++key)
                 EXPECT_TRUE(stops.restsAt(key)) << "key " << key;
 
-            const std::vector<TrackKey> resting{ keyAt(osg::Vec3d(0, 0, 0)), keyAt(osg::Vec3d(1000, 0, 0), true),
-                keyAt(osg::Vec3d(1000, 1000, 0)) };
+            const std::vector<TrackKey> resting{ keyAt(Misc::WorldPosition(0, 0, 0)),
+                keyAt(Misc::WorldPosition(1000, 0, 0), true), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             EXPECT_NEAR(CameraPath(resting).getLength(0), 1000.0, 1e-6) << "a resting key breaks the corner";
             EXPECT_GT(before, 1000.0 + 1.0) << "and a passing one rounds it";
         }

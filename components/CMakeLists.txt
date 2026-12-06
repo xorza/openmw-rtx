@@ -1033,6 +1033,7 @@ target_sources(
                 misc/utf8stream.hpp
                 misc/weakcache.hpp
                 misc/windows.hpp
+                misc/worldposition.hpp
 )
 
 target_sources(

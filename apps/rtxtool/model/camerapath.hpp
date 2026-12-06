@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include <osg/Vec3d>
+#include <components/misc/worldposition.hpp>
 
 namespace RtxTool
 {
@@ -45,23 +45,24 @@ namespace RtxTool
         double getLength(std::size_t segment) const { return mSegments[segment].mLength; }
 
         /// The `key`th's own eye.
-        const osg::Vec3d& getEye(std::size_t key) const { return mEyes[key]; }
+        const Misc::WorldPosition& getEye(std::size_t key) const { return mEyes[key]; }
 
         /// Whether the eye stands still at the `key`th: an end of the take, a key that rests, or one
         /// beside a segment that goes nowhere.
         bool restsAt(std::size_t key) const { return mRests[key] != 0; }
 
         /// Where the eye is `along` world units into `segment`, from nought to its length.
-        osg::Vec3d at(std::size_t segment, double along) const;
+        Misc::WorldPosition at(std::size_t segment, double along) const;
 
     private:
-        /// `c₀ + c₁u + c₂u² + c₃u³`, for `u` from nought at the segment's first eye to one at its last.
+        /// `from + c₁u + c₂u² + c₃u³`, for `u` from nought at the segment's first eye to one at its last.
         struct Segment
         {
-            std::array<osg::Vec3d, 4> mCoefficients;
+            Misc::WorldPosition mFrom;
+            std::array<osg::Vec3d, 3> mPowers;
             double mLength = 0.0;
 
-            osg::Vec3d pointAt(double u) const;
+            Misc::WorldPosition pointAt(double u) const;
 
             /// How fast the point moves with `u`: the length of the cubic's derivative.
             double speedAt(double u) const;
@@ -70,7 +71,7 @@ namespace RtxTool
             double lengthTo(double to) const;
         };
 
-        std::vector<osg::Vec3d> mEyes;
+        std::vector<Misc::WorldPosition> mEyes;
         std::vector<Segment> mSegments;
 
         /// Per key, whether the eye stands still there: bytes, since a `std::vector<bool>` is no

@@ -128,7 +128,7 @@ namespace MWMechanics
             return;
         // does not do any validation on the travel target (whether it's in air, inside collision geometry, etc),
         // that is the user's responsibility
-        MWBase::Environment::get().getWorld()->moveObject(actor, pos);
+        MWBase::Environment::get().getWorld()->moveObject(actor, Misc::WorldPosition(pos));
         actor.getClass().adjustPosition(actor, false);
         reset();
     }

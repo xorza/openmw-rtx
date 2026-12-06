@@ -6,8 +6,6 @@
 #include <span>
 #include <string_view>
 
-#include <osg/Vec3d>
-
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
@@ -17,6 +15,7 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/timestamp.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "stager.hpp"
@@ -48,7 +47,7 @@ namespace RtxTool
         const MWRender::Camera& camera = *world.getRenderingManager()->getCamera();
         const MWWorld::TimeStamp now = world.getTimeStamp();
 
-        const osg::Vec3d at = camera.getPosition();
+        const Misc::WorldPosition at(camera.getPosition());
 
         // Assigned field by field into the note it already holds, which `begin` made.
         Stop& stood = *mStood;

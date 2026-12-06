@@ -5,7 +5,8 @@
 #include <cstdint>
 
 #include <osg/Matrixd>
-#include <osg/Vec3d>
+
+#include <components/misc/worldposition.hpp>
 
 namespace Rtx
 {
@@ -26,7 +27,7 @@ namespace Rtx
         /// `world`'s linear part narrowed and its translation kept. Its last column is taken as an affine
         /// matrix's, as a row takes it.
         explicit WorldTransform(const osg::Matrixd& world)
-            : mTrans(world.getTrans())
+            : mTrans(Misc::WorldPosition(world.getTrans()))
         {
             for (std::int32_t row = 0; row < 3; ++row)
                 for (std::int32_t column = 0; column < 3; ++column)
@@ -43,9 +44,9 @@ namespace Rtx
         /// Row `row`, column `column` of the linear part, as `osg::Matrixf::operator()` indexes it.
         float linear(const std::int32_t row, const std::int32_t column) const { return mLinear[at(row, column)]; }
 
-        const osg::Vec3d& getTrans() const { return mTrans; }
+        const Misc::WorldPosition& getTrans() const { return mTrans; }
 
-        void setTrans(const osg::Vec3d& trans) { mTrans = trans; }
+        void setTrans(const Misc::WorldPosition& trans) { mTrans = trans; }
 
         bool operator==(const WorldTransform& other) const = default;
 
@@ -61,7 +62,7 @@ namespace Rtx
         /// run's digest hashes a placement where it lies (`apps/rtxtool/instruments/scenedigest.cpp`).
         std::uint32_t mUnused = 0;
 
-        osg::Vec3d mTrans;
+        Misc::WorldPosition mTrans;
     };
 
     static_assert(sizeof(WorldTransform) == 64, "a placement's transform outgrew the matrix of floats it replaced");

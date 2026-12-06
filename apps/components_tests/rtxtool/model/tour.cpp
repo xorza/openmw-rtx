@@ -11,11 +11,11 @@
 
 #include <osg/Math>
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/tour.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool
@@ -74,8 +74,8 @@ namespace RtxTool
             EXPECT_EQ(leg.mCell, CellAddress::exterior(0, 1));
             EXPECT_EQ(leg.mCells, std::vector<osg::Vec2i>{ osg::Vec2i(0, 0) });
             ASSERT_EQ(leg.mTrack.size(), 2u);
-            EXPECT_EQ(leg.mTrack[0].mEye, osg::Vec3d(0.0, 1.5 * sCell, 2548.0));
-            EXPECT_EQ(leg.mTrack[1].mEye, osg::Vec3d(sCell, 1.5 * sCell, 2548.0));
+            EXPECT_EQ(leg.mTrack[0].mEye, Misc::WorldPosition(0.0, 1.5 * sCell, 2548.0));
+            EXPECT_EQ(leg.mTrack[1].mEye, Misc::WorldPosition(sCell, 1.5 * sCell, 2548.0));
             EXPECT_NEAR(leg.mLength, 8192.0, 1e-6);
             EXPECT_EQ(leg.mTrack[1].mFrame, 82.0);
             EXPECT_EQ(leg.getFrames(), 83u);
@@ -137,7 +137,7 @@ namespace RtxTool
 
             EXPECT_TRUE(legs[1]->mContinues);
             EXPECT_EQ(legs[1]->mTrack.front().mEye, legs[0]->mTrack.back().mEye);
-            EXPECT_EQ(legs[1]->mTrack[1].mEye, osg::Vec3d(3.0 * sCell, 4.5 * sCell, 2048.0));
+            EXPECT_EQ(legs[1]->mTrack[1].mEye, Misc::WorldPosition(3.0 * sCell, 4.5 * sCell, 2048.0));
             EXPECT_EQ(legs[1]->mTrack.back().mEye.x(), 0.0) << "westward";
             EXPECT_FLOAT_EQ(legs[1]->mTrack.back().mRotation.z(), static_cast<float>(-osg::PI_2));
 
@@ -212,9 +212,9 @@ namespace RtxTool
                 map.mRooms.push_back(Room{ .mName = name, .mFile = 0, .mReferences = references });
             std::vector<std::string> asked;
             std::string noPlaceIn;
-            map.mEyeIn = [&](const std::string_view room) -> std::optional<osg::Vec3d> {
+            map.mEyeIn = [&](const std::string_view room) -> std::optional<Misc::WorldPosition> {
                 asked.emplace_back(room);
-                return room == noPlaceIn ? std::nullopt : std::optional(osg::Vec3d());
+                return room == noPlaceIn ? std::nullopt : std::optional(Misc::WorldPosition());
             };
 
             TourPacing pacing;
@@ -257,7 +257,7 @@ namespace RtxTool
             WorldMap map;
             map.mFiles = { "Morrowind.esm" };
             map.mRooms.push_back(Room{ .mName = "Balmora, Guild of Mages", .mReferences = 1 });
-            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3d(1, 2, 3)); };
+            map.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition(1, 2, 3)); };
             const TourPlan plan = planTour(map, TourPacing{});
             ASSERT_EQ(plan.mLegs.size(), 1u);
             const TourLeg& leg = plan.mLegs[0];
@@ -266,7 +266,7 @@ namespace RtxTool
             for (std::size_t at = 0; at < leg.mTrack.size(); ++at)
             {
                 EXPECT_EQ(leg.mTrack[at].mFrame, 60.0 * static_cast<double>(at));
-                EXPECT_EQ(leg.mTrack[at].mEye, osg::Vec3d(1, 2, 3));
+                EXPECT_EQ(leg.mTrack[at].mEye, Misc::WorldPosition(1, 2, 3));
                 EXPECT_FLOAT_EQ(leg.mTrack[at].mRotation.z(), static_cast<float>(osg::PI_2 * static_cast<double>(at)));
             }
             EXPECT_EQ(leg.getFrames(), 241u);
@@ -352,7 +352,7 @@ namespace RtxTool
             WorldMap map = landAt({ osg::Vec2i(0, 0) }, 500.0f);
             map.mFiles = { "Morrowind.esm" };
             map.mRooms.push_back(Room{ .mName = "Vivec, Arena Pit", .mReferences = 959 });
-            map.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3d()); };
+            map.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition()); };
             map.mRoomsNoDoorEnters = 13;
             const TourPlan plan = planTour(map, TourPacing{});
             const std::string text = describePlan(plan, legsFrom(plan), 6.0f);

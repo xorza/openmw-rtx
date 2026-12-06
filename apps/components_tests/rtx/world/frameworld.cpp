@@ -9,7 +9,6 @@
 #include <osg/Math>
 #include <osg/Vec2d>
 #include <osg/Vec2f>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
@@ -456,8 +455,8 @@ namespace Rtx
             // east of the world's own, the coarse scale reads 8,192 of its 14,400 further along, and the middle
             // one that turned, (6,553.6, 4,915.2) of its 6,343.6: 0.0331 past a whole tile, and 0.7748 of one.
             // Air carried a tile east reads there what stood by the world's own origin.
-            const SceneOrigin east = SceneOrigin::nearest(osg::Vec3d(8192.0, 0.0, 0.0));
-            ASSERT_EQ(east.getWorld(), osg::Vec3d(8192.0, 0.0, 0.0));
+            const SceneOrigin east = SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0));
+            ASSERT_EQ(east.getWorld(), Misc::WorldPosition(8192.0, 0.0, 0.0));
             const std::array<osg::Vec3f, Shaders::FOG_SCALES> about = fogOffsets(osg::Vec2d(), 0.0, east);
             EXPECT_FLOAT_EQ(about[0].x(), 8192.0f / 14400.0f);
             EXPECT_EQ(about[0].y(), 0.0f);
@@ -521,8 +520,8 @@ namespace Rtx
             EXPECT_EQ(own.mRainRingPart, osg::Vec2f());
             EXPECT_EQ(own.mClouds.mAnchor, osg::Vec2f());
 
-            const SceneOrigin corner = SceneOrigin::nearest(osg::Vec3d(8192.0, -24576.0, 0.0));
-            ASSERT_EQ(corner.getWorld(), osg::Vec3d(8192.0, -24576.0, 0.0));
+            const SceneOrigin corner = SceneOrigin::nearest(Misc::WorldPosition(8192.0, -24576.0, 0.0));
+            ASSERT_EQ(corner.getWorld(), Misc::WorldPosition(8192.0, -24576.0, 0.0));
             FogDrift driftAbout;
             Rtx::Shaders::VisibilityConstants about{};
             WorldOptions options;

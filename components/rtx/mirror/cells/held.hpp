@@ -9,10 +9,10 @@
 
 #include <osg/Matrixf>
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <components/esm3/refnum.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/common/slots.hpp>
@@ -138,7 +138,7 @@ namespace Rtx
     {
         /// Where the light stands now, in the world: `mAnchor` through the content's transform, or through the
         /// game's where it moved the lamp. Composed in doubles, and narrowed about the scene's origin on each walk.
-        osg::Vec3d mPosition;
+        Misc::WorldPosition mPosition;
 
         /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`), and the
         /// lamp's transform as the content places it.

@@ -10,10 +10,10 @@
 #include <vector>
 
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -193,8 +193,8 @@ namespace RtxTool
         /// cells out, and an eye flown along one stepped with it, which a film read as the renderer's
         /// (`docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
         /// and stay floats.
-        std::optional<osg::Vec3d> mEye{};
-        std::optional<osg::Vec3d> mLook{};
+        std::optional<Misc::WorldPosition> mEye{};
+        std::optional<Misc::WorldPosition> mLook{};
 
         /// Whether the place's lamps light it. False where a view says `lamps = false`, which hides
         /// them through the seam's view mask as the game's own `Mask_Lighting` does, so a place lit
@@ -210,12 +210,12 @@ namespace RtxTool
         /// because a direction of no length aims nothing. One answer, because `CameraDriver`
         /// aims at it and `Check::CameraStands` asserts the camera reached it. Only for a stand that
         /// names an eye.
-        osg::Vec3d getLook() const;
+        Misc::WorldPosition getLook() const;
 
         /// Faces the eye at `look`, and answers whether there was an eye to face: a stand with none
         /// puts the player where the cell puts one, facing where it faces them, so a look over it
         /// would be dropped without a word.
-        bool lookAt(const osg::Vec3d& look);
+        bool lookAt(const Misc::WorldPosition& look);
 
         /// The same facing as the game's own rotation of a body, in radians: `(pitch, 0, yaw)` in the order
         /// `ESM::Position::rot` keeps them, yaw clockwise from north and pitch negative looking up, which
@@ -274,8 +274,8 @@ namespace RtxTool
     struct Route
     {
         /// Where the eye ends and what it looks at there.
-        osg::Vec3d mTo;
-        osg::Vec3d mLookTo{};
+        Misc::WorldPosition mTo;
+        Misc::WorldPosition mLookTo{};
 
         /// World units a second, more than nought. A Morrowind exterior cell is 8,192 across.
         float mSpeed = 0.0f;

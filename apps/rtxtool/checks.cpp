@@ -15,7 +15,6 @@
 #include <osg/BoundingBox>
 #include <osg/Math>
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -34,6 +33,7 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
@@ -120,7 +120,7 @@ namespace RtxTool
                     // ground this is about.
                     // About the scene's origin, as the boxes it is held against are.
                     const osg::Vec3f eye = scene.getOrigin().about(
-                        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPlace());
+                        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getWorldPosition());
                     const float reach = context.mMirror.getReach();
                     const float sky = std::numeric_limits<float>::max();
                     const osg::BoundingBoxf region(
@@ -335,7 +335,7 @@ namespace RtxTool
                     // drifted from what the stop asked for.
                     const MWRender::Camera& camera
                         = *MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
-                    const osg::Vec3d& eye = camera.getPosition();
+                    const Misc::WorldPosition eye(camera.getPosition());
                     const osg::Vec3f forward = camera.getOrient() * osg::Vec3f(0.0f, 1.0f, 0.0f);
 
                     osg::Vec3f asked(stand.getLook() - *stand.mEye);

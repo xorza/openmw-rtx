@@ -11,8 +11,6 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
-
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/rtxtool/homekey.hpp>
@@ -21,6 +19,7 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/misc/result.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
@@ -35,8 +34,9 @@ namespace RtxTool
         Stop noteOf(const std::uint64_t frame)
         {
             return Stop{ .mName = "pier",
-                .mStand
-                = { .mCell = CellAddress("-2,-10"), .mEye = osg::Vec3d(1, 2, 3), .mLook = osg::Vec3d(1, 1002, 3) },
+                .mStand = { .mCell = CellAddress("-2,-10"),
+                    .mEye = Misc::WorldPosition(1, 2, 3),
+                    .mLook = Misc::WorldPosition(1, 1002, 3) },
                 .mSky = { .mHour = static_cast<float>(frame), .mDay = 1, .mWeather = Rtx::Weather::Clear } };
         }
 

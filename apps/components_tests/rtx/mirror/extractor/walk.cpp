@@ -169,7 +169,7 @@ namespace Rtx::Testing
 
                 std::vector<osg::Vec3f> placed;
                 for (const PlacementRow& row : scene.placements().getRows())
-                    placed.push_back(osg::Vec3f(row.mInstance.mTransform.getTrans()));
+                    placed.push_back(row.mInstance.mTransform.getTrans().narrowed());
 
                 return placed;
             };
@@ -441,13 +441,15 @@ namespace Rtx::Testing
             // An eye looking along +y with z up: the node's z lands on the look and its y on the up,
             // whatever the parent did.
             const auto [towardY, upZ] = axesUnder(
-                ViewBasis{ .mEye = osg::Vec3d(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2);
+                ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) },
+                2);
             expectAxis(towardY, osg::Vec3f(0.0f, 1.0f, 0.0f), "z toward an eye looking along y");
             expectAxis(upZ, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along y");
 
             // And an eye looking along -x turns it the other way.
             const auto [towardX, upStill] = axesUnder(
-                ViewBasis{ .mEye = osg::Vec3d(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3);
+                ViewBasis{ .mEye = Misc::WorldPosition(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) },
+                3);
             expectAxis(towardX, osg::Vec3f(-1.0f, 0.0f, 0.0f), "z toward an eye looking along -x");
             expectAxis(upStill, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along -x");
         }
@@ -484,7 +486,7 @@ namespace Rtx::Testing
             collapsed->addChild(billboard);
 
             mExtractor.setEye(
-                ViewBasis{ .mEye = osg::Vec3d(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
+                ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
             mScene.clearPlacement();
             walk(*collapsed, 0, 3);
             ASSERT_EQ(mScene.placements().getCounts().mPlaced, 1u);
@@ -721,13 +723,14 @@ namespace Rtx::Testing
 
             const auto rowAt = [&](const osg::Vec3f& where) -> const PlacementRow& {
                 for (const PlacementRow& row : mScene.placements().getRows())
-                    if (row.mInstance.mTransform.getTrans() == where)
+                    if (row.mInstance.mTransform.getTrans() == Misc::WorldPosition(where))
                         return row;
                 throw std::runtime_error("no placement stands there");
             };
-            EXPECT_EQ(rowAt(osg::Vec3f(4000.0f, 0.0f, 0.0f)).mPrevious.getTrans(), osg::Vec3f(4000.0f, 0.0f, 0.0f))
+            EXPECT_EQ(
+                rowAt(osg::Vec3f(4000.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(4000.0, 0.0, 0.0))
                 << "the jump carried its step as motion";
-            EXPECT_EQ(rowAt(osg::Vec3f(0.0f, 2.0f, 0.0f)).mPrevious.getTrans(), osg::Vec3f(0.0f, 1.0f, 0.0f))
+            EXPECT_EQ(rowAt(osg::Vec3f(0.0f, 2.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(0.0, 1.0, 0.0))
                 << "a sibling of the jump lost its motion";
             mScene.placements().advance();
 
@@ -735,7 +738,8 @@ namespace Rtx::Testing
             mExtractor.setJumped({});
             mScene.clearPlacement();
             walk(*root, 0, 2);
-            EXPECT_EQ(rowAt(osg::Vec3f(4001.0f, 0.0f, 0.0f)).mPrevious.getTrans(), osg::Vec3f(4000.0f, 0.0f, 0.0f))
+            EXPECT_EQ(
+                rowAt(osg::Vec3f(4001.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(4000.0, 0.0, 0.0))
                 << "a jump outlived the walk it was told for";
         }
     }

@@ -8,7 +8,6 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
@@ -56,7 +55,7 @@ namespace Rtx
                 return slot == 300 ? std::uint64_t{ 1 } << 40 : std::uint64_t{ slot } + 1;
             };
 
-            const SceneOrigin frame = SceneOrigin::nearest(osg::Vec3d(-966934.0, 94475.0, 0.0));
+            const SceneOrigin frame = SceneOrigin::nearest(Misc::WorldPosition(-966934.0, 94475.0, 0.0));
             ASSERT_EQ(frame.getTile(), osg::Vec2i(-118, 12));
             const auto tilesOff = [](std::uint32_t slot) {
                 return osg::Vec2i(

@@ -35,6 +35,7 @@
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/misc/result.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/platform/heap.hpp>
 #include <components/resource/memoryarbiter.hpp>
@@ -450,8 +451,8 @@ namespace MWRender
         // What the weather drops, walked as a second root, because the sky's mask keeps the world
         // walk out of that subtree: the same systems the rasterizer draws, stood at the eye.
         const osg::Matrixd inverseView = osg::Matrixd::inverse(view);
-        const osg::Vec3d eye = inverseView.getTrans();
-        mEye = osg::Vec3f(eye);
+        const Misc::WorldPosition eye(inverseView.getTrans());
+        mEye = eye.narrowed();
 
         // Before anything is described, since every list the walk refills is described about it.
         mScene.setOrigin(Rtx::SceneOrigin::nearest(eye));

@@ -9,6 +9,7 @@
 #include <osg/Vec2d>
 #include <osg/Vec2f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "wavespectrum.hpp"
@@ -283,7 +284,7 @@ namespace Rtx
     osg::Vec2f waveAnchor(const SceneOrigin& origin, const osg::Vec2f& heading, const float extent)
     {
         // `seaLocal`'s turn, in double.
-        const osg::Vec3d from = origin.getWorld();
+        const Misc::WorldPosition from = origin.getWorld();
         const double hx = heading.x();
         const double hy = heading.y();
         const osg::Vec2d tiles(

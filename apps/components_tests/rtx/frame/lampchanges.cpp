@@ -134,12 +134,12 @@ namespace Rtx
         /// that did change out of the frame's list; the one beside it, at quarters, carries exactly.
         TEST(RtxLampChangesTest, aLampSeenAboutAnotherOriginIsTheLampItWas)
         {
-            const SceneOrigin west = SceneOrigin::nearest(osg::Vec3d(819200.0, 90112.0, 0.0));
-            const SceneOrigin east = SceneOrigin::nearest(osg::Vec3d(827392.0, 90112.0, 0.0));
-            ASSERT_EQ(west.getWorld(), osg::Vec3d(819200.0, 90112.0, 0.0));
-            ASSERT_EQ(east.getWorld(), osg::Vec3d(827392.0, 90112.0, 0.0));
-            const osg::Vec3d stands(823456.3, 94475.7, 120.1);
-            const osg::Vec3d beside(820000.25, 91000.5, 64.0);
+            const SceneOrigin west = SceneOrigin::nearest(Misc::WorldPosition(819200.0, 90112.0, 0.0));
+            const SceneOrigin east = SceneOrigin::nearest(Misc::WorldPosition(827392.0, 90112.0, 0.0));
+            ASSERT_EQ(west.getWorld(), Misc::WorldPosition(819200.0, 90112.0, 0.0));
+            ASSERT_EQ(east.getWorld(), Misc::WorldPosition(827392.0, 90112.0, 0.0));
+            const Misc::WorldPosition stands(823456.3, 94475.7, 120.1);
+            const Misc::WorldPosition beside(820000.25, 91000.5, 64.0);
 
             LampChanges changes;
             const std::array aboutWest{ lampAt(west.about(stands)), lampAt(west.about(beside)) };

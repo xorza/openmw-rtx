@@ -20,7 +20,6 @@
 #include <osg/StateSet>
 #include <osg/Uniform>
 #include <osg/UserDataContainer>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
@@ -191,7 +190,7 @@ namespace Rtx::Testing
             // **About the scene's origin, as everything a walk describes anew is**: from the corner a tile east
             // of the world's own the same ball stands 8,192 less along x.
             mScene.clearPlacement();
-            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 0.0, 0.0)));
+            mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0)));
             walk(*stood);
             ASSERT_EQ(mScene.lights().size(), 1u);
             EXPECT_EQ(mScene.lights().front().mPosition, osg::Vec3f(-7142.0f, 50.0f, 0.0f));
@@ -384,7 +383,7 @@ namespace Rtx::Testing
             // **Each about the scene's origin**: from the corner a tile east and two north of the world's own,
             // (8,192, 16,384), the three stand 8,182 west and 16,364 south of it, the spell's 64 up as before.
             mScene.clearPlacement();
-            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 16384.0, 0.0)));
+            mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 16384.0, 0.0)));
             walk(*where);
             ASSERT_EQ(mScene.lights().size(), 3u);
             EXPECT_EQ(mScene.lights()[0].mPosition, osg::Vec3f(-8182.0f, -16364.0f, 30.0f));

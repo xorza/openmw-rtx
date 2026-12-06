@@ -235,7 +235,7 @@ namespace Rtx
         // not fanned out from its eye: near plane to far, which a ray reaches at the distance its slant
         // from the forward stretches it to.
         const Shaders::Ray ray = Shaders::rayAcross(camera->mEyes.mWorld, osg::Vec2f(x, y));
-        const osg::Vec3d from = camera->mEye + osg::Vec3d(ray.mOffset);
+        const osg::Vec3d from = (camera->mEye + osg::Vec3d(ray.mOffset)).fromOrigin();
         osg::Vec3f forward = camera->mEyes.mWorld.mBasis.mForward;
         forward.normalize();
         const float slant = ray.mDirection * forward;

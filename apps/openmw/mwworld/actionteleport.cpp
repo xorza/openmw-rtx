@@ -63,7 +63,8 @@ namespace MWWorld
                 return;
             }
             else
-                teleported = world->moveObject(actor, &worldModel->getCell(mCellId), mPosition.asVec3(), true, true);
+                teleported = world->moveObject(
+                    actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true);
         }
 
         if (!world->isWaterWalkingCastableOnTarget(teleported) && MWMechanics::hasWaterWalking(teleported))

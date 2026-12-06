@@ -73,6 +73,7 @@ target_sources(
         misc/testmathutil.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
+        misc/worldposition.cpp
         nif/testphysics.cpp
         nifloader/testbulletnifloader.cpp
         nifosg/testcontroller.cpp

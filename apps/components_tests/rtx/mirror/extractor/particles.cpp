@@ -138,7 +138,7 @@ namespace Rtx::Testing
             // **And about the scene's origin, the sprites and their emitter's ball alike**: from the corner a tile
             // east of the world's own, each stands 8,192 less along x and as wide as it was.
             mScene.clearPlacement();
-            mScene.setOrigin(SceneOrigin::nearest(osg::Vec3d(8192.0, 0.0, 0.0)));
+            mScene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(8192.0, 0.0, 0.0)));
             walk(*actor, 0, 2);
             ASSERT_EQ(mScene.sprites().size(), 2u);
             EXPECT_EQ(mScene.sprites()[0].mPosition, osg::Vec3f(-8092.0f, 0.0f, 10.0f));
@@ -316,7 +316,7 @@ namespace Rtx::Testing
             SceneDesc scene(identities);
             WalkContext context{};
             SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-            extractor.extractPrecipitation(falling, eye, 0);
+            extractor.extractPrecipitation(falling, Misc::WorldPosition(eye), 0);
 
             ASSERT_EQ(scene.placements().getCounts().mPlaced, 1u) << "the drop was not walked at all";
             EXPECT_EQ(placedAt(scene, PlacementIndex(0)), eye) << "the drops were stood somewhere other than the eye";
@@ -325,7 +325,7 @@ namespace Rtx::Testing
             // one call answers.
             SceneDesc dry(identities);
             SceneExtractor none(dry, context, sSubjectExtractorRoom, HoldTier::Shown);
-            none.extractPrecipitation(nullptr, eye, 0);
+            none.extractPrecipitation(nullptr, Misc::WorldPosition(eye), 0);
 
             EXPECT_EQ(dry.placements().getCounts().mPlaced, 0u);
         }
@@ -342,7 +342,7 @@ namespace Rtx::Testing
             Rtx::SceneDesc scene(identities);
             SceneExtractor extractor(scene, mContext, sSubjectExtractorRoom, HoldTier::Shown);
 
-            extractor.extractPrecipitation(plume.mRoot.get(), osg::Vec3f(), 0);
+            extractor.extractPrecipitation(plume.mRoot.get(), Misc::WorldPosition(), 0);
             ASSERT_EQ(scene.emitters().size(), 1u);
             EXPECT_TRUE(scene.emitters().front().falls());
 

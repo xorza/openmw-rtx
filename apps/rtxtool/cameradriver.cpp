@@ -10,8 +10,6 @@
 #include <string_view>
 #include <vector>
 
-#include <osg/Vec3d>
-
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
@@ -33,6 +31,7 @@
 #include <components/esm/position.hpp>
 #include <components/esm3/loadregn.hpp>
 #include <components/fallback/fallback.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool
@@ -315,7 +314,7 @@ namespace RtxTool
             return mFacing;
 
         const std::optional<Route>& route = stop.mSchedule.mRoute;
-        const osg::Vec3d look = route.has_value() ? route->mLookTo : mFlown + (mFromLook - mFrom);
+        const Misc::WorldPosition look = route.has_value() ? route->mLookTo : mFlown + (mFromLook - mFrom);
         return Stand{ .mCell = {}, .mEye = mFlown, .mLook = look }.getRotation();
     }
 
@@ -330,7 +329,7 @@ namespace RtxTool
         return whole > 0.0 ? static_cast<float>(std::clamp((mFlown - mFrom).length() / whole, 0.0, 1.0)) : 1.0f;
     }
 
-    void CameraDriver::standAt(const osg::Vec3d& eye, const osg::Vec3d& look)
+    void CameraDriver::standAt(const Misc::WorldPosition& eye, const Misc::WorldPosition& look)
     {
         mFrom = eye;
         mFromLook = look;
@@ -344,7 +343,7 @@ namespace RtxTool
         const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
         const ESM::Position& stood = player.getRefData().getPosition();
 
-        const osg::Vec3d eye = player.getRefData().getPlace();
+        const Misc::WorldPosition eye = player.getRefData().getWorldPosition();
         standAt(eye, eye + osg::Vec3d(Stand::forwardOf(stood.asRotationVec3())));
     }
 
@@ -356,7 +355,7 @@ namespace RtxTool
         // and the second puts it on the stop's eye to the bit. Ended where it is exact or a correction brought
         // it no closer, as then something else (in a window, the player) is moving the body.
         MWBase::World& world = *MWBase::Environment::get().getWorld();
-        const osg::Vec3f off(*mSettling - world.getRenderingManager()->getCamera()->getPosition());
+        const osg::Vec3f off(*mSettling - Misc::WorldPosition(world.getRenderingManager()->getCamera()->getPosition()));
         const float left = off.length2();
         if (left == 0.0f || !(left < mSettleLeft))
         {
@@ -368,7 +367,7 @@ namespace RtxTool
         world.moveObjectBy(world.getPlayerPtr(), off, true);
     }
 
-    void CameraDriver::moveBodyTo(const osg::Vec3d& eye)
+    void CameraDriver::moveBodyTo(const Misc::WorldPosition& eye)
     {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
         const MWWorld::Ptr player = world.getPlayerPtr();
@@ -378,7 +377,7 @@ namespace RtxTool
         // copy is written back over it on the next step. **From the body's place and not its record's**,
         // whose float stands up to half a step of its grid off it: an offset taken from the record leaves the
         // body creeping about the eye by that much.
-        world.moveObjectBy(player, eye - player.getRefData().getPlace(), true);
+        world.moveObjectBy(player, eye - player.getRefData().getWorldPosition(), true);
     }
 
     void CameraDriver::showInView(const std::uint32_t classes, const bool shown)
@@ -390,7 +389,7 @@ namespace RtxTool
             renderer.setViewMask(wanted);
     }
 
-    void CameraDriver::aimCamera(const osg::Vec3d& eye, const osg::Vec3f& rotation)
+    void CameraDriver::aimCamera(const Misc::WorldPosition& eye, const osg::Vec3f& rotation)
     {
         MWRender::Camera* camera = MWBase::Environment::get().getWorld()->getRenderingManager()->getCamera();
 
@@ -398,7 +397,7 @@ namespace RtxTool
         // to its facing and nothing casts a ray to keep the eye out of a wall, which is what a view
         // file's coordinates mean. It does not hold on its own, for the reason `aim` gives.
         camera->setMode(MWRender::Camera::Mode::Static);
-        camera->setStaticPosition(eye);
+        camera->setStaticPosition(eye.fromOrigin());
 
         // The body's rotation, negated into the camera's own angles the way
         // `Camera::rotateCameraToTrackingPtr` negates a tracked body's.
@@ -406,7 +405,7 @@ namespace RtxTool
         camera->setYaw(-rotation.z(), true);
     }
 
-    void CameraDriver::aimThroughBody(const osg::Vec3d& eye, const osg::Vec3f& rotation)
+    void CameraDriver::aimThroughBody(const Misc::WorldPosition& eye, const osg::Vec3f& rotation)
     {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
         MWRender::Camera* camera = world.getRenderingManager()->getCamera();
@@ -427,7 +426,7 @@ namespace RtxTool
         // the head's and follows the body an update behind; on every frame and not until it is
         // exact, because a route or a track moves where it has to stand. The first frame of a stop
         // reads the eye the last stop left, and the second stands it.
-        const osg::Vec3f off(eye - camera->getPosition());
+        const osg::Vec3f off(eye - Misc::WorldPosition(camera->getPosition()));
         if (off.length2() > 0.0f)
             world.moveObjectBy(player, off, true);
     }

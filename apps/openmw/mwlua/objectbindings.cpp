@@ -103,7 +103,7 @@ namespace MWLua
             bool differentCell = ptr.getCell() != destCell;
             world->changeToCell(destCell->getCell()->getId(), toPos(pos, rot), false, differentCell);
             MWWorld::Ptr newPtr = world->getPlayerPtr();
-            world->moveObject(newPtr, pos);
+            world->moveObject(newPtr, Misc::WorldPosition(pos));
             world->rotateObject(newPtr, rot);
             if (placeOnGround)
                 world->adjustPosition(newPtr, true);
@@ -137,7 +137,7 @@ namespace MWLua
             }
             else
             {
-                newPtr = world->moveObject(ptr, destCell, pos);
+                newPtr = world->moveObject(ptr, destCell, Misc::WorldPosition(pos));
                 if (srcCell == destCell)
                 {
                     ESM::RefId script = cls.getScript(newPtr);

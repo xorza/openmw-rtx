@@ -877,13 +877,13 @@ namespace Rtx::Testing
             constexpr std::uint32_t size = 64;
             constexpr std::size_t centre = centreOf(size);
 
-            const osg::Vec3d corner(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
-            const osg::Vec3d stands = corner + osg::Vec3d(4100.0, 0.0, 0.0);
+            const Misc::WorldPosition corner(-118.0 * SceneOrigin::sTile, 12.0 * SceneOrigin::sTile, 0.0);
+            const Misc::WorldPosition stands = corner + osg::Vec3d(4100.0, 0.0, 0.0);
             ASSERT_EQ(SceneOrigin::nearest(stands).getTile(), osg::Vec2i(-117, 12));
 
-            const auto cameraAt = [&](const osg::Vec3d& eye) {
-                const osg::Matrixd view
-                    = osg::Matrixd::lookAt(eye, eye + osg::Vec3d(0.0, 100.0, 0.0), osg::Vec3d(0.0, 0.0, 1.0));
+            const auto cameraAt = [&](const Misc::WorldPosition& eye) {
+                const osg::Matrixd view = osg::Matrixd::lookAt(
+                    eye.fromOrigin(), (eye + osg::Vec3d(0.0, 100.0, 0.0)).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0));
                 Shaders::VisibilityConstants camera
                     = constantsFor(makeCameraFromView(view, 60.0f, size, size, sNearPlane, 1000000.0f).value(),
                         SceneOrigin::nearest(eye));
@@ -906,11 +906,11 @@ namespace Rtx::Testing
 
             SceneDesc scene(identities);
             const PlacementIndex wall = scene.addInstance(MeshInstance{
-                .mTransform = WorldTransform(osg::Matrixd::translate(stands)),
+                .mTransform = WorldTransform(osg::Matrixd::translate(stands.fromOrigin())),
                 .mMesh = addQuadMesh(scene, wallAt(200.0f)),
             });
 
-            const osg::Vec3d eye = corner + osg::Vec3d(4090.0, 0.0, 0.0);
+            const Misc::WorldPosition eye = corner + osg::Vec3d(4090.0, 0.0, 0.0);
             scene.setOrigin(SceneOrigin::nearest(eye));
             ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-118, 12));
             const Shaders::VisibilityConstants still = cameraAt(eye);
@@ -923,7 +923,8 @@ namespace Rtx::Testing
             EXPECT_EQ(seen().mMotion.z(), 0.0f) << "a row that stood still, about a corner that is not the frame's";
 
             scene.placements().move(wall,
-                WorldTransform(osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands)),
+                WorldTransform(
+                    osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands.fromOrigin())),
                 Stander::Walk);
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             scene.placements().advance();
@@ -938,7 +939,7 @@ namespace Rtx::Testing
             scene.placements().advance();
             mProbe.traceFrame(still, FrameOptions{});
 
-            const osg::Vec3d stepped = eye + osg::Vec3d(10.0, 0.0, 0.0);
+            const Misc::WorldPosition stepped = eye + osg::Vec3d(10.0, 0.0, 0.0);
             scene.setOrigin(SceneOrigin::nearest(stepped));
             ASSERT_EQ(scene.getOrigin().getTile(), osg::Vec2i(-117, 12));
             const Shaders::VisibilityConstants across = cameraAt(stepped);

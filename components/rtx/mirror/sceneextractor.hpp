@@ -13,10 +13,10 @@
 #include <osg/Matrix>
 #include <osg/Matrixd>
 #include <osg/Node>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/common/stepped.hpp>
@@ -234,7 +234,7 @@ namespace Rtx
         /// @param anchor as `extract` takes it: the rain and the driven effect are two roots the walk cannot tell apart
         ///        by structure.
         ExtractionStats extractPrecipitation(
-            const osg::Node* fall, const osg::Vec3d& eye, std::size_t anchor, std::size_t frame = 0);
+            const osg::Node* fall, const Misc::WorldPosition& eye, std::size_t anchor, std::size_t frame = 0);
 
         /// What this thread's walks share. Its preprocessor's counts are the thread's and not a
         /// walk's, so whoever owns the frame takes them once, after the frame's last walk.

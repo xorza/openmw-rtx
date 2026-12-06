@@ -5,9 +5,9 @@
 
 #include <osg/Matrixd>
 #include <osg/Vec2f>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/visibility.h>
@@ -31,7 +31,7 @@ namespace Rtx
     struct ViewBasis
     {
         /// Where the eye stands in the world, in the doubles a view matrix holds it in.
-        osg::Vec3d mEye;
+        Misc::WorldPosition mEye;
         osg::Vec3f mForward{ 0.0f, 1.0f, 0.0f };
         osg::Vec3f mRight{ 1.0f, 0.0f, 0.0f };
         osg::Vec3f mUp{ 0.0f, 0.0f, 1.0f };
@@ -52,7 +52,7 @@ namespace Rtx
     {
         /// Where the eye stands in the world. **In doubles, and never about an origin**: a frame's block is
         /// laid about its scene's (`constantsFor`), once.
-        osg::Vec3d mEye;
+        Misc::WorldPosition mEye;
         float mNear = sNearPlane;
         float mFar = sFarPlane;
 

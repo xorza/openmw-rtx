@@ -17,7 +17,6 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/compare.hpp>
@@ -30,6 +29,7 @@
 #include <apps/rtxtool/verbs.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
@@ -266,7 +266,7 @@ namespace RtxTool
                 made.mFiles = { "Morrowind.esm" };
                 made.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
                     Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 1 } };
-                made.mEyeIn = [](std::string_view) { return std::optional(osg::Vec3d()); };
+                made.mEyeIn = [](std::string_view) { return std::optional(Misc::WorldPosition()); };
                 return made;
             };
 

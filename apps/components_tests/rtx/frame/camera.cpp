@@ -50,8 +50,8 @@ namespace Rtx
         /// in double, every turn of one eye stands the camera at the float nearest that eye.
         TEST(RtxCameraTest, aTurnOfTheHeadMovesNoCamera)
         {
-            const osg::Vec3d eye(98765.4321, -87654.321, 1234.5);
-            const osg::Vec3f nearest(eye);
+            const Misc::WorldPosition eye(98765.4321, -87654.321, 1234.5);
+            const osg::Vec3f nearest = eye.narrowed();
 
             // An inverse in doubles gives the eye back to a few of a double's steps, 1.5e-11 apiece at 98,765.
             const auto expectEye = [&](const Viewpoint& camera, const char* whose, const std::int32_t step) {
@@ -63,7 +63,7 @@ namespace Rtx
             // **And its block is laid about the scene's origin**: the corner at 12 and -11 tiles, 98,304 and
             // -90,112, which leaves 461.4321, 2,457.679 and the height.
             const SceneOrigin origin = SceneOrigin::nearest(eye);
-            ASSERT_EQ(origin.getWorld(), osg::Vec3d(98304.0, -90112.0, 0.0));
+            ASSERT_EQ(origin.getWorld(), Misc::WorldPosition(98304.0, -90112.0, 0.0));
 
             bool floatMoved = false;
             for (std::int32_t step = 0; step < 16; ++step)
@@ -72,7 +72,8 @@ namespace Rtx
                 const double pitch = (step % 5 - 2) * 0.3;
                 const osg::Vec3d look(
                     std::cos(pitch) * std::sin(heading), std::cos(pitch) * std::cos(heading), std::sin(pitch));
-                const osg::Matrixd view = osg::Matrixd::lookAt(eye, eye + look, osg::Vec3d(0.0, 0.0, 1.0));
+                const osg::Matrixd view
+                    = osg::Matrixd::lookAt(eye.fromOrigin(), (eye + look).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0));
 
                 const Viewpoint camera = makeCameraFromView(view, 60.0f, 64, 64, sNearPlane, 1000.0f).value();
                 expectEye(camera, "the eye", step);
@@ -242,7 +243,7 @@ namespace Rtx
             for (const Viewpoint& viewpoint : cameras)
             {
                 const Shaders::VisibilityConstants camera = constantsFor(viewpoint, SceneOrigin());
-                EXPECT_EQ(camera.mOrigin, osg::Vec3f(viewpoint.mEye));
+                EXPECT_EQ(camera.mOrigin, viewpoint.mEye.narrowed());
                 EXPECT_EQ(camera.mEyes.mWorld.mBasis.mRight, viewpoint.mEyes.mWorld.mBasis.mRight);
                 EXPECT_EQ(camera.mEyes.mArms.mWidth, viewpoint.mEyes.mArms.mWidth);
                 EXPECT_EQ(camera.mWaterLevel, -std::numeric_limits<float>::infinity());

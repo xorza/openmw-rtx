@@ -157,7 +157,7 @@ namespace Rtx::Testing
     /// transform the walk gave it.
     inline osg::Vec3f placedAt(const Rtx::SceneDesc& scene, Rtx::PlacementIndex index)
     {
-        return osg::Vec3f(scene.placements().getRows()[index].mInstance.mTransform.getTrans());
+        return scene.placements().getRows()[index].mInstance.mTransform.getTrans().narrowed();
     }
 
     /// A skeleton with one bone, and a rig bound rigidly to it.

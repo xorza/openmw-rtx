@@ -272,7 +272,7 @@ namespace
                             || oldpos.rot[0] != newpos.rot[0] || oldpos.rot[1] != newpos.rot[1]
                             || oldpos.rot[2] != newpos.rot[2])
                         && !ptr.getClass().isActor())
-                        MWBase::Environment::get().getWorld()->moveObject(ptr, newpos.asVec3());
+                        MWBase::Environment::get().getWorld()->moveObject(ptr, Misc::WorldPosition(newpos.asVec3()));
                     if (!iter->mData.isEnabled())
                     {
                         iter->mData.enable();

@@ -910,7 +910,7 @@ namespace MWWorld
 
         if (adjustPlayerPos)
         {
-            mWorld.moveObject(player, pos.asVec3());
+            mWorld.moveObject(player, Misc::WorldPosition(pos.asVec3()));
             mWorld.rotateObject(player, pos.asRotationVec3());
 
             player.getClass().adjustPosition(player, true);
@@ -985,7 +985,7 @@ namespace MWWorld
 
         if (mCurrentCell == &cell)
         {
-            mWorld.moveObject(mWorld.getPlayerPtr(), position.asVec3());
+            mWorld.moveObject(mWorld.getPlayerPtr(), Misc::WorldPosition(position.asVec3()));
             mWorld.rotateObject(mWorld.getPlayerPtr(), position.asRotationVec3());
 
             if (adjustPlayerPos)

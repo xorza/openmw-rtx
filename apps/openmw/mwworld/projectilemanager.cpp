@@ -593,7 +593,7 @@ namespace MWWorld
             auto* projectile = mPhysics->getProjectile(projectileState.mProjectileId);
 
             const auto pos = projectile->getSimulationPosition();
-            projectileState.mNode->setPosition(pos);
+            projectileState.mNode->setPosition(pos.fromOrigin());
 
             if (projectile->isActive())
                 continue;
@@ -634,22 +634,22 @@ namespace MWWorld
             auto* projectile = mPhysics->getProjectile(magicBoltState.mProjectileId);
 
             const auto pos = projectile->getSimulationPosition();
-            magicBoltState.mNode->setPosition(pos);
+            magicBoltState.mNode->setPosition(pos.fromOrigin());
             for (const auto& sound : magicBoltState.mSounds)
-                sound->setPosition(pos);
+                sound->setPosition(pos.narrowed());
 
             const Ptr caster = magicBoltState.getCaster();
 
             const MWBase::World& world = *MWBase::Environment::get().getWorld();
             const bool active = projectile->isActive();
-            if (active && !world.isUnderwater(caster.getCell(), pos))
+            if (active && !world.isUnderwater(caster.getCell(), pos.narrowed()))
                 continue;
 
             const Ptr target = !active ? projectile->getTarget() : Ptr();
 
             assert(target != caster);
 
-            auto hitPos = !active ? Misc::Convert::makeOsgVec3f(projectile->getHitPosition()) : osg::Vec3f(pos);
+            auto hitPos = !active ? Misc::Convert::makeOsgVec3f(projectile->getHitPosition()) : pos.narrowed();
             auto hitNormal = Misc::Convert::makeOsgVec3f(projectile->getHitNormal());
 
             if (projectile->getHitWater())

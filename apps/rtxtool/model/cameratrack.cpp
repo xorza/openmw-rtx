@@ -5,9 +5,8 @@
 #include <numbers>
 #include <utility>
 
-#include <osg/Vec3d>
-
 #include <components/crashcatcher/crash.hpp>
+#include <components/misc/worldposition.hpp>
 
 namespace RtxTool
 {
@@ -155,7 +154,7 @@ namespace RtxTool
             mKnots.begin(), mKnots.end(), at, [](double f, const Knot& knot) { return f < knot.mFrame; });
 
         std::array<double, sChannels> value{};
-        osg::Vec3d eye;
+        Misc::WorldPosition eye;
         TrackPose pose;
         if (after == mKnots.begin() || after == mKnots.end())
         {

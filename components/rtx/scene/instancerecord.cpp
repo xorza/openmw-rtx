@@ -6,6 +6,7 @@
 #include <osg/Matrixd>
 #include <osg/Vec4f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/shaders/scene.h>
@@ -158,8 +159,8 @@ namespace Rtx
             WorldTransform previous = row.mPrevious;
             if (row.mWorn.mKind == MaterialKind::Water)
             {
-                const osg::Vec3d& now = instance.mTransform.getTrans();
-                previous.setTrans(osg::Vec3d(now.x(), now.y(), previous.getTrans().z()));
+                const Misc::WorldPosition& now = instance.mTransform.getTrans();
+                previous.setTrans(Misc::WorldPosition(now.x(), now.y(), previous.getTrans().z()));
                 if (previous == instance.mTransform)
                     return;
             }

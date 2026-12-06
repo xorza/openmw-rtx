@@ -311,15 +311,28 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   shaders, as Unreal's and Godot's large worlds, which a top-level structure cannot take; the world's own coordinates.
 - **A place in the world is a double wherever it is computed, moved or handed on**, upstream's physics and its scene
   node included (`.notes/UPSTREAM.md`, "Faults fixed"): a float holds one only in the format's record
-  (`ESM::Position`), written by one narrowing, and about the frame's corner on the device. **A reference owns its
-  place** (`MWWorld::RefData::getPlace`), as Unreal's and Godot's large worlds keep every object's transform in
-  doubles, and its record's floats are narrowed from it for the game's readers and for a save. Refused: every reader
-  retyped to the place, 217 lines of upstream's that gain nothing a distance shows; the scene node read back as the
-  place, which a reference out of the scene has none of; the remainder of each move carried beside the record. A direction, an offset, a
+  (`ESM::Position`), written by one narrowing, and about the frame's corner on the device. A direction, an offset, a
   velocity and an extent have no place and stay floats. Refused: the hand-over from the physics alone, which left a
   step's advance rounded to the grid, so a body a million units out walked 1.8% faster than the same body by the
   origin; the eye taken from the physics past its node, which leaves every walking body's node on the grid
   (`research/2026-12-05-a-far-land-on-a-float-grid.md`).
+- **A reference owns its place** (`MWWorld::RefData::getWorldPosition`), as Unreal's and Godot's large worlds keep
+  every object's transform in doubles, and its record's floats are narrowed from it for the game's readers and for a
+  save. Refused: every reader retyped to the place, 217 lines of upstream's that gain nothing a distance shows; the
+  scene node read back as the place, which a reference out of the scene has none of; the remainder of each move
+  carried beside the record.
+- **A world position is `Misc::WorldPosition`, a point and no vector**, as `std::chrono::time_point` stands beside
+  `duration`, mp-units' `quantity_point` beside a quantity and euclid's `Point3D` beside `Vector3D`: two differ by an
+  offset, one moved by an offset is a position, and nothing narrows it but a call that says so, as Unreal makes its
+  double vectors' narrowing explicit — `SceneOrigin::about` for what is drawn, `narrowed` for a record. An
+  `osg::Vec3d` becomes an `osg::Vec3f` wherever one is asked for and no warning sees it, which is how a place was
+  narrowed on its way from the physics to a scene node with no line saying so. The type holds every place of the fork's code and of upstream's
+  hand-over from the physics to the scene node. Refused: `Misc::StrongTypedef`, which converts back to what it wraps
+  and adds two positions; a position made of a vector unasked, lossless as that is, which lets a narrowed one back
+  in unseen; the movement solver's own arithmetic, which adds and halves positions in seven lines and would be
+  rewritten against every later merge; a type for a place about a scene's origin, which is every float the device
+  takes; a second type for what is laid over the world in x and y, the ripples' window and the fog's drift, which
+  stay `osg::Vec2d`.
 - **A row is laid about the corner nearest its own place** (`InstanceRecord::mAbout`), as Unreal's `FLWCVector` is a
   tile and an offset, and the device takes the frame's corner off it where it reads the row (`GpuInstance::mTile`,
   `toplevelpack.comp`), a whole number of tiles: a frame about another corner writes no row. Refused: every row about

@@ -21,6 +21,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/platform/memory.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
@@ -961,7 +962,7 @@ namespace Rtx
         // stands in a sea: one field under every picture of this frame.
         if (subject.mSea)
         {
-            const osg::Vec3d eye = world.getOrigin().inWorld(camera.mOrigin);
+            const Misc::WorldPosition eye = world.getOrigin().inWorld(camera.mOrigin);
             mMedia.stepRipples(commands, uploads, mRing.getRecordingSlot(), osg::Vec2d(eye.x(), eye.y()),
                 described.mWaterSeconds, &timer);
             mMedia.placeRipples(world.getOrigin(), sampled);

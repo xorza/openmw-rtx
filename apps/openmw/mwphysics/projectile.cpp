@@ -16,7 +16,7 @@ namespace MWPhysics
 {
     Projectile::Projectile(const MWWorld::Ptr& caster, const osg::Vec3f& position, float radius,
         PhysicsTaskScheduler* scheduler, PhysicsSystem* physicssystem)
-        : PtrHolder(MWWorld::Ptr(), position)
+        : PtrHolder(MWWorld::Ptr(), Misc::WorldPosition(position))
         , mHitWater(false)
         , mActive(true)
         , mHitTarget(nullptr)
@@ -34,7 +34,7 @@ namespace MWPhysics
 
         mPosition = position;
         mPreviousPosition = position;
-        mSimulationPosition = position;
+        mSimulationPosition = Misc::WorldPosition(position);
         setCaster(caster);
 
         const std::int32_t collisionMask = CollisionType_World | CollisionType_HeightMap | CollisionType_Actor

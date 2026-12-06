@@ -14,6 +14,7 @@
 
 #include <apps/rtxtool/instruments/wholenumber.hpp>
 #include <components/files/conversion.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/world/weather.hpp>
 
@@ -43,13 +44,13 @@ namespace RtxTool
         }
     }
 
-    std::optional<osg::Vec3d> parseVec3(std::string_view text)
+    std::optional<Misc::WorldPosition> parsePosition(std::string_view text)
     {
         std::array<std::string_view, 3> pieces;
         if (!splitExactly(text, pieces))
             return std::nullopt;
 
-        osg::Vec3d result;
+        std::array<double, 3> along{};
         for (std::size_t axis = 0; axis < pieces.size(); ++axis)
         {
             // **No further than a float reaches**: the game stands a body there in floats, and a number past
@@ -58,10 +59,10 @@ namespace RtxTool
             if (!value.has_value() || std::abs(*value) > double{ std::numeric_limits<float>::max() })
                 return std::nullopt;
 
-            result[static_cast<std::int32_t>(axis)] = *value;
+            along[axis] = *value;
         }
 
-        return result;
+        return Misc::WorldPosition(along[0], along[1], along[2]);
     }
 
     std::optional<Rtx::AirClock> parseAir(std::string_view text)
@@ -272,9 +273,9 @@ namespace RtxTool
         return *named;
     }
 
-    osg::Vec3d BlockFile::point(const BlockField& field) const
+    Misc::WorldPosition BlockFile::point(const BlockField& field) const
     {
-        const std::optional<osg::Vec3d> value = parseVec3(field.mValue);
+        const std::optional<Misc::WorldPosition> value = parsePosition(field.mValue);
         if (!value.has_value())
             refuseValue(field, "is not three numbers separated by commas");
 

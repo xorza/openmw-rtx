@@ -6,10 +6,10 @@
 #include <optional>
 #include <string>
 
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/rtxtool/model/skycrossing.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace ESM
@@ -75,7 +75,7 @@ namespace RtxTool
 
     private:
         /// Puts the route where it starts, the one place all three are set.
-        void standAt(const osg::Vec3d& eye, const osg::Vec3d& look);
+        void standAt(const Misc::WorldPosition& eye, const Misc::WorldPosition& look);
 
         /// Puts the camera where the player stands, facing the way they face: what a stop that names
         /// no camera falls back to, and what a free-camera stop starts from.
@@ -114,7 +114,7 @@ namespace RtxTool
 
         /// Puts the player's body at `eye`, where a route or a track has the camera this frame, to the float the
         /// game holds a body's place in: the body is there for its cells to load, and the camera stands on `eye`.
-        static void moveBodyTo(const osg::Vec3d& eye);
+        static void moveBodyTo(const Misc::WorldPosition& eye);
 
         /// Moves the body by however far its camera stands from `mSettling`, once a frame, until it
         /// stands there.
@@ -122,7 +122,7 @@ namespace RtxTool
 
         /// Stands the game's camera at `eye` facing `rotation`, `Stand::getRotation`'s angles, for
         /// as long as nothing else moves it.
-        static void aimCamera(const osg::Vec3d& eye, const osg::Vec3f& rotation);
+        static void aimCamera(const Misc::WorldPosition& eye, const osg::Vec3f& rotation);
 
         /// The way the eye faces this frame: a track's own facing, or toward the look a route or a
         /// stand names from where the eye has flown.
@@ -134,21 +134,21 @@ namespace RtxTool
 
         /// Stands the body's first-person eye at `eye`, facing `rotation`, `Stand::getRotation`'s
         /// angles: the camera the player's own, and the body moved under it.
-        static void aimThroughBody(const osg::Vec3d& eye, const osg::Vec3f& rotation);
+        static void aimThroughBody(const Misc::WorldPosition& eye, const osg::Vec3f& rotation);
 
         /// Whether the eye's view mask keeps `classes` in the picture: the player's own body, and the
         /// lamps (`Stand::mLamps`).
         static void showInView(std::uint32_t classes, bool shown);
 
         /// Where the eye stood when the stop began, which a route flies from.
-        osg::Vec3d mFrom;
-        osg::Vec3d mFromLook;
+        Misc::WorldPosition mFrom;
+        Misc::WorldPosition mFromLook;
 
         /// Where the route has flown to: the route's own place and not the player's, because
         /// gravity steps the actor between frames and a step taken from where it landed compounds
         /// the fall. **In doubles**, so the camera stood on it is not stepped by a float's grid far from the
         /// world's origin (`Stand::mEye`).
-        osg::Vec3d mFlown;
+        Misc::WorldPosition mFlown;
 
         /// Which way a track faces this frame, as `TrackPose::mRotation`.
         osg::Vec3f mFacing;
@@ -162,7 +162,7 @@ namespace RtxTool
 
         /// Where a window's own camera has to come to stand, while the body is still being put
         /// under it, and how far off it stood at the last correction, squared: `settleBody`.
-        std::optional<osg::Vec3d> mSettling;
+        std::optional<Misc::WorldPosition> mSettling;
         float mSettleLeft = std::numeric_limits<float>::infinity();
 
         bool mArrived = false;

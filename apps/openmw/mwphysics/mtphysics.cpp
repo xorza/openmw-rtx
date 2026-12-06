@@ -393,12 +393,13 @@ namespace MWPhysics
         std::mutex mHasJobMutex;
     };
 
-    osg::Vec3d interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt)
+    Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt)
     {
         const float interpolationFactor = std::clamp(timeAccum / physicsDt, 0.0f, 1.0f);
         // The step scaled and added, not two weighted places: a float's two weights fall short of one by up to
         // 2^-25, a thirty-second of a unit a million units from the origin.
-        return ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor;
+        return Misc::WorldPosition(
+            ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor);
     }
 
     PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld)

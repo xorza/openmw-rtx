@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 
 #include <osg/Matrixd>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
@@ -94,12 +93,12 @@ namespace Rtx
         /// east of. The blocks' own eyes differ by 8,191.125 and the eye moved 0.875, three up.
         TEST(RtxFrameDescriberTest, theEyesMotionIsTakenInTheWorldAcrossAChangeOfOrigin)
         {
-            const osg::Vec3d before(-970751.875, 98304.0, 100.0);
-            const osg::Vec3d after(-970752.75, 98304.0, 103.0);
+            const Misc::WorldPosition before(-970751.875, 98304.0, 100.0);
+            const Misc::WorldPosition after(-970752.75, 98304.0, 103.0);
             const SceneOrigin held = SceneOrigin::nearest(before);
             const SceneOrigin taken = SceneOrigin::nearest(after);
-            ASSERT_EQ(held.getWorld(), osg::Vec3d(-966656.0, 98304.0, 0.0));
-            ASSERT_EQ(taken.getWorld(), osg::Vec3d(-974848.0, 98304.0, 0.0));
+            ASSERT_EQ(held.getWorld(), Misc::WorldPosition(-966656.0, 98304.0, 0.0));
+            ASSERT_EQ(taken.getWorld(), Misc::WorldPosition(-974848.0, 98304.0, 0.0));
 
             FrameDescriber describer;
             const SkyContent sky;

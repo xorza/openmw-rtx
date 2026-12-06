@@ -17,6 +17,7 @@
 
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/misc/framestats.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "collisiontype.hpp"
@@ -330,6 +331,6 @@ namespace MWPhysics
 
         std::size_t mSimulationsCounter = 0;
         std::array<std::vector<Simulation>, 2> mSimulations;
-        std::vector<std::pair<MWWorld::Ptr, osg::Vec3d>> mActorsPositions;
+        std::vector<std::pair<MWWorld::Ptr, Misc::WorldPosition>> mActorsPositions;
     };
 }

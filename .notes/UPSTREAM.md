@@ -518,13 +518,24 @@ and upstream's two Lua storage tests writing there.
   might not move** (the user's yes, 2026-12-06, the same note): `World::moveObjectBy` added each frame's offset to the
   reference's record (`ESM::Position`), the format's floats kept as the live place, so `MoveWorld x 2` at x −966,934
   ran at 3.75 units a second at 60 frames a second and stood still at 144. `RefData` owns the place in doubles
-  (`getPlace`, `setPlace`) and narrows its record's position from it in that one setter; `setPosition` takes a
+  (`getWorldPosition`, `setWorldPosition`) and narrows its record's position from it in that one setter; `setPosition` takes a
   position a record states, and `setRotation` a turn alone, which `World::rotateObject` writes, so that a script
   turning and moving one object does not put its place back on the floats. `World::moveObject` writes the place,
   `moveObjectBy` takes its offset in doubles and adds it to the place, the physics' `Object` and `Actor`
   (`updatePosition`, `adjustPosition`, a holder's first place) read it, and `SetPos` takes its offset from it, which
   lands an actor on the place asked. Every other reader is handed the record as before, and a save writes it. Cost:
   a conflict with an upstream edit to those lines; 24 bytes a reference, 208 for 184.
+- **A world position has a type of its own on its way from the physics to the scene node** (the user's yes,
+  2026-12-07; `docs/architecture.md`, "A world position is `Misc::WorldPosition`"): `osg::Vec3d` becomes an
+  `osg::Vec3f` wherever one is asked for, with no line saying so, which is how the two faults above compiled.
+  `PtrHolder`'s shown place and its constructor, `interpolateMovements`, `PhysicsSystem::mActorsPositions`,
+  `World::moveObject`, `RefData::getWorldPosition` and `setWorldPosition` (`getPlace` and `setPlace` before), and
+  `RenderingManager::moveObject` take and return `Misc::WorldPosition` (`components/misc/worldposition.hpp`), which
+  converts to no vector: it leaves by `fromOrigin` for the scene node and Bullet, and by `narrowed` for the record,
+  a cell's lookup and a sound. Seventeen callers that hand `moveObject` a record's floats say so,
+  `Misc::WorldPosition(pos.asVec3())`. The solver's own arithmetic, the scene node and the camera keep `osg`'s
+  vectors. Cost: a conflict with an upstream edit to those lines and to the seventeen calls, and an upstream call of
+  `moveObject` that arrives in a merge takes the wrapping before it compiles.
 - `Files::LinuxPath` took a failed `read_symlink` for the executable's path (`ec.value() != -1` holds for every error).
 - `SettingsFileParser::saveSettingsFile` and `StateManager::saveGame` wrote in place, so a crash or a full disk left
   part of either: both write through `Platform::writeWhole`, synced (`openmw-platform-io`), and a save the system could

@@ -79,7 +79,7 @@ namespace Rtx::Testing
             {
                 osg::Vec3f found(-1.0f, -1.0f, -1.0f);
                 mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-                    found = osg::Vec3f(row.mInstance.mTransform.getTrans());
+                    found = row.mInstance.mTransform.getTrans().narrowed();
                 });
                 return found;
             }
@@ -337,7 +337,7 @@ namespace Rtx::Testing
             frame();
             std::vector<float> standingAt;
             mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-                standingAt.push_back((osg::Vec3f(row.mInstance.mTransform.getTrans())).x());
+                standingAt.push_back((row.mInstance.mTransform.getTrans().narrowed()).x());
             });
             std::sort(standingAt.begin(), standingAt.end());
             EXPECT_EQ(standingAt, (std::vector<float>{ 10.0f, 20.0f })) << "the two that stayed did not both stand";

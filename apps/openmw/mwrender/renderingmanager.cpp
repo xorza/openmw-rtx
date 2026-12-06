@@ -578,9 +578,9 @@ namespace MWRender
         ptr.getRefData().getBaseNode()->setAttitude(rot);
     }
 
-    void RenderingManager::moveObject(const MWWorld::Ptr& ptr, const osg::Vec3d& pos)
+    void RenderingManager::moveObject(const MWWorld::Ptr& ptr, const Misc::WorldPosition& pos)
     {
-        ptr.getRefData().getBaseNode()->setPosition(pos);
+        ptr.getRefData().getBaseNode()->setPosition(pos.fromOrigin());
     }
 
     void RenderingManager::scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& scale)

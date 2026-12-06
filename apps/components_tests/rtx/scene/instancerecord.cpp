@@ -406,7 +406,7 @@ namespace Rtx
             scene.placements().advance();
 
             const Records before = kept;
-            scene.setOrigin(SceneOrigin::nearest(osg::Vec3d(SceneOrigin::sTile, 0.0, 0.0)));
+            scene.setOrigin(SceneOrigin::nearest(Misc::WorldPosition(SceneOrigin::sTile, 0.0, 0.0)));
             updateInstanceRecords(scene, kept, changed);
             EXPECT_TRUE(changed.empty()) << "a row written again for the frame's origin";
             EXPECT_TRUE(kept[placed] == before[placed]);
@@ -435,7 +435,7 @@ namespace Rtx
             Records kept;
             std::vector<PlacementIndex> changed;
             makeInstanceRecords(scene, kept);
-            ASSERT_EQ(kept[placed].mAbout.getWorld(), corner);
+            ASSERT_EQ(kept[placed].mAbout.getWorld(), Misc::WorldPosition(corner));
             scene.placements().advance();
             scene.placements().move(placed, WorldTransform(quarter * osg::Matrixd::translate(stands)), Stander::Walk);
             updateInstanceRecords(scene, kept, changed);

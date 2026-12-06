@@ -43,6 +43,7 @@
 #include <components/esm3/loadskil.hpp>
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/rng.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool
@@ -210,10 +211,11 @@ namespace RtxTool
             // what the body does.
             if (stop.mStand.mEye.has_value())
             {
-                // The body's place is the game's, a float.
-                where.pos[0] = static_cast<float>(stop.mStand.mEye->x());
-                where.pos[1] = static_cast<float>(stop.mStand.mEye->y());
-                where.pos[2] = static_cast<float>(stop.mStand.mEye->z());
+                // A change of cell takes a record's floats.
+                const osg::Vec3f stood = stop.mStand.mEye->narrowed();
+                where.pos[0] = stood.x();
+                where.pos[1] = stood.y();
+                where.pos[2] = stood.z();
 
                 const osg::Vec3f rotation = stop.mStand.getRotation();
                 where.rot[0] = rotation.x();
@@ -225,7 +227,9 @@ namespace RtxTool
         }
         else if (stop.mStand.mEye.has_value())
         {
-            world.moveObject(world.getPlayerPtr(), osg::Vec3f(*stop.mStand.mEye), true, true);
+            // On the same floats as a change of cell stands it, so a stop's body stands in one place whichever
+            // cell the stop before it left the player in.
+            world.moveObject(world.getPlayerPtr(), Misc::WorldPosition(stop.mStand.mEye->narrowed()), true, true);
             world.rotateObject(world.getPlayerPtr(), stop.mStand.getRotation());
         }
 

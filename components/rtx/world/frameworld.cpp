@@ -11,6 +11,7 @@
 #include <osg/Vec2d>
 #include <osg/Vec3d>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
@@ -46,7 +47,7 @@ namespace Rtx
     std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
         const osg::Vec2d& carried, const double skySeconds, const SceneOrigin& origin)
     {
-        const osg::Vec3d from = origin.getWorld();
+        const Misc::WorldPosition from = origin.getWorld();
 
         // The shader's own turns, and its tiles stepped as `fogShape` steps them.
         const std::array<osg::Vec3f, Shaders::FOG_SCALES> churns{ Shaders::FOG_CHURN_COARSE, Shaders::FOG_CHURN_MIDDLE,
@@ -83,7 +84,7 @@ namespace Rtx
     void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift, const SceneOrigin& origin,
         Shaders::VisibilityConstants& constants, WorldOptions& options)
     {
-        const osg::Vec3d from = origin.getWorld();
+        const Misc::WorldPosition from = origin.getWorld();
 
         const Daylight& day = reading.mDaylight;
 

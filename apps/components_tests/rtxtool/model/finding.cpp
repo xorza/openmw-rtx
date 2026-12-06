@@ -8,14 +8,13 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
-
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>
 
@@ -231,8 +230,8 @@ namespace RtxTool
             FindingTable table;
             FindingPlace hitch = placeAt("leg-2-land-0,1", 40);
             hitch.mStood.mStand.mCell = CellAddress::exterior(0, 1);
-            hitch.mStood.mStand.mEye = osg::Vec3d(1, 2, 3);
-            hitch.mStood.mStand.mLook = osg::Vec3d(1, 3, 3);
+            hitch.mStood.mStand.mEye = Misc::WorldPosition(1, 2, 3);
+            hitch.mStood.mStand.mLook = Misc::WorldPosition(1, 3, 3);
             hitch.mStood.mSky.mHour = 18.5f;
             hitch.mStood.mSky.mDay = 2;
             hitch.mSky = FindingSky{ .mLeft = Rtx::Weather::Rain, .mArriving = Rtx::Weather::Snow, .mCrossed = 0.25f };

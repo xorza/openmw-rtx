@@ -11,7 +11,6 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2d>
-#include <osg/Vec3d>
 #include <sol/sol.hpp> // IWYU pragma: keep: sol's umbrella, which its parts are not to be included apart from
 
 #include <apps/rtxtool/model/benchrecord.hpp>
@@ -19,6 +18,7 @@
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/files/conversion.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/world/frameworld.hpp>
@@ -35,8 +35,8 @@ namespace RtxTool
                 .mName = "balmora-mages-guild",
                 .mNote = "a guild interior, dense with clutter",
                 .mStand = { .mCell = CellAddress("Balmora, Guild of Mages"),
-                    .mEye = osg::Vec3d(-283.29843, -671.29584, -580.77014),
-                    .mLook = osg::Vec3d(503.60007, -1265.436, -747.46844) },
+                    .mEye = Misc::WorldPosition(-283.29843, -671.29584, -580.77014),
+                    .mLook = Misc::WorldPosition(503.60007, -1265.436, -747.46844) },
                 .mSky = { .mHour = 12.0f, .mDay = 0, .mWeather = Rtx::Weather::Clear },
             };
         }
@@ -44,7 +44,7 @@ namespace RtxTool
         TEST(RtxViewpointTest, aSpotSaysWhichWayItFaces)
         {
             const auto facing = [](float x, float y, float z) {
-                return RtxTool::Stand{ .mEye = osg::Vec3d(), .mLook = osg::Vec3d(x, y, z) };
+                return RtxTool::Stand{ .mEye = Misc::WorldPosition(), .mLook = Misc::WorldPosition(x, y, z) };
             };
 
             // Due north, and the one case the swapped `atan2` also gets right.
@@ -132,8 +132,8 @@ namespace RtxTool
             // **A place a hundred cells out comes back to the bit too**, written as the double it is: a float
             // steps by a sixteenth there, and would have written this x as -966934.4.
             RtxTool::Stop far = spot;
-            far.mStand.mEye = osg::Vec3d(-966934.37109375, 94475.6875, 8477.25);
-            far.mStand.mLook = osg::Vec3d(-966934.33984375, 95475.6875, 8477.25);
+            far.mStand.mEye = Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25);
+            far.mStand.mLook = Misc::WorldPosition(-966934.33984375, 95475.6875, 8477.25);
             EXPECT_NE(describeBlock(far).find("pos = -966934.37109375, 94475.6875, 8477.25\n"
                                               "look = -966934.33984375, 95475.6875, 8477.25\n"),
                 std::string::npos)

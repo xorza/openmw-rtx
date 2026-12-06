@@ -9,8 +9,6 @@
 #include <variant>
 #include <vector>
 
-#include <osg/Vec3d>
-
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
@@ -20,6 +18,7 @@
 #include <apps/rtxtool/model/tour.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/multidircollection.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
@@ -144,8 +143,8 @@ namespace RtxTool
             /// `--view`, `--cell`, `--pos` and `--look`: the one place a line names.
             std::string mView;
             CellAddress mCell;
-            std::optional<osg::Vec3d> mPos;
-            std::optional<osg::Vec3d> mLook;
+            std::optional<Misc::WorldPosition> mPos;
+            std::optional<Misc::WorldPosition> mLook;
 
             /// `--views`, split, or nothing where the line names none: `all` is every view, and a list
             /// that names none is refused (`chooseViews`). And `--suite`.

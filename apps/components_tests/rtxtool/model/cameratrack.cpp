@@ -6,12 +6,12 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
 #include <apps/rtxtool/model/cruise.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool
@@ -24,7 +24,7 @@ namespace RtxTool
             Rtx::Weather weather = Rtx::Weather::Clear, bool rests = false)
         {
             return TrackKey{ .mFrame = frame,
-                .mEye = osg::Vec3d(x, 0.0, 0.0),
+                .mEye = Misc::WorldPosition(x, 0.0, 0.0),
                 .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),
                 .mHour = hour,
                 .mWeather = weather,

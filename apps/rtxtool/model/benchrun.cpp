@@ -13,6 +13,7 @@
 #include <vector>
 
 #include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/namedenum.hpp>
 #include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -176,7 +177,7 @@ namespace RtxTool
         stop.mSchedule.mSpec = BenchSpec{ .mRun = { .mFrames = frames }, .mWarm = { .mFrames = sHistoryFrames } };
     }
 
-    osg::Vec3d Stand::getLook() const
+    Misc::WorldPosition Stand::getLook() const
     {
         assert(mEye.has_value());
 
@@ -186,7 +187,7 @@ namespace RtxTool
         return *mLook;
     }
 
-    bool Stand::lookAt(const osg::Vec3d& look)
+    bool Stand::lookAt(const Misc::WorldPosition& look)
     {
         if (!mEye.has_value())
             return false;
@@ -225,7 +226,7 @@ namespace RtxTool
 
         const osg::Vec3f ahead = getLevelAhead();
         const osg::Vec3f right(ahead.y(), -ahead.x(), 0.0f);
-        const osg::Vec3d look = getLook();
+        const Misc::WorldPosition look = getLook();
 
         // **Arriving at the last frame and not before it**: the route moves the eye at each measured
         // frame, `frames - 1` steps from the first to the last.

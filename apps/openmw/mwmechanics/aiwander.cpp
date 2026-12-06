@@ -850,7 +850,7 @@ namespace MWMechanics
 
         state.reset();
 
-        MWBase::Environment::get().getWorld()->moveObject(actor, dest);
+        MWBase::Environment::get().getWorld()->moveObject(actor, Misc::WorldPosition(dest));
         actor.getClass().adjustPosition(actor, false);
     }
 

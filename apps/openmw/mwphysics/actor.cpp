@@ -20,7 +20,7 @@ namespace MWPhysics
 
     Actor::Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, PhysicsTaskScheduler* scheduler,
         bool canWaterWalk, DetourNavigator::CollisionShapeType collisionShapeType)
-        : PtrHolder(ptr, ptr.getRefData().getPlace())
+        : PtrHolder(ptr, ptr.getRefData().getWorldPosition())
         , mStandingOnPtr(nullptr)
         , mCanWaterWalk(canWaterWalk)
         , mWalkingOnWater(false)
@@ -156,16 +156,16 @@ namespace MWPhysics
     void Actor::updatePosition()
     {
         std::scoped_lock lock(mPositionMutex);
-        const osg::Vec3d worldPosition = mPtr.getRefData().getPlace();
-        mPreviousPosition = worldPosition;
-        mPosition = worldPosition;
+        const Misc::WorldPosition& worldPosition = mPtr.getRefData().getWorldPosition();
+        mPreviousPosition = worldPosition.fromOrigin();
+        mPosition = worldPosition.fromOrigin();
         mSimulationPosition = worldPosition;
         mPositionOffset = osg::Vec3d();
         mStandingOnPtr = nullptr;
         mSkipSimulation = true;
     }
 
-    void Actor::setSimulationPosition(const osg::Vec3d& position)
+    void Actor::setSimulationPosition(const Misc::WorldPosition& position)
     {
         if (!std::exchange(mSkipSimulation, false))
             mSimulationPosition = position;

@@ -143,8 +143,8 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.placements().getRows().size(), 1u);
             ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
             EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(2.0f, 0.0f, 0.0f));
-            EXPECT_EQ(
-                mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), osg::Vec3f(1.0f, 0.0f, 0.0f));
+            EXPECT_EQ(mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(),
+                Misc::WorldPosition(1.0, 0.0, 0.0));
 
             EXPECT_TRUE(mExtractor.retire().empty()) << "nothing went: the placement was carried";
             EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
@@ -262,8 +262,8 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
             EXPECT_EQ(mScene.placements().getMoved()[0], PlacementIndex(0));
             EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
-            EXPECT_EQ(
-                mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), osg::Vec3f(1.0f, 0.0f, 0.0f));
+            EXPECT_EQ(mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(),
+                Misc::WorldPosition(1.0, 0.0, 0.0));
 
             mExtractor.retire();
             EXPECT_FALSE(mScene.placements().isPlaced(PlacementIndex(1))) << "the second's old slot was kept";

@@ -39,7 +39,7 @@ namespace MWWorld
         mLocals = refData.mLocals;
         mEnabled = refData.mEnabled;
         mPosition = refData.mPosition;
-        mPlace = refData.mPlace;
+        mWorldPosition = refData.mWorldPosition;
         mChanged = refData.mChanged;
         mDeletedByContentFile = refData.mDeletedByContentFile;
         mFlags = refData.mFlags;
@@ -77,7 +77,7 @@ namespace MWWorld
     RefData::RefData(const ESM::CellRef& cellRef)
         : mBaseNode(nullptr)
         , mPosition(cellRef.mPos)
-        , mPlace(mPosition.asVec3())
+        , mWorldPosition(mPosition.asVec3())
         , mCustomData(nullptr)
         , mFlags(0) // Loading from ESM/ESP files -> assume unchanged
         , mDeletedByContentFile(false)
@@ -90,7 +90,7 @@ namespace MWWorld
     RefData::RefData(const ESM4::Reference& ref)
         : mBaseNode(nullptr)
         , mPosition(ref.mPos)
-        , mPlace(mPosition.asVec3())
+        , mWorldPosition(mPosition.asVec3())
         , mCustomData(nullptr)
         , mFlags(0)
         , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
@@ -103,7 +103,7 @@ namespace MWWorld
     RefData::RefData(const ESM4::ActorCharacter& ref)
         : mBaseNode(nullptr)
         , mPosition(ref.mPos)
-        , mPlace(mPosition.asVec3())
+        , mWorldPosition(mPosition.asVec3())
         , mCustomData(nullptr)
         , mFlags(0)
         , mDeletedByContentFile(ref.mFlags & ESM4::Rec_Deleted)
@@ -116,7 +116,7 @@ namespace MWWorld
     RefData::RefData(const ESM::ObjectState& objectState, bool deletedByContentFile)
         : mBaseNode(nullptr)
         , mPosition(objectState.mPosition)
-        , mPlace(mPosition.asVec3())
+        , mWorldPosition(mPosition.asVec3())
         , mAnimationState(objectState.mAnimationState)
         , mCustomData(nullptr)
         , mFlags(objectState.mFlags) // Loading from a savegame -> assume changed
@@ -273,14 +273,14 @@ namespace MWWorld
     {
         mChanged = true;
         mPosition = pos;
-        mPlace = pos.asVec3();
+        mWorldPosition = Misc::WorldPosition(pos.asVec3());
     }
 
-    void RefData::setPlace(const osg::Vec3d& place)
+    void RefData::setWorldPosition(const Misc::WorldPosition& position)
     {
         mChanged = true;
-        mPlace = place;
-        const osg::Vec3f narrowed(place);
+        mWorldPosition = position;
+        const osg::Vec3f narrowed = position.narrowed();
         mPosition.pos[0] = narrowed.x();
         mPosition.pos[1] = narrowed.y();
         mPosition.pos[2] = narrowed.z();

@@ -12,6 +12,7 @@
 #include <osg/ref_ptr>
 #include <osgUtil/IncrementalCompileOperation>
 
+#include <components/misc/worldposition.hpp>
 #include <components/settings/settings.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -170,7 +171,7 @@ namespace MWRender
         void updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated);
 
         void rotateObject(const MWWorld::Ptr& ptr, const osg::Quat& rot);
-        void moveObject(const MWWorld::Ptr& ptr, const osg::Vec3d& pos);
+        void moveObject(const MWWorld::Ptr& ptr, const Misc::WorldPosition& pos);
         void scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& scale);
 
         void removeObject(const MWWorld::Ptr& ptr);

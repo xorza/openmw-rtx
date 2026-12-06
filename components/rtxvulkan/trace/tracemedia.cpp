@@ -7,9 +7,9 @@
 
 #include <osg/Vec2d>
 #include <osg/Vec2f>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/world/wavecascade.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -93,7 +93,7 @@ namespace Rtx
     void TraceMedia::placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const
     {
         const osg::Vec2d window = mRipples.getOrigin();
-        const osg::Vec3f begins = origin.about(osg::Vec3d(window.x(), window.y(), 0.0));
+        const osg::Vec3f begins = origin.about(Misc::WorldPosition(window.x(), window.y(), 0.0));
         sampled.mRippleOrigin = osg::Vec2f(begins.x(), begins.y());
         sampled.mRippleExtent = RipplePass::getExtent();
     }

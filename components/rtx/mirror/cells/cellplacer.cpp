@@ -22,6 +22,7 @@
 #include <osg/Vec3d>
 
 #include <components/misc/result.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
@@ -380,7 +381,7 @@ namespace Rtx
         held.mLights.clear();
         for (const PreparedLight& lamp : cell.mLights)
             held.mLights.push_back(HeldLight{
-                .mPosition = osg::Vec3d(lamp.mAnchor) * osg::Matrixd(lamp.mTransform),
+                .mPosition = Misc::WorldPosition(osg::Vec3d(lamp.mAnchor) * osg::Matrixd(lamp.mTransform)),
                 .mAnchor = lamp.mAnchor,
                 .mContent = lamp.mTransform,
                 .mRecord = lamp.mRecord,
@@ -435,8 +436,8 @@ namespace Rtx
             if (spot.mAt >= cell.mPlacements.size())
             {
                 HeldLight& lamp = cell.mLights[spot.mAt - cell.mPlacements.size()];
-                lamp.mPosition
-                    = osg::Vec3d(lamp.mAnchor) * osg::Matrixd(transform != nullptr ? *transform : lamp.mContent);
+                lamp.mPosition = Misc::WorldPosition(
+                    osg::Vec3d(lamp.mAnchor) * osg::Matrixd(transform != nullptr ? *transform : lamp.mContent));
                 lamp.mState.mAway = away;
                 continue;
             }

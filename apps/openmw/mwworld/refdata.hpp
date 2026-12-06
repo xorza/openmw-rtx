@@ -4,7 +4,6 @@
 #include <memory>
 #include <string>
 
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
@@ -12,6 +11,7 @@
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/animationstate.hpp>
+#include <components/misc/worldposition.hpp>
 
 #include "customdata.hpp"
 
@@ -49,10 +49,11 @@ namespace MWWorld
 
         MWScript::Locals mLocals;
         std::shared_ptr<MWLua::LocalScripts> mLuaScripts;
-        /// The record's form of where the reference stands: its position narrowed from mPlace, its rotation its own.
+        /// The record's form of where the reference stands: its position narrowed from mWorldPosition, its rotation its
+        /// own.
         ESM::Position mPosition;
         /// Where the reference stands in the world.
-        osg::Vec3d mPlace;
+        Misc::WorldPosition mWorldPosition;
         ESM::AnimationState mAnimationState;
         std::unique_ptr<CustomData> mCustomData;
         std::uint32_t mFlags{};
@@ -139,11 +140,11 @@ namespace MWWorld
         void setPosition(const ESM::Position& pos);
         const ESM::Position& getPosition() const;
 
-        /// A place computed at run time, which the record's position is narrowed from.
-        void setPlace(const osg::Vec3d& place);
-        const osg::Vec3d& getPlace() const { return mPlace; }
+        /// A position computed at run time, which the record's is narrowed from.
+        void setWorldPosition(const Misc::WorldPosition& position);
+        const Misc::WorldPosition& getWorldPosition() const { return mWorldPosition; }
 
-        /// A rotation alone, which leaves the place as it is.
+        /// A rotation alone, which leaves the world position as it is.
         void setRotation(const osg::Vec3f& rotation);
 
         void setCustomData(std::unique_ptr<CustomData>&& value) noexcept;

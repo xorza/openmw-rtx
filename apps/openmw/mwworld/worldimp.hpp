@@ -169,7 +169,7 @@ namespace MWWorld
         };
 
         /// `moveObject`, saying how the reference got there.
-        Ptr moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics,
+        Ptr moveObject(const Ptr& ptr, CellStore* newCell, const Misc::WorldPosition& position, bool movePhysics,
             bool keepActive, MoveKind kind);
 
         /// The cell a move to `position` lands `ptr` in.
@@ -395,12 +395,12 @@ namespace MWWorld
 
         void undeleteObject(const Ptr& ptr) override;
 
-        MWWorld::Ptr moveObject(
-            const Ptr& ptr, const osg::Vec3d& position, bool movePhysics = true, bool moveToActive = false) override;
+        MWWorld::Ptr moveObject(const Ptr& ptr, const Misc::WorldPosition& position, bool movePhysics = true,
+            bool moveToActive = false) override;
         ///< @return an updated Ptr in case the Ptr's cell changes
 
-        MWWorld::Ptr moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics = true,
-            bool keepActive = false) override;
+        MWWorld::Ptr moveObject(const Ptr& ptr, CellStore* newCell, const Misc::WorldPosition& position,
+            bool movePhysics = true, bool keepActive = false) override;
         ///< @return an updated Ptr
 
         MWWorld::Ptr moveObjectBy(const Ptr& ptr, const osg::Vec3d& vec, bool moveToActive) override;

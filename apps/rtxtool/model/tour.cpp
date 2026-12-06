@@ -18,11 +18,11 @@
 
 #include <osg/Math>
 #include <osg/Vec2i>
-#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "benchrecord.hpp"
@@ -156,8 +156,8 @@ namespace RtxTool
                 // The ground of the two columns either side of the edge and one past each, so the spline between two
                 // keys does not dip into a rise it was not told of.
                 const float ground = grid.highestIn(edge - 2, edge + 1, centre - radius, centre + radius);
-                keys.push_back(TrackKey{ .mEye
-                    = osg::Vec3d(edge * sCellSize, (centre + 0.5) * sCellSize, double{ ground + pacing.mClearance }),
+                keys.push_back(TrackKey{ .mEye = Misc::WorldPosition(edge * sCellSize, (centre + 0.5) * sCellSize,
+                                             double{ ground + pacing.mClearance }),
                     .mRotation = facingAlong(direction, pacing.mPitch) });
                 if (edge == lastEdge)
                     break;
@@ -169,7 +169,7 @@ namespace RtxTool
 
         /// The keys of a room's turn once round, standing at `eye`: a quarter turn each, which the facing's spline
         /// turns the short way between two.
-        std::vector<TrackKey> roomKeys(const TourPacing& pacing, const osg::Vec3d& eye)
+        std::vector<TrackKey> roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye)
         {
             constexpr std::size_t quarters = 4;
             const auto each = static_cast<double>(pacing.framesOf(pacing.mRoomSeconds / quarters));
@@ -193,7 +193,7 @@ namespace RtxTool
         struct VisitedRoom
         {
             std::uint32_t mRoom = 0;
-            osg::Vec3d mEye;
+            Misc::WorldPosition mEye;
         };
 
         /// The rooms of `file` visited, by references and at most `pacing.mRoomsASettlement` a settlement: `visits`
@@ -223,7 +223,7 @@ namespace RtxTool
                 std::uint32_t& kept = settlements[settlementOf(map.mRooms[at].mName)];
                 if (kept == pacing.mRoomsASettlement)
                     continue;
-                const std::optional<osg::Vec3d> eye = map.mEyeIn(map.mRooms[at].mName);
+                const std::optional<Misc::WorldPosition> eye = map.mEyeIn(map.mRooms[at].mName);
                 if (!eye.has_value())
                     continue;
                 ++kept;
@@ -411,7 +411,7 @@ namespace RtxTool
             for (std::uint32_t at = 0; at < map.mRooms.size(); ++at)
                 if (map.mRooms[at].mName == named
                     && std::ranges::find(visited, at, &VisitedRoom::mRoom) == visited.end())
-                    if (const std::optional<osg::Vec3d> eye = map.mEyeIn(named))
+                    if (const std::optional<Misc::WorldPosition> eye = map.mEyeIn(named))
                         visited.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
 
         for (const VisitedRoom& room : visited)

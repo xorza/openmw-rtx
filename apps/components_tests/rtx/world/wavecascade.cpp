@@ -9,7 +9,6 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec2f>
-#include <osg/Vec3d>
 
 #include <apps/components_tests/rtx/support/wavemoments.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
@@ -114,8 +113,8 @@ namespace Rtx
         /// which is 0.82093 and 0.60698.
         TEST(RtxWaveCascadeTest, aTileIsAnchoredWhereTheScenesOriginLiesOnIt)
         {
-            const SceneOrigin corner = SceneOrigin::nearest(osg::Vec3d(8192.0, -24576.0, 0.0));
-            ASSERT_EQ(corner.getWorld(), osg::Vec3d(8192.0, -24576.0, 0.0));
+            const SceneOrigin corner = SceneOrigin::nearest(Misc::WorldPosition(8192.0, -24576.0, 0.0));
+            ASSERT_EQ(corner.getWorld(), Misc::WorldPosition(8192.0, -24576.0, 0.0));
             const osg::Vec2f east(1.0f, 0.0f);
             const osg::Vec2f north(0.0f, 1.0f);
 
