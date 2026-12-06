@@ -36,6 +36,7 @@
 
 #include "contentpipeline.hpp"
 #include "debugwalk.hpp"
+#include "frameledger.hpp"
 #include "framereader.hpp"
 #include "framereport.hpp"
 #include "frametimer.hpp"
@@ -364,9 +365,20 @@ namespace MWRender
             Interface,
         };
 
+        /// When a present ended and how long it took, the interface's drawing included.
+        struct Presented
+        {
+            std::chrono::steady_clock::time_point mEnded;
+            std::chrono::steady_clock::duration mTook{};
+        };
+
         /// Draws the interface over the frame as it stands and presents it: the one end of a frame, from
         /// `Phase::Gui` back to `Phase::Between`.
-        void present(PresentOf whose);
+        Presented present(PresentOf whose);
+
+        /// **The world's frame's one exit**, traced or not: presents it and files what it `spent` for the next
+        /// arrival to close, so what that frame measures is the game's own loop and never the renderer's tail.
+        void leaveWorldFrame(const Rtx::FrameSpend& spent);
 
         Rtx::Stepped<Phase> mPhase{ Phase::Between };
 
@@ -484,17 +496,16 @@ namespace MWRender
         /// at the end of a stop and the walks are over by then.
         WalkReport mWalked;
 
-        /// Where this frame began and ended inside this renderer, what it presented, and the frame rate the
-        /// window's title says.
+        /// Where each frame of the world arrived and left, what was presented between, and the frame behind.
+        FrameLedger mLedger;
+
+        /// The frame rate the window's title says.
         FrameTimer mTimer;
 
-        /// The frames the game drew unpaused, whole as `mTimer` measures them, since the last cut and
+        /// The frames the game drew unpaused, whole as `mLedger` closes them, since the last cut and
         /// over the session: what the log says of how the session ran, at each cut and at its end.
         Rtx::FrameTimeHistogram mStretchTimes;
         Rtx::FrameTimeHistogram mSessionTimes;
-
-        /// What the last frame spent, which the next frame's arrival closes (`Rtx::FrameSpend::closedBy`).
-        Rtx::FrameSpend mBehind;
 
         /// What `Rtx::FrameOptions::mSinceLast` and `Rtx::FrameOptions::mWorldSinceLast` are measured from.
         TraceClocks mTraceClocks;

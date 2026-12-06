@@ -30,6 +30,20 @@ namespace MWRender
         ClassMask{ Rtx::InstanceClass::FirstPerson, Mask_FirstPerson },
     };
 
+    /// What every walk this renderer makes takes: an exclusion of what the ray tracer draws itself, never a
+    /// selection. A node mask is AND-ed at every node, so naming `Mask_WeatherParticles` for "the weather
+    /// subtree" extracted every storm without its particles, which are marked `Mask_ParticleSystem`; which
+    /// subtree is walked is where the walk starts. The ground is the ring's: what `TracedTerrain` stands
+    /// under `Mask_Terrain` is the intersector's, and walked it would be placed a second time.
+    ///
+    /// `Mask_UpdateVisitor` is what the content hides with, named here rather than asked of
+    /// `NifOsg::Loader`, which `RenderingManager` tells only after this renderer is built: asked, the
+    /// mask would subtract nought and every node a `NifOsg::VisController` hides would be traced (the
+    /// Heart of Lorkhan wearing its whole destruction). `MWRender::ObjectPaging` does the same with the
+    /// same bit, and `WorldMirror::mirror` checks the loader against it.
+    inline constexpr osg::Node::NodeMask sWorldTraversal
+        = ~static_cast<osg::Node::NodeMask>(Mask_Sky | Mask_Sun | Mask_SimpleWater | Mask_Terrain | Mask_UpdateVisitor);
+
     /// What a camera's cull mask says to the trace.
     struct ViewDescription
     {

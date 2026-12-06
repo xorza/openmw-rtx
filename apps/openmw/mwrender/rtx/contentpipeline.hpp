@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -51,6 +52,10 @@ namespace MWRender
         /// Once: a start that ended before there were resources never calls it, and nothing is then taken back.
         void attach(Resource::ResourceSystem& resources);
 
+        /// The day the session names its records on, in days since the epoch in UTC: read once, so the source index
+        /// and the preparation's manifest name theirs on one day though the session crosses midnight between them.
+        std::uint32_t getDay() const { return mDay; }
+
         /// The content store, or null where the run keeps none.
         ContentStore::Store* getStore() { return mStore.get(); }
 
@@ -75,6 +80,8 @@ namespace MWRender
         /// The content's derived data kept across sessions, or null. First of what asks it, so its going finishes
         /// what they handed it to write.
         std::unique_ptr<ContentStore::Store> mStore;
+
+        const std::uint32_t mDay;
 
         /// The source textures' records, with the store they stand beside or null: handed back to it before it goes.
         std::unique_ptr<KeptSources> mKeptSources;

@@ -1172,44 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 5. The game-side owner
-
-`apps/openmw/mwrender/rtx/{rtxrenderer,frametimer,frameledger,worldmirror,storepreparation,scenecontent,`
-`contentmodels,keptsources,contentpipeline}.*`,
-`apps/openmw/mwrender/{framedescriber,simulationfacts,terrainsettings,renderer,renderingmanager}.*`,
-`apps/openmw_tests/{settingscope.hpp,mwrender/}`.
-
-- [ ] ✔ `rtx/frametimer.hpp:70-72`, `frametimer.cpp:38-44`, `rtxrenderer.cpp:959-960`: `mLeft` is a plain time
-  point at the clock's epoch, and `gapTo` subtracts it before any frame left: the first frame's `Timing::Update` is
-  the monotonic clock's age. Target: `FrameLedger`.
-- [ ] `rtxrenderer.cpp:557`, `:1031`, `:1290`: every world frame adds its present and only `trace()` takes the sum,
-  so the presents of the main menu's frames land on the first traced frame's `Present`. Target:
-  `FrameLedger::leave` from `present(PresentOf::World)` alone.
-- [ ] Tests (`frameledger.cpp`): the first arrival is all noughts and closes nothing; the second closes the first;
-  three covered frames and then a traced one carry one frame's present each.
-- [ ] `rtx/worldmirror.hpp:93-115`, `worldmirror.cpp:228-328`, `rtxrenderer.cpp:580-637`: the loading screen's
-  preparation is five methods, a pimpl and five null tests on the mirror, with a hand-made guard to abandon it on
-  every exit. Target: `StorePreparation`, `rtx/scenecontent.hpp`; the store's tail awaited off the store, in
-  `prepareContent`.
-- [ ] `framedescriber.cpp:57`, `89-99`, `114`, `132-134`: nine facts, the sky, the player's cell and who wades are
-  reached through `MWBase::Environment::get()`, so its test file holds one test, of `placeOf`. Target:
-  `SimulationFacts`, `readSimulation`, `describe(sources, wades)`; tests of `describe`, `describeStill`, the sorted
-  jumps and the step taken once.
-- [ ] `apps/openmw_tests/mwrender/contentmodels.cpp:65-69`, `renderer.cpp:269-297`, `readworld.cpp:436-451` write
-  process-wide settings and put a literal back, which a failed assertion skips. Target: `SettingScope`. The registry
-  reads in `rtx/` stay, being of settings upstream's code reads too (Decisions).
-- [ ] `renderingmanager.cpp:152-159` and `rtx/contentmodels.cpp:129-134` each build a `TerrainStorage` from the same
-  five settings, every parameter of whose constructor has a default. Target: `makeTerrainStorage`, called by both;
-  upstream's eight lines become one, recorded in `.notes/UPSTREAM.md` with the user's yes of 2026-12-06 and its
-  cost, a conflict where upstream edits them.
-- [ ] `keptsources.cpp:11-15` and `worldmirror.cpp:245-248` each compute the session's day. Target:
-  `ContentPipeline::getDay`.
-- [ ] `renderer.cpp:182` rests a hidden interface frame by `std::this_thread::sleep_for` where `framepacer.cpp:56`
-  waits by `SDL_DelayPrecise` and says why. Target: one wait.
-- [ ] `rtxrenderer.cpp:186` a C array of `std::pair`; `tracedterrain.cpp:138,179`, `contentmodels.cpp:42,64`
-  template parameters with no concept; `tracedterrain.cpp:247` a `static_cast<BandView*>` on trust where
-  `tracedgroundcover.cpp:33` asserts first.
-
 ### 6. What a device is asked, and what a module may hold
 
 `components/rtxvulkan/device/{requirements,device,driverprofile,gputimer,result}.*`,
@@ -1395,6 +1357,14 @@ Moves alone; no behaviour. After everything above.
   folder a line names would take whatever else stands in it.
 - **The driver's tests** (batch 3, `lint.py`): a check of `omw lint`, `driver-tests`, which the gate's lint step and
   CI both run, in place of a step of the gate CI could not name.
+- **The simulation's facts** (batch 5, `simulationfacts.hpp`, `framedescriber.hpp`): `SimulationFacts` as drawn,
+  with `FramePlace` and `placeOf` beside it, since the facts hold a place and the describer holds the facts.
+  `mNightDayMode` is unsigned, as the game answers it and `WorldState` carries it. `describeStill` takes its
+  destination's `FramePlace` and not the cell store, so its test stands no store.
+- **The store's preparation** (batch 5, `storepreparation.hpp`): as drawn, with the walk's mask in `classmasks.hpp`,
+  which the mirror and the preparation both read. `RtxRenderer::leaveWorldFrame` is the one caller of
+  `FrameLedger::leave`, since the frame's spend is known where it leaves and not inside `present`.
+- **A setting's scope** (batch 5, `apps/openmw_tests/settingscope.hpp`): in `TestingOpenMW`, the tests' namespace.
 
 ## Declined
 
@@ -1411,6 +1381,9 @@ Moves alone; no behaviour. After everything above.
   no run writes a view twice. A suite's views, a noise run's sides, a film's takes and a tour's legs each name their
   stops apart and `chooseViews` refuses a name given twice, so every list a difference holds is in frame order; the
   key would change the hashes' file for a case no run makes.
+- **One wait for a hidden frame's rest and the pacer's hold** (`renderer.cpp`, `skipGuiFrame`): the hold keeps a
+  deadline, and its precise wait spins a core for the last of it; the rest keeps none, and a tick late is a hidden
+  frame late. The rest says so where it stands.
 
 ## Decisions
 

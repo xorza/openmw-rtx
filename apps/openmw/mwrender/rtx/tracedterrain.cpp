@@ -2,7 +2,9 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -135,7 +137,7 @@ namespace MWRender
         /// `low` to `high`, in the order it crosses them, until `visit` answers false: Amanatides and
         /// Woo's walk, where each step takes the nearer of the next column and the next row. Exactly
         /// as many cells as the two ends are apart in columns and rows, plus the first.
-        template <class Visit>
+        template <std::predicate<const osg::Vec2i&> Visit>
         void walkCells(
             const osg::Vec2d& from, const osg::Vec2d& to, const osg::Vec2d& low, const osg::Vec2d& high, Visit visit)
         {
@@ -176,7 +178,7 @@ namespace MWRender
 
         /// `walkCells` over the plane in cells, for `segment`, over `land`, the worldspace's land in cells
         /// (`TracedTerrain::mLand`), and `margin` cells past it on every side.
-        template <class Visit>
+        template <std::predicate<const osg::Vec2i&> Visit>
         void walkLand(const osg::BoundingBoxd& land, double cellSize, const osgUtil::LineSegmentIntersector& segment,
             const double margin, Visit visit)
         {
@@ -244,6 +246,7 @@ namespace MWRender
         std::atomic<bool>& /*abort*/, Loading::Reporter& /*reporter*/)
     {
         // Every view upstream hands back is one `createView` made.
+        assert(dynamic_cast<BandView*>(view) != nullptr && "a view another terrain made");
         static_cast<BandView*>(view)->place(viewPoint);
     }
 

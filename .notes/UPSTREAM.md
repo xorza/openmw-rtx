@@ -51,7 +51,11 @@ conflict here resolves by keeping the seam:
   upstream's: in `recreateShaders` the specular map took the normal map's unit, and unit 7, which holds the tangents,
   stood in for unit 0's coordinates;
 - the reference walk `ObjectPaging` hands the ray tracer (`visitESM3References`, `visitESM4References` into a sink,
-  `Terrain::RefKinds`, `Terrain::PagedCellRef`), filtered by what each renderer takes (`typeFilter`).
+  `Terrain::RefKinds`, `Terrain::PagedCellRef`), filtered by what each renderer takes (`typeFilter`);
+- the terrain storage's making (`makeTerrainStorage` in `terrainsettings.hpp`), which `RenderingManager`'s constructor
+  calls in place of the eight lines that read `[Shaders]`' five map settings into `TerrainStorage`'s constructor: the
+  content's preparation asks its ground layers of a storage made by the same call, where it read the five settings a
+  second time and could name other maps than the game's ground (the user's yes, 2026-12-06).
 
 **What the ray tracer reads of the game**, each an accessor, a stamp or a hook on state upstream already keeps:
 

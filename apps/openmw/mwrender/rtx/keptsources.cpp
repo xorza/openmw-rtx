@@ -1,24 +1,17 @@
 #include "keptsources.hpp"
 
 #include <chrono>
+#include <cstdint>
 
 #include <components/contentstore/store.hpp>
 
 namespace MWRender
 {
-    namespace
-    {
-        std::uint32_t today()
-        {
-            return static_cast<std::uint32_t>(
-                std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count());
-        }
-    }
-
-    KeptSources::KeptSources(ContentStore::Store& store, const std::chrono::steady_clock::duration every)
+    KeptSources::KeptSources(
+        ContentStore::Store& store, const std::uint32_t day, const std::chrono::steady_clock::duration every)
         : mIndex(store.getDirectory() / sIndexName)
         , mWrites(store, sIndexName, std::chrono::steady_clock::now(), every)
-        , mDay(today())
+        , mDay(day)
     {
     }
 

@@ -1,8 +1,11 @@
 #include "contentmodels.hpp"
 
 #include <algorithm>
+#include <concepts>
+#include <memory>
 
 #include <apps/openmw/mwrender/actorutil.hpp>
+#include <apps/openmw/mwrender/terrainsettings.hpp>
 #include <apps/openmw/mwrender/terrainstorage.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadacti.hpp>
@@ -39,7 +42,13 @@ namespace MWRender
 {
     namespace
     {
+        /// A record that names a model, which may be none.
         template <class Record>
+        concept ModelRecord = requires(const Record& record) {
+            { record.mModel.empty() } -> std::same_as<bool>;
+        };
+
+        template <ModelRecord Record>
         void addModels(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into)
         {
             for (const Record& record : store.get<Record>())
@@ -61,7 +70,7 @@ namespace MWRender
         /// Beside each of `Record`'s models, its `_sh` sibling where one stands: the scabbard or the
         /// holstered shield an actor that sheathes the item wears, which no record names
         /// (`ActorAnimation::updateHolsteredWeapon`, `ActorAnimation::updateHolsteredShield`).
-        template <class Record>
+        template <ModelRecord Record>
         void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into)
         {
             for (const Record& record : store.get<Record>())
@@ -125,19 +134,14 @@ namespace MWRender
         const MWWorld::ESMStore& store, Resource::ResourceSystem& resources)
     {
         // A storage of its own for its rule alone: the game's is the rendering manager's, which stands
-        // after the loading screen, and is made with these settings (`RenderingManager`).
-        const std::string& normalMapPattern = Settings::shaders().mNormalMapPattern;
-        const std::string& heightMapPattern = Settings::shaders().mNormalHeightMapPattern;
-        const std::string& specularMapPattern = Settings::shaders().mTerrainSpecularMapPattern;
-        TerrainStorage storage(&resources, normalMapPattern, heightMapPattern,
-            Settings::shaders().mAutoUseTerrainNormalMaps, specularMapPattern,
-            Settings::shaders().mAutoUseTerrainSpecularMaps);
+        // after the loading screen, and is made as this one is.
+        const std::unique_ptr<TerrainStorage> storage = makeTerrainStorage(resources);
 
         const VFS::Manager& vfs = *resources.getVFS();
         std::vector<Rtx::PreparationLayer> layers;
         const auto add = [&](VFS::Path::NormalizedView texture) {
             const Terrain::LayerInfo info
-                = storage.getLayerInfo(Misc::ResourceHelpers::correctTexturePath(texture, vfs));
+                = storage->getLayerInfo(Misc::ResourceHelpers::correctTexturePath(texture, vfs));
             layers.push_back(Rtx::PreparationLayer{
                 .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) });
         };

@@ -16,6 +16,7 @@
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
+#include <apps/openmw_tests/settingscope.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/constants.hpp>
@@ -430,10 +431,9 @@ namespace MWRender
 
             // `weather particle occlusion` decides for both renderers, and defaults to off: the
             // ray tracer had sheltered the rain the rasterizer lets fall under every awning.
-            const bool setting = Settings::shaders().mWeatherParticleOcclusion;
             for (const bool shelters : { false, true })
             {
-                Settings::shaders().mWeatherParticleOcclusion.set(shelters);
+                const TestingOpenMW::SettingScope occluded(Settings::shaders().mWeatherParticleOcclusion, shelters);
                 Falling falling;
 
                 // (200 + 700) / 2 = 450, and a cell over it.
@@ -448,7 +448,6 @@ namespace MWRender
                     0.0f)
                     << "nothing falling, setting " << shelters;
             }
-            Settings::shaders().mWeatherParticleOcclusion.set(setting);
         }
     }
 }

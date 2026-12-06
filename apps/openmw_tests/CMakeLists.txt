@@ -24,6 +24,7 @@ target_sources(
         mwrender/framepacer.cpp
         mwrender/headersources.cpp
         mwrender/framesaside.cpp
+        mwrender/frameledger.cpp
         mwrender/frametimer.cpp
         mwrender/localmap.cpp
         mwrender/pendingpaints.cpp
@@ -79,7 +80,9 @@ target_sources(
                 "${PROJECT_SOURCE_DIR}"
             FILES
                 mwphysics/farroom.hpp
+                mwrender/shore.hpp
                 mwscript/testutils.hpp
+                settingscope.hpp
 )
 target_link_libraries(
     openmw-tests

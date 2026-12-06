@@ -1,11 +1,8 @@
 #pragma once
 
-#include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
-#include <string>
 #include <vector>
 
 #include <osg/Matrixd>
@@ -18,7 +15,6 @@
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
@@ -31,7 +27,6 @@
 #include <components/rtx/mirror/released.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
 #include <components/rtx/mirror/walkcontext.hpp>
-#include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/renderer/framespend.hpp>
@@ -89,30 +84,6 @@ namespace MWRender
         /// the queue what the mirror lets go of joins. Told once, where the world is attached; only the image
         /// manager is kept, which is all a frame reaches for.
         void attach(Resource::ResourceSystem& resources, SceneUtil::UnrefQueue& released);
-
-        /// The content's import step, on the loading screen: `content`'s every model, ground layer and run-time
-        /// texture read on `hands` threads into the store, as play reads them (`Rtx::ContentPreparation`). Nothing
-        /// where there is no store. Once, before the world.
-        void startPreparing(Resource::ResourceSystem& resources, Rtx::PreparationContent content, std::size_t hands);
-
-        /// How far the preparation came, once it is done or `patience` passed: done where none runs.
-        Rtx::JobProgress awaitPreparing(std::chrono::milliseconds patience);
-
-        /// Once `awaitPreparing` says it is done: the manifest written, the threads ended, the sea's shape
-        /// handed to the store, and what they computed, nothing where none ran. The store is still writing
-        /// (`awaitStored`).
-        Rtx::ContentStats finishPreparing();
-
-        /// How far the store came with what the preparation handed it, its writes and its stamps, once it is done or
-        /// `patience` passed: done where there is no store. **Before the first frame, which asks the store's memory
-        /// alone**: an entry still on its way from the disk was computed again. Waited out under the loading screen
-        /// and not inside `finishPreparing`, where a day's first start stood undrawn for as long as its disk took to
-        /// stamp every entry, 27 s on the handheld.
-        Rtx::JobProgress awaitStored(std::chrono::milliseconds patience);
-
-        /// Stops a preparation where it stands, for a player who asked to quit under it: its threads ended, what
-        /// they wrote kept in the store, and no manifest written, so the next start walks what this one left.
-        void abandonPreparing();
 
         /// The world is going: every thread that reads it stops and every row it stood is swept, so a
         /// detached world is an empty scene. `SkyReader::detach` gives the sky's own back before this.
@@ -215,13 +186,6 @@ namespace MWRender
         /// Where the ring's models and images come from: the game's own. Made where the world is attached,
         /// when there is a scene manager. Before the ring, whose reader thread reads it.
         std::unique_ptr<Rtx::ContentSource> mContent;
-
-        /// The loading screen's preparation and what it reads, while it runs.
-        struct Preparing;
-        std::unique_ptr<Preparing> mPreparing;
-
-        /// The most the store ever had left to do under `awaitStored`, which its progress is counted of.
-        std::uint32_t mStoringMost = 0;
 
         /// The world's groundcover, or null where it has none. Before the ring, as the content is.
         std::unique_ptr<TracedGroundcover> mGroundcover;

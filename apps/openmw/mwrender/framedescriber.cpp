@@ -1,65 +1,17 @@
 #include "framedescriber.hpp"
 
 #include <cassert>
-#include <cstdint>
-#include <optional>
 #include <span>
 
-#include <apps/openmw/mwbase/environment.hpp>
-#include <apps/openmw/mwbase/world.hpp>
-#include <apps/openmw/mwmechanics/actorutil.hpp>
-#include <apps/openmw/mwworld/cell.hpp>
-#include <apps/openmw/mwworld/cellstore.hpp>
-#include <apps/openmw/mwworld/datetimemanager.hpp>
-#include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/openmw/mwworld/timestamp.hpp>
 #include <components/sceneutil/lightmanager.hpp>
-#include <components/settings/values.hpp>
 
 #include "fogmanager.hpp"
-#include "ripplerules.hpp"
+#include "simulationfacts.hpp"
 
 namespace MWRender
 {
-    FramePlace placeOf(const MWWorld::Cell& cell)
-    {
-        if (cell.isExterior())
-            return FramePlace{ .mLocation = Location::Exterior, .mRoom = std::nullopt };
-        const auto& mood = cell.getMood();
-        return FramePlace{
-            .mLocation = cell.isQuasiExterior() ? Location::QuasiExterior : Location::Interior,
-            .mRoom = cell.isQuasiExterior() ? std::nullopt
-                                            : std::optional(ESM::Cell::AMBIstruct{
-                                                  .mAmbient = mood.mAmbiantColor,
-                                                  .mSunlight = mood.mDirectionalColor,
-                                                  .mFog = mood.mFogColor,
-                                                  .mFogDensity = mood.mFogDensity,
-                                              }),
-        };
-    }
-
-    namespace
-    {
-        /// Where the world stands: the player's cell, and a room with no facts where the player stands in none, as
-        /// in the main menu.
-        FramePlace placeOfPlayer()
-        {
-            const MWWorld::Ptr& player = MWMechanics::getPlayer();
-            if (!player.isInCell())
-                return FramePlace{ .mLocation = Location::Interior, .mRoom = std::nullopt };
-            return placeOf(*player.getCell()->getCell());
-        }
-    }
-
     WorldState FrameDescriber::describeWorld(const FrameSources& sources, const FramePlace& place) const
     {
-        // Not `const`: `getTimeManager` is not.
-        MWBase::World& simulation = *MWBase::Environment::get().getWorld();
-
-        // The simulation's "no transition" is -1, and `WorldState` would rather say it in the type.
-        const std::int32_t next = simulation.getNextWeatherScriptId();
-        const std::optional<std::int32_t> nextWeather = next < 0 ? std::nullopt : std::optional(next);
-
         // **Off the light and the toggles, and nothing recorded twice.** The sun light is the one
         // copy of what the four setters wrote, and what the weather settled is the weather
         // manager's, handed beside this.
@@ -86,17 +38,17 @@ namespace MWRender
             = { sources.mFog.getFogColor(false), sources.mFog.getFogStart(false), sources.mFog.getFogEnd(false) };
         described.mWaterFog
             = { sources.mFog.getFogColor(true), sources.mFog.getFogStart(true), sources.mFog.getFogEnd(true) };
-        described.mPlayerPosition = MWMechanics::getPlayer().getRefData().getPosition().asVec3();
 
-        described.mGameHour = simulation.getTimeStamp().getHour();
-        if (Settings::game().mDayNightSwitches)
-            described.mNightDayMode = simulation.getNightDayMode();
-        described.mGameTime = simulation.getTimeManager()->getGameTime();
-        described.mTimeScale = simulation.getTimeManager()->getGameTimeScale();
-        described.mWeatherId = simulation.getCurrentWeatherScriptId();
-        described.mNextWeatherId = nextWeather;
-        described.mWeatherTransition = simulation.getWeatherTransition();
-        described.mWindSpeed = simulation.getWindSpeed();
+        const SimulationFacts& simulation = sources.mSimulation;
+        described.mPlayerPosition = simulation.mPlayerPosition;
+        described.mGameHour = simulation.mGameHour;
+        described.mNightDayMode = simulation.mNightDayMode;
+        described.mGameTime = simulation.mGameTime;
+        described.mTimeScale = simulation.mTimeScale;
+        described.mWeatherId = simulation.mWeatherId;
+        described.mNextWeatherId = simulation.mNextWeatherId;
+        described.mWeatherTransition = simulation.mWeatherTransition;
+        described.mWindSpeed = simulation.mWindSpeed;
 
         return described;
     }
@@ -111,7 +63,7 @@ namespace MWRender
         mFrame.emplace(SceneFrame{
             .mScene = sources.mScene,
             .mWhen = sources.mWhen,
-            .mSky = MWBase::Environment::get().getWorld()->getSkyState(),
+            .mSky = sources.mSimulation.mSky,
             .mPrecipitation = sources.mPrecipitation,
             .mWorld = mWorld,
             .mEye = mEye,
@@ -125,14 +77,9 @@ namespace MWRender
         return *mFrame;
     }
 
-    const SceneFrame& FrameDescriber::describe(const FrameSources& sources)
+    const SceneFrame& FrameDescriber::describeWith(const FrameSources& sources, const std::span<const WaterRing> rings)
     {
-        // Decided here, on the main thread and before any renderer draws, so none asks the world who wades while
-        // the scripts' worker runs.
-        const MWBase::World& world = *MWBase::Environment::get().getWorld();
-        const std::span<const WaterRing> rings
-            = mWakes.decide(mWater, !mPaused, [&](const MWWorld::ConstPtr& actor) { return isWading(world, actor); });
-        const SceneFrame& frame = make(sources, placeOfPlayer(),
+        const SceneFrame& frame = make(sources, sources.mSimulation.mPlayerPlace,
             Stepped{ .mDeltaTime = mDeltaTime, .mPaused = mPaused, .mJumped = mJumped, .mRings = rings });
 
         // **A frame no update stepped stood still.** The engine updates the world only while a game
@@ -146,10 +93,10 @@ namespace MWRender
         return frame;
     }
 
-    const SceneFrame& FrameDescriber::describeStill(const FrameSources& sources, const MWWorld::CellStore& destination)
+    const SceneFrame& FrameDescriber::describeStill(const FrameSources& sources, const FramePlace& destination)
     {
         assert(!mDescribed && "a still frame described while the frame described spans the jumps");
-        return make(sources, placeOf(*destination.getCell()), Stepped{});
+        return make(sources, destination, Stepped{});
     }
 
     const SceneFrame& FrameDescriber::get() const

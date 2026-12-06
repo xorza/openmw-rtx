@@ -1,6 +1,8 @@
 #include "contentpipeline.hpp"
 
 #include <cassert>
+#include <chrono>
+#include <cstdint>
 
 #include <components/contentstore/store.hpp>
 #include <components/resource/imagemanager.hpp>
@@ -15,7 +17,9 @@ namespace MWRender
 {
     ContentPipeline::ContentPipeline(const std::optional<std::filesystem::path>& store, const std::size_t threads)
         : mStore(store.has_value() ? std::make_unique<ContentStore::Store>(*store, Rtx::sContentStorePolicy) : nullptr)
-        , mKeptSources(mStore != nullptr ? std::make_unique<KeptSources>(*mStore) : nullptr)
+        , mDay(static_cast<std::uint32_t>(
+              std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now()).time_since_epoch().count()))
+        , mKeptSources(mStore != nullptr ? std::make_unique<KeptSources>(*mStore, mDay) : nullptr)
         , mImages(mStore.get(), threads)
         , mModels(mStore.get(), threads)
         , mThreads(threads)
