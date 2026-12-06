@@ -415,8 +415,6 @@ namespace Rtx
 
         TextureTable mTextures;
 
-        /// The scene's clock, one tick a `compact`, which the tables file their rests at; and the limit on what
-        /// rests.
         DeformerTable mDeformers;
 
         /// Every mesh, its runs, and the geometry that arrived since the last hand-over.

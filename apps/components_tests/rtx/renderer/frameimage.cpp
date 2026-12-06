@@ -85,6 +85,25 @@ namespace Rtx
             EXPECT_EQ(at(*bottom, 1, 1), (std::pair<std::uint8_t, std::uint8_t>{ 1, 0 }));
         }
 
+        /// **A frame's bytes are copied a row at a time in the order asked.** Three by two, each texel its column in
+        /// red and its row in green: the top row first is the frame as it lies, and the bottom row first is its
+        /// second row and then its first.
+        TEST(RtxFrameImageTest, aFramesRowsAreCopiedInTheOrderAsked)
+        {
+            const std::vector<std::uint8_t> pixels = makeFrame(3, 2);
+            const TracedFrame frame{ .mWidth = 3, .mHeight = 2, .mPixels = pixels };
+
+            std::vector<std::uint8_t> top(pixels.size());
+            copyFrame(frame, RowOrder::TopFirst, top);
+            EXPECT_EQ(top, pixels);
+
+            std::vector<std::uint8_t> bottom(pixels.size());
+            copyFrame(frame, RowOrder::BottomFirst, bottom);
+            EXPECT_EQ(bottom,
+                (std::vector<std::uint8_t>{
+                    0, 1, 0, 255, 1, 1, 0, 255, 2, 1, 0, 255, 0, 0, 0, 255, 1, 0, 0, 255, 2, 0, 0, 255 }));
+        }
+
         /// A thumbnail averages the texels each of its pixels covers, and which texels those are is
         /// arithmetic rather than taste.
         ///

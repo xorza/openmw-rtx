@@ -80,6 +80,7 @@ namespace Rtx::Testing
         GuiInstance& operator=(const GuiInstance&) = delete;
 
         CountingRenderer& getRenderer() { return mRenderer; }
+        MyGUIRtx::RenderManager& getRenderManager() { return *mRenderManager; }
         Gui::InterfaceFonts& getFonts() { return *mFonts; }
 
         /// How many files the interface opened from the VFS since it was made.

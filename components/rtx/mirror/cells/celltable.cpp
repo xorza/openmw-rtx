@@ -306,8 +306,8 @@ namespace Rtx
     {
         // **Room for every record's read first**: how many the reader filed since the last collect is its clock's,
         // and a list grown by that count reached the heap on a walk no state told from the one before.
-        makeRoomFor(cells, cells.size() + mRecords.size());
-        makeRoomFor(grass, grass.size() + mRecords.size());
+        reserveGrowing(cells, cells.size() + mRecords.size());
+        reserveGrowing(grass, grass.size() + mRecords.size());
         collectAs(mRecords, &CellRecord::mCellStage, cells);
         collectAs(mRecords, &CellRecord::mGrassStage, grass);
     }

@@ -8,6 +8,7 @@
 
 #include <volk.h>
 
+#include <components/platform/thread.hpp>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/result.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
@@ -22,8 +23,8 @@ namespace Rtx::Testing
 
     HeldSubmit::~HeldSubmit()
     {
-        if (mOpener.joinable())
-            mOpener.join();
+        // Joined first, so what the opener released is known here.
+        mOpener = std::jthread();
 
         if (!mReleased)
             release();
@@ -44,7 +45,7 @@ namespace Rtx::Testing
 
     void HeldSubmit::releaseAfter(const std::chrono::milliseconds delay)
     {
-        mOpener = std::thread([this, delay] {
+        mOpener = Platform::startThread("held submit", [this, delay] {
             std::this_thread::sleep_for(delay);
             release();
         });

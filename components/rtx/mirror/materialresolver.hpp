@@ -209,7 +209,7 @@ namespace Rtx
         /// the material stands.
         ///
         /// **A controller the mirror cannot read the list of turns a texture a frame**, and a resolver that kept only
-        /// the texture of the frame gave one back and took one up on every frame: an `extendScene` a frame with a
+        /// the texture of the frame gave one back and took one up on every frame: a hand-over a frame with a
         /// decode and an upload in it. Thirty-two for a cycle as long as the enchanted glow's, the longest the game
         /// makes, and a place for each of the material's other maps beside it: a ring of the cycle alone holds the
         /// diffuse map too, so every change would drop the texture due next and take it up again. One past what fits

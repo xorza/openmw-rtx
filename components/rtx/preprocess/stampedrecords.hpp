@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <components/misc/bytebuffer.hpp>
+#include <components/rtx/common/namehash.hpp>
 
 #include "contentcodec.hpp"
 
@@ -56,13 +57,6 @@ namespace Rtx
         };
 
     private:
-        /// A map a `std::string_view` finds an entry of with no string made.
-        struct NameHash
-        {
-            using is_transparent = void;
-            std::size_t operator()(std::string_view name) const { return std::hash<std::string_view>{}(name); }
-        };
-
         using ByKey = std::unordered_map<std::string, std::vector<Record>, NameHash, std::equal_to<>>;
 
     public:

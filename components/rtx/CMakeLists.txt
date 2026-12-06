@@ -84,6 +84,7 @@ openmw_rtx_layer(
         common/mebibytes.hpp
         common/menu.hpp
         common/namedenum.hpp
+        common/namehash.hpp
         common/ownedby.hpp
         common/parallel.hpp
         common/pointhash.hpp

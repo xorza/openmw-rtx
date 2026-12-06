@@ -19,7 +19,7 @@ namespace Rtx
     /// mirrors the world about its diagonal, so the conversion happens once, here.
     struct Transform3x4
     {
-        float mRows[3][4];
+        std::array<std::array<float, 4>, 3> mRows;
 
         bool operator==(const Transform3x4& other) const = default;
     };

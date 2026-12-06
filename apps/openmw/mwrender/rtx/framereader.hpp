@@ -1,10 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
 
 #include <osg/Image>
-#include <osg/Texture2D>
 #include <osg/ref_ptr>
 
 #include <components/rtx/renderer/frameimage.hpp>
@@ -17,6 +15,7 @@ namespace MyGUI
 namespace MyGUIRtx
 {
     class RenderManager;
+    class Texture;
 }
 
 namespace Rtx
@@ -40,12 +39,18 @@ namespace MWRender
             Rtx::Renderer& renderer, std::int32_t width, std::int32_t height, Rtx::Channels channels);
 
         /// The frame frozen into the texture `gui` shows a loading screen through: the texture made on the first
-        /// freeze and its image swapped on every one after, black where nothing was traced yet, which is what a
-        /// fade from nothing looks like.
+        /// freeze and written again on every one after, black where nothing was traced yet, which is what a fade
+        /// from nothing looks like. Bottom row first, as `read` gives a frame.
+        ///
+        /// **Written through the texture's own lock, and no picture kept**: the bytes a lock lends are the
+        /// renderer's, the ones its copy to the device reads, where an image held under a shared texture stood in
+        /// main memory for the session, 8.3 MB at 1920 by 1080 and 33 MB at 3840 by 2160.
         MyGUI::ITexture& freeze(Rtx::Renderer& renderer, MyGUIRtx::RenderManager& gui);
 
     private:
-        osg::ref_ptr<osg::Texture2D> mFrozenFrame;
-        std::unique_ptr<MyGUI::ITexture> mFrozenFrameTexture;
+        /// Null before the first freeze. **The interface's, which files it under its name and ends it with itself**:
+        /// the window manager that owns the interface goes before the renderer does, so a handle held here would
+        /// end the texture through an interface already gone. No frame is frozen after it.
+        MyGUIRtx::Texture* mFrozen = nullptr;
     };
 }

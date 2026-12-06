@@ -22,8 +22,9 @@ namespace Rtx
     namespace
     {
         /// The motion of something that has not moved, written out rather than built from a matrix.
-        constexpr Transform3x4 sStillTransform{ { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
-            { 0.0f, 0.0f, 1.0f, 0.0f } } };
+        constexpr Transform3x4 sStillTransform{
+            { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } } }
+        };
 
         Transform3x4 inverseOf(const osg::Matrixf& transform)
         {
@@ -45,10 +46,9 @@ namespace Rtx
         Transform3x4 result{};
         for (std::int32_t row = 0; row < 3; ++row)
         {
-            for (std::int32_t column = 0; column < 3; ++column)
-                result.mRows[row][column] = matrix(column, row);
-
-            result.mRows[row][3] = matrix(3, row);
+            std::array<float, 4>& into = result.mRows[static_cast<std::size_t>(row)];
+            for (std::int32_t column = 0; column < 4; ++column)
+                into[static_cast<std::size_t>(column)] = matrix(column, row);
         }
         return result;
     }
@@ -58,7 +58,7 @@ namespace Rtx
         const Transform3x4 rows = toTransform3x4(matrix);
 
         Shaders::GpuBone bone;
-        for (std::int32_t row = 0; row < 3; ++row)
+        for (std::size_t row = 0; row < 3; ++row)
             bone.mRows[row]
                 = osg::Vec4f(rows.mRows[row][0], rows.mRows[row][1], rows.mRows[row][2], rows.mRows[row][3]);
 

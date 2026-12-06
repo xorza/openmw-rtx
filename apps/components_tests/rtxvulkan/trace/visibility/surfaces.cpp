@@ -28,6 +28,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
@@ -191,7 +192,7 @@ namespace Rtx::Testing
             std::vector<MeshIndex> everyMesh;
             Batch setup(getPool());
             SceneBuffers buffers(
-                getDevice(), setup, scene, everyIndexBelow(scene.meshes().getRows().size(), everyMesh), {}, 1, room);
+                getDevice(), setup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1, room);
             setup.flush();
             const VkDeviceSize made = buffers.getBytes();
 

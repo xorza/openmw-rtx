@@ -62,8 +62,8 @@ namespace Rtx
     VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform)
     {
         VkTransformMatrixKHR result{};
-        for (std::int32_t row = 0; row < 3; ++row)
-            for (std::int32_t column = 0; column < 4; ++column)
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t column = 0; column < 4; ++column)
                 result.matrix[row][column] = transform.mRows[row][column];
 
         return result;
@@ -354,11 +354,11 @@ namespace Rtx
 
     void SceneAcceleration::prepareTopLevel(const SceneDesc& scene, const FrameSlot slot, Uploads& uploads)
     {
-        // Checked here rather than left to the driver: a scene that grew a mesh since `setScene` is
-        // a caller breaking `placeScene`'s contract, and the only other symptom is an invalid handle
-        // inside `vkGetAccelerationStructureDeviceAddressKHR`.
+        // Checked here rather than left to the driver: a scene that grew a mesh the hand-over did not extend
+        // the structures by is a caller breaking a placement's contract, and the only other symptom is an
+        // invalid handle inside `vkGetAccelerationStructureDeviceAddressKHR`.
         Crash::contract(scene.meshes().getRows().size() == mBottomLevel.size(),
-            "the scene grew without being built again; placeScene can only move what setScene made");
+            "the scene grew without being built again; a placement can only move what was stood or extended");
 
         mRowTable.sync(slot, uploads);
 

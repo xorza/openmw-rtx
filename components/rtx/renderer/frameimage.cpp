@@ -1,10 +1,12 @@
 #include "frameimage.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -36,6 +38,19 @@ namespace Rtx
         }
     }
 
+    void copyFrame(const TracedFrame& frame, const RowOrder order, const std::span<std::uint8_t> into)
+    {
+        const std::size_t rowBytes = std::size_t{ frame.mWidth } * 4;
+        assert(into.size() == rowBytes * frame.mHeight && "a frame copied into room of another size");
+        assert(frame.mPixels.size() >= into.size() && "a frame shorter than it claims to be");
+
+        for (std::size_t y = 0; y < frame.mHeight; ++y)
+        {
+            const std::size_t row = order == RowOrder::BottomFirst ? frame.mHeight - 1 - y : y;
+            std::memcpy(into.data() + y * rowBytes, frame.mPixels.data() + row * rowBytes, rowBytes);
+        }
+    }
+
     osg::ref_ptr<osg::Image> frameImage(const TracedFrame& frame, const std::int32_t width, const std::int32_t height,
         const RowOrder order, const Channels channels)
     {
@@ -58,17 +73,21 @@ namespace Rtx
         // copy.
         if (width == wide && height == tall)
         {
+            if (channels == Channels::Rgba)
+            {
+                assert(image->getRowSizeInBytes() == frame.mWidth * 4 && "an image whose rows are padded");
+                copyFrame(frame, order, std::span(image->data(), image->getTotalSizeInBytes()));
+                return image;
+            }
+
             for (std::int32_t y = 0; y < height; ++y)
             {
                 const std::int32_t row = order == RowOrder::BottomFirst ? height - 1 - y : y;
                 const std::uint8_t* const from
                     = frame.mPixels.data() + static_cast<std::size_t>(row) * static_cast<std::size_t>(wide) * 4;
                 std::uint8_t* const into = image->data(0, static_cast<std::uint32_t>(y));
-                if (channels == Channels::Rgba)
-                    std::memcpy(into, from, static_cast<std::size_t>(wide) * 4);
-                else
-                    for (std::size_t x = 0; std::cmp_less(x, wide); ++x)
-                        std::memcpy(into + x * bytes, from + x * 4, bytes);
+                for (std::size_t x = 0; std::cmp_less(x, wide); ++x)
+                    std::memcpy(into + x * bytes, from + x * 4, bytes);
             }
 
             return image;

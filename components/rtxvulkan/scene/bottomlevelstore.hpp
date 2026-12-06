@@ -34,17 +34,22 @@ namespace Rtx
     /// each `settle`. **Bounded by what is outstanding**: emptied only once drained, a backlog that
     /// was asked something every frame never drained, and grew by every structure built, with a
     /// reallocation on whichever frame crossed its capacity.
-    template <class T>
-    struct Backlog
+    template <std::copyable T>
+    class Backlog
     {
-        std::vector<T> mItems;
-        std::size_t mRead = 0;
-
+    public:
         std::size_t size() const { return mItems.size() - mRead; }
+
+        /// How many it holds, the consumed front included until the next `settle`: what its bound is stated of.
+        std::size_t getHeld() const { return mItems.size(); }
         bool empty() const { return size() == 0; }
         const T& at(std::size_t offset) const { return mItems[mRead + offset]; }
         void push(const T& item) { mItems.push_back(item); }
-        void pop(std::size_t count) { mRead += count; }
+        void pop(const std::size_t count)
+        {
+            assert(count <= size() && "more popped off a backlog than is outstanding");
+            mRead += count;
+        }
 
         /// Lets go of what was consumed, moving what is left to the front: between two passes, so
         /// nothing reads a place across it.
@@ -53,6 +58,12 @@ namespace Rtx
             mItems.erase(mItems.begin(), mItems.begin() + static_cast<std::ptrdiff_t>(mRead));
             mRead = 0;
         }
+
+    private:
+        std::vector<T> mItems;
+
+        /// How many of `mItems`' front are consumed: no more than it holds.
+        std::size_t mRead = 0;
     };
 
     /// How much scratch one run of builds works in, past what one mesh needs alone: a cell's meshes in a run or two.

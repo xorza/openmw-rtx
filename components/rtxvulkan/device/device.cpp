@@ -196,7 +196,7 @@ namespace Rtx
 
         // From here on a throw — a driver that advertises an extension it cannot dispatch, which
         // a load below reports — destroys the members already made, in reverse, and the device's
-        // own handle last of all, which is what `LogicalDevice` is for.
+        // own handle last of all, which is what `Root` is for.
         vkGetDeviceQueue(mHandle.get(), mPhysicalDevice.getQueueFamily(), 0, &mQueue);
 
         // The required extensions' entry points are volk's, as every other call is, and asked of

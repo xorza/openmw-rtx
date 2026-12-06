@@ -9,7 +9,6 @@
 #include <osg/Vec3f>
 
 #include <components/misc/hashstate.hpp>
-#include <components/rtx/shaders/scene.h>
 
 namespace Rtx
 {
@@ -141,13 +140,10 @@ namespace Rtx
             else
                 std::ranges::copy(brought, into.begin());
         };
-        constexpr std::uint16_t whiteHalf = 0x3c00;
         fill(into.mPositions, packed.mPositions, osg::Vec3f());
         fill(into.mTexCoords, packed.mTexCoords, osg::Vec2f());
         fill(into.mNormals, packed.mNormals, 0u);
-        fill(into.mColours, packed.mColours,
-            Shaders::GpuVertexColour{
-                .mRedGreen = whiteHalf | (std::uint32_t{ whiteHalf } << 16), .mBlue = whiteHalf });
+        fill(into.mColours, packed.mColours, packColour(osg::Vec3f(1.0f, 1.0f, 1.0f)));
         fill(into.mTangents, packed.mTangents, 0u);
         std::ranges::copy(packed.mExtraTexCoords, into.mExtraTexCoords.begin());
         if (bringsIndices)

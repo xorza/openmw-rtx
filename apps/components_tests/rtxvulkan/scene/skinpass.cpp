@@ -19,6 +19,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
@@ -198,7 +199,7 @@ namespace Rtx
             Batch tableSetup(pool);
             std::vector<MeshIndex> everyMesh;
             SkinTables tables(
-                device, tableSetup, scene, everyIndexBelow(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
+                device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
             tableSetup.flush();
             const SkinPass pass(device);
 
@@ -428,7 +429,7 @@ namespace Rtx
             Batch tableSetup(pool);
             std::vector<MeshIndex> everyMesh;
             SkinTables tables(
-                device, tableSetup, scene, everyIndexBelow(scene.meshes().getRows().size(), everyMesh), 1, SceneRoom{});
+                device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 1, SceneRoom{});
             tableSetup.flush();
             const SkinPass pass(device);
 
@@ -518,7 +519,7 @@ namespace Rtx
             tangents.reserve(load, 4);
             std::vector<MeshIndex> everyMesh;
             SkinTables tables(
-                device, load, scene, everyIndexBelow(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
+                device, load, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
             load.flush();
             for (std::uint32_t slot = 0; slot < 2; ++slot)
                 poses.settle(FrameSlot{ slot });

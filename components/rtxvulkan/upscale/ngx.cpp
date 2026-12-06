@@ -12,6 +12,8 @@ namespace Rtx::Dlss::Ngx
         template <class Function>
         bool bind(const Platform::Library::ScopedHandle& library, Function& into, const char* name)
         {
+            // A library answers a name with an address and no type: the entry's type is the header's word for it,
+            // which is all a caller of a C library has.
             into = reinterpret_cast<Function>(Platform::Library::find(library.get(), name));
             return into != nullptr;
         }

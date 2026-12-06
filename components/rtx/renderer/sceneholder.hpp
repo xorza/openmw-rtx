@@ -28,7 +28,7 @@ namespace Rtx
         /// description's identity is.
         SceneIdentity mIdentity{};
 
-        /// `SceneDesc::getStructureRevision` as it stood at the last `setScene` or `extendScene`.
+        /// `SceneDesc::getStructureRevision` as it stood at the last `standScene` or hand-over.
         StructureRevision mStructureRevision;
 
         /// `SceneDesc::getOrigin` as it stood when the slot was last built or placed: what a frame traced

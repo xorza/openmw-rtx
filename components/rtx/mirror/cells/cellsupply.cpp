@@ -33,9 +33,9 @@ namespace Rtx
 
     void CellReturns::makeRoom(const ReaderLent& lent)
     {
-        makeRoomFor(mCells, lent.mCells);
-        makeRoomFor(mGrass, lent.mGrass);
-        makeRoomFor(mModels, lent.mModelHolds);
+        reserveGrowing(mCells, lent.mCells);
+        reserveGrowing(mGrass, lent.mGrass);
+        reserveGrowing(mModels, lent.mModelHolds);
     }
 
     void CellReturns::append(const CellReturns& from)

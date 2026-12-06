@@ -22,12 +22,12 @@ namespace Rtx
                 ASSERT_EQ(backlog.at(0), pass - 1);
                 backlog.pop(1);
                 backlog.settle();
-                ASSERT_EQ(backlog.mItems.size(), 1u) << "pass " << pass;
+                ASSERT_EQ(backlog.getHeld(), 1u) << "pass " << pass;
                 ASSERT_EQ(backlog.at(0), pass);
             }
             backlog.pop(1);
             backlog.settle();
-            EXPECT_TRUE(backlog.mItems.empty());
+            EXPECT_EQ(backlog.getHeld(), 0u);
         }
     }
 }

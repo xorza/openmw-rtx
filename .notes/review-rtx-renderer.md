@@ -964,49 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 11. What is held or laid for the session
-
-Files: `components/rtx/preprocess/stampedrecords.hpp`, `sourceindex.*`, `components/contentstore/store.*`,
-`apps/openmw/mwrender/rtx/keptsources.cpp`, `framereader.*`, `components/myguirtx/sharedtexture.*`.
-
-- [ ] `apps/openmw/mwrender/rtx/framereader.cpp:39-56` — the frozen loading-screen frame's image stays in main
-  memory for the session, 8.3 MB at 1920×1080 and 33 MB at 3840×2160 → written once through
-  `MyGUIRtx::Texture::lock`, no image kept.
-- [ ] *plausible* `preprocess/stampedrecords.hpp:66,169-203`, `sourceindex.hpp:19-23` — a map node, a key's string,
-  a records vector and an offsets vector a source texture, held for the session: by the types about 340 bytes and
-  four allocations a file → one names buffer, one keys vector, one records vector. Confirm first: `./omw heap` over
-  a Repack start, the index's frames summed.
-- [ ] *plausible* `preprocess/sourceindex.cpp:168-185`, `keptsources.cpp:37-42` — the whole index is encoded and
-  digested on the thread that filed the last record, ten milliseconds by its own comment, which may be the frame's
-  → `Store::writeBeside(name, lay)`. Confirm first: the frame's thread shown to reach `KeptSources::file` in play.
-
-## 12. Leftover vocabulary and small departures
-
-Files: as each item names. No behaviour changes.
-
-- [ ] Comments that name what is gone: `components/rtx/renderer/renderer.hpp:35,156,186,253` and
-  `sceneholder.hpp:31` (`setScene`, `placeScene`, `extendScene`), `components/rtx/GLOSSARY.md:11`,
-  `mirror/cells/held.hpp:199` and `cellplacer.cpp:259-261` (a sort that is an assert),
-  `scene/scenedesc.hpp:418-420`, `preprocess/threadcontent.hpp:30`, `scene/packedstreams.hpp:21-22`,
-  `prepare/contentpreparation.hpp:238-241`, `rtxvulkan/device/device.cpp:203-205`, `device/memory/buffer.hpp:25,87`,
-  `device/memory/slottable.hpp:130-131`, `vulkanrenderer.cpp:594-595`, `texture/texture.hpp:316`,
-  `apps/rtxtool/session.hpp:162-165`,
-  `model/tourwatch.hpp:155`, `model/pictureshelf.hpp:15`, `model/benchrun.cpp:82,109`.
-- [ ] One name for one thing: `reserveGrowing` and `makeRoomFor` (`common/scratch.hpp:17-22,178-183`);
-  `everyIndexBelow` over `everyRow`; `NameHash` declared twice (`preprocess/stampedrecords.hpp:60-64`,
-  `prepare/filestamps.hpp:53-57`); a white vertex colour spelled by its bits (`scene/meshtable.cpp:144-150`).
-- [ ] Rule departures: `Transform3x4::mRows[3][4]` and `PoseWord::mValues[4]` as C arrays
-  (`scene/instancerecord.hpp:22`, `scene/deformertable.hpp:25`); `TextureHands::mMonitor` `mutable` with no `const`
-  taker; `Backlog<T>` a `struct` that keeps an invariant (`rtxvulkan/scene/bottomlevelstore.hpp:37-56`); three
-  template parameters with no concept (`Backlog`'s `T`, `SceneSlots::forEach`, `FsrUpscaler::Targets`); a
-  `reinterpret_cast` with no comment (`upscale/ngx.cpp:15`); `renderer.hpp`'s unused `SDL_Window` declaration.
-- [ ] `apps/components_tests/rtxvulkan/support/device/heldsubmit.cpp:45-51` — `releaseAfter` is a `std::thread` and
-  a 20 ms sleep in four tests, and `slottable.cpp:444-447` ends on lines that assert nothing → a `std::jthread`
-  through `Platform::startThread`, released by a latch; the tail removed with batch 8's waits.
-- [ ] *plausible* `rtxvulkan/vulkanrenderer.hpp:293` — `mShownRadiance`, a pointer into a display chain's image,
-  nulled by hand and read by the tests' probe alone → a question asked of the display chain at the read. Confirm
-  first: who owns the image on each display path.
-
 ## Changed
 
 - **An entry's file counts by `entryStands`, a function of `store.cpp`'s own**, where the target named a static
@@ -1120,6 +1077,22 @@ Files: as each item names. No behaviour changes.
   path it comes to, and `clearFrames` finds none in one.
 - **An A/B's premise is read off the record's own keys**: the header says `validation`, where the plan said
   `validating`. A leg under another premise ends the run as its record is read, not after the last leg.
+- **The frozen frame's texture is the interface's, taken by `RenderManager::makeTexture`, and not a handle the
+  frame reader owns**: the window manager that owns the interface ends before the renderer, and a handle ended
+  the texture through an interface already gone, which a tour under the layers met as a crash at its end.
+  `Rtx::copyFrame` is the one row copy, `frameImage`'s too.
+- **Stale comments: fifteen sites brought to the names that stand** (`standScene`, the hand-over, `Root`,
+  `WorldWatch::frameOf`, `StopWriter::Writing::mShelf`, the buffer kinds), two orphans removed. The rest of the
+  list stood as written or was rewritten by the batches before: the lines had moved, and each was read again.
+- **One name each**: `reserveGrowing` over any buffer, `everyRowInto` laid from `everyRow`, `Rtx::NameHash` in
+  `common/namehash.hpp`, and a white vertex colour from `packColour`.
+- **Rule departures**: `std::array` in `Transform3x4` and `PoseWord`, no `mutable` monitor, `Backlog` a class
+  whose test reads `getHeld`, concepts on `Backlog`, `SceneSlots::forEach` and `FsrUpscaler::Targets`, the cast's
+  reason beside it, the unused declaration gone.
+- **`HeldSubmit`'s opener is a `std::jthread` from `Platform::startThread` and keeps its delay**: nothing says a
+  thread has entered the device's wait, so a hold opened on a latch opens at once, and a call that never waited
+  would return to a submit that has run, as one that waited does. `slottable.cpp`'s tail stays with the waits
+  batch 8 kept: its write is what the assert fires on where a wait returned early.
 
 ## Declined
 
@@ -1165,6 +1138,20 @@ Files: as each item names. No behaviour changes.
   each of these calls has one caller in the chain and one in a test, and a struct a pass would restate its
   arguments at both with no call moved. `TracePasses`' two adjacent `bool`s remain a departure from the
   parameter rule.
+- **The source index as one names buffer, one keys vector and one records vector**
+  (`preprocess/stampedrecords.hpp`): counted on the Repack, the index holds 22,844 keys and 31,165 records in
+  about 7.8 MB, of which a flat layout gives back 2.5 MB of a process holding 4.4 GB, for an index of its own
+  over a template two files of records share (`docs/research/2026-12-06-the-source-index-held-and-laid.md`).
+- **`Store::writeBeside(name, lay)`** (`preprocess/sourceindex.cpp`, `keptsources.cpp`): confirmed, the frame's
+  thread files records and so can be the one that lays the index, 3.1 to 3.4 ms on the desk under the Repack, at
+  the most once in thirty seconds of a session that reads files no session read before. Laying on the store's
+  thread leaves the lock a `find` from the frame's thread waits on for the same time, and a callable in the
+  store's queue outlives the index it reads unless its owner's end waits the queue out; only the flat layout's
+  copy under the lock removes both, and that was declined above.
+- **`mShownRadiance` as a question asked of the display chain** (`rtxvulkan/vulkanrenderer.hpp`): the display
+  chain owns none of the three images it can hand back, the trace's colour, the trace's canvas and the
+  upscaler's, so it has nothing to answer with at the read; the pointer is cleared where the two the probe reads
+  move.
 
 ## Decisions taken in the work
 

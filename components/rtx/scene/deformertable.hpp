@@ -22,7 +22,7 @@ namespace Rtx
     /// address it is built from.
     struct alignas(16) PoseWord
     {
-        float mValues[4];
+        std::array<float, 4> mValues;
 
         bool operator==(const PoseWord& other) const = default;
     };

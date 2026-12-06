@@ -32,8 +32,6 @@
 #include "slot.hpp"
 #include "verticalsync.hpp"
 
-struct SDL_Window;
-
 namespace Rtx
 {
     /// Which of the trace's kernels a host waits for (`Renderer::awaitKernels`).
@@ -153,7 +151,7 @@ namespace Rtx
         /// asks is right all the same, and held on its first trace instead.
         virtual JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) = 0;
 
-        /// Traces one frame; `setScene` first, which is an assert. Returns before the device has
+        /// Traces one frame; `standScene` first, which is an assert. Returns before the device has
         /// drawn it, so the caller can place the next one meanwhile, and `finishFrame` reads back
         /// what it came to, the reconstruction it resolved among it (`FrameResult::mReconstruction`).
         /// At most `sFramesInFlight` frames are in flight. What comes back at once is what the frame
@@ -182,8 +180,8 @@ namespace Rtx
         virtual std::optional<FrameResult> finishFrame() = 0;
 
         /// What the oldest unreported frame came to, waiting only where the ring has no room for
-        /// the frame about to be placed, or nothing where none has finished. Called before
-        /// `placeScene`, it keeps `sFramesInFlight` in flight: `finishFrame` there instead waits the
+        /// the frame about to be placed, or nothing where none has finished. Called before the frame's
+        /// hand-over (`handOver`), it keeps `sFramesInFlight` in flight: `finishFrame` there instead waits the
         /// frame behind out on every frame, so the device idles until the next placement is submitted.
         virtual std::optional<FrameResult> collectFrame() = 0;
 
@@ -250,7 +248,7 @@ namespace Rtx
         virtual void setSystemBound(std::optional<std::uint64_t> bound) = 0;
 
         /// What the world scene is made of, as the backend holds it now: every figure nought before
-        /// `Renderer::setScene` has been called for the world.
+        /// `standScene` has been called for the world.
         virtual SceneStats getSceneStats() const = 0;
 
         /// Copies the picture into `pixels`, four bytes per pixel, tightly packed: the frame last

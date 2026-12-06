@@ -38,6 +38,11 @@ namespace Rtx
         Rgb = 3,
     };
 
+    /// **The frame's own bytes into `into`, a row at a time in the order asked**: what a locked texture takes, and
+    /// what `frameImage` writes where nothing is resized. `into` is the frame's size exactly, four bytes a pixel,
+    /// and the frame holds every pixel it claims: a contract, since both callers checked.
+    void copyFrame(const TracedFrame& frame, RowOrder order, std::span<std::uint8_t> into);
+
     /// The frame as an `osg::Image` of the size and the format asked for: at another size, the
     /// middle of the frame at the asked aspect, averaged over the area each pixel covers, as the
     /// rasterizer's thumbnail is cut and scaled — here and not through `osg::Image::scaleImage`,

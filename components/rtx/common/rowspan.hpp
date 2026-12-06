@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <ranges>
 #include <span>
+#include <vector>
 
 #include "index.hpp"
 
@@ -61,5 +62,15 @@ namespace Rtx
     constexpr auto everyRow(const std::size_t count)
     {
         return rowsBetween<I>(0, count);
+    }
+
+    /// `everyRow`, laid into `into` for what takes a list: a whole table walked through the path a list of
+    /// arrivals takes.
+    template <class I>
+    std::span<const I> everyRowInto(const std::size_t count, std::vector<I>& into)
+    {
+        const auto rows = everyRow<I>(count);
+        into.assign(rows.begin(), rows.end());
+        return into;
     }
 }

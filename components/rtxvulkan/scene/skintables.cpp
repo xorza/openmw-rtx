@@ -8,6 +8,7 @@
 
 #include <osg/Vec3f>
 
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -44,7 +45,7 @@ namespace Rtx
 
         // Whole: the arrivals since the last clear are not every row a world made again holds.
         std::vector<DeformerIndex> everyDeformer;
-        everyIndexBelow(scene.deformers().getRows().size(), everyDeformer);
+        everyRowInto(scene.deformers().getRows().size(), everyDeformer);
         Uploads uploads(batch);
         write(uploads, scene, everyMesh, everyDeformer, scene.meshes().getArrived());
         uploads.order();

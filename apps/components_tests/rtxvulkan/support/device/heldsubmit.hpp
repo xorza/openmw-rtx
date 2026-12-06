@@ -40,12 +40,16 @@ namespace Rtx::Testing
         /// Lets it start `delay` from now, from a thread of its own, so a test can stand inside a
         /// wait while the hold opens under it. A wait that returns sooner did not wait, which is
         /// what a bound of `delay` on it says; the thread is joined with the hold.
+        ///
+        /// **A delay and not a latch the test counts down ahead of its wait**: nothing says a thread has entered
+        /// the device's wait, so a hold opened on a signal opens at once, and a call that never waited would then
+        /// return to a submit that has run, as one that waited does. The time is what tells the two apart.
         void releaseAfter(std::chrono::milliseconds delay);
 
     private:
         const Device& mDevice;
         Immediate<VkSemaphore, vkDestroySemaphore> mGate;
-        std::thread mOpener;
+        std::jthread mOpener;
         bool mReleased = false;
     };
 }

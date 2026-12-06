@@ -462,11 +462,11 @@ namespace Rtx
                 | (record.mKey & Shaders::INSTANCE_KEY_BITS);
             row.mTile = record.mAbout.getTile();
 
-            const auto rowOf = [](const Transform3x4& transform, std::int32_t r) {
+            const auto rowOf = [](const Transform3x4& transform, const std::size_t r) {
                 return osg::Vec4f(
                     transform.mRows[r][0], transform.mRows[r][1], transform.mRows[r][2], transform.mRows[r][3]);
             };
-            for (std::int32_t r = 0; r < 3; ++r)
+            for (std::size_t r = 0; r < 3; ++r)
             {
                 row.mMotion[r] = rowOf(record.mMotion, r);
                 row.mToWorld[r] = rowOf(record.mTransform, r);

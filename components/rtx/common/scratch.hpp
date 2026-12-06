@@ -12,13 +12,19 @@
 
 namespace Rtx
 {
-    /// **Room for `count` in `values`, grown at least by doubling**: a reserve before a fill that grows by one each
-    /// time reallocates once a doubling, where an exact one reallocated at every new largest count.
-    template <class T>
-    void reserveGrowing(std::vector<T>& values, const std::size_t count)
+    /// **Room for `count` in `buffer`, grown at least by doubling**: a reserve before a fill that grows by one each
+    /// time reallocates once a doubling, where an exact one reallocated at every new largest count. Made before a
+    /// fill whose count another thread's clock decides, the fill reaches the heap for none, and a bound that creeps
+    /// makes room a handful of times.
+    template <class Buffer>
+        requires requires(Buffer& buffer, std::size_t count) {
+            { buffer.capacity() } -> std::convertible_to<std::size_t>;
+            buffer.reserve(count);
+        }
+    void reserveGrowing(Buffer& buffer, const std::size_t count)
     {
-        if (values.capacity() < count)
-            values.reserve(std::max(count, 2 * values.capacity()));
+        if (buffer.capacity() < count)
+            buffer.reserve(std::max(count, 2 * buffer.capacity()));
     }
 
     /// Values given back whole and taken again, so that what a row's vectors grew is room the next
@@ -171,16 +177,6 @@ namespace Rtx
     /// every one of them and compiles the `clear` branch against a type that has none.
     template <class Buffer>
     concept Reusable = requires(Buffer& buffer) { buffer.reuse(); };
-
-    /// Room in `buffer` for `most` elements, **made before a fill whose count another thread's clock decides**, so
-    /// the fill reaches the heap for none; grown to at least twice what it had, so a bound that creeps makes room a
-    /// handful of times.
-    template <class Buffer>
-    void makeRoomFor(Buffer& buffer, const std::size_t most)
-    {
-        if (buffer.capacity() < most)
-            buffer.reserve(std::max(most, 2 * buffer.capacity()));
-    }
 
     /// Shrinks `buffer` to what it holds where that fills less than half its room, keeping what it holds: once a pooled
     /// object is filled, so what it holds lent is within twice its own content, and not the room an earlier, larger

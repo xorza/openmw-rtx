@@ -413,7 +413,7 @@ namespace Rtx
         /// Each image of its own as `image` makes it from its description and name: the frame's own
         /// memory, or nothing where `FsrUpscaler::bytesAt` only adds up what each would take, which so
         /// measures the one list this makes.
-        template <class MakeImage>
+        template <std::invocable<const ImageDescription&, std::string_view> MakeImage>
         Targets(const VkExtent2D render, const VkExtent2D output, MakeImage&& image)
             : mRender(render)
             , mOutput(output)

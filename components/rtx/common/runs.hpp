@@ -15,18 +15,6 @@
 
 namespace Rtx
 {
-    /// `into`, refilled with every row below `count`: a whole table walked through the path a list
-    /// of arrivals takes.
-    template <class I>
-    std::span<const I> everyIndexBelow(const std::size_t count, std::vector<I>& into)
-    {
-        into.clear();
-        into.reserve(count);
-        for (std::uint32_t at = 0; at < count; ++at)
-            into.push_back(I(at));
-        return into;
-    }
-
     /// Splits the items below `count` into runs whose bytes fit `room`, in order, each run worked over the room the
     /// one before used: an item that would carry its run past the room starts the next, and one larger than the room
     /// is a run of its own, whose room is then what it needs. `bytesOf(item)` is an item's bytes, or nothing for an
