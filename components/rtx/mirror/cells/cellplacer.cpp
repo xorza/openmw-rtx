@@ -347,7 +347,6 @@ namespace Rtx
         held.mPlacements.clear();
         held.mTurned.clear();
         held.mLights.clear();
-        held.mShown = 0;
 
         for (const PreparedRef& ref : cell.mRefs)
         {
@@ -382,6 +381,7 @@ namespace Rtx
         // Largest first, as the reader sorted the references, so the size rule's answer is a prefix on every walk.
         assert(std::ranges::is_sorted(held.mReferences, std::ranges::greater{}, &HeldReference::mRadius)
             && "a cell's references read out of the size rule's order");
+        held.show(0);
         assert(std::ranges::is_sorted(held.mTurned, std::ranges::less{}, &TurnedPlacement::mAt)
             && "a cell's turned placements out of their slots' order, which `standAt` searches");
 
@@ -567,7 +567,7 @@ namespace Rtx
     {
         for (std::size_t at = 0; at < cell.mShown; ++at)
             drop(cell.mPlacements[at].mStood, mPlaced);
-        cell.mShown = 0;
+        cell.show(0);
 
         if (cell.mGround.mStands)
             drop(cell.mGround.mStood, mGroundPlaced);
@@ -763,28 +763,34 @@ namespace Rtx
 
         // The paging's own rule: a reference is placed while its scaled radius clears the size
         // threshold at the eye's distance to its cell. The placements are sorted largest first, so
-        // what clears is a prefix and where it ends is one search — and what this walk touches is
+        // what clears is a prefix and where it ends is one search — made only once the threshold has left the two
+        // radii the last answer stood between (`HeldCell::mShownAt`) — and what this walk touches is
         // what entered or left that prefix since the last one, which on a standing frame is nothing.
-        const float threshold
-            = shown ? mMinSize * around.mWorld.mGrid.chebyshevDistanceTo(cell.mCell, around.mEye) : 0.0f;
-        const float threshold2 = threshold * threshold;
-
         const std::span<Placement> placements = cell.mPlacements;
-        const auto clears = [&](const Placement& placement) {
-            const float radius = cell.referenceOf(placement).mRadius;
-            return radius * radius >= threshold2;
-        };
-        const std::size_t wanted = shown
-            ? static_cast<std::size_t>(
-                  std::partition_point(placements.begin(), placements.end(), clears) - placements.begin())
-            : 0;
+        std::size_t wanted = 0;
+        if (shown)
+        {
+            const float threshold = mMinSize * around.mWorld.mGrid.chebyshevDistanceTo(cell.mCell, around.mEye);
+            const float threshold2 = threshold * threshold;
+            const auto clears = [&](const Placement& placement) {
+                const float radius = cell.referenceOf(placement).mRadius;
+                return radius * radius >= threshold2;
+            };
+            wanted = cell.mHiddenAt < threshold2 && threshold2 <= cell.mShownAt
+                ? cell.mShown
+                : static_cast<std::size_t>(
+                      std::partition_point(placements.begin(), placements.end(), clears) - placements.begin());
+        }
 
-        for (std::size_t at = cell.mShown; at < wanted; ++at)
-            if (mWord.stands(placements[at].mModes, cell.referenceOf(placements[at]).mState))
-                stand(placements[at].mStood, mPlaced);
-        for (std::size_t at = wanted; at < cell.mShown; ++at)
-            drop(placements[at].mStood, mPlaced);
-        cell.mShown = wanted;
+        if (wanted != cell.mShown)
+        {
+            for (std::size_t at = cell.mShown; at < wanted; ++at)
+                if (mWord.stands(placements[at].mModes, cell.referenceOf(placements[at]).mState))
+                    stand(placements[at].mStood, mPlaced);
+            for (std::size_t at = wanted; at < cell.mShown; ++at)
+                drop(placements[at].mStood, mPlaced);
+            cell.show(wanted);
+        }
 
         // On every walk rather than kept, because the walk empties the lights and a flame is a
         // function of the hour; what is kept is the record.

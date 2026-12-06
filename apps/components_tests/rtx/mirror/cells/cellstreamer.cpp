@@ -1737,6 +1737,28 @@ namespace Rtx::Testing
                 if (distance != 3)
                     EXPECT_EQ(held.mByDistance[distance].mPlacements, 0u) << distance;
 
+            // **A threshold that stays between the third tree's radius and the fourth's moves nothing**, at either
+            // end of the two: 1272.8 clears 1200, and 848.5 does not clear 900. One past either end is searched for:
+            // 300 admits all five, 2000 the largest alone, 2200 none, and 1000 the three again, in the slots the
+            // free list hands back.
+            for (const float inside : { 1200.0f, 900.0f, 1000.0f })
+            {
+                mRing.setMinSize(inside / sDistance);
+                EXPECT_EQ(walk(mWalked++).mDistantStatics, 3u) << inside;
+                EXPECT_EQ(standing(), three) << inside;
+            }
+            mRing.setMinSize(300.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 5u);
+            EXPECT_EQ(heights(standing()), trees({ 1, 2, 3, 4, 5 }));
+            mRing.setMinSize(2000.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 1u);
+            EXPECT_EQ(heights(standing()), trees({ 5 }));
+            mRing.setMinSize(2200.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 0u);
+            mRing.setMinSize(1000.0f / sDistance);
+            EXPECT_EQ(walk(mWalked++).mDistantStatics, 3u);
+            EXPECT_EQ(standing(), three) << "the lowest free slots, which are the ones the three stood in";
+
             mRing.setMinSize(600.0f / sDistance);
             EXPECT_EQ(walk(mWalked++).mDistantStatics, 4u) << "the fourth clears 600";
             const auto four = standing();

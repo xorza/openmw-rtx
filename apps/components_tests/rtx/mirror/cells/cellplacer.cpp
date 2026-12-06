@@ -1,4 +1,7 @@
+#include <array>
+#include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <vector>
@@ -231,6 +234,46 @@ namespace Rtx
         /// **A part whose mesh the walk refused is no placement, and its model's other parts stand**: a reference
         /// of a model of two parts, the first adopted with no row. The cell holds one placement, which stands in
         /// the reach, and a placement of no row indexed the mesh table at its end.
+        /// **A cell says between which two radii its size rule's answer stands** (`HeldCell::show`): three references
+        /// of radii 5, 4 and 3, the first of two placements, so four placements of radii squared 25, 25, 16 and 9.
+        /// None shown stands under any threshold down to the largest radius, 25; the first shown alone has its
+        /// second placement, of the same radius, for the first hidden; three shown stand between 9 and 16; and all
+        /// four stand above any threshold up to the smallest, 9.
+        TEST(RtxCellPlacerTest, aCellSaysBetweenWhichTwoRadiiItsSizeRulesAnswerStands)
+        {
+            constexpr float sInfinity = std::numeric_limits<float>::infinity();
+            HeldCell cell;
+            constexpr std::array<float, 3> sRadii{ 5.0f, 4.0f, 3.0f };
+            constexpr std::array<std::uint32_t, 4> sReferences{ 0, 0, 1, 2 };
+            for (const float radius : sRadii)
+                cell.mReferences.emplace_back().mRadius = radius;
+            for (const std::uint32_t reference : sReferences)
+                cell.mPlacements.emplace_back().mReference = reference;
+            EXPECT_EQ(cell.mShownAt, sInfinity) << "a cell that holds nothing searches for nothing";
+            EXPECT_EQ(cell.mHiddenAt, -sInfinity);
+
+            struct Case
+            {
+                std::size_t mShown;
+                float mShownAt;
+                float mHiddenAt;
+            };
+            constexpr std::array sCases{
+                Case{ .mShown = 0, .mShownAt = sInfinity, .mHiddenAt = 25.0f },
+                Case{ .mShown = 1, .mShownAt = 25.0f, .mHiddenAt = 25.0f },
+                Case{ .mShown = 3, .mShownAt = 16.0f, .mHiddenAt = 9.0f },
+                Case{ .mShown = 4, .mShownAt = 9.0f, .mHiddenAt = -sInfinity },
+            };
+            for (const Case& expected : sCases)
+            {
+                SCOPED_TRACE(expected.mShown);
+                cell.show(expected.mShown);
+                EXPECT_EQ(cell.mShown, expected.mShown);
+                EXPECT_EQ(cell.mShownAt, expected.mShownAt);
+                EXPECT_EQ(cell.mHiddenAt, expected.mHiddenAt);
+            }
+        }
+
         TEST(RtxCellPlacerTest, aPartWithNoMeshRowIsNoPlacement)
         {
             SceneIdentities identities;
