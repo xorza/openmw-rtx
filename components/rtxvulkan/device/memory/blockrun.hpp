@@ -17,6 +17,7 @@
 namespace Rtx
 {
     class Batch;
+    class Uploads;
     class Device;
 
     /// Fixed-size elements kept as a list of separate buffers of a fixed count each,
@@ -49,7 +50,7 @@ namespace Rtx
         /// Copies `values` in, starting at element `at`. Splits across blocks where it has to, so
         /// the caller never has to know where the boundaries fell. The room must have been reserved.
         template <class T>
-        void writeAt(Batch& batch, std::uint32_t at, std::span<const T> values)
+        void writeAt(Uploads& uploads, std::uint32_t at, std::span<const T> values)
         {
             assert(sizeof(T) == mStride);
 
@@ -60,7 +61,7 @@ namespace Rtx
                 const std::uint32_t room = mBlockSize - element % mBlockSize;
                 const auto part = std::min<std::uint32_t>(room, static_cast<std::uint32_t>(values.size()) - written);
 
-                writeInto(batch, element, std::as_bytes(values.subspan(written, part)));
+                writeInto(uploads, element, std::as_bytes(values.subspan(written, part)));
                 written += part;
             }
         }
@@ -94,7 +95,7 @@ namespace Rtx
     private:
         /// One run, staged and copied into the block it falls in. `writeAt` is what splits a run
         /// that straddles two.
-        void writeInto(Batch& batch, std::uint32_t element, std::span<const std::byte> bytes);
+        void writeInto(Uploads& uploads, std::uint32_t element, std::span<const std::byte> bytes);
 
         const Device* mDevice;
         VkBufferUsageFlags mUsage;

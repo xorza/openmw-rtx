@@ -15,6 +15,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
+#include <components/rtxvulkan/device/memory/uploads.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 
 namespace Rtx
@@ -220,7 +221,9 @@ namespace Rtx
 
             const std::uint32_t staged = 0xf00d;
             Batch batch(getPool());
-            stageInto(batch, target, 0, std::as_bytes(std::span(&staged, 1)));
+            Uploads uploads(batch);
+            uploads.write(target, 0, std::span<const std::uint32_t>(&staged, 1));
+            uploads.order();
 
             EXPECT_EQ(target.getNamedUntil(), getDevice().getTimeline().getNext())
                 << "the staged copy's destination was not named";
@@ -245,7 +248,11 @@ namespace Rtx
 
             // A copy out of a block, so the batch has something to carry: a block is read by the
             // submit the batch rides, and a batch that recorded nothing rides none.
-            const auto copyOut = [&](Batch& batch) { stageInto(batch, target, 0, some); };
+            const auto copyOut = [&](Batch& batch) {
+                Uploads uploads(batch);
+                uploads.write(target, 0, std::span(some));
+                uploads.order();
+            };
 
             // The pool is the device's and every test before this one left blocks in it, so every
             // free one is taken first, by batches handed over and not carried, until one is made:

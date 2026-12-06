@@ -151,7 +151,7 @@ namespace Rtx
         /// Reserves room for the scene's attributes, copies in the runs `meshes` names — a deforming
         /// mesh's normals into the posed blocks — and stages their rows of the mesh table. Per mesh
         /// and not per scene, because that is what an arrival is. Nothing is ordered here.
-        void writeMeshes(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes);
+        void writeMeshes(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes);
 
         /// Which runs `writeMaterialRuns` stages: every one, for a table a scene is made with, or what
         /// arrived since the last clear.
@@ -163,7 +163,7 @@ namespace Rtx
 
         /// Stages the layer and mask runs `runs` names, a table grown past its room first by a copy of
         /// what it holds. What it stages is not ordered here.
-        void writeMaterialRuns(Batch& batch, const SceneDesc& scene, Runs runs);
+        void writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, Runs runs);
 
         /// Writes the material rows `slot`'s copy owes.
         void shade(const SceneDesc& scene, FrameSlot slot, Uploads& uploads);

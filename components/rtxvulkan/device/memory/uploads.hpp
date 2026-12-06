@@ -22,8 +22,10 @@ namespace Rtx
     /// sort leaves a debt.
     void appendRowRuns(std::span<const std::uint32_t> rows, VkDeviceSize stride, std::vector<CopyRun>& into);
 
-    /// The one way the host writes a host-written buffer (`BufferKind::HostWritten`): staged into
-    /// `batch`, with the copy recorded there (`docs/architecture.md`, "Host writes are staged").
+    /// **The one way the host writes a buffer it cannot reach**, a table rewritten every frame
+    /// (`BufferKind::HostWritten`) and one filled as its content arrives alike: staged into `batch`, with the copy
+    /// recorded there (`docs/architecture.md`, "Host writes are staged"), and counted, so a write nobody ordered
+    /// ahead of its readers is an assert where this ends.
     ///
     /// **What a write is read by is recorded after `order`**: into `batch` itself, or into a
     /// recording `batch` is deferred ahead of (`Batch::defer`), which the pool submits first.
@@ -34,6 +36,9 @@ namespace Rtx
             : mBatch(batch)
         {
         }
+
+        /// The batch the writes are staged into, for what a writer records beside them: the room it makes first.
+        Batch& getBatch() const { return mBatch; }
 
         /// Asserts that nothing staged was left unordered, unless an exception is unwinding.
         ~Uploads();

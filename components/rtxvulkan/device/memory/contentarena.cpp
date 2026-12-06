@@ -103,16 +103,7 @@ namespace Rtx
             // chunk's slabs may be of either kind where images and buffers share the arena.
             if (mBlockArenas[made.mBlock] == arenaOf(SlotKind::Buffer))
             {
-                const VkBufferCreateInfo create{
-                    .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                    .pNext = nullptr,
-                    .flags = 0,
-                    .size = stood.mMemory.getSize(),
-                    .usage = sStructureStorageUsage,
-                    .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                    .queueFamilyIndexCount = 0,
-                    .pQueueFamilyIndices = nullptr,
-                };
+                const VkBufferCreateInfo create = Buffer::createInfoOf(stood.mMemory.getSize(), sStructureStorageUsage);
                 stood.mBuffer
                     = Owned<VkBuffer, vkDestroyBuffer>::make(mDevice, vkCreateBuffer, create, "vkCreateBuffer");
                 checkVk(mDevice,

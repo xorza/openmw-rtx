@@ -489,7 +489,7 @@ namespace Rtx
         DeviceScene& held = mScenes.at(slot);
 
         // What arrived does not wait for the frames in flight: its writes queue behind whatever they still read and end
-        // in the barrier `orderStagedWrites` records. It opens the frame it lands in, since `beginFrame` clears the
+        // in the barrier `Uploads::order` records. It opens the frame it lands in, since `beginFrame` clears the
         // timer and a zone opened before it would be forgotten.
         GpuTimer* timer = nullptr;
         if (slot.isWorld())

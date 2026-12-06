@@ -120,6 +120,7 @@ namespace Rtx
         mPoses.reserve(batch, scene.deformers().getBindVertexCount());
         mIndices.reserve(batch, scene.meshes().getIndexRuns().getEnd());
         mBottomLevel.grow(scene.meshes().getRows().size());
+        Uploads uploads(batch);
 
         // **No pose here**: a body's run in every copy is the skin pass's, which poses whatever
         // arrives into each copy before the build reads the first (`SkinPass::recordArrived`). A
@@ -132,21 +133,21 @@ namespace Rtx
 
             const std::span<const std::uint32_t> indices = scene.meshes().getArrival(mesh).mIndices;
             if (!indices.empty())
-                mIndices.writeAt(batch, range.mIndices.mOffset, indices);
+                mIndices.writeAt(uploads, range.mIndices.mOffset, indices);
         }
 
         // A run of shared indices once, as it arrived, whichever of its meshes is still held (`SharedIndices`).
         for (std::size_t at = 0; at < scene.meshes().getArrivedSharedCount(); ++at)
         {
             const SharedIndices shared = scene.meshes().getArrivedShared(at);
-            mIndices.writeAt(batch, shared.mRun.mOffset, shared.mIndices);
+            mIndices.writeAt(uploads, shared.mRun.mOffset, shared.mIndices);
         }
 
         // What is built out of these was copied a moment ago. The blocks are device memory, so a
         // mesh reaches them through a transfer rather than through a host write that a submit already
         // orders — and the acceleration structures built from them are recorded into this same
         // command buffer. One dependency for every block, because they are read together.
-        orderStagedWrites(batch);
+        uploads.order();
     }
 
     void SceneAcceleration::extend(Batch& batch, const SceneDesc& scene)

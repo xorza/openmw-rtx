@@ -22,6 +22,7 @@
 #include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/memory/chunksupply.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -453,6 +454,47 @@ namespace Rtx
             const Testing::BudgetLimit none(budget, 0);
             const Bound essential = bind(getDevice(), VkDeviceSize{ 40 } << 20, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
             EXPECT_NE(essential.mMemory.getHandle(), VK_NULL_HANDLE);
+        }
+
+        /// **A supply that ends gives back every block it made and nobody took**, with its thread stopped whatever
+        /// it was asked last: three blocks of a megabyte made and left with it are content's three megabytes while it
+        /// stands, one taken and given back through it is counted off once, and after it ends content holds what it
+        /// held before, with five more asked as it was ended, served or not.
+        TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade)
+        {
+            MemoryAllocator& memory = getDevice().getMemory();
+            const std::uint32_t heap = memory.getVideoHeap();
+            const VkDeviceSize megabyte = VkDeviceSize{ 1 } << 20;
+            const VkDeviceSize before = memory.getHeld(heap, MemoryUse::Content);
+            const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
+            {
+                ChunkSupply supply(memory);
+                for (std::uint32_t block = 0; block < 3; ++block)
+                    supply.ask(BlockIndex(block), type, megabyte);
+                supply.awaitIdle();
+                EXPECT_TRUE(supply.isIdle());
+                EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content) - before, 3 * megabyte);
+
+                std::vector<BlockMade> made;
+                supply.take(made);
+                ASSERT_EQ(made.size(), 3u);
+                ASSERT_TRUE(made[0].mMemory.has_value());
+                supply.give(std::move(*made[0].mMemory));
+                supply.awaitIdle();
+                EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content) - before, 2 * megabyte);
+
+                // Taken and never given back to the supply: the taker's to free, as the arena frees its own.
+                for (std::size_t at = 1; at < made.size(); ++at)
+                {
+                    ASSERT_TRUE(made[at].mMemory.has_value());
+                    memory.giveBlock(std::move(*made[at].mMemory));
+                }
+                EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before);
+
+                for (std::uint32_t block = 3; block < 8; ++block)
+                    supply.ask(BlockIndex(block), type, megabyte);
+            }
+            EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before) << "a block made and left with the supply";
         }
 
         /// **A range assigned over is buried, and an idle queue gives it back**: two megabytes taken, the second moved

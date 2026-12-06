@@ -133,6 +133,15 @@ namespace Rtx
         void abandon();
 
     private:
+        friend class Uploads;
+        friend Buffer uploadBuffer(
+            Batch& batch, std::span<const std::byte> bytes, VkBufferUsageFlags usage, std::string_view name);
+
+        /// Stages `bytes` and copies them into `into` at `offset`; nothing where there are none. Nothing is ordered
+        /// here: a run of these is made readable together by `Uploads::order`. **No caller's but `Uploads::write`**,
+        /// which counts what it owes an order, and `uploadBuffer`, which orders its own.
+        void stageInto(const Buffer& into, VkDeviceSize offset, std::span<const std::byte> bytes);
+
         /// Buries everything this batch was holding and gives its staging back, whichever way it
         /// ended, under the next submit — which is the one this batch rides where it was handed
         /// over, and one after every reader where it was flushed or thrown away.
@@ -150,21 +159,11 @@ namespace Rtx
         VkDeviceSize mStaged = 0;
     };
 
-    /// Stages `bytes` through the batch's own staging and copies them into `into` at `offset`; nothing where there
-    /// are none. Nothing is ordered here: a run of these is made readable together by `orderStagedWrites`.
-    void stageInto(Batch& batch, const Buffer& into, VkDeviceSize offset, std::span<const std::byte> bytes);
-
     /// A device-local buffer holding `bytes`, staged through the batch's staging. The copy is
     /// recorded into `batch` and ends in a barrier, so a structure can be built from it in the same
     /// batch.
     Buffer uploadBuffer(
         Batch& batch, std::span<const std::byte> bytes, VkBufferUsageFlags usage, std::string_view name);
-
-    /// Makes every staged write recorded into `batch` visible to whatever reads or writes it next —
-    /// one dependency for a run of writes that are read together, rather than one barrier per
-    /// buffer. A write too: the skin pass writes the posed normals over the bind normals staged into
-    /// them.
-    void orderStagedWrites(Batch& batch);
 
     /// Copies `bytes` into `image` by `regions`, and leaves it where a sampler expects it. From
     /// `UNDEFINED`, so whatever the image held is thrown away; an image written over in part —

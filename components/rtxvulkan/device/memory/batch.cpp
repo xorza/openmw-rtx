@@ -13,7 +13,6 @@
 #include <components/rtxvulkan/device/result.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 
-#include "barriers.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
 #include "stagingring.hpp"
@@ -176,20 +175,20 @@ namespace Rtx
             mPool.discard(std::exchange(mCommands, VK_NULL_HANDLE));
     }
 
-    void stageInto(Batch& batch, const Buffer& into, VkDeviceSize offset, std::span<const std::byte> bytes)
+    void Batch::stageInto(const Buffer& into, const VkDeviceSize offset, const std::span<const std::byte> bytes)
     {
         // **A copy of no bytes is no copy**: Vulkan refuses one (`VkBufferCopy::size` is above nought), and a scene
         // with no lamp, a deformer with no run and a ground with no layer each ask for one.
         if (bytes.empty())
             return;
 
-        const StagingRun staged = batch.stage(bytes, StagedFor::Buffer);
+        const StagingRun staged = stage(bytes, StagedFor::Buffer);
         const VkBufferCopy region{
             .srcOffset = staged.mOffset,
             .dstOffset = offset,
             .size = bytes.size(),
         };
-        vkCmdCopyBuffer(batch.getCommands(), staged.mBuffer, into.getHandle(), 1, &region);
+        vkCmdCopyBuffer(getCommands(), staged.mBuffer, into.getHandle(), 1, &region);
 
         // A copy takes a handle and names nothing on its own, and a host write over the destination
         // while the copy is still on the queue is a race between two writers: named, so `isIdle`
@@ -202,7 +201,7 @@ namespace Rtx
     {
         Buffer result
             = Buffer::deviceLocal(batch.getDevice(), bytes.size(), usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
-        stageInto(batch, result, 0, bytes);
+        batch.stageInto(result, 0, bytes);
 
         // What makes an upload self-contained. Batched, the next thing recorded may be an
         // acceleration structure built out of exactly these bytes, and without this it would read
@@ -228,8 +227,4 @@ namespace Rtx
         image.transition(commands, Use::sCopyWrite, Use::sTextureSample);
     }
 
-    void orderStagedWrites(Batch& batch)
-    {
-        handOver(batch.getCommands(), Use::sBufferCopyWrite, Use::sBufferAnyReadWrite);
-    }
 }

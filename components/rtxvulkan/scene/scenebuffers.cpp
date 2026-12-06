@@ -214,9 +214,12 @@ namespace Rtx
         mLayers.ensure(
             std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Shaders::GpuLayer));
         mMasks.ensure(std::max<VkDeviceSize>(room.mMasks, scene.materials().getMaskRuns().getEnd()) * sizeof(float));
-        writeMeshes(batch, scene, everyMesh);
-        writeMaterialRuns(batch, scene, Runs::Whole);
-        orderStagedWrites(batch);
+        {
+            Uploads arrived(batch);
+            writeMeshes(arrived, scene, everyMesh);
+            writeMaterialRuns(arrived, scene, Runs::Whole);
+            arrived.order();
+        }
 
         // The posed copy holds every body's bind normals from here.
         mNormals.getOwn().settle(FrameSlot{});
@@ -232,17 +235,20 @@ namespace Rtx
 
     void SceneBuffers::extend(Batch& batch, const SceneDesc& scene)
     {
-        writeMeshes(batch, scene, scene.meshes().getArrived());
-        writeMaterialRuns(batch, scene, Runs::Arrived);
+        Uploads uploads(batch);
+        writeMeshes(uploads, scene, scene.meshes().getArrived());
+        writeMaterialRuns(uploads, scene, Runs::Arrived);
 
         // What is built out of the blocks was copied a moment ago, and the acceleration structures
         // built from them are recorded into this same command buffer. One dependency for every
         // block and every run, because they are read together.
-        orderStagedWrites(batch);
+        uploads.order();
     }
 
-    void SceneBuffers::writeMeshes(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes)
+    void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes)
     {
+        Batch& batch = uploads.getBatch();
+
         // Whole runs here and a mesh at a time afterwards. Only a skinned body's normals change,
         // so filling these when the mesh arrives is a load's cost and every frame after it pays for
         // what actually moved.
@@ -265,21 +271,21 @@ namespace Rtx
             const MeshGeometry geometry = scene.meshes().getArrival(mesh);
             if (range.deforms())
             {
-                mNormals.getOwn().at(FrameSlot{}).writeAt(batch, range.mBindOffset, geometry.mNormals);
-                mTangents.getOwn().at(FrameSlot{}).writeAt(batch, range.mBindOffset, geometry.mTangents);
+                mNormals.getOwn().at(FrameSlot{}).writeAt(uploads, range.mBindOffset, geometry.mNormals);
+                mTangents.getOwn().at(FrameSlot{}).writeAt(uploads, range.mBindOffset, geometry.mTangents);
             }
             else
             {
-                mNormals.getShared().writeAt(batch, range.mVertices.mOffset, geometry.mNormals);
-                mTangents.getShared().writeAt(batch, range.mVertices.mOffset, geometry.mTangents);
-                mPositions.writeAt(batch, range.mVertices.mOffset, geometry.mPositions);
+                mNormals.getShared().writeAt(uploads, range.mVertices.mOffset, geometry.mNormals);
+                mTangents.getShared().writeAt(uploads, range.mVertices.mOffset, geometry.mTangents);
+                mPositions.writeAt(uploads, range.mVertices.mOffset, geometry.mPositions);
             }
 
-            mTexCoords.writeAt(batch, range.mVertices.mOffset, geometry.mTexCoords);
-            mColours.writeAt(batch, range.mVertices.mOffset, geometry.mColours);
+            mTexCoords.writeAt(uploads, range.mVertices.mOffset, geometry.mTexCoords);
+            mColours.writeAt(uploads, range.mVertices.mOffset, geometry.mColours);
 
             if (!range.mExtraTexCoords.empty())
-                mExtraTexCoords.writeAt(batch, range.mExtraTexCoords.mOffset, geometry.mExtraTexCoords);
+                mExtraTexCoords.writeAt(uploads, range.mExtraTexCoords.mOffset, geometry.mExtraTexCoords);
         }
 
         mMeshRows.resize(scene.meshes().getRows().size());
@@ -305,7 +311,7 @@ namespace Rtx
         // neighbouring slots one copy: a scene's slots arrive in order where none was freed.
         if (mMeshTable.ensure(std::max<std::size_t>(mMeshRows.size(), 1) * sizeof(Shaders::GpuMesh)))
         {
-            stageInto(batch, mMeshTable.get(), 0, std::as_bytes(mMeshRows.items()));
+            uploads.write(mMeshTable.get(), 0, std::as_bytes(mMeshRows.items()));
             return;
         }
 
@@ -315,7 +321,7 @@ namespace Rtx
             std::size_t last = first;
             while (last + 1 < meshes.size() && meshes[last + 1].at() == meshes[last].at() + 1)
                 ++last;
-            stageInto(batch, mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
+            uploads.write(mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
                 std::as_bytes(rows.subspan(meshes[first].at(), last - first + 1)));
             first = last + 1;
         }
@@ -402,7 +408,7 @@ namespace Rtx
             && "layer or mask runs arrived without an extend to stage them");
     }
 
-    void SceneBuffers::writeMaterialRuns(Batch& batch, const SceneDesc& scene, const Runs runs)
+    void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, const Runs runs)
     {
         const std::span<const MaterialLayer> layers = scene.materials().getLayers();
         const ArrivedRuns& arrived = scene.materials().getArrivedRuns();
@@ -414,16 +420,17 @@ namespace Rtx
         // arrivals since the last clear are not every layer run a world holds; its masks are its
         // arrivals however it is made, the host's one copy of them, and a scene's first hand-over
         // has every mask among them.
+        Batch& batch = uploads.getBatch();
         mLayers.ensureKeeping(batch, layers.size() * sizeof(Shaders::GpuLayer));
         mMasks.ensureKeeping(batch, VkDeviceSize{ scene.materials().getMaskRuns().getEnd() } * sizeof(float));
 
         if (runs == Runs::Whole)
-            stageInto(batch, mLayers.get(), 0, std::as_bytes(layers));
+            uploads.write(mLayers.get(), 0, std::as_bytes(layers));
         else
             for (const Run run : arrived.mLayers)
-                stageInto(batch, mLayers.get(), run.mOffset * sizeof(Shaders::GpuLayer), std::as_bytes(run.in(layers)));
+                uploads.write(mLayers.get(), run.mOffset * sizeof(Shaders::GpuLayer), std::as_bytes(run.in(layers)));
         for (const ArrivedMask& mask : arrived.mMasks)
-            stageInto(batch, mMasks.get(), mask.mRun.mOffset * sizeof(float), std::as_bytes(arrived.weightsOf(mask)));
+            uploads.write(mMasks.get(), mask.mRun.mOffset * sizeof(float), std::as_bytes(arrived.weightsOf(mask)));
 
         mStagedRuns = scene.materials().getRunRevision();
     }

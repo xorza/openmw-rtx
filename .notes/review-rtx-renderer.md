@@ -964,25 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 8. The backend's memory
-
-Files: `components/rtxvulkan/device/memory/*`, `device/device.*`, `device/physicaldevice.*`, `device/faultreport.*`,
-`memorypricing.cpp`, `vulkanrenderer.cpp`, `scene/*` as callers of the staged writes, their tests.
-
-- [ ] `device/memory/buffer.hpp:25-37`, `buffer.cpp:27-29,71-74`, `uploads.*`, `batch.cpp:179-234`,
-  `scene/skintables.cpp:126` and some fifteen `stageInto` sites — `HostWritten` is `DeviceLocal` since writes are
-  staged, and a staged write has a tracked route and an untracked one → one `BufferKind`, every write through
-  `Uploads`.
-- [ ] `device/memory/contentarena.cpp:101-120` — the arena spells a second buffer by hand, a create-info literal
-  that repeats `createInfoOf` → `Buffer::placed`, `Block { DeviceMemory, Buffer }`.
-- [ ] *plausible* `device/memory/slottable.hpp:129-163`, `gui/guidrawer.cpp:37-41`, `vulkanrenderer.cpp:584-595` —
-  `finishReads` and `waitIdle` on device-local buffers guard a host write that can no longer happen, and one of
-  them is a submit-and-wait on a view scene's third placement in a frame → the waits kept for descriptor sets and
-  read-back buffers alone, `ReadStamp` off `Buffer`. Confirm first: no body under `scene/` touches a table's copy
-  from the host between `finishReads` and its submit; then `./omw repeat --pairs=10`.
-- [ ] `apps/components_tests/rtxvulkan/` — the watched submit route (`mWatchSubmits`) and `ChunkSupply`'s stop have
-  no test → one each, as the route a developer turns on to find a stall.
-
 ## 9. The backend's trace
 
 Files: `components/rtxvulkan/trace/*`, `scene/sceneacceleration.*`, `scene/scenebuffers.*`, `scene/skintables.*`,
@@ -1154,6 +1135,17 @@ Files: as each item names. No behaviour changes.
   each assignment gives something back first (`bury`, `set(0)`, `giveBack`), which no defaulted move does.
 - **Whether the device's memory is the system's is `PhysicalDevice::isUnified`**, read off the properties it
   keeps, where the target added a field to its profile; the offered extensions are kept as targeted.
+- **Every staged write goes through `Uploads`, and `BufferKind::HostWritten` stays.** `stageInto` is the batch's
+  own, reached by `Uploads::write` and `uploadBuffer` alone, and `orderStagedWrites` is `Uploads::order`; the
+  block runs, the mesh and material tables, the skin tables and the pipeline's record write through one.
+  The kind stays because it is what adds the copy's destination usage to a table rewritten each frame, at one
+  place and not at fifteen creation sites; `uploadBuffer` stays a function, a buffer made whole that orders its
+  own.
+- **The arena's second buffer is made with `Buffer::createInfoOf`**, the one spelling of a buffer's create info,
+  where the target gave `Buffer` a placed form that owns no memory, a second state of the type for one caller.
+- **`ChunkSupply`'s end has its test** (`RtxMemoryTest.aSupplyThatEndsGivesBackEveryBlockItMade`); the watched
+  submit route has none: it is chosen where the instance is made, and the test binary makes one device for all
+  its tests.
 
 ## Declined
 
@@ -1182,6 +1174,11 @@ Files: as each item names. No behaviour changes.
 - **The tables' tests in files of their own behind `friend` fixtures**
   (`apps/components_tests/rtx/scene/scenedesc.cpp`): the 58 tests reach the four tables through `SceneDesc`, which is their contract; friends of the tables would
   test `add`, `hold` and `drop` as internals a refactor breaks, to move assertions that pass where they are.
+- **The waits ahead of a table's staged write** (*plausible*, `slottable.hpp`, `guidrawer.cpp`,
+  `vulkanrenderer.cpp:584-595`): on an ordinary frame each is a comparison, the frame before last being waited out
+  by `collectFrame`; where the device is behind it is where the frame's thread stands still, as the site says of
+  itself, and taken away that wait lands elsewhere, unmeasured. What pays a submit for it is a view scene's third
+  placement in one frame.
 
 ## Decisions taken in the work
 

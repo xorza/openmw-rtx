@@ -13,6 +13,7 @@
 namespace Rtx
 {
     class Batch;
+    class Uploads;
     class Device;
 
     /// **A run of blocks and the table of their addresses**, written again where the run made a block and once
@@ -29,9 +30,9 @@ namespace Rtx
 
         /// `BlockRun::writeAt`.
         template <class T>
-        void writeAt(Batch& batch, std::uint32_t at, std::span<const T> values)
+        void writeAt(Uploads& uploads, std::uint32_t at, std::span<const T> values)
         {
-            mRun.writeAt(batch, at, values);
+            mRun.writeAt(uploads, at, values);
         }
 
         /// The blocks, for what reads an element's address or a block itself.

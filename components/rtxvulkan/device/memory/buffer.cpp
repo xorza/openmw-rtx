@@ -72,21 +72,20 @@ namespace Rtx
         {
             return kind == BufferKind::HostWritten ? usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT : usage;
         }
+    }
 
-        /// A buffer of `size` bytes for `usage`, as one is made and as its memory is asked about.
-        VkBufferCreateInfo createInfoOf(const VkDeviceSize size, const VkBufferUsageFlags usage)
-        {
-            return VkBufferCreateInfo{
-                .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                .pNext = nullptr,
-                .flags = 0,
-                .size = size,
-                .usage = usage,
-                .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                .queueFamilyIndexCount = 0,
-                .pQueueFamilyIndices = nullptr,
-            };
-        }
+    VkBufferCreateInfo Buffer::createInfoOf(const VkDeviceSize size, const VkBufferUsageFlags usage)
+    {
+        return VkBufferCreateInfo{
+            .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
+            .pNext = nullptr,
+            .flags = 0,
+            .size = size,
+            .usage = usage,
+            .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+            .queueFamilyIndexCount = 0,
+            .pQueueFamilyIndices = nullptr,
+        };
     }
 
     Buffer::Buffer(const Device& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
