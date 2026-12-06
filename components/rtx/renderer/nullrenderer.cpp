@@ -183,8 +183,7 @@ namespace Rtx
             .mReconstruction
             = mProfile.reconstructionFor(UpscalerInput::Filtered, request.mOptions.mReconstruction, mExtents) };
         mOpen = false;
-        WorldOptions described;
-        return mDescriber.describe(request, mWorld.mOrigin, described);
+        return mDescriber.describe(request, mWorld.mOrigin).mTraced;
     }
 
     void NullRenderer::skipFrame()

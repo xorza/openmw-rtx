@@ -62,8 +62,10 @@ namespace Rtx
         }
 
         /// **A hand-over empties the arrivals and keeps their room**, so the next crossing of the same size allocates
-        /// nothing; past `sKeptBytes` the room goes back, as a world's first hand-over gives back hundreds of
-        /// mebibytes. 1,900,000 vertices are 36 bytes each, 68.4 MB, past the 67.1 MB kept.
+        /// nothing; past the bound the room is cut back to it, as a world's first hand-over gives back hundreds of
+        /// mebibytes, and each stream keeps its share. A vertex is 36 bytes over five streams, so 4,000 with no
+        /// indices are 144,000 bytes, which a bound of 72,000 cuts to a half: 2,000 vertices' room, in which the next
+        /// crossing of 2,000 allocates nothing.
         TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound)
         {
             MeshArrivals arrivals;
@@ -85,10 +87,14 @@ namespace Rtx
             EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[0].x(), 4.0f);
 
             arrivals.clear();
-            arrive(arrivals, MeshIndex(2), 1'900'000, 5.0f, 0);
-            ASSERT_GT(arrivals.getBytes(), MeshArrivals::sKeptBytes);
-            arrivals.clear();
-            EXPECT_EQ(arrivals.getBytes(), 0u) << "a clear past the bound kept the room";
+            MeshArrivals grown(72'000);
+            arrive(grown, MeshIndex(2), 4000, 5.0f, 0);
+            ASSERT_EQ(grown.getBytes(), std::size_t{ 144'000 });
+            grown.clear();
+            EXPECT_EQ(grown.getBytes(), std::size_t{ 72'000 }) << "a clear past the bound did not cut back to it";
+            EXPECT_EQ(Testing::allocationsIn([&] { arrive(grown, MeshIndex(2), 2000, 6.0f, 0); }), 0u)
+                << "a crossing inside the bound grew a stream";
+            EXPECT_EQ(grown.of(MeshIndex(2)).mPositions[1999].x(), 6.0f);
         }
     }
 }

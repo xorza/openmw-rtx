@@ -78,7 +78,7 @@ namespace Rtx
     };
 
     /// What a frame's world decides beside its block: what the display chain washes and lifts the
-    /// picture by, and the sea's clock. Written by `describeWorld` and read by the renderer, and
+    /// picture by, and the sea's clock. Made by `describeWorld` and read by the renderer, and
     /// never stated by a host, which hands the world (`WorldReading`) and not what it comes to.
     struct WorldOptions
     {
@@ -151,7 +151,7 @@ namespace Rtx
     std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
         const osg::Vec2d& carried, double skySeconds, const SceneOrigin& origin);
 
-    /// Writes the frame's world half into the constants it is traced with, and into `options` what rides
+    /// Writes the frame's world half into the constants it is traced with, and answers what rides
     /// beside them: the exposure's bias, the glare fader, Night-Eye's lift and the sea's clock. The
     /// camera's half (`constantsFor`) is left alone. The order is the whole of what this is for: the stars
     /// before the sky's budget, the budget before the air, and both before the deck. `drift` is stepped
@@ -162,6 +162,6 @@ namespace Rtx
     /// @param origin the origin of the scene the frame is traced against: what is laid over the world and
     ///        read at a place in the scene's space — the fog's field, the cloud sheet, the rain's rings — is
     ///        handed where the origin lies on it.
-    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift, const SceneOrigin& origin,
-        Shaders::VisibilityConstants& constants, WorldOptions& options);
+    WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
+        const SceneOrigin& origin, Shaders::VisibilityConstants& constants);
 }

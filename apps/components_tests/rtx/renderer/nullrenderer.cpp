@@ -119,8 +119,7 @@ namespace Rtx
             renderer.standScene(SceneSlot::world(), scene);
 
             FrameDescriber describer;
-            WorldOptions described;
-            const FrameTraced expected = describer.describe(skied(), SceneOrigin(), described);
+            const FrameTraced expected = describer.describe(skied(), SceneOrigin()).mTraced;
             const FrameTraced traced = renderer.renderFrame(skied());
             EXPECT_EQ(traced.mConstants.mFrame, 5u);
             // The constants compared byte for byte as the device would read them.

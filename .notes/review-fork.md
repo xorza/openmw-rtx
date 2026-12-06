@@ -1179,30 +1179,12 @@ to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout al
 `components/rtx/CMakeLists.txt`, `apps/components_tests/rtx/{scene,sourcetree.cpp}`. Touches most of
 `scene/scenedesc.cpp`'s 58 tests.
 
-- [ ] `scenedesc.hpp:114-145`, `meshtable.cpp:198-207`, `texturetable.hpp:163-186`: `addMesh`, `addMaterial` and
-  `MeshTable::find` hand back rows nothing holds, and `SceneDesc::isConsistent`, a debug walk of every row, is what
-  finds one. Target: `takeMesh`, `takeMaterial`; `MeshTable::find` called by the take alone; one fixture helper for
-  the tests' 326 call sites. The texture table's adds stay public (Decisions).
 - [ ] `texturetable.hpp:66-118`, `deformertable.hpp:67-95`, `mesh.hpp:225-283`: flat records under a kind tag;
   `TextureTable::release` switches on the tag (`texturetable.cpp:242-272`); `wake` leaves `mFormat` set while
   `mImage` is null. Target: the variants and `DeformedBy` above.
 - [ ] `texturetable.cpp:66`, `:84`, `:117`: a new texture's path is built twice, a bake's a third time, and
   `scene/scenedesc.cpp:346-358` counts zero allocations with a fourteen-character path that fits inside the string.
   Target: `mPathChars`; the test with a path as long as content's.
-- [ ] `meshtable.cpp:75-79` hashes a shared index run on the frame (96 KiB a land chunk by its own comment) after
-  `packedstreams.cpp:170` keyed the mesh on the reader's thread; `MeshTable::reserve` covers every keyed set but
-  `mSharedIndices`. Target: `PackedMesh::mSharedIndexKey`.
-- [ ] `mesharrivals.cpp:119-135`: past 64 MiB each of seven streams is replaced by an empty vector, so the next
-  crossing grows them from nothing on the frame; `ArrivedRuns::clear` likewise at 1 MiB. Target: cut back to the
-  kept bound inside `clear`. The test's bound handed in, so it fills kilobytes and not 68 MB.
-- [ ] `compositequeue.cpp:84-100` doubles its ring on a frame and states no bound. Target: reserved at the scene's
-  material room; `wait` asserts room.
-- [ ] `common/halffloat.hpp`, `common/maproom.hpp`, `common/steadymap.hpp`, `image/alpharange.hpp`,
-  `scene/structurerevision.hpp`, `world/cloudshell.hpp`, `world/nightsky.hpp` are in no list of
-  `components/rtx/CMakeLists.txt`; `RtxSourceTreeTest` holds this for the backend alone
-  (`sourcetree.cpp:926-943`). Target: the test walks both files.
-- [ ] `deformertable.hpp:25`, `instancerecord.hpp:22` name `std::array` without `<array>`; `world/frameworld.hpp`'s
-  `describeWorld` writes a `WorldOptions` whole through an out-parameter.
 
 ### 8. Work a batch does once — measure first
 
@@ -1340,8 +1322,27 @@ Moves alone; no behaviour. After everything above.
   names stand behind a switch a header every reader includes does not set. `spirvdigest.cpp` is as it was: its one
   indexed read is of its own lines, inside a loop their count bounds.
 
+- **The arrivals' room past its bound** (batch 7, `mesharrivals.cpp`, `scratch.hpp`): cut back in `clear` as
+  drawn, through `emptyKeeping`, which the masks' weights share. Each of the seven streams keeps the share of the
+  bound it held of the whole, so the kinds of mesh a world brings decide the split and no constant does.
+- **The composite queue's ring** (batch 7, `compositequeue.cpp`): made with the scene's room, and a full ring closes
+  over the asks a newer one replaced before it grows. `wait` asserts nothing: a scene's room is what its tables are
+  made with and may outgrow, so the ring grows where the material table has, and an assert would end a mod list
+  past the room. The asks a newer one replaced were the growth with no bound: under a texture table with no room
+  nothing is taken, and each chunk that came to a slot another waited in left one more.
+- **Every file named in its folder's CMake file** (batch 7, `sourcetree.cpp`): one test over both files and every
+  file, in place of the backend's shaders alone. Ten headers were in no list, three of them written since the
+  review.
+- **What a frame's world comes to** (batch 7, `frameworld.hpp`, `framedescriber.hpp`): `describeWorld` returns its
+  `WorldOptions`, and `FrameDescriber::describe`, which handed the same record on through a parameter of its own,
+  returns a `FrameDescribed` of the block and the options.
+
 ## Declined
 
+- **A mesh and a material made held** (`scenedesc.hpp`, `takeMesh`, `takeMaterial`): no caller forgets. The
+  resolvers and the ground's adopter each hold the row on the statement after the add, and a take would have the
+  tests' 339 adds keep a hold each for good, where a test of a row's fields holds none. `isConsistent` stays either
+  way, for the texture table's adds.
 - **A making that fails is walked at every start** (`contentpreprocessor.cpp`, `runCached`): counted first, as the
   item asked. A warm start walks 0 of 46,284 jobs on a large mod list and 0 of 6,981 with PBR replacers, so no
   content at hand holds such a job.

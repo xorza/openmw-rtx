@@ -1,5 +1,6 @@
 #include <array>
 #include <cstdint>
+#include <optional>
 
 #include <gtest/gtest.h>
 
@@ -70,6 +71,19 @@ namespace Rtx
                           .mKey,
                 second.mKey)
                 << "the shape is not in the key";
+
+            // **A mesh that shares its indices is keyed for them where it is read too**, by their digest alone: the
+            // key is the indices' whatever the positions, another list keys otherwise, and a mesh whose indices are
+            // its own carries none.
+            constexpr std::array<std::uint32_t, 6> turned{ 0, 2, 1, 0, 3, 2 };
+            const PackedRuns sharer = again.append(
+                MeshArrays{
+                    .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices, .mSharedIndices = true },
+                FoldedShape{});
+            EXPECT_EQ(sharer.mSharedIndexKey, std::optional(sharedIndexKeyOf(Testing::sQuadIndices)));
+            EXPECT_EQ(again.of(sharer).mSharedIndexKey, sharer.mSharedIndexKey);
+            EXPECT_NE(sharedIndexKeyOf(turned), sharedIndexKeyOf(Testing::sQuadIndices));
+            EXPECT_EQ(second.mSharedIndexKey, std::nullopt);
         }
 
         /// **Tangents that all pack to nought are none**, a generator's of no length: the mesh carries an empty

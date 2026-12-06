@@ -7,6 +7,8 @@
 #include <span>
 #include <vector>
 
+#include <components/rtx/common/scratch.hpp>
+
 #include "mesh.hpp"
 
 namespace Rtx
@@ -26,15 +28,6 @@ namespace Rtx
         std::size_t capacityBytes(const std::vector<T>& values)
         {
             return values.capacity() * sizeof(T);
-        }
-
-        template <class T>
-        void empty(std::vector<T>& values, const bool giveBack)
-        {
-            if (giveBack)
-                values = std::vector<T>();
-            else
-                values.clear();
         }
 
         template <class T>
@@ -124,14 +117,20 @@ namespace Rtx
         mRecords.clear();
         mShared.clear();
 
-        const bool giveBack = getBytes() > sKeptBytes;
-        empty(mPositions, giveBack);
-        empty(mNormals, giveBack);
-        empty(mTexCoords, giveBack);
-        empty(mColours, giveBack);
-        empty(mTangents, giveBack);
-        empty(mExtraTexCoords, giveBack);
-        empty(mIndices, giveBack);
+        // **Cut back to the bound and never given back whole**: seven empty streams had the next crossing grow each
+        // from nothing on its frame. Each keeps the share of the bound it held of the whole, so the kinds of mesh a
+        // world brings decide the split and not a guess made here.
+        const std::size_t held = getBytes();
+        const auto empty = [&]<class T>(std::vector<T>& values) {
+            emptyKeeping(values, held > mKeptBytes ? values.capacity() * mKeptBytes / held : values.capacity());
+        };
+        empty(mPositions);
+        empty(mNormals);
+        empty(mTexCoords);
+        empty(mColours);
+        empty(mTangents);
+        empty(mExtraTexCoords);
+        empty(mIndices);
     }
 
     std::size_t MeshArrivals::getBytes() const

@@ -8,7 +8,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/misc/hashstate.hpp>
+#include "packedstreams.hpp"
 
 namespace Rtx
 {
@@ -69,14 +69,14 @@ namespace Rtx
 
         // **One run of indices for every mesh that shares them**, held by a count and filed under their digest: a land
         // cell's ground carried its own copy of one triangulation, 96 KiB a cell on the host and as much on the device.
-        std::optional<MeshKey> sharedKey;
+        // **Under the key its reader made**, on its own thread: digesting the run here was 96 KiB hashed on the frame
+        // for each cell adopted.
+        const std::optional<MeshKey> sharedKey = mesh.mSharedIndexKey;
         Run elements;
-        const bool bringsIndices = !mesh.mSharedIndices;
-        if (mesh.mSharedIndices)
+        const bool bringsIndices = !sharedKey.has_value();
+        if (sharedKey.has_value())
         {
-            Misc::HashState digest;
-            digest.add(indices);
-            sharedKey = MeshKey{ .mWords = digest.getWords() };
+            assert(*sharedKey == sharedIndexKeyOf(indices) && "a shared run filed under a key that is not its own");
             auto [shared, made] = mSharedIndices.try_emplace(*sharedKey);
             if (made)
             {

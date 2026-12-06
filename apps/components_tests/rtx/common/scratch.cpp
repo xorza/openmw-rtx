@@ -71,6 +71,24 @@ namespace Rtx
             EXPECT_EQ(none.capacity(), 0u);
         }
 
+        /// **A buffer emptied keeps its room up to a bound and is cut back to the bound past it**: a hundred slots
+        /// under a bound of a hundred stay, and under a bound of forty are forty, with nothing held either way.
+        TEST(RtxScratchTest, aBufferEmptiedKeepsItsRoomUpToABound)
+        {
+            const auto emptied = [](const std::size_t kept) {
+                std::vector<std::int32_t> buffer(100, 7);
+                EXPECT_EQ(buffer.capacity(), 100u);
+                emptyKeeping(buffer, kept);
+                EXPECT_TRUE(buffer.empty());
+                return buffer.capacity();
+            };
+
+            EXPECT_EQ(emptied(100), 100u);
+            EXPECT_EQ(emptied(101), 100u) << "a bound past the room grew it";
+            EXPECT_EQ(emptied(40), 40u);
+            EXPECT_EQ(emptied(0), 0u);
+        }
+
         /// **A spare is held by whoever `lend`s it, and given back once the last of them releases
         /// it.** The pool counts, so every lent type has one count and one assert: a cell's, a
         /// model's and a texture's holds are the same bookkeeping.

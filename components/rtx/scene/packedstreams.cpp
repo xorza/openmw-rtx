@@ -89,6 +89,13 @@ namespace Rtx
         return MeshKey{ .mWords = hash.getWords() };
     }
 
+    MeshKey sharedIndexKeyOf(const std::span<const std::uint32_t> indices)
+    {
+        Misc::HashState digest;
+        digest.add(indices);
+        return MeshKey{ .mWords = digest.getWords() };
+    }
+
     Shaders::GpuVertexColour packColour(const osg::Vec3f& colour)
     {
         const auto infinite = [](const std::uint16_t half) { return (half & 0x7c00u) == 0x7c00u; };
@@ -149,7 +156,7 @@ namespace Rtx
             .mTangents = appendPacked(mTangents, arrays.mTangents, packTangent),
             .mIndices = appendRun(mIndices, arrays.mIndices),
             .mUnitSets = arrays.mUnitSets,
-            .mSharedIndices = arrays.mSharedIndices,
+            .mSharedIndexKey = arrays.mSharedIndices ? std::optional(sharedIndexKeyOf(arrays.mIndices)) : std::nullopt,
             .mShape = shape,
             .mBounds = {},
             .mUvDensity = uvDensityOf(positions, arrays.mTexCoords, arrays.mExtraTexCoords, arrays.mIndices),
@@ -182,7 +189,7 @@ namespace Rtx
             .mColours = runs.mColours.in(std::span<const Shaders::GpuVertexColour>(mColours)),
             .mTangents = runs.mTangents.in(std::span<const std::uint32_t>(mTangents)),
             .mIndices = runs.mIndices.in(std::span<const std::uint32_t>(mIndices)),
-            .mSharedIndices = runs.mSharedIndices,
+            .mSharedIndexKey = runs.mSharedIndexKey,
             .mShape = runs.mShape,
             .mBounds = runs.mBounds,
             .mUvDensity = runs.mUvDensity,

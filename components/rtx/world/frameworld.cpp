@@ -81,8 +81,8 @@ namespace Rtx
         return offsets;
     }
 
-    void describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift, const SceneOrigin& origin,
-        Shaders::VisibilityConstants& constants, WorldOptions& options)
+    WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
+        const SceneOrigin& origin, Shaders::VisibilityConstants& constants)
     {
         const Misc::WorldPosition from = origin.getWorld();
 
@@ -178,7 +178,6 @@ namespace Rtx
         constants.mWaterLevel = reading.mWaterLevel - Shaders::WATER_TIE_BREAK;
         constants.mWaterScatter = reading.mWaterScatter;
         constants.mWaterTime = splitSeconds(reading.mSeconds);
-        options.mWaterSeconds = reading.mSeconds;
         constants.mRainOnWater = reading.mRainOnWater;
 
         // Whole cells as an integer, which a tile's worth of them is exactly, and the rest as its part of one.
@@ -191,8 +190,9 @@ namespace Rtx
         constants.mRainRingPart = osg::Vec2f(partOfTile(ringCells.x()), partOfTile(ringCells.y()));
         constants.mShelterHeight = reading.mShelterHeight;
 
-        options.mExposureBias = light.mExposureBias;
-        options.mGlare = reading.mSunGlare;
-        options.mNightEye = reading.mNightEye;
+        return WorldOptions{ .mExposureBias = light.mExposureBias,
+            .mGlare = reading.mSunGlare,
+            .mNightEye = reading.mNightEye,
+            .mWaterSeconds = reading.mSeconds };
     }
 }

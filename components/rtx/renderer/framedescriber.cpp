@@ -11,20 +11,20 @@
 
 namespace Rtx
 {
-    FrameTraced FrameDescriber::describe(
-        const FrameRequest& request, const SceneOrigin& origin, WorldOptions& described)
+    FrameDescribed FrameDescriber::describe(const FrameRequest& request, const SceneOrigin& origin)
     {
         assert(request.mSky != nullptr && "a frame described with no sky to read its sheets from");
 
-        FrameTraced traced{ .mConstants = constantsFor(request.mView, origin), .mCarried = {} };
-        Shaders::VisibilityConstants& constants = traced.mConstants;
+        FrameDescribed described{ .mTraced{ .mConstants = constantsFor(request.mView, origin), .mCarried = {} },
+            .mOptions{} };
+        Shaders::VisibilityConstants& constants = described.mTraced.mConstants;
         constants.mRayMask = request.mRayMask;
         constants.mNoLamps = request.mLamps ? 0u : 1u;
         constants.mFrame = request.mSampleFrame;
 
-        describeWorld(request.mWorld, *request.mSky, mDrift, origin, constants, described);
-        traced.mCarried = mDrift.get();
-        return traced;
+        described.mOptions = describeWorld(request.mWorld, *request.mSky, mDrift, origin, constants);
+        described.mTraced.mCarried = mDrift.get();
+        return described;
     }
 
     Shaders::VisibilityConstants FrameDescriber::describePicture(

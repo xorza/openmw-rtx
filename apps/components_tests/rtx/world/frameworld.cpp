@@ -59,9 +59,7 @@ namespace Rtx
         WorldOptions describe(const WorldReading& reading, FogDrift& drift, Shaders::VisibilityConstants& constants,
             const SkyContent& sheets = sky())
         {
-            WorldOptions options;
-            describeWorld(reading, sheets, drift, SceneOrigin(), constants, options);
-            return options;
+            return describeWorld(reading, sheets, drift, SceneOrigin(), constants);
         }
 
         /// A reading whose numbers are distinct, so a field taken from the wrong one shows.
@@ -171,7 +169,7 @@ namespace Rtx
             WorldReading read;
             EXPECT_EQ(Testing::allocationsIn([&] {
                 read = made;
-                describeWorld(read, sheets, drift, SceneOrigin(), constants, options);
+                options = describeWorld(read, sheets, drift, SceneOrigin(), constants);
             }),
                 0u)
                 << "allocations to read and describe a frame's world";
@@ -524,8 +522,7 @@ namespace Rtx
             ASSERT_EQ(corner.getWorld(), Misc::WorldPosition(8192.0, -24576.0, 0.0));
             FogDrift driftAbout;
             Rtx::Shaders::VisibilityConstants about{};
-            WorldOptions options;
-            describeWorld(read, sky(), driftAbout, corner, about, options);
+            describeWorld(read, sky(), driftAbout, corner, about);
 
             EXPECT_EQ(about.mRainRingCells.x(), 409u);
             EXPECT_EQ(std::bit_cast<std::int32_t>(about.mRainRingCells.y()), -1229);
@@ -547,7 +544,7 @@ namespace Rtx
             // Under a roof no sheet stands, and none is anchored.
             WorldReading room = read;
             room.mOutdoors = false;
-            describeWorld(room, sky(), driftAbout, corner, about, options);
+            describeWorld(room, sky(), driftAbout, corner, about);
             EXPECT_EQ(about.mClouds.mAnchor, osg::Vec2f());
         }
 

@@ -188,6 +188,25 @@ namespace Rtx
             Buffer(std::make_move_iterator(buffer.begin()), std::make_move_iterator(buffer.end())).swap(buffer);
     }
 
+    /// Empties `buffer`, and cuts its room back to `kept` elements where it stood past them: a buffer one large fill
+    /// grew gives the excess back and keeps what the fills after it take, where giving the whole room back had the
+    /// next of them grow it from nothing.
+    template <std::default_initializable Buffer>
+        requires requires(Buffer& buffer, std::size_t count) {
+            buffer.clear();
+            { buffer.capacity() } -> std::convertible_to<std::size_t>;
+            buffer.reserve(count);
+            buffer.swap(buffer);
+        }
+    void emptyKeeping(Buffer& buffer, const std::size_t kept)
+    {
+        buffer.clear();
+        if (buffer.capacity() <= kept)
+            return;
+        Buffer().swap(buffer);
+        buffer.reserve(kept);
+    }
+
     /// Puts `object` back to its default while keeping the room its buffers grew. Every field not
     /// named is reset, so a new scalar is reset for free and a buffer forgotten reallocates, which
     /// the allocation test sees. A `Lent`'s count and flag are kept: they are the pool's and not

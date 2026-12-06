@@ -2417,7 +2417,7 @@ namespace Rtx::Testing
         /// ten cells east and comes back, twice, lets go of cells and adopts them again into the rows, the slots
         /// and the lists the first crossing grew. What arrived is forgotten after each walk, as the hand-over that
         /// reads it forgets it each frame: a band's masks left to gather pass what the weights keep of their room
-        /// (`ArrivedRuns::sKeptBytes`), which is given back and made again.
+        /// (`ArrivedRuns::sKeptBytes`), which the room is then cut back to.
         TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore)
         {
             const osg::Vec3f home = mAround.mEye;

@@ -52,8 +52,14 @@ namespace Rtx
     {
     public:
         /// What the buffers keep of their capacity past `clear`, so a crossing's arrivals allocate nothing: a world's
-        /// first hand-over, hundreds of mebibytes of it, is given back.
+        /// first hand-over, hundreds of mebibytes of it, is cut back to this.
         static constexpr std::size_t sKeptBytes = std::size_t{ 64 } << 20;
+
+        /// @param keptBytes the bound `clear` holds the buffers to, a parameter so a test reaches it in kilobytes.
+        explicit MeshArrivals(const std::size_t keptBytes = sKeptBytes)
+            : mKeptBytes(keptBytes)
+        {
+        }
 
         /// How long each of an arrival's runs is.
         struct Lengths
@@ -96,13 +102,16 @@ namespace Rtx
         std::size_t getSharedCount() const { return mShared.size(); }
         SharedIndices getShared(std::size_t at) const;
 
-        /// Empties the buffers once the device has what they hold, keeping their capacity up to `sKeptBytes`.
+        /// Empties the buffers once the device has what they hold, keeping their capacity up to the bound: past it
+        /// each stream is cut back to its share of the bound, by what it held of the whole.
         void clear();
 
         /// What the buffers take of the host, their capacity.
         std::size_t getBytes() const;
 
     private:
+        std::size_t mKeptBytes;
+
         struct Record
         {
             std::uint32_t mVertexStart = 0;

@@ -212,7 +212,7 @@ namespace MWRender
 
         /// The distant cells waiting for their ground to be flattened, in the order the walks asked. Here
         /// because only a world has ground and a chunk waits past the frame that asked for it.
-        Rtx::CompositeQueue mComposites;
+        Rtx::CompositeQueue mComposites{ mScene.getRoom() };
         Rtx::CellGrid mGrid;
         osg::Vec3f mEye;
         Rtx::Sight mSight{};

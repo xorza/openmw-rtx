@@ -65,6 +65,10 @@ namespace Rtx
         std::vector<std::uint32_t> mQuadIndices;
         std::vector<osg::Vec2f> mQuadCorners;
 
+        /// What each shape's indices are filed under (`sharedIndexKeyOf`), digested once and not a cell.
+        MeshKey mGridIndexKey;
+        MeshKey mQuadIndexKey;
+
         // What the storage fills, refilled per cell.
         osg::ref_ptr<osg::Vec3Array> mPositions = new osg::Vec3Array;
         osg::ref_ptr<osg::Vec3Array> mNormals = new osg::Vec3Array;

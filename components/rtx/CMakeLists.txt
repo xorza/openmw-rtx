@@ -75,12 +75,14 @@ openmw_rtx_layer(
         common/emptying.hpp
         common/error.hpp
         common/finite.hpp
+        common/halffloat.hpp
         common/holdtier.hpp
         common/index.hpp
         common/job.hpp
         common/jobprogress.hpp
         common/leasedpool.hpp
         common/letgo.hpp
+        common/maproom.hpp
         common/mebibytes.hpp
         common/menu.hpp
         common/namedenum.hpp
@@ -96,6 +98,7 @@ openmw_rtx_layer(
         common/scratch.hpp
         common/slotledger.hpp
         common/slots.hpp
+        common/steadymap.hpp
         common/stepped.hpp
 )
 
@@ -116,6 +119,7 @@ openmw_rtx_layer(
         image/textureformat.cpp
     HEADERS
         image/alphaimage.hpp
+        image/alpharange.hpp
         image/blockdecode.hpp
         image/chainbuild.hpp
         image/colour.hpp
@@ -180,6 +184,7 @@ openmw_rtx_layer(
         scene/sceneorigin.hpp
         scene/sceneroom.hpp
         scene/sprite.hpp
+        scene/structurerevision.hpp
         scene/surface.hpp
         scene/textureasks.hpp
         scene/texturetable.hpp
@@ -282,10 +287,12 @@ openmw_rtx_layer(
         world/weather.cpp
     HEADERS
         world/atmosphere.hpp
+        world/cloudshell.hpp
         world/fogbuilder.hpp
         world/fognoise.hpp
         world/frameworld.hpp
         world/moon.hpp
+        world/nightsky.hpp
         world/skycontent.hpp
         world/skylight.hpp
         world/sunglare.hpp
@@ -313,6 +320,7 @@ openmw_rtx_layer(
         renderer/channel.hpp
         renderer/crossinghold.hpp
         renderer/denoiserimage.hpp
+        renderer/devicetraffic.hpp
         renderer/framedescriber.hpp
         renderer/framedigest.hpp
         renderer/frameimage.hpp
@@ -426,8 +434,10 @@ openmw_rtx_layer(
         mirror/modelderivation.hpp
         mirror/modelfold.hpp
         mirror/nodekind.hpp
+        mirror/pastroom.hpp
         mirror/posecull.hpp
         mirror/poseupdate.hpp
+        mirror/released.hpp
         mirror/sceneadopter.hpp
         mirror/sceneextractor.hpp
         mirror/shading.hpp

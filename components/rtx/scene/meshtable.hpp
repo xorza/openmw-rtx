@@ -57,6 +57,7 @@ namespace Rtx
             mChanges.reserve(room.mMeshes);
             mDeformed.reserve(room.mMeshes);
             mKeyIndex.reserve(room.mMeshes);
+            mSharedIndices.reserve(sSharedRunsRoom);
         }
 
         /// Whether a mesh of `arrays` fits one block, its vertices, its indices and its coordinates past the first set
@@ -172,6 +173,10 @@ namespace Rtx
             std::uint32_t mHolders = 0;
         };
         SteadyMap<MeshKey, SharedIndices, MeshKeyHash> mSharedIndices;
+
+        /// The shared runs a scene made with its room holds before the map grows: a ground's grid and its quad are
+        /// the two the content brings, a worldspace's cell size another pair.
+        static constexpr std::size_t sSharedRunsRoom = 8;
         RestingGeometry mRestingGeometry;
 
         /// Where a mesh's vertices and its indices live on the device — runs and not slots, because the geometry

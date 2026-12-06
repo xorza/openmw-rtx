@@ -1054,8 +1054,7 @@ namespace Rtx
                 expected.mRayMask = Shaders::MASK_STATIC;
                 expected.mNoLamps = 1;
                 expected.mFrame = 7;
-                WorldOptions options;
-                describeWorld(request.mWorld, sky, drift, SceneOrigin(), expected, options);
+                describeWorld(request.mWorld, sky, drift, SceneOrigin(), expected);
                 // The constants the frame uploads, compared byte for byte as the GPU reads them.
                 // NOLINTNEXTLINE(bugprone-suspicious-memory-comparison)
                 EXPECT_EQ(std::memcmp(&traced.mConstants, &expected, sizeof(expected)), 0) << "at " << seconds << " s";

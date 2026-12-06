@@ -2299,6 +2299,14 @@ namespace Rtx
             EXPECT_TRUE(scene.materials().getArrivedRuns().mMasks.empty());
             EXPECT_TRUE(scene.materials().getArrivedRuns().mLayers.empty());
 
+            // **The weights' room past its bound is cut back to the bound**, and not given back whole for the next
+            // band's masks to grow from nothing: one weight past 262,144 of them, a mebibyte, leaves 262,144.
+            ArrivedRuns past;
+            past.mWeights.resize(ArrivedRuns::sKeptBytes / sizeof(float) + 1);
+            past.clear();
+            EXPECT_TRUE(past.mWeights.empty());
+            EXPECT_EQ(past.mWeights.capacity(), std::size_t{ 262'144 });
+
             // A second chunk lands past the first: its runs are its own and say where they are.
             const std::array<float, 2> more{ 0.5f, 0.5f };
             EXPECT_EQ(scene.materials().addMask(more), (Rtx::Run{ .mOffset = 4, .mCount = 2 }));

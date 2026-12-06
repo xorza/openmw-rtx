@@ -46,6 +46,12 @@ namespace Rtx
         }
     }
 
+    CompositeQueue::CompositeQueue(const SceneRoom& room)
+        : mWaiting(room.mMaterials)
+    {
+        mPositions.reserve(room.mMaterials);
+    }
+
     std::size_t CompositeQueue::advance(SceneDesc& scene, const LayerStanding& standing)
     {
         gather(scene);
@@ -84,8 +90,26 @@ namespace Rtx
 
     void CompositeQueue::wait(const Asked& asked)
     {
-        // By doubling, and unrolled so the oldest is at the front again: a region's worth of chunks
-        // asks in one walk, and the ring settles at the most that ever waited at once.
+        // **A full ring first closes over the asks that name no material**, in place and in order: under a texture
+        // table with no room nothing is taken, and each chunk that came to a slot another had waited in left one
+        // more of them, a ring doubled for asks nothing would ever be given.
+        if (mCount == mWaiting.size())
+        {
+            std::size_t kept = 0;
+            for (std::size_t age = 0; age < mCount; ++age)
+            {
+                const Asked waiting = waitingAt(age);
+                if (waiting.mMaterial == sNoRow)
+                    continue;
+                waitingAt(kept) = waiting;
+                mPositions[waiting.mMaterial] = static_cast<std::uint32_t>((mFront + kept) % mWaiting.size());
+                ++kept;
+            }
+            mCount = kept;
+        }
+
+        // By doubling, and unrolled so the oldest is at the front again: every ask is a material's now, so the
+        // materials have outgrown the room the ring was made with, on a frame their own table grew on.
         if (mCount == mWaiting.size())
         {
             std::vector<Asked> grown(std::max<std::size_t>(mWaiting.size() * 2, 8));

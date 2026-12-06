@@ -10,11 +10,13 @@
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/sceneroom.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/vfs/pathutil.hpp>
@@ -182,6 +184,58 @@ namespace Rtx
             std::size_t taken = 1;
             EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene); }), 0u);
             EXPECT_EQ(taken, 0u);
+        }
+
+        /// **A queue made with its scene's room takes a band's asks from no heap, and an ask replaced gives its
+        /// place back.** Three chunks wait in a ring of three, none of their layers standing; the first goes and
+        /// another takes its slot twice over, each coming an ask in a full ring, which closes over the one it
+        /// replaced where it doubled before. Once the layers stand the three are flattened in the order they asked:
+        /// the two that stayed, then the last to take the slot.
+        TEST(RtxCompositeQueueTest, aQueueMadeWithItsRoomClosesOverAnAskReplacedBeforeItGrows)
+        {
+            SceneIdentities identities;
+            SceneDesc scene(identities, sWorldRoom);
+            std::vector<VFS::Path::Normalized> paths;
+            paths.reserve(10);
+            for (std::size_t at = 0; at < 10; ++at)
+                paths.emplace_back("textures/ground" + std::to_string(at) + ".dds");
+            std::array<MaterialIndex, 3> chunks{};
+            for (std::size_t at = 0; at < chunks.size(); ++at)
+                chunks[at] = addChunk(scene, paths[at * 2], paths[at * 2 + 1]);
+
+            CompositeQueue queue(SceneRoom{ .mMaterials = 3 });
+            Layers layers;
+            layers.mNoneStands = true;
+            std::size_t taken = 1;
+            EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
+                << "a ring made with room for three took three asks from the heap";
+            EXPECT_EQ(taken, 0u);
+
+            // A run of two takes the layers' room the chunk gave back, so the newcomer's layers stand elsewhere and
+            // its ask is another: at the same run it is the ask that waits already.
+            const std::array held{ Testing::layerOf(sNoRow), Testing::layerOf(sNoRow) };
+            for (std::size_t turn = 0; turn < 2; ++turn)
+            {
+                const Rtx::Run before = scene.materials().getRows()[chunks[0]].mLayers;
+                Testing::letGoMaterial(scene, chunks[0]);
+                ASSERT_EQ(scene.materials().addLayers(held), before);
+                ASSERT_EQ(addChunk(scene, paths[6 + turn * 2], paths[7 + turn * 2]), chunks[0])
+                    << "the newcomer did not take the freed slot";
+                EXPECT_EQ(Testing::allocationsIn([&] { taken = frame(queue, scene, layers); }), 0u)
+                    << "the ring grew for an ask nothing would be given, turn " << turn;
+                EXPECT_EQ(taken, 0u);
+            }
+
+            layers.mNoneStands = false;
+            ASSERT_EQ(frame(queue, scene, layers), sCompositesPerFrame);
+            EXPECT_NE(scene.materials().getRows()[chunks[1]].mDiffuse, sNoRow);
+            EXPECT_NE(scene.materials().getRows()[chunks[2]].mDiffuse, sNoRow);
+            EXPECT_EQ(scene.materials().getRows()[chunks[0]].mDiffuse, sNoRow) << "the newcomer went ahead of its turn";
+            EXPECT_EQ(frame(queue, scene, layers), 1u);
+            const TextureIndex baked = scene.materials().getRows()[chunks[0]].mDiffuse;
+            ASSERT_NE(baked, sNoRow);
+            EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, chunks[0]);
+            EXPECT_EQ(frame(queue, scene, layers), 0u);
         }
 
         /// A frame takes `sCompositesPerFrame` and no more, in the order the chunks asked.

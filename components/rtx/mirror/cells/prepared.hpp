@@ -148,6 +148,9 @@ namespace Rtx
         UvDensity mUvDensity{};
         MeshKey mKey;
 
+        /// What `mIndices` are filed under, the reader's own as they are: digested once a shape.
+        MeshKey mSharedIndexKey;
+
         std::vector<PreparedLayer> mLayers;
 
         /// Every layer's weights end to end, row by row.
@@ -169,7 +172,7 @@ namespace Rtx
                 .mTexCoords = mTexCoords,
                 .mColours = mColours,
                 .mIndices = mIndices,
-                .mSharedIndices = true,
+                .mSharedIndexKey = mSharedIndexKey,
                 .mBounds = mBounds,
                 .mUvDensity = mUvDensity,
                 .mKey = mKey };
