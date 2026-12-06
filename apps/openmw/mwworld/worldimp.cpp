@@ -1027,10 +1027,8 @@ namespace MWWorld
     MWWorld::Ptr World::moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics,
         bool keepActive, MoveKind kind)
     {
-        ESM::Position pos = ptr.getRefData().getPosition();
-        const osg::Vec3f stood(position);
-        std::memcpy(pos.pos, &stood, sizeof(osg::Vec3f));
-        ptr.getRefData().setPosition(pos);
+        ptr.getRefData().setPlace(position);
+        const ESM::Position pos = ptr.getRefData().getPosition();
 
         CellStore* currCell = ptr.isInCell()
             ? ptr.getCell()
@@ -1169,10 +1167,10 @@ namespace MWWorld
         return cell;
     }
 
-    MWWorld::Ptr World::moveObjectBy(const Ptr& ptr, const osg::Vec3f& vec, bool moveToActive)
+    MWWorld::Ptr World::moveObjectBy(const Ptr& ptr, const osg::Vec3d& vec, bool moveToActive)
     {
         auto* actor = mPhysics->getActor(ptr);
-        osg::Vec3f newpos = ptr.getRefData().getPosition().asVec3() + vec;
+        const osg::Vec3d newpos = ptr.getRefData().getPlace() + vec;
         if (actor)
             actor->adjustPosition(vec);
         if (ptr.getClass().isActor())
@@ -1232,7 +1230,7 @@ namespace MWWorld
             objRot[2] = static_cast<float>(Misc::normalizeAngle(objRot[2]));
         }
 
-        ptr.getRefData().setPosition(pos);
+        ptr.getRefData().setRotation(pos.asRotationVec3());
 
         mRendering->pagingBlacklistObject(mStore.find(ptr.getCellRef().getRefId()), ptr);
         mWorldScene->removeFromPagedRefs(ptr);

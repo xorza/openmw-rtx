@@ -119,8 +119,8 @@ namespace RtxTool
                     // `getContentBoundsWithin` leaves a backdrop out and clips what it meets, which is exactly the
                     // ground this is about.
                     // About the scene's origin, as the boxes it is held against are.
-                    const osg::Vec3f eye = scene.getOrigin().about(osg::Vec3d(
-                        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3()));
+                    const osg::Vec3f eye = scene.getOrigin().about(
+                        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPlace());
                     const float reach = context.mMirror.getReach();
                     const float sky = std::numeric_limits<float>::max();
                     const osg::BoundingBoxf region(

@@ -4,6 +4,8 @@
 #include <memory>
 #include <string>
 
+#include <osg/Vec3d>
+#include <osg/Vec3f>
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwscript/locals.hpp>
@@ -47,7 +49,10 @@ namespace MWWorld
 
         MWScript::Locals mLocals;
         std::shared_ptr<MWLua::LocalScripts> mLuaScripts;
+        /// The record's form of where the reference stands: its position narrowed from mPlace, its rotation its own.
         ESM::Position mPosition;
+        /// Where the reference stands in the world.
+        osg::Vec3d mPlace;
         ESM::AnimationState mAnimationState;
         std::unique_ptr<CustomData> mCustomData;
         std::uint32_t mFlags{};
@@ -130,8 +135,16 @@ namespace MWWorld
 
         void disable();
 
+        /// A position and a rotation as a record states them.
         void setPosition(const ESM::Position& pos);
         const ESM::Position& getPosition() const;
+
+        /// A place computed at run time, which the record's position is narrowed from.
+        void setPlace(const osg::Vec3d& place);
+        const osg::Vec3d& getPlace() const { return mPlace; }
+
+        /// A rotation alone, which leaves the place as it is.
+        void setRotation(const osg::Vec3f& rotation);
 
         void setCustomData(std::unique_ptr<CustomData>&& value) noexcept;
         ///< Set custom data (potentially replacing old custom data). The ownership of \a data is

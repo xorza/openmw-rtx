@@ -164,3 +164,53 @@ from the step before it, which is nothing for an even walk.
 - **The node in doubles left a step 0.025 units off the last at the median and 0.072 at the most far out, 0.0018 and
   0.0053 near**, each 2^-25 of the place or so: `interpolateMovements` blended the two steps' places by two float
   weights, `f` and `1 - f`, which do not add to one. The step scaled and added leaves the figures of the table.
+
+## What a script's move by an offset comes to, and what the Repack moves so
+
+`31d306c0e8` on 2026-12-06, by the code's arithmetic in floats as `OpMoveWorld` and `World::moveObjectBy` take it (the
+pace times the frame's length, added to the record's place), over ten seconds; and the Repack's load order read by
+`esmtool`, every script and every placed reference.
+
+| asked, units a second | x −966,934, 60 fps | 144 fps | 30 fps | x −8,605, 60 fps | 144 fps |
+|---|---|---|---|---|---|
+| 1 | 0 | 0 | 1.875 | 0.996 | 0.984 |
+| 2 | 3.75 | 0 | 1.875 | | |
+| 4 | 3.75 | 0 | 3.75 | 3.984 | 3.938 |
+| 10 | 11.25 | 9 | 9.375 | 10.020 | 9.984 |
+| 40 | 41.25 | 36 | 39.375 | 40.020 | 39.938 |
+
+- **180 scripts move a reference by an offset, and 355 placed references are moved so**: 24 of them outdoors, 11 of
+  those along x or y, the rest along z, where a float steps by under 0.001 units at any height the content has.
+  Indoors 74 are moved along x or y, none standing past 9,888 units on that axis.
+- **Two outdoors stand where the move is lost whole**: the doors of a ship that sinks at Narsis
+  (`TR_m7_HH_Alvynu_7_ShipSink_sc`), at y −407,286 where a float steps by 0.03125, moved 0.112 and 0.168 units a
+  second along y for 10.7 seconds, 0.0019 and 0.0028 units a frame at 60 frames a second. The same script turns
+  them on the same frames.
+- **Cyrodiil's three that move along x stand indoors**, at x 3,847 and 4,229.
+- **`SetPos` on an actor far out lands off the place asked**: its offset is the difference of two of the record's
+  floats, and the physics adds it to a place that is none since `31d306c0e8`. From −966,934.345 to −966,900 it lands
+  at −966,899.97; the record reads −966,900.
+
+## What a script's move measured, before a reference owned its place and after
+
+`31d306c0e8` and the working tree over it on 2026-12-06, the desk, the Repack, the debug flavour: the
+figures are places and no timings, and those before are the arithmetic's to the digit. An instrument of the day, kept out of the tree, moved the reference nearest the body along x on every
+measured frame as `OpMoveWorld` does, the pace times the frame's length in floats through `World::moveObjectBy`, and
+wrote its record and its scene node; four seconds a run, a firepit at x −966,805 and a candle at x −8,605.
+
+| asked, units a second | frames a second | before | after |
+|---|---|---|---|
+| 2, far | 60 | 3.75 | 2.0000 |
+| 2, far | 144 | 0 | 2.0000 |
+| 0.112, far, turned on the same frames | 60 | 0 | 0.1120 |
+| 40, far | 77 | 38.5 | 40.0000 |
+| 4, near | 144 | 3.9375 | 4.0000 |
+
+- **The arithmetic above is what runs**: every figure before is the table's.
+- **A turn on the same frames leaves the place**: the pace holds while the reference turns 0.24 radians, as the Narsis
+  doors are turned and moved together.
+- **`SetPos` lands an actor on the place asked**: the body nudged 0.01 units off a float and set to x −966,910 stood
+  at −966,909.99 before and at −966,910 after, its record −966,910 both times.
+- **The harness's own move of the body took its offset from the record**: under a film's track the body crept 0.005
+  units a frame from the eye and fell back a float's step, over 0.06 units; taken from the place it stands on the
+  eye, −966,944.37, on every frame.

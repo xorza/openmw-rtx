@@ -344,7 +344,7 @@ namespace RtxTool
         const MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
         const ESM::Position& stood = player.getRefData().getPosition();
 
-        const osg::Vec3d eye(stood.asVec3());
+        const osg::Vec3d eye = player.getRefData().getPlace();
         standAt(eye, eye + osg::Vec3d(Stand::forwardOf(stood.asRotationVec3())));
     }
 
@@ -372,12 +372,13 @@ namespace RtxTool
     {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
         const MWWorld::Ptr player = world.getPlayerPtr();
-        const ESM::Position& stood = player.getRefData().getPosition();
 
         // **`moveObjectBy` and not `moveObject`, because the player is an actor.** The actor's
         // position lives in the physics world as well, and a move that writes only the world's
-        // copy is written back over it on the next step.
-        world.moveObjectBy(player, osg::Vec3f(eye - osg::Vec3d(stood.asVec3())), true);
+        // copy is written back over it on the next step. **From the body's place and not its record's**,
+        // whose float stands up to half a step of its grid off it: an offset taken from the record leaves the
+        // body creeping about the eye by that much.
+        world.moveObjectBy(player, eye - player.getRefData().getPlace(), true);
     }
 
     void CameraDriver::showInView(const std::uint32_t classes, const bool shown)

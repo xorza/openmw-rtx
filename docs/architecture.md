@@ -311,7 +311,11 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   shaders, as Unreal's and Godot's large worlds, which a top-level structure cannot take; the world's own coordinates.
 - **A place in the world is a double wherever it is computed, moved or handed on**, upstream's physics and its scene
   node included (`.notes/UPSTREAM.md`, "Faults fixed"): a float holds one only in the format's record
-  (`ESM::Position`), written by one narrowing, and about the frame's corner on the device. A direction, an offset, a
+  (`ESM::Position`), written by one narrowing, and about the frame's corner on the device. **A reference owns its
+  place** (`MWWorld::RefData::getPlace`), as Unreal's and Godot's large worlds keep every object's transform in
+  doubles, and its record's floats are narrowed from it for the game's readers and for a save. Refused: every reader
+  retyped to the place, 217 lines of upstream's that gain nothing a distance shows; the scene node read back as the
+  place, which a reference out of the scene has none of; the remainder of each move carried beside the record. A direction, an offset, a
   velocity and an extent have no place and stay floats. Refused: the hand-over from the physics alone, which left a
   step's advance rounded to the grid, so a body a million units out walked 1.8% faster than the same body by the
   origin; the eye taken from the physics past its node, which leaves every walking body's node on the grid

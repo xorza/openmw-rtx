@@ -27,6 +27,11 @@ namespace MWPhysics
             EXPECT_EQ(holder.getPreviousPosition(), osg::Vec3d(1.0, 2.0, 3.0));
             EXPECT_EQ(holder.getSimulationPosition(), osg::Vec3d(1.0, 2.0, 3.0));
 
+            const PtrHolder begun(MWWorld::Ptr(), first);
+            EXPECT_EQ(begun.getPosition(), first);
+            EXPECT_EQ(begun.getPreviousPosition(), first);
+            EXPECT_EQ(begun.getSimulationPosition(), first);
+
             holder.setPosition(first);
             holder.setPosition(second);
             EXPECT_EQ(holder.getPreviousPosition(), first);

@@ -56,7 +56,7 @@ namespace MWPhysics
         std::map<std::int32_t, osg::NodePath> mRecordIndexToNodePath;
         bool mSolid;
         btVector3 mScale;
-        osg::Vec3f mPosition;
+        osg::Vec3d mPosition;
         osg::Quat mRotation;
         bool mScaleUpdatePending = false;
         bool mTransformUpdatePending = false;

@@ -13,6 +13,7 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
         mwphysics/trace.cpp
@@ -61,6 +62,7 @@ target_sources(
         mwworld/testnavigatorplacement.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp
+        mwworld/testrefdata.cpp
         mwworld/teststore.cpp
         mwworld/testtimestamp.cpp
         mwworld/testweather.cpp

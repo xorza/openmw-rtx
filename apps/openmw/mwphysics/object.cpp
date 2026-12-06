@@ -19,11 +19,11 @@ namespace MWPhysics
 {
     Object::Object(const MWWorld::Ptr& ptr, std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,
         const osg::Quat& rotation, std::int32_t collisionType, PhysicsTaskScheduler* scheduler)
-        : PtrHolder(ptr, osg::Vec3f())
+        : PtrHolder(ptr, osg::Vec3d())
         , mShapeInstance(std::move(shapeInstance))
         , mSolid(true)
         , mScale(ptr.getCellRef().getScale(), ptr.getCellRef().getScale(), ptr.getCellRef().getScale())
-        , mPosition(ptr.getRefData().getPosition().asVec3())
+        , mPosition(ptr.getRefData().getPlace())
         , mRotation(rotation)
         , mTaskScheduler(scheduler)
         , mCollidedWith(ScriptedCollisionType_None)
@@ -63,7 +63,7 @@ namespace MWPhysics
     void Object::updatePosition()
     {
         std::unique_lock<std::mutex> lock(mPositionMutex);
-        mPosition = mPtr.getRefData().getPosition().asVec3();
+        mPosition = mPtr.getRefData().getPlace();
         mTransformUpdatePending = true;
     }
 

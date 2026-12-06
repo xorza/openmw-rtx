@@ -97,7 +97,7 @@ namespace MWPhysics
         void updatePosition();
 
         // register a position offset that will be applied during simulation.
-        void adjustPosition(const osg::Vec3f& offset);
+        void adjustPosition(const osg::Vec3d& offset);
 
         // apply position offset. Can't be called during simulation
         osg::Vec3d applyOffsetChange();
@@ -179,7 +179,7 @@ namespace MWPhysics
         osg::Quat mRotation;
 
         osg::Vec3f mScale;
-        osg::Vec3f mPositionOffset;
+        osg::Vec3d mPositionOffset;
         bool mSkipSimulation = true;
         mutable std::mutex mPositionMutex;
 

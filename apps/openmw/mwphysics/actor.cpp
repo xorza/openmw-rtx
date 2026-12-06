@@ -20,7 +20,7 @@ namespace MWPhysics
 
     Actor::Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, PhysicsTaskScheduler* scheduler,
         bool canWaterWalk, DetourNavigator::CollisionShapeType collisionShapeType)
-        : PtrHolder(ptr, ptr.getRefData().getPosition().asVec3())
+        : PtrHolder(ptr, ptr.getRefData().getPlace())
         , mStandingOnPtr(nullptr)
         , mCanWaterWalk(canWaterWalk)
         , mWalkingOnWater(false)
@@ -156,11 +156,11 @@ namespace MWPhysics
     void Actor::updatePosition()
     {
         std::scoped_lock lock(mPositionMutex);
-        const auto worldPosition = mPtr.getRefData().getPosition().asVec3();
+        const osg::Vec3d worldPosition = mPtr.getRefData().getPlace();
         mPreviousPosition = worldPosition;
         mPosition = worldPosition;
         mSimulationPosition = worldPosition;
-        mPositionOffset = osg::Vec3f();
+        mPositionOffset = osg::Vec3d();
         mStandingOnPtr = nullptr;
         mSkipSimulation = true;
     }
@@ -211,7 +211,7 @@ namespace MWPhysics
         return mPreviousPosition != mPosition;
     }
 
-    void Actor::adjustPosition(const osg::Vec3f& offset)
+    void Actor::adjustPosition(const osg::Vec3d& offset)
     {
         std::scoped_lock lock(mPositionMutex);
         mPositionOffset += offset;
@@ -224,7 +224,7 @@ namespace MWPhysics
             mPosition += mPositionOffset;
             mPreviousPosition += mPositionOffset;
             mSimulationPosition += mPositionOffset;
-            mPositionOffset = osg::Vec3f();
+            mPositionOffset = osg::Vec3d();
         }
         return mPosition;
     }

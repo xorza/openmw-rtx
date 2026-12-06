@@ -51,6 +51,7 @@ namespace MWPhysics::Testing
 
         static osg::Vec3d start() { return osg::Vec3d(sX, sY, sZ); }
 
+        btCollisionWorld& getWorld() { return mWorld; }
         const btCollisionWorld& getWorld() const { return mWorld; }
         const btCollisionObject& getBody() const { return mBody; }
         const btCollisionObject& getWall() const { return mWall; }

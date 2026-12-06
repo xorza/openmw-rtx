@@ -510,10 +510,21 @@ and upstream's two Lua storage tests writing there.
   `ESM::Position`; `Misc::Convert::toBullet` takes a `Vec3d`, and `MWBase::World` includes the type its callers
   convert to. `interpolateMovements` adds the step scaled where it blended two places by two float weights, which
   fall short of one by up to 2^-25 of the place, and is declared in `mtphysics.hpp` for its test. Velocities, normals, offsets and extents stay floats, and so do
-  `traceDown`, `getCollisionObjectPosition` and a body's first place, which begin or end in the record. Cost: a
+  `traceDown` and `getCollisionObjectPosition`, which begin or end in the record. Cost: a
   conflict with an upstream edit to those lines, which its move from OSG's vectors to glm's makes once
   (upstream !5795); sixteen bytes a scene node, 312 for 296; a scene written by `SceneUtil::writeScene` holds a node's position as
   doubles.
+- **An object a script moved by an offset moved at a pace rounded to a float's grid, and far from the world's origin
+  might not move** (the user's yes, 2026-12-06, the same note): `World::moveObjectBy` added each frame's offset to the
+  reference's record (`ESM::Position`), the format's floats kept as the live place, so `MoveWorld x 2` at x −966,934
+  ran at 3.75 units a second at 60 frames a second and stood still at 144. `RefData` owns the place in doubles
+  (`getPlace`, `setPlace`) and narrows its record's position from it in that one setter; `setPosition` takes a
+  position a record states, and `setRotation` a turn alone, which `World::rotateObject` writes, so that a script
+  turning and moving one object does not put its place back on the floats. `World::moveObject` writes the place,
+  `moveObjectBy` takes its offset in doubles and adds it to the place, the physics' `Object` and `Actor`
+  (`updatePosition`, `adjustPosition`, a holder's first place) read it, and `SetPos` takes its offset from it, which
+  lands an actor on the place asked. Every other reader is handed the record as before, and a save writes it. Cost:
+  a conflict with an upstream edit to those lines; 24 bytes a reference, 208 for 184.
 - `Files::LinuxPath` took a failed `read_symlink` for the executable's path (`ec.value() != -1` holds for every error).
 - `SettingsFileParser::saveSettingsFile` and `StateManager::saveGame` wrote in place, so a crash or a full disk left
   part of either: both write through `Platform::writeWhole`, synced (`openmw-platform-io`), and a save the system could

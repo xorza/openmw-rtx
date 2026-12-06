@@ -303,8 +303,8 @@ namespace MWScript
                     // Note: SetPos does not skip weather transitions in vanilla engine, so we do not call
                     // setTeleported(true) here.
 
-                    const auto curPos = ptr.getRefData().getPosition().asVec3();
-                    auto newPos = curPos;
+                    const osg::Vec3d curPos = ptr.getRefData().getPlace();
+                    osg::Vec3d newPos = curPos;
                     if (axis == "x")
                     {
                         newPos[0] = pos;
@@ -321,7 +321,7 @@ namespace MWScript
                             float terrainHeight = -std::numeric_limits<float>::max();
                             if (ptr.getCell()->isExterior())
                                 terrainHeight = MWBase::Environment::get().getWorld()->getTerrainHeightAt(
-                                    curPos, ptr.getCell()->getCell()->getWorldSpace());
+                                    osg::Vec3f(curPos), ptr.getCell()->getCell()->getWorldSpace());
 
                             pos = std::max(pos, terrainHeight);
                         }
