@@ -425,15 +425,18 @@ namespace MWRender
                         continue;
                     mAsked.push_back(cell);
 
-                    for (const Rtx::Placement& placement : mDistance.placementsIn(cell))
+                    const Rtx::HeldCell* const held = mDistance.heldCellAt(cell);
+                    if (held == nullptr)
+                        continue;
+                    for (const Rtx::Placement& placement : held->mPlacements)
                     {
                         if (!placement.mStood.isStanding())
                             continue;
 
                         Carrier& carrier = nextCarrier();
                         carrier.mPlace->setMatrix(placement.mStood.mTransform.toMatrix());
-                        carrier.mPart->show(*placement.mPart->mDrawable);
-                        carrier.mMarker->mRefnum = placement.mState.mRefNum;
+                        carrier.mPart->show(*held->partOf(placement).mDrawable);
+                        carrier.mMarker->mRefnum = held->referenceOf(placement).mState.mRefNum;
                         carrier.mPlace->accept(visitor);
                         carrier.mPart->clear();
                     }

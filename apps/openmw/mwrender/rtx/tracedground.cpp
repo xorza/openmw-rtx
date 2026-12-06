@@ -40,9 +40,9 @@ namespace MWRender
         return mRing.standsGround(cell);
     }
 
-    std::span<const Rtx::Placement> TracedGround::placementsIn(const osg::Vec2i& cell) const
+    const Rtx::HeldCell* TracedGround::heldCellAt(const osg::Vec2i& cell) const
     {
-        return mRing.placementsIn(cell);
+        return mRing.heldCellAt(cell);
     }
 
     Rtx::PredictedBands& TracedGround::getPredictedBands() const

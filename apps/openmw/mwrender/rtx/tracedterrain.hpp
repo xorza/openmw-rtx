@@ -60,8 +60,9 @@ namespace MWRender
     public:
         virtual bool standsGround(const osg::Vec2i& cell) const = 0;
 
-        /// The placements the ring holds in `cell`, standing or not — `Rtx::CellStreamer::placementsIn`.
-        virtual std::span<const Rtx::Placement> placementsIn(const osg::Vec2i& cell) const = 0;
+        /// The cell the ring holds at `cell`, its placements standing or not, or null —
+        /// `Rtx::CellStreamer::heldCellAt`.
+        virtual const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const = 0;
 
         /// `Rtx::CellStreamer::getPredictedBands`, whose lock is its own, so any thread may tell it.
         virtual Rtx::PredictedBands& getPredictedBands() const = 0;

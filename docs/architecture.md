@@ -404,6 +404,12 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   file was authored with, which snapped round when its cell loaded.
 - **A reference the game moves to no finite place is held away and refused once.** Refused: the assert, on a place a
   script or a save supplies.
+- **A held cell keeps one row a reference** (`HeldReference`): what the game says of it, what the size rule reads,
+  its model, where the content stands it, its placements as one run and its lamp. Refused: a copy of each on every
+  placement of every part, 136 bytes a part beside an index entry, written one by one whenever the game spoke.
+- **A placement keeps its transform**, composed once where its cell is adopted, by the user's decision: a frame
+  reads what it was handed. Refused: composing it at the stand, 64 bytes a placement less for 0.26 ms on the
+  desk's worst walk of the Repack (`research/2026-12-06-composing-a-placement-at-the-stand.md`).
 - **Refused in the ring, each measured first** (`research/2026-12-01-ring-retarget.md`): a held row's trim; cells let
   go a few a frame; a model's packed streams given back once adopted; rooms sized from the reach; a cache of what no
   cell holds, by the user's decision.

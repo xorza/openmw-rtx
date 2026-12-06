@@ -195,9 +195,10 @@ namespace Rtx
         /// `CellPlacer::getGroundTier`.
         HoldTier getGroundTier(const osg::Vec2i& cell) const { return mPlacer.getGroundTier(cell); }
 
-        /// The placements of the cell at `cell`, standing or not, which a game's ray meets where the
-        /// trace draws them — `CellPlacer::placementsIn`. Valid until the next walk.
-        std::span<const Placement> placementsIn(const osg::Vec2i& cell) const { return mPlacer.placementsIn(cell); }
+        /// The cell held at `cell`, or null: its placements, standing or not, which a game's ray meets where the trace
+        /// draws them, each with its reference's number and its part's drawable (`HeldCell::referenceOf`, `partOf`).
+        /// Valid until the next walk.
+        const HeldCell* heldCellAt(const osg::Vec2i& cell) const { return mPlacer.heldCellAt(cell); }
 
         /// What the held cells hold against what stands, by each cell's distance from the eye's cell as the last
         /// `follow` said it (`CellPlacer::countStanding`).

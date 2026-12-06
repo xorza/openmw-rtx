@@ -964,21 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 6. The ring's record of a reference
-
-Files: `components/rtx/mirror/cells/held.*`, `cellplacer.*`, `referenceword.*`, `cellstreamer.*`,
-`apps/openmw/mwrender/rtx/tracedterrain.cpp` (the reader of `placementsIn`), their tests. After batch 5.
-
-- [ ] `cells/held.hpp:40-126,199-231`, `cellplacer.cpp:71-81,179-213,285-315,392-459` — a reference's state, radius,
-  model and gate are copied onto every placement of every part and on its lamp, written one by one through an index
-  of one spot a placement → `HeldReference`, `Placement` of a `Stood`, a reference index and a part index,
-  `mByRefNum` and `mByGate` one entry a reference. `CellStreamer::placementsIn` hands an accessor that composes the
-  model and the part from the reference. `static_assert(sizeof(Placement) == 96)`; a Repack tour's held rows
-  before and after (`.notes/tour-findings.md`, item 5).
-- [ ] A measurement, no code kept: over a Repack tour, the most placements stood on one frame and the time of
-  `standingOf` a placement, which say what composing the transform at the stand would cost the frame a cell enters
-  the reach on; the figures go to `docs/research/` and reopen the decision or close it.
-
 ## 7. The core's tables
 
 Files: `components/rtx/scene/texturetable.*`, `material.hpp`, `materialtable.cpp`, `mesh.hpp`, `placementtable.cpp`,
@@ -1175,6 +1160,12 @@ Files: as each item names. No behaviour changes.
   scene's; the target's `mMeshesRoomless` names no field there is.
 - **`StateSetAnimator` is the extractor's, and `MaterialResolver` borrows it** for the flipbooks a material's
   turning maps are read off; it took `findUpdaters` and `carriesUpdater` with it.
+- **`HeldReference` keeps `ReferenceState` whole** (`mState`: the number, the gate and the three flags), where the
+  target split it into three fields: `ReferenceWord::heard` and `standsBy` speak it already. A cell's grass has
+  no references, a plant being told nothing: its rows are `GrassPlacement`, a `Stood` and its modes, and a turned
+  placement carries its own model and part. The game's reader is handed the held cell (`heldCellAt`) and asks it
+  `referenceOf` and `partOf`. The Repack tour's rows before and after are the next round's records to read
+  (`.notes/tour-findings.md`, item 5).
 
 ## Declined
 
@@ -1212,3 +1203,7 @@ Files: as each item names. No behaviour changes.
   passed over, and through a tour's legs, which are not known until its world stands. Refused: the refusal where
   a tour plans alone, which came a traced frame too late, since the frame that abandons the run is still drawn
   and reached `Reconstruction::resolve`'s assert (`tour --upscaler=dlss --filter=false`, flown).
+- **A placement composed at the stand would cost the desk's worst walk 0.26 ms** on the Repack (13,422 placements
+  stood on one walk, 19 ns each) for 64 bytes a held placement, some 20 MiB of live rows
+  (`docs/research/2026-12-06-composing-a-placement-at-the-stand.md`). The transform stays stored, as decided; the
+  figures are what the decision can be reopened on, and the handheld's are not among them.
