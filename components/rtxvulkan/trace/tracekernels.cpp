@@ -307,7 +307,7 @@ namespace Rtx
 
         // The row of a kernel no tuple changes, which says what it runs and what it is listed as.
         const auto single = [&]() -> const SingleRow& {
-            const auto* const row = std::ranges::find(sSingles, slot.mKind, &SingleRow::mKind);
+            const auto row = std::ranges::find(sSingles, slot.mKind, &SingleRow::mKind);
             assert(row != sSingles.end() && "a stage's kernel or the froxels' asked for a single kernel's row");
             return *row;
         };
