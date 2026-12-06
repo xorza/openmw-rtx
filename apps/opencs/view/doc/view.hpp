@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
 #include <QList>
 #include <QMainWindow>
+#include <QPointer>
 
 #include <apps/opencs/model/world/universalid.hpp>
 
@@ -13,6 +15,7 @@
 
 class QAction;
 class QCloseEvent;
+class QEvent;
 class QMenu;
 class QObject;
 class QScrollArea;
@@ -33,6 +36,17 @@ namespace CSVDoc
     class SubView;
     class Operations;
     class GlobalDebugProfileMenu;
+
+    struct SeparatorResize
+    {
+        QPointer<SubView> mResizeLeft;
+        QPointer<SubView> mResizeRight;
+        std::int32_t mResizeOrigin = 0;
+        std::int32_t mResizeLeftWidth = 0;
+        std::int32_t mResizeRightWidth = 0;
+        std::int32_t mResizeWindowWidth = 0;
+        std::int32_t mResizeStartExtraWidth = 0;
+    };
 
     class View : public QMainWindow
     {
@@ -56,9 +70,15 @@ namespace CSVDoc
         QMainWindow mSubViewWindow;
         GlobalDebugProfileMenu* mGlobalDebugProfileMenu{};
         QScrollArea* mScroll;
+        std::optional<SeparatorResize> mSeparatorResize;
+        std::int32_t mManualMinimumWidth = 0;
+        std::int32_t mManualExtraWidth = 0;
 
     private:
         void closeEvent(QCloseEvent* event) override;
+        bool eventFilter(QObject* watched, QEvent* event) override;
+        bool initSeparatorResize(const QPoint& mousePosition);
+        void updateSeparatorResize(std::int32_t position);
 
         QAction* createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* menu, const char* shortcutName);
         QAction* createMenuEntry(
@@ -87,8 +107,6 @@ namespace CSVDoc
         void setupShortcut(const char* name, QAction* action);
 
         void updateActions();
-
-        void exitApplication();
 
         /// User preference function
         void resizeViewWidth(std::int32_t width);

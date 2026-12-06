@@ -26,13 +26,10 @@
 #include <apps/opencs/model/prefs/setting.hpp>
 #include <apps/opencs/model/prefs/shortcut.hpp>
 #include <apps/opencs/model/prefs/state.hpp>
-#include <apps/opencs/model/world/columns.hpp>
 #include <apps/opencs/model/world/data.hpp>
 #include <apps/opencs/model/world/idtable.hpp>
-#include <apps/opencs/model/world/record.hpp>
 #include <apps/opencs/model/world/tablemimedata.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
-#include <apps/opencs/model/world/variantconversion.hpp>
 #include <apps/opencs/view/widget/modebutton.hpp>
 #include <apps/opencs/view/widget/scenetoolmode.hpp>
 #include <apps/opencs/view/widget/scenetoolrun.hpp>
@@ -92,9 +89,9 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
 
     QAbstractItemModel* debugProfiles = document.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles);
 
-    connect(debugProfiles, &QAbstractItemModel::dataChanged, this, &WorldspaceWidget::debugProfileDataChanged);
-    connect(debugProfiles, &QAbstractItemModel::rowsAboutToBeRemoved, this,
-        &WorldspaceWidget::debugProfileAboutToBeRemoved);
+    connect(debugProfiles, &QAbstractItemModel::dataChanged, this, &WorldspaceWidget::updateDebugProfiles);
+    connect(debugProfiles, &QAbstractItemModel::rowsInserted, this, &WorldspaceWidget::updateDebugProfiles);
+    connect(debugProfiles, &QAbstractItemModel::rowsRemoved, this, &WorldspaceWidget::updateDebugProfiles);
 
     mToolTipDelayTimer.setSingleShot(true);
     connect(&mToolTipDelayTimer, &QTimer::timeout, this, &WorldspaceWidget::showToolTip);
@@ -251,28 +248,8 @@ CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::Sce
     CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
         *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
 
-    std::vector<std::string> profiles;
-
-    std::int32_t idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-    std::int32_t stateColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
-    std::int32_t defaultColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_DefaultProfile);
-
-    std::int32_t size = debugProfiles.rowCount();
-
-    for (std::int32_t i = 0; i < size; ++i)
-    {
-        std::int32_t state = debugProfiles.getData(i, stateColumn).toInt();
-
-        const bool defaultValue = debugProfiles.getData(i, defaultColumn).toInt();
-
-        if (state != CSMWorld::RecordBase::State_Deleted && defaultValue)
-            profiles.emplace_back(CSMWorld::getString(debugProfiles.getData(i, idColumn)));
-    }
-
-    std::sort(profiles.begin(), profiles.end());
-
     mRun = new CSVWidget::SceneToolRun(
-        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", profiles);
+        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", debugProfiles);
 
     connect(mRun, &CSVWidget::SceneToolRun::runRequest, this, &WorldspaceWidget::runRequest);
 
@@ -564,48 +541,10 @@ void CSVRender::WorldspaceWidget::runRequest(const std::string& profile)
     mDocument.startRunning(profile, getStartupInstruction());
 }
 
-void CSVRender::WorldspaceWidget::debugProfileDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight)
+void CSVRender::WorldspaceWidget::updateDebugProfiles()
 {
-    if (!mRun)
-        return;
-
-    CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
-
-    std::int32_t idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-    std::int32_t stateColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
-
-    for (std::int32_t i = topLeft.row(); i <= bottomRight.row(); ++i)
-    {
-        std::int32_t state = debugProfiles.getData(i, stateColumn).toInt();
-
-        // As of version 0.33 this case can not happen because debug profiles exist only in
-        // project or session scope, which means they will never be in deleted state. But we
-        // are adding the code for the sake of completeness and to avoid surprises if debug
-        // profile ever get extended to content scope.
-        if (state == CSMWorld::RecordBase::State_Deleted)
-            mRun->removeProfile(CSMWorld::getString(debugProfiles.getData(i, idColumn)));
-    }
-}
-
-void CSVRender::WorldspaceWidget::debugProfileAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end)
-{
-    if (parent.isValid())
-        return;
-
-    if (!mRun)
-        return;
-
-    CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
-
-    std::int32_t idColumn = debugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Id);
-
-    for (std::int32_t i = start; i <= end; ++i)
-    {
-        mRun->removeProfile(CSMWorld::getString(debugProfiles.getData(i, idColumn)));
-    }
+    if (mRun)
+        mRun->updateProfiles();
 }
 
 void CSVRender::WorldspaceWidget::editModeChanged(const std::string& id)

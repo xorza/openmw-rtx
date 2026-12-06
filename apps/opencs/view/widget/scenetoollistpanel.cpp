@@ -1,6 +1,5 @@
 #include "scenetoollistpanel.hpp"
 
-#include <cstddef>
 #include <cstdint>
 
 #include <QAbstractItemView>
@@ -34,7 +33,7 @@ CSVWidget::SceneToolListPanel::SceneToolListPanel(std::int32_t textColumnCount, 
     connect(mTable, &QTableWidget::clicked, this, &SceneToolListPanel::clicked);
 }
 
-void CSVWidget::SceneToolListPanel::setRows(const std::vector<QStringList>& rows)
+void CSVWidget::SceneToolListPanel::setRows(const QList<QStringList>& rows, const QStringList& toolTips)
 {
     const auto rowCount = static_cast<std::int32_t>(rows.size());
     const std::int32_t removeColumn = mTable->columnCount() - 1;
@@ -44,7 +43,13 @@ void CSVWidget::SceneToolListPanel::setRows(const std::vector<QStringList>& rows
     for (std::int32_t row = 0; row < rowCount; ++row)
     {
         for (std::int32_t column = 0; column < removeColumn; ++column)
-            mTable->setItem(row, column, new QTableWidgetItem(rows[static_cast<std::size_t>(row)].value(column)));
+        {
+            auto* item = new QTableWidgetItem(rows[row].value(column));
+            if (row < static_cast<std::int32_t>(toolTips.size()))
+                item->setToolTip(toolTips[row]);
+
+            mTable->setItem(row, column, item);
+        }
 
         mTable->setItem(row, removeColumn,
             new QTableWidgetItem(QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton), ""));
