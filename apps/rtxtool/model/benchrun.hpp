@@ -181,8 +181,8 @@ namespace RtxTool
         /// What moves the eye while it runs.
         Motion mMotion{};
 
-        const Route* getRoute() const { return std::get_if<Route>(&mMotion); }
-        const CameraTrack* getTrack() const { return std::get_if<CameraTrack>(&mMotion); }
+        constexpr const Route* getRoute() const { return std::get_if<Route>(&mMotion); }
+        constexpr const CameraTrack* getTrack() const { return std::get_if<CameraTrack>(&mMotion); }
 
         /// How many differently-seeded frames to average into one picture, or nought for none. A
         /// converged reference is the only ground truth a sampled renderer has: error falls as the
