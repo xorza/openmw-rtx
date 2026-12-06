@@ -186,7 +186,7 @@ namespace MWPhysics
 
         Stepper stepper(collisionWorld, actor.mCollisionObject);
         osg::Vec3f origVelocity = velocity;
-        osg::Vec3f newPosition = actor.mPosition;
+        osg::Vec3d newPosition = actor.mPosition;
         /*
          * A loop to find newPosition using tracer, if successful different from the starting position.
          * nextpos is the local variable used to find potential newPosition, using velocity and remainingTime
@@ -201,7 +201,7 @@ namespace MWPhysics
 
         for (std::int32_t iterations = 0; iterations < sMaxIterations && remainingTime > 0.0001f; ++iterations)
         {
-            osg::Vec3f nextpos = newPosition + velocity * remainingTime;
+            osg::Vec3d nextpos = newPosition + velocity * remainingTime;
             bool underwater = newPosition.z() < swimlevel;
 
             // If not able to fly, don't allow to swim up into the air
@@ -241,8 +241,8 @@ namespace MWPhysics
                 && ((actor.mIsOnGround && !actor.mIsOnSlope) || isWalkableSlope(tracer.mPlaneNormal));
 
             // We hit something. Check if we can step up.
-            float hitHeight = tracer.mHitPoint.z() - tracer.mEndPos.z() + actor.mHalfExtentsZ;
-            osg::Vec3f oldPosition = newPosition;
+            float hitHeight = static_cast<float>(tracer.mHitPoint.z() - tracer.mEndPos.z()) + actor.mHalfExtentsZ;
+            osg::Vec3d oldPosition = newPosition;
             bool usedStepLogic = false;
             if (!isActor(tracer.mHitObject))
             {
@@ -379,9 +379,9 @@ namespace MWPhysics
         bool isOnSlope = false;
         if (forceGroundTest || (actor.mInertia.z() <= 0.f && newPosition.z() >= swimlevel))
         {
-            osg::Vec3f from = newPosition;
+            osg::Vec3d from = newPosition;
             auto dropDistance = 2 * sGroundOffset + (actor.mIsOnGround ? sStepSizeDown : 0);
-            osg::Vec3f to = newPosition - osg::Vec3f(0, 0, dropDistance);
+            osg::Vec3d to = newPosition - osg::Vec3f(0, 0, dropDistance);
             tracer.doTrace(actor.mCollisionObject, from, to, collisionWorld, actor.mIsOnGround);
             if (tracer.mFraction < 1.0f)
             {
@@ -521,8 +521,8 @@ namespace MWPhysics
 
         // because of the internal collision box offset hack, and the fact that we're moving the collision box manually,
         // we need to replicate part of the collision box's transform process from scratch
-        osg::Vec3f refPosition = tempPosition + verticalHalfExtent;
-        osg::Vec3f goodPosition = refPosition;
+        osg::Vec3d refPosition = tempPosition + verticalHalfExtent;
+        osg::Vec3d goodPosition = refPosition;
         const btTransform oldTransform = actor.mCollisionObject->getWorldTransform();
         btTransform newTransform = oldTransform;
 

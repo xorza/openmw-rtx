@@ -32,6 +32,9 @@ namespace MWPhysics
         AllowSharedLocks,
     };
 
+    /// Where a holder is shown `timeAccum` of a step's `physicsDt` past the earlier of its last two steps.
+    osg::Vec3d interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt);
+
     class PhysicsTaskScheduler
     {
     public:

@@ -10,6 +10,8 @@
 #include <string_view>
 #include <vector>
 
+#include <osg/Vec3d>
+
 #include <apps/openmw/mwmechanics/movingtarget.hpp>
 #include <apps/openmw/mwrender/rendermode.hpp>
 #include <apps/openmw/mwworld/doorstate.hpp>
@@ -289,12 +291,12 @@ namespace MWBase
         virtual void deleteObject(const MWWorld::Ptr& ptr) = 0;
         virtual void undeleteObject(const MWWorld::Ptr& ptr) = 0;
 
-        virtual MWWorld::Ptr moveObject(const MWWorld::Ptr& ptr, const osg::Vec3f& position, bool movePhysics = true,
+        virtual MWWorld::Ptr moveObject(const MWWorld::Ptr& ptr, const osg::Vec3d& position, bool movePhysics = true,
             bool moveToActive = false) = 0;
         ///< @return an updated Ptr in case the Ptr's cell changes
 
         virtual MWWorld::Ptr moveObject(const MWWorld::Ptr& ptr, MWWorld::CellStore* newCell,
-            const osg::Vec3f& position, bool movePhysics = true, bool keepActive = false) = 0;
+            const osg::Vec3d& position, bool movePhysics = true, bool keepActive = false) = 0;
         ///< @return an updated Ptr
 
         virtual MWWorld::Ptr moveObjectBy(const MWWorld::Ptr& ptr, const osg::Vec3f& vec, bool moveToActive) = 0;

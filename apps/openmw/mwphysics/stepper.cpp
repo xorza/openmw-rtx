@@ -34,7 +34,7 @@ namespace MWPhysics
     }
 
     bool Stepper::step(
-        osg::Vec3f& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration)
+        osg::Vec3d& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration)
     {
         if (velocity.x() == 0.0 && velocity.y() == 0.0)
             return false;
@@ -58,9 +58,9 @@ namespace MWPhysics
 
         auto toMove = velocity * remainingTime;
 
-        osg::Vec3f tracerPos = position + osg::Vec3f(0.0f, 0.0f, upDistance);
+        osg::Vec3d tracerPos = position + osg::Vec3f(0.0f, 0.0f, upDistance);
 
-        osg::Vec3f tracerDest;
+        osg::Vec3d tracerDest;
         auto normalMove = toMove;
         auto moveDistance = normalMove.normalize();
         // attempt 1: normal movement

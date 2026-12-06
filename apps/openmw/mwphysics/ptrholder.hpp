@@ -34,11 +34,11 @@ namespace MWPhysics
 
         osg::Vec3f velocity() { return std::exchange(mVelocity, osg::Vec3f()); }
 
-        void setSimulationPosition(const osg::Vec3f& position) { mSimulationPosition = position; }
+        void setSimulationPosition(const osg::Vec3d& position) { mSimulationPosition = position; }
 
-        osg::Vec3f getSimulationPosition() const { return mSimulationPosition; }
+        osg::Vec3d getSimulationPosition() const { return mSimulationPosition; }
 
-        void setPosition(const osg::Vec3f& position)
+        void setPosition(const osg::Vec3d& position)
         {
             mPreviousPosition = mPosition;
             mPosition = position;
@@ -52,7 +52,7 @@ namespace MWPhysics
         MWWorld::Ptr mPtr;
         std::unique_ptr<btCollisionObject> mCollisionObject;
         osg::Vec3f mVelocity;
-        osg::Vec3f mSimulationPosition;
+        osg::Vec3d mSimulationPosition;
         osg::Vec3d mPosition;
         osg::Vec3d mPreviousPosition;
     };

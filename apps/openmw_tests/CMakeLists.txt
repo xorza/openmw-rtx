@@ -13,6 +13,9 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwphysics/ptrholder.cpp
+        mwphysics/stepper.cpp
+        mwphysics/trace.cpp
         mwrender/classmasks.cpp
         mwrender/contentmodels.cpp
         mwrender/debugwalk.cpp
@@ -71,6 +74,7 @@ target_sources(
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
+                mwphysics/farroom.hpp
                 mwscript/testutils.hpp
 )
 target_link_libraries(

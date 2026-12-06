@@ -500,6 +500,20 @@ and upstream's two Lua storage tests writing there.
   while controls were on, so `input.getMouseMoveX` and `Y` jumped once they came back. `InputManager::update` has
   `MouseManager::takeFrameMotion` read it on every update. Cost: a conflict with an upstream edit to
   `MouseManager::update` or `InputManager::update`.
+- **Far from the world's origin a body walked on a float's grid, and at a speed rounded to it** (upstream #4175, the
+  user's yes, 2026-12-06, `docs/research/2026-12-05-a-far-land-on-a-float-grid.md`): the movement solver, the stepper
+  and the tracer computed an actor's place in floats, what the physics interpolated between two steps was narrowed on
+  its way to the reference, and the scene node held a float, which steps by 0.0625 units past 524,288. A place is a
+  double from `ActorFrameData::mPosition` and `ProjectileFrameData::mPosition` through `ActorTracer`,
+  `Stepper::step`, `Actor::setPosition`, `PtrHolder::mSimulationPosition`, `World::moveObject` and
+  `RenderingManager::moveObject` to `SceneUtil::PositionAttitudeTransform::_position`, and narrows once, into
+  `ESM::Position`; `Misc::Convert::toBullet` takes a `Vec3d`, and `MWBase::World` includes the type its callers
+  convert to. `interpolateMovements` adds the step scaled where it blended two places by two float weights, which
+  fall short of one by up to 2^-25 of the place, and is declared in `mtphysics.hpp` for its test. Velocities, normals, offsets and extents stay floats, and so do
+  `traceDown`, `getCollisionObjectPosition` and a body's first place, which begin or end in the record. Cost: a
+  conflict with an upstream edit to those lines, which its move from OSG's vectors to glm's makes once
+  (upstream !5795); sixteen bytes a scene node, 312 for 296; a scene written by `SceneUtil::writeScene` holds a node's position as
+  doubles.
 - `Files::LinuxPath` took a failed `read_symlink` for the executable's path (`ec.value() != -1` holds for every error).
 - `SettingsFileParser::saveSettingsFile` and `StateManager::saveGame` wrote in place, so a crash or a full disk left
   part of either: both write through `Platform::writeWhole`, synced (`openmw-platform-io`), and a save the system could

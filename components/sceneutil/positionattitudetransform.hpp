@@ -6,7 +6,8 @@ namespace SceneUtil
 {
 
     /// @brief A customized version of osg::PositionAttitudeTransform optimized for speed.
-    /// Uses single precision values. Also removed _pivotPoint which we don't need.
+    /// Uses single precision values for its scale, and doubles for its position, which is a place in the world.
+    /// Also removed _pivotPoint which we don't need.
     class PositionAttitudeTransform : public osg::Transform
     {
     public:
@@ -24,12 +25,12 @@ namespace SceneUtil
 
         META_Node(SceneUtil, PositionAttitudeTransform)
 
-        inline void setPosition(const osg::Vec3f& pos)
+        inline void setPosition(const osg::Vec3d& pos)
         {
             _position = pos;
             dirtyBound();
         }
-        inline const osg::Vec3f& getPosition() const { return _position; }
+        inline const osg::Vec3d& getPosition() const { return _position; }
 
         inline void setAttitude(const osg::Quat& quat)
         {
@@ -51,7 +52,7 @@ namespace SceneUtil
     protected:
         ~PositionAttitudeTransform() override {}
 
-        osg::Vec3f _position;
+        osg::Vec3d _position;
         osg::Quat _attitude;
         osg::Vec3f _scale;
     };

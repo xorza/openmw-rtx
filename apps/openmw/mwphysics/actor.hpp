@@ -64,7 +64,7 @@ namespace MWPhysics
          */
         // Hides the base's member on purpose: it is called through the derived type.
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        void setSimulationPosition(const osg::Vec3f& position);
+        void setSimulationPosition(const osg::Vec3d& position);
 
         void updateCollisionObjectPosition();
 
@@ -91,7 +91,7 @@ namespace MWPhysics
          */
         // Hides the base's member on purpose: it is called through the derived type.
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
-        bool setPosition(const osg::Vec3f& position);
+        bool setPosition(const osg::Vec3d& position);
 
         // force set actor position to be as in Ptr::RefData
         void updatePosition();
@@ -100,7 +100,7 @@ namespace MWPhysics
         void adjustPosition(const osg::Vec3f& offset);
 
         // apply position offset. Can't be called during simulation
-        osg::Vec3f applyOffsetChange();
+        osg::Vec3d applyOffsetChange();
 
         /**
          * Returns the half extents of the collision body (scaled according to rendering scale)
@@ -141,8 +141,8 @@ namespace MWPhysics
         std::uint32_t getStuckFrames() const { return mStuckFrames; }
         void setStuckFrames(std::uint32_t frames) { mStuckFrames = frames; }
 
-        const osg::Vec3f& getLastStuckPosition() const { return mLastStuckPosition; }
-        void setLastStuckPosition(osg::Vec3f position) { mLastStuckPosition = position; }
+        const osg::Vec3d& getLastStuckPosition() const { return mLastStuckPosition; }
+        void setLastStuckPosition(osg::Vec3d position) { mLastStuckPosition = position; }
 
         bool canMoveToWaterSurface(float waterlevel, const btCollisionWorld* world) const;
 
@@ -184,7 +184,7 @@ namespace MWPhysics
         mutable std::mutex mPositionMutex;
 
         std::uint32_t mStuckFrames;
-        osg::Vec3f mLastStuckPosition;
+        osg::Vec3d mLastStuckPosition;
 
         osg::Vec3f mForce;
         bool mOnGround;

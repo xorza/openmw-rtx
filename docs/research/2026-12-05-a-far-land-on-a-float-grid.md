@@ -129,3 +129,38 @@ trees some 2,900 units away, where 0.0833 units are 0.027 px; the ratios are the
   150 units a second and at 40 alike. Kept in doubles it stands off by nothing, the steps' own places still floats.
 - **And what the solver's floats cost by the same arithmetic is speed, not the picture**: a step's advance rounds to
   the grid, so 40 units a second are walked at 41.25, speeds stand 3.75 apart, and under 1.875 nothing moves.
+
+## What a walk measured, before the body's place was a double and after
+
+`ac940d99a5` and the working tree over it on 2026-12-06, the same desk and content. The body walked by the game's own
+controls, a step aside held and not running, seen through its own first-person eye, by a film stepped 77 times a
+second against the physics' 60, so that a frame stands between two steps; an instrument of the day, kept out of the
+tree, wrote the camera's eye each frame in doubles. 219 frames a leg after the first 90, at −966,944 in cell −119, 11
+and at −8,605 and −70,161 by Seyda Neen, collision off and so in the air. The measure is how far a frame's step stands
+from the step before it, which is nothing for an even walk.
+
+| | far, before | far, after | near, before | near, after |
+|---|---|---|---|---|
+| speed, units a second | 93.925 | 92.235 | 92.240 | 92.235 |
+| a step off the last, median | 0.0630 | 0.00000005 | 0.0078 | 0.00000005 |
+| the same at the most | 0.1252 | 0.0000003 | 0.0157 | 0.0000003 |
+
+- **The far body walked 1.8% faster than the near one**, 1.5625 units a step where 1.5372 were asked, 25 steps of the
+  grid: the solver's floats, as the arithmetic above said. After, both walk 92.235.
+- **A frame's step stood a whole step of the grid off the last**, 0.063 units, 1.3 px at 45 units, on 168 of 217
+  frames. The near walk's 0.0078 is the grid too, a float's step at its y of −70,161.
+- **A film at 75 frames a second showed none of it before**: 93.75 units a second are 20 steps of the grid a frame,
+  so every frame landed on the grid. It is the pace that hides it, and a frame's length off the steps' that shows it.
+- **On the ground the same**: the far median went from 0.063 units to 0.0000001 and the near from 0.0078 to
+  0.00000009, over the 43 frames before either body met what stopped it. The far walk's last three of them step up
+  to half a unit off the last, before and after, where the body slows against it.
+- **The solver and the hand-over alone left the eye on the grid**: the speed was right and a frame's step still stood
+  0.0625 or 0.125 units off the last, because the scene node kept its position as floats
+  (`SceneUtil::PositionAttitudeTransform`), which the note above took for the hand-over's narrowing.
+- **The body moved by the harness under its eye steps evenly as well**, the film the section above took its one,
+  one and two from: its steps by their place in each three frames went from 0.0065, 0.0065 and 0.0121 px to 0.0084,
+  0.0084 and 0.0083 by one measure over both films, and their correlation three frames on from +0.91 to −0.47. The
+  harness moves the body by an offset, which the physics adds to its own place.
+- **The node in doubles left a step 0.025 units off the last at the median and 0.072 at the most far out, 0.0018 and
+  0.0053 near**, each 2^-25 of the place or so: `interpolateMovements` blended the two steps' places by two float
+  weights, `f` and `1 - f`, which do not add to one. The step scaled and added leaves the figures of the table.

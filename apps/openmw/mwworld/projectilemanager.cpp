@@ -649,7 +649,7 @@ namespace MWWorld
 
             assert(target != caster);
 
-            auto hitPos = !active ? Misc::Convert::makeOsgVec3f(projectile->getHitPosition()) : pos;
+            auto hitPos = !active ? Misc::Convert::makeOsgVec3f(projectile->getHitPosition()) : osg::Vec3f(pos);
             auto hitNormal = Misc::Convert::makeOsgVec3f(projectile->getHitNormal());
 
             if (projectile->getHitWater())

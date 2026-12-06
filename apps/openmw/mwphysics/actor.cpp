@@ -165,7 +165,7 @@ namespace MWPhysics
         mSkipSimulation = true;
     }
 
-    void Actor::setSimulationPosition(const osg::Vec3f& position)
+    void Actor::setSimulationPosition(const osg::Vec3d& position)
     {
         if (!std::exchange(mSkipSimulation, false))
             mSimulationPosition = position;
@@ -185,7 +185,7 @@ namespace MWPhysics
     void Actor::updateCollisionObjectPositionUnsafe()
     {
         mShape->setLocalScaling(Misc::Convert::toBullet(mScale));
-        osg::Vec3f newPosition = getScaledMeshTranslation() + mPosition;
+        const osg::Vec3d newPosition = mPosition + getScaledMeshTranslation();
 
         auto& trans = mCollisionObject->getWorldTransform();
         trans.setOrigin(Misc::Convert::toBullet(newPosition));
@@ -199,7 +199,7 @@ namespace MWPhysics
         return getScaledMeshTranslation() + mPosition;
     }
 
-    bool Actor::setPosition(const osg::Vec3f& position)
+    bool Actor::setPosition(const osg::Vec3d& position)
     {
         std::scoped_lock lock(mPositionMutex);
         const bool worldPositionChanged = mPositionOffset.length2() != 0;
@@ -217,7 +217,7 @@ namespace MWPhysics
         mPositionOffset += offset;
     }
 
-    osg::Vec3f Actor::applyOffsetChange()
+    osg::Vec3d Actor::applyOffsetChange()
     {
         if (mPositionOffset.length2() != 0)
         {

@@ -48,6 +48,11 @@ namespace Misc::Convert
         return btVector3(vec.x(), vec.y(), vec.z());
     }
 
+    inline btVector3 toBullet(const osg::Vec3d& vec)
+    {
+        return btVector3(vec.x(), vec.y(), vec.z());
+    }
+
     inline btQuaternion toBullet(const osg::Quat& quat)
     {
         return btQuaternion(quat.x(), quat.y(), quat.z(), quat.w());

@@ -7,6 +7,7 @@ class btCollisionWorld;
 
 namespace osg
 {
+    class Vec3d;
     class Vec3f;
 }
 
@@ -23,7 +24,7 @@ namespace MWPhysics
     public:
         Stepper(const btCollisionWorld* colWorld, const btCollisionObject* colObj);
 
-        bool step(osg::Vec3f& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround,
+        bool step(osg::Vec3d& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround,
             bool firstIteration);
     };
 }

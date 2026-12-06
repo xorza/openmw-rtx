@@ -40,7 +40,7 @@ namespace MWPhysics
         }
     }
 
-    void ActorTracer::doTrace(const btCollisionObject* actor, const osg::Vec3f& start, const osg::Vec3f& end,
+    void ActorTracer::doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
         const btCollisionWorld* world, bool attemptShortTrace)
     {
         const btVector3 btstart = Misc::Convert::toBullet(start);
@@ -106,7 +106,7 @@ namespace MWPhysics
     }
 
     void ActorTracer::findGround(
-        const Actor* actor, const osg::Vec3f& start, const osg::Vec3f& end, const btCollisionWorld* world)
+        const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world)
     {
         const auto traceCallback = sweepHelper(
             actor->getCollisionObject(), Misc::Convert::toBullet(start), Misc::Convert::toBullet(end), world, true);

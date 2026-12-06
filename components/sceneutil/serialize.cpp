@@ -60,10 +60,10 @@ namespace SceneUtil
                       "SceneUtil::PositionAttitudeTransform",
                       "osg::Object osg::Node osg::Group osg::Transform SceneUtil::PositionAttitudeTransform")
             {
-                addSerializer(new osgDB::PropByRefSerializer<SceneUtil::PositionAttitudeTransform, osg::Vec3f>(
-                                  "position", osg::Vec3f(), &SceneUtil::PositionAttitudeTransform::getPosition,
+                addSerializer(new osgDB::PropByRefSerializer<SceneUtil::PositionAttitudeTransform, osg::Vec3d>(
+                                  "position", osg::Vec3d(), &SceneUtil::PositionAttitudeTransform::getPosition,
                                   &SceneUtil::PositionAttitudeTransform::setPosition),
-                    osgDB::BaseSerializer::RW_VEC3F);
+                    osgDB::BaseSerializer::RW_VEC3D);
                 addSerializer(new osgDB::PropByRefSerializer<SceneUtil::PositionAttitudeTransform, osg::Quat>(
                                   "attitude", osg::Quat(), &SceneUtil::PositionAttitudeTransform::getAttitude,
                                   &SceneUtil::PositionAttitudeTransform::setAttitude),

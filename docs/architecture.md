@@ -309,6 +309,13 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   place's picture is the place's. Refused: the eye itself on every frame, as Unity's HDRP and Unreal's translated
   world space, which moves every top-level instance on every frame the eye does; doubles made of two floats in the
   shaders, as Unreal's and Godot's large worlds, which a top-level structure cannot take; the world's own coordinates.
+- **A place in the world is a double wherever it is computed, moved or handed on**, upstream's physics and its scene
+  node included (`.notes/UPSTREAM.md`, "Faults fixed"): a float holds one only in the format's record
+  (`ESM::Position`), written by one narrowing, and about the frame's corner on the device. A direction, an offset, a
+  velocity and an extent have no place and stay floats. Refused: the hand-over from the physics alone, which left a
+  step's advance rounded to the grid, so a body a million units out walked 1.8% faster than the same body by the
+  origin; the eye taken from the physics past its node, which leaves every walking body's node on the grid
+  (`research/2026-12-05-a-far-land-on-a-float-grid.md`).
 - **A row is laid about the corner nearest its own place** (`InstanceRecord::mAbout`), as Unreal's `FLWCVector` is a
   tile and an offset, and the device takes the frame's corner off it where it reads the row (`GpuInstance::mTile`,
   `toplevelpack.comp`), a whole number of tiles: a frame about another corner writes no row. Refused: every row about

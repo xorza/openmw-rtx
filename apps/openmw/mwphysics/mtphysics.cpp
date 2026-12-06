@@ -127,12 +127,6 @@ namespace
         return actorData.mPosition.z() < actorData.mSwimLevel;
     }
 
-    osg::Vec3f interpolateMovements(const MWPhysics::PtrHolder& ptr, float timeAccum, float physicsDt)
-    {
-        const float interpolationFactor = std::clamp(timeAccum / physicsDt, 0.0f, 1.0f);
-        return ptr.getPosition() * interpolationFactor + ptr.getPreviousPosition() * (1.f - interpolationFactor);
-    }
-
     using LockedActorSimulation
         = std::pair<std::shared_ptr<MWPhysics::Actor>, std::reference_wrapper<MWPhysics::ActorFrameData>>;
     using LockedProjectileSimulation
@@ -176,12 +170,13 @@ namespace
                 if (frameData.mWaterCollision && frameData.mPosition.z() < frameData.mWaterlevel
                     && actor->canMoveToWaterSurface(frameData.mWaterlevel, mCollisionWorld))
                 {
-                    const auto offset = osg::Vec3f(0, 0, frameData.mWaterlevel - frameData.mPosition.z());
+                    const auto offset
+                        = osg::Vec3f(0, 0, frameData.mWaterlevel - static_cast<float>(frameData.mPosition.z()));
                     MWBase::Environment::get().getWorld()->moveObjectBy(actor->getPtr(), offset, false);
                     frameData.mPosition = actor->applyOffsetChange();
                 }
                 actor->updateCollisionObjectPosition();
-                frameData.mOldHeight = frameData.mPosition.z();
+                frameData.mOldHeight = static_cast<float>(frameData.mPosition.z());
                 const auto rotation = actor->getPtr().getRefData().getPosition().asRotationVec3();
                 frameData.mRotation = osg::Vec2f(rotation.x(), rotation.z());
                 frameData.mInertia = actor->getInertialForce();
@@ -257,7 +252,7 @@ namespace
                 auto ptr = actor->getPtr();
 
                 MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
-                const float heightDiff = frameData.mPosition.z() - frameData.mOldHeight;
+                const float heightDiff = static_cast<float>(frameData.mPosition.z()) - frameData.mOldHeight;
                 const bool isStillOnGround = (mAdvanceSimulation && frameData.mWasOnGround && frameData.mIsOnGround);
 
                 if (isStillOnGround || frameData.mFlying || isUnderWater(frameData) || frameData.mSlowFall < 1)
@@ -265,7 +260,7 @@ namespace
                 else if (heightDiff < 0)
                     stats.addToFallHeight(-heightDiff);
 
-                actor->setSimulationPosition(::interpolateMovements(*actor, mTimeAccum, mPhysicsDt));
+                actor->setSimulationPosition(MWPhysics::interpolateMovements(*actor, mTimeAccum, mPhysicsDt));
                 actor->setLastStuckPosition(frameData.mLastStuckPosition);
                 actor->setStuckFrames(frameData.mStuckFrames);
                 if (mAdvanceSimulation)
@@ -294,7 +289,7 @@ namespace
                 if (!locked.has_value())
                     return;
                 auto& [proj, frameData] = *locked;
-                proj->setSimulationPosition(::interpolateMovements(*proj, mTimeAccum, mPhysicsDt));
+                proj->setSimulationPosition(MWPhysics::interpolateMovements(*proj, mTimeAccum, mPhysicsDt));
             }
         };
     }
@@ -397,6 +392,14 @@ namespace MWPhysics
         std::size_t mFrameCounter = 0;
         std::mutex mHasJobMutex;
     };
+
+    osg::Vec3d interpolateMovements(const PtrHolder& ptr, float timeAccum, float physicsDt)
+    {
+        const float interpolationFactor = std::clamp(timeAccum / physicsDt, 0.0f, 1.0f);
+        // The step scaled and added, not two weighted places: a float's two weights fall short of one by up to
+        // 2^-25, a thirty-second of a unit a million units from the origin.
+        return ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor;
+    }
 
     PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld)
         : mDefaultPhysicsDt(physicsDt)

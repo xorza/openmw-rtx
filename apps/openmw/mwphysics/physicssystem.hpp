@@ -74,7 +74,7 @@ namespace MWPhysics
     struct ActorFrameData
     {
         ActorFrameData(Actor& actor, bool inert, bool waterCollision, float slowFall, float waterlevel, bool isPlayer);
-        osg::Vec3f mPosition;
+        osg::Vec3d mPosition;
         osg::Vec3f mInertia;
         const btCollisionObject* mStandingOn;
         bool mIsOnGround;
@@ -86,7 +86,7 @@ namespace MWPhysics
         const float mSlowFall;
         osg::Vec2f mRotation;
         osg::Vec3f mMovement;
-        osg::Vec3f mLastStuckPosition;
+        osg::Vec3d mLastStuckPosition;
         const float mWaterlevel;
         const float mHalfExtentsZ;
         float mOldHeight;
@@ -102,7 +102,7 @@ namespace MWPhysics
     struct ProjectileFrameData
     {
         explicit ProjectileFrameData(Projectile& projectile);
-        osg::Vec3f mPosition;
+        osg::Vec3d mPosition;
         osg::Vec3f mMovement;
         const btCollisionObject* mCaster;
         const btCollisionObject* mCollisionObject;
@@ -330,6 +330,6 @@ namespace MWPhysics
 
         std::size_t mSimulationsCounter = 0;
         std::array<std::vector<Simulation>, 2> mSimulations;
-        std::vector<std::pair<MWWorld::Ptr, osg::Vec3f>> mActorsPositions;
+        std::vector<std::pair<MWWorld::Ptr, osg::Vec3d>> mActorsPositions;
     };
 }

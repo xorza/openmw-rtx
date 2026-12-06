@@ -1,5 +1,6 @@
 #pragma once
 
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 class btCollisionObject;
@@ -11,16 +12,16 @@ namespace MWPhysics
 
     struct ActorTracer
     {
-        osg::Vec3f mEndPos;
+        osg::Vec3d mEndPos;
         osg::Vec3f mPlaneNormal;
-        osg::Vec3f mHitPoint;
+        osg::Vec3d mHitPoint;
         const btCollisionObject* mHitObject{};
 
         float mFraction{};
 
-        void doTrace(const btCollisionObject* actor, const osg::Vec3f& start, const osg::Vec3f& end,
+        void doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
             const btCollisionWorld* world, bool attemptShortTrace = false);
         void findGround(
-            const Actor* actor, const osg::Vec3f& start, const osg::Vec3f& end, const btCollisionWorld* world);
+            const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world);
     };
 }

@@ -1016,7 +1016,7 @@ namespace MWWorld
     }
 
     MWWorld::Ptr World::moveObject(
-        const Ptr& ptr, CellStore* newCell, const osg::Vec3f& position, bool movePhysics, bool keepActive)
+        const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics, bool keepActive)
     {
         // Physics placed outright is a reference put somewhere else in one step; physics stepped
         // is a reference walking there.
@@ -1024,11 +1024,12 @@ namespace MWWorld
             ptr, newCell, position, movePhysics, keepActive, movePhysics ? MoveKind::Placed : MoveKind::Walked);
     }
 
-    MWWorld::Ptr World::moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3f& position, bool movePhysics,
+    MWWorld::Ptr World::moveObject(const Ptr& ptr, CellStore* newCell, const osg::Vec3d& position, bool movePhysics,
         bool keepActive, MoveKind kind)
     {
         ESM::Position pos = ptr.getRefData().getPosition();
-        std::memcpy(pos.pos, &position, sizeof(osg::Vec3f));
+        const osg::Vec3f stood(position);
+        std::memcpy(pos.pos, &stood, sizeof(osg::Vec3f));
         ptr.getRefData().setPosition(pos);
 
         CellStore* currCell = ptr.isInCell()
@@ -1145,7 +1146,7 @@ namespace MWWorld
         return newPtr;
     }
 
-    MWWorld::Ptr World::moveObject(const Ptr& ptr, const osg::Vec3f& position, bool movePhysics, bool moveToActive)
+    MWWorld::Ptr World::moveObject(const Ptr& ptr, const osg::Vec3d& position, bool movePhysics, bool moveToActive)
     {
         return moveObject(ptr, cellForMove(ptr, position, moveToActive), position, movePhysics);
     }
