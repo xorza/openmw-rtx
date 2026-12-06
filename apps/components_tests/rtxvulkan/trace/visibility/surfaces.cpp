@@ -3528,8 +3528,10 @@ namespace Rtx::Testing
             };
 
             // Into the standing world: the arrival stands the composite empty, and the placement
-            // after it bakes it.
-            Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), scene, std::span(&composite, 1));
+            // after it bakes it. **Stood twice over before that placement, it is two sums into the one that stands**
+            // (`TextureArray::bakeComposites`), the picture and the bytes one composite's.
+            const std::array<TextureData, 2> twice{ composite, composite };
+            Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), scene, twice);
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             mProbe.traceFrame(camera, FrameOptions{ .mShow = SurfaceView::Albedo });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());

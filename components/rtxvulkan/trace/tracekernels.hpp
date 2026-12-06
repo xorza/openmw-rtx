@@ -27,6 +27,11 @@
 #include "traceinputs.hpp"
 #include "tracetuple.hpp"
 
+namespace Rtx::Testing
+{
+    class RendererProbe;
+}
+
 namespace Rtx
 {
     class Device;
@@ -176,6 +181,10 @@ namespace Rtx
         LaunchPipeline mSpriteEmitters;
         std::unique_ptr<TracePipeline<Shaders::PuffConstants>> mSpriteComposite;
         StagePipeline mIntegrate;
+
+        /// Says a tuple unmade again, for the frame a player's first are: drawn through the whole tuple while its
+        /// own is still being made.
+        friend class Testing::RendererProbe;
 
         /// Which tuples are made whole, each set by the hand that landed its last kernel and read by the frame
         /// that picks its tuple before it reads one of them: the edge every accessor stands behind.

@@ -22,25 +22,48 @@ namespace Rtx
 {
     namespace
     {
-        /// The modules the kernels beside the stages run.
-        constexpr std::string_view sScatterModule = "fogscatter.rgen.spv";
-        constexpr std::string_view sDepthModule = "fogdepth.rgen.spv";
-        constexpr std::string_view sShelterModule = "spriteshelter.rgen.spv";
-        constexpr std::string_view sEmittersModule = "spriteemitters.rgen.spv";
-        constexpr std::string_view sCompositeModule = "spritecomposite.rgen.spv";
-        constexpr std::string_view sIntegrateModule = "fogintegrate.comp.spv";
+        /// What a hand makes: a stage's kernel of a tuple, the froxels' launch of a sea, or one no tuple changes.
+        enum class KernelKind : std::uint8_t
+        {
+            Stage,
+            Scatter,
+            Depth,
+            Shelter,
+            Emitters,
+            Composite,
+            Integrate,
+        };
 
-        /// The kernels no tuple changes: the air's depth and integrate, and the sprites' three launches.
-        constexpr std::uint32_t sSingles = 5;
+        /// The module the froxels' launch runs.
+        constexpr std::string_view sScatterModule = "fogscatter.rgen.spv";
+
+        /// A kernel no tuple changes: the module it runs and the name it is listed under.
+        struct SingleRow
+        {
+            KernelKind mKind;
+            std::string_view mModule;
+            std::string_view mName;
+        };
+
+        /// The kernels no tuple changes, the air's depth and integrate and the sprites' three launches, in the order
+        /// `list` names them.
+        constexpr std::array<SingleRow, 5> sSingles{
+            SingleRow{ KernelKind::Depth, "fogdepth.rgen.spv", "fog depth" },
+            SingleRow{ KernelKind::Composite, "spritecomposite.rgen.spv", "sprite composite" },
+            SingleRow{ KernelKind::Shelter, "spriteshelter.rgen.spv", "sprite shelter" },
+            SingleRow{ KernelKind::Emitters, "spriteemitters.rgen.spv", "sprite emitters" },
+            SingleRow{ KernelKind::Integrate, "fogintegrate.comp.spv", "fog integrate" },
+        };
 
         /// How many kernels a frame draws with: a stage's each, the froxels' launch, and the ones no tuple changes.
-        constexpr auto sDrawing = static_cast<std::uint32_t>(sStages.size()) + 1 + sSingles;
+        constexpr auto sDrawing = static_cast<std::uint32_t>(sStages.size() + 1 + sSingles.size());
 
         /// Every module a kernel runs, each once: the stages' rows', and the launches' beside them.
         std::vector<std::string_view> everyModule()
         {
-            std::vector<std::string_view> modules{ sScatterModule, sDepthModule, sShelterModule, sEmittersModule,
-                sCompositeModule, sIntegrateModule };
+            std::vector<std::string_view> modules{ sScatterModule };
+            for (const SingleRow& row : sSingles)
+                modules.push_back(row.mModule);
             for (const StageRow& row : sStages)
                 if (std::ranges::find(modules, row.mModule) == modules.end())
                     modules.push_back(row.mModule);
@@ -96,18 +119,7 @@ namespace Rtx
 
     struct TraceKernels::Slot
     {
-        enum class Kind : std::uint8_t
-        {
-            Stage,
-            Scatter,
-            Depth,
-            Shelter,
-            Emitters,
-            Composite,
-            Integrate,
-        };
-
-        Kind mKind = Kind::Stage;
+        KernelKind mKind = KernelKind::Stage;
 
         /// A stage's row of `sStages`, for a stage's kernel.
         std::uint8_t mStage = 0;
@@ -164,17 +176,15 @@ namespace Rtx
         std::vector<Slot> slots;
         slots.reserve(sDrawing);
         for (std::size_t stage = 0; stage < sStages.size(); ++stage)
-            slots.push_back(Slot{ .mKind = Slot::Kind::Stage,
+            slots.push_back(Slot{ .mKind = KernelKind::Stage,
                 .mStage = static_cast<std::uint8_t>(stage),
                 .mTuple = mCanonical[stage][whole] });
-        slots.push_back(Slot{ .mKind = Slot::Kind::Scatter, .mTuple = whole });
+        slots.push_back(Slot{ .mKind = KernelKind::Scatter, .mTuple = whole });
 
         // Queued after the stages, which take seconds a kernel where these take tens of milliseconds: a hand takes
         // up whatever is next.
-        for (const Slot::Kind single : { Slot::Kind::Depth, Slot::Kind::Shelter, Slot::Kind::Emitters,
-                 Slot::Kind::Composite, Slot::Kind::Integrate })
-            slots.push_back(Slot{ .mKind = single, .mTuple = whole });
-        assert(slots.size() == sDrawing && "a kernel a frame draws with that the count leaves out");
+        for (const SingleRow& single : sSingles)
+            slots.push_back(Slot{ .mKind = single.mKind, .mTuple = whole });
 
         // The layers report on the thread that made the call, and the log files by thread, so a hand's validation
         // error is filed under the thread that asked for these kernels: one left under a hand is one nobody
@@ -229,13 +239,13 @@ namespace Rtx
             {
                 const std::uint8_t canonical = mCanonical[stage][at];
                 if (madeFor(sStages[stage].mWhen, tuple) && mStages[stage][canonical] == nullptr)
-                    name(Slot{ .mKind = Slot::Kind::Stage,
+                    name(Slot{ .mKind = KernelKind::Stage,
                              .mStage = static_cast<std::uint8_t>(stage),
                              .mTuple = canonical },
                         at);
             }
             if (!tuple.mSea)
-                name(Slot{ .mKind = Slot::Kind::Scatter,
+                name(Slot{ .mKind = KernelKind::Scatter,
                          .mTuple = static_cast<std::uint8_t>(TraceTuple{ .mSea = false }.index()) },
                     at);
         }
@@ -295,9 +305,16 @@ namespace Rtx
                     .mLayout = mLayouts.mLaunches, .mRaygen = module, .mName = name, .mSpecialization = words });
         };
 
+        // The row of a kernel no tuple changes, which says what it runs and what it is listed as.
+        const auto single = [&]() -> const SingleRow& {
+            const auto* const row = std::ranges::find(sSingles, slot.mKind, &SingleRow::mKind);
+            assert(row != sSingles.end() && "a stage's kernel or the froxels' asked for a single kernel's row");
+            return *row;
+        };
+
         switch (slot.mKind)
         {
-            case Slot::Kind::Stage:
+            case KernelKind::Stage:
             {
                 const StageRow& row = sStages[slot.mStage];
                 const auto stage = static_cast<Stage>(slot.mStage);
@@ -322,7 +339,7 @@ namespace Rtx
                         .mLanes = row.mRuns == StageRuns::LampTiles ? SubgroupSize::Driver : SubgroupSize::ThirtyTwo });
                 return;
             }
-            case Slot::Kind::Scatter:
+            case KernelKind::Scatter:
             {
                 std::array<std::uint32_t, Shaders::SPEC_COUNT> words = wordsOf(tuple);
                 words[Shaders::SPEC_COUNTING] = mOptions.mCounting ? 1u : 0u;
@@ -331,27 +348,27 @@ namespace Rtx
                     = launch(sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words);
                 return;
             }
-            case Slot::Kind::Depth:
-                mDepth = launch(sDepthModule, "fog depth", sWholeTuple);
+            case KernelKind::Depth:
+                mDepth = launch(single().mModule, single().mName, sWholeTuple);
                 return;
-            case Slot::Kind::Shelter:
-                mSpriteShelter = launch(sShelterModule, "sprite shelter", sWholeTuple);
+            case KernelKind::Shelter:
+                mSpriteShelter = launch(single().mModule, single().mName, sWholeTuple);
                 return;
-            case Slot::Kind::Emitters:
-                mSpriteEmitters = launch(sEmittersModule, "sprite emitters", sWholeTuple);
+            case KernelKind::Emitters:
+                mSpriteEmitters = launch(single().mModule, single().mName, sWholeTuple);
                 return;
-            case Slot::Kind::Composite:
+            case KernelKind::Composite:
                 mSpriteComposite = std::make_unique<TracePipeline<Shaders::PuffConstants>>(mDevice, *mCode,
                     TracePipelineSpec{ .mLayout = mLayouts.mComposite,
-                        .mRaygen = sCompositeModule,
-                        .mName = "sprite composite",
+                        .mRaygen = single().mModule,
+                        .mName = single().mName,
                         .mSpecialization = sWholeTuple });
                 return;
-            case Slot::Kind::Integrate:
+            case KernelKind::Integrate:
                 mIntegrate = std::make_unique<ComputePipeline<Shaders::StageConstants>>(mDevice, *mCode,
                     ComputePipelineSpec{ .mLayout = mLayouts.mStages,
-                        .mModule = sIntegrateModule,
-                        .mName = "fog integrate",
+                        .mModule = single().mModule,
+                        .mName = single().mName,
                         .mSpecialization = sWholeTuple });
                 return;
         }
@@ -457,10 +474,27 @@ namespace Rtx
         for (const bool sea : { false, true })
             if (const LaunchPipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr)
                 out.push_back(NamedKernel{ "fog scatter", scatter.get(), TraceTuple{ .mSea = sea }.index() });
-        out.push_back(NamedKernel{ "fog depth", mDepth.get(), whole });
-        out.push_back(NamedKernel{ "sprite composite", mSpriteComposite.get(), whole });
-        out.push_back(NamedKernel{ "sprite shelter", mSpriteShelter.get(), whole });
-        out.push_back(NamedKernel{ "sprite emitters", mSpriteEmitters.get(), whole });
-        out.push_back(NamedKernel{ "fog integrate", mIntegrate.get(), whole });
+        const auto singleOf = [&](const KernelKind kind) -> const Pipeline* {
+            switch (kind)
+            {
+                case KernelKind::Depth:
+                    return mDepth.get();
+                case KernelKind::Composite:
+                    return mSpriteComposite.get();
+                case KernelKind::Shelter:
+                    return mSpriteShelter.get();
+                case KernelKind::Emitters:
+                    return mSpriteEmitters.get();
+                case KernelKind::Integrate:
+                    return mIntegrate.get();
+                case KernelKind::Stage:
+                case KernelKind::Scatter:
+                    break;
+            }
+            assert(false && "a single kernel's row that names a stage's kernel or the froxels'");
+            return nullptr;
+        };
+        for (const SingleRow& row : sSingles)
+            out.push_back(NamedKernel{ row.mName, singleOf(row.mKind), whole });
     }
 }

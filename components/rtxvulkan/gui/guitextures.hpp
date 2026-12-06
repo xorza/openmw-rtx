@@ -54,18 +54,23 @@ namespace Rtx
         AlphaForm alphaOf(GuiSlot slot) const
         {
             assert(holds(slot) && "the form of a slot nothing holds");
-            return mForms[slot.at()];
+            return mEntries[slot.at()].mForm;
         }
 
         void drop(GuiSlot slot);
 
-        /// What the pass samples, or null where nothing holds that slot.
-        VkImageView getView(GuiSlot slot);
+        /// What the pass samples of a slot that holds a texture.
+        VkImageView getView(GuiSlot slot) const;
 
         bool holds(GuiSlot slot) const
         {
-            return !slot.isNone() && slot.at() < mImages.size() && !mImages[slot.at()].isEmpty();
+            return !slot.isNone() && slot.at() < mEntries.size() && !mEntries[slot.at()].mImage.isEmpty();
         }
+
+        /// Hands what has been recorded to the pool, to go ahead of its next submit: what orders a frame's uploads
+        /// ahead of the draw that samples them, so `GuiDrawer::prepare` calls it before it reads a view. Costs
+        /// nothing where nothing is pending.
+        void handOver();
 
         /// Lends the texture in `slot` to a caller that writes it with transfer commands:
         /// `record(image, layout)` is called with it ready to be written and the layout it is in,
@@ -83,8 +88,9 @@ namespace Rtx
 
             assert(holds(slot) && "a write to a slot nothing holds");
 
-            const Image& image = mImages[slot.at()];
-            mForms[slot.at()] = form;
+            Entry& entry = mEntries[slot.at()];
+            const Image& image = entry.mImage;
+            entry.mForm = form;
 
             image.transition(commands, Use::sFragmentSample, Use::sTransferWrite);
 
@@ -113,15 +119,7 @@ namespace Rtx
         void finish();
 
     private:
-        /// Hands what has been recorded to the pool, to go ahead of its next submit. Costs nothing
-        /// where nothing is pending, so every accessor can call it.
-        void handOver();
-
         const Device& mDevice;
-
-        std::vector<Image> mImages;
-
-        std::vector<AlphaForm> mForms;
 
         /// What a trace left for the host, per slot: the buffer, and the timeline value of the
         /// submit that carried the copy into it (not a count of frames, because the batch rides
@@ -134,7 +132,16 @@ namespace Rtx
             GrowableBuffer mBuffer;
             std::uint64_t mRides = sNever;
         };
-        std::vector<Copy> mCopies;
+
+        /// A slot: its texture, empty where the slot is free and `mFree` lists it, what the texture holds, and the
+        /// read-back buffer the slot keeps across its tenants.
+        struct Entry
+        {
+            Image mImage;
+            AlphaForm mForm = AlphaForm::Straight;
+            Copy mCopy;
+        };
+        std::vector<Entry> mEntries;
 
         /// The slots nothing holds. `SlotPool` and not a list of its own, because which free
         /// slot an arrival takes is one rule and this renderer keeps three tables by it.

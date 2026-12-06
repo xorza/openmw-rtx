@@ -1,7 +1,9 @@
 #include "rendererprobe.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -12,6 +14,7 @@
 
 #include <components/rtx/frame/spritelistsize.hpp>
 #include <components/rtx/renderer/framereport.hpp>
+#include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
@@ -24,6 +27,8 @@
 #include <components/rtxvulkan/shaders/shared/fields.h>
 #include <components/rtxvulkan/trace/spritebin.hpp>
 #include <components/rtxvulkan/trace/tracechain.hpp>
+#include <components/rtxvulkan/trace/tracekernels.hpp>
+#include <components/rtxvulkan/trace/tracetuple.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
 namespace Rtx::Testing
@@ -48,6 +53,23 @@ namespace Rtx::Testing
     const TracePasses& RendererProbe::getTracePasses() const
     {
         return mRenderer.mTracePasses;
+    }
+
+    void RendererProbe::setTuplesMade(const bool made)
+    {
+        TraceKernels& kernels = mRenderer.mTracePasses.mKernels;
+        assert(kernels.await(KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
+            && "a tuple said unmade while a hand may still say it made");
+        for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
+            if (at != TraceTuple{}.index())
+                kernels.mMade[at].store(made, std::memory_order_release);
+        kernels.mWanted.store(TraceTuple::sCount, std::memory_order_relaxed);
+    }
+
+    std::optional<TraceTuple> RendererProbe::getTupleWanted() const
+    {
+        const std::uint32_t wanted = mRenderer.mTracePasses.mKernels.mWanted.load(std::memory_order_relaxed);
+        return wanted == TraceTuple::sCount ? std::nullopt : std::optional(TraceTuple::at(wanted));
     }
 
     const Upscaler& RendererProbe::getUpscaler() const
@@ -84,16 +106,17 @@ namespace Rtx::Testing
 
     void RendererProbe::setSea(const SeaState& sea)
     {
-        if (sea == mRenderer.mMedia.getSea())
+        // A frame in flight does not feel another sea's amplitudes drawn: `WavePass::describe`.
+        if (sea == mRenderer.mMedia.mWaves.getSea())
             return;
 
-        mRenderer.mMedia.describeSea(sea);
+        mRenderer.mMedia.mWaves.describe(sea);
     }
 
     void RendererProbe::setFogField(const FogField noise)
     {
         mRenderer.drain();
-        mRenderer.mMedia.describeFog(mRenderer.mDevice, noise);
+        mRenderer.mMedia.mFog.describe(mRenderer.mDevice, noise);
     }
 
     void RendererProbe::readChannel(const Channel channel, std::vector<float>& values)

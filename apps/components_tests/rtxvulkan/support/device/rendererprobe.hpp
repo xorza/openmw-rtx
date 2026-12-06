@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -17,6 +18,7 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/frameworld.hpp>
+#include <components/rtxvulkan/trace/tracetuple.hpp>
 
 namespace Rtx
 {
@@ -56,6 +58,15 @@ namespace Rtx::Testing
         /// The passes every trace runs, for a test that stands a chain up beside the frame's on
         /// pipelines already made.
         const TracePasses& getTracePasses() const;
+
+        /// Whether every tuple's kernels but the whole one's count as made, as they are once the compile is over:
+        /// told false, a frame draws through the whole tuple's, as it does while its own are still being made.
+        /// Between frames, the compile over; a test that says false says true again before it ends.
+        void setTuplesMade(bool made);
+
+        /// The tuple a frame last wanted and found unmade since `setTuplesMade`, and so drew through the whole
+        /// one's kernels in place of; none where no frame did.
+        std::optional<TraceTuple> getTupleWanted() const;
 
         /// The upscaler the renderer resolved its choice to, for a test of what it measured and holds.
         const Upscaler& getUpscaler() const;
