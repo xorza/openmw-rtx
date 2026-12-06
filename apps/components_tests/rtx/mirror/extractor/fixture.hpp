@@ -135,14 +135,19 @@ namespace Rtx::Testing
         /// @param frame the game's own, which only a test about a semi-active skeleton needs.
         ExtractionStats walk(const osg::Node& node, std::size_t anchor = 0, std::size_t frame = 0)
         {
-            return mExtractor.extract(node, osg::Matrixd::identity(), anchor, frame);
+            return mExtractor.extract(
+                node, osg::Matrixd::identity(), anchor, WalkTold{ .mFrame = frame, .mEye = mEye, .mJumped = mJumped });
         }
+
+        /// What every `walk` is told beside its frame, as a test sets them: no eye and no jump unless it does.
+        std::optional<ViewBasis> mEye;
+        std::span<const std::uint64_t> mJumped;
 
         /// Moves the world's clock on by `seconds`, and the emitters' with it.
         void runWorld(double seconds)
         {
             mWorldSeconds += seconds;
-            mExtractor.setSimulationTime(mWorldSeconds, seconds);
+            mExtractor.stepClock(mWorldSeconds, seconds);
         }
 
         /// The frame thread's, which production owns once and every extractor on it shares.

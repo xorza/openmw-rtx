@@ -62,7 +62,7 @@ namespace Rtx
     {
         /// The frame's targets, which a change of mode makes again at its new extents. Made again only once the old
         /// are gone (`VulkanRenderer::createTargets`), so what they hold is counted once, and room is kept for the
-        /// running mode's (`MemoryAllocator::reserveFrame`). Never refused here.
+        /// running mode's (`MemoryBudget::reserveFrame`). Never refused here.
         Frame,
 
         /// What the frame cannot go without besides its targets: its tables, and the geometry every hit reads.
@@ -170,12 +170,12 @@ namespace Rtx
         Standing mStanding;
 
         /// Whether it is in the graveyard, counted among what the process has let go of where it is a block of its
-        /// own (`MemoryAllocator::getVideoBudget`).
+        /// own (`MemoryBudget::getVideoBudget`).
         bool mBuried = false;
     };
 
     /// The video heap's budget for this process, which the driver states as what is free and what the process holds
-    /// together, and what the process holds of the heap and keeps (`MemoryAllocator::getVideoBudget`).
+    /// together, and what the process holds of the heap and keeps (`MemoryBudget::getVideoBudget`).
     struct VideoBudget
     {
         VkDeviceSize mBudget = 0;
@@ -241,7 +241,7 @@ namespace Rtx
         /// **A block of the content arena** (`ContentArena`): `bytes` of memory type `type`, an allocation of its own,
         /// at content's priority, or nothing where the device has no room for it: either of the answers
         /// `vkAllocateMemory` gives for no memory, the device's or the host's, which on a device whose memory is the
-        /// system's are one, and a block past what `limitBudget` holds the heap to, as a smaller card refuses it. No
+        /// system's are one, and a block past what `setBlockLimit` holds the heap to, as a smaller card refuses it. No
         /// ceiling is asked otherwise, since the arena's cap is the one figure content is held to. Called from the
         /// arena's thread (`ChunkSupply`).
         std::optional<DeviceMemory> takeBlock(std::uint32_t type, VkDeviceSize bytes);
@@ -250,39 +250,22 @@ namespace Rtx
         /// **A block's one way out**: buried, it would be freed by whichever thread collects, the frame's.
         void giveBlock(DeviceMemory&& block);
 
-        /// **The content arena's cap** (`docs/architecture.md`, "The arena's cap"): what the video heap's budget leaves
-        /// of everything the process holds outside the arena, as it stands, less what that owes (`getOwedOutside`)
-        /// and `transitBytes`, the chunk kept for what moves. **Every term this allocator's own, in the driver's
-        /// unit**: the arena's blocks are what `Content` holds, counted as each is made and freed, and what is taken
-        /// off the driver's usage as let go is the buried blocks of their own on this heap, which is what that usage
-        /// still counts. Read once a frame, after `refreshBudget`.
-        VkDeviceSize contentCap(VkDeviceSize transitBytes) const;
+        /// What the driver states of the video heap, unheld by any limit, and what of its usage the process has let go
+        /// of: the three figures of the heap the arena's cap is made from (`MemoryBudget::contentCap`).
+        struct VideoHeap
+        {
+            VkDeviceSize mBudgetBytes = 0;
+            VkDeviceSize mUsedBytes = 0;
 
-        /// What the video heap's budget allows this process, as the driver states it and `limitBudget` holds it, and
-        /// what the process holds of the heap: the driver's usage less what is buried, which goes back as its frames
-        /// are done. What the arena's cap is read from.
-        VideoBudget getVideoBudget() const;
+            /// The buried blocks of their own on this heap, which the driver's usage still counts and which go back
+            /// once their frames are done. **Those alone**: a range of a shared block leaves the driver's figure only
+            /// as its block goes, and a staging block on a heap of its own was never in it.
+            VkDeviceSize mLetGoBytes = 0;
+        };
+        VideoHeap readVideoHeap() const;
 
         /// What `use` holds on `heap`, the ranges and not the blocks around them.
         VkDeviceSize getHeld(std::uint32_t heap, MemoryUse use) const;
-
-        /// Keeps room on the video heap for the frame's targets to be made at `bytes`, what the running mode's take:
-        /// the arena's cap stands where that, and not only what the targets hold now, still fits (`getOwedOutside`).
-        /// Asked by each change of mode.
-        void reserveFrame(VkDeviceSize bytes);
-
-        /// What `reserveFrame` was last told.
-        VkDeviceSize getFrameReserve() const { return mFrameReserve; }
-
-        /// **What the heap owes beyond what it holds, outside the content arena**: what the frame's reserve has beyond
-        /// what its targets and what the upscaler's runtime holds, and the largest growth one essential table owes —
-        /// the `gap` and the `owed` of the arena's cap (`docs/architecture.md`, "The arena's cap").
-        VkDeviceSize getOwedOutside() const;
-
-        /// Says the frame holds `bytes` on the video heap that something else allocated on this device
-        /// — DLSS's feature, which NGX allocates — and which the driver's usage counts once made: frame
-        /// memory held, so a reserve that counts it is not owed it twice. Replaces what was said before.
-        void holdOutside(VkDeviceSize bytes) { mHeldOutside = bytes; }
 
         /// The heap video memory is taken out of, whose budget the arena's cap is read against.
         std::uint32_t getVideoHeap() const { return mContent.mHeap; }
@@ -292,32 +275,24 @@ namespace Rtx
 
         /// Whether the driver states what this process holds and may hold (`VK_EXT_memory_budget`).
         /// Asked, and not read off the report's figures: a heap the process holds nothing on is
-        /// stated at nought, and a budget held to nought (`limitBudget`) reports nought.
+        /// stated at nought, and a budget held to nought (`MemoryBudget::limit`) reports nought.
         bool hasBudget() const { return mBudget; }
 
-        /// Holds every heap to `bytes` where the driver states more, or to the driver's word where nothing: for a run
-        /// that asks what a smaller card does, and for a test that drives content past the room. The arena's cap moves
-        /// with it and essential memory does not, which is never refused here.
-        void limitBudget(std::optional<VkDeviceSize> bytes);
+        /// What the arena's thread refuses a block past (`takeBlock`): what a run holds every heap to
+        /// (`MemoryBudget::limit`), every heap's most where it holds none. The one figure of the budget another thread
+        /// reads.
+        void setBlockLimit(VkDeviceSize bytes) { mBlockLimit = bytes; }
 
         /// Has the library ask the driver its budget again, which it otherwise does only every
         /// few dozen allocations. Before a decision about what content fits, so the decision is
         /// made against what the device says now.
         void refreshBudget(std::uint64_t frame);
 
-        /// What the device holds of its content's heap where that heap is the system's memory, nothing on a device with
-        /// memory of its own: what the host's sampler takes the device's share from (`Resource::MemoryArbiter`).
-        std::optional<VkDeviceSize> getSystemHeld() const;
-
-        /// What the host's sampler holds the device to, on a device whose memory is the system's
-        /// (`Resource::SystemShare`); nothing leaves it to its driver's word.
-        void setSystemBound(std::optional<VkDeviceSize> bound) { mSystemBound = bound; }
-
         /// Whether the device's memory is the system's: an integrated device, as its type states.
         bool isUnified() const { return mUnified; }
 
         /// What one essential owner's next growth takes, `bytes`, in place of the `was` it owed before (`OwedGrowth`):
-        /// the largest is kept free under the arena's cap (`getOwedOutside`).
+        /// the largest is kept free under the arena's cap (`MemoryBudget::getOwedOutside`).
         void owe(VkDeviceSize was, VkDeviceSize bytes) noexcept;
 
         /// The largest next growth one essential owner owes on the video heap.
@@ -329,15 +304,13 @@ namespace Rtx
         /// How many ranges stand, which is what a device may not be taken apart under.
         std::size_t getLiveCount() const;
 
-        /// Every heap of the device, what this allocator took out of each, and what the driver says
-        /// is left.
-        MemoryReport report() const;
+        /// Every heap of the device, what this allocator took out of each, and what the driver says is left, as the
+        /// library states it: no limit laid over it and no uses, which are the device's thread's
+        /// (`MemoryBudget::report`). **From any thread**, which is what a refused take describes itself with.
+        MemoryReport reportHeaps() const;
 
     private:
         friend class DeviceMemory;
-
-        /// The video heap's memory by use, as `report` states it.
-        MemoryUses uses() const;
 
         /// What a resource needs of an allocation, and whether the driver binds it to nothing but an
         /// allocation of its own, which the library would otherwise find out only inside a pool that
@@ -407,24 +380,13 @@ namespace Rtx
         /// has let go of. Atomic, as any thread buries.
         std::array<std::atomic<VkDeviceSize>, VK_MAX_MEMORY_HEAPS> mBuriedOwn{};
 
-        /// What `limitBudget` holds a heap to, for the arena's thread to refuse a block by: every heap's most where
-        /// it holds none.
+        /// `setBlockLimit`.
         std::atomic<VkDeviceSize> mBlockLimit = std::numeric_limits<VkDeviceSize>::max();
 
         /// What the essential owners owe their next growth on the video heap, by its largest (`OwedGrowth`).
         LargestOwed mOwed;
 
-        std::optional<VkDeviceSize> mBudgetLimit;
-        VkDeviceSize mFrameReserve = 0;
-
-        /// Whether the device's memory is the system's, and what the host's sampler holds it to then.
+        /// Whether the device's memory is the system's.
         bool mUnified = false;
-        std::optional<VkDeviceSize> mSystemBound;
-
-        /// `budget` held to `limitBudget`'s and the system's bound, whichever are less.
-        VkDeviceSize heldTo(VkDeviceSize budget) const;
-
-        /// What `holdOutside` was last told.
-        VkDeviceSize mHeldOutside = 0;
     };
 }

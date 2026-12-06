@@ -226,34 +226,12 @@ namespace Rtx
         /// The units, a bit each, a map past the diffuse stands at whose transform is not the diffuse's, which the
         /// device reads off the material's own row of them (`Shaders::GpuMaterialMaps::mTransforms`): none where every
         /// map is read through the diffuse's.
-        std::uint16_t getUnitsApart() const
-        {
-            const osg::Vec4f& diffuse = getTextureTransform();
-            std::uint16_t apart = 0;
-            for (const auto& [map, unit] : getUnitMaps())
-            {
-                if (map != sNoRow && mUnitTransforms[unit] != diffuse)
-                    apart = static_cast<std::uint16_t>(apart | (1u << unit));
-            }
-            return apart;
-        }
+        std::uint16_t getUnitsApart() const;
 
         /// Whether a map past the diffuse is read through a transform at all, which the device reads off the
         /// material's own row of them: where none is, such a map reads its own set untransformed, and the diffuse's
         /// point where it is the first set read through the diffuse's (`getUnitsApart`).
-        bool readsUnitTransforms() const
-        {
-            return std::ranges::any_of(getUnitMaps(), [&](const std::pair<TextureIndex, std::uint8_t>& map) {
-                return map.first != sNoRow && mUnitTransforms[map.second] != osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f);
-            });
-        }
-
-        /// The maps past the diffuse that stand at a unit of their own, each beside its unit.
-        std::array<std::pair<TextureIndex, std::uint8_t>, 6> getUnitMaps() const
-        {
-            return { { { mEmissive, mEmissiveUnit }, { mDark, mDarkUnit }, { mDetail, mDetailUnit },
-                { mDecal, mDecalUnit }, { mBump, mBumpUnit }, { mGloss, mGlossUnit } } };
-        }
+        bool readsUnitTransforms() const;
 
         /// Where this material's terrain layers sit in the scene's layer table. Empty for everything
         /// that is not terrain, which is all but a handful of materials in a cell, so the layered
@@ -345,27 +323,9 @@ namespace Rtx
         }
 
         /// Every texture slot this material names in its own right, each once, whichever of them
-        /// is set.
-        ///
-        /// **Beside the fields, because the list and the fields fall out of step nowhere else.**
-        /// What keeps a slot alive is the material row that names it, so a map missing from this
-        /// list is a slot freed under a live material and handed to the next texture that arrives.
-        /// A map added to the struct is added here, and `MaterialTable` adds the layers' own to what
-        /// this walks.
+        /// is set (`sMaterialMaps`). `MaterialTable` adds the layers' own to what this walks.
         template <class Visit>
-        void forEachTexture(Visit visit) const
-        {
-            visit(mDiffuse);
-            visit(mEmissive);
-            visit(mEnvironment);
-            visit(mDark);
-            visit(mNormal);
-            visit(mSpecular);
-            visit(mDetail);
-            visit(mDecal);
-            visit(mBump);
-            visit(mGloss);
-        }
+        void forEachTexture(Visit visit) const;
 
         /// Whether traversal has to stop and ask this material whether a hit is a hole — the one
         /// predicate the build marks an instance non-opaque by and the shader tests against. A
@@ -521,6 +481,64 @@ namespace Rtx
             };
         }
     };
+
+    /// One map a material names in its own right.
+    struct MaterialMapField
+    {
+        TextureIndex Material::* mMap;
+
+        /// The unit whose transform the map is read through off the mesh's coordinates, or null for a map read by
+        /// direction, which no unit places.
+        std::uint8_t Material::* mUnit;
+
+        /// Whether that unit is the map's own, past the diffuse's, which the diffuse's companions are read at.
+        bool mOwnUnit;
+    };
+
+    /// **Every map of a material, once, beside the fields, because the list and the fields fall out of step nowhere
+    /// else.** What keeps a slot alive is the material row that names it, so a map missing from a list is a slot
+    /// freed under a live material and handed to the next texture that arrives, or one held and never asked. Every
+    /// walk of a material's maps is a loop over this: a map added to the struct is added here. The placed maps
+    /// first, in the order two materials are compared map for map (`MaterialTable::readsAlike`).
+    inline constexpr std::array<MaterialMapField, 10> sMaterialMaps{ {
+        { .mMap = &Material::mDiffuse, .mUnit = &Material::mDiffuseUnit, .mOwnUnit = false },
+        { .mMap = &Material::mNormal, .mUnit = &Material::mDiffuseUnit, .mOwnUnit = false },
+        { .mMap = &Material::mSpecular, .mUnit = &Material::mDiffuseUnit, .mOwnUnit = false },
+        { .mMap = &Material::mEmissive, .mUnit = &Material::mEmissiveUnit, .mOwnUnit = true },
+        { .mMap = &Material::mDark, .mUnit = &Material::mDarkUnit, .mOwnUnit = true },
+        { .mMap = &Material::mDetail, .mUnit = &Material::mDetailUnit, .mOwnUnit = true },
+        { .mMap = &Material::mDecal, .mUnit = &Material::mDecalUnit, .mOwnUnit = true },
+        { .mMap = &Material::mBump, .mUnit = &Material::mBumpUnit, .mOwnUnit = true },
+        { .mMap = &Material::mGloss, .mUnit = &Material::mGlossUnit, .mOwnUnit = true },
+        { .mMap = &Material::mEnvironment, .mUnit = nullptr, .mOwnUnit = false },
+    } };
+
+    inline std::uint16_t Material::getUnitsApart() const
+    {
+        const osg::Vec4f& diffuse = getTextureTransform();
+        std::uint16_t apart = 0;
+        for (const MaterialMapField& map : sMaterialMaps)
+        {
+            if (map.mOwnUnit && this->*map.mMap != sNoRow && mUnitTransforms[this->*map.mUnit] != diffuse)
+                apart = static_cast<std::uint16_t>(apart | (1u << this->*map.mUnit));
+        }
+        return apart;
+    }
+
+    inline bool Material::readsUnitTransforms() const
+    {
+        return std::ranges::any_of(sMaterialMaps, [&](const MaterialMapField& map) {
+            return map.mOwnUnit && this->*map.mMap != sNoRow
+                && mUnitTransforms[this->*map.mUnit] != osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f);
+        });
+    }
+
+    template <class Visit>
+    void Material::forEachTexture(Visit visit) const
+    {
+        for (const MaterialMapField& map : sMaterialMaps)
+            visit(this->*map.mMap);
+    }
 
     /// One layer of a terrain material: a ground texture and the weights that place it. The
     /// device's own row, carried whole from the land record to the scene's layer run and the

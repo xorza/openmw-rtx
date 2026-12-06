@@ -5,16 +5,15 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/model/camerapath.hpp>
-#include <apps/rtxtool/model/cameratrack.hpp>
 #include <components/misc/worldposition.hpp>
 
 namespace RtxTool
 {
     namespace
     {
-        TrackKey keyAt(const Misc::WorldPosition& eye, bool rests = false)
+        PathPoint keyAt(const Misc::WorldPosition& eye, bool rests = false)
         {
-            return TrackKey{ .mEye = eye, .mRests = rests };
+            return PathPoint{ .mEye = eye, .mRests = rests };
         }
 
         /// **Along a line, a length is the distance.** Centripetal Catmull-Rom through eyes on one
@@ -24,7 +23,7 @@ namespace RtxTool
         /// half way along each is its middle.
         TEST(RtxCameraPathTest, alongALineALengthIsTheDistance)
         {
-            const std::vector<TrackKey> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
+            const std::vector<PathPoint> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
                 keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(3000, 0, 0)) };
             const CameraPath path(keys);
 
@@ -45,7 +44,7 @@ namespace RtxTool
         /// by other means, short of the curve only by what a chord cuts off its arc.
         TEST(RtxCameraPathTest, roundACornerEqualLengthsAreEqualSteps)
         {
-            const std::vector<TrackKey> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
+            const std::vector<PathPoint> keys{ keyAt(Misc::WorldPosition(0, 0, 0)),
                 keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath path(keys);
 
@@ -84,7 +83,7 @@ namespace RtxTool
         /// segment that goes nowhere is nought long and keeps its eye.
         TEST(RtxCameraPathTest, smoothThroughAnEyeItPassesBrokenWhereItStands)
         {
-            const std::vector<TrackKey> corner{ keyAt(Misc::WorldPosition(0, 0, 0)),
+            const std::vector<PathPoint> corner{ keyAt(Misc::WorldPosition(0, 0, 0)),
                 keyAt(Misc::WorldPosition(1000, 0, 0)), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath smooth(corner);
             const double before = smooth.getLength(0);
@@ -97,7 +96,7 @@ namespace RtxTool
             EXPECT_TRUE(smooth.restsAt(0));
             EXPECT_TRUE(smooth.restsAt(2));
 
-            const std::vector<TrackKey> held{ keyAt(Misc::WorldPosition(0, 0, 0)),
+            const std::vector<PathPoint> held{ keyAt(Misc::WorldPosition(0, 0, 0)),
                 keyAt(Misc::WorldPosition(1000, 0, 0), true), keyAt(Misc::WorldPosition(1000, 0, 0), true),
                 keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             const CameraPath stops(held);
@@ -109,7 +108,7 @@ namespace RtxTool
             for (std::size_t key = 0; key < 4; ++key)
                 EXPECT_TRUE(stops.restsAt(key)) << "key " << key;
 
-            const std::vector<TrackKey> resting{ keyAt(Misc::WorldPosition(0, 0, 0)),
+            const std::vector<PathPoint> resting{ keyAt(Misc::WorldPosition(0, 0, 0)),
                 keyAt(Misc::WorldPosition(1000, 0, 0), true), keyAt(Misc::WorldPosition(1000, 1000, 0)) };
             EXPECT_NEAR(CameraPath(resting).getLength(0), 1000.0, 1e-6) << "a resting key breaks the corner";
             EXPECT_GT(before, 1000.0 + 1.0) << "and a passing one rounds it";

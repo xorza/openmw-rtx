@@ -168,6 +168,23 @@ namespace Rtx
             EXPECT_EQ(second->mReconstruction.mUpscale, Upscale::Off) << "the menu after the trace reached the frame";
         }
 
+        /// **One residency frame is open at a time**: the report an open zeroes is the one the close adds to the
+        /// totals, so a frame opened inside another lost the outer one's counts and added the inner one's twice. An
+        /// open inside an open, and a close with none open, each end the process where asserts are on.
+        TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies)
+        {
+            NullRenderer renderer(optionsOf(8, 4));
+            Residency residency(renderer, SlotLayout{});
+            NullFeed feed;
+
+            Testing::expectAssertDies(
+                [&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened");
+            residency.openFrame(renderer, feed, {});
+            Testing::expectAssertDies(
+                [&] { residency.openFrame(renderer, feed, {}); }, "a residency frame opened inside another");
+            residency.closeFrame(renderer);
+        }
+
         /// What the null renderer says it holds is what an uploader decides by: a scene it was given
         /// is placed, not built again, and grown, not built again, as on a device.
         TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHolds)
@@ -175,19 +192,15 @@ namespace Rtx
             SceneIdentities identities;
             NullRenderer renderer(optionsOf(8, 4));
             SceneDesc scene(identities);
-            SceneUploader uploader;
             Residency residency(renderer, SlotLayout{});
             NullFeed feed;
             Testing::addModel(scene, VFS::Path::NormalizedView("textures/one.dds"));
 
             const auto hand = [&](const SceneSlot slot) {
                 residency.openFrame(renderer, feed, {});
-                const SceneUpload::Kind kind
-                    = uploader
-                          .hand(renderer,
-                              SceneUploader::Handing{
-                                  .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed })
-                          .mKind;
+                const SceneUpload::Kind kind = handScene(
+                    renderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed })
+                                                   .mKind;
                 residency.closeFrame(renderer);
                 feed.nextFrame();
                 return kind;
@@ -204,12 +217,8 @@ namespace Rtx
             const SceneSlot view = renderer.addViewScene();
             EXPECT_EQ(view, SceneSlot::view(0));
             EXPECT_EQ(renderer.describeHeld(view).mIdentity, SceneIdentity{});
-            SceneUploader viewUploader;
-            static_cast<void>(viewUploader
-                    .hand(renderer,
-                        SceneUploader::Handing{
-                            .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed })
-                    .mKind);
+            static_cast<void>(handScene(
+                renderer, SceneHanding{ .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed }));
             EXPECT_EQ(renderer.describeHeld(view).mIdentity, scene.getIdentity());
 
             residency.forgetScene(view, feed, renderer);

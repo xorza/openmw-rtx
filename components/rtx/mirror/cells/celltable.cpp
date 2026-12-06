@@ -194,7 +194,6 @@ namespace Rtx
 
     void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropped& dropped)
     {
-        mTarget = target;
         const CellGrid& grid = target.mGrid;
         for (CellRecord& record : mRecords)
         {
@@ -307,8 +306,8 @@ namespace Rtx
     {
         // **Room for every record's read first**: how many the reader filed since the last collect is its clock's,
         // and a list grown by that count reached the heap on a walk no state told from the one before.
-        makeRoomFor(cells, cells.size() + mRecords.size());
-        makeRoomFor(grass, grass.size() + mRecords.size());
+        reserveGrowing(cells, cells.size() + mRecords.size());
+        reserveGrowing(grass, grass.size() + mRecords.size());
         collectAs(mRecords, &CellRecord::mCellStage, cells);
         collectAs(mRecords, &CellRecord::mGrassStage, grass);
     }
@@ -323,9 +322,9 @@ namespace Rtx
         return adoptFirst(mRecords, &CellRecord::mGrassStage);
     }
 
-    std::optional<std::size_t> CellTable::findOwed(const ReadKind kind) const
+    std::optional<std::size_t> CellTable::findOwed(const ReadKind kind, const CellTarget& target) const
     {
-        const float band = kind == ReadKind::Cell ? mTarget.mBand : mTarget.mGrassBand;
+        const float band = kind == ReadKind::Cell ? target.mBand : target.mGrassBand;
         if (!(band > 0.0f))
             return std::nullopt;
 
@@ -333,7 +332,7 @@ namespace Rtx
         {
             const CellRecord& record = mRecords[at];
             const bool pending = kind == ReadKind::Cell ? isPending(record.mCellStage) : isPending(record.mGrassStage);
-            if (pending && mTarget.mGrid.withinReach(record.mCell, mTarget.mEye, band))
+            if (pending && target.mGrid.withinReach(record.mCell, target.mEye, band))
                 return at;
         }
         return std::nullopt;

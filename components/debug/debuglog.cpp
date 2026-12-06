@@ -10,6 +10,11 @@ namespace
     std::mutex sLock;
 }
 
+std::unique_lock<std::mutex> Debug::lockLog()
+{
+    return std::unique_lock(sLock);
+}
+
 Debug::Level Log::sMinDebugLevel = Debug::All;
 bool Log::sWriteLevel = false;
 

@@ -45,7 +45,7 @@ namespace Rtx
         held.mAsks.erase(std::ranges::unique(held.mAsks, {}, &RingAsk::mMaterial).begin(), held.mAsks.end());
 
         // Largest first, so the first is how far any placement reaches past the square.
-        held.mReachOut = held.mPlacements.empty() ? 0.0f : held.mPlacements.front().mRadius;
+        held.mReachOut = held.mPlacements.empty() ? 0.0f : held.referenceOf(held.mPlacements.front()).mRadius;
     }
 
     void RingAsks::askByDistance(
@@ -94,7 +94,7 @@ namespace Rtx
     void RingAsks::askFinest(HeldGrass& held)
     {
         mWornScratch.clear();
-        for (const Placement& placement : held.mPlacements)
+        for (const GrassPlacement& placement : held.mPlacements)
             if (placement.mStood.mMaterial != sNoRow)
                 mWornScratch.push_back(placement.mStood.mMaterial);
         std::ranges::sort(mWornScratch);

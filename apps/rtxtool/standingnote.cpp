@@ -30,12 +30,12 @@ namespace RtxTool
         constexpr double sLookAhead = 1000.0;
     }
 
-    void StandingNote::begin(const Stop& stop)
+    void StandingNote::begin(const Place& place)
     {
-        Stop& stood = mStood.emplace();
-        stood.mName = stop.mName;
-        stood.mNote = stop.mNote;
-        stood.mStand.mCell = stop.mStand.mCell;
+        Place& stood = mStood.emplace();
+        stood.mName = place.mName;
+        stood.mNote = place.mNote;
+        stood.mStand.mCell = place.mStand.mCell;
 
         // Where the player stands is noted with the eye, every frame: `take` says why.
         mNotedCell = ESM::RefId();
@@ -50,7 +50,7 @@ namespace RtxTool
         const Misc::WorldPosition at(camera.getPosition());
 
         // Assigned field by field into the note it already holds, which `begin` made.
-        Stop& stood = *mStood;
+        Place& stood = *mStood;
         stood.mStand.mEye = at;
 
         // The cell the player stands in now, and not the one the stop began in: a window walked through a door
@@ -88,7 +88,7 @@ namespace RtxTool
     {
         // No sky before a stop's first frame is drawn, rather than a place the run has not stood in
         // yet. `take` writes the eye, the hour and the weather together, so a note with one has all.
-        const Stop* const left = getLeft();
+        const Place* const left = getLeft();
         if (left == nullptr)
             return upscaler;
 

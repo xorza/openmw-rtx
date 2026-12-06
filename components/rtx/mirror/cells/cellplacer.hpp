@@ -148,7 +148,7 @@ namespace Rtx
         bool standsGround(const osg::Vec2i& cell) const;
 
         /// The placements of the cell at `cell`, standing or not, and none where it is not held.
-        std::span<const Placement> placementsIn(const osg::Vec2i& cell) const;
+        const HeldCell* heldCellAt(const osg::Vec2i& cell) const { return mCells.find(cell); }
 
         /// Lets go of every held cell `keep` refuses: its placements out of the top level, then
         /// `letGo(cell)` — for what the ring lent it — then its ground and its rows, whose sweep
@@ -212,25 +212,26 @@ namespace Rtx
         template <class Held, class Keep, class LetGo>
         std::size_t dropHeldUnless(CellRows<Held>& held, Keep keep, LetGo letGo);
 
-        /// Appends to `into` one placement for each part of `model` as `adopted` stands it, where
-        /// `ref`, the cell's `reference`th, stands the model, in `state`: what a cell's references
-        /// and a cell's grass share.
-        /// The placements of a part under a billboard go to `turned` as well, by their slot in `into`.
-        void appendPlacements(const PreparedModel& model, const CellHolds::HeldModel& adopted, const PreparedRef& ref,
-            std::uint32_t reference, const ReferenceState& state, std::vector<Placement>& into,
-            std::vector<TurnedPlacement>& turned) const;
+        /// Calls `stand(stood, at)` for each part of `model` as `adopted` stands it where `ref` stands the model, `at`
+        /// the part's index: what a cell's references and a cell's grass share. A part whose mesh the walk refused
+        /// is none.
+        template <class Stand>
+        void forEachPartOf(
+            const PreparedModel& model, const CellHolds::HeldModel& adopted, const PreparedRef& ref, Stand stand) const;
 
         /// Where `part` of `model` stands while its reference stands at `reference`: its place in the model, turned to
         /// the last eye where it stands under a billboard.
         WorldTransform standingOf(
             const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const;
 
-        /// Turns each of `turned`'s placements in `placements` to the last eye, and moves those that stand.
-        void turn(std::span<Placement> placements, std::span<const TurnedPlacement> turned);
+        /// Turns each of `turned`'s placements in `placements`, a cell's or its grass's, to the last eye, and moves
+        /// those that stand.
+        template <class Row>
+        void turn(std::span<Row> placements, std::span<const TurnedPlacement> turned);
 
-        /// Fills `held.mPlacements` from the cell's references, one per part of each model as
-        /// `holds` adopted it, disabled where a script said so, and sorted for `place`; and
-        /// `held.mLights` from the cell's lamps, with what the game said of each.
+        /// Fills `held.mReferences` from the cell's references, each with what the game said of it, and
+        /// `held.mPlacements` with one per part of each model as `holds` adopted it, in the reader's order for
+        /// `place`; and `held.mLights` from the cell's lamps, each on its reference.
         void adoptPlacements(const PreparedCell& cell, HeldCell& held, CellHolds& holds);
 
         /// Lets a cell's ground go: its slot and its rows.
@@ -264,28 +265,28 @@ namespace Rtx
         /// count of the table can see one.
         bool standsNoMore() const;
 
-        /// Calls `visit(placement, shown)` for every placement in the cells held that `match`es.
-        template <class Match, class Visit>
-        void forEachPlacementWhere(Match match, Visit visit);
-
-        /// Calls `change(state)` for every reference state in the cells held that `match`es, a
-        /// placement's and a lamp's, and restands each placement changed.
+        /// Calls `change(state)` for every reference in the cells held whose state `match`es, and restands its
+        /// placements. Its lamp reads the state on the next walk.
         template <class Match, class Change>
         void changeReferencesWhere(Match match, Change change);
 
-        /// The same for the states of `refnum` alone, found through each cell's
-        /// `HeldCell::mByReference`.
+        /// The same for `refnum` alone, found through each cell's `HeldCell::mByRefNum`.
         template <class Change>
         void changeReference(ESM::RefNum refnum, Change change);
+
+        /// The references of `cell` numbered `refnum`, as indices into `HeldCell::mReferences`: one, or none.
+        static std::span<const std::uint32_t> referencesOf(const HeldCell& cell, ESM::RefNum refnum);
 
         /// Stands every placement and the light of `refnum` in `cell` through `transform`, or
         /// through the content's own where it is null, and away where `away` says, restanding what
         /// stood. Whether `cell` holds any of it.
         bool standAt(HeldCell& cell, ESM::RefNum refnum, const osg::Matrixf* transform, bool away);
 
-        /// Stands or drops the placement by `stands`, where the size rule or the groundcover's reach
-        /// has it `shown`, counting it in `standing`.
-        void restand(Placement& placement, bool shown, std::uint32_t& standing);
+        /// Stands or drops `stood` as `wanted` says, counting it in `standing`.
+        void restand(Stood& stood, bool wanted, std::uint32_t& standing);
+
+        /// Stands or drops every placement of `reference` the size rule shows, by what the game says of it now.
+        void restand(HeldCell& cell, const HeldReference& reference);
 
         /// Puts `stood` in the top level under the ring's name and counts it in `standing`, and
         /// takes it out again. Dropping what does not stand is nothing.

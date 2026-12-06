@@ -42,6 +42,7 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/gui/guitextures.hpp>
 #include <components/rtxvulkan/picturetracer.hpp>
@@ -606,6 +607,7 @@ namespace Rtx
             SceneIdentities identities;
             const Device& device = mProbe.getDevice();
             MemoryAllocator& memory = device.getMemory();
+            MemoryBudget& budget = device.getBudget();
             const std::uint32_t heap = memory.getVideoHeap();
             const RadianceWidth radiance = mRenderer.getProfile().mRadianceWidth;
             const auto chainAt = [&](std::uint32_t width, std::uint32_t height) {
@@ -617,23 +619,23 @@ namespace Rtx
             device.collectIdle();
             const VkExtent2D room = mProbe.getPictureRoom();
             const std::uint32_t wider = room.width + 16;
-            const VkDeviceSize reserve = memory.getFrameReserve();
+            const VkDeviceSize reserve = budget.getFrameReserve();
             const VkDeviceSize held = memory.getHeld(heap, MemoryUse::Frame);
 
             mRenderer.reservePicture(wider, 1);
             EXPECT_EQ(mProbe.getPictureRoom().width, wider);
             EXPECT_EQ(mProbe.getPictureRoom().height, room.height) << "a lower view shrank the room";
             const VkDeviceSize grownBy = chainAt(wider, room.height) - chainAt(room.width, room.height);
-            EXPECT_EQ(memory.getFrameReserve() - reserve, grownBy)
+            EXPECT_EQ(budget.getFrameReserve() - reserve, grownBy)
                 << "the reserve did not grow by the chain at the wider room";
             device.waitIdle();
             device.collectIdle();
             EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame) - held, grownBy)
                 << "the room was counted and not made, or made and not counted";
 
-            const VkDeviceSize grown = memory.getFrameReserve();
+            const VkDeviceSize grown = budget.getFrameReserve();
             mRenderer.reservePicture(8, 8);
-            EXPECT_EQ(memory.getFrameReserve(), grown) << "a room inside the last one moved the reserve";
+            EXPECT_EQ(budget.getFrameReserve(), grown) << "a room inside the last one moved the reserve";
 
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
@@ -651,16 +653,16 @@ namespace Rtx
         TEST_F(RtxGuiDrawTest, aPicturesRoomBuildsNoWorldAgain)
         {
             SceneIdentities identities;
-            MemoryAllocator& memory = mProbe.getDevice().getMemory();
+            MemoryBudget& budget = mProbe.getDevice().getBudget();
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
             ASSERT_TRUE(mProbe.holdsScene(SceneSlot::world()));
 
-            const VkDeviceSize reserve = memory.getFrameReserve();
-            const Testing::BudgetLimit limit(memory, VkDeviceSize{ 1 });
-            ASSERT_EQ(memory.contentCap(SlotLayout{}.mChunkBytes), 0u) << "a budget of a byte leaves content room";
+            const VkDeviceSize reserve = budget.getFrameReserve();
+            const Testing::BudgetLimit limit(budget, VkDeviceSize{ 1 });
+            ASSERT_EQ(budget.contentCap(SlotLayout{}.mChunkBytes), 0u) << "a budget of a byte leaves content room";
             mRenderer.reservePicture(mProbe.getPictureRoom().width + 16, mProbe.getPictureRoom().height);
-            EXPECT_GT(memory.getFrameReserve(), reserve)
+            EXPECT_GT(budget.getFrameReserve(), reserve)
                 << "the reserve did not move, so nothing was asked of the world";
             EXPECT_TRUE(mProbe.holdsScene(SceneSlot::world())) << "a picture's room built the world again";
         }

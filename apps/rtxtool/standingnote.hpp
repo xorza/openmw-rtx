@@ -17,9 +17,9 @@ namespace RtxTool
     class StandingNote
     {
     public:
-        /// Starts the note of `stop`: its name, its note and its cell. The eye and the sky are the
+        /// Starts the note of a stop at `place`: its name, its note and its cell. The eye and the sky are the
         /// frame's, from the next `take`.
-        void begin(const Stop& stop);
+        void begin(const Place& place);
 
         /// Notes the frame just drawn: where the eye stood, the sky over it, and `air`, where the
         /// renderer's clocks stood for it.
@@ -35,16 +35,16 @@ namespace RtxTool
         /// stop has begun and been noted, which in a run nobody plays is at the stop's end.
         std::string_view describeTitle(std::string_view upscaler);
 
-        /// Where the run was left, as a stop that would put a camera back there, or null where no
+        /// Where the run was left, as a place that would put a camera back there, or null where no
         /// frame of a stop was noted.
-        const Stop* getLeft() const
+        const Place* getLeft() const
         {
             return mStood.has_value() && mStood->mStand.mEye.has_value() ? &*mStood : nullptr;
         }
 
     private:
         /// The note itself. The weather is assigned per frame into room the string already has.
-        std::optional<Stop> mStood;
+        std::optional<Place> mStood;
 
         /// What was crossing into that weather on the same frame, and how far. Beside the note and
         /// not in it, because a stop names the weather it stands under, and what is arriving is the

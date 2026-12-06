@@ -15,7 +15,7 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
-#include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/place.hpp>
 #include <components/misc/constants.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
@@ -53,9 +53,9 @@ namespace RtxTool
                 ? std::optional<std::int32_t>(standing->getCell()->getGridX())
                 : std::nullopt,
             .mMeasured = measured,
-            .mEndNs
-            = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch())
-                .count(),
+            // Where the span this frame closed ended, and not now, a walk and a trace of this frame later: the
+            // stamp a profile is cut by is latest exactly where a frame placed a cell.
+            .mEndNs = std::chrono::duration_cast<std::chrono::nanoseconds>(report.mArrived.time_since_epoch()).count(),
             .mBelowWant = report.mResidency.mBelowWant,
             .mCellsAdoptedInReach = report.mWalked.mFound.mCellsAdoptedInReach,
             .mLevelSteps = report.mResidency.mLevelSteps,
@@ -68,7 +68,7 @@ namespace RtxTool
         mNote.take(air);
         const MWBase::World& world = *MWBase::Environment::get().getWorld();
         FindingPlace place{ .mLeg = std::string(leg), .mFrame = frame };
-        if (const Stop* stood = mNote.getLeft())
+        if (const Place* stood = mNote.getLeft())
             place.mStood = *stood;
         FindingSky sky;
         sky.mLeft = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId()).value_or(Rtx::Weather::Clear);

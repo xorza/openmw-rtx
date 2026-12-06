@@ -6,29 +6,31 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
+#include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 
 namespace Rtx::Testing
 {
-    BudgetLimit::BudgetLimit(MemoryAllocator& memory, const VkDeviceSize bytes)
-        : mMemory(memory)
+    BudgetLimit::BudgetLimit(MemoryBudget& budget, const VkDeviceSize bytes)
+        : mBudget(budget)
     {
-        mMemory.limitBudget(bytes);
+        mBudget.limit(bytes);
     }
 
     BudgetLimit::~BudgetLimit()
     {
-        mMemory.limitBudget(std::nullopt);
+        mBudget.limit(std::nullopt);
     }
 
     VkDeviceSize budgetForCap(const Device& device, const VkDeviceSize cap)
     {
-        MemoryAllocator& memory = device.getMemory();
-        if (!memory.hasBudget())
+        if (!device.getMemory().hasBudget())
             throw std::runtime_error("a device with no budget extension cannot say what the heap holds");
+        MemoryBudget& memory = device.getBudget();
 
         // The cap is the budget less what stands outside the arena and what that owes, which no budget moves: read
         // under the driver's own budget, where the cap stands above nought, it says what a budget for `cap` is.
-        memory.limitBudget(std::nullopt);
+        memory.limit(std::nullopt);
         const VkDeviceSize budget = memory.getVideoBudget().mBudget;
         const VkDeviceSize under = memory.contentCap(SlotLayout{}.mChunkBytes);
         if (under == 0)

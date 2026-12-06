@@ -54,6 +54,13 @@ namespace Rtx::Shaders
 #ifdef RTX_HOST
     static_assert(sizeof(DigestConstants) == 32, "DigestConstants must be scalar-packed on every side");
 }
+#else
+/// Whether `slot` is among `slots`, a bit a slot: the one statement of it, for the digest and for the two
+/// kernels that look over the same slots for what is not finite.
+bool bound(uint slots, uint slot)
+{
+    return (slots & (1u << slot)) != 0u;
+}
 #endif
 
 #endif

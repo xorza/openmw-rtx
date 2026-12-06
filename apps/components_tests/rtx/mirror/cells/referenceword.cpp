@@ -99,15 +99,14 @@ namespace Rtx
             EXPECT_FALSE(word.standsBy(word.heard(sDoor, Terrain::sNoGate)));
 
             // The day-night mode: a placement of the night's child stands at night and not by day.
-            Placement lit;
-            lit.mModes = NightDayModes::only(NightDayMode::ExteriorNight);
-            lit.mState = word.heard(sCrate, Terrain::sNoGate);
-            EXPECT_FALSE(word.stands(lit)) << "the default mode shows the night's child";
+            const NightDayModes lit = NightDayModes::only(NightDayMode::ExteriorNight);
+            ReferenceState crate = word.heard(sCrate, Terrain::sNoGate);
+            EXPECT_FALSE(word.stands(lit, crate)) << "the default mode shows the night's child";
             EXPECT_TRUE(word.setNightDay(NightDayMode::ExteriorNight));
             EXPECT_FALSE(word.setNightDay(NightDayMode::ExteriorNight)) << "the mode told twice changed twice";
-            EXPECT_TRUE(word.stands(lit));
-            lit.mState.mDisabled = true;
-            EXPECT_FALSE(word.stands(lit));
+            EXPECT_TRUE(word.stands(lit, crate));
+            crate.mDisabled = true;
+            EXPECT_FALSE(word.stands(lit, crate));
 
             word.forget();
             EXPECT_FALSE(word.heard(sLantern, Terrain::sNoGate).mDisabled);

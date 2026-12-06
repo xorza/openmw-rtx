@@ -68,7 +68,7 @@ namespace Rtx
             const Device& device = *mHarness.mDevice;
             const Checkpoint checkpoint{ "probe", 9 };
             getPool().submitAndWait(
-                [&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, &checkpoint); });
+                [&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, checkpoint); });
             const bool marks = device.getPhysicalDevice().hasOptionalExtension(VK_AMD_BUFFER_MARKER_EXTENSION_NAME);
 
             const VkFenceCreateInfo unsignalled{
@@ -91,7 +91,7 @@ namespace Rtx
             // A picture's checkpoint names the picture, and not a frame.
             const Checkpoint picture{ "probe", sPictureCheckpoint | 4 };
             getPool().submitAndWait(
-                [&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, &picture); });
+                [&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, picture); });
             if (marks)
                 Testing::expectDies([&] { awaitVk(device, fence, "a submit nobody made", 1'000'000ull); },
                     "the top of the pipe last passed `probe` of picture 4");

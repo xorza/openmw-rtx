@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <span>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
@@ -16,6 +17,7 @@
 #include <components/settings/values.hpp>
 
 #include "fogmanager.hpp"
+#include "ripplerules.hpp"
 
 namespace MWRender
 {
@@ -79,7 +81,7 @@ namespace MWRender
         described.mRoom = place.mRoom;
 
         described.mWater = mWater;
-        described.mUnderwater = mWater.isUnderwater(sources.mEyePosition);
+        described.mUnderwater = mWater.isUnderwater(sources.mEyePosition.z());
         described.mAir
             = { sources.mFog.getFogColor(false), sources.mFog.getFogStart(false), sources.mFog.getFogEnd(false) };
         described.mWaterFog
@@ -99,9 +101,9 @@ namespace MWRender
         return described;
     }
 
-    const SceneFrame& FrameDescriber::describe(const FrameSources& sources)
+    const SceneFrame& FrameDescriber::make(const FrameSources& sources, const FramePlace& place, const Stepped& stepped)
     {
-        mWorld = describeWorld(sources, placeOfPlayer());
+        mWorld = describeWorld(sources, place);
         mEye = sources.mEye;
         mEye.mProjectionMatrix = mProjection;
         mEye.mProjectionShift = mProjectionShift;
@@ -115,10 +117,23 @@ namespace MWRender
             .mEye = mEye,
             .mTerrain = sources.mTerrain,
             .mObjectStorage = sources.mObjectStorage,
-            .mDeltaTime = mDeltaTime,
-            .mPaused = mPaused,
-            .mJumped = mJumped,
+            .mDeltaTime = stepped.mDeltaTime,
+            .mPaused = stepped.mPaused,
+            .mJumped = stepped.mJumped,
+            .mRings = stepped.mRings,
         });
+        return *mFrame;
+    }
+
+    const SceneFrame& FrameDescriber::describe(const FrameSources& sources)
+    {
+        // Decided here, on the main thread and before any renderer draws, so none asks the world who wades while
+        // the scripts' worker runs.
+        const MWBase::World& world = *MWBase::Environment::get().getWorld();
+        const std::span<const WaterRing> rings
+            = mWakes.decide(mWater, !mPaused, [&](const MWWorld::ConstPtr& actor) { return isWading(world, actor); });
+        const SceneFrame& frame = make(sources, placeOfPlayer(),
+            Stepped{ .mDeltaTime = mDeltaTime, .mPaused = mPaused, .mJumped = mJumped, .mRings = rings });
 
         // **A frame no update stepped stood still.** The engine updates the world only while a game
         // runs, and describes every frame: the main menu's kept the last step it was handed, or
@@ -128,31 +143,13 @@ namespace MWRender
         mPaused = true;
 
         mDescribed = true;
-        return *mFrame;
+        return frame;
     }
 
     const SceneFrame& FrameDescriber::describeStill(const FrameSources& sources, const MWWorld::CellStore& destination)
     {
         assert(!mDescribed && "a still frame described while the frame described spans the jumps");
-        mWorld = describeWorld(sources, placeOf(*destination.getCell()));
-        mEye = sources.mEye;
-        mEye.mProjectionMatrix = mProjection;
-        mEye.mProjectionShift = mProjectionShift;
-
-        mFrame.emplace(SceneFrame{
-            .mScene = sources.mScene,
-            .mWhen = sources.mWhen,
-            .mSky = MWBase::Environment::get().getWorld()->getSkyState(),
-            .mPrecipitation = sources.mPrecipitation,
-            .mWorld = mWorld,
-            .mEye = mEye,
-            .mTerrain = sources.mTerrain,
-            .mObjectStorage = sources.mObjectStorage,
-            .mDeltaTime = 0.0f,
-            .mPaused = true,
-            .mJumped = {},
-        });
-        return *mFrame;
+        return make(sources, placeOf(*destination.getCell()), Stepped{});
     }
 
     const SceneFrame& FrameDescriber::get() const

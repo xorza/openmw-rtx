@@ -21,7 +21,7 @@ namespace Rtx
         FrameSlot mSlot;
 
         /// Null for a picture inside the interface, which is not timed —
-        /// `VulkanRenderer::placeScene` says why.
+        /// `VulkanRenderer::handOver` says why.
         GpuTimer* mTimer = nullptr;
 
         /// What writes `mSlot`'s copy of every host-written table, into a batch the caller defers

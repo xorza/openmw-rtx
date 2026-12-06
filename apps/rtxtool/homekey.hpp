@@ -24,7 +24,7 @@ namespace Rtx
 
 namespace RtxTool
 {
-    struct Stop;
+    struct Place;
 
     /// What Home does in a window: keeps the frame it went down on. The note of that frame is printed, the
     /// picture is written with the note inside as the PNG's `Description`, and the note is appended to a
@@ -63,7 +63,7 @@ namespace RtxTool
         /// pictures written since the last frame, keeps the note where Home asked for this frame,
         /// and hands the picture over, at `extents`, where the device's copy of that frame is in
         /// `report`.
-        void answer(const Stop* left, const MWRender::FrameReport& report, const Rtx::FrameExtents& extents);
+        void answer(const Place* left, const MWRender::FrameReport& report, const Rtx::FrameExtents& extents);
 
     private:
         /// Who may touch a room: the frame while it is `Empty` or `Developed`, the writer while it is

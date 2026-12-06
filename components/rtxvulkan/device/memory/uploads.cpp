@@ -7,6 +7,9 @@
 
 #include <volk.h>
 
+#include "barriers.hpp"
+#include "imageuse.hpp"
+
 namespace Rtx
 {
     void appendRun(std::vector<CopyRun>& into, const CopyRun& run)
@@ -47,20 +50,20 @@ namespace Rtx
 
     void Uploads::writeBytes(const Buffer& into, const VkDeviceSize offset, const std::span<const std::byte> bytes)
     {
-        assert(into.getKind() == BufferKind::HostWritten && "a write through `Uploads` into another kind");
+        assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
 
-        // No bytes are no copy (`stageInto`), and nothing to order after it.
+        // No bytes are no copy (`Batch::stageInto`), and nothing to order after it.
         if (bytes.empty())
             return;
 
-        stageInto(mBatch, into, offset, bytes);
+        mBatch.stageInto(into, offset, bytes);
         mUnordered = true;
     }
 
     void Uploads::writeRuns(
         const Buffer& into, const std::span<const std::byte> source, const std::span<const CopyRun> runs)
     {
-        assert(into.getKind() == BufferKind::HostWritten && "a write through `Uploads` into another kind");
+        assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
         assert(std::ranges::all_of(runs, [&](const CopyRun& run) { return run.mFrom + run.mSize <= source.size(); })
             && "a run past the end of what it is written from");
 
@@ -73,7 +76,7 @@ namespace Rtx
 
     std::span<std::byte> Uploads::lend(const Buffer& into, const VkDeviceSize offset, const VkDeviceSize size)
     {
-        assert(into.getKind() == BufferKind::HostWritten && "a write through `Uploads` into another kind");
+        assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
 
         if (size == 0)
             return {};
@@ -91,7 +94,9 @@ namespace Rtx
         if (!mUnordered)
             return;
 
-        orderStagedWrites(mBatch);
+        // One dependency for a run of writes that are read together, rather than one barrier a buffer. A write too:
+        // the skin pass writes the posed normals over the bind normals staged into them.
+        handOver(mBatch.getCommands(), Use::sBufferCopyWrite, Use::sBufferAnyReadWrite);
         mUnordered = false;
     }
 }

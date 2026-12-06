@@ -1,14 +1,19 @@
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include <osg/Drawable>
+#include <osg/Geometry>
 #include <osg/Matrixf>
+#include <osg/StateSet>
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 #include <osg/Vec4i>
 
+#include <apps/components_tests/rtx/support/geometry.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/constants.hpp>
@@ -18,6 +23,9 @@
 #include <components/rtx/mirror/cells/held.hpp>
 #include <components/rtx/mirror/cells/prepared.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/materialresolver.hpp>
+#include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/sceneutil/lightcommon.hpp>
@@ -183,6 +191,85 @@ namespace Rtx
             EXPECT_EQ(lit(), 0u) << "the game's own cell lit a lamp of the ring's";
             EXPECT_EQ(placer.dropUnless([](const HeldCell&) { return false; }, [](const HeldCell&) {}), 1u);
             EXPECT_TRUE(scene.isEmpty());
+        }
+
+        /// What a ring adopts through where no walk stands behind it: one drawable answered with no row, as the
+        /// walk answers one it refused, and every other with `mMesh`.
+        class OneRefused final : public SceneAdopter
+        {
+        public:
+            OneRefused(SceneDesc& scene, const osg::Drawable& refused, const MeshIndex mesh)
+                : mScene(scene)
+                , mRefused(refused)
+                , mMesh(mesh)
+            {
+            }
+
+            MaterialResolver::Resolved adoptMaterial(
+                const MaterialReading&, std::span<const osg::StateSet* const>, std::span<const FlippedMap>) override
+            {
+                return {};
+            }
+
+            MeshIndex adoptMesh(const osg::Drawable& drawable, const PackedMesh&) override
+            {
+                return &drawable == &mRefused ? MeshIndex(sNoRow) : mMesh;
+            }
+
+            void releaseMesh(const osg::Drawable&) override {}
+            void releaseMaterial(const osg::StateSet*) override {}
+            SceneDesc& getScene() override { return mScene; }
+            ExtractionStats& getStats() override { return mStats; }
+
+        private:
+            SceneDesc& mScene;
+            const osg::Drawable& mRefused;
+            MeshIndex mMesh;
+            ExtractionStats mStats;
+        };
+
+        /// **A part whose mesh the walk refused is no placement, and its model's other parts stand**: a reference
+        /// of a model of two parts, the first adopted with no row. The cell holds one placement, which stands in
+        /// the reach, and a placement of no row indexed the mesh table at its end.
+        TEST(RtxCellPlacerTest, aPartWithNoMeshRowIsNoPlacement)
+        {
+            SceneIdentities identities;
+            SceneDesc scene{ identities };
+            const MeshIndex mesh = Testing::addQuadMesh(scene);
+
+            PreparedModel model;
+            model.mRadius = 500.0f;
+            for (std::uint32_t part = 0; part < 2; ++part)
+            {
+                PreparedPart& made = model.mParts.emplace_back();
+                made.mDrawable = new osg::Geometry;
+            }
+
+            PreparedCell cell;
+            cell.mCell = osg::Vec2i(3, 0);
+            cell.mModels.push_back(&model);
+            cell.mRefs.push_back(PreparedRef{ .mModel = 0,
+                .mRefNum = ESM::RefNum{ 41, 1 },
+                .mTransform = osg::Matrixf::translate(3.5f * sCellSize, 0.5f * sCellSize, 0.0f),
+                .mRadius = 500.0f });
+
+            CellHolds holds;
+            OneRefused adopter(scene, *model.mParts[0].mDrawable, mesh);
+            ++holds.know(model).mNamed;
+            holds.adoptParts(holds.knownOf(model), adopter);
+            ASSERT_EQ(holds.knownOf(model).mParts.size(), 2u);
+            ASSERT_EQ(holds.knownOf(model).mParts[0].mMesh, sNoRow);
+
+            CellPlacer placer(scene);
+            ExtractionStats stats;
+            const WorldAround around = aroundOrigin();
+            placer.holdCell(cell, around, stats, holds);
+            scene.clearPlacement();
+            placer.place(around, {}, std::nullopt);
+            EXPECT_EQ(scene.placements().getCounts().mPlaced, 1u);
+
+            placer.dropUnless([](const HeldCell&) { return false; }, [](const HeldCell&) {});
+            EXPECT_EQ(scene.placements().getCounts().mPlaced, 0u);
         }
     }
 }

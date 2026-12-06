@@ -28,6 +28,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
@@ -126,9 +127,15 @@ namespace Rtx::Testing
             // anything was ever binned into it.
             const SpriteShadePass shading(device);
             const SpriteBinPass binning(device);
-            const SpriteBin bin(device, shading, binning);
-            addressed.mSprites = bin.getTables().mSprites;
-            addressed.mSpriteTileList = bin.getTables().mTileList;
+            SpriteBin bin(device, shading, binning);
+            SpriteTables binned;
+            pool.submitAndWait([&](VkCommandBuffer commands) {
+                binned = bin.take(commands, SpriteSource{},
+                    Testing::makeCamera(osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(), 60.0f, 16, 16, 1000.0f)
+                        .mEyes.mWorld);
+            });
+            addressed.mSprites = binned.mSprites;
+            addressed.mSpriteTileList = binned.mTileList;
 
             struct Named
             {
@@ -185,7 +192,7 @@ namespace Rtx::Testing
             std::vector<MeshIndex> everyMesh;
             Batch setup(getPool());
             SceneBuffers buffers(
-                getDevice(), setup, scene, everyIndexBelow(scene.meshes().getRows().size(), everyMesh), {}, 1, room);
+                getDevice(), setup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1, room);
             setup.flush();
             const VkDeviceSize made = buffers.getBytes();
 
@@ -239,7 +246,7 @@ namespace Rtx::Testing
             const TextureData first = describeTexel(redTexel, TextureIndex(0));
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, std::span(&first, 1));
 
-            // Handed over, as `SceneUploader` ends every hand-over: what arrives next is only what
+            // Handed over, as `handScene` ends every hand-over: what arrives next is only what
             // follows. In a frame of its own, ended untraced: the two placements below are the next frame's
             // (`frameOpensMax`).
             scene.clearArrivals();
@@ -263,7 +270,7 @@ namespace Rtx::Testing
             TextureData second = describeTexel(blueTexel, scene.materials().getRows()[blue].mDiffuse);
             second.mName = "blue";
             {
-                const Testing::BudgetLimit none(mProbe.getDevice().getMemory(), 0);
+                const Testing::BudgetLimit none(mProbe.getDevice().getBudget(), 0);
                 Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), scene, std::span(&second, 1));
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
             }

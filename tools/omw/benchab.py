@@ -3,7 +3,10 @@
 then N legs of each side in turn, a then b, so what the card drifts by over the run falls on both alike. Each
 zone and each of the host's rows, by its median and its p99 over the legs, beside the spread of the legs' own
 medians: a difference the spread does not exceed is no difference. Every leg keeps its record and its log, under
-`--out` or a folder of its own."""
+`--out` or a folder of its own.
+
+**A leg that ran under another premise ends the run** (`refuse_unlike`), as each record is read: the table is one
+switch's difference only while nothing else differs."""
 
 import contextlib
 import statistics
@@ -19,6 +22,15 @@ from omw.system import Refusal, Switches, named_path, read_text, temporary_folde
 # How many legs a side runs where the line names none: enough that the median of their medians is not one
 # leg's luck, few enough that the run stays minutes.
 DEFAULT_LEGS = 5
+
+# What a record's header says of the heap on huge pages, as a share. **Compared as whether any stood**: the share
+# moves leg to leg with what the system could give, and a frame's time follows whether its tables stood on them.
+HUGE_PAGE_SHARE = "hugePageShare"
+HUGE_PAGES = "huge pages"
+
+# What the two sides share whatever the switch: a build with asserts, a run under the validation layers, a remote
+# session and huge pages each cost frames of their own. The rest of a header is the switch's to change.
+SHARED_BY_SIDES = ("asserts", "validation", "session", HUGE_PAGES)
 
 
 @dataclass(frozen=True)
@@ -51,6 +63,35 @@ def plan(args: list[str]) -> Plan:
     return Plan(sides_of(asked.ab), asked.legs, asked.out, tuple(rest))
 
 
+def premise(header: dict) -> dict:
+    """What a leg ran under, as two legs are compared by it: its record's header, the huge pages as whether any
+    stood."""
+    told = {key: value for key, value in header.items() if key != HUGE_PAGE_SHARE}
+    told[HUGE_PAGES] = float(header.get(HUGE_PAGE_SHARE, 0.0)) > 0.0
+    return told
+
+
+def refuse_unlike(sides: tuple[Side, Side], headers: tuple[list[dict], list[dict]]) -> None:
+    """Raises `Refusal`, naming the premise, where two legs of one side ran under headers that differ in anything
+    (`premise`), or the two sides differ in what no switch is about (`SHARED_BY_SIDES`). A side's legs are held
+    against its first, and the sides by their firsts, so every pair is covered once each side agrees with itself."""
+    premises = tuple([premise(header) for header in legs] for legs in headers)
+    for side, legs in zip(sides, premises, strict=True):
+        for index, leg in enumerate(legs[1:], start=2):
+            for key in sorted(leg.keys() | legs[0].keys()):
+                if leg.get(key) != legs[0].get(key):
+                    raise Refusal(f"{side.label}-{index} ran under another `{key}` than {side.label}-1, "
+                                  f"{leg.get(key)!r} against {legs[0].get(key)!r}: a side's legs measure one thing")
+    if not premises[0] or not premises[1]:
+        return
+    a, b = sides
+    for key in SHARED_BY_SIDES:
+        first, second = premises[0][0].get(key), premises[1][0].get(key)
+        if first != second:
+            raise Refusal(f"{a.label} and {b.label} ran under different `{key}`, {first!r} against {second!r}: "
+                          f"the difference between them would not be the switch's")
+
+
 def read_rows(record: Record) -> dict[str, dict[str, tuple[float, float]]]:
     """Each place's zones and host rows in one leg's record (`omw.record`): by place, then by row, the
     median and the p99. A zone is named as the report names it, a host row with its `Ms` dropped and `cpu `
@@ -68,7 +109,9 @@ def read_rows(record: Record) -> dict[str, dict[str, tuple[float, float]]]:
 
 
 def gather(legs: list[dict[str, dict[str, tuple[float, float]]]]) -> dict[str, dict[str, Row]]:
-    """A side's legs, row by row: a row met on fewer legs than all is left out, as no median of it is whole."""
+    """A side's legs, row by row: a row met on fewer legs than all is left out, as no median of it is whole. **The
+    lower median**, a figure some leg measured: between an even count's middle two, the mean is a time no leg ran
+    at."""
     gathered: dict[str, dict[str, Row]] = {}
     for place in legs[0]:
         rows: dict[str, Row] = {}
@@ -77,7 +120,7 @@ def gather(legs: list[dict[str, dict[str, tuple[float, float]]]]) -> dict[str, d
             if len(figures) != len(legs):
                 continue
             medians = [median for median, _ in figures]
-            rows[name] = Row(statistics.median(medians), statistics.median(p99 for _, p99 in figures),
+            rows[name] = Row(statistics.median_low(medians), statistics.median_low(p99 for _, p99 in figures),
                              max(medians) - min(medians))
         gathered[place] = rows
     return gathered
@@ -128,12 +171,16 @@ def ab(build: Build, args: list[str]) -> int:
         if not leg(asked.sides[0], "warmup", None):
             return 1
         read: tuple[list, list] = ([], [])
+        headers: tuple[list[dict], list[dict]] = ([], [])
         for index in range(1, asked.legs + 1):
             for at, side in enumerate(asked.sides):
                 record = out / f"{side.label}-{index}.jsonl"
                 if not leg(side, f"{side.label}-{index}", record):
                     return 1
-                read[at].append(read_rows(read_record(read_text(record))))
+                written = read_record(read_text(record))
+                headers[at].append(written.header)
+                refuse_unlike(asked.sides, headers)
+                read[at].append(read_rows(written))
 
         print(table(asked.sides, gather(read[0]), gather(read[1])))
         print(f"\nthe legs are in {out}")

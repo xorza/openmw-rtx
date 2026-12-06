@@ -358,12 +358,12 @@ namespace RtxTool
         return held;
     }
 
-    bool FrameHashes::probeMoved(const std::string_view view, const Rtx::FrameDigest& probe) const
+    std::optional<bool> FrameHashes::probeMoved(const std::string_view view, const Rtx::FrameDigest& probe) const
     {
         const auto first = std::find_if(
             mFrames.begin(), mFrames.end(), [&](const Frame& frame) { return frame.mView == view && frame.mPictured; });
         if (first == mFrames.end())
-            return false;
+            return std::nullopt;
 
         return std::ranges::any_of(std::array{ Rtx::Channel::Surface, Rtx::Channel::Motion }, [&](Rtx::Channel still) {
             return probe.mImages[Rtx::indexOf(still)] != first->mTraced[Rtx::indexOf(still)];

@@ -28,11 +28,13 @@ namespace Rtx
             return [value](Reading& reading) { reading.mValue = value; };
         }
 
-        /// **A growing reserve doubles past an exact one**: room for 3 from none is 3, for 4 is twice 3, and for 5 or
-        /// fewer is what stands.
+        /// **A growing reserve doubles past an exact one**: nothing for none, room for 3 from none is 3, for 4 is
+        /// twice 3, and for 5 or fewer is what stands.
         TEST(RtxScratchTest, aGrowingReserveTakesTheCountOrTwiceTheRoomWhicheverIsMore)
         {
             std::vector<std::int32_t> values;
+            reserveGrowing(values, 0);
+            EXPECT_EQ(values.capacity(), 0u);
             reserveGrowing(values, 3);
             EXPECT_EQ(values.capacity(), 3u);
             reserveGrowing(values, 4);
@@ -67,23 +69,6 @@ namespace Rtx
             std::vector<std::int32_t> none;
             trimSlack(none);
             EXPECT_EQ(none.capacity(), 0u);
-        }
-
-        /// **Room is made for a count once, and for a count that creeps by doubling**: five for five, ten where six
-        /// are asked of five, nothing where the room is there, and the count itself where it passes the double.
-        TEST(RtxScratchTest, roomIsMadeForACountAndDoubledWhereItCreeps)
-        {
-            std::vector<std::int32_t> buffer;
-            makeRoomFor(buffer, 0);
-            EXPECT_EQ(buffer.capacity(), 0u);
-            makeRoomFor(buffer, 5);
-            EXPECT_EQ(buffer.capacity(), 5u);
-            makeRoomFor(buffer, 6);
-            EXPECT_EQ(buffer.capacity(), 10u);
-            makeRoomFor(buffer, 10);
-            EXPECT_EQ(buffer.capacity(), 10u);
-            makeRoomFor(buffer, 25);
-            EXPECT_EQ(buffer.capacity(), 25u);
         }
 
         /// **A spare is held by whoever `lend`s it, and given back once the last of them releases

@@ -254,7 +254,9 @@ namespace Rtx
             table.ensureKeeping(batch, 8 * sizeof(std::uint32_t));
             EXPECT_EQ(device.getGraveyard().getHeldCount(), buried) << "the old buffer buried before its copy rode";
             const std::array<std::uint32_t, 2> staged{ 5, 6 };
-            stageInto(batch, table.get(), 4 * sizeof(std::uint32_t), std::as_bytes(std::span(staged)));
+            Uploads uploads(batch);
+            uploads.write(table.get(), 4 * sizeof(std::uint32_t), std::span<const std::uint32_t>(staged));
+            uploads.order();
             batch.flush();
             table.get().waitIdle("the growth read back");
 

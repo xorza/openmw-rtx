@@ -34,6 +34,7 @@
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/slottable.hpp>
+#include <components/rtxvulkan/device/memory/uploads.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 
@@ -125,6 +126,7 @@ namespace Rtx
                 mStaged->mPoses.reserve(setup, tables.deformers().getBindVertexCount());
                 mStaged->mPositions.reserve(setup, tables.meshes().getVertexRuns().getEnd());
                 mStaged->mIndices.reserve(setup, tables.meshes().getIndexRuns().getEnd());
+                Uploads uploads(setup);
                 const auto rows = tables.meshes().getRows();
                 for (const MeshIndex at : everyRow<MeshIndex>(rows.size()))
                 {
@@ -133,10 +135,10 @@ namespace Rtx
                         continue;
                     const MeshGeometry geometry = tables.meshes().getArrival(at);
                     if (!range.deforms())
-                        mStaged->mPositions.writeAt(setup, range.mVertices.mOffset, geometry.mPositions);
-                    mStaged->mIndices.writeAt(setup, range.mIndices.mOffset, geometry.mIndices);
+                        mStaged->mPositions.writeAt(uploads, range.mVertices.mOffset, geometry.mPositions);
+                    mStaged->mIndices.writeAt(uploads, range.mIndices.mOffset, geometry.mIndices);
                 }
-                orderStagedWrites(setup);
+                uploads.order();
                 setup.flush();
 
                 mStaged->mPoses.settle(FrameSlot{});

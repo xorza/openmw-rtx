@@ -43,25 +43,25 @@ namespace RtxTool
         mOwnTimeScale = ownTimeScale;
         beginSky(stop);
 
-        if (stop.mSchedule.mFreeCamera || !stop.mStand.mEye.has_value())
+        if (stop.mSchedule.mFreeCamera || !stop.mPlace.mStand.mEye.has_value())
         {
             // **A window's picture is its body's own camera**, and the stager stood the body's feet
             // where the eye goes and let the ground take it: the eye stood a head's height over
             // wherever the feet landed. The body is put under the eye over the frames that follow.
-            if (stop.mSchedule.mFreeCamera && stop.mStand.mEye.has_value())
-                mSettling = *stop.mStand.mEye;
+            if (stop.mSchedule.mFreeCamera && stop.mPlace.mStand.mEye.has_value())
+                mSettling = *stop.mPlace.mStand.mEye;
             standWhereThePlayerIs();
             return;
         }
 
-        if (stop.mSchedule.mTrack.has_value())
+        if (stop.mSchedule.getTrack() != nullptr)
         {
             const MWWorld::TimeStamp now = MWBase::Environment::get().getWorld()->getTimeStamp();
             mClockFrom = now.getDay() * 24.0 + static_cast<double>(now.getHour());
-            mFacing = stop.mStand.getRotation();
+            mFacing = stop.mPlace.mStand.getRotation();
         }
 
-        standAt(*stop.mStand.mEye, stop.mStand.getLook());
+        standAt(*stop.mPlace.mStand.mEye, stop.mPlace.mStand.getLook());
         aim(stop);
     }
 
@@ -70,9 +70,9 @@ namespace RtxTool
         if (mSettling.has_value())
             settleBody();
 
-        if (stop.mSchedule.mTrack.has_value())
+        if (stop.mSchedule.getTrack() != nullptr)
         {
-            const TrackPose pose = stop.mSchedule.mTrack->pose(measured.value_or(0u));
+            const TrackPose pose = stop.mSchedule.getTrack()->pose(measured.value_or(0u));
 
             mFlown = pose.mEye;
             mFacing = pose.mRotation;
@@ -86,8 +86,8 @@ namespace RtxTool
             // of the host's own beside the engine's held one was heard as a jump on every frame, and the renderer
             // dropped its histories on each. Forward only, which keeps the day, the month and the days passed in
             // step with the hour, as the moons read them. A stop that names its clock's pace has set it already
-            // (`StopSky::mClockTimes`), and the frames ahead of the measured ones hold it (`holdsGameClock`).
-            if (measured.has_value() && !stop.mSky.mClockTimes.has_value())
+            // (`Schedule::mClockTimes`), and the frames ahead of the measured ones hold it (`holdsGameClock`).
+            if (measured.has_value() && !stop.mSchedule.mClockTimes.has_value())
             {
                 MWBase::World& world = *MWBase::Environment::get().getWorld();
                 const MWWorld::TimeStamp now = world.getTimeStamp();
@@ -105,9 +105,9 @@ namespace RtxTool
         // frame, the one `noise --strafe` judges.
         if (measured.has_value())
         {
-            if (stop.mSchedule.mRoute.has_value() && *measured > 0)
+            if (stop.mSchedule.getRoute() != nullptr && *measured > 0)
             {
-                fly(*stop.mSchedule.mRoute, seconds);
+                fly(*stop.mSchedule.getRoute(), seconds);
                 if (!throughArms(stop))
                     moveBodyTo(mFlown);
             }
@@ -122,7 +122,7 @@ namespace RtxTool
 
     void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const bool atOnce)
     {
-        if (stop.mSchedule.mTrack.has_value())
+        if (stop.mSchedule.getTrack() != nullptr)
         {
             Log(Debug::Info) << "Ray tracing session: a take's keys hold its sky";
             return;
@@ -167,8 +167,8 @@ namespace RtxTool
 
     void CameraDriver::beginSky(const Stop& stop)
     {
-        const std::optional<Rtx::Weather>& named = stop.mSky.mWeather;
-        const std::vector<Rtx::Weather>& through = stop.mSky.mTurnThrough;
+        const std::optional<Rtx::Weather>& named = stop.mPlace.mSky.mWeather;
+        const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
         if (!named.has_value() && through.empty())
             return;
 
@@ -193,7 +193,7 @@ namespace RtxTool
         // clock does, because its asks come on the same schedule.
         const MWWorld::DateTimeManager& clock = *MWBase::Environment::get().getWorld()->getTimeManager();
         const float simulated = seconds * clock.getSimulationTimeScale();
-        mSky->advance(stop.mSky.mTurnThrough.empty()
+        mSky->advance(stop.mSchedule.mTurnThrough.empty()
                 ? SkyCrossing::shareOf(simulated, mDelta, clock.getGameTimeScale(), mOwnTimeScale)
                 : simulated / sTurnSeconds);
 
@@ -266,7 +266,7 @@ namespace RtxTool
 
     void CameraDriver::turnWeather(const Stop& stop, const float step)
     {
-        const std::vector<Rtx::Weather>& through = stop.mSky.mTurnThrough;
+        const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
         if (through.size() < 2)
             return;
 
@@ -285,7 +285,7 @@ namespace RtxTool
 
     void CameraDriver::aim(const Stop& stop)
     {
-        showInView(MWRender::Mask_Lighting, stop.mStand.mLamps);
+        showInView(MWRender::Mask_Lighting, stop.mPlace.mStand.mLamps);
 
         // The body is hidden from a camera this stands inside it, through the seam's view mask both renderers
         // read: a stop flies the player to its route's point so cells load around it and stands the camera
@@ -293,7 +293,7 @@ namespace RtxTool
         // player's own again, and an armed stop sees through the body's own eye, which shows the arms alone.
         if (stop.mSchedule.mFreeCamera)
             showInView(MWRender::Mask_Player, true);
-        if (stop.mSchedule.mFreeCamera || !stop.mStand.mEye.has_value())
+        if (stop.mSchedule.mFreeCamera || !stop.mPlace.mStand.mEye.has_value())
             return;
 
         const osg::Vec3f rotation = facingOf(stop);
@@ -310,17 +310,17 @@ namespace RtxTool
 
     osg::Vec3f CameraDriver::facingOf(const Stop& stop) const
     {
-        if (stop.mSchedule.mTrack.has_value())
+        if (stop.mSchedule.getTrack() != nullptr)
             return mFacing;
 
-        const std::optional<Route>& route = stop.mSchedule.mRoute;
-        const Misc::WorldPosition look = route.has_value() ? route->mLookTo : mFlown + (mFromLook - mFrom);
+        const Route* const route = stop.mSchedule.getRoute();
+        const Misc::WorldPosition look = route != nullptr ? route->mLookTo : mFlown + (mFromLook - mFrom);
         return Stand{ .mCell = {}, .mEye = mFlown, .mLook = look }.getRotation();
     }
 
     bool CameraDriver::throughArms(const Stop& stop)
     {
-        return !stop.mStand.mArms.empty() && !stop.mSchedule.mFreeCamera && stop.mStand.mEye.has_value();
+        return !stop.mPlace.mStand.mArms.empty() && !stop.mSchedule.mFreeCamera && stop.mPlace.mStand.mEye.has_value();
     }
 
     float CameraDriver::getTravelled(const Route& route) const

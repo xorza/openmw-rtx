@@ -156,7 +156,7 @@ namespace Rtx
         /// Hands the adopter everything held that the graph does not parent, and adds what it stood
         /// to the walk's counts, because the ring is stood inside the adopter's walk — the one of
         /// `frame`, so a frame walked twice adopts one cell and not two — with every billboard it stands turned to
-        /// `eye`, the walk's own (`SceneExtractor::setEye`).
+        /// `eye`, the walk's own (`WalkTold::mEye`).
         void collect(std::size_t frame, const std::optional<ViewBasis>& eye);
 
         /// Whether this ring adopts through `adopter`, which is what a walk that collects it is.
@@ -195,9 +195,10 @@ namespace Rtx
         /// `CellPlacer::getGroundTier`.
         HoldTier getGroundTier(const osg::Vec2i& cell) const { return mPlacer.getGroundTier(cell); }
 
-        /// The placements of the cell at `cell`, standing or not, which a game's ray meets where the
-        /// trace draws them — `CellPlacer::placementsIn`. Valid until the next walk.
-        std::span<const Placement> placementsIn(const osg::Vec2i& cell) const { return mPlacer.placementsIn(cell); }
+        /// The cell held at `cell`, or null: its placements, standing or not, which a game's ray meets where the trace
+        /// draws them, each with its reference's number and its part's drawable (`HeldCell::referenceOf`, `partOf`).
+        /// Valid until the next walk.
+        const HeldCell* heldCellAt(const osg::Vec2i& cell) const { return mPlacer.heldCellAt(cell); }
 
         /// What the held cells hold against what stands, by each cell's distance from the eye's cell as the last
         /// `follow` said it (`CellPlacer::countStanding`).
@@ -297,7 +298,6 @@ namespace Rtx
         /// What the table was last retargeted to, which a walk retargets it from only where the bands, a prediction
         /// or the active grid moved, or the eye moved `sFollowShare` of a cell over the ground. The walk's own.
         std::optional<CellTarget> mAsked;
-        CellTarget mTarget;
 
         /// Every centre the game predicts, refilled a frame, of which the target keeps the nearest.
         std::vector<osg::Vec3f> mPredictedCentres;

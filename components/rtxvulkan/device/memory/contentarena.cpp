@@ -64,6 +64,7 @@ namespace Rtx
 
     void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes)
     {
+        mThread.check();
         assert((arena == arenaOf(SlotKind::Image) || arena == arenaOf(SlotKind::Buffer))
             && "a block of an arena content does not stand in");
         if (block.at() >= mBlocks.size())
@@ -78,6 +79,7 @@ namespace Rtx
 
     void ContentArena::release(const BlockIndex block)
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block given back that the arena holds not");
         assert(mBlocks[block].has_value() && "a block given back that the arena holds not");
         mSupply.give(std::move(mBlocks[block]->mMemory));
@@ -86,6 +88,7 @@ namespace Rtx
 
     void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIndex>& refused)
     {
+        mThread.check();
         mSupply.take(mMade);
         for (BlockMade& made : mMade)
         {
@@ -100,16 +103,7 @@ namespace Rtx
             // chunk's slabs may be of either kind where images and buffers share the arena.
             if (mBlockArenas[made.mBlock] == arenaOf(SlotKind::Buffer))
             {
-                const VkBufferCreateInfo create{
-                    .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-                    .pNext = nullptr,
-                    .flags = 0,
-                    .size = stood.mMemory.getSize(),
-                    .usage = sStructureStorageUsage,
-                    .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
-                    .queueFamilyIndexCount = 0,
-                    .pQueueFamilyIndices = nullptr,
-                };
+                const VkBufferCreateInfo create = Buffer::createInfoOf(stood.mMemory.getSize(), sStructureStorageUsage);
                 stood.mBuffer
                     = Owned<VkBuffer, vkDestroyBuffer>::make(mDevice, vkCreateBuffer, create, "vkCreateBuffer");
                 checkVk(mDevice,
@@ -125,6 +119,7 @@ namespace Rtx
 
     const DeviceMemory& ContentArena::getBlock(const BlockIndex block) const
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block the arena never asked for");
         assert(mBlocks[block].has_value() && "a block that has not arrived");
         return mBlocks[block]->mMemory;
@@ -132,6 +127,7 @@ namespace Rtx
 
     VkBuffer ContentArena::getBuffer(const BlockIndex block) const
     {
+        mThread.check();
         assert(mBlocks.holds(block) && "a block the arena never asked for");
         assert(mBlocks[block].has_value() && "a block that has not arrived");
         assert(mBlocks[block]->mBuffer.get() != VK_NULL_HANDLE && "a structure in a block of an arena of images");

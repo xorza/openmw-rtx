@@ -136,7 +136,7 @@ namespace RtxTool
                 }
             }
 
-            const std::vector<RtxTool::Stop> views = loadViews(viewsFile());
+            const std::vector<RtxTool::View> views = loadViews(viewsFile());
             const std::vector<BenchSuite> suites = loadSuites(suitesFile());
 
             EXPECT_NE(findSuite(suites, "default"), nullptr) << "`bench` with no arguments runs [default]";
@@ -174,7 +174,7 @@ namespace RtxTool
     namespace
     {
         /// The views `text` holds, read as the view file is.
-        std::vector<RtxTool::Stop> viewsOf(const std::string_view text)
+        std::vector<RtxTool::View> viewsOf(const std::string_view text)
         {
             std::istringstream in{ std::string(text) };
             return readViews(BlockFile(in, "views.cfg"));
@@ -187,7 +187,7 @@ namespace RtxTool
         /// which a benchmark reports as a different number rather than as an error.
         TEST(RtxViewsTest, aRouteTakesItsDestinationFromTheViewItNames)
         {
-            const std::vector<RtxTool::Stop> read = viewsOf(R"(
+            const std::vector<RtxTool::View> read = viewsOf(R"(
 [start]
 cell = -3,-2
 pos = 100, 200, 300
@@ -202,20 +202,20 @@ look = 8292, 300, 700
 )");
 
             ASSERT_EQ(read.size(), std::size_t{ 2 });
-            const RtxTool::Stop* start = findView(read, "start");
+            const RtxTool::View* start = findView(read, "start");
             ASSERT_NE(start, nullptr);
-            ASSERT_TRUE(start->mSchedule.mRoute.has_value());
+            ASSERT_TRUE(start->mRoute.has_value());
 
             // The destination view is resolved when the file is read, so what a route carries is
             // where it ends rather than the name of a place to look up later.
-            EXPECT_EQ(start->mSchedule.mRoute->mTo, Misc::WorldPosition(8292.0, 200.0, 700.0));
-            EXPECT_EQ(start->mSchedule.mRoute->mLookTo, Misc::WorldPosition(8292.0, 300.0, 700.0));
-            EXPECT_EQ(start->mSchedule.mRoute->mSpeed, 1500.0f);
+            EXPECT_EQ(start->mRoute->mTo, Misc::WorldPosition(8292.0, 200.0, 700.0));
+            EXPECT_EQ(start->mRoute->mLookTo, Misc::WorldPosition(8292.0, 300.0, 700.0));
+            EXPECT_EQ(start->mRoute->mSpeed, 1500.0f);
 
             // The destination is an ordinary view and goes nowhere itself.
-            const RtxTool::Stop* finish = findView(read, "finish");
+            const RtxTool::View* finish = findView(read, "finish");
             ASSERT_NE(finish, nullptr);
-            EXPECT_FALSE(finish->mSchedule.mRoute.has_value());
+            EXPECT_FALSE(finish->mRoute.has_value());
         }
 
         /// Every way of half-writing a route is a refusal rather than a camera that stands still.
@@ -263,7 +263,7 @@ look = 8292, 300, 700
         /// difference the hour made.
         TEST(RtxViewsTest, aPlaceFixesItsConditionsAndTakesItsCameraFromWhatItIsLike)
         {
-            const std::vector<RtxTool::Stop> read = viewsOf(R"(
+            const std::vector<RtxTool::View> read = viewsOf(R"(
 [ship]
 cell = -2,-9
 pos = 100, 200, 300
@@ -295,60 +295,61 @@ arms = iron longsword
 
             // A place that fixes nothing keeps both conditions absent, which is what lets a run name
             // them.
-            const RtxTool::Stop* noon = findView(read, "ship");
+            const RtxTool::View* noon = findView(read, "ship");
             ASSERT_NE(noon, nullptr);
-            EXPECT_FALSE(noon->mSky.mHour.has_value());
-            EXPECT_FALSE(noon->mSky.mWeather.has_value());
+            EXPECT_FALSE(noon->mPlace.mSky.mHour.has_value());
+            EXPECT_FALSE(noon->mPlace.mSky.mWeather.has_value());
 
-            const RtxTool::Stop* dawn = findView(read, "ship-dawn");
+            const RtxTool::View* dawn = findView(read, "ship-dawn");
             ASSERT_NE(dawn, nullptr);
-            ASSERT_TRUE(dawn->mSky.mHour.has_value());
-            EXPECT_EQ(*dawn->mSky.mHour, 6.5f);
+            ASSERT_TRUE(dawn->mPlace.mSky.mHour.has_value());
+            EXPECT_EQ(*dawn->mPlace.mSky.mHour, 6.5f);
 
             // **The two conditions are independent**: an hour fixed leaves the sky free and a sky
             // fixed leaves the hour free, so a place may name either alone.
-            EXPECT_FALSE(dawn->mSky.mWeather.has_value());
+            EXPECT_FALSE(dawn->mPlace.mSky.mWeather.has_value());
 
-            const RtxTool::Stop* overcast = findView(read, "ship-overcast");
+            const RtxTool::View* overcast = findView(read, "ship-overcast");
             ASSERT_NE(overcast, nullptr);
-            ASSERT_TRUE(overcast->mSky.mWeather.has_value());
-            ASSERT_TRUE(overcast->mStand.mEye.has_value());
-            EXPECT_EQ(*overcast->mSky.mWeather, Rtx::Weather::Overcast);
-            EXPECT_FALSE(overcast->mSky.mHour.has_value());
-            EXPECT_EQ(*overcast->mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
+            ASSERT_TRUE(overcast->mPlace.mSky.mWeather.has_value());
+            ASSERT_TRUE(overcast->mPlace.mStand.mEye.has_value());
+            EXPECT_EQ(*overcast->mPlace.mSky.mWeather, Rtx::Weather::Overcast);
+            EXPECT_FALSE(overcast->mPlace.mSky.mHour.has_value());
+            EXPECT_EQ(*overcast->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
 
             // The whole camera, taken rather than restated.
-            EXPECT_EQ(dawn->mStand.mCell.getSpelling(), "-2,-9");
-            ASSERT_TRUE(dawn->mStand.mEye.has_value());
-            ASSERT_TRUE(dawn->mStand.mLook.has_value());
-            EXPECT_EQ(*dawn->mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
-            EXPECT_EQ(*dawn->mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0));
+            EXPECT_EQ(dawn->mPlace.mStand.mCell.getSpelling(), "-2,-9");
+            ASSERT_TRUE(dawn->mPlace.mStand.mEye.has_value());
+            ASSERT_TRUE(dawn->mPlace.mStand.mLook.has_value());
+            EXPECT_EQ(*dawn->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
+            EXPECT_EQ(*dawn->mPlace.mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0));
 
             // **What a borrower states itself is kept**, so a place may sit somewhere else under
             // the same cell and the same view of it.
-            const RtxTool::Stop* mast = findView(read, "ship-dusk-from-the-mast");
+            const RtxTool::View* mast = findView(read, "ship-dusk-from-the-mast");
             ASSERT_NE(mast, nullptr);
-            ASSERT_TRUE(mast->mStand.mEye.has_value());
-            EXPECT_EQ(*mast->mStand.mEye, Misc::WorldPosition(100.0, 200.0, 900.0))
+            ASSERT_TRUE(mast->mPlace.mStand.mEye.has_value());
+            EXPECT_EQ(*mast->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 900.0))
                 << "its own position was overwritten";
-            EXPECT_EQ(*mast->mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0)) << "the look it did not state";
-            EXPECT_EQ(mast->mStand.mCell.getSpelling(), "-2,-9");
+            EXPECT_EQ(*mast->mPlace.mStand.mLook, Misc::WorldPosition(100.0, 300.0, 300.0))
+                << "the look it did not state";
+            EXPECT_EQ(mast->mPlace.mStand.mCell.getSpelling(), "-2,-9");
 
             // **The lamps light a place unless it says they do not**, and a likeness does not take
             // that from the place it is like.
-            EXPECT_TRUE(noon->mStand.mLamps);
-            const RtxTool::Stop* unlit = findView(read, "ship-unlit");
+            EXPECT_TRUE(noon->mPlace.mStand.mLamps);
+            const RtxTool::View* unlit = findView(read, "ship-unlit");
             ASSERT_NE(unlit, nullptr);
-            EXPECT_FALSE(unlit->mStand.mLamps);
-            EXPECT_TRUE(dawn->mStand.mLamps);
+            EXPECT_FALSE(unlit->mPlace.mStand.mLamps);
+            EXPECT_TRUE(dawn->mPlace.mStand.mLamps);
 
             // **A place is seen through the body's own eye only where it says so**, by the weapon's
             // id as written, spaces and all.
-            EXPECT_TRUE(noon->mStand.mArms.empty());
-            const RtxTool::Stop* armed = findView(read, "ship-armed");
+            EXPECT_TRUE(noon->mPlace.mStand.mArms.empty());
+            const RtxTool::View* armed = findView(read, "ship-armed");
             ASSERT_NE(armed, nullptr);
-            EXPECT_EQ(armed->mStand.mArms, "iron longsword");
-            EXPECT_EQ(*armed->mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
+            EXPECT_EQ(armed->mPlace.mStand.mArms, "iron longsword");
+            EXPECT_EQ(*armed->mPlace.mStand.mEye, Misc::WorldPosition(100.0, 200.0, 300.0));
         }
 
         /// Every way of writing a condition or a likeness wrong is a refusal.
@@ -395,10 +396,10 @@ arms = iron longsword
                 "views.cfg:7: weather \"Drizzle\" is none of the weathers the content files name")
                 << "a weather that is none of the ten";
 
-            const std::vector<RtxTool::Stop> lowered
+            const std::vector<RtxTool::View> lowered
                 = viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = overcast\n");
             ASSERT_EQ(lowered.size(), 2u);
-            EXPECT_EQ(lowered[1].mSky.mWeather, std::optional<Rtx::Weather>(Rtx::Weather::Overcast))
+            EXPECT_EQ(lowered[1].mPlace.mSky.mWeather, std::optional<Rtx::Weather>(Rtx::Weather::Overcast))
                 << "a weather kept as the file spelled it";
 
             EXPECT_NO_THROW(viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = Thunderstorm\n"));
@@ -445,18 +446,22 @@ arms = iron longsword
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf("[all]\ncell = -2,-9\n"); }),
                 "views.cfg:1: \"all\" names every view and may not name one")
                 << "a view called all";
-            const std::vector<RtxTool::Stop> two = viewsOf(std::string(sShip) + "[dawn]\nlike = ship\n");
+            const std::vector<RtxTool::View> two = viewsOf(std::string(sShip) + "[dawn]\nlike = ship\n");
             EXPECT_EQ(
                 Rtx::Testing::refusalOf([&] { RtxTool::chooseViews(two, {}); }), "nothing to visit: no view was named")
                 << "a list that names nothing";
-            const std::vector<RtxTool::Stop> every = RtxTool::chooseViews(two, { "all" });
+            const std::vector<RtxTool::View> every = RtxTool::chooseViews(two, { "all" });
             ASSERT_EQ(every.size(), 2u);
-            for (const RtxTool::Stop& view : every)
+            for (const RtxTool::View& view : every)
                 EXPECT_EQ(view.mWhenAbsent, RtxTool::WhenAbsent::Skips)
-                    << view.mName << ": every view the content can show";
-            const std::vector<RtxTool::Stop> named = RtxTool::chooseViews(two, { "dawn" });
+                    << view.mPlace.mName << ": every view the content can show";
+            const std::vector<RtxTool::View> named = RtxTool::chooseViews(two, { "dawn" });
             ASSERT_EQ(named.size(), 1u);
             EXPECT_EQ(named[0].mWhenAbsent, RtxTool::WhenAbsent::Fails) << "a view somebody named";
+
+            // The stop a view comes to is passed over on the view's own terms.
+            EXPECT_EQ(stopFor(every[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Skips);
+            EXPECT_EQ(stopFor(named[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Fails);
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { RtxTool::chooseViews(two, { "dawn", "ship", "dawn" }); }),
                 "the view \"dawn\" is named twice")
                 << "a view named twice, whose hashes the run would then refuse to read";
@@ -487,66 +492,66 @@ arms = iron longsword
         /// file's own entry keeps its optionals, because a listing prints only what a view fixes.
         TEST(RtxViewsTest, theConditionOnTheCommandLineBeatsTheOneAPlaceFixes)
         {
-            const RtxTool::Stop entry{
-                .mName = "dawn-deck",
-                .mNote = "a deck at dawn",
-                .mStand = { .mCell = CellAddress("Vivec, Foreign Quarter"),
-                    .mEye = Misc::WorldPosition(1.0, 2.0, 3.0),
-                    .mLook = Misc::WorldPosition(4.0, 5.0, 6.0) },
-                .mSky = { .mHour = 6.5f,
-                    .mWeather = Rtx::Weather::Overcast,
-                    .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 100.0 } } },
-                .mSchedule = { .mRoute = RtxTool::Route{ .mTo = Misc::WorldPosition(7.0, 8.0, 9.0),
-                                   .mLookTo = Misc::WorldPosition(),
-                                   .mSpeed = 400.0f } },
+            const RtxTool::View entry{
+                .mPlace = { .mName = "dawn-deck",
+                    .mNote = "a deck at dawn",
+                    .mStand = { .mCell = CellAddress("Vivec, Foreign Quarter"),
+                        .mEye = Misc::WorldPosition(1.0, 2.0, 3.0),
+                        .mLook = Misc::WorldPosition(4.0, 5.0, 6.0) },
+                    .mSky = { .mHour = 6.5f,
+                        .mWeather = Rtx::Weather::Overcast,
+                        .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 100.0 } } } },
+                .mRoute = RtxTool::Route{ .mTo = Misc::WorldPosition(7.0, 8.0, 9.0),
+                    .mLookTo = Misc::WorldPosition(),
+                    .mSpeed = 400.0f },
             };
 
-            const RtxTool::Stop bare{ .mStand = { .mCell = CellAddress("-2,-9") } };
+            const RtxTool::View bare{ .mPlace = { .mStand = { .mCell = CellAddress("-2,-9") } } };
 
-            const StopSky silent{ .mDay = 0 };
-            const StopSky rain{ .mHour = 9.0f,
+            const PlaceSky silent{ .mDay = 0 };
+            const PlaceSky rain{ .mHour = 9.0f,
                 .mDay = 0,
                 .mWeather = Rtx::Weather::Rain,
                 .mAir = Rtx::AirClock{ .mSky = { .mSeconds = 200.0 } } };
 
             // Neither says anything: noon under a clear sky, which is how a picture of a place is
             // taken, and the air wherever the run's frames carry it.
-            EXPECT_EQ(stopFor(bare, silent).mSky.mHour, sDefaultHour);
-            EXPECT_EQ(stopFor(bare, silent).mSky.mWeather, sDefaultWeather);
-            EXPECT_FALSE(stopFor(bare, silent).mSky.mAir.has_value());
+            EXPECT_EQ(stopFor(bare, silent).mPlace.mSky.mHour, sDefaultHour);
+            EXPECT_EQ(stopFor(bare, silent).mPlace.mSky.mWeather, sDefaultWeather);
+            EXPECT_FALSE(stopFor(bare, silent).mPlace.mSky.mAir.has_value());
 
             // Only the place: the place decides, which is what makes a view id one frame.
-            EXPECT_EQ(stopFor(entry, silent).mSky.mHour, 6.5f);
-            EXPECT_EQ(stopFor(entry, silent).mSky.mWeather, Rtx::Weather::Overcast);
-            EXPECT_EQ(stopFor(entry, silent).mSky.mAir->mSky.mSeconds, 100.0);
+            EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mHour, 6.5f);
+            EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mWeather, Rtx::Weather::Overcast);
+            EXPECT_EQ(stopFor(entry, silent).mPlace.mSky.mAir->mSky.mSeconds, 100.0);
 
             // The command line, over a place that fixes one and over a place that does not.
-            EXPECT_EQ(stopFor(entry, rain).mSky.mHour, 9.0f);
-            EXPECT_EQ(stopFor(entry, rain).mSky.mWeather, Rtx::Weather::Rain);
-            EXPECT_EQ(stopFor(entry, rain).mSky.mAir->mSky.mSeconds, 200.0);
-            EXPECT_EQ(stopFor(bare, rain).mSky.mHour, 9.0f);
-            EXPECT_EQ(stopFor(bare, rain).mSky.mWeather, Rtx::Weather::Rain);
-            EXPECT_EQ(stopFor(bare, rain).mSky.mAir->mSky.mSeconds, 200.0);
+            EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mHour, 9.0f);
+            EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mWeather, Rtx::Weather::Rain);
+            EXPECT_EQ(stopFor(entry, rain).mPlace.mSky.mAir->mSky.mSeconds, 200.0);
+            EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mHour, 9.0f);
+            EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mWeather, Rtx::Weather::Rain);
+            EXPECT_EQ(stopFor(bare, rain).mPlace.mSky.mAir->mSky.mSeconds, 200.0);
 
             // And the three answers differ, so the rule is doing something.
-            EXPECT_NE(stopFor(entry, silent).mSky.mHour, stopFor(entry, rain).mSky.mHour);
-            EXPECT_NE(stopFor(bare, silent).mSky.mHour, stopFor(entry, silent).mSky.mHour);
+            EXPECT_NE(stopFor(entry, silent).mPlace.mSky.mHour, stopFor(entry, rain).mPlace.mSky.mHour);
+            EXPECT_NE(stopFor(bare, silent).mPlace.mSky.mHour, stopFor(entry, silent).mPlace.mSky.mHour);
 
             // Everything that is not a condition is the entry's, unchanged.
-            const RtxTool::Stop settled = stopFor(entry, StopSky{ .mDay = 3 });
-            EXPECT_EQ(settled.mName, "dawn-deck");
-            EXPECT_EQ(settled.mNote, "a deck at dawn");
-            EXPECT_EQ(settled.mStand.mCell.getSpelling(), "Vivec, Foreign Quarter");
-            EXPECT_EQ(settled.mStand.mEye, entry.mStand.mEye);
-            EXPECT_EQ(settled.mStand.mLook, entry.mStand.mLook);
-            EXPECT_EQ(settled.mSky.mDay, 3);
-            ASSERT_TRUE(settled.mSchedule.mRoute.has_value());
-            EXPECT_EQ(settled.mSchedule.mRoute->mSpeed, 400.0f);
+            const RtxTool::Stop settled = stopFor(entry, PlaceSky{ .mDay = 3 });
+            EXPECT_EQ(settled.mPlace.mName, "dawn-deck");
+            EXPECT_EQ(settled.mPlace.mNote, "a deck at dawn");
+            EXPECT_EQ(settled.mPlace.mStand.mCell.getSpelling(), "Vivec, Foreign Quarter");
+            EXPECT_EQ(settled.mPlace.mStand.mEye, entry.mPlace.mStand.mEye);
+            EXPECT_EQ(settled.mPlace.mStand.mLook, entry.mPlace.mStand.mLook);
+            EXPECT_EQ(settled.mPlace.mSky.mDay, 3);
+            ASSERT_NE(settled.mSchedule.getRoute(), nullptr);
+            EXPECT_EQ(settled.mSchedule.getRoute()->mSpeed, 400.0f);
 
             // **A view with no id of its own is named after its cell**, because a report row and a
             // hash file are keyed on the name and neither can be keyed on nothing: the comma, which a
             // hash row cannot hold, as `_`.
-            EXPECT_EQ(stopFor(bare, silent).mName, "-2_-9");
+            EXPECT_EQ(stopFor(bare, silent).mPlace.mName, "-2_-9");
         }
     }
 }

@@ -29,11 +29,11 @@ namespace Rtx
 {
     MemoryPrices priceMemory(const Device& device)
     {
-        const VkPhysicalDevice card = device.getPhysicalDevice().getHandle();
+        // What the card states of itself was asked once, where it was chosen (`PhysicalDevice`).
+        const DeviceProperties& card = device.getPhysicalDevice().getProperties();
         MemoryPrices prices;
 
-        VkPhysicalDeviceMemoryProperties memory{};
-        vkGetPhysicalDeviceMemoryProperties(card, &memory);
+        const VkPhysicalDeviceMemoryProperties& memory = card.mMemory;
         for (std::uint32_t type = 0; type < memory.memoryTypeCount; ++type)
         {
             const VkMemoryType& kind = memory.memoryTypes[type];
@@ -45,10 +45,9 @@ namespace Rtx
             });
         }
 
-        VkPhysicalDeviceProperties stated{};
-        vkGetPhysicalDeviceProperties(card, &stated);
-        prices.mAllocationsMost = stated.limits.maxMemoryAllocationCount;
-        prices.mGranularity = stated.limits.bufferImageGranularity;
+        const VkPhysicalDeviceLimits& limits = card.mProperties2.properties.limits;
+        prices.mAllocationsMost = limits.maxMemoryAllocationCount;
+        prices.mGranularity = limits.bufferImageGranularity;
         prices.mStructureKinds
             = Buffer::requirementsFor(device, sContentBlockBytes, sStructureStorageUsage).memoryTypeBits;
 

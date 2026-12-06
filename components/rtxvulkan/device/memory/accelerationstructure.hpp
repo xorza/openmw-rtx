@@ -5,6 +5,7 @@
 
 #include <volk.h>
 
+#include <components/rtx/common/emptying.hpp>
 #include <components/rtxvulkan/device/owned.hpp>
 
 namespace Rtx
@@ -34,8 +35,8 @@ namespace Rtx
 
         AccelerationStructure(const AccelerationStructure&) = delete;
         AccelerationStructure& operator=(const AccelerationStructure&) = delete;
-        AccelerationStructure(AccelerationStructure&& other) noexcept;
-        AccelerationStructure& operator=(AccelerationStructure&& other) noexcept;
+        AccelerationStructure(AccelerationStructure&& other) noexcept = default;
+        AccelerationStructure& operator=(AccelerationStructure&& other) noexcept = default;
 
         /// Null for an empty slot.
         VkAccelerationStructureKHR getHandle() const { return mHandle.get(); }
@@ -47,6 +48,8 @@ namespace Rtx
             VkDeviceSize offset, VkDeviceSize size);
 
         Owned<VkAccelerationStructureKHR, vkDestroyAccelerationStructureKHR> mHandle;
-        VkDeviceAddress mAddress = 0;
+
+        /// Nought again once moved from, as the handle is null.
+        Emptying<VkDeviceAddress> mAddress;
     };
 }

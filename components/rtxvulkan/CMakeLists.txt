@@ -333,6 +333,7 @@ set(RTX_SHADER_LIB
     shaders/lib/spritelist.glsl
     shaders/lib/sprites.glsl
     shaders/lib/stage.glsl
+    shaders/lib/splitblend.glsl
     shaders/lib/stagelist.glsl
     shaders/lib/stagerecord.glsl
     shaders/lib/stagetiles.glsl
@@ -422,6 +423,7 @@ target_sources(
         device/memory/imagearena.cpp
         device/memory/joinedblocks.cpp
         device/memory/memory.cpp
+        device/memory/memorybudget.cpp
         device/memory/largestowed.cpp
         device/memory/owedgrowth.cpp
         device/memory/stagingring.cpp
@@ -530,6 +532,7 @@ target_sources(
                 device/handles.hpp
                 device/instance.hpp
                 device/loaderlayers.hpp
+                device/markerring.hpp
                 device/notfinitecensus.hpp
                 device/memory/accelerationstructure.hpp
                 device/memory/barriers.hpp
@@ -546,11 +549,13 @@ target_sources(
                 device/memory/image.hpp
                 device/memory/chunksupply.hpp
                 device/memory/contentarena.hpp
+                device/memory/contentcap.hpp
                 device/memory/imagearena.hpp
                 device/memory/imageuse.hpp
                 device/memory/joinedblocks.hpp
                 device/memory/largestowed.hpp
                 device/memory/memory.hpp
+                device/memory/memorybudget.hpp
                 device/memory/owedgrowth.hpp
                 device/memory/referencealignment.hpp
                 device/memory/slottable.hpp
@@ -608,6 +613,7 @@ target_sources(
                 scene/spritesource.hpp
                 scene/structurebuild.hpp
                 scene/toplevelpackpass.hpp
+                scene/toplevelplan.hpp
                 shaders/shared/accumulate.h
                 shaders/shared/atrous.h
                 shaders/shared/bc7.h

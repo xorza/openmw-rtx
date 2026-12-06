@@ -105,6 +105,15 @@ namespace Rtx
 
         const DeviceProperties& getProperties() const { return *mProperties; }
 
+        /// Every extension the device lists, as it was asked once where the device was chosen.
+        std::span<const std::string> getOfferedExtensions() const { return mOffered; }
+
+        /// Whether the device's memory is the system's: an integrated device, as its type states.
+        bool isUnified() const
+        {
+            return mProperties->mProperties2.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
+        }
+
         /// The queue family with graphics and compute, and that presents to the window where there
         /// is one.
         std::uint32_t getQueueFamily() const { return mProfile.mQueueFamily; }
@@ -150,5 +159,7 @@ namespace Rtx
         std::unique_ptr<DeviceProperties> mProperties;
 
         Profile mProfile;
+
+        std::vector<std::string> mOffered;
     };
 }

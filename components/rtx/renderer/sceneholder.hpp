@@ -28,7 +28,7 @@ namespace Rtx
         /// description's identity is.
         SceneIdentity mIdentity{};
 
-        /// `SceneDesc::getStructureRevision` as it stood at the last `setScene` or `extendScene`.
+        /// `SceneDesc::getStructureRevision` as it stood at the last `standScene` or hand-over.
         StructureRevision mStructureRevision;
 
         /// `SceneDesc::getOrigin` as it stood when the slot was last built or placed: what a frame traced
@@ -37,7 +37,7 @@ namespace Rtx
     };
 
     /// What holds scenes in slots, builds and places them: the part of `Renderer` a scene's owner hands its scene to
-    /// (`SceneUploader`, `ViewScene`), as an interface of its own, so it depends on neither the frame nor the
+    /// (`handScene`, `ViewScene`), as an interface of its own, so it depends on neither the frame nor the
     /// interface.
     /// **What content stands is residency's** (`ResidencyDevice`): a hand-over appends what arrived, does residency's
     /// operations and places, one submit.

@@ -164,6 +164,7 @@ target_sources(
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
         rtxtool/model/skycrossing.cpp
         rtxtool/model/stopdescription.cpp
@@ -180,6 +181,7 @@ target_sources(
         rtxvulkan/device/extensionfilter.cpp
         rtxvulkan/device/faultreport.cpp
         rtxvulkan/device/instance.cpp
+        rtxvulkan/device/memory/contentcap.cpp
         rtxvulkan/device/memory/formats.cpp
         rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp
@@ -204,6 +206,7 @@ target_sources(
         rtxvulkan/scene/backlog.cpp
         rtxvulkan/scene/sceneacceleration.cpp
         rtxvulkan/scene/sceneslots.cpp
+        rtxvulkan/scene/toplevelplan.cpp
         rtxvulkan/shaders/accumulate.cpp
         rtxvulkan/shaders/counts.cpp
         rtxvulkan/shaders/exposure.cpp

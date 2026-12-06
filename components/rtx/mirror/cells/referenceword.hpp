@@ -71,10 +71,11 @@ namespace Rtx
         /// The one rule for a placement and a lamp's light.
         bool standsBy(const ReferenceState& reference) const;
 
-        /// Whether nothing keeps the placement down: the day-night mode, or what the game says of its reference.
-        bool stands(const Placement& placement) const
+        /// Whether nothing keeps a placement shown in `modes` down: the day-night mode, or what the game says of its
+        /// reference.
+        bool stands(const NightDayModes modes, const ReferenceState& reference) const
         {
-            return placement.mModes.has(mNightDay) && standsBy(placement.mState);
+            return modes.has(mNightDay) && standsBy(reference);
         }
 
         /// What `gate` said last, `Unknown` where it said nothing yet.

@@ -162,16 +162,13 @@ namespace RtxTool
         TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth)
         {
             const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
-            const auto span
-                = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Bench).mBench.mSpan; };
+            const auto span = [&](const std::vector<std::string>& line) {
+                return lineOf(options, line, Verb::Bench).mBench.getSpan();
+            };
 
-            const BenchSpan plain = span({});
-            EXPECT_EQ(plain.mFrames, 0u);
-            EXPECT_EQ(plain.mSeconds, 20.0f);
-            const BenchSpan counted = span({ "--frames=300" });
-            EXPECT_EQ(counted.mFrames, 300u);
-            EXPECT_EQ(counted.mSeconds, 0.0f);
-            EXPECT_EQ(span({ "--seconds=5" }).mSeconds, 5.0f);
+            EXPECT_EQ(span({}), BenchSpan::seconds(20.0f));
+            EXPECT_EQ(span({ "--frames=300" }), BenchSpan::frames(300));
+            EXPECT_EQ(span({ "--seconds=5" }), BenchSpan::seconds(5.0f));
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { span({ "--frames=300", "--seconds=5" }); }),
                 "--frames and --seconds each say how long a stop runs, so only one can be named");
         }

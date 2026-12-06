@@ -390,6 +390,7 @@ namespace MWRender
         }
 
         mRenderer.removeCell(store);
+        mFrame.getWakes().removeCell(*store, MWBase::Environment::get().getWorld()->getPlayerPtr());
     }
 
     void RenderingManager::enableTerrain(bool enable, ESM::RefId worldspace)
@@ -511,7 +512,7 @@ namespace MWRender
             .mSun = *mSunLight,
             .mAmbientBeforeNightEye = mAmbientColor,
             .mFog = *mFog,
-            .mEyePosition = mCamera->getPosition(),
+            .mEyePosition = Misc::WorldPosition(mCamera->getPosition()),
             .mPrecipitation = *mPrecipitation,
             .mTerrain = *mTerrain,
             .mObjectStorage = mObjectStorage,
@@ -521,11 +522,14 @@ namespace MWRender
 
     void RenderingManager::describeFrame()
     {
+        // A strike on a world nothing shows rings no water once it is shown again.
+        if (!mRenderer.isWorldShown())
+            mFrame.getWakes().dropStrikes();
         mRenderer.describeFrame(mFrame.describe(frameSources()));
     }
 
     void RenderingManager::standWhole(
-        const WorldChange change, const MWWorld::CellStore& destination, const osg::Vec3f& position)
+        const WorldChange change, const MWWorld::CellStore& destination, const Misc::WorldPosition& position)
     {
         assert(MWBase::Environment::get().getWorld()->isCellExterior() == destination.isExterior()
             && "the scene stands in the cell its change arrived in");
@@ -565,7 +569,7 @@ namespace MWRender
 
     void RenderingManager::removePlayer(const MWWorld::Ptr& player)
     {
-        mRenderer.removeWaterRippleEmitter(player);
+        mFrame.getWakes().remove(player);
     }
 
     void RenderingManager::rotateObject(const MWWorld::Ptr& ptr, const osg::Quat& rot)
@@ -595,7 +599,7 @@ namespace MWRender
     {
         mActorsPaths->remove(ptr);
         mObjects->removeObject(ptr);
-        mRenderer.removeWaterRippleEmitter(ptr);
+        mFrame.getWakes().remove(ptr);
     }
 
     void RenderingManager::setWaterEnabled(bool enabled)
@@ -886,6 +890,7 @@ namespace MWRender
     {
         mObjects->updatePtr(old, updated);
         mActorsPaths->updatePtr(old, updated);
+        mFrame.getWakes().updatePtr(old, updated);
     }
 
     void RenderingManager::spawnEffect(VFS::Path::NormalizedView model, std::string_view texture,
@@ -903,6 +908,7 @@ namespace MWRender
     void RenderingManager::notifyWorldSpaceChanged()
     {
         mEffectManager->clear();
+        mFrame.getWakes().dropStrikes();
         mRenderer.notifyWorldspaceChanged();
     }
 
@@ -970,8 +976,8 @@ namespace MWRender
 
         player.getRefData().setBaseNode(mPlayerNode);
 
-        mRenderer.removeWaterRippleEmitter(player);
-        mRenderer.addWaterRippleEmitter(player);
+        mFrame.getWakes().remove(player);
+        mFrame.getWakes().add(player);
     }
 
     void RenderingManager::renderPlayer(const MWWorld::Ptr& player)
@@ -1003,17 +1009,17 @@ namespace MWRender
 
     void RenderingManager::addWaterRippleEmitter(const MWWorld::Ptr& ptr)
     {
-        mRenderer.addWaterRippleEmitter(ptr);
+        mFrame.getWakes().add(ptr);
     }
 
     void RenderingManager::removeWaterRippleEmitter(const MWWorld::Ptr& ptr)
     {
-        mRenderer.removeWaterRippleEmitter(ptr);
+        mFrame.getWakes().remove(ptr);
     }
 
     void RenderingManager::emitWaterRipple(const Misc::WorldPosition& pos)
     {
-        mRenderer.emitWaterRipple(pos);
+        mFrame.getWakes().strike(pos);
     }
 
     void RenderingManager::updateProjectionMatrix()

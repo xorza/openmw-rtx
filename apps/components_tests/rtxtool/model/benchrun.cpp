@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -17,8 +18,8 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
+#include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
@@ -198,7 +199,7 @@ namespace RtxTool
                 EXPECT_FALSE(checkName(check).empty()) << static_cast<std::int32_t>(check);
 
             Stop still;
-            still.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
+            still.mPlace.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
             Rtx::RenderProfile unheld;
             Rtx::RenderProfile held = unheld;
             held.mStressOverlapMs = 8.0;
@@ -216,22 +217,22 @@ namespace RtxTool
 
             // A take's flight leaves the camera where its track ends, with cells arriving under it.
             Stop tracked = still;
-            const std::vector<TrackKey> keys{ TrackKey{
-                                                  .mFrame = 0.0, .mEye = Misc::WorldPosition(1, 2, 3), .mRests = true },
-                TrackKey{ .mFrame = 10.0, .mEye = Misc::WorldPosition(100, 2, 3), .mRests = true } };
-            tracked.mSchedule.mTrack.emplace(keys, CameraPath(keys));
+            const std::vector<PathPoint> points{ PathPoint{ .mEye = Misc::WorldPosition(1, 2, 3), .mRests = true },
+                PathPoint{ .mEye = Misc::WorldPosition(100, 2, 3), .mRests = true } };
+            const std::vector<KeyTiming> timings{ KeyTiming{ .mFrame = 0.0 }, KeyTiming{ .mFrame = 10.0 } };
+            tracked.mSchedule.mMotion.emplace<CameraTrack>(CameraPath(points), timings);
             EXPECT_FALSE(canAsk(Check::CameraStands, tracked, unheld)) << "the eye ends where the track does";
             EXPECT_FALSE(canAsk(Check::FramesOverlap, tracked, unheld)) << "an arrival drains the ring";
             EXPECT_TRUE(canAsk(Check::Finite, tracked, unheld));
 
             Stop stormy = still;
-            stormy.mSky.mWeather = Rtx::Weather::Thunderstorm;
+            stormy.mPlace.mSky.mWeather = Rtx::Weather::Thunderstorm;
             EXPECT_TRUE(canAsk(Check::SkyNamed, stormy, unheld));
-            stormy.mSky.mTurnThrough = { Rtx::Weather::Clear };
+            stormy.mSchedule.mTurnThrough = { Rtx::Weather::Clear };
             EXPECT_FALSE(canAsk(Check::SkyNamed, stormy, unheld)) << "a turn stands under each weather in its time";
 
             Stop routed = still;
-            routed.mSchedule.mRoute = Route{ .mTo = Misc::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
+            routed.mSchedule.mMotion = Route{ .mTo = Misc::WorldPosition(100.0, 0.0, 0.0), .mSpeed = 10.0f };
             EXPECT_TRUE(canAsk(Check::CrossingsAppend, routed, unheld));
             EXPECT_FALSE(canAsk(Check::FramesOverlap, routed, unheld)) << "an arrival drains the ring";
             EXPECT_FALSE(canAsk(Check::CameraStands, routed, unheld)) << "a route leaves the camera elsewhere";
@@ -359,35 +360,63 @@ namespace RtxTool
             EXPECT_TRUE(request.mSetup.mRun.mReservedUpscales.empty()) << "the request's own setup was changed";
         }
 
-        /// **A run is refused under an upscaler that filters the light itself only where a stop asks
-        /// for the light unfiltered at a mode that upscales**: the profile's request at the profile's
-        /// mode, or a stop's own of either. Unfiltered with nothing upscaling, as `noise` traces its
-        /// truth, stands under every upscaler, and nothing is refused under one that takes a filtered
-        /// frame.
-        TEST(RtxBenchRunTest, aRunAskingUnfilteredLightOfADenoisingUpscalerIsRefused)
+        /// **Stops that ask the light unfiltered of an upscaler that filters it itself are refused, however they
+        /// arrive**: stated, or planned late as a tour's are, which name no reconstruction of their own and are
+        /// refused by the profile's. A truth traced with nothing upscaling passes under either upscaler, and
+        /// every stop passes under one that takes a filtered frame.
+        TEST(RtxBenchRunTest, stopsAskingUnfilteredLightOfADenoisingUpscalerAreRefused)
         {
-            SessionRequest request;
-            request.mSetup.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
-            request.mStops.resize(2);
-            request.mStops[0].mName = "pier";
-            request.mStops[1].mName = "pier-reference";
-            request.mStops[1].mSchedule.mUpscale = Rtx::Upscale::Off;
-            request.mStops[1].mSchedule.mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = false };
-            EXPECT_EQ(request.refusalUnder(Rtx::UpscalerInput::Noisy), std::nullopt)
+            const auto under
+                = [](const Rtx::UpscalerInput input) { return TracedUnder{ .mExtents = {}, .mInput = input }; };
+            const auto refusal = [&](const std::vector<Stop>& stops, const Rtx::RenderProfile& profile,
+                                     const Rtx::UpscalerInput input) -> std::optional<std::string> {
+                const Result<std::vector<Stop>, std::string> settled = settleStops(stops, profile, under(input));
+                return settled.isOk() ? std::nullopt : std::optional(settled.error());
+            };
+
+            Rtx::RenderProfile profile;
+            profile.mUpscale = Rtx::Upscale::Quality;
+            std::vector<Stop> stops(2);
+            stops[0].mPlace.mName = "pier";
+            stops[1].mPlace.mName = "pier-reference";
+            stops[1].mSchedule.mUpscale = Rtx::Upscale::Off;
+            stops[1].mSchedule.mReconstruction = Rtx::ReconstructionRequest{ .mDenoise = false };
+            EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Noisy), std::nullopt)
                 << "an unfiltered truth with nothing upscaling";
 
-            request.mSetup.mRun.mProfile.mReconstruction.mDenoise = false;
-            EXPECT_EQ(request.refusalUnder(Rtx::UpscalerInput::Filtered), std::nullopt);
-            EXPECT_EQ(request.refusalUnder(Rtx::UpscalerInput::Noisy),
+            profile.mReconstruction.mDenoise = false;
+            EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
+            EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Noisy),
                 std::optional<std::string>("pier asks for the light unfiltered at the quality mode, and the upscaler "
                                            "filters the light itself there: name --filter=true or another "
                                            "--upscaler"));
 
-            request.mSetup.mRun.mProfile.mReconstruction.mDenoise = true;
-            request.mStops[1].mSchedule.mUpscale = Rtx::Upscale::Native;
-            EXPECT_NE(request.refusalUnder(Rtx::UpscalerInput::Noisy), std::nullopt)
+            // **The profile alone is refused as the renderer is made**, ahead of any stop: what a tour's legs are
+            // flown at, which name no mode and no reconstruction of their own and are not known until then.
+            EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Noisy),
+                std::optional<std::string>("the run asks for the light unfiltered at the quality mode, and the "
+                                           "upscaler filters the light itself there: name --filter=true or another "
+                                           "--upscaler"));
+            EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Filtered), std::nullopt);
+            std::vector<Stop> legs(3);
+            legs[0].mPlace.mName = "leg-1-land";
+            EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Noisy),
+                std::optional<std::string>("leg-1-land asks for the light unfiltered at the quality mode, and the "
+                                           "upscaler filters the light itself there: name --filter=true or another "
+                                           "--upscaler"));
+            EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
+
+            Rtx::RenderProfile unscaled = profile;
+            unscaled.mUpscale = Rtx::Upscale::Off;
+            EXPECT_EQ(refusalOf(unscaled, Rtx::UpscalerInput::Noisy), std::nullopt) << "nothing upscales";
+
+            profile.mReconstruction.mDenoise = true;
+            EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Noisy), std::nullopt) << "a run that filters";
+            EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Noisy), std::nullopt) << "a tour that filters";
+            stops[1].mSchedule.mUpscale = Rtx::Upscale::Native;
+            EXPECT_NE(refusal(stops, profile, Rtx::UpscalerInput::Noisy), std::nullopt)
                 << "a stop's own unfiltered request at a mode of its own that upscales";
-            EXPECT_EQ(request.refusalUnder(Rtx::UpscalerInput::Filtered), std::nullopt);
+            EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
         }
 
         /// **A stop's length in samples a shown pixel settles at the extents the renderer made, and every other
@@ -398,23 +427,27 @@ namespace RtxTool
         TEST(RtxBenchRunTest, aHeldLengthSettlesAtTheExtentsTheRendererMade)
         {
             const auto settled = [](const std::uint32_t renderWidth) {
-                SessionRequest request;
-                request.mStops.resize(3);
-                request.mStops[0].mSchedule.mHeld = HeldFrames{ .mAfter = 9, .mMost = 16 };
-                request.mStops[1].mSchedule.mHeld = HeldFrames{ .mAfter = 130, .mMost = 16 };
-                measureFrames(request.mStops[2], 30);
-                const Rtx::FrameExtents made{
-                    .mRenderWidth = renderWidth, .mRenderHeight = 960, .mOutputWidth = 2560, .mOutputHeight = 1440
-                };
-                request.settleUnder(made);
-                for (const Stop& stop : request.mStops)
+                std::vector<Stop> asked(3);
+                asked[0].mSchedule.mHeld = HeldFrames{ .mAfter = 9, .mMost = 16 };
+                asked[1].mSchedule.mHeld = HeldFrames{ .mAfter = 130, .mMost = 16 };
+                measureFrames(asked[2], 30);
+                const TracedUnder made{ .mExtents = { .mRenderWidth = renderWidth,
+                                            .mRenderHeight = 960,
+                                            .mOutputWidth = 2560,
+                                            .mOutputHeight = 1440 },
+                    .mInput = Rtx::UpscalerInput::Noisy };
+                const Result<std::vector<Stop>, std::string> flown
+                    = settleStops(std::move(asked), Rtx::RenderProfile{}, made);
+                EXPECT_TRUE(flown.isOk());
+                const std::vector<Stop>& stops = flown.value();
+                for (const Stop& stop : stops)
                     EXPECT_FALSE(stop.mSchedule.mHeld.has_value());
-                EXPECT_EQ(request.mStops[1].mSchedule.mSpec.mRun.mFrames, 16u);
-                EXPECT_EQ(request.mStops[1].mSchedule.mAccumulate, 16u);
-                EXPECT_EQ(request.mStops[2].mSchedule.mSpec.mRun.mFrames, 30u) << "a stop of frames kept its own";
-                EXPECT_EQ(request.mStops[2].mSchedule.mAccumulate, 0u);
-                EXPECT_EQ(request.mStops[0].mSchedule.mAccumulate, request.mStops[0].mSchedule.mSpec.mRun.mFrames);
-                return request.mStops[0].mSchedule.mSpec.mRun.mFrames;
+                EXPECT_EQ(stops[1].mSchedule.mSpec.mRun, BenchSpan::frames(16u));
+                EXPECT_EQ(stops[1].mSchedule.mAccumulate, 16u);
+                EXPECT_EQ(stops[2].mSchedule.mSpec.mRun, BenchSpan::frames(30u)) << "a stop of frames kept its own";
+                EXPECT_EQ(stops[2].mSchedule.mAccumulate, 0u);
+                EXPECT_EQ(BenchSpan::frames(stops[0].mSchedule.mAccumulate), stops[0].mSchedule.mSpec.mRun);
+                return stops[0].mSchedule.mAccumulate;
             };
 
             EXPECT_EQ(settled(1707), 4u) << "NGX's quality";

@@ -183,7 +183,7 @@ namespace Rtx::Testing
                 other.setStampDepth(1);
                 osg::ref_ptr<osg::Group> swapped = new osg::Group;
                 swapped->addChild(second);
-                other.extract(*swapped, osg::Matrixd::identity(), 0, 0);
+                other.extract(*swapped, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 0 });
                 ASSERT_EQ(placedAt(otherScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
                 EXPECT_EQ(otherScene.placements().getRows()[PlacementIndex(0)].mInstance.mKey, secondKey);
             }
@@ -322,14 +322,14 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.meshes().getLiveCount(), 1u);
 
             osg::ref_ptr<osg::Group> nothing = new osg::Group;
-            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, 1);
+            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
 
             EXPECT_TRUE(mExtractor.retire().empty()) << "a held row is a survivor";
             EXPECT_EQ(mScene.meshes().getLiveCount(), 1u);
 
             // A second walk with nothing else in it: every map stands whole, and the row still
             // stands.
-            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, 2);
+            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
             EXPECT_TRUE(mExtractor.retire().empty());
             EXPECT_EQ(mScene.meshes().getLiveCount(), 1u);
 
@@ -337,7 +337,7 @@ namespace Rtx::Testing
             // after the next walk, whose maps stand whole, counts what went since the last.
             rows.letGo();
             EXPECT_EQ(mScene.meshes().getLiveCount(), 0u) << "the last hold given back is where a row goes";
-            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, 3);
+            mExtractor.extract(*nothing, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 3 });
 
             const Retirement went = mExtractor.retire();
             EXPECT_EQ(went.mMeshes, 1u);
@@ -490,7 +490,8 @@ namespace Rtx::Testing
             // `RtxRenderer::renderFrame`'s own order, because what this guards against lives
             // between one frame and the next: clear, walk the world, close the frame, sweep.
             mScene.clearPlacement();
-            const ExtractionStats arrived = mExtractor.extract(*root, osg::Matrixd::identity(), 0, 1);
+            const ExtractionStats arrived
+                = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
             mScene.placements().advance();
             ASSERT_TRUE(mExtractor.retire().empty()) << "the walk that found them is the epoch they survive";
 
@@ -508,7 +509,8 @@ namespace Rtx::Testing
             stays.update(2);
 
             mScene.clearPlacement();
-            const ExtractionStats after = mExtractor.extract(*root, osg::Matrixd::identity(), 0, 2);
+            const ExtractionStats after
+                = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
             mScene.placements().advance();
             const Retirement went = mExtractor.retire();
 
@@ -550,7 +552,8 @@ namespace Rtx::Testing
 
             actor.update(1);
             mScene.clearPlacement();
-            const ExtractionStats arrived = mExtractor.extract(*root, osg::Matrixd::identity(), 0, 1);
+            const ExtractionStats arrived
+                = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 1 });
             mScene.placements().advance();
             ASSERT_TRUE(mExtractor.retire().empty()) << "the walk that found them is the epoch they survive";
 
@@ -576,7 +579,8 @@ namespace Rtx::Testing
 
             actor.update(2);
             mScene.clearPlacement();
-            const ExtractionStats again = mExtractor.extract(*root, osg::Matrixd::identity(), 0, 2);
+            const ExtractionStats again
+                = mExtractor.extract(*root, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = 2 });
             mScene.placements().advance();
             const Retirement went = mExtractor.retire();
 

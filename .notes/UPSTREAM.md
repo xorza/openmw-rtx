@@ -107,7 +107,8 @@ conflict here resolves by keeping the seam:
   apart from the graph, and nothing pops in after a change only where it waits for it there. The wait names the cell
   the change arrived in, its frame's place is described from that cell (`FrameDescriber::describeStill`) and never
   from the scene's, and it asserts the scene stands in it: asked before `changePlayerCell`, a first load or a door out
-  described the cell left, a room or none, and stood no exterior cell before the first frame.
+  described the cell left, a room or none, and stood no exterior cell before the first frame. Each hands where the
+  change stands as a `Misc::WorldPosition`, wrapping its record's floats as `moveObject`'s callers do.
 
 **How content is loaded** (`docs/architecture.md`, "Loading"), kept in the fork rather than offered upstream; a merge
 that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves against it:
@@ -541,9 +542,26 @@ and upstream's two Lua storage tests writing there.
   `PhysicsSystem::traceDown` and `MovementSolver::traceDown` take and return as `Misc::WorldPosition`, computed in
   doubles from `Actor::getCollisionObjectPosition`, an `osg::Vec3d` now. `World::fixPosition` and
   `Scene::changePlayerCell`, the trace's other callers, hand it a position.
-  `RenderingManager::emitWaterRipple` takes a `Misc::WorldPosition`, as the seam's `Renderer::emitWaterRipple`
-  does, so Bullet's hit point reaches the ripples whole where `ProjectileManager` handed it to a float vector.
-  Cost: a conflict with an upstream edit to those lines.
+  `RenderingManager::emitWaterRipple` takes a `Misc::WorldPosition`, as the game's own wakes do
+  (`WaterWakes::strike`), so Bullet's hit point reaches the ripples whole where `ProjectileManager` handed it to a
+  float vector. Cost: a conflict with an upstream edit to those lines.
+- **The log's listener was replaced with no lock while other threads logged through it** (the user's yes,
+  2026-12-06; `docs/architecture.md`, "The log's listener is assigned under the log's own lock"):
+  `Debug::setLogListener` assigned a global `std::function` that a logging thread reads and calls under `Log`'s
+  mutex, which the setter did not take, and the harness's tour replaces the listener with the cell reader, the
+  texel hands, the navigator and the physics running. `Debug::lockLog` (`components/debug/debuglog.hpp`) lends the
+  mutex, and the setter assigns under it. Cost: a conflict with an upstream edit to those lines.
+- **An actor that walked between two loaded cells stopped ringing the water once the cell it left unloaded** (the
+  user's yes, 2026-12-06; `docs/architecture.md`, "Who rings the water is decided above the seam and carried by
+  the frame"):
+  `RenderingManager::updatePtr` told neither renderer's list of emitters, upstream's `Water::updateEmitterPtr`
+  having no caller, so the handle kept named the cell left and went with it. Who rings the water is the game's
+  own list now (`MWRender::WaterWakes`, in `FrameDescriber`), decided once a frame into `SceneFrame::mRings`:
+  `RenderingManager`'s `addWaterRippleEmitter`, `removeWaterRippleEmitter`, `emitWaterRipple`, `removePlayer`,
+  `removeObject`, `setupPlayer` and `removeCell` tell it where they told the renderer, `updatePtr` tells it of the
+  change of cells, and `notifyWorldSpaceChanged` and `describeFrame` drop the strikes not yet pressed.
+  `ripplesimulation.cpp` and `water.cpp` are as they were: the rasterizer presses the frame's rings through
+  `Water::emitRipple`. Cost: a conflict with an upstream edit to those lines of `renderingmanager.cpp`.
 - `Files::LinuxPath` took a failed `read_symlink` for the executable's path (`ec.value() != -1` holds for every error).
 - `SettingsFileParser::saveSettingsFile` and `StateManager::saveGame` wrote in place, so a crash or a full disk left
   part of either: both write through `Platform::writeWhole`, synced (`openmw-platform-io`), and a save the system could

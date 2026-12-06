@@ -30,7 +30,7 @@ namespace Rtx
         std::vector<MeshIndex> everyMeshOf(const SceneDesc& scene)
         {
             std::vector<MeshIndex> every;
-            everyIndexBelow(scene.meshes().getRows().size(), every);
+            everyRowInto(scene.meshes().getRows().size(), every);
             return every;
         }
     }

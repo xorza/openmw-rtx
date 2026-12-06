@@ -33,9 +33,9 @@ namespace Rtx
 
     void CellReturns::makeRoom(const ReaderLent& lent)
     {
-        makeRoomFor(mCells, lent.mCells);
-        makeRoomFor(mGrass, lent.mGrass);
-        makeRoomFor(mModels, lent.mModelHolds);
+        reserveGrowing(mCells, lent.mCells);
+        reserveGrowing(mGrass, lent.mGrass);
+        reserveGrowing(mModels, lent.mModelHolds);
     }
 
     void CellReturns::append(const CellReturns& from)
@@ -104,12 +104,12 @@ namespace Rtx
         mMonitor.under([&] { mTable.withdraw(); });
     }
 
-    void CellSupply::awaitOwed(const ReadKind kind)
+    void CellSupply::awaitOwed(const ReadKind kind, const CellTarget& target)
     {
         mOnFrame.check();
 
         // The records stay where they stand through the wait: only the frame orders or erases them.
-        const std::optional<std::size_t> owed = mMonitor.under([&] { return mTable.findOwed(kind); });
+        const std::optional<std::size_t> owed = mMonitor.under([&] { return mTable.findOwed(kind, target); });
         if (owed.has_value())
             mMonitor.await([&] { return mTable.isRead(*owed, kind); });
     }

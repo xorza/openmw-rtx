@@ -7,8 +7,9 @@
 
 namespace Rtx
 {
-    /// One vertex of a debug line or triangle: where, in world units, and what colour — with its
-    /// alpha, display-referred, as the game's own debug drawers paint them.
+    /// One vertex of a debug line or triangle: where, about the frame's origin (`SceneOrigin::about`) as the
+    /// frame's own eye is, and what colour — with its alpha, display-referred, as the game's own debug drawers
+    /// paint them.
     struct DebugVertex
     {
         osg::Vec3f mPosition;

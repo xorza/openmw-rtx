@@ -3,10 +3,11 @@
 #include <cstdint>
 #include <vector>
 
-#include <osg/Matrixf>
+#include <osg/Matrixd>
 #include <osg/NodeVisitor>
 
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/scene/sceneorigin.hpp>
 
 namespace osg
 {
@@ -40,10 +41,10 @@ namespace MWRender
     public:
         DebugWalk();
 
-        /// Walks `root` under the view mask `view` and answers what stands under its debug nodes.
-        /// Empty on every frame no mode is on, at the cost of visiting the root's own children and
-        /// entering few.
-        Rtx::DebugLines walk(osg::Node& root, std::uint32_t view);
+        /// Walks `root` under the view mask `view` and answers what stands under its debug nodes, laid about
+        /// `origin`, the frame's, as everything the frame draws is. Empty on every frame no mode is on, at the
+        /// cost of visiting the root's own children and entering few.
+        Rtx::DebugLines walk(osg::Node& root, std::uint32_t view, const Rtx::SceneOrigin& origin);
 
         void apply(osg::Node& node) override;
         void apply(osg::Transform& transform) override;
@@ -72,8 +73,11 @@ namespace MWRender
         /// debug mode's.
         bool mUnderDebug = false;
 
-        /// The transform in force at the node being applied, world from local.
-        osg::Matrixf mHere;
+        /// The transform in force at the node being applied, world from local: in doubles, since a vertex is
+        /// laid about the origin by its place in the world.
+        osg::Matrixd mHere;
+
+        Rtx::SceneOrigin mOrigin;
 
         std::vector<Rtx::DebugVertex> mLines;
         std::vector<Rtx::DebugVertex> mTriangles;

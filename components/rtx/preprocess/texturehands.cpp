@@ -4,6 +4,7 @@
 #include <cassert>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -56,6 +57,9 @@ namespace Rtx
                 .mLevels = static_cast<std::uint8_t>(layout.mCount),
                 .mCompanion = companionOf(encoding) };
         }
+
+        /// What a hand answers a request whose texels are more than the pool's largest class holds.
+        constexpr std::string_view sPastTheLargestBuffer = "its texels are more than a buffer of the pool holds";
 
         /// What a file's own levels come to as its header states them, the bytes a completion holds where they are
         /// uploaded as they stand.
@@ -201,7 +205,10 @@ namespace Rtx
             return FeedAdmission::NoSlot;
         if (room == FeedRoom::Closed)
             return FeedAdmission::NoRoom;
-        std::optional<PoolCredit> credit = mPool.reserve(pooledBytesOf(request));
+        // **A request the pool has no class for is admitted with no room and failed by its hand** (`make`), as one
+        // the scene refuses is: its size is the content's, read off a file's header, and no assert's.
+        const std::size_t bytes = pooledBytesOf(request);
+        std::optional<PoolCredit> credit = mPool.reserve(bytes > BufferPool::sClassMost ? 0 : bytes);
         if (!credit.has_value())
             return FeedAdmission::NoRoom;
 
@@ -296,6 +303,9 @@ namespace Rtx
         // file, and a run reads its texels through the header.
         const osg::Image& file = *request.mFile;
         const TextureEncoding encoding = request.mEncoding;
+        if (pooledBytesOf(request) > BufferPool::sClassMost)
+            return FeedFailed{ .mCause = Refused::Texture, .mWhy = std::string(sPastTheLargestBuffer) };
+
         osg::ref_ptr<const osg::Image> pixels;
         std::optional<MadeLayout> layout;
         if (isChainMade(file, encoding))
@@ -438,6 +448,8 @@ namespace Rtx
                 credit = PoolCredit();
                 request = FeedRequest{};
                 ContentStats stats = hand.mContent.takeStats();
+                if (forgotten)
+                    ++stats.mTexelReads.mCancelled;
                 mMonitor.hand([&] {
                     mStats += stats;
                     job->mState = Done{ .mOutcome = std::move(outcome) };

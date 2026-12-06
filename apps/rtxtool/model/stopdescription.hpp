@@ -19,38 +19,38 @@ namespace RtxTool
     /// Degrees above the horizon, in `[-90, 90]`, of the way a stand faces.
     float climbOf(const Stand& stand);
 
-    /// One line for a person: where `stop` stands, in numbers worth reading rather than
+    /// One line for a person: where `place` stands, in numbers worth reading rather than
     /// round-tripping, as a `#` comment either file format takes. A run that opened a window prints
     /// this and `describeBlock` where the eye was left, so a place found by flying can be pasted.
-    std::string describeSpot(const Stop& stop);
+    std::string describeSpot(const Place& place);
 
     /// The air's clocks as the `air` field and `--air` take them back: shortest-round-trip numbers,
     /// so what is read is what was written, to the bit, and no spaces, so the command line's is one
     /// argument unquoted.
     std::string describeAir(const Rtx::AirClock& air);
 
-    /// The whole `views.cfg` section for `stop`, ready to paste, under a slug of its name. The whole
+    /// The whole `views.cfg` section for `place`, ready to paste, under a slug of its name. The whole
     /// section, because a block with no `cell` is one the view file refuses to load; and
     /// shortest-round-trip numbers, because these are read back into the same floats.
-    std::string describeBlock(const Stop& stop);
+    std::string describeBlock(const Place& place);
 
     /// The same place as one `view` command line, as a `#` comment: the cell, the camera, the hour,
     /// the day and the weather, every one of them named, so a frame somebody saw is a frame the
     /// next run draws again. The day too, which the block has no key for and the moons hang on.
-    std::string describeCommand(const Stop& stop);
+    std::string describeCommand(const Place& place);
 
-    /// The id a block is written under: the stop's own name, or one made from it, spelt as a view
+    /// The id a block is written under: the place's own name, or one made from it, spelt as a view
     /// file's id.
-    std::string describeId(const Stop& stop);
+    std::string describeId(const Place& place);
 
     /// The same place as one key of a film: the block, and the day, which a film's key reads and a
     /// view does not. What `view --keys` appends on Home. A condition the block leaves out is the
     /// file's own, which is what a key reads it as.
-    std::string describeKey(const Stop& stop);
+    std::string describeKey(const Place& place);
 
     /// Where a window stands, whole: the line for a person, the block for the view file and the
     /// command for the next run. What a window prints on the key and again where it was left.
-    std::string describeStanding(const Stop& stop);
+    std::string describeStanding(const Place& place);
 
     /// What the sky is doing, as a window's title says it after the rate: the weather and the
     /// clock, and while one weather crosses into another, which one and how far.

@@ -277,6 +277,15 @@ namespace Rtx
             EXPECT_GT(lowering.getMeansBytes(), 0u) << "a lowering's spread was not measured";
             EXPECT_EQ(lowered.getCompanion().getMipLevels(), 5u);
             device.waitIdle();
+
+            // **What a texture was moved out of holds no bytes**: its images went with the move, and a husk that
+            // still answered its size was counted beside the texture it became.
+            const VkDeviceSize bytes = lowered.getBytes();
+            ASSERT_GT(bytes, 0u);
+            const Texture kept = std::move(lowered);
+            EXPECT_EQ(kept.getBytes(), bytes);
+            // NOLINTNEXTLINE(bugprone-use-after-move): the husk is what is asked.
+            EXPECT_EQ(lowered.getBytes(), 0u);
         }
 
         /// **An operation stands what it says, and a slot that stands nothing draws the stand-in from the moment it is

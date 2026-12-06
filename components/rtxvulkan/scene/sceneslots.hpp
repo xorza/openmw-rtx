@@ -44,7 +44,7 @@ namespace Rtx
         DeviceScene& at(SceneSlot slot);
 
         /// `visit` over every scene a slot holds and its slot, the world's first.
-        template <class Visit>
+        template <std::invocable<SceneSlot, DeviceScene&> Visit>
         void forEach(Visit&& visit)
         {
             if (mWorld != nullptr)

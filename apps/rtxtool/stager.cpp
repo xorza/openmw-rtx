@@ -197,7 +197,7 @@ namespace RtxTool
 
         // The player goes first, because the ring is read around them and not around the eye: a camera in a cell
         // nobody stands in looks at ground the simulation never asked for.
-        if (const CellAddress& cell = stop.mStand.mCell; !cell.empty())
+        if (const CellAddress& cell = stop.mPlace.mStand.mCell; !cell.empty())
         {
             ESM::Position where{};
             const ESM::RefId found = cell.isExterior() ? world.findExteriorPosition(cell.getSpelling(), where)
@@ -209,15 +209,15 @@ namespace RtxTool
             // Where the eye goes and not where the cell centres, where the stop says: the ring is the same either
             // way, and the body faces the look because a window is the player's own camera and that camera faces
             // what the body does.
-            if (stop.mStand.mEye.has_value())
+            if (stop.mPlace.mStand.mEye.has_value())
             {
                 // A change of cell takes a record's floats.
-                const osg::Vec3f stood = stop.mStand.mEye->narrowed();
+                const osg::Vec3f stood = stop.mPlace.mStand.mEye->narrowed();
                 where.pos[0] = stood.x();
                 where.pos[1] = stood.y();
                 where.pos[2] = stood.z();
 
-                const osg::Vec3f rotation = stop.mStand.getRotation();
+                const osg::Vec3f rotation = stop.mPlace.mStand.getRotation();
                 where.rot[0] = rotation.x();
                 where.rot[1] = rotation.y();
                 where.rot[2] = rotation.z();
@@ -225,33 +225,35 @@ namespace RtxTool
 
             world.changeToCell(found, where, true);
         }
-        else if (stop.mStand.mEye.has_value())
+        else if (stop.mPlace.mStand.mEye.has_value())
         {
             // On the same floats as a change of cell stands it, so a stop's body stands in one place whichever
             // cell the stop before it left the player in.
-            world.moveObject(world.getPlayerPtr(), Misc::WorldPosition(stop.mStand.mEye->narrowed()), true, true);
-            world.rotateObject(world.getPlayerPtr(), stop.mStand.getRotation());
+            world.moveObject(
+                world.getPlayerPtr(), Misc::WorldPosition(stop.mPlace.mStand.mEye->narrowed()), true, true);
+            world.rotateObject(world.getPlayerPtr(), stop.mPlace.mStand.getRotation());
         }
 
         // Through the globals the console writes and not the clock's own setters, which are `MWWorld::World`'s
         // alone: `set gamehour to` and `set dayspassed to` are the same two calls, so a stop stands at an hour and
         // a day a player could have typed.
-        if (stop.mSky.mHour.has_value())
-            world.setGlobalFloat(MWWorld::Globals::sGameHour, *stop.mSky.mHour);
+        if (stop.mPlace.mSky.mHour.has_value())
+            world.setGlobalFloat(MWWorld::Globals::sGameHour, *stop.mPlace.mSky.mHour);
 
         // **The days passed and not the calendar's day of the month**, because the moons, the
         // window's note and the film's clock all read the days passed (`TimeStamp`), and `day` is the
         // date the calendar shows, clamped to at least one. The calendar is left as it stands.
-        if (stop.mSky.mDay.has_value())
-            world.setGlobalInt(MWWorld::Globals::sDaysPassed, newGameDaysPassed() + *stop.mSky.mDay);
+        if (stop.mPlace.mSky.mDay.has_value())
+            world.setGlobalInt(MWWorld::Globals::sDaysPassed, newGameDaysPassed() + *stop.mPlace.mSky.mDay);
 
-        if (stop.mSky.mWeather.has_value())
-            setWeather(world, *stop.mSky.mWeather);
+        if (stop.mPlace.mSky.mWeather.has_value())
+            setWeather(world, *stop.mPlace.mSky.mWeather);
 
         // **Settled rather than crossed into**, which is what the game does when a player sleeps:
         // a stop asked to stand under a sky stands under it from its first frame rather than four
         // seconds later. A run that turns its sky crosses from there (`CameraDriver::beginSky`).
-        if (stop.mSky.mHour.has_value() || stop.mSky.mDay.has_value() || stop.mSky.mWeather.has_value())
+        if (stop.mPlace.mSky.mHour.has_value() || stop.mPlace.mSky.mDay.has_value()
+            || stop.mPlace.mSky.mWeather.has_value())
             world.advanceTime(0.0, false);
 
         // Seeded again here, where the stop's frames begin (`SessionRequest::mRandomSeed` says why the engine's
@@ -287,9 +289,9 @@ namespace RtxTool
         // content script may still turn it either way.
         MWBase::Environment::get().getInputManager()->toggleControlSwitch("vanitymode", request.mVanity);
 
-        if (!stop.mStand.mArms.empty())
+        if (!stop.mPlace.mStand.mArms.empty())
         {
-            if (const Result<void, std::string> armed = arm(world, stop.mStand.mArms); !armed.isOk())
+            if (const Result<void, std::string> armed = arm(world, stop.mPlace.mStand.mArms); !armed.isOk())
                 return Err{ armed.error() };
         }
         else
@@ -303,7 +305,8 @@ namespace RtxTool
             turnCollisionOff(world);
             boostPlayer();
         }
-        else if (stop.mStand.mEye.has_value() && (stop.mSchedule.mTrack.has_value() || !stop.mStand.mArms.empty()))
+        else if (stop.mPlace.mStand.mEye.has_value()
+            && (stop.mSchedule.getTrack() != nullptr || !stop.mPlace.mStand.mArms.empty()))
         {
             // A take's body goes where its camera flies, through whatever is in the way, so the cells stream in
             // around the camera and not around a body stopped by a hill it flew over; and an armed body is held

@@ -100,25 +100,15 @@ namespace Rtx
         /// Grows every table here to what `source` and the tiles of `camera` need — the list from what the last bin
         /// here reported, where the timeline says that report has landed — and copies `source`'s sprites into this
         /// bin's own, on the queue, left where a launch or a dispatch may read and write them. First, and apart from
-        /// `record`, because the frame block carries `getTables`' addresses and the shelter launch that zeroes the
+        /// `record`, because the frame block carries the tables' addresses and the shelter launch that zeroes the
         /// sheltered sprites reads the block before the shade reads the sprites.
-        void take(VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera);
+        /// @return where the tables stand once grown, and what of `source` a puff is drawn and lit as.
+        SpriteTables take(VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera);
 
         /// Shades the sprites `take` copied against the sun in place, and records the bin of them
         /// into the camera's screen tiles — ahead of the trace that reads the tiles, in the same
         /// commands. `commands` first, as every other `record` in this backend takes it.
         void record(VkCommandBuffer commands, const Binning& what);
-
-        /// Where the tables stand now: after `take`, which is what grows them.
-        SpriteTables getTables() const
-        {
-            return SpriteTables{ .mSprites = mSprites.get().addressFor(),
-                .mEmitterFrames = mEmitterFrames.get().addressFor(),
-                .mTileList = mTileList.get().addressFor(),
-                .mPresence = mPresence.get().addressFor(),
-                .mPuffs = mPuffs,
-                .mLitPuffs = mLitPuffs };
-        }
 
     private:
         /// What a test resets between tests and a game never does (`Testing::RendererProbe::forgetSpriteLists`).
@@ -162,9 +152,5 @@ namespace Rtx
         /// never shrunk, so the list settles at its high-water mark like every other table.
         /// `SpriteListSize` says why the two numbers are one object.
         SpriteListSize mListSize;
-
-        /// Whether the last `take` took anything a puff is drawn as, and anything lit as one: `SpriteTables`.
-        bool mPuffs = false;
-        bool mLitPuffs = false;
     };
 }

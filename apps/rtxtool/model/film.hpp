@@ -23,16 +23,16 @@ namespace RtxTool
     /// film does at it and on the way to it.
     struct FilmKey
     {
-        /// Where it stands and under what sky: a stop, whose cell, eye and look `readKeys` requires
+        /// Where it stands and under what sky: a place, whose cell, eye and look `readKeys` requires
         /// and whose hour and weather it settles at the file's own where the block names none, the
         /// rule `describeBlock` leaves them out by. The day stays unsaid where the block names none.
-        Stop mStop;
+        Place mPlace;
 
-        const CellAddress& getCell() const { return mStop.mStand.mCell; }
-        const Misc::WorldPosition& getEye() const { return *mStop.mStand.mEye; }
-        const Misc::WorldPosition& getLook() const { return *mStop.mStand.mLook; }
-        float getHour() const { return *mStop.mSky.mHour; }
-        Rtx::Weather getWeather() const { return *mStop.mSky.mWeather; }
+        const CellAddress& getCell() const { return mPlace.mStand.mCell; }
+        const Misc::WorldPosition& getEye() const { return *mPlace.mStand.mEye; }
+        const Misc::WorldPosition& getLook() const { return *mPlace.mStand.mLook; }
+        float getHour() const { return *mPlace.mSky.mHour; }
+        Rtx::Weather getWeather() const { return *mPlace.mSky.mWeather; }
 
         /// How long the flight to this key takes, in place of the length its changes derive.
         std::optional<float> mSeconds{};
@@ -219,9 +219,8 @@ namespace RtxTool
         /// The segment into each key after the first.
         std::vector<FilmSegment> mSegments;
 
-        /// The keys at their frames, a hold stated as two, and the line through them, for
-        /// `CameraTrack`.
-        std::vector<TrackKey> mTrack;
+        /// The line through the keys, a hold stated as two points, and when the eye passes each: `CameraTrack`'s.
+        std::vector<KeyTiming> mTimings;
         CameraPath mPath;
 
         /// The number of the take's first frame in the film.
@@ -230,7 +229,7 @@ namespace RtxTool
         /// What the pacing's own sky writes over the keys', from `mFirstFrame` on.
         SkyRun mSky{};
 
-        std::uint32_t getFrames() const { return static_cast<std::uint32_t>(mTrack.back().mFrame) + 1; }
+        std::uint32_t getFrames() const { return static_cast<std::uint32_t>(mTimings.back().mFrame) + 1; }
     };
 
     /// A keys file split into takes and timed, before a frame is drawn.
@@ -275,8 +274,9 @@ namespace RtxTool
     std::string frameName(std::uint32_t number);
 
     /// Removes everything in the folder `frames` named as `frameName` names a frame, and nothing else, so the
-    /// folder holds one film's frames. Returns how many it removed; throws where the folder cannot be listed or a
-    /// frame removed, as the film would otherwise be written in among the last one's.
+    /// folder holds one film's frames, a folder not made yet holding none. Returns how many it removed; throws
+    /// where the folder cannot be listed or a frame removed, as the film would otherwise be written in among the
+    /// last one's.
     std::size_t clearFrames(const std::filesystem::path& frames);
 
     /// The encoder a film is written with: H.264, which every player decodes.

@@ -36,9 +36,9 @@ namespace RtxTool
     namespace
     {
         /// The sky the line names for every place it stages: `stopFor` is the rule it feeds.
-        StopSky skyGiven(const ToolLine::Sky& sky, const Framed& framed)
+        PlaceSky skyGiven(const ToolLine::Sky& sky, const Framed& framed)
         {
-            return StopSky{
+            return PlaceSky{
                 .mHour = sky.mHour,
                 .mDay = framed.mDay,
                 .mWeather = sky.mWeather,
@@ -58,7 +58,7 @@ namespace RtxTool
         }
 
         /// The view a run names, or null where it named none and gave a cell instead.
-        const Stop* findChosenView(const ToolLine::Places& places, std::vector<Stop>& views)
+        const View* findChosenView(const ToolLine::Places& places, std::vector<View>& views)
         {
             std::string name = places.mView;
             if (name.empty())
@@ -90,14 +90,15 @@ namespace RtxTool
         /// stopped world measures streaming. A route that holds the world is the command's own staging and is left.
         void applyPolicy(const VerbPolicy& policy, Stop& stop)
         {
-            std::optional<Route>& route = stop.mSchedule.mRoute;
-            const bool held = route.has_value() && route->mWorldHeld;
-            if (!policy.mFliesRoutes && !held)
-                route.reset();
-            if (!policy.mFollowsTracks)
-                stop.mSchedule.mTrack.reset();
+            Schedule& schedule = stop.mSchedule;
+            const Route* const route = schedule.getRoute();
+            const bool held = route != nullptr && route->mWorldHeld;
+            const bool flown = route != nullptr && (policy.mFliesRoutes || held);
+            const bool followed = schedule.getTrack() != nullptr && policy.mFollowsTracks;
+            if (!flown && !followed)
+                schedule.mMotion = Stands{};
 
-            stop.mSchedule.mFrozen = policy.mFreezes && (!route.has_value() || held);
+            schedule.mFrozen = policy.mFreezes && (!flown || held);
             stop.mSchedule.mFreeCamera = policy.mPlayed;
             stop.mActions.mHash = stop.mActions.mHash || policy.mHashes;
         }
@@ -105,7 +106,7 @@ namespace RtxTool
         /// How long every stop of a run lasts, from what the command line asked for.
         BenchSpec specFrom(const ToolLine::Bench& line)
         {
-            return BenchSpec{ .mRun = line.mSpan, .mWarm = BenchSpan{ .mSeconds = line.mWarmup } };
+            return BenchSpec{ .mRun = line.getSpan(), .mWarm = BenchSpan::seconds(line.mWarmup) };
         }
 
         /// The one place a command names on its line, as a stop: a view, a cell, a save, and
@@ -116,8 +117,8 @@ namespace RtxTool
             const ToolLine::Sky& sky = command.mLine.mSky;
 
             // Holds what the view below points into, for as long as this function needs it.
-            std::vector<Stop> views;
-            const Stop* found = findChosenView(places, views);
+            std::vector<View> views;
+            const View* found = findChosenView(places, views);
             const CellAddress& cell = places.mCell;
 
             // A save is the place unless the line names one over it: the stop stands where the save left the player,
@@ -125,25 +126,25 @@ namespace RtxTool
             Stop staged;
             if (found == nullptr && cell.empty() && startsFromSave(places))
             {
-                staged.mName = Files::pathToUnicodeString(places.mSave.stem());
-                staged.mSky.mHour = sky.mHour;
-                staged.mSky.mWeather = sky.mWeather;
-                staged.mSky.mAir = sky.mAir;
+                staged.mPlace.mName = Files::pathToUnicodeString(places.mSave.stem());
+                staged.mPlace.mSky.mHour = sky.mHour;
+                staged.mPlace.mSky.mWeather = sky.mWeather;
+                staged.mPlace.mSky.mAir = sky.mAir;
                 if (command.mLine.mFrame.mDay.mNamed)
-                    staged.mSky.mDay = framed.mDay;
+                    staged.mPlace.mSky.mDay = framed.mDay;
             }
             else
             {
-                const Stop view = found != nullptr ? *found : Stop{ .mStand = { .mCell = cell } };
+                const View view = found != nullptr ? *found : View{ .mPlace = { .mStand = { .mCell = cell } } };
                 staged = stopFor(view, skyGiven(sky, framed));
             }
 
             // Anything given on the command line wins over the view, which is the rule `stopFor`
             // already follows for the hour and the sky.
             if (places.mPos.has_value())
-                staged.mStand.mEye = places.mPos;
+                staged.mPlace.mStand.mEye = places.mPos;
 
-            if (places.mLook.has_value() && !staged.mStand.lookAt(*places.mLook))
+            if (places.mLook.has_value() && !staged.mPlace.mStand.lookAt(*places.mLook))
                 throw std::runtime_error(
                     "--look faces the camera from an eye, and neither --pos nor the view names one");
 
@@ -173,13 +174,13 @@ namespace RtxTool
         }
     }
 
-    std::vector<Stop> stopsFrom(const std::vector<Stop>& views, const ToolLine& line, const Framed& framed)
+    std::vector<Stop> stopsFrom(const std::vector<View>& views, const ToolLine& line, const Framed& framed)
     {
-        const StopSky given = skyGiven(line.mSky, framed);
+        const PlaceSky given = skyGiven(line.mSky, framed);
 
         std::vector<Stop> stops;
         stops.reserve(views.size());
-        for (const Stop& view : views)
+        for (const View& view : views)
             stops.push_back(stopFor(view, given));
 
         return stops;
@@ -198,7 +199,7 @@ namespace RtxTool
         for (Stop& stop : stops)
             applyPolicy(policy, stop);
 
-        HostedRun hosted{ .mWindow = framed.mWindow, .mRequest = {} };
+        HostedRun hosted{ .mWindow = framed.mWindow, .mRequest = {}, .mAsks = framed.mAsks };
         SessionRequest& request = hosted.mRequest;
         request.mStops = std::move(stops);
         request.mSetup = std::move(framed.mSetup);
@@ -227,7 +228,7 @@ namespace RtxTool
     SuiteRun chooseBenchViews(const ToolLine& line, const std::string_view ownSuite, Framed& framed)
     {
         const ToolLine::Places& places = line.mPlaces;
-        const std::vector<Stop> views = loadViews(viewsFile());
+        const std::vector<View> views = loadViews(viewsFile());
 
         SuiteRun run;
         std::vector<std::string> wanted;
@@ -302,8 +303,9 @@ namespace RtxTool
             stop.mSchedule.mAccumulate = accumulate;
 
             const auto file = [&](const std::string_view suffix, const PictureRule rule) {
-                plan.mPictures.push_back(ShotPlan::Asked{ .mStop = stop.mName,
-                    .mPicture = WrittenPicture{ .mFile = stop.mName + std::string(suffix) + ".png", .mRule = rule } });
+                plan.mPictures.push_back(ShotPlan::Asked{ .mStop = stop.mPlace.mName,
+                    .mPicture
+                    = WrittenPicture{ .mFile = stop.mPlace.mName + std::string(suffix) + ".png", .mRule = rule } });
                 return plan.mOut / plan.mPictures.back().mPicture.mFile;
             };
 
@@ -315,6 +317,7 @@ namespace RtxTool
         }
 
         plan.mRun = sessionFor(command, std::move(framed), std::move(stops));
+        plan.mRun.mFolders = { plan.mOut };
         hashInto(plan.mRun.mRequest, plan.mOut, command.mLine.mAgainst);
         return plan;
     }
@@ -354,10 +357,10 @@ namespace RtxTool
         for (Stop& stop : stops)
         {
             stop.mSchedule.mSpec = spec;
-            stop.mSky.mTurnThrough = turn;
+            stop.mSchedule.mTurnThrough = turn;
             stop.mActions.mHash = hashing;
             if (!frameTimes.empty())
-                stop.mActions.mFrameTimes = frameTimes / (stop.mName + ".txt");
+                stop.mActions.mFrameTimes = frameTimes / (stop.mPlace.mName + ".txt");
         }
 
         HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
@@ -367,6 +370,9 @@ namespace RtxTool
         hashInto(request, out, against);
         if (line.mPictures)
             request.mPictures = out;
+        for (const std::filesystem::path& folder : { out, frameTimes })
+            if (!folder.empty())
+                hosted.mFolders.push_back(folder);
         request.mPerfControl = line.mPerfControl;
         return hosted;
     }
@@ -384,7 +390,7 @@ namespace RtxTool
         // **A schedule with no end, because somebody is watching.** `--frames` closes it after that many, which is
         // how the window path gets exercised by something that cannot click.
         const std::uint32_t frames = command.mLine.mBench.mFrames;
-        staged.mSchedule.mSpec.mRun = BenchSpan{ .mFrames = frames > 0 ? frames : BenchSpan::sUntilClosed };
+        staged.mSchedule.mSpec.mRun = frames > 0 ? BenchSpan::frames(frames) : BenchSpan::untilClosed();
 
         std::vector<Stop> stops;
         stops.push_back(std::move(staged));
@@ -410,9 +416,9 @@ namespace RtxTool
         // of their own. Under the layers, this is what finds a barrier they miss.
         const std::filesystem::path out = outOf(command);
         Stop& first = stops.front();
-        first.mActions.mCapture = Actions::Capture{ .mFile = out / (first.mName + ".png") };
-        first.mActions.mMapTile = out / (first.mName + "-map.png");
-        first.mActions.mDoll = Actions::Doll{ "fargoth", out / (first.mName + "-doll.png") };
+        first.mActions.mCapture = Actions::Capture{ .mFile = out / (first.mPlace.mName + ".png") };
+        first.mActions.mMapTile = out / (first.mPlace.mName + "-map.png");
+        first.mActions.mDoll = Actions::Doll{ "fargoth", out / (first.mPlace.mName + "-doll.png") };
 
         const std::span<const Check> every = everyCheck();
         for (Stop& stop : stops)
@@ -424,13 +430,72 @@ namespace RtxTool
                     stop.mActions.mChecks.push_back(check);
 
             // A route runs for as long as the line says, and ends where it arrives.
-            if (stop.mSchedule.mRoute.has_value())
-                stop.mSchedule.mSpec.mRun = BenchSpan{ .mSeconds = command.mLine.mBench.mSeconds };
+            if (stop.mSchedule.getRoute() != nullptr)
+                stop.mSchedule.mSpec.mRun = BenchSpan::seconds(command.mLine.mBench.mSeconds);
         }
 
         HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
         hosted.mRequest.mSuite = run.mSuite;
+        hosted.mFolders = { out };
         return hosted;
+    }
+
+    NoiseRun planNoiseRun(const Command& command, Framed framed)
+    {
+        const ToolLine::Noise& line = command.mLine.mNoise;
+
+        const SuiteRun suite = chooseBenchViews(command.mLine, "noise", framed);
+        const Rtx::ReconstructionRequest played = framed.mSetup.mRun.mProfile.mReconstruction;
+
+        NoiseRun run{ .mRun = {},
+            .mPlan = planNoise(NoiseAsk{
+                .mPlaces = stopsFrom(suite.mViews, command.mLine, framed),
+                .mFolder = outOf(command),
+                .mPlayed = played,
+                .mVersus = line.mVersus,
+                .mStrafe = line.mStrafe,
+                .mWalk = line.mWalk,
+                .mCut = line.mCut,
+                .mStep = worldStep(framed.mStep),
+            }),
+            .mFolder = outOf(command) };
+
+        // **The renderer's count the most either side traces**, which its targets are made for
+        // (`Renderer::setBounceRays`): every stop names its side's own (`planNoise`).
+        framed.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays = std::max(played.mSampling.mBounceRays,
+            line.mVersus.has_value() ? line.mVersus->mSampling.mBounceRays : played.mSampling.mBounceRays);
+
+        run.mRun = sessionFor(command, std::move(framed), run.mPlan.mStops);
+        run.mRun.mRequest.mSuite = suite.mSuite;
+        run.mRun.mRequest.mKeepsPictures = true;
+        run.mRun.mFolders = { run.mFolder };
+        return run;
+    }
+
+    FilmRun planFilmRun(const Command& command, Framed framed)
+    {
+        const std::filesystem::path& keys = command.mLine.mKeys;
+        if (keys.empty())
+            throw std::runtime_error("a film needs --keys=<file>, the keys `view --keys` appends on Home");
+
+        // **The step is the run's, and the film counts every length in it**: the world moves a
+        // frame of film between two frames.
+        FilmPacing pacing = command.mLine.mFilm.mPacing;
+        framed.mStep = pacing.mStep;
+        framed.mSetup.mSettled = true;
+        if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off)
+            throw std::runtime_error("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
+        framed.mSetup.mRun.mProfile.mUpscale = sFilmUpscale;
+
+        pacing.mFieldOfView = framed.mWindow.mFieldOfView;
+        pacing.mAspect = static_cast<float>(framed.mWindow.mWidth) / static_cast<float>(framed.mWindow.mHeight);
+        pacing.mDay = framed.mDay;
+        pacing.mTurn = command.mLine.mSky.mTurn;
+
+        FilmRun run{ .mRun = {}, .mPlan = planFilm(loadKeys(keys), pacing), .mFrames = outOf(command) / "frames" };
+        run.mRun = sessionFor(command, std::move(framed), stopsFor(run.mPlan, run.mFrames));
+        run.mRun.mFolders = { run.mFrames };
+        return run;
     }
 
     HostedRun planTourRun(const Command& command, Framed framed, std::function<WorldMap()> readMap)
@@ -444,9 +509,9 @@ namespace RtxTool
         // The rooms a person named as mattering, the interiors of the suite that measures them.
         const std::vector<BenchSuite> suites = loadSuites(suitesFile());
         if (const BenchSuite* interiors = findSuite(suites, "interiors"))
-            for (const Stop& view : chooseViews(loadViews(viewsFile()), interiors->mViews))
-                if (!view.mStand.mCell.empty() && !view.mStand.mCell.isExterior())
-                    pacing.mNamedRooms.push_back(view.mStand.mCell.getSpelling());
+            for (const View& view : chooseViews(loadViews(viewsFile()), interiors->mViews))
+                if (const CellAddress& cell = view.mPlace.mStand.mCell; !cell.empty() && !cell.isExterior())
+                    pacing.mNamedRooms.push_back(cell.getSpelling());
 
         framed.mSetup.mHeadless = !command.mLine.mBench.mWindow;
         // **Unsettled, as the game streams**: a stated step settles a run, whose every hand-over then pours all it
@@ -465,10 +530,7 @@ namespace RtxTool
         // What the tour writes, each after every leg: its record and its findings, the pictures Home marks, and each
         // leg's frames where asked.
         const std::filesystem::path out = outOf(command);
-        std::filesystem::create_directories(out);
         const std::filesystem::path frameTimes = command.mLine.mBench.mFrameTimes;
-        if (!frameTimes.empty())
-            std::filesystem::create_directories(frameTimes);
 
         const Rtx::RenderProfile profile = framed.mSetup.mRun.mProfile;
         HostedRun hosted = sessionFor(command, std::move(framed), {});
@@ -476,6 +538,9 @@ namespace RtxTool
         // physics, and its interface over the frame.
         hosted.mPreload = preloadFlownAt(command.mShipped, pacing.mSpeed);
         hosted.mPhysicsThreads = command.mShipped.get(Settings::physics().mAsyncNumThreads);
+        hosted.mFolders = { out };
+        if (!frameTimes.empty())
+            hosted.mFolders.push_back(frameTimes);
         SessionRequest& request = hosted.mRequest;
         request.mHud = true;
         request.mSetup.mInterface = true;
@@ -512,7 +577,7 @@ namespace RtxTool
                         stop.mActions.mChecks.push_back(check);
                 // A leg's name is the cell's spelling, which a file name may not hold.
                 if (!frameTimes.empty())
-                    stop.mActions.mFrameTimes = frameTimes / (stopNameOf(stop.mName) + ".txt");
+                    stop.mActions.mFrameTimes = frameTimes / (stopNameOf(stop.mPlace.mName) + ".txt");
             }
             return stops;
         };

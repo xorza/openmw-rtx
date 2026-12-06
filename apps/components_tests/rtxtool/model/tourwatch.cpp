@@ -75,7 +75,7 @@ namespace RtxTool
         Stop legOf(const std::string_view name)
         {
             Stop stop;
-            stop.mName = name;
+            stop.mPlace.mName = name;
             return stop;
         }
 

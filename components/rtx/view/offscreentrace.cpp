@@ -34,15 +34,13 @@ namespace Rtx
         }
     }
 
-    OffscreenTrace::OffscreenTrace(
-        PictureRenderer& renderer, const ViewRequest& request, WalkContext& context, SceneIdentities& identities)
-        : mRenderer(renderer)
-        , mResidency(*context.mResidency)
+    OffscreenTrace::OffscreenTrace(const PictureHost& host, const ViewRequest& request)
+        : mHost(host)
         , mRequest(request)
         , mExtentWidth(request.mWidth)
         , mExtentHeight(request.mHeight)
     {
-        renderer.reservePicture(request.mWidth, request.mHeight);
+        host.mRenderer.reservePicture(request.mWidth, request.mHeight);
 
         if (request.mSubject == nullptr)
             return;
@@ -51,16 +49,15 @@ namespace Rtx
 
         Subject& held = *mSubject;
         held.mNode = request.mSubject;
-        held.mScene = std::make_unique<SceneDesc>(identities);
+        held.mScene = std::make_unique<SceneDesc>(host.mIdentities);
         held.mUpdate = std::make_unique<PoseUpdate>();
         held.mPose = std::make_unique<PoseCull>();
         held.mPoseStamp = new osg::FrameStamp;
 
-        assert(context.mFeed != nullptr && "a picture's scene handed over with no feed");
-        held.mSlot = ViewScene(renderer, *context.mResidency, *context.mFeed);
+        held.mSlot = ViewScene(host.mRenderer, host.mResidency, host.mFeed);
 
         held.mExtractor
-            = std::make_unique<SceneExtractor>(*held.mScene, context, sSubjectExtractorRoom, HoldTier::Forced);
+            = std::make_unique<SceneExtractor>(*held.mScene, host.mWalks, sSubjectExtractorRoom, HoldTier::Forced);
         held.mExtractor->setTraversalMask(request.mSubjectMask);
         held.mPose->setFrameStamp(held.mPoseStamp);
     }
@@ -107,7 +104,7 @@ namespace Rtx
 
     bool OffscreenTrace::holdsRoom() const
     {
-        return mSubject != nullptr && mResidency.holdsRoom(mSubject->mSlot.get());
+        return mSubject != nullptr && mHost.mResidency.holdsRoom(mSubject->mSlot.get());
     }
 
     bool OffscreenTrace::awaitsImages() const
@@ -115,8 +112,8 @@ namespace Rtx
         // What residency still owes the picture's scene, a texture still arriving, which a redraw stands once it has;
         // and for a picture of the world, what the world's shown content still waits on.
         if (mSubject == nullptr)
-            return !mResidency.isSettled(HoldTier::Shown);
-        return mResidency.owes(mSubject->mSlot.get());
+            return !mHost.mResidency.isSettled(HoldTier::Shown);
+        return mHost.mResidency.owes(mSubject->mSlot.get());
     }
 
     bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& releasing)
@@ -158,16 +155,15 @@ namespace Rtx
         const double posedAt = posing.getSimulationTime();
         const double step = subject.mPosedAt.has_value() ? posedAt - *subject.mPosedAt : 0.0;
         subject.mPosedAt = posedAt;
-        subject.mExtractor->setSimulationTime(posedAt, step);
-
-        // The picture's own eye, for whatever in the subject turns to face one.
-        subject.mExtractor->setEye(viewBasisOf(osg::Matrixd::inverse(mView)));
+        subject.mExtractor->stepClock(posedAt, step);
 
         // The number the update above ran at, because a semi-active skeleton compares the walk's
         // `markReached` against it: told another, it stops moving its bones three redraws on. The pose
         // the walk reads is what the update left in the bones, handed to the device as rows; no cull
-        // runs here and no traversal number gates it.
-        subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0, subject.mPosedFrame);
+        // runs here and no traversal number gates it. And the picture's own eye, for whatever in the subject
+        // turns to face one.
+        subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0,
+            WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(osg::Matrixd::inverse(mView)) });
 
         // The sweep is what takes the parts that came off. It is sound for the same reason it is
         // sound for the world: this walk is the whole of what this picture is of.
@@ -176,12 +172,14 @@ namespace Rtx
         releasing.keepAll(subject.mExtractor->getReleased());
 
         // It consumes the arrivals and ends the placement, so nothing here clears either.
-        const WalkContext& context = subject.mExtractor->getContext();
-        subject.mUploader.hand(mRenderer,
-            SceneUploader::Handing{ .mSlot = subject.mSlot.get(),
+        // A doll takes the same three branches a cell does, so a race-creation slider drag that redraws the same
+        // subject every frame is a placement rather than an acceleration structure and a texture array built from
+        // nothing sixty times a second.
+        handScene(mHost.mRenderer,
+            SceneHanding{ .mSlot = subject.mSlot.get(),
                 .mScene = *subject.mScene,
-                .mResidency = *context.mResidency,
-                .mFeed = *context.mFeed });
+                .mResidency = mHost.mResidency,
+                .mFeed = mHost.mFeed });
 
         return subject.mScene->placements().getCounts().mPlaced > 0;
     }
@@ -199,8 +197,8 @@ namespace Rtx
             sun.normalize();
 
         const osg::Vec4f& clear = mRequest.mClear;
-        return mRenderer.traceGuiTexture(texture, mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(),
-            *camera,
+        return mHost.mRenderer.traceGuiTexture(texture,
+            mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(), *camera,
             GuiTraceOptions{
                 .mClear = { clear.r(), clear.g(), clear.b(), clear.a() },
                 .mReadBack = copy == Copy::Kept,
@@ -214,7 +212,7 @@ namespace Rtx
 
     bool OffscreenTrace::takeCopy(const GuiSlot texture, const std::span<std::uint8_t> into) const
     {
-        return mRenderer.takeGuiCopy(texture, into);
+        return mHost.mRenderer.takeGuiCopy(texture, into);
     }
 
     bool OffscreenTrace::pick(float x, float y, osg::NodePath& hit)
@@ -249,7 +247,7 @@ namespace Rtx
         // `SceneUtil::RigGeometry` and `MorphGeometry` skin inside a cull and answer an intersection with
         // the last cull's result, so without this the click would land on the bind pose. A number from
         // the shared sequence, because both refuse to move for one they have seen.
-        const std::uint32_t posed = subject.mExtractor->getContext().mTraversals.next();
+        const std::uint32_t posed = mHost.mWalks.mTraversals.next();
         subject.mPoseStamp->setFrameNumber(posed);
 
         // **Updated before it is posed, as a frame is**: a part `NpcAnimation::updateParts` attached since

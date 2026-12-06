@@ -171,8 +171,9 @@ namespace RtxTool
         /// differs from that frame in its surface or its motion. Traced with the same sample, the
         /// two are one frame however the eye's soft edges and the light were drawn, so a difference
         /// is other code: the driver swapping in one that computes an operation the build leaves to
-        /// the device otherwise (`Rtx::pinModule`). False where `view` has no pictured frame.
-        bool probeMoved(std::string_view view, const Rtx::FrameDigest& probe) const;
+        /// the device otherwise (`Rtx::pinModule`). Nothing where `view` has no pictured frame to hold it against,
+        /// which is no answer that it stood.
+        std::optional<bool> probeMoved(std::string_view view, const Rtx::FrameDigest& probe) const;
 
     private:
         struct Frame

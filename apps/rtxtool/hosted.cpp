@@ -46,10 +46,17 @@ namespace RtxTool
         ///
         /// These are settings and not a second command line, because both binaries have to reach one engine
         /// configured one way. What the trace and the mirror are configured by travels in the `RunSetup`
-        /// (`SessionRequest::mSetup`) and never through the registry, which is the player's.
+        /// (`SessionRequest::mSetup`) and never through the registry, which is the player's. **The one place a
+        /// hosted run writes the registry.**
         void applyHostedSettings(const HostedRun& run)
         {
             run.mWindow.writeSettings();
+            Settings::groundcover().mEnabled.set(run.mAsks.mGroundcover);
+            if (const std::optional<HostAsks::MenuBounces>& bounces = run.mAsks.mMenuBounces)
+            {
+                Settings::rtx().mIndirectLighting.set(bounces->mIndirectLighting);
+                Settings::rtx().mBounceRays.set(bounces->mBounceRays);
+            }
             if (run.mPreload.has_value())
                 run.mPreload->writeSettings();
 
@@ -70,6 +77,17 @@ namespace RtxTool
             shaders.mNormalMapPattern.set(shipped.get(shaders.mNormalMapPattern));
             shaders.mNormalHeightMapPattern.set(shipped.get(shaders.mNormalHeightMapPattern));
             shaders.mSpecularMapPattern.set(shipped.get(shaders.mSpecularMapPattern));
+        }
+
+        /// What the line asks of the process itself. Throws where the system would not take the process off huge
+        /// pages it was asked to run without.
+        void askOfProcess(const HostAsks& asks)
+        {
+            if (asks.mHugePages == TransparentHugePages::Off && !Platform::Process::refuseTransparentHugePages())
+                throw std::runtime_error(
+                    "--transparent-huge-pages=off: the system would not take the process off them");
+            if (asks.mHangLimit.has_value())
+                Crash::setHangLimit(*asks.mHangLimit);
         }
 
         /// A run that failed before the engine ran it: no place, no report, no picture.
@@ -99,7 +117,10 @@ namespace RtxTool
             return failedBeforeItRan();
         }
 
+        askOfProcess(run.mAsks);
         applyHostedSettings(run);
+        for (const std::filesystem::path& folder : run.mFolders)
+            std::filesystem::create_directories(folder);
         request.mSaves = ownSavesFolder(command.mOwnDirectory);
         if (!request.mPlayed)
             applyShippedMapNames(command.mShipped);

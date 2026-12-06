@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <optional>
 
@@ -88,6 +89,10 @@ namespace MWRender
         /// Whether the world stood paused for this frame: the game's own flag, as the frame was
         /// described with it, and not the one the game will have set by the time anybody asks.
         bool mPaused = false;
+
+        /// When this frame arrived at the renderer, on the monotonic clock: where the span `Timing::Frame` states
+        /// ends, the frame before's.
+        std::chrono::steady_clock::time_point mArrived{};
 
         /// What the device answered for a frame behind, or nothing where it had finished none
         /// when this frame asked — the first frames of a run, and any frame the card was still

@@ -420,6 +420,11 @@ namespace Rtx
     {
     }
 
+    std::optional<std::string_view> DlssUpscaler::getRuntimeResources()
+    {
+        return Dlss::Ngx::sOwnResourcePrefix;
+    }
+
     DlssUpscaler::~DlssUpscaler() = default;
 
     void DlssUpscaler::declareShared(const VkExtent2D render, const VkExtent2D output, std::vector<ArenaImage>& into)

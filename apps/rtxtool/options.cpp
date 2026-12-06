@@ -1102,12 +1102,8 @@ namespace RtxTool
         ToolLine::Bench& bench = line.mBench;
         bench.mFrames = count("frames");
         bench.mSeconds = real("seconds");
-        if (bench.mFrames == 0)
-            bench.mSpan = BenchSpan{ .mSeconds = bench.mSeconds };
-        else if (named("seconds"))
+        if (bench.mFrames > 0 && named("seconds"))
             throw std::runtime_error("--frames and --seconds each say how long a stop runs, so only one can be named");
-        else
-            bench.mSpan = BenchSpan{ .mFrames = bench.mFrames };
         bench.mWarmup = real("warmup");
         bench.mWindow = on("window");
         bench.mCounters = on("counters");

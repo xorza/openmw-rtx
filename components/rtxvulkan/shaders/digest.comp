@@ -49,11 +49,6 @@ void fold(uint slot, uvec4 bits, uvec2 pixel)
     atomicXor(folded[first + 3u], xor);
 }
 
-bool bound(uint slots, uint slot)
-{
-    return (slots & (1u << slot)) != 0u;
-}
-
 void main()
 {
     for (uint lane = gl_LocalInvocationIndex; lane < DIGEST_SLOTS * DIGEST_LANES;

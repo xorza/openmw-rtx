@@ -154,7 +154,7 @@ namespace Rtx
         /// What admits a chain any hand makes, against the system's memory less what the others' makings hold.
         ChainAdmission mAdmission;
 
-        mutable Misc::Monitor mMonitor;
+        Misc::Monitor mMonitor;
 
         /// The jobs in the order asked, `mCount` of them from `mFront` on: a ring, so a request allocates nothing.
         std::array<Job, sInFlightMost> mJobs;

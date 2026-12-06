@@ -9,6 +9,7 @@
 #include <string_view>
 #include <unordered_map>
 
+#include <components/rtx/common/namehash.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx
@@ -49,13 +50,6 @@ namespace Rtx
         FileStamp stampOf(VFS::Path::NormalizedView path) override;
 
     private:
-        /// A map a `std::string_view` finds an entry of with no string made.
-        struct NameHash
-        {
-            using is_transparent = void;
-            std::size_t operator()(std::string_view name) const { return std::hash<std::string_view>{}(name); }
-        };
-
         FileStamps& mSource;
         std::mutex mMutex;
         std::unordered_map<std::string, FileStamp, NameHash, std::equal_to<>> mKept;

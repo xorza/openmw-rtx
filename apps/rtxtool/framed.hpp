@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -83,6 +84,40 @@ namespace RtxTool
         void writeSettings() const;
     };
 
+    /// **What a hosted run asks of the engine's settings and of the process besides its window**, read off the line
+    /// where a command is framed and asked in the one place a run is hosted (`runHosted`): framing a command
+    /// writes no setting and touches no process, so a frame can be made, and tested, without a run.
+    struct HostAsks
+    {
+        /// `[Groundcover] enabled`: the world reads the groundcover files only where it says
+        /// (`World::loadGroundcoverFiles`), so the run's answer is written where the world reads it, as the
+        /// companion maps' rules are.
+        bool mGroundcover = false;
+
+        /// What a window's line typed of the bounced light.
+        struct MenuBounces
+        {
+            bool mIndirectLighting = false;
+            std::int32_t mBounceRays = 0;
+
+            bool operator==(const MenuBounces&) const = default;
+        };
+
+        /// Written where a window's menu reads it, so a slider opens at what the frame traces and moves it into
+        /// this run's own settings file (`adoptConfigDirectory`). A window's alone: a measured run's renderer holds
+        /// its own ray count (`planNoiseRun`), which this would take back.
+        std::optional<MenuBounces> mMenuBounces{};
+
+        /// `--hang-seconds`, over the profile's, which the catcher was handed with the settings.
+        std::optional<std::chrono::seconds> mHangLimit{};
+
+        /// `--transparent-huge-pages`: a run that names none is refused where the system would not take the
+        /// process off them.
+        TransparentHugePages mHugePages = TransparentHugePages::System;
+
+        bool operator==(const HostAsks&) const = default;
+    };
+
     /// What a command's frames are traced with, read once off the command line into the two records
     /// the engine takes — the window, and the `RunSetup` the renderer is made with — and the one
     /// thing the place takes. Where a run stands is not here: the hour and the sky belong to the
@@ -103,6 +138,8 @@ namespace RtxTool
 
         /// Which day, counted from the one a new game begins on. Only the moons read it.
         std::int32_t mDay = 0;
+
+        HostAsks mAsks{};
     };
 
     /// What a setting is where nobody has set it: the shipped defaults, out of the `defaults.bin` beside the

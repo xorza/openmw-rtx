@@ -440,7 +440,7 @@ namespace Rtx
             EXPECT_EQ(textures.getLiveCount(), TextureTable::sCapacity);
 
             // Counted for the hand-over as well, which reports the limit once for all of them
-            // (`SceneUploader`), and from nought again after it.
+            // (`handScene`), and from nought again after it.
             EXPECT_EQ(textures.getRefusedArrivals(), 2u);
             scene.clearArrivals();
             EXPECT_EQ(textures.getRefusedArrivals(), 0u);

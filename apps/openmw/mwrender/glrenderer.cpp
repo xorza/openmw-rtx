@@ -788,21 +788,6 @@ namespace MWRender
         mWorld->removeCell(cell);
     }
 
-    void GlRenderer::addWaterRippleEmitter(const MWWorld::Ptr& ptr)
-    {
-        mWorld->addWaterRippleEmitter(ptr);
-    }
-
-    void GlRenderer::removeWaterRippleEmitter(const MWWorld::Ptr& ptr)
-    {
-        mWorld->removeWaterRippleEmitter(ptr);
-    }
-
-    void GlRenderer::emitWaterRipple(const Misc::WorldPosition& position)
-    {
-        mWorld->emitWaterRipple(position.narrowed());
-    }
-
     void GlRenderer::notifyWorldspaceChanged()
     {
         mWorld->clearRipples();

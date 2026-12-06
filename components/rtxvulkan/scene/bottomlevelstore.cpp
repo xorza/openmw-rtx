@@ -332,7 +332,6 @@ namespace Rtx
         std::size_t begin = 0;
         for (const std::size_t end : mRunEnds)
         {
-            mLiveBuilds.clear();
             mBuild.mRangePointers.clear();
             for (std::size_t at = begin; at < end; ++at)
             {
@@ -361,13 +360,12 @@ namespace Rtx
 
                 mBuild.mBuilds[at].dstAccelerationStructure = row.mStructure.getHandle();
                 mBuild.mBuilds[at].scratchData.deviceAddress = scratchAddress + mBuilding[at].mScratchOffset;
-                mLiveBuilds.push_back(mBuild.mBuilds[at]);
                 mBuild.mRangePointers.push_back(&mBuild.mRanges[at]);
             }
+            // The run's builds as they stand, one beside the next: no copy of them is made to hand over.
+            vkCmdBuildAccelerationStructuresKHR(commands, static_cast<std::uint32_t>(end - begin),
+                mBuild.mBuilds.data() + begin, mBuild.mRangePointers.data());
             begin = end;
-
-            vkCmdBuildAccelerationStructuresKHR(commands, static_cast<std::uint32_t>(mLiveBuilds.size()),
-                mLiveBuilds.data(), mBuild.mRangePointers.data());
             barrierAfterRun(commands);
         }
     }

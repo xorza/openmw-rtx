@@ -10,6 +10,7 @@
 #include <components/rtxvulkan/device/handles.hpp>
 #include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/uploads.hpp>
 #include <components/rtxvulkan/device/pipelinereport.hpp>
 #include <components/rtxvulkan/device/result.hpp>
 
@@ -127,8 +128,9 @@ namespace Rtx
         if (!mUploaded)
         {
             Batch upload(mDevice.getPool());
-            stageInto(upload, mTable, 0, mRecord);
-            orderStagedWrites(upload);
+            Uploads staged(upload);
+            staged.write(mTable, 0, std::span<const std::byte>(mRecord));
+            staged.order();
             upload.defer();
             mUploaded = true;
         }

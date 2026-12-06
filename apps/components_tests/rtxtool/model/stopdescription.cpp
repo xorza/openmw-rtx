@@ -29,9 +29,9 @@ namespace RtxTool
 {
     namespace
     {
-        RtxTool::Stop makeSpot()
+        RtxTool::Place makeSpot()
         {
-            return RtxTool::Stop{
+            return RtxTool::Place{
                 .mName = "balmora-mages-guild",
                 .mNote = "a guild interior, dense with clutter",
                 .mStand = { .mCell = CellAddress("Balmora, Guild of Mages"),
@@ -72,7 +72,7 @@ namespace RtxTool
                 "Clear\n");
 
             // A quarter past five in the evening, because a decimal hour is not a time anyone reads.
-            RtxTool::Stop evening = makeSpot();
+            RtxTool::Place evening = makeSpot();
             evening.mSky.mHour = 17.25f;
             evening.mSky.mWeather = Rtx::Weather::Ashstorm;
             EXPECT_NE(describeSpot(evening).find("17:15, Ashstorm"), std::string::npos) << describeSpot(evening);
@@ -87,7 +87,7 @@ namespace RtxTool
                 "# openmw-rtxtool view --cell=\"Balmora, Guild of Mages\" --pos=-283.29843,-671.29584,-580.77014 "
                 "--look=503.60007,-1265.436,-747.46844 --hour=12 --day=0 --weather=Clear\n");
 
-            RtxTool::Stop dawn = makeSpot();
+            RtxTool::Place dawn = makeSpot();
             dawn.mSky.mHour = 6.5f;
             dawn.mSky.mDay = 17;
             dawn.mSky.mWeather = Rtx::Weather::Thunderstorm;
@@ -108,7 +108,7 @@ namespace RtxTool
         /// block is written shortest round-trip so that a saved viewpoint is the viewpoint.
         TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads)
         {
-            const RtxTool::Stop spot = makeSpot();
+            const RtxTool::Place spot = makeSpot();
 
             // The whole of what a window prints, because the command line is pasted with the rest
             // and has to read as a comment.
@@ -118,20 +118,20 @@ namespace RtxTool
                 out << describeStanding(spot);
             }
 
-            const std::vector<RtxTool::Stop> read = loadViews(file);
+            const std::vector<RtxTool::View> read = loadViews(file);
 
             ASSERT_EQ(read.size(), 1u);
-            EXPECT_EQ(read.front().mName, spot.mName);
-            EXPECT_EQ(read.front().mNote, spot.mNote);
-            EXPECT_EQ(read.front().mStand.mCell, spot.mStand.mCell);
-            ASSERT_TRUE(read.front().mStand.mEye.has_value());
-            ASSERT_TRUE(read.front().mStand.mLook.has_value());
-            EXPECT_EQ(*read.front().mStand.mEye, *spot.mStand.mEye);
-            EXPECT_EQ(*read.front().mStand.mLook, *spot.mStand.mLook);
+            EXPECT_EQ(read.front().mPlace.mName, spot.mName);
+            EXPECT_EQ(read.front().mPlace.mNote, spot.mNote);
+            EXPECT_EQ(read.front().mPlace.mStand.mCell, spot.mStand.mCell);
+            ASSERT_TRUE(read.front().mPlace.mStand.mEye.has_value());
+            ASSERT_TRUE(read.front().mPlace.mStand.mLook.has_value());
+            EXPECT_EQ(*read.front().mPlace.mStand.mEye, *spot.mStand.mEye);
+            EXPECT_EQ(*read.front().mPlace.mStand.mLook, *spot.mStand.mLook);
 
             // **A place a hundred cells out comes back to the bit too**, written as the double it is: a float
             // steps by a sixteenth there, and would have written this x as -966934.4.
-            RtxTool::Stop far = spot;
+            RtxTool::Place far = spot;
             far.mStand.mEye = Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25);
             far.mStand.mLook = Misc::WorldPosition(-966934.33984375, 95475.6875, 8477.25);
             EXPECT_NE(describeBlock(far).find("pos = -966934.37109375, 94475.6875, 8477.25\n"
@@ -143,23 +143,23 @@ namespace RtxTool
                 std::ofstream out(farFile);
                 out << describeStanding(far);
             }
-            const std::vector<RtxTool::Stop> farRead = loadViews(farFile);
+            const std::vector<RtxTool::View> farRead = loadViews(farFile);
             ASSERT_EQ(farRead.size(), 1u);
-            EXPECT_EQ(farRead.front().mStand.mEye, far.mStand.mEye);
-            EXPECT_EQ(farRead.front().mStand.mLook, far.mStand.mLook);
+            EXPECT_EQ(farRead.front().mPlace.mStand.mEye, far.mStand.mEye);
+            EXPECT_EQ(farRead.front().mPlace.mStand.mLook, far.mStand.mLook);
 
             // **Clear noon writes neither condition**, so a view pasted from an ordinary window is
             // still free to be measured under whatever a run names.
-            EXPECT_FALSE(read.front().mSky.mHour.has_value()) << describeBlock(spot);
-            EXPECT_FALSE(read.front().mSky.mWeather.has_value()) << describeBlock(spot);
-            EXPECT_FALSE(read.front().mSky.mAir.has_value()) << "no air was known, so none is fixed";
+            EXPECT_FALSE(read.front().mPlace.mSky.mHour.has_value()) << describeBlock(spot);
+            EXPECT_FALSE(read.front().mPlace.mSky.mWeather.has_value()) << describeBlock(spot);
+            EXPECT_FALSE(read.front().mPlace.mSky.mAir.has_value()) << "no air was known, so none is fixed";
 
             // **And anything else writes both**, because the light is most of what the frame is: a
             // block pasted from a window flown at dawn in a storm has to bring both with it.
             //
             // **And the air where one is known, to the bit**: ten hours in, which no float holds, and
             // a drift no float holds either.
-            RtxTool::Stop dawn = spot;
+            RtxTool::Place dawn = spot;
             dawn.mSky.mHour = 6.5f;
             dawn.mSky.mWeather = Rtx::Weather::Thunderstorm;
             dawn.mSky.mAir = Rtx::AirClock{ .mSky = { .mSeconds = 36000.123456789, .mCloudScroll = 3.9999998f },
@@ -171,45 +171,45 @@ namespace RtxTool
                 out << describeSpot(dawn) << describeBlock(dawn);
             }
 
-            const std::vector<RtxTool::Stop> back = loadViews(second);
+            const std::vector<RtxTool::View> back = loadViews(second);
 
             ASSERT_EQ(back.size(), 1u);
-            ASSERT_TRUE(back.front().mSky.mHour.has_value());
-            EXPECT_EQ(*back.front().mSky.mHour, 6.5f);
-            ASSERT_TRUE(back.front().mSky.mWeather.has_value());
-            EXPECT_EQ(*back.front().mSky.mWeather, Rtx::Weather::Thunderstorm);
-            ASSERT_TRUE(back.front().mSky.mAir.has_value());
-            EXPECT_EQ(back.front().mSky.mAir->mSky.mSeconds, dawn.mSky.mAir->mSky.mSeconds);
-            EXPECT_EQ(back.front().mSky.mAir->mSky.mCloudScroll, dawn.mSky.mAir->mSky.mCloudScroll);
-            EXPECT_EQ(back.front().mSky.mAir->mCarried, dawn.mSky.mAir->mCarried);
-            EXPECT_TRUE(read.front().mStand.mLamps) << "a lit place writes no lamps";
+            ASSERT_TRUE(back.front().mPlace.mSky.mHour.has_value());
+            EXPECT_EQ(*back.front().mPlace.mSky.mHour, 6.5f);
+            ASSERT_TRUE(back.front().mPlace.mSky.mWeather.has_value());
+            EXPECT_EQ(*back.front().mPlace.mSky.mWeather, Rtx::Weather::Thunderstorm);
+            ASSERT_TRUE(back.front().mPlace.mSky.mAir.has_value());
+            EXPECT_EQ(back.front().mPlace.mSky.mAir->mSky.mSeconds, dawn.mSky.mAir->mSky.mSeconds);
+            EXPECT_EQ(back.front().mPlace.mSky.mAir->mSky.mCloudScroll, dawn.mSky.mAir->mSky.mCloudScroll);
+            EXPECT_EQ(back.front().mPlace.mSky.mAir->mCarried, dawn.mSky.mAir->mCarried);
+            EXPECT_TRUE(read.front().mPlace.mStand.mLamps) << "a lit place writes no lamps";
 
             // **A place with its lamps off writes so**, or a window flown without them pastes a
             // view that measures them.
-            RtxTool::Stop unlit = spot;
+            RtxTool::Place unlit = spot;
             unlit.mStand.mLamps = false;
             const std::filesystem::path third = TestingOpenMW::currentTestDirPath() / "viewpoint-unlit.cfg";
             {
                 std::ofstream out(third);
                 out << describeBlock(unlit);
             }
-            const std::vector<RtxTool::Stop> dark = loadViews(third);
+            const std::vector<RtxTool::View> dark = loadViews(third);
             ASSERT_EQ(dark.size(), 1u);
-            EXPECT_FALSE(dark.front().mStand.mLamps);
-            EXPECT_TRUE(dark.front().mStand.mArms.empty()) << "an unarmed place writes no arms";
+            EXPECT_FALSE(dark.front().mPlace.mStand.mLamps);
+            EXPECT_TRUE(dark.front().mPlace.mStand.mArms.empty()) << "an unarmed place writes no arms";
 
             // **An armed place writes its weapon**, or a window flown with it pastes a view that
             // measures the world alone.
-            RtxTool::Stop armed = spot;
+            RtxTool::Place armed = spot;
             armed.mStand.mArms = "iron longsword";
             const std::filesystem::path fourth = TestingOpenMW::currentTestDirPath() / "viewpoint-armed.cfg";
             {
                 std::ofstream out(fourth);
                 out << describeBlock(armed);
             }
-            const std::vector<RtxTool::Stop> held = loadViews(fourth);
+            const std::vector<RtxTool::View> held = loadViews(fourth);
             ASSERT_EQ(held.size(), 1u);
-            EXPECT_EQ(held.front().mStand.mArms, "iron longsword");
+            EXPECT_EQ(held.front().mPlace.mStand.mArms, "iron longsword");
         }
 
         /// A window opened by `--cell` has no view to replace: `stopFor` names the stop after the cell, and
@@ -218,37 +218,38 @@ namespace RtxTool
         /// exactly where there is nothing to paste over.
         TEST(RtxViewpointTest, aWindowOpenedWithoutAViewStillPrintsOne)
         {
-            RtxTool::Stop bare = makeSpot();
+            RtxTool::Place bare = makeSpot();
             bare.mName.clear();
             bare.mNote.clear();
-            const RtxTool::Stop spot = stopFor(bare, StopSky{ .mDay = 0 });
+            const RtxTool::Stop spot = stopFor(RtxTool::View{ .mPlace = bare }, PlaceSky{ .mDay = 0 });
 
-            const std::string block = describeBlock(spot);
+            const std::string block = describeBlock(spot.mPlace);
             EXPECT_EQ(block.find("[balmora-guild-of-mages]"), 0u) << block;
 
             // **The stop's name is the cell's with nothing a hash row or a file name cannot hold**:
             // `Balmora, Guild of Mages` as it is but the comma, and `-2,-9` keeping its signs, which
             // the slug's `2-9` shares with `2,9`.
-            EXPECT_EQ(spot.mName, "Balmora_ Guild of Mages");
-            RtxTool::Stop exterior = bare;
+            EXPECT_EQ(spot.mPlace.mName, "Balmora_ Guild of Mages");
+            RtxTool::Place exterior = bare;
             exterior.mStand.mCell = CellAddress("-2,-9");
-            EXPECT_EQ(stopFor(exterior, StopSky{ .mDay = 0 }).mName, "-2_-9");
+            EXPECT_EQ(stopFor(RtxTool::View{ .mPlace = exterior }, PlaceSky{ .mDay = 0 }).mPlace.mName, "-2_-9");
             exterior.mStand.mCell = CellAddress("Sadrith Mora, Wolverine Hall: Mage's Guild");
-            EXPECT_EQ(stopFor(exterior, StopSky{ .mDay = 0 }).mName, "Sadrith Mora_ Wolverine Hall_ Mage's Guild");
+            EXPECT_EQ(stopFor(RtxTool::View{ .mPlace = exterior }, PlaceSky{ .mDay = 0 }).mPlace.mName,
+                "Sadrith Mora_ Wolverine Hall_ Mage's Guild");
             EXPECT_EQ(block.find("note ="), std::string::npos) << "an empty note is left out, not written blank";
 
             const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "viewpoint-unnamed.cfg";
             {
                 std::ofstream out(file);
-                out << describeSpot(spot) << block;
+                out << describeSpot(spot.mPlace) << block;
             }
 
-            const std::vector<RtxTool::Stop> read = loadViews(file);
+            const std::vector<RtxTool::View> read = loadViews(file);
 
             ASSERT_EQ(read.size(), 1u);
-            EXPECT_EQ(read.front().mName, "balmora-guild-of-mages");
-            EXPECT_EQ(read.front().mNote, "");
-            EXPECT_EQ(read.front().mStand.mCell, spot.mStand.mCell);
+            EXPECT_EQ(read.front().mPlace.mName, "balmora-guild-of-mages");
+            EXPECT_EQ(read.front().mPlace.mNote, "");
+            EXPECT_EQ(read.front().mPlace.mStand.mCell, spot.mPlace.mStand.mCell);
         }
 
         /// The title's note: the weather and the clock, and the weather crossing in while one is,

@@ -427,22 +427,41 @@ namespace Rtx
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Shaders::VisibilityConstants constants = Testing::makeCamera(
                 osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, 16, 16, 1000.0f);
+            const auto taken = [&](const SpriteSource& source) {
+                SpriteTables tables;
+                getPool().submitAndWait(
+                    [&](VkCommandBuffer commands) { tables = bin.take(commands, source, constants.mEyes.mWorld); });
+                return std::pair(tables.mPuffs, tables.mLitPuffs);
+            };
+            const auto sourceOf = [&](const std::uint32_t count, const std::uint32_t lit,
+                                      const std::uint32_t presences) {
+                return SpriteSource{
+                    .mSprites = &sprites, .mSpriteCount = count, .mPresenceCount = presences, .mLitSpriteCount = lit
+                };
+            };
             const auto take = [&](const std::uint32_t count, const std::uint32_t lit, const std::uint32_t presences) {
-                getPool().submitAndWait([&](VkCommandBuffer commands) {
-                    bin.take(commands,
-                        SpriteSource{ .mSprites = &sprites,
-                            .mSpriteCount = count,
-                            .mPresenceCount = presences,
-                            .mLitSpriteCount = lit },
-                        constants.mEyes.mWorld);
-                });
-                return std::pair(bin.getTables().mPuffs, bin.getTables().mLitPuffs);
+                return taken(sourceOf(count, lit, presences));
             };
 
             EXPECT_EQ(take(0, 0, 0), std::pair(false, false)) << "nothing";
             EXPECT_EQ(take(3, 0, 0), std::pair(true, false)) << "flames alone";
             EXPECT_EQ(take(3, 2, 0), std::pair(true, true)) << "smoke beside the flames";
             EXPECT_EQ(take(0, 0, 1), std::pair(true, true)) << "a presence";
+
+            // **For a camera that draws no sprites the placement's own are nothing, lit or not**, and a presence
+            // is met all the same (`SpriteSource::withoutSprites`): with the lit count left standing, a picture
+            // that draws no puff asked the air for its lights wherever a lit sprite stood.
+            EXPECT_EQ(taken(sourceOf(3, 2, 0).withoutSprites()), std::pair(false, false));
+            EXPECT_EQ(taken(sourceOf(3, 2, 1).withoutSprites()), std::pair(true, true));
+            constexpr SpriteSource without = SpriteSource{ .mEmitters = 64,
+                .mSpriteCount = 3,
+                .mEmitterCount = 2,
+                .mPresences = 128,
+                .mPresenceCount = 1,
+                .mLitSpriteCount = 2 }
+                                                 .withoutSprites();
+            static_assert(without.mSpriteCount == 0 && without.mEmitterCount == 0 && without.mLitSpriteCount == 0);
+            static_assert(without.mPresenceCount == 1 && without.mPresences == 128 && without.mEmitters == 64);
         }
 
         TEST_F(RtxSpriteBinPassTest, aPresenceOfAClassTheCameraDoesNotDrawMarksNoTile)

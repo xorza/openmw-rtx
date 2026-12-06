@@ -62,8 +62,8 @@ namespace Rtx
     VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform)
     {
         VkTransformMatrixKHR result{};
-        for (std::int32_t row = 0; row < 3; ++row)
-            for (std::int32_t column = 0; column < 4; ++column)
+        for (std::size_t row = 0; row < 3; ++row)
+            for (std::size_t column = 0; column < 4; ++column)
                 result.matrix[row][column] = transform.mRows[row][column];
 
         return result;
@@ -120,6 +120,7 @@ namespace Rtx
         mPoses.reserve(batch, scene.deformers().getBindVertexCount());
         mIndices.reserve(batch, scene.meshes().getIndexRuns().getEnd());
         mBottomLevel.grow(scene.meshes().getRows().size());
+        Uploads uploads(batch);
 
         // **No pose here**: a body's run in every copy is the skin pass's, which poses whatever
         // arrives into each copy before the build reads the first (`SkinPass::recordArrived`). A
@@ -132,21 +133,21 @@ namespace Rtx
 
             const std::span<const std::uint32_t> indices = scene.meshes().getArrival(mesh).mIndices;
             if (!indices.empty())
-                mIndices.writeAt(batch, range.mIndices.mOffset, indices);
+                mIndices.writeAt(uploads, range.mIndices.mOffset, indices);
         }
 
         // A run of shared indices once, as it arrived, whichever of its meshes is still held (`SharedIndices`).
         for (std::size_t at = 0; at < scene.meshes().getArrivedSharedCount(); ++at)
         {
             const SharedIndices shared = scene.meshes().getArrivedShared(at);
-            mIndices.writeAt(batch, shared.mRun.mOffset, shared.mIndices);
+            mIndices.writeAt(uploads, shared.mRun.mOffset, shared.mIndices);
         }
 
         // What is built out of these was copied a moment ago. The blocks are device memory, so a
         // mesh reaches them through a transfer rather than through a host write that a submit already
         // orders — and the acceleration structures built from them are recorded into this same
         // command buffer. One dependency for every block, because they are read together.
-        orderStagedWrites(batch);
+        uploads.order();
     }
 
     void SceneAcceleration::extend(Batch& batch, const SceneDesc& scene)
@@ -174,11 +175,8 @@ namespace Rtx
             scene, ops);
         sizeRefitScratch();
 
-        // **A structure built is a top level to build, whatever its rows say.** A top level holds each instance's
-        // bounds from the structure it named at its own build, and a slot built again may land its new structure at
-        // the address a buried one gave back: rows the same to the byte over different geometry.
         if (built)
-            mBuiltOverWrites.reset();
+            mPlan.structureBuilt();
     }
 
     void SceneAcceleration::sizeRefitScratch()
@@ -308,10 +306,7 @@ namespace Rtx
         placeMeshes(scene, records, mBottomLevel.getChanged());
         mBottomLevel.clearChanged();
 
-        // Whether the rows moved since the top level was last built, and not what this copy owes:
-        // there is one top level, so a row the copy before was synced with is in it already. A refit
-        // alone still updates it, because a top level caches the bounds of what it names.
-        if (mRowTable.getWrites() == mBuiltOverWrites && mRefit.mBuilds.empty() && mBuiltAbout == scene.getOrigin())
+        if (mPlan.stands(mRowTable.getWrites(), scene.getOrigin(), !mRefit.mBuilds.empty()))
             return false;
 
         prepareTopLevel(scene, placing.mSlot, placing.mUploads);
@@ -359,11 +354,11 @@ namespace Rtx
 
     void SceneAcceleration::prepareTopLevel(const SceneDesc& scene, const FrameSlot slot, Uploads& uploads)
     {
-        // Checked here rather than left to the driver: a scene that grew a mesh since `setScene` is
-        // a caller breaking `placeScene`'s contract, and the only other symptom is an invalid handle
-        // inside `vkGetAccelerationStructureDeviceAddressKHR`.
+        // Checked here rather than left to the driver: a scene that grew a mesh the hand-over did not extend
+        // the structures by is a caller breaking a placement's contract, and the only other symptom is an
+        // invalid handle inside `vkGetAccelerationStructureDeviceAddressKHR`.
         Crash::contract(scene.meshes().getRows().size() == mBottomLevel.size(),
-            "the scene grew without being built again; placeScene can only move what setScene made");
+            "the scene grew without being built again; a placement can only move what was stood or extended");
 
         mRowTable.sync(slot, uploads);
 
@@ -523,7 +518,7 @@ namespace Rtx
         // of whatever this holds and asks only that it be large enough.
         mTopLevelStorage.ensure(sizes.accelerationStructureSize);
         mTopLevelScratch.ensure(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
-        mBuiltShapes.reset();
+        mPlan.madeAnew();
 
         mTopLevel = AccelerationStructure::topLevel(
             mDevice, mTopLevelStorage.get(), sizes.accelerationStructureSize, "scene");
@@ -553,12 +548,10 @@ namespace Rtx
         // the run's first fifth to its last as the boxes widened, and still stood under a build's every
         // frame, whose `tlas` was 0.20 ms against 0.03
         // (`docs/research/2026-11-14-top-level-update-against-build.md`).
-        const bool updated = mBuiltShapes == mShapes && mBuiltPlaced == mPlacedRows;
+        const bool updated = mPlan.modeFor(mShapes, mPlacedRows) == TopLevelPlan::Mode::Update;
         mTopLevelBuild.mode = updated ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR
                                       : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
         mTopLevelBuild.srcAccelerationStructure = updated ? mTopLevel.getHandle() : VK_NULL_HANDLE;
-        mBuiltShapes = mShapes;
-        mBuiltPlaced = mPlacedRows;
 
         const GpuZone timed(timer, commands, FrameZone::Tlas);
         pack.record(commands,
@@ -569,8 +562,8 @@ namespace Rtx
                 .mAbout = about });
         vkCmdBuildAccelerationStructuresKHR(commands, 1, &mTopLevelBuild, &ranges);
         barrierAfterBuild(commands);
-        mBuiltOverWrites = mRowTable.getWrites();
-        mBuiltAbout = about;
+        mPlan.recorded(TopLevelPlan::Recorded{
+            .mWrites = mRowTable.getWrites(), .mAbout = about, .mShapes = mShapes, .mPlaced = mPlacedRows });
     }
 
     VkDeviceSize SceneAcceleration::getWorkBytes() const

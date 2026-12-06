@@ -74,6 +74,10 @@ content's own numbers, and pictures away from the eye (the local map, the doll, 
 - **The frames are paced by `FramePacer`, which the renderer holds**, the host's clock and limit given in
   `RendererSpec`. Refused: the engine owning the pacer, which threads it through upstream's `WindowManager`,
   `LoadingScreen` and `RenderingManager`.
+- **Who rings the water is decided above the seam and carried by the frame** (`WaterWakes`, `SceneFrame::mRings`), by
+  the user's decision, as the frame's own rule has it: handed down rather than reached up for. Refused: a seam call
+  for an actor that changed cells, which left the ray tracer asking the world inside its frame beside the Lua
+  worker, with a list no test reached.
 - **A seam call that may not fail is `noexcept`** (Core Guidelines E.12). Refused: a throw into `Engine::frame`'s catch,
   which logs it and repeats the cell change over a renderer stopped mid-frame.
 
@@ -191,11 +195,26 @@ rules the user's (`research/2026-12-04-repack-heap-by-owner.md`).
   size and the modification time alone, which a copy restores.
 - **The source index and the manifest are one mechanism, and written as the session goes** (`Rtx::StampedRecords`):
   records by stamp, aged out thirty days after a run last named them, written whole on the store's thread. Refused: a
-  write at the owner's end alone, which a crash or a kill never reached; a journal, a second format and a compaction.
+  write at the owner's end alone, which a crash or a kill never reached; a journal, a second format and a compaction;
+  a flat layout and a file laid on the store's thread, for 2.5 MB of the Repack's 7.8 and a 3 ms lay once in thirty
+  seconds of a session that reads new files (`research/2026-12-06-the-source-index-held-and-laid.md`).
+- **The index is a map of its keys' records, laid whole under its lock by whichever thread files the first record after
+  the interval** (`RecordWrites::claim`). The Repack's holds 22,844 keys in about 7.8 MB and is laid in 3 ms on the
+  desk, at the most once in thirty seconds of a session that reads a file no session read before
+  (`research/2026-12-06-the-source-index-held-and-laid.md`). Refused, each measured first: one buffer of names, one of
+  keys and one of records, which gives back 2.5 MB for an index of its own; laying on the store's thread, which leaves
+  the lock a reader waits on and a callable that outlives the index it reads.
 - **Texels read through a header are held to it where they are read**, one check at the one boundary. Refused: asserts
   past the read, on data the world supplies.
+- **A size the content states is checked where it enters and failed as content is**: a request past the pool's
+  largest buffer fails through its hand (`FeedFailed`). Refused: an admission value of its own, a second way for
+  residency to file a refusal; a reserve answering nothing, which reads as no room and is asked again each
+  hand-over.
 - **A chain holds sixteen levels at the most, a side of 32768** (`sChainLevelsMost`), and a longer side is refused
   where it is described. Refused: a table sized to a header's word, which a crafted one sets.
+- **Residency's one open frame is an assert and an order**, the hook called after the close. Refused: a scoped frame,
+  whose close submits to the device and may throw; a clock of residency's own beside the loop's, for a lead of
+  some 50 ms through a crossing against a hold of 500.
 - **A lease gives its place back** (`LeasedPool`). Refused: a take and a give around the work, which a throw between
   them left counted for good.
 
@@ -253,9 +272,18 @@ implemented by upstream's OSG manager and by `MyGUIRtx::RenderManager` over `Rtx
 textures and one call that draws triangles. A picture inside the interface is traced from a scene of its own, with no
 history.
 
+- **The frame a loading screen holds up is written through its texture's own lock, and no picture of it is kept**
+  (`FrameReader::freeze`): the bytes a lock lends are the renderer's, where an image under a shared texture stood
+  in main memory for the session, 33 MB at 3840 by 2160. The texture is the interface's, which ends before the
+  renderer does. Refused: a handle the frame reader owns, which ended the texture through an interface already
+  gone.
 - **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
   (`GuiDrawer::present`), so no frame defers the interface's vertices for a submit nothing makes, as a minimised
   window's did (GitHub #94). Refused: no interface on an unshown frame, which leaves a screenshot without it.
+- **The frame a loading screen holds up is written through its texture's own lock, and the interface owns the texture**
+  (`FrameReader::freeze`): the bytes a lock lends are the renderer's own. Refused: an image under a shared texture,
+  which stood in main memory for the session, 33 MB at 3840 by 2160; a handle the renderer keeps, which ended the
+  texture through an interface already gone, since the window manager ends first.
 
 ### A live scale and font size
 
@@ -300,7 +328,7 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   `MWRender::Renderer`, which tests none of it; lavapipe, which lacks an extension the backend requires.
 - **`Rtx::SceneDesc` is everything a backend needs of a world.** It appends and deduplicates, and a slot is never
   renumbered, so a hit reads it as its index. `Rtx::SceneExtractor` mirrors an OSG subtree into it, its identity maps
-  living across walks, so a still frame costs what moved; `Rtx::SceneUploader` hands it to the backend once a frame.
+  living across walks, so a still frame costs what moved; `Rtx::handScene` hands it to the backend once a frame.
 - **The scene's space begins at the corner of the cell grid nearest the eye** (`Rtx::SceneOrigin::nearest`), in x
   and y, by the user's decision (GitHub #98): the device is handed a place less that corner, taken in doubles and
   narrowed once, so a float steps by under 0.001 units around the eye on any content, where a far land's own
@@ -359,6 +387,15 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   every device address built from it for holes the next mesh of the size takes.
 - **`Rtx::ContentPreprocessor` is the one way anything is computed from the content**: every pass states everything it
   reads, which is the key its output is filed under in the content store.
+- **A rule is a type of values in and values out, and what needs a device, a world or a thread calls it**
+  (`TemporalTurns`, `StandWait`, `TopLevelPlan`, `contentCapOf`, `WaterWakes::decide`, the harness's `RunSequence`),
+  as Bernhardt's functional core ([Boundaries](https://www.destroyallsoftware.com/talks/boundaries)), so each case
+  is a row of a test. Refused: test doubles of the device or the world, which test the double.
+- **A field list several walks need is one `constexpr` table of member pointers beside the fields**
+  (`sMaterialMaps`, `sInstanceCountFields`), until reflection writes it. Refused: an X-macro; the list restated in
+  each walk.
+- **A chain's holders are the reference count its rule reads** (`ChainKeys`), less the sink's copies. Refused:
+  counts kept by hand in the two resolvers, a second count of the same holders that a missed hold splits silently.
 
 ### The cell ring
 
@@ -400,10 +437,20 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   retarget on every frame was half the ring's walk at a reach of thirty (`research/2026-12-01-ring-retarget.md`).
 - **A cell's ground is held `Shown` inside the drawn reach, `Hidden` in a band past it and `Kept` past every band, and
   indoors the land rests.** Refused: the ring's whole hold live beside a room nothing of it is drawn in.
+- **The ring is collected inside the world's walk, the walk told its frame at the call** (`WalkTold`, `WalkGuard`):
+  what one call needs is its parameter and what it yields its return, as Core Guidelines I.1 and F.20. Refused:
+  setters entered and left around the call, whose forgotten reset was a later walk's fault; a walk the caller
+  sequences in three calls, to cut a cycle inside one unit.
 - **A billboard the ring stands turns to the walk's eye on every walk** (`Rtx::facingEye`). Refused: the rotation its
   file was authored with, which snapped round when its cell loaded.
 - **A reference the game moves to no finite place is held away and refused once.** Refused: the assert, on a place a
   script or a save supplies.
+- **A held cell keeps one row a reference** (`HeldReference`): what the game says of it, what the size rule reads,
+  its model, where the content stands it, its placements as one run and its lamp. Refused: a copy of each on every
+  placement of every part, 136 bytes a part beside an index entry, written one by one whenever the game spoke.
+- **A placement keeps its transform**, composed once where its cell is adopted, by the user's decision: a frame
+  reads what it was handed. Refused: composing it at the stand, 64 bytes a placement less for 0.26 ms on the
+  desk's worst walk of the Repack (`research/2026-12-06-composing-a-placement-at-the-stand.md`).
 - **Refused in the ring, each measured first** (`research/2026-12-01-ring-retarget.md`): a held row's trim; cells let
   go a few a frame; a model's packed streams given back once adopted; rooms sized from the reach; a cache of what no
   cell holds, by the user's decision.
@@ -484,6 +531,10 @@ Never an assert and never the end of a frame: readers answer with a `Result`, ev
 What the preprocessor makes of the content is kept across sessions in `ContentStore::Store`, filled on the loading
 screen.
 
+- **An entry's file stands by one predicate** (`entryStands`), and a short one is written over by the rename a write
+  makes, since a zero-length file is what an unsynced rename leaves after a power loss
+  ([LWN](https://lwn.net/Articles/322823/)). Refused: a lookup deleting what it refuses, a write on the path that
+  promises one `stat`.
 - **The store is the game's input**: every form the renderer reads of a file is made on the loading screen and read in
   play; the game computes only a miss, through the same pass. Refused: a cheaper second path for a miss.
 - **The store is filled on the loading screen, in the game's own process** (`Rtx::ContentPreparation`), by the user's
@@ -705,12 +756,23 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 
 ### Device memory
 
+- **Left as they are in the backend, each looked at**: a pass's siblings as named members beside the barriers they
+  feed, not an enum over an array; a pass recorded by its owner and through its own arguments, not a file or a
+  struct apart; the waits ahead of a table's staged write, a comparison on an ordinary frame and where the frame's
+  thread stands still otherwise; the shown image's pointer, cleared where the images the tests read move, the
+  display chain owning none of them.
 - **Host writes are staged on every card**, as D3D12's upload heaps split it. Refused: writes mapped into video memory,
   bounded by a window NVIDIA's Windows driver budgets at nought
   (`research/2026-11-10-host-writes-on-three-machines.md`); a shared device copy, which makes each write wait out the
   frame before it; a transfer queue.
 - **Setup work is a batch written into the device's staging ring**, riding the next submit. Refused: a pool a frame
   slot.
+- **Every staged write goes through `Uploads`**, which orders it behind the batch that carries it and asserts where one
+  is left unordered; a batch's staged copy is its own. Refused: the copy open to every writer, each ordering its own.
+  The waits ahead of a table's staged write stay where the frame's thread stands still when the device is behind.
+- **The video heap's budget is a type of its own on the device's thread** (`MemoryBudget`), its cap a rule over counts
+  with no device (`contentCapOf`). Refused: the budget's arithmetic among the allocator's blocks, where no test reached
+  it.
 - **Device memory is made off the frame where it can be kept**: a buffer that grows with its batch doubles within its
   room (`grownWithin`), and a staging block past the kept size goes back only once idle 600 submits, as jemalloc's
   dirty pages decay (`research/2026-11-17-longest-frames.md`). Refused: each made to its batch's size.
@@ -954,8 +1016,9 @@ graph TD
     WM["WindowManager"] --> GuiRM["MyGUIRtx::RenderManager"]
     GuiRM -.-> VR
     Rtx --> Win["RtxWindow"]
-    Rtx --> Store["ContentStore::Store"]
-    Rtx --> Hands["TextureHands (texel threads)"]
+    Rtx --> Content["ContentPipeline"]
+    Content --> Store["ContentStore::Store"]
+    Content --> Hands["TextureHands (texel threads)"]
     Rtx --> Mirror["WorldMirror"]
     Rtx --> Sky["SkyReader"]
     Rtx --> Views["ViewQueue"]
@@ -963,7 +1026,6 @@ graph TD
     Mirror --> Scene["SceneDesc"]
     Mirror --> Ext["SceneExtractor"]
     Mirror --> Ring["CellStreamer (reader thread)"]
-    Mirror --> Up["SceneUploader"]
     VR --> Dev["Device: Timeline, Graveyard, ContentArena"]
     VR --> FR["FrameRing"]
     VR --> Slots["SceneSlots → DeviceScene"]
@@ -985,7 +1047,7 @@ On the host, in order:
 1. The engine runs input, simulation and the update traversal as upstream, and describes the frame.
 2. **Walk**: `WorldMirror` mirrors the graph into the `SceneDesc`, the cell ring adopts what its thread read, and the
    sweep drops what the walk did not meet.
-3. **Hand over**: residency plans what stands, and `SceneUploader` places, extends or rebuilds the backend's scene.
+3. **Hand over**: residency plans what stands, and `handScene` places, extends or rebuilds the backend's scene.
 4. **Views**: queued pictures inside the interface are traced.
 5. **Trace**: the host asks for the frame; the backend lays the world over the viewpoint and records the frame.
 6. **GUI and present**: the host returns without waiting for the device.
@@ -1034,6 +1096,9 @@ machine that cannot run the backend throws `Rtx::Unsupported`, naming what is mi
   hang for a tool's sake.
 - **The crash notes are a leaf library** (`openmw-crash-notes`): every error the renderer throws carries the thread's
   note, since by the fatal box it has unwound.
+- **The log's listener is assigned under the log's own lock**, by the user's decision, the lock every reader of it
+  already holds (Core Guidelines CP.2): the harness swaps it while other threads log. Refused: an atomic or a second
+  mutex about the listener alone; leaving a race one assignment wide.
 - **A file is read whole and written whole** (`Platform::readWhole`, `writeWhole`): a temporary renamed over the target,
   as LLVM's `writeToOutput`, synced for what a person keeps.
 
@@ -1051,8 +1116,35 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
 | `rtx-gpu-tests`    | what opens a device; fails without one                   |
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
 
+- **A stop is a place, a schedule and what it writes, and a view is a place and the route it flies**
+  (`RtxTool::Place`, `Stop`, `View`): a film's key, a finding's place and where a window was left are places, and
+  only a stop carries a schedule and actions. A stop's motion is one of standing, a route or a track, and a span
+  one of frames, seconds or until closed, as `std::chrono` keeps a point apart from a length. Refused: one `Stop`
+  for all of them, whose schedule a view could state and no reader of a view meant.
+- **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks
+  the process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is under test with no engine.
+  Refused: folders made and the registry written where a command is framed, which a test of the frame then did
+  too.
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move. Refused:
   counting from the stop's first frame, under which two runs of one binary drew one place differently.
+- **A stop is a place, a schedule and what it writes** (`RtxTool::Place`, `Stop`): a view, a film's key, a finding's
+  place, the standing note and where a run was left are each a place, and a view the place and the route it flies.
+  Refused: one `Stop` for all of them, whose schedule and actions a view could state and nothing read.
+- **A stop's motion is one of standing, a route or a track, and its span one of frames, seconds or until closed**
+  (`Motion`, `BenchSpan`). Refused: optionals and a sentinel side by side, each reader deciding which wins.
+- **A camera's path owns its points and a track is the path and when each point is passed** (`CameraPath`, `KeyTiming`);
+  the path keeps whether a point was told to rest, which a track's facing stops at where its eye may stand still without
+  one. Refused: keys that carried each eye beside a path built of them.
+- **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
+  process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is made under test and leaves nothing
+  behind. Refused: folders made where a run is planned and settings written where a command is framed.
+- **A run is a sequence of phases, one step a way a stop ends** (`RunSequence`), and a profile the upscaler cannot trace
+  is refused as the renderer is made, of every run (`refusalOf`). Refused: the refusal where a tour plans, a traced
+  frame too late.
+- **An A/B ends at the first leg that ran under another premise than its side's first**, the sides held to one build,
+  session and standing of huge pages, and takes the lower median of its legs, a figure some leg measured
+  ([`statistics.median_low`](https://docs.python.org/3/library/statistics.html#statistics.median_low)). Refused: every
+  leg tabled as one switch's difference; the mean of the middle two.
 - **A tour's column is covered by a frame that lacks nothing, whether or not content arrived on it**
   (`Rtx::WorldLack`), by the user's decision. Refused: the frame a stop measures after, which a column whose stream
   never idled never showed (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
@@ -1083,7 +1175,13 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   timestamp be written "at any stage that is logically later"
   ([Timestamp Queries](https://docs.vulkan.org/spec/latest/chapters/queries.html#queries-timestamps)). Refused, by the
   user's decision: the zone held to the time asked; a fixed allowance (`research/2026-12-01-hold-zone-clocks.md`).
+- **A table is tested through the contract of what owns it**, and a wait is told from none by a delay
+  (`Testing::HeldSubmit`). Refused: friends of the tables, which test what a refactor breaks; a latch in place of
+  the delay, under which a call that never waited passes.
 - **Every waiting loop of a test has a bound** (`Testing::WaitBound`), past which it fails naming what it waited for.
+- **A test that stands inside a wait opens its hold after a delay** (`Testing::HeldSubmit::releaseAfter`): nothing says
+  a thread has entered the device's wait, so the time is what tells a call that waited from one that never did. Refused:
+  a latch counted down ahead of the wait, under which both return to a submit that has run.
 - **Qt's painting pool is off under ThreadSanitizer**, since Qt is built without the sanitizer. Refused: a suppressions
   file, which hides a race rather than the pool.
 

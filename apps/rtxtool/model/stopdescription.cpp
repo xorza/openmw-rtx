@@ -58,14 +58,14 @@ namespace RtxTool
         return osg::RadiansToDegrees(-stand.getRotation().x());
     }
 
-    std::string describeSpot(const Stop& stop)
+    std::string describeSpot(const Place& place)
     {
-        const Misc::WorldPosition& eye = *stop.mStand.mEye;
+        const Misc::WorldPosition& eye = *place.mStand.mEye;
 
         return std::format("# {} at {:.0f}, {:.0f}, {:.0f} — bearing {:.0f}°, climb {:.0f}° — day {}, {}, {}\n",
-            stop.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), bearingOf(stop.mStand), climbOf(stop.mStand),
-            stop.mSky.mDay.value_or(0), describeHour(stop.mSky.mHour.value_or(sDefaultHour)),
-            Rtx::nameOf(stop.mSky.mWeather.value_or(sDefaultWeather)));
+            place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), bearingOf(place.mStand), climbOf(place.mStand),
+            place.mSky.mDay.value_or(0), describeHour(place.mSky.mHour.value_or(sDefaultHour)),
+            Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather)));
     }
 
     std::string describeAir(const Rtx::AirClock& air)
@@ -73,74 +73,74 @@ namespace RtxTool
         return std::format("{},{},{},{}", air.mSky.mSeconds, air.mSky.mCloudScroll, air.mCarried.x(), air.mCarried.y());
     }
 
-    std::string describeId(const Stop& stop)
+    std::string describeId(const Place& place)
     {
-        return slugOf(stop.mName);
+        return slugOf(place.mName);
     }
 
-    std::string describeBlock(const Stop& stop)
+    std::string describeBlock(const Place& place)
     {
-        std::string block = std::format("[{}]\n", describeId(stop));
+        std::string block = std::format("[{}]\n", describeId(place));
 
-        if (!stop.mNote.empty())
-            block += std::format("note = {}\n", stop.mNote);
+        if (!place.mNote.empty())
+            block += std::format("note = {}\n", place.mNote);
 
-        const Misc::WorldPosition& eye = *stop.mStand.mEye;
-        const Misc::WorldPosition look = stop.mStand.getLook();
-        block += std::format("cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", stop.mStand.mCell.getSpelling(),
+        const Misc::WorldPosition& eye = *place.mStand.mEye;
+        const Misc::WorldPosition look = place.mStand.getLook();
+        block += std::format("cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", place.mStand.mCell.getSpelling(),
             eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z());
 
         // Each condition only where the window was not at the file's own, because one written down fixes the place
         // under it: a block from a window flown at dawn in a storm has to bring both, and one from clear noon should
         // leave the view free to be measured under whatever a run names.
-        if (stop.mSky.mHour.has_value() && *stop.mSky.mHour != sDefaultHour)
-            block += std::format("hour = {}\n", *stop.mSky.mHour);
+        if (place.mSky.mHour.has_value() && *place.mSky.mHour != sDefaultHour)
+            block += std::format("hour = {}\n", *place.mSky.mHour);
 
-        if (stop.mSky.mWeather.has_value() && *stop.mSky.mWeather != sDefaultWeather)
-            block += std::format("weather = {}\n", Rtx::nameOf(*stop.mSky.mWeather));
+        if (place.mSky.mWeather.has_value() && *place.mSky.mWeather != sDefaultWeather)
+            block += std::format("weather = {}\n", Rtx::nameOf(*place.mSky.mWeather));
 
-        if (!stop.mStand.mLamps)
+        if (!place.mStand.mLamps)
             block += "lamps = false\n";
 
-        if (!stop.mStand.mArms.empty())
-            block += std::format("arms = {}\n", stop.mStand.mArms);
+        if (!place.mStand.mArms.empty())
+            block += std::format("arms = {}\n", place.mStand.mArms);
 
         // Always where it is known, since no air is the file's own: one left out is whatever the
         // run's frames carried it to.
-        if (stop.mSky.mAir.has_value())
-            block += std::format("air = {}\n", describeAir(*stop.mSky.mAir));
+        if (place.mSky.mAir.has_value())
+            block += std::format("air = {}\n", describeAir(*place.mSky.mAir));
 
         return block;
     }
 
-    std::string describeCommand(const Stop& stop)
+    std::string describeCommand(const Place& place)
     {
-        const Misc::WorldPosition& eye = *stop.mStand.mEye;
-        const Misc::WorldPosition look = stop.mStand.getLook();
+        const Misc::WorldPosition& eye = *place.mStand.mEye;
+        const Misc::WorldPosition look = place.mStand.getLook();
 
         // Quoted, because an interior's name has spaces and commas in it; `=` on every switch,
         // because a leading minus reads as an option otherwise, as `--pos`'s help says.
         std::string command = std::format(
             "# openmw-rtxtool view --cell=\"{}\" --pos={},{},{} --look={},{},{} --hour={} --day={} --weather={}",
-            stop.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(),
-            stop.mSky.mHour.value_or(sDefaultHour), stop.mSky.mDay.value_or(0),
-            Rtx::nameOf(stop.mSky.mWeather.value_or(sDefaultWeather)));
+            place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(),
+            place.mSky.mHour.value_or(sDefaultHour), place.mSky.mDay.value_or(0),
+            Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather)));
 
-        if (stop.mSky.mAir.has_value())
-            command += std::format(" --air={}", describeAir(*stop.mSky.mAir));
+        if (place.mSky.mAir.has_value())
+            command += std::format(" --air={}", describeAir(*place.mSky.mAir));
 
         command += '\n';
         return command;
     }
 
-    std::string describeKey(const Stop& stop)
+    std::string describeKey(const Place& place)
     {
-        return describeBlock(stop) + std::format("day = {}\n", stop.mSky.mDay.value_or(0));
+        return describeBlock(place) + std::format("day = {}\n", place.mSky.mDay.value_or(0));
     }
 
-    std::string describeStanding(const Stop& stop)
+    std::string describeStanding(const Place& place)
     {
-        return describeSpot(stop) + describeBlock(stop) + describeCommand(stop);
+        return describeSpot(place) + describeBlock(place) + describeCommand(place);
     }
 
     std::string_view describeUpscaler(const Rtx::RenderProfile& profile)

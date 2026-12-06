@@ -555,7 +555,8 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(mAround);
-                const ExtractionStats stats = mExtractor.extractWorld(*mEmpty, 0, frame, mRing);
+                const ExtractionStats stats
+                    = mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame, .mEye = mEye }, mRing);
                 mScene.placements().advance();
                 return stats;
             }
@@ -669,6 +670,9 @@ namespace Rtx::Testing
             SceneDesc mScene{ mIdentities, sRingRoom };
             SceneExtractor mExtractor{ mScene, mContext, sWorldExtractorRoom, HoldTier::Shown };
             CellStreamer mRing{ mExtractor };
+
+            /// The eye every `walk` is told, which a test of the turn sets: none unless it does.
+            std::optional<ViewBasis> mEye;
         };
 
         /// **A `_diffusespec` is an authored albedo** with its roughness in alpha, as the PBR packs ship
@@ -686,7 +690,7 @@ namespace Rtx::Testing
             WalkContext context{};
             SceneDesc other(identities);
             SceneExtractor stranger(other, context, sWorldExtractorRoom, HoldTier::Shown);
-            expectAssertDies([&] { stranger.extractWorld(*mEmpty, 0, 1, mRing); },
+            expectAssertDies([&] { stranger.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = 1 }, mRing); },
                 "a ring made on another extractor adopts into its scene");
         }
 
@@ -706,7 +710,7 @@ namespace Rtx::Testing
                 ASSERT_LT(frame, 4 * sPreparedCells + 16) << "the ring still adopted cells";
                 mScene.clearPlacement();
                 ring->follow(mAround);
-                walked = mExtractor.extractWorld(*mEmpty, 0, frame++, *ring);
+                walked = mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame++ }, *ring);
                 mScene.placements().advance();
             } while (walked.mMeshesAdded > 0);
             ASSERT_EQ(ring->getHeldCellCount(), sPreparedCells);
@@ -740,7 +744,7 @@ namespace Rtx::Testing
                     ASSERT_LT(frame, 4 * sPreparedCells + 16) << "the ring still adopted cells";
                     scene.clearPlacement();
                     ring.follow(mAround);
-                    walked = extractor.extractWorld(*mEmpty, 0, frame++, ring);
+                    walked = extractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame++ }, ring);
                     scene.placements().advance();
                 } while (walked.mMeshesAdded > 0);
                 ASSERT_EQ(ring.getHeldCellCount(), sPreparedCells);
@@ -824,7 +828,7 @@ namespace Rtx::Testing
             EXPECT_EQ(mRing.getHeldGrassCount(), 0u) << "a world with no groundcover holds none";
             EXPECT_EQ(first.mPreprocessed.mOffFrame.at(ContentPassId::Shape).mAsked, 2u)
                 << "the tree and the fern shaped once each, on the reader's thread, however many stand";
-            EXPECT_EQ(mExtractor.getContext().mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 0u)
+            EXPECT_EQ(mContext.mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 0u)
                 << "the frame adopts what the reader shaped";
 
             // **The ground stands where the storage put it**: cell (3, 0)'s placement is translated
@@ -1204,7 +1208,7 @@ namespace Rtx::Testing
                 return most;
             };
 
-            mExtractor.setEye(west);
+            mEye = std::optional<ViewBasis>(west);
             start();
             fill();
             const std::optional<osg::Matrixf> ringWest = stoodBy(Stander::Ring);
@@ -1223,7 +1227,7 @@ namespace Rtx::Testing
             EXPECT_EQ(stoodBy(Stander::Ring), ringWest) << "a still eye turns it nowhere";
             EXPECT_LT(apart(*stoodBy(Stander::Ring), *stoodBy(Stander::Walk)), 0.05f) << "from the west";
 
-            mExtractor.setEye(north);
+            mEye = std::optional<ViewBasis>(north);
             walk(mWalked++);
             EXPECT_LT(apart(*stoodBy(Stander::Ring), *stoodBy(Stander::Walk)), 0.05f) << "from the north";
             EXPECT_GT(apart(*stoodBy(Stander::Ring), *ringWest), 10.0f) << "the eye moved and the card did not turn";
@@ -1239,11 +1243,11 @@ namespace Rtx::Testing
             walk(mWalked++);
             EXPECT_LT(apart(*stoodBy(Stander::Ring), *stoodBy(Stander::Walk)), 0.05f) << "moved, from the north";
             EXPECT_GT(apart(*stoodBy(Stander::Ring), ringNorth), 10.0f) << "the move did not reach the card";
-            mExtractor.setEye(west);
+            mEye = std::optional<ViewBasis>(west);
             walk(mWalked++);
             EXPECT_LT(apart(*stoodBy(Stander::Ring), *stoodBy(Stander::Walk)), 0.05f) << "moved, from the west";
 
-            mExtractor.setEye(std::nullopt);
+            mEye = std::optional<ViewBasis>(std::nullopt);
             walk(mWalked++);
             EXPECT_LT(apart(*stoodBy(Stander::Ring), *stoodBy(Stander::Walk)), 0.05f) << "with no eye";
 
@@ -2588,7 +2592,8 @@ namespace Rtx::Testing
         {
             start();
             walk(mWalked++);
-            expectAssertDies([&] { mExtractor.extractWorld(*mEmpty, 0, mWalked, mRing); }, "a call out of its turn");
+            expectAssertDies([&] { mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = mWalked }, mRing); },
+                "a call out of its turn");
         }
 
         /// Content whose one template is a morph the reader refuses: three vertices over a base
@@ -2986,7 +2991,7 @@ namespace Rtx::Testing
             // **A frame that waits is woken by the read it waits for**, well inside its patience.
             EXPECT_TRUE(supply.awaitFiledFor(
                 std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
-            supply.awaitOwed(ReadKind::Cell);
+            supply.awaitOwed(ReadKind::Cell, at(osg::Vec2i(10, 0)));
             std::vector<PreparedCell*> read;
             std::vector<PreparedGrass*> grass;
             supply.collectFiled(read, grass);

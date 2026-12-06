@@ -69,18 +69,34 @@ namespace MWRender
         {
             std::vector<osg::Vec2i> mCells;
             osg::Vec2i mPlacedCell;
-            std::vector<Rtx::Placement> mPlacements;
+
+            /// One reference of a model of one part, which `place` stands as one placement.
+            Rtx::PreparedModel mModel;
+            Rtx::HeldCell mHeld;
+
+            /// Holds, at `cell`, one placement of `drawable` standing at `transform`, of the reference `refnum`.
+            void place(const osg::Vec2i& cell, const osg::Drawable& drawable, const Rtx::WorldTransform& transform,
+                const ESM::RefNum refnum)
+            {
+                mPlacedCell = cell;
+                mModel.mParts.assign(1, Rtx::PreparedPart{});
+                mModel.mParts[0].mDrawable = &drawable;
+                mHeld.mReferences.assign(1,
+                    Rtx::HeldReference{ .mState = { .mRefNum = refnum }, .mModel = &mModel, .mFirst = 0, .mCount = 1 });
+                Rtx::Placement placed;
+                placed.mStood.mTransform = transform;
+                placed.mStood.mSlot = Rtx::PlacementIndex(0);
+                mHeld.mPlacements.assign(1, placed);
+            }
 
             bool standsGround(const osg::Vec2i& cell) const override
             {
                 return std::find(mCells.begin(), mCells.end(), cell) != mCells.end();
             }
 
-            std::span<const Rtx::Placement> placementsIn(const osg::Vec2i& cell) const override
+            const Rtx::HeldCell* heldCellAt(const osg::Vec2i& cell) const override
             {
-                if (cell != mPlacedCell)
-                    return {};
-                return mPlacements;
+                return cell == mPlacedCell && !mHeld.mPlacements.empty() ? &mHeld : nullptr;
             }
 
             Rtx::PredictedBands& getPredictedBands() const override { return mBands; }
@@ -202,7 +218,7 @@ namespace MWRender
             EXPECT_EQ(borders.getChild(0)->getNodeMask(), static_cast<std::uint32_t>(Mask_Debug));
 
             DebugWalk walk;
-            const Rtx::DebugLines lines = walk.walk(*making.mWorldRoot, ~0u);
+            const Rtx::DebugLines lines = walk.walk(*making.mWorldRoot, ~0u, Rtx::SceneOrigin());
             ASSERT_EQ(lines.mLines.size(), 160u);
             EXPECT_TRUE(lines.mTriangles.empty());
 
@@ -224,7 +240,8 @@ namespace MWRender
 
             // A ground turned off hides its borders with it, and gives them the terrain's mask back.
             ground.enable(false);
-            EXPECT_TRUE(walk.walk(*making.mWorldRoot, ~0u).mLines.empty()) << "the borders of a ground turned off";
+            EXPECT_TRUE(walk.walk(*making.mWorldRoot, ~0u, Rtx::SceneOrigin()).mLines.empty())
+                << "the borders of a ground turned off";
             ground.enable(true);
             EXPECT_EQ(borders.getNodeMask(), static_cast<std::uint32_t>(Mask_Terrain));
 
@@ -372,16 +389,10 @@ namespace MWRender
             quad->setVertexArray(corners);
             quad->addPrimitiveSet(new osg::DrawArrays(GL_QUADS, 0, 4));
 
-            Rtx::PreparedPart part;
-            part.mDrawable = quad.get();
-            Rtx::Placement placed;
-            placed.mStood.mTransform = Rtx::WorldTransform(
-                osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f));
-            placed.mStood.mSlot = Rtx::PlacementIndex(0);
-            placed.mPart = &part;
-            placed.mState.mRefNum = ESM::RefNum{ 42, 0 };
-            making.mStood.mPlacedCell = osg::Vec2i(4, 0);
-            making.mStood.mPlacements = { placed };
+            making.mStood.place(osg::Vec2i(4, 0), *quad,
+                Rtx::WorldTransform(
+                    osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)),
+                ESM::RefNum{ 42, 0 });
 
             // Off the diagonal the quad's two triangles share, which a cast down it meets twice.
             const osg::Vec3d from(4.5 * cell + 30.0, 0.5 * cell + 10.0, 10000.0);
@@ -400,11 +411,11 @@ namespace MWRender
             ground.enable(true);
             EXPECT_EQ(metAlong(*making.mSceneRoot, from, to, Mask_Static).size(), 1u);
 
-            making.mStood.mPlacements[0].mStood.mSlot = Rtx::sNoRow;
+            making.mStood.mHeld.mPlacements[0].mStood.mSlot = Rtx::sNoRow;
             EXPECT_TRUE(metAlong(*making.mSceneRoot, from, to, Mask_Static).empty())
                 << "a static the ring does not stand";
 
-            making.mStood.mPlacements[0].mStood.mSlot = Rtx::PlacementIndex(0);
+            making.mStood.mHeld.mPlacements[0].mStood.mSlot = Rtx::PlacementIndex(0);
             ground.loadCell(4, 0);
             EXPECT_TRUE(metAlong(*making.mSceneRoot, from, to, Mask_Static).empty())
                 << "the ring answered a loaded cell";
@@ -456,15 +467,10 @@ namespace MWRender
             for (const osg::Drawable* deforming :
                 { static_cast<const osg::Drawable*>(morphed.get()), static_cast<const osg::Drawable*>(skinned.get()) })
             {
-                Rtx::PreparedPart part;
-                part.mDrawable = deforming;
-                Rtx::Placement placed;
-                placed.mStood.mTransform = Rtx::WorldTransform(
-                    osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f));
-                placed.mStood.mSlot = Rtx::PlacementIndex(0);
-                placed.mPart = &part;
-                making.mStood.mPlacedCell = osg::Vec2i(4, 0);
-                making.mStood.mPlacements = { placed };
+                making.mStood.place(osg::Vec2i(4, 0), *deforming,
+                    Rtx::WorldTransform(osg::Matrixf::translate(
+                        static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)),
+                    ESM::RefNum{});
 
                 osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector
                     = new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::MODEL, from, to);

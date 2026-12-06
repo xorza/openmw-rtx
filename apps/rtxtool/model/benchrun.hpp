@@ -13,6 +13,7 @@
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameextents.hpp>
@@ -32,6 +33,7 @@
 #include "expectations.hpp"
 #include "findingkind.hpp"
 #include "pictureshelf.hpp"
+#include "place.hpp"
 
 namespace RtxTool
 {
@@ -144,159 +146,10 @@ namespace RtxTool
     /// from whether it passes. Beside the name in one table, so a new check says both.
     bool canAsk(Check check, const Stop& stop, const Rtx::RenderProfile& profile);
 
-    struct Approach;
-
-    /// A cell as Morrowind addresses one, read once from its spelling: a pair of integers is an exterior, anything
-    /// else is an interior's name. The spelling and not an id, because the world's `findExteriorPosition` and
-    /// `findInteriorPosition` turn one into the other, as for a player typing `coc`. One rule for whoever asks:
-    /// `coc` would find an exterior by its name too, which nothing outside a loaded world can tell from an
-    /// interior's, so a film planning its cuts before the world loads and the stager read the same cell.
-    class CellAddress
-    {
-    public:
-        /// No cell, which stays wherever the game already is.
-        CellAddress() = default;
-
-        /// `spelling` as `--cell` and a view's `cell` take it. An exterior is spelt again as `x,y`:
-        /// the pair may have spaces around its integers, which the world does not read.
-        explicit CellAddress(std::string_view spelling);
-
-        static CellAddress exterior(std::int32_t gridX, std::int32_t gridY);
-
-        /// An interior by its name, where the cell itself says it is one, whatever the name spells.
-        static CellAddress interior(std::string_view name);
-
-        bool empty() const { return mSpelling.empty(); }
-
-        bool isExterior() const { return mExterior; }
-
-        /// The pair `x,y` out of doors and the name indoors: what `--cell` takes and a view says.
-        const std::string& getSpelling() const { return mSpelling; }
-
-        bool operator==(const CellAddress&) const = default;
-
-    private:
-        std::string mSpelling;
-        bool mExterior = false;
-    };
-
-    /// Where a stop stands: a cell, and where the eye is inside it.
-    struct Stand
-    {
-        /// The cell to teleport to.
-        CellAddress mCell{};
-
-        /// Where the eye goes and what it looks at, in the world. Both left out leaves the player where the cell
-        /// put them and their own camera alone.
-        ///
-        /// **In doubles, as every place this tool holds is**: a float steps by a sixteenth of a unit a hundred
-        /// cells out, and an eye flown along one stepped with it, which a film read as the renderer's
-        /// (`docs/research/2026-12-05-a-far-land-on-a-float-grid.md`). A facing and a direction have no place,
-        /// and stay floats.
-        std::optional<Misc::WorldPosition> mEye{};
-        std::optional<Misc::WorldPosition> mLook{};
-
-        /// Whether the place's lamps light it. False where a view says `lamps = false`, which hides
-        /// them through the seam's view mask as the game's own `Mask_Lighting` does, so a place lit
-        /// by what glows in it can be judged by that light alone.
-        bool mLamps = true;
-
-        /// The weapon the player holds drawn, by its id as the content files spell it, seen through
-        /// the player's own first-person eye, which stands at `mEye`. Empty where a view says no
-        /// `arms`: the eye is a camera of its own, and the body is hidden from it.
-        std::string mArms{};
-
-        /// The point the eye faces: `mLook`, or due north where it names nothing or the eye itself,
-        /// because a direction of no length aims nothing. One answer, because `CameraDriver`
-        /// aims at it and `Check::CameraStands` asserts the camera reached it. Only for a stand that
-        /// names an eye.
-        Misc::WorldPosition getLook() const;
-
-        /// Faces the eye at `look`, and answers whether there was an eye to face: a stand with none
-        /// puts the player where the cell puts one, facing where it faces them, so a look over it
-        /// would be dropped without a word.
-        bool lookAt(const Misc::WorldPosition& look);
-
-        /// The same facing as the game's own rotation of a body, in radians: `(pitch, 0, yaw)` in the order
-        /// `ESM::Position::rot` keeps them, yaw clockwise from north and pitch negative looking up, which
-        /// `MWRender::Camera` negates into its own angles. The one derivation of a facing, so a body stood by a
-        /// stand and the bearing a stand prints cannot disagree.
-        osg::Vec3f getRotation() const;
-
-        /// The unit vector a body with `rotation` faces, which is `getRotation`'s inverse: a stand
-        /// read back off a body the harness rotated by a stand is that stand.
-        static osg::Vec3f forwardOf(const osg::Vec3f& rotation);
-
-        /// The unit vector along the level of the yaw: the way a player facing like this stand walks.
-        osg::Vec3f getLevelAhead() const;
-
-        /// A flight into this stand from `left` units to its left and `behind` units behind it, facing its look all
-        /// the way, arriving at the last of `frames` frames of `step` seconds through a world held still: what
-        /// `noise --strafe` and `--walk` take a frame at the end of. Both along the level of the yaw, as a player
-        /// walks; a negative `behind` starts in front of the stand and walks back. Only for a stand that names an
-        /// eye, and for two frames or more.
-        Approach approachFrom(float left, float behind, float step, std::uint32_t frames) const;
-    };
-
-    /// What the sky does at a stop, asked of the game's own weather system rather than derived.
-    /// Named for the stop, because `Sky` is a namespace `Rtx` names.
-    struct StopSky
-    {
-        std::optional<float> mHour{};
-
-        /// Which day of Morrowind's calendar, counted from the one a new game begins on. Only the
-        /// moons read it: a phase runs on a three-day cycle and no hour can stand for a date.
-        std::optional<std::int32_t> mDay{};
-
-        /// A weather, read once off a name by the parsers and named again only where text is
-        /// printed. Set immediately, so a stop stands under it from its first frame.
-        std::optional<Rtx::Weather> mWeather{};
-
-        /// Where the air's clocks stand at the stop's first counted frame, or nothing to leave them wherever the
-        /// session's frames carried them: the fog drifts and churns on these, so without it a place is drawn under
-        /// the air of however many frames the run had drawn. Held until that frame and free after it
-        /// (`MWRender::RtxRun::getHeldAir`).
-        std::optional<Rtx::AirClock> mAir{};
-
-        /// Weathers to turn the sky through while the stop runs, in order and round again, as
-        /// transitions: what the renderer has to survive is an emitter freed on an ordinary frame.
-        /// Asking for it stops the run being a benchmark.
-        std::vector<Rtx::Weather> mTurnThrough{};
-
-        /// The game clock's speed over the stop's measured frames as a multiple of the game's own, run by the world
-        /// itself through its `timescale` as a player's game runs it, and held over the frames ahead of them; or
-        /// nothing for the clock the stop's track or the world keeps. A tour's.
-        std::optional<float> mClockTimes{};
-    };
-
-    /// Where a stop flies to, and how fast. A route is what puts a cell arriving into a
-    /// measurement at all. The view file states the first three or none, `loadViews`.
-    struct Route
-    {
-        /// Where the eye ends and what it looks at there.
-        Misc::WorldPosition mTo;
-        Misc::WorldPosition mLookTo{};
-
-        /// World units a second, more than nought. A Morrowind exterior cell is 8,192 across.
-        float mSpeed = 0.0f;
-
-        /// Whether the world stays as the stop holds it while the eye flies: a flight a command stages into a place
-        /// a still reference stands at (`Stand::approachFrom`). False for a view's route, which walks through a
-        /// living world (`VerbPolicy::mFliesRoutes`).
-        bool mWorldHeld = false;
-    };
-
-    /// Where a flight into a stand leaves from, and the route it flies: `Stand::approachFrom`.
-    struct Approach
-    {
-        Stand mFrom;
-        Route mRoute;
-    };
-
     /// **A length in samples a shown pixel**: as many frames, summed, as a frame of the run's own mode holds
     /// samples a shown pixel after `mAfter` frames of history, rounded down, at most `mMost` and never under one.
     /// The extents are the renderer's to give (DLSS's are NGX's), so a stop states its length this way and the
-    /// session settles it into frames (`SessionRequest::settleUnder`).
+    /// session settles it into frames (`settleStops`).
     struct HeldFrames
     {
         std::uint32_t mAfter = 0;
@@ -308,18 +161,28 @@ namespace RtxTool
         bool operator==(const HeldFrames&) const = default;
     };
 
+    /// The eye stays where the stop's stand puts it.
+    struct Stands
+    {
+    };
+
+    /// **What moves the eye while a stop runs, one of three and never two**: nothing; a route flown to its end; or
+    /// the flight a film's take or a tour's leg makes through its keys, frame by frame over the measured frames,
+    /// with the hour and the sky it runs under, the warm-up standing at its first frame. No reader decides whether
+    /// a route or a track wins, since a stop cannot hold both.
+    using Motion = std::variant<Stands, Route, CameraTrack>;
+
     /// How long a stop runs and what moves while it does.
     struct Schedule
     {
         /// How long it runs and how much of it is thrown away first.
         BenchSpec mSpec{};
 
-        std::optional<Route> mRoute;
+        /// What moves the eye while it runs.
+        Motion mMotion{};
 
-        /// The flight a film's take makes through its keys, frame by frame over the measured
-        /// frames, with the hour and the sky it runs under: what a take has in place of a route.
-        /// The warm-up stands at its first frame.
-        std::optional<CameraTrack> mTrack{};
+        constexpr const Route* getRoute() const { return std::get_if<Route>(&mMotion); }
+        constexpr const CameraTrack* getTrack() const { return std::get_if<CameraTrack>(&mMotion); }
 
         /// How many differently-seeded frames to average into one picture, or nought for none. A
         /// converged reference is the only ground truth a sampled renderer has: error falls as the
@@ -327,7 +190,7 @@ namespace RtxTool
         std::uint32_t mAccumulate = 0;
 
         /// How many frames the stop measures and sums where that is the samples a frame of the run's mode holds,
-        /// which no reader of the stop sees: `SessionRequest::settleUnder` fills `mSpec.mRun` and `mAccumulate`
+        /// which no reader of the stop sees: `settleStops` fills `mSpec.mRun` and `mAccumulate`
         /// from it and clears it before the first frame.
         std::optional<HeldFrames> mHeld{};
 
@@ -344,6 +207,16 @@ namespace RtxTool
         /// What the stop upscales by in place of the run's mode, or nothing for the run's:
         /// `MWRender::RtxRun::getUpscale`.
         std::optional<Rtx::Upscale> mUpscale{};
+
+        /// Weathers to turn the sky through while the stop runs, in order and round again, as
+        /// transitions: what the renderer has to survive is an emitter freed on an ordinary frame.
+        /// Asking for it stops the run being a benchmark.
+        std::vector<Rtx::Weather> mTurnThrough{};
+
+        /// The game clock's speed over the stop's measured frames as a multiple of the game's own, run by the world
+        /// itself through its `timescale` as a player's game runs it, and held over the frames ahead of them; or
+        /// nothing for the clock the stop's track or the world keeps. A tour's.
+        std::optional<float> mClockTimes{};
 
         /// Whether the world's clock is held still while the stop runs, so a still frame traced
         /// many times is the same frame. `DateTimeManager::setSimulationTimeScale` is where it
@@ -471,14 +344,7 @@ namespace RtxTool
     /// One place a run visits, and everything that is true of it.
     struct Stop
     {
-        /// What the report and the hashes call it. A view id where the run came from a view file.
-        std::string mName{};
-
-        /// What the report prints beside the name.
-        std::string mNote{};
-
-        Stand mStand{};
-        StopSky mSky{};
+        Place mPlace{};
         Schedule mSchedule{};
         Actions mActions{};
         WhenAbsent mWhenAbsent = WhenAbsent::Fails;
@@ -498,6 +364,8 @@ namespace RtxTool
     /// A whole run, as one description, filled by a launcher and read by the renderer.
     struct SessionRequest
     {
+        /// The stops as they were asked. What a run flies is the session's own, refused or settled from these
+        /// once its renderer is made (`settleStops`), so nothing reads a length off these.
         std::vector<Stop> mStops;
 
         /// What the renderer is made with: the command's (`Framed::mSetup`), hidden and stepped unless it says
@@ -582,7 +450,8 @@ namespace RtxTool
 
         /// Makes the run's stops where the world first stands, handed the world's own `timescale`, in place of
         /// `mStops`: a tour's, whose route is the content that loaded (`planTour`). Asked once, before any stop
-        /// begins; none answered ends the run, passed.
+        /// begins; none answered ends the run, passed. Its stops take no upscaling mode of their own, since the
+        /// renderer is made before they are known (`rendererSetup`).
         std::function<std::vector<Stop>(float ownTimeScale)> mPlanWhereTheWorldStands;
 
         /// Whether the run prints the stops it plans where the world stands and flies none (`tour --plan`), so
@@ -621,18 +490,33 @@ namespace RtxTool
         /// and in order. A stop traced at another mode than the stop before then stands the world
         /// that stop stood, which a picture held against another stop's must.
         MWRender::RunSetup rendererSetup() const;
-
-        /// Why the run cannot be traced under an upscaler that takes `input`, or nothing where it can:
-        /// a stop that asks for the light unfiltered at a mode that upscales, which an upscaler that
-        /// filters the light itself cannot give (`Rtx::rendererFilters`). Asked once the renderer has
-        /// resolved its upscaler, before the first frame.
-        std::optional<std::string> refusalUnder(Rtx::UpscalerInput input) const;
-
-        /// Settles every stop whose length is samples a shown pixel (`Schedule::mHeld`) into frames under
-        /// `traced`, what the renderer traces and shows the run's mode at. Asked once the renderer is made, before
-        /// the first frame and before any stop's length is read.
-        void settleUnder(const Rtx::FrameExtents& traced);
     };
+
+    /// What the renderer a run is traced by came to, once it is made: what the run's stops are settled under.
+    struct TracedUnder
+    {
+        /// What it traces and shows the run's own mode at.
+        Rtx::FrameExtents mExtents;
+
+        /// What its upscaler takes, which says whether it filters the light itself. The stricter of the two unless
+        /// said, so one left unsaid refuses a stop and never passes one.
+        Rtx::UpscalerInput mInput = Rtx::UpscalerInput::Noisy;
+    };
+
+    /// Why no frame can be traced at `profile` alone under an upscaler that takes `input`, or nothing where one
+    /// can: the light asked unfiltered at a mode that upscales, where the upscaler filters the light itself
+    /// (`Rtx::rendererFilters`). The profile is what a frame is traced at wherever no stop says otherwise: ahead of
+    /// the first stop, on the frame a stop is passed over or a run is abandoned, and through every leg of a tour,
+    /// whose stops are not known until its world stands. So it is asked as the renderer is made, of every run.
+    std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, Rtx::UpscalerInput input);
+
+    /// **The stops a run flies, from the stops it was asked**, and the one way to them: refused, saying why, where
+    /// a stop asks for the light unfiltered at a mode that upscales and the upscaler filters the light itself there
+    /// (`Rtx::rendererFilters`), which would break the reconstruction's contract on that stop's first frame; else
+    /// each stop whose length is samples a shown pixel (`Schedule::mHeld`) settled into frames at the extents the
+    /// renderer made. One call and not two, so stops that arrive late, a tour's, are refused as stated ones are.
+    Result<std::vector<Stop>, std::string> settleStops(
+        std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under);
 
     /// The hour and the weather a place stands under where neither the view nor the command line
     /// names one: what a picture of a place is taken at. Not the hour a budget is written against
@@ -670,7 +554,7 @@ namespace RtxTool
 
         /// Where the run was left, as a stop that would put a camera back there, so a place somebody
         /// flew to and closed the window on is not lost. Nothing where no stop began.
-        std::optional<Stop> mLeft;
+        std::optional<Place> mLeft;
 
         /// The stops passed over, by name and in the order met (`RunRecord::skip`), a name once a stop that bore it:
         /// each wrote nothing, so a verb that planned what its stops write judges the others' alone.

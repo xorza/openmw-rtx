@@ -54,6 +54,9 @@ namespace Debug
 
     void setLogListener(LogListener listener)
     {
+        // Under the lock a logging thread reads and calls the listener under: a listener replaced while other
+        // threads log was read half assigned.
+        const std::unique_lock lock = lockLog();
         logListener = std::move(listener);
     }
 

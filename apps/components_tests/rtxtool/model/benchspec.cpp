@@ -14,26 +14,25 @@ namespace RtxTool
         /// A span is frames or seconds, and which one it is decides how it is counted.
         TEST(RtxBenchSpecTest, aSpanIsFramesOrSecondsAndCountsInFramesEitherWay)
         {
-            EXPECT_EQ((BenchSpan{ .mFrames = 240 }).getFrames(sStepSeconds), 240u);
+            EXPECT_EQ(BenchSpan::frames(240).getFrames(sStepSeconds), 240u);
 
             // Ten seconds of world at sixty frames a second is six hundred frames, on every machine
             // and on every build. That is the whole of why a run is written in seconds of world. And
             // at the run's own step and not the default's: a film at thirty frames a second takes
             // three hundred for the same ten seconds.
-            EXPECT_EQ((BenchSpan{ .mSeconds = 10.0f }).getFrames(sStepSeconds), 600u);
-            EXPECT_EQ((BenchSpan{ .mSeconds = 10.0f }).getFrames(1.0f / 30.0f), 300u);
+            EXPECT_EQ(BenchSpan::seconds(10.0f).getFrames(sStepSeconds), 600u);
+            EXPECT_EQ(BenchSpan::seconds(10.0f).getFrames(1.0f / 30.0f), 300u);
 
             // A span short enough to round to nothing still measures the frame it asked for.
-            EXPECT_EQ((BenchSpan{ .mSeconds = 0.001f }).getFrames(sStepSeconds), 1u);
+            EXPECT_EQ(BenchSpan::seconds(0.001f).getFrames(sStepSeconds), 1u);
 
             // **One past what a count holds is refused and not wrapped**: 1e8 seconds at sixty frames a
             // second is six billion frames, past the 4294967295 that means a window; an endless span is
             // refused the same.
-            EXPECT_EQ(Rtx::Testing::refusalOf([&] { (BenchSpan{ .mSeconds = 1e8f }).getFrames(sStepSeconds); }),
+            EXPECT_EQ(Rtx::Testing::refusalOf([&] { BenchSpan::seconds(1e8f).getFrames(sStepSeconds); }),
                 "1e+08 seconds at 0.016666668 seconds a frame is more frames than a run counts");
-            EXPECT_EQ(Rtx::Testing::refusalOf([&] {
-                (BenchSpan{ .mSeconds = std::numeric_limits<float>::infinity() }).getFrames(sStepSeconds);
-            }),
+            EXPECT_EQ(Rtx::Testing::refusalOf(
+                          [&] { BenchSpan::seconds(std::numeric_limits<float>::infinity()).getFrames(sStepSeconds); }),
                 "inf seconds at 0.016666668 seconds a frame is more frames than a run counts");
 
             // Nothing asked for is nothing measured, which is what an absent warm-up says.
@@ -42,13 +41,12 @@ namespace RtxTool
 
             // A window's run is a count like any other to the schedule, and its own thing to
             // whatever would make room for it.
-            EXPECT_TRUE((BenchSpan{ .mFrames = BenchSpan::sUntilClosed }).isUntilClosed());
-            EXPECT_EQ(
-                (BenchSpan{ .mFrames = BenchSpan::sUntilClosed }).getFrames(sStepSeconds), BenchSpan::sUntilClosed);
-            EXPECT_FALSE((BenchSpan{ .mFrames = 240 }).isUntilClosed());
-            EXPECT_FALSE((BenchSpan{ .mSeconds = 10.0f }).isUntilClosed());
+            EXPECT_TRUE(BenchSpan::untilClosed().isUntilClosed());
+            EXPECT_EQ(BenchSpan::untilClosed().getFrames(sStepSeconds), BenchSpan::sUntilClosed);
+            EXPECT_FALSE(BenchSpan::frames(240).isUntilClosed());
+            EXPECT_FALSE(BenchSpan::seconds(10.0f).isUntilClosed());
 
-            const BenchSpec spec{ .mRun = { .mSeconds = 10.0f }, .mWarm = { .mFrames = 120 } };
+            const BenchSpec spec{ .mRun = BenchSpan::seconds(10.0f), .mWarm = BenchSpan::frames(120) };
             EXPECT_EQ(spec.getMeasured(sStepSeconds), 600u);
             EXPECT_EQ(spec.getWarmup(sStepSeconds), 120u);
         }

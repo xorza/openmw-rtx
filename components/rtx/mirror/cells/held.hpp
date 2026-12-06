@@ -60,8 +60,8 @@ namespace Rtx
         bool isStanding() const { return mSlot != sNoRow; }
     };
 
-    /// What the game says of one reference the ring holds, which the content files cannot. One for
-    /// each placement of it and one for its lamp, so a lamp's light hears what its model hears —
+    /// What the game says of one reference the ring holds, which the content files cannot: one a reference
+    /// (`HeldReference::mState`), so its every placement and its lamp's light hear one word —
     /// `ReferenceWord::standsBy`.
     struct ReferenceState
     {
@@ -83,53 +83,76 @@ namespace Rtx
         bool mAway = false;
     };
 
-    /// One placement the ring may stand: a part of a model at a reference.
+    /// **One reference a held cell holds, and everything said of it once**: what the game says, what the size rule
+    /// reads, its model, where the content stands it, its placements and its lamp. A row a reference where a
+    /// placement of each of its parts once carried a copy, 136 bytes a part and an index entry beside it, written
+    /// one by one whenever the game spoke.
+    struct HeldReference
+    {
+        ReferenceState mState;
+
+        /// What the size rule reads. A cell's references are held largest first, as the reader sorted them, so what
+        /// the rule admits at any threshold is a prefix of its placements — `HeldCell::mShown`.
+        float mRadius = 0.0f;
+
+        /// Its model, held by the cell's models (`HeldCell::mModels`) for as long as the cell is, or null for a lamp
+        /// with no model the ring stands.
+        const PreparedModel* mModel = nullptr;
+
+        /// Its placements, a run of `HeldCell::mPlacements`: a part each, less the parts the walk refused.
+        std::uint32_t mFirst = 0;
+        std::uint16_t mCount = 0;
+
+        /// Where the content places it (`PreparedRef::mTransform`): what its placements and its lamp stand back at
+        /// once the game forgets where it moved the reference.
+        osg::Matrixf mContent{};
+
+        /// Its lamp's light among `HeldCell::mLights`, or nothing where it gives none.
+        std::optional<std::uint32_t> mLight{};
+    };
+
+    static_assert(sizeof(HeldReference) == 112, "a reference's row grew: one stands for every reference a ring holds");
+
+    /// One placement the ring may stand: a part of a model at a reference. Its model, its part and what the game
+    /// says of it are its reference's (`HeldCell::referenceOf`, `partOf`).
     struct Placement
     {
         Stood mStood;
 
-        /// What the size rule reads. A cell's placements are sorted by it, largest first, so what
-        /// the rule admits at any threshold is a prefix — `HeldCell::mShown`.
-        float mRadius = 0.0f;
+        /// Which of the cell's references it is a part of (`HeldCell::mReferences`).
+        std::uint32_t mReference = 0;
+
+        /// Which part of the reference's model it places (`PreparedModel::mParts`): the template's drawable a game's
+        /// ray meets in the part's place where no loaded cell holds it (`CellStreamer::heldCellAt`).
+        std::uint16_t mPart = 0;
 
         /// The modes its part is shown in — `PreparedPart::mModes`.
         NightDayModes mModes;
+    };
 
-        /// The model and the part of it this places, held by the cell's models (`HeldCell::mModels`) for as long as
-        /// the cell is: the template's drawable a game's ray meets in the part's place where no loaded cell holds it
-        /// (`CellStreamer::placementsIn`), where it stands in the model and the billboards it turns by, which its
-        /// transform is made again from (`CellPlacer::standingOf`).
-        const PreparedModel* mModel = nullptr;
-        const PreparedPart* mPart = nullptr;
+    static_assert(
+        sizeof(Placement) == 96, "a placement grew: tens of thousands stand a cell ring, held for the flight");
 
-        /// Which of the cell's references it is a part of (`HeldCell::mPlaces`).
-        std::uint32_t mReference = 0;
+    /// One part of a plant the ring may stand. No reference's word reaches it: no script names a reference of a
+    /// groundcover file, and the game moves none.
+    struct GrassPlacement
+    {
+        Stood mStood;
 
-        ReferenceState mState;
+        /// The modes its part is shown in — `PreparedPart::mModes`.
+        NightDayModes mModes;
     };
 
     /// A placement whose part stands under a billboard (`PreparedPart::mTurns`), which `CellPlacer::place` turns to the
-    /// eye on every walk: its slot in its cell's placements, and where its reference stands now, the content's place or
-    /// where the game moved it, which the turn is made under.
+    /// eye on every walk: its slot in its cell's placements, the model and the part its transform is made again from
+    /// (`CellPlacer::standingOf`), and where its reference stands now, the content's place or where the game moved it,
+    /// which the turn is made under.
     struct TurnedPlacement
     {
         std::uint32_t mAt = 0;
+        const PreparedModel* mModel = nullptr;
+        const PreparedPart* mPart = nullptr;
         osg::Matrixf mReference;
-    };
-
-    /// Where one reference is met in its cell: a placement's slot in `HeldCell::mPlacements`, or,
-    /// counted on past them, a lamp's in `HeldCell::mLights`.
-    struct ReferenceSpot
-    {
-        ESM::RefNum mRefNum;
-        std::uint32_t mAt = 0;
-    };
-
-    /// Where a gated placement or lamp stands in its cell, as `ReferenceSpot` names one by its reference.
-    struct GateSpot
-    {
-        std::uint32_t mGate = 0;
-        std::uint32_t mAt = 0;
     };
 
     /// One lamp's light the ring may stand: what `CellPlacer::place` builds a light from on every
@@ -140,13 +163,14 @@ namespace Rtx
         /// game's where it moved the lamp. Composed in doubles, and narrowed about the scene's origin on each walk.
         Misc::WorldPosition mPosition;
 
-        /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`), and the
-        /// lamp's transform as the content places it.
+        /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`).
         osg::Vec3f mAnchor;
-        osg::Matrixf mContent;
 
         SceneUtil::LightCommon mRecord;
-        ReferenceState mState;
+
+        /// Which of the cell's references it is the lamp of (`HeldCell::mReferences`): whose word it stands by, and
+        /// whose content place it stands back at.
+        std::uint32_t mReference = 0;
 
         /// `PreparedLight::mBodiless`.
         bool mBodiless = false;
@@ -196,16 +220,15 @@ namespace Rtx
         float mReachOut = 0.0f;
         std::optional<float> mAskedAt{};
 
-        /// Largest radius first, which `CellPlacer::adoptPlacements` sorts once.
+        /// Its references, largest radius first as the reader sorted them, and behind them the lamps that have no
+        /// model the ring stands.
+        std::vector<HeldReference> mReferences;
+
+        /// Its references' placements, each reference's a run (`HeldReference::mFirst`), so largest radius first too.
         std::vector<Placement> mPlacements;
 
         /// Its placements that turn to the eye, by their slot ascending.
         std::vector<TurnedPlacement> mTurned;
-
-        /// Each reference's transform as the content places it (`PreparedRef::mTransform`), which
-        /// `Placement::mReference` names: what a placement stands back at once the game forgets
-        /// where it moved the reference.
-        std::vector<osg::Matrixf> mPlaces;
 
         /// How many of `mPlacements` the size rule admitted on the last `CellPlacer::place`: every
         /// placement before this stands unless a script disabled it, and none after it does. What a
@@ -220,15 +243,21 @@ namespace Rtx
         /// The cell's lamps, which `CellPlacer::place` stands on every walk at the frame's own hour.
         std::vector<HeldLight> mLights;
 
-        /// Every placement and every lamp by its reference, sorted by the reference and then by
-        /// where it is met, so what the game says of one reference reaches that reference's own
-        /// and not every row of every cell held.
-        std::vector<ReferenceSpot> mByReference;
+        /// Its references by their number, so what the game says of one reference reaches that reference and not
+        /// every row of every cell held: indices into `mReferences`, one a reference.
+        std::vector<std::uint32_t> mByRefNum;
 
-        /// Every gated placement and lamp by its gate, sorted by the gate and then by where it is met, so a gate's word
-        /// reaches the few rows behind it: a story's step tells a thousand gates on one frame, which each walked every
-        /// placement of every cell held.
-        std::vector<GateSpot> mByGate;
+        /// Its gated references by their gate, so a gate's word reaches the few behind it: a story's step tells a
+        /// thousand gates on one frame, which each walked every placement of every cell held.
+        std::vector<std::uint32_t> mByGate;
+
+        const HeldReference& referenceOf(const Placement& placement) const { return mReferences[placement.mReference]; }
+
+        /// The part of its reference's model `placement` places.
+        const PreparedPart& partOf(const Placement& placement) const
+        {
+            return referenceOf(placement).mModel->mParts[placement.mPart];
+        }
 
         /// Empties it for the next cell, keeping the room every list grew.
         void reuse()
@@ -241,8 +270,8 @@ namespace Rtx
 
             assert(std::none_of(mAsks.begin(), mAsks.end(), [](const RingAsk& ask) { return !ask.mAsk.empty(); })
                 && "a cell reused with its asks still standing");
-            reuseKeeping(*this, &HeldCell::mPlacements, &HeldCell::mTurned, &HeldCell::mPlaces, &HeldCell::mModels,
-                &HeldCell::mLights, &HeldCell::mByReference, &HeldCell::mByGate, &HeldCell::mGround, &HeldCell::mAsks);
+            reuseKeeping(*this, &HeldCell::mReferences, &HeldCell::mPlacements, &HeldCell::mTurned, &HeldCell::mModels,
+                &HeldCell::mLights, &HeldCell::mByRefNum, &HeldCell::mByGate, &HeldCell::mGround, &HeldCell::mAsks);
         }
     };
 
@@ -254,7 +283,7 @@ namespace Rtx
     {
         osg::Vec2i mCell;
 
-        std::vector<Placement> mPlacements;
+        std::vector<GrassPlacement> mPlacements;
 
         /// Its placements that turn to the eye, by their slot ascending.
         std::vector<TurnedPlacement> mTurned;
@@ -271,7 +300,7 @@ namespace Rtx
         /// Empties it for the next cell, keeping the room every list grew.
         void reuse()
         {
-            assert(std::none_of(mPlacements.begin(), mPlacements.end(), [](const Placement& placement) {
+            assert(std::none_of(mPlacements.begin(), mPlacements.end(), [](const GrassPlacement& placement) {
                 return placement.mStood.isStanding();
             }) && "a cell's grass reused with something still standing");
 

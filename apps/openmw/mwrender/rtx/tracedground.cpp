@@ -40,9 +40,9 @@ namespace MWRender
         return mRing.standsGround(cell);
     }
 
-    std::span<const Rtx::Placement> TracedGround::placementsIn(const osg::Vec2i& cell) const
+    const Rtx::HeldCell* TracedGround::heldCellAt(const osg::Vec2i& cell) const
     {
-        return mRing.placementsIn(cell);
+        return mRing.heldCellAt(cell);
     }
 
     Rtx::PredictedBands& TracedGround::getPredictedBands() const
@@ -93,7 +93,7 @@ namespace MWRender
         const bool sameWorldspace
             = now.isInCell() && now.getCell()->isExterior() && now.getCell()->getCell()->getWorldSpace() == worldspace;
         mRing.moveReference(refnum,
-            Rtx::ReferencePlace{ .mPosition = position.asVec3(),
+            Rtx::ReferencePlace{ .mPosition = now.getRefData().getWorldPosition().narrowed(),
                 .mRotation = osg::Vec3f(position.rot[0], position.rot[1], position.rot[2]),
                 .mScale = now.getCellRef().getScale() },
             standsAway(sameWorldspace, position, now.getCellRef().getPosition(), worldspace)

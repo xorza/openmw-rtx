@@ -312,7 +312,9 @@ SheetSpan sheetSpanOf(const vec3 normal[3])
 TexturePoint spherePoint(SheetSpan span, vec3 shading, vec3 direction, SurfaceCone cone, float coneWidth)
 {
     const vec3 r = reflect(direction, shading);
-    const float m = 2.0 * sqrt(r.x * r.x + r.y * r.y + (r.z + 1.0) * (r.z + 1.0));
+    // Floored: a reflection straight down the basis' -z has no length here and divided nought by nought. It reads
+    // the sheet's centre, where the limit is a point of the rim no direction picks: one direction, of no measure.
+    const float m = max(2.0 * sqrt(r.x * r.x + r.y * r.y + (r.z + 1.0) * (r.z + 1.0)), 1e-6);
     const vec2 at = r.xy / m + 0.5;
     if (!span.mSpanned)
         return TexturePoint(at, TEXTURE_FINEST_BASE, vec2(0.0), vec2(0.0), false, TEXTURE_FINEST_BASE);

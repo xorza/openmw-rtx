@@ -219,17 +219,11 @@ namespace Rtx
         assert(what.mBinSlot.get() < mBins.size() && "a trace slot this chain keeps no bin for");
         SpriteBin& bin = mBins[what.mBinSlot.get()];
         const bool drawsSprites = what.mSubject.mDrawsSprites;
-        SpriteSource sprites = what.mSubject.mScene.getBuffers().describeSprites(what.mSubject.mScene.getSlot());
-        if (!drawsSprites)
-        {
-            sprites.mSpriteCount = 0;
-            sprites.mEmitterCount = 0;
-        }
-        bin.take(commands, sprites, what.mAsked.mCamera);
+        const SpriteSource placed = what.mSubject.mScene.getBuffers().describeSprites(what.mSubject.mScene.getSlot());
+        const SpriteSource sprites = drawsSprites ? placed : placed.withoutSprites();
 
-        // After the take, which may have grown the tables, and once: the frame block and the display read the one
-        // set (`VisibilityInputs::mSprites`).
-        const SpriteTables tables = bin.getTables();
+        // The frame block and the display read the one set (`VisibilityInputs::mSprites`).
+        const SpriteTables tables = bin.take(commands, sprites, what.mAsked.mCamera);
 
         // **Every pair turns here, once a trace and ahead of everything that binds a set**: the channels' held
         // surfaces and lamp lists, and the air's point pair. The air's for a trace that reads it (`Shaders::AIR_*`),

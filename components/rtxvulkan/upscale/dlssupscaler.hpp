@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -67,6 +68,15 @@ namespace Rtx
         ///        run that never asked for DLSS, whose device is no candidate and is refused first.
         DlssUpscaler(const Device& device, const Dlss::Application* application);
         ~DlssUpscaler();
+
+        /// What this backend is, and what the frame is told of it (`Upscaler`): it reads no mask of the trace's and
+        /// filters the noisy light itself.
+        static constexpr UpscalerChoice sChoice = UpscalerChoice::Dlss;
+        static constexpr UpscaleMasks sMasks = UpscaleMasks::Skipped;
+        static constexpr UpscalerInput sInput = UpscalerInput::Noisy;
+
+        /// The prefix NGX names the images and buffers it makes by, which the renderer orders nothing of.
+        static std::optional<std::string_view> getRuntimeResources();
 
         DlssUpscaler(const DlssUpscaler&) = delete;
         DlssUpscaler& operator=(const DlssUpscaler&) = delete;

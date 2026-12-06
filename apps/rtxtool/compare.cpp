@@ -279,8 +279,17 @@ namespace RtxTool
 
     Result<void, std::string> checkAgainst(const std::filesystem::path& out, const std::filesystem::path& against)
     {
-        if (against.empty() || !std::filesystem::exists(against) || !std::filesystem::exists(out)
-            || !std::filesystem::equivalent(out, against))
+        if (against.empty())
+            return {};
+
+        // **By what stands there where both do, and by the path each comes to otherwise**: the folder a run writes
+        // into is made where the run is hosted, after this is asked, and one not made yet is still where it writes.
+        std::error_code ignored;
+        const bool both = std::filesystem::exists(out, ignored) && std::filesystem::exists(against, ignored);
+        const bool same = both
+            ? std::filesystem::equivalent(out, against, ignored)
+            : std::filesystem::weakly_canonical(out, ignored) == std::filesystem::weakly_canonical(against, ignored);
+        if (!same)
             return {};
 
         return Err{ std::format(

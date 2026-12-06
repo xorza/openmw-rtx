@@ -100,36 +100,36 @@ namespace RtxTool
         /// One level, and a route is not among what is taken: the view a `like` names states its own place, which
         /// leaves no chain to walk and no cycle to detect, and flying from a place is a different measurement
         /// rather than the same place under another light, so a borrower that wants one writes its own.
-        void resolveLikes(const BlockFile& file, std::vector<Stop>& views, std::span<const Pending> likes)
+        void resolveLikes(const BlockFile& file, std::vector<View>& views, std::span<const Pending> likes)
         {
             for (const Pending& like : likes)
             {
-                Stop& borrower = views[like.mView];
+                View& borrower = views[like.mView];
                 const std::string& name = like.mField->mValue;
-                if (borrower.mName == name)
+                if (borrower.mPlace.mName == name)
                     file.refuse(like.mField->mLine, std::format("view \"{}\" is like itself", name));
 
                 const auto lent = std::find_if(
-                    likes.begin(), likes.end(), [&](const Pending& l) { return views[l.mView].mName == name; });
+                    likes.begin(), likes.end(), [&](const Pending& l) { return views[l.mView].mPlace.mName == name; });
                 if (lent != likes.end())
                     file.refuse(like.mField->mLine,
                         std::format("view \"{}\" is like \"{}\", which is itself like another view; only a view "
                                     "that states its own place may be lent",
-                            borrower.mName, name));
+                            borrower.mPlace.mName, name));
 
-                const Stop* source = findView(views, name);
+                const View* source = findView(views, name);
                 if (source == nullptr)
                     file.refuse(like.mField->mLine,
-                        std::format("view \"{}\" is like \"{}\", which is not a view", borrower.mName, name));
+                        std::format("view \"{}\" is like \"{}\", which is not a view", borrower.mPlace.mName, name));
 
                 // Written through the vector while `source` points into it, which the check above
                 // makes safe: the two are different views and nothing here resizes.
-                if (borrower.mStand.mCell.empty())
-                    borrower.mStand.mCell = source->mStand.mCell;
-                if (!borrower.mStand.mEye.has_value())
-                    borrower.mStand.mEye = source->mStand.mEye;
-                if (!borrower.mStand.mLook.has_value())
-                    borrower.mStand.mLook = source->mStand.mLook;
+                if (borrower.mPlace.mStand.mCell.empty())
+                    borrower.mPlace.mStand.mCell = source->mPlace.mStand.mCell;
+                if (!borrower.mPlace.mStand.mEye.has_value())
+                    borrower.mPlace.mStand.mEye = source->mPlace.mStand.mEye;
+                if (!borrower.mPlace.mStand.mLook.has_value())
+                    borrower.mPlace.mStand.mLook = source->mPlace.mStand.mLook;
             }
         }
 
@@ -139,7 +139,7 @@ namespace RtxTool
         /// no destination has nowhere to go, and guessing what was meant is how a benchmark measures something other
         /// than what was asked for. The destination must also name its own `pos` and `look`, because a placement
         /// derived from a cell's bounds would need that cell staged to know it.
-        void resolveRoutes(const BlockFile& file, std::vector<Stop>& views, std::span<const Pending> ends,
+        void resolveRoutes(const BlockFile& file, std::vector<View>& views, std::span<const Pending> ends,
             std::span<const Pending> speeds)
         {
             const auto pairedWith = [](std::span<const Pending> list, std::size_t view) {
@@ -149,7 +149,7 @@ namespace RtxTool
             for (const Pending& speed : speeds)
                 if (pairedWith(ends, speed.mView) == ends.end())
                     file.refuse(speed.mField->mLine,
-                        std::format("view \"{}\" names a speed but nowhere to go", views[speed.mView].mName));
+                        std::format("view \"{}\" names a speed but nowhere to go", views[speed.mView].mPlace.mName));
 
             for (const Pending& end : ends)
             {
@@ -157,21 +157,22 @@ namespace RtxTool
                 const auto speed = pairedWith(speeds, end.mView);
                 if (speed == speeds.end())
                     file.refuse(end.mField->mLine,
-                        std::format("view \"{}\" flies to \"{}\" at no speed", views[end.mView].mName, to));
+                        std::format("view \"{}\" flies to \"{}\" at no speed", views[end.mView].mPlace.mName, to));
 
-                const Stop* arrival = findView(views, to);
+                const View* arrival = findView(views, to);
                 if (arrival == nullptr)
                     file.refuse(end.mField->mLine,
-                        std::format("view \"{}\" flies to \"{}\", which is not a view", views[end.mView].mName, to));
+                        std::format(
+                            "view \"{}\" flies to \"{}\", which is not a view", views[end.mView].mPlace.mName, to));
 
-                if (!arrival->mStand.mEye.has_value() || !arrival->mStand.mLook.has_value())
+                if (!arrival->mPlace.mStand.mEye.has_value() || !arrival->mPlace.mStand.mLook.has_value())
                     file.refuse(end.mField->mLine,
                         std::format("view \"{}\" flies to \"{}\", which names no pos and look of its own to arrive at",
-                            views[end.mView].mName, to));
+                            views[end.mView].mPlace.mName, to));
 
-                views[end.mView].mSchedule.mRoute = Route{
-                    .mTo = *arrival->mStand.mEye,
-                    .mLookTo = *arrival->mStand.mLook,
+                views[end.mView].mRoute = Route{
+                    .mTo = *arrival->mPlace.mStand.mEye,
+                    .mLookTo = *arrival->mPlace.mStand.mLook,
                     .mSpeed = file.positive(*speed->mField, "a positive number of units a second"),
                 };
             }
@@ -190,30 +191,33 @@ namespace RtxTool
         }
     }
 
-    Stop stopFor(const Stop& view, const StopSky& given)
+    Stop stopFor(const View& view, const PlaceSky& given)
     {
-        Stop stop = view;
+        Stop stop{ .mPlace = view.mPlace, .mWhenAbsent = view.mWhenAbsent };
+        if (view.mRoute.has_value())
+            stop.mSchedule.mMotion = *view.mRoute;
 
         // **The cell where a view names no id**, because a report row and a hash file are keyed on
         // this and neither can be keyed on nothing.
-        if (stop.mName.empty())
-            stop.mName = stopNameOf(view.mStand.mCell.getSpelling());
+        Place& place = stop.mPlace;
+        if (place.mName.empty())
+            place.mName = stopNameOf(place.mStand.mCell.getSpelling());
 
-        stop.mSky.mHour = hourFor(given.mHour, view.mSky.mHour);
-        stop.mSky.mWeather = weatherFor(given.mWeather, view.mSky.mWeather);
-        stop.mSky.mDay = given.mDay;
+        place.mSky.mHour = hourFor(given.mHour, view.mPlace.mSky.mHour);
+        place.mSky.mWeather = weatherFor(given.mWeather, view.mPlace.mSky.mWeather);
+        place.mSky.mDay = given.mDay;
         if (given.mAir.has_value())
-            stop.mSky.mAir = given.mAir;
+            place.mSky.mAir = given.mAir;
 
         return stop;
     }
 
-    std::vector<Stop> loadViews(const std::filesystem::path& path)
+    std::vector<View> loadViews(const std::filesystem::path& path)
     {
         return readViews(BlockFile::load(path));
     }
 
-    std::vector<Stop> readViews(const BlockFile& file)
+    std::vector<View> readViews(const BlockFile& file)
     {
         const std::span<const Block> blocks = file.getBlocks();
 
@@ -223,7 +227,7 @@ namespace RtxTool
         std::vector<Pending> speeds;
         std::vector<Pending> likes;
 
-        std::vector<Stop> views;
+        std::vector<View> views;
         views.reserve(blocks.size());
         for (std::size_t at = 0; at < blocks.size(); ++at)
         {
@@ -237,10 +241,10 @@ namespace RtxTool
             if (block.mName == "all")
                 file.refuse(block.mLine, "\"all\" names every view and may not name one");
 
-            Stop& view = views.emplace_back(Stop{ .mName = block.mName });
+            View& view = views.emplace_back(View{ .mPlace = { .mName = block.mName } });
             for (const BlockField& field : block.mFields)
             {
-                if (file.readPlace(field, view))
+                if (file.readPlace(field, view.mPlace))
                     continue;
 
                 if (field.mName == "to")
@@ -263,35 +267,36 @@ namespace RtxTool
 
         for (std::size_t at = 0; at < views.size(); ++at)
         {
-            if (views[at].mStand.mCell.empty())
-                file.refuse(blocks[at].mLine, std::format("view \"{}\" names no cell", views[at].mName));
+            if (views[at].mPlace.mStand.mCell.empty())
+                file.refuse(blocks[at].mLine, std::format("view \"{}\" names no cell", views[at].mPlace.mName));
 
             // The body's own eye is put where a view's eye is, and one that names none leaves the
             // camera to the game, which would show no arms and say nothing.
-            if (!views[at].mStand.mArms.empty() && !views[at].mStand.mEye.has_value())
-                file.refuse(blocks[at].mLine, std::format("view \"{}\" names arms but no pos", views[at].mName));
+            if (!views[at].mPlace.mStand.mArms.empty() && !views[at].mPlace.mStand.mEye.has_value())
+                file.refuse(blocks[at].mLine, std::format("view \"{}\" names arms but no pos", views[at].mPlace.mName));
         }
 
         resolveRoutes(file, views, ends, speeds);
         return views;
     }
 
-    const Stop* findView(const std::vector<Stop>& views, std::string_view name)
+    const View* findView(const std::vector<View>& views, std::string_view name)
     {
-        const auto found = std::find_if(views.begin(), views.end(), [&](const Stop& v) { return v.mName == name; });
+        const auto found
+            = std::find_if(views.begin(), views.end(), [&](const View& v) { return v.mPlace.mName == name; });
         return found == views.end() ? nullptr : &*found;
     }
 
-    const Stop& requireView(const std::vector<Stop>& views, std::string_view name)
+    const View& requireView(const std::vector<View>& views, std::string_view name)
     {
-        const Stop* view = findView(views, name);
+        const View* view = findView(views, name);
         if (view == nullptr)
             throw std::runtime_error(std::format("no view is called \"{}\"; --list-views prints them", name));
 
         return *view;
     }
 
-    std::vector<Stop> chooseViews(const std::vector<Stop>& views, const std::vector<std::string>& named)
+    std::vector<View> chooseViews(const std::vector<View>& views, const std::vector<std::string>& named)
     {
         // "all" is a name nothing may take, and it means every view; `bench` reaches this through a suite as well,
         // so the word has to mean the same on either road in. A list that names nothing, `--views=,`, is refused
@@ -301,17 +306,17 @@ namespace RtxTool
 
         if (named.size() == 1 && named.front() == "all")
         {
-            std::vector<Stop> every = views;
-            for (Stop& view : every)
+            std::vector<View> every = views;
+            for (View& view : every)
                 view.mWhenAbsent = WhenAbsent::Skips;
             return every;
         }
 
-        std::vector<Stop> chosen;
+        std::vector<View> chosen;
         chosen.reserve(named.size());
         for (const std::string& name : named)
         {
-            const Stop& view = requireView(views, name);
+            const View& view = requireView(views, name);
 
             // A view named twice is one place visited twice under one name, and every table the
             // run writes by name — the frame hashes first — refuses it once written.

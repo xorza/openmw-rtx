@@ -10,6 +10,7 @@
 #include "batch.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
+#include "uploads.hpp"
 
 namespace Rtx
 {
@@ -65,10 +66,10 @@ namespace Rtx
         return true;
     }
 
-    void BlockRun::writeInto(Batch& batch, std::uint32_t element, std::span<const std::byte> bytes)
+    void BlockRun::writeInto(Uploads& uploads, std::uint32_t element, std::span<const std::byte> bytes)
     {
         assert(blockOf(element) < mBlocks.size());
 
-        stageInto(batch, mBlocks[blockOf(element)], offsetOf(element), bytes);
+        uploads.write(mBlocks[blockOf(element)], offsetOf(element), bytes);
     }
 }

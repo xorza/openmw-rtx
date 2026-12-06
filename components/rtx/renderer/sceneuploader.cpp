@@ -43,7 +43,7 @@ namespace Rtx
         };
     }
 
-    SceneUpload SceneUploader::hand(SceneHolder& scenes, const Handing& handing)
+    SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing)
     {
         const SceneSlot slot = handing.mSlot;
         SceneDesc& scene = handing.mScene;
@@ -104,12 +104,12 @@ namespace Rtx
         }
 
         // **What arrived appended, residency's operations done, and the scene placed: one submit.**
-        std::ignore = residency.handOver(Residency::HandOver{
+        const Residency::HandedOver handed = residency.handOver(Residency::HandOver{
             .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares });
-        scene.refusals().refuse(residency.getRefused());
-        for (const Residency::StandingChange& change : residency.getStandingChanges())
+        scene.refusals().refuse(handed.mRefused);
+        for (const Residency::StandingChange& change : handed.mTextures)
             scene.standTexture(change.mTexture, change.mStands);
-        for (const Residency::StructureStandingChange& change : residency.getStructureStandingChanges())
+        for (const Residency::StructureStandingChange& change : handed.mMeshes)
             scene.standMesh(change.mMesh, change.mStands);
         timed.at(Timing::Upload) = since(gathered, std::chrono::steady_clock::now());
 

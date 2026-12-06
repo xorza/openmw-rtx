@@ -27,7 +27,8 @@
 namespace RtxTool
 {
     /// **What one frame tells the watch**, the facts of the frame's report and of the world it decides by, as plain
-    /// values: what reads the game is the session's (`watchFrameOf`), so a test holds the judgement with no world.
+    /// values: what reads the game is the session's (`WorldWatch::frameOf`), so a test holds the judgement with no
+    /// world.
     struct WatchFrame
     {
         /// Where the air's clocks stood, which a place taken at a leg's end stands under.
@@ -151,8 +152,6 @@ namespace RtxTool
 
         /// How many of the scene's refusals, in the order met, are counted so far, so a frame's new ones are the rest.
         std::size_t mRefusalsRead = 0;
-
-        /// How the textures came back from rest over the tour.
 
         LongestFrames mLongest;
 

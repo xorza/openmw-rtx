@@ -752,7 +752,7 @@ namespace Rtx::Testing
                 for (std::int32_t turn = 0; turn < 2; ++turn)
                 {
                     scene.clearPlacement();
-                    extractor.setSimulationTime(0.1 * (turn + 1), 0.1);
+                    extractor.stepClock(0.1 * (turn + 1), 0.1);
                     extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
                 }
 
@@ -786,7 +786,7 @@ namespace Rtx::Testing
             for (const double seconds : { 0.1, 1.1 })
             {
                 scene.clearPlacement();
-                extractor.setSimulationTime(seconds, 1.0);
+                extractor.stepClock(seconds, 1.0);
                 extractor.extract(*plume.mRoot, osg::Matrixd::identity(), 0);
             }
 
@@ -843,7 +843,7 @@ namespace Rtx::Testing
             runWorld(0.1);
             EXPECT_EQ(walk(*plume.mRoot).mSprites, 10u);
 
-            mExtractor.setSimulationTime(mWorldSeconds + 0.1, -10.0);
+            mExtractor.stepClock(mWorldSeconds + 0.1, -10.0);
             EXPECT_EQ(walk(*plume.mRoot).mSprites, 10u);
         }
 

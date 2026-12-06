@@ -152,9 +152,7 @@ namespace Rtx
         , mContent(contentTypesOf(memory))
         , mLibrary(device, instance, physicalDevice, extensions)
     {
-        VkPhysicalDeviceProperties properties{};
-        vkGetPhysicalDeviceProperties(physicalDevice, &properties);
-        mUnified = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU;
+        mUnified = device.getPhysicalDevice().isUnified();
     }
 
     std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, const VkMemoryPropertyFlags required)
@@ -230,7 +228,7 @@ namespace Rtx
             throw Unsupported(
                 "no memory type has properties " + std::to_string(properties) + " among those this device offers");
         if (result != VK_SUCCESS)
-            throw DeviceError(describeRefusedTake(result, bytes, use, name, report()));
+            throw DeviceError(describeRefusedTake(result, bytes, use, name, reportHeaps()));
     }
 
     DeviceMemory MemoryAllocator::take(const VkBuffer buffer, const VkMemoryPropertyFlags properties,
@@ -380,18 +378,14 @@ namespace Rtx
         vmaFreeMemory(mLibrary.get(), memory.mAllocation);
     }
 
-    VideoBudget MemoryAllocator::getVideoBudget() const
+    MemoryAllocator::VideoHeap MemoryAllocator::readVideoHeap() const
     {
         VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
         vmaGetHeapBudgets(mLibrary.get(), budgets);
         const VmaBudget& heap = budgets[mContent.mHeap];
-
-        // **What the process has let go of is not held**: the driver counts a block buried until its frames are done,
-        // which goes back once they are. Counted, a table made again would hold the arena's cap down by its last size
-        // for the frames in flight. **The blocks of their own on this heap alone**: a range of a shared block leaves
-        // the driver's figure only as its block goes, and a staging block on a heap of its own was never in it.
-        const VkDeviceSize letGo = mBuriedOwn[mContent.mHeap];
-        return VideoBudget{ .mBudget = heldTo(heap.budget), .mHeld = heap.usage > letGo ? heap.usage - letGo : 0 };
+        return VideoHeap{
+            .mBudgetBytes = heap.budget, .mUsedBytes = heap.usage, .mLetGoBytes = mBuriedOwn[mContent.mHeap]
+        };
     }
 
     VkDeviceSize MemoryAllocator::getHeld(const std::uint32_t heap, const MemoryUse use) const
@@ -400,57 +394,14 @@ namespace Rtx
         return mHeld[heap][static_cast<std::size_t>(use)];
     }
 
-    void MemoryAllocator::reserveFrame(const VkDeviceSize bytes)
-    {
-        mFrameReserve = bytes;
-    }
-
-    void MemoryAllocator::limitBudget(const std::optional<VkDeviceSize> bytes)
-    {
-        mBudgetLimit = bytes;
-        mBlockLimit = bytes.value_or(std::numeric_limits<VkDeviceSize>::max());
-    }
-
-    VkDeviceSize MemoryAllocator::contentCap(const VkDeviceSize transitBytes) const
-    {
-        // The arena's blocks first and the driver's usage after: a block the arena's thread makes between the two is
-        // counted outside the arena for a frame, which lowers the cap, where the other order raised it.
-        const VkDeviceSize content = mHeld[mContent.mHeap][static_cast<std::size_t>(MemoryUse::Content)];
-        const VideoBudget video = getVideoBudget();
-        const VkDeviceSize outside = video.mHeld > content ? video.mHeld - content : 0;
-        const VkDeviceSize spoken = outside + getOwedOutside() + transitBytes;
-        return video.mBudget > spoken ? video.mBudget - spoken : 0;
-    }
-
     void MemoryAllocator::refreshBudget(const std::uint64_t frame)
     {
         vmaSetCurrentFrameIndex(mLibrary.get(), static_cast<std::uint32_t>(frame));
     }
 
-    std::optional<VkDeviceSize> MemoryAllocator::getSystemHeld() const
-    {
-        if (!mUnified)
-            return std::nullopt;
-        VmaBudget budgets[VK_MAX_MEMORY_HEAPS]{};
-        vmaGetHeapBudgets(mLibrary.get(), budgets);
-        return budgets[mContent.mHeap].usage;
-    }
-
     void MemoryAllocator::owe(const VkDeviceSize was, const VkDeviceSize bytes) noexcept
     {
         mOwed.change(was, bytes);
-    }
-
-    VkDeviceSize MemoryAllocator::getOwedOutside() const
-    {
-        const VkDeviceSize frame = mHeld[mContent.mHeap][static_cast<std::size_t>(MemoryUse::Frame)] + mHeldOutside;
-        const VkDeviceSize gap = mFrameReserve > frame ? mFrameReserve - frame : 0;
-        return gap + mOwed.largest();
-    }
-
-    VkDeviceSize MemoryAllocator::heldTo(const VkDeviceSize budget) const
-    {
-        return std::min({ budget, mBudgetLimit.value_or(budget), mSystemBound.value_or(budget) });
     }
 
     std::size_t MemoryAllocator::getLiveCount() const
@@ -477,7 +428,7 @@ namespace Rtx
         return blocks;
     }
 
-    MemoryReport MemoryAllocator::report() const
+    MemoryReport MemoryAllocator::reportHeaps() const
     {
         MemoryReport out;
         static_assert(
@@ -500,23 +451,10 @@ namespace Rtx
             // tells a driver that would not say from one that said none by the columns' absence.
             if (mBudget)
             {
-                use.mBudget = heap == mContent.mHeap
-                    ? heldTo(budgets[heap].budget)
-                    : std::min(budgets[heap].budget, mBudgetLimit.value_or(budgets[heap].budget));
+                use.mBudget = budgets[heap].budget;
                 use.mHeld = budgets[heap].usage;
             }
         }
-
-        out.mUses = uses();
         return out;
-    }
-
-    MemoryUses MemoryAllocator::uses() const
-    {
-        return MemoryUses{ .mFrame = getHeld(mContent.mHeap, MemoryUse::Frame) + mHeldOutside,
-            .mFrameReserve = mFrameReserve,
-            .mEssential = getHeld(mContent.mHeap, MemoryUse::Essential),
-            .mEssentialGrowth = getLargestOwed(),
-            .mContent = getHeld(mContent.mHeap, MemoryUse::Content) };
     }
 }

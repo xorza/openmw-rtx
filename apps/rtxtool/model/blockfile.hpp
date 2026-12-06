@@ -17,7 +17,7 @@
 
 namespace RtxTool
 {
-    struct Stop;
+    struct Place;
 
     /// The point `x,y,z` spells, with spaces around each number, or nothing where the text is
     /// anything else, empty text included. **It writes no refusal**: the caller knows what was
@@ -144,10 +144,10 @@ namespace RtxTool
         /// anything but nothing.
         std::string weaponId(const BlockField& field) const;
 
-        /// Reads `field` into `stop` where it is one of the fields every place states — `cell`,
+        /// Reads `field` into `place` where it is one of the fields every place states — `cell`,
         /// `pos`, `look`, `note`, `hour`, `weather`, `air`, `lamps` and `arms` — and says whether it
-        /// was: what a view and a film's key have in common is a stop.
-        bool readPlace(const BlockField& field, Stop& stop) const;
+        /// was: what a view and a film's key have in common.
+        bool readPlace(const BlockField& field, Place& place) const;
 
     private:
         std::string mSource;

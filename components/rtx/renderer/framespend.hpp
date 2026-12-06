@@ -91,7 +91,7 @@ namespace Rtx
     /// What one measured frame spent on the host, by phase — an array over `Timing`, because that
     /// is what `FrameSamples` holds and what it becomes, and a signature of six doubles in a row is
     /// six chances to hand them over in the wrong order. In the core rather than the bench,
-    /// because `SceneUploader` writes `Bake`, `Textures` and `Upload`.
+    /// because `handScene` writes `Bake`, `Textures` and `Upload`.
     struct FrameSpend
     {
         std::array<double, sTimingCount> mMs{};

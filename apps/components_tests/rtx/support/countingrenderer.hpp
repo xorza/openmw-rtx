@@ -214,7 +214,7 @@ namespace Rtx::Testing
             NullRenderer::dropViewScene(slot);
         }
         bool takeGuiCopy(Rtx::GuiSlot, std::span<std::uint8_t>) override { return false; }
-        void readPixels(std::vector<std::uint8_t>&) override {}
+        void readPixels(std::vector<std::uint8_t>& pixels) override { pixels = mFrame; }
         void readDeepPixels(std::vector<std::uint16_t>&) override {}
 
         /// The first texel of each stood texture's second level, beside `mDescribedSlots`, or nought for one of one
@@ -259,6 +259,9 @@ namespace Rtx::Testing
         /// and how many were sent back: what a mirror of a picture the game holds sent the device.
         std::vector<Rtx::GuiRegion> mLent;
         std::vector<std::uint8_t> mLending;
+
+        /// What `readPixels` answers: the frame last traced, as a test states it.
+        std::vector<std::uint8_t> mFrame;
         std::uint32_t mGuiSent = 0;
 
         /// The last frame of interface `drawGui` was handed.

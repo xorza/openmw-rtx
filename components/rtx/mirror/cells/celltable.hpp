@@ -186,9 +186,10 @@ namespace Rtx
         PreparedCell* adoptCell();
         PreparedGrass* adoptGrass();
 
-        /// Where the nearest read of `kind` the band lacks stands, which a settled walk waits for: wanted, in hand or
-        /// read, within its band. Nothing where the band holds all of its cells.
-        std::optional<std::size_t> findOwed(ReadKind kind) const;
+        /// Where the nearest read of `kind` the band of `target` lacks stands, which a settled walk waits for: wanted,
+        /// in hand or read, within its band. Nothing where the band holds all of its cells. `target` is the one the
+        /// table was last retargeted to, the caller's to hand: the table keeps no copy of it.
+        std::optional<std::size_t> findOwed(ReadKind kind, const CellTarget& target) const;
 
         /// Whether the read of `kind` at `at` is read and waiting.
         bool isRead(std::size_t at, ReadKind kind) const;
@@ -201,7 +202,6 @@ namespace Rtx
 
     private:
         std::vector<CellRecord> mRecords;
-        CellTarget mTarget;
 
         /// The cells of the band no record holds, refilled per retarget.
         std::vector<CellRecord> mFresh;

@@ -40,7 +40,7 @@ namespace Rtx
     struct ScenePasses;
 
     /// Everything one scene is traced against, on the device — the world's, or a picture's in
-    /// the interface — the same objects for both, which is what lets `Rtx::SceneUploader` hand a
+    /// the interface — the same objects for both, which is what lets `Rtx::handScene` hand a
     /// doll over exactly as a cell. Made whole from one description in one submit, and torn down
     /// whole: a scene that is replaced is destroyed before its successor is built, since a cell's
     /// structures and textures are most of what a renderer occupies.

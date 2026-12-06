@@ -16,6 +16,7 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/texturedata.hpp>
@@ -121,7 +122,7 @@ namespace Rtx
                 uploads.order();
                 std::vector<MeshIndex> everyMesh;
                 const SceneBuffers buffers(device, setup, scene,
-                    everyIndexBelow(scene.meshes().getRows().size(), everyMesh), {}, 1, SceneRoom{ .mPlacements = 1 });
+                    everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1, SceneRoom{ .mPlacements = 1 });
 
                 Shaders::GpuTables tables{};
                 buffers.describeTables(FrameSlot{}, tables);

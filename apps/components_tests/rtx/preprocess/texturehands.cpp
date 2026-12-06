@@ -336,6 +336,7 @@ namespace Rtx
                 made = chainOf(store, stats);
                 ASSERT_EQ(made.size(), 112u);
                 EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 0u);
+                EXPECT_EQ(stats.mTexelReads.mChainsFoundWhole, 0u);
                 store.flush();
                 EXPECT_EQ(store.getStats().mWritten, 1u);
             }
@@ -343,6 +344,7 @@ namespace Rtx
                 ContentStore::Store store(folder, sContentStorePolicy);
                 EXPECT_EQ(chainOf(store, stats), made);
                 EXPECT_EQ(stats.at(ContentPassId::Chain).mHits, 1u);
+                EXPECT_EQ(stats.mTexelReads.mChainsFoundWhole, 1u) << "a chain read from the store was not counted";
                 store.flush();
                 EXPECT_EQ(store.getStats().mWritten, 0u);
             }
@@ -364,7 +366,8 @@ namespace Rtx
 
         /// **A request forgotten never arrives, and the hands go with requests in flight**: of three asked, the second
         /// forgotten at once arrives never, made or not, and the other two in their order; hands asked a dozen and let
-        /// go before any is taken stop and drop them.
+        /// go before any is taken stop and drop them. **A request forgotten before a hand began it is counted
+        /// cancelled and asks no chain**: of the three, each was either asked of the chain's pass or cancelled.
         TEST(RtxTextureHandsTest, aForgottenRequestNeverArrivesAndTheHandsGoWithRequestsInFlight)
         {
             BufferPool pool(TextureHands::sPoolBytes);
@@ -384,6 +387,9 @@ namespace Rtx
                 }
                 // What the forgotten one made went to a hand to destroy, as the take passed it by.
                 EXPECT_EQ(hands.getScratchBytes(), 0u);
+                const ContentStats stats = hands.takeStats();
+                EXPECT_LE(stats.mTexelReads.mCancelled, 1u);
+                EXPECT_EQ(stats.at(ContentPassId::Chain).mAsked + stats.mTexelReads.mCancelled, 3u);
                 EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a forgotten request's chain held past the hands' rest";
             }
             {
@@ -392,6 +398,34 @@ namespace Rtx
                     ASSERT_EQ(going.ask(requestOf(loose, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
             }
             EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a buffer or a credit a dropped request held";
+        }
+
+        /// **A file whose texels are more than the pool's largest buffer fails its request, with no room taken**: a
+        /// header of 32,768 a side in four bytes a texel stands as it is, since no chain is built at that side, and
+        /// lays four gibibytes where the largest class is one. The size is the content's, read off the file's
+        /// header: the pool's own assert on a size past its classes is no check of it, and without one the class
+        /// indexed past the pool's lists.
+        TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest)
+        {
+            osg::ref_ptr<osg::Image> stated = new osg::Image;
+            stated->setFileName("textures/huge.tga");
+            stated->setImage(32768, 32768, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, nullptr, osg::Image::NO_DELETE);
+            const osg::ref_ptr<const osg::Image> huge = stated;
+            ASSERT_GT(pooledBytesOf(requestOf(huge, 1, 0)), BufferPool::sClassMost);
+
+            BufferPool pool(TextureHands::sPoolBytes);
+            TextureHands hands(nullptr, pool, 1, nullptr);
+            ASSERT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::Admitted);
+            EXPECT_EQ(pool.getHeld().mCharged, BufferPool::sClassLeast)
+                << "the least there is, as a file the scene refuses takes";
+            hands.flush();
+            const std::vector<FeedArrival> taken = takeAll(hands);
+            ASSERT_EQ(taken.size(), 1u);
+            const auto* const failed = std::get_if<FeedFailed>(&taken.front().mOutcome);
+            ASSERT_NE(failed, nullptr);
+            EXPECT_EQ(failed->mWhy, "its texels are more than a buffer of the pool holds");
+            EXPECT_EQ(failed->mCause, Refused::Texture);
+            EXPECT_EQ(pool.getHeld().mCharged, 0u);
         }
 
         /// **A file that no longer reads as its header fails its request, and nothing is made of what was read**: an

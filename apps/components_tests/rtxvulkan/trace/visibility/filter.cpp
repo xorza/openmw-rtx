@@ -37,6 +37,7 @@
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "fixture.hpp"
@@ -522,8 +523,8 @@ namespace Rtx::Testing
             // world stays, residency following the cap.
             EXPECT_EQ(settle(bright), lit);
             {
-                MemoryAllocator& memory = mProbe.getDevice().getMemory();
-                const Testing::BudgetLimit tight(memory, Testing::budgetForCap(mProbe.getDevice(), 0));
+                MemoryBudget& budget = mProbe.getDevice().getBudget();
+                const Testing::BudgetLimit tight(budget, Testing::budgetForCap(mProbe.getDevice(), 0));
                 mRenderer.setUpscale(Upscale::Quality);
                 mRenderer.setUpscale(Upscale::Off);
             }
@@ -940,7 +941,7 @@ namespace Rtx::Testing
         ///
         /// Each of those taps is another point of the floor, five pixels on and 3% further from the eye: a
         /// depth test refused every one, and the plane test takes them (`heldSurfaceMatches`). The table is
-        /// advanced after each hand-over, as `SceneUploader` does, or the bar's motion is its whole travel
+        /// advanced after each hand-over, as `handScene` does, or the bar's motion is its whole travel
         /// since it stood still. Measured: 0.0097 without the dual vector, 0.0022 with it, 0.0019 beside a bar
         /// that stood still.
         TEST_F(RtxSettlingTest, theFloorAMovingBarUncoversStartsWithTheHistoryBesideIt)
@@ -994,7 +995,7 @@ namespace Rtx::Testing
                     for (std::uint32_t at = 0; at < still + moving; ++at)
                     {
                         const float moved = at < still ? 0.0f : step * static_cast<float>(at + 1 - still);
-                        // Advanced after each hand-over, as `SceneUploader` does, or the bar's motion
+                        // Advanced after each hand-over, as `handScene` does, or the bar's motion
                         // is every step since it stood still.
                         scene.placements().move(
                             bar, WorldTransform(osg::Matrixf::translate(moved, 0.0f, 0.0f)), Stander::Walk);

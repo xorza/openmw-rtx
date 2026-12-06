@@ -241,21 +241,6 @@ namespace MWRender
         mWater->removeCell(cell);
     }
 
-    void GlWorld::addWaterRippleEmitter(const MWWorld::Ptr& ptr)
-    {
-        mWater->addEmitter(ptr);
-    }
-
-    void GlWorld::removeWaterRippleEmitter(const MWWorld::Ptr& ptr)
-    {
-        mWater->removeEmitter(ptr);
-    }
-
-    void GlWorld::emitWaterRipple(const osg::Vec3f& position)
-    {
-        mWater->emitRipple(position);
-    }
-
     void GlWorld::clearRipples()
     {
         mWater->clearRipples();
@@ -330,6 +315,12 @@ namespace MWRender
 
         const bool weathered = sky.mWeatherRan;
         const osg::Vec4f disc = sunDiscOf(sky, world);
+
+        // The frame's rings, which the game decided (`WaterWakes`): each on the water's own plane, where the
+        // simulation takes a strike.
+        for (const WaterRing& ring : frame.mRings)
+            mWater->emitRipple(
+                osg::Vec3f(static_cast<float>(ring.mAt.x()), static_cast<float>(ring.mAt.y()), world.mWater.mHeight));
 
         Fx::StateUpdater& state = *mPostProcessor->getStateUpdater();
         state.setSunPos(disc, weathered && sky.mNight);

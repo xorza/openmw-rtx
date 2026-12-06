@@ -52,14 +52,14 @@ namespace RtxTool
         float mCrossed = 0.0f;
     };
 
-    /// Where a finding was met: the leg's stop, the leg's frame, the place as a stop that stands there
+    /// Where a finding was met: the leg's stop, the leg's frame, the place the eye stood at
     /// (`describeBlock`) with its hour, and the sky. A line logged on another thread is placed at its leg and frame
     /// alone, with no eye, hour or sky.
     struct FindingPlace
     {
         std::string mLeg;
         std::uint32_t mFrame = 0;
-        Stop mStood{};
+        Place mStood{};
         std::optional<FindingSky> mSky{};
     };
 

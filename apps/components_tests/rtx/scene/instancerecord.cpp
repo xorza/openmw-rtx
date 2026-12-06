@@ -524,11 +524,11 @@ namespace Rtx
             const osg::Vec3f expected = point * matrix;
 
             const Transform3x4 transform = toTransform3x4(matrix);
-            for (std::int32_t row = 0; row < 3; ++row)
+            for (std::size_t row = 0; row < 3; ++row)
             {
                 const float actual = transform.mRows[row][0] * point.x() + transform.mRows[row][1] * point.y()
                     + transform.mRows[row][2] * point.z() + transform.mRows[row][3];
-                EXPECT_NEAR(actual, expected[row], 1e-3f) << "row " << row;
+                EXPECT_NEAR(actual, expected[static_cast<std::int32_t>(row)], 1e-3f) << "row " << row;
             }
         }
 
@@ -538,12 +538,13 @@ namespace Rtx
         /// anything else stores, it has to come back to these twelve numbers in this order.
         TEST(RtxTransformTest, theVulkanTransformRestatesTheNeutralRowsUnchanged)
         {
-            const Transform3x4 transform{ { { 1.0f, 2.0f, 3.0f, 4.0f }, { 5.0f, 6.0f, 7.0f, 8.0f },
-                { 9.0f, 10.0f, 11.0f, 12.0f } } };
+            const Transform3x4 transform{
+                { { { 1.0f, 2.0f, 3.0f, 4.0f }, { 5.0f, 6.0f, 7.0f, 8.0f }, { 9.0f, 10.0f, 11.0f, 12.0f } } }
+            };
 
             const VkTransformMatrixKHR converted = toVulkanTransform(transform);
-            for (std::int32_t row = 0; row < 3; ++row)
-                for (std::int32_t column = 0; column < 4; ++column)
+            for (std::size_t row = 0; row < 3; ++row)
+                for (std::size_t column = 0; column < 4; ++column)
                     EXPECT_EQ(converted.matrix[row][column], transform.mRows[row][column])
                         << "row " << row << " column " << column;
         }

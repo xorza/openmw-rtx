@@ -22,7 +22,7 @@ namespace Rtx
 {
     class Device;
 
-    /// Which memory a buffer is made in — the four kinds this renderer uses, named rather than
+    /// Which memory a buffer is made in — the kinds this renderer uses, named rather than
     /// spelled as a property bitmask at every call site.
     enum class BufferKind
     {
@@ -84,7 +84,8 @@ namespace Rtx
         /// @param size may be nought: Vulkan has no zero-sized buffer, so a table with nothing in it is made
         ///        one byte long, which its descriptor needs and nothing in it has to read; a table never
         ///        made was an address of nought in the frame block, a lost device with no message.
-        /// @param usage what the device does with it. `TRANSFER_DST` is not added for any kind.
+        /// @param usage what the device does with it. `TRANSFER_DST` is added for a table the host writes
+        ///        (`BufferKind::HostWritten`), which a staged write copies into, and for no other kind.
         /// @param name what a capture and a validation message call it.
         static Buffer make(MemoryUse use, const Device& device, BufferKind kind, VkDeviceSize size,
             VkBufferUsageFlags usage, std::string_view name);
@@ -98,6 +99,10 @@ namespace Rtx
         /// What the device asks of the memory a buffer of `size` bytes and `usage` is bound to: its size there, its
         /// alignment and the kinds of memory it takes, asked without making one.
         static VkMemoryRequirements requirementsFor(const Device& device, VkDeviceSize size, VkBufferUsageFlags usage);
+
+        /// A buffer of `size` bytes for `usage`, as one is made and as its memory is asked about: the one spelling
+        /// of it, for a buffer made here and one an arena makes over a block of its own.
+        static VkBufferCreateInfo createInfoOf(VkDeviceSize size, VkBufferUsageFlags usage);
 
         /// `make`, as essential memory, for each kind by name.
         static Buffer deviceLocal(
@@ -132,7 +137,7 @@ namespace Rtx
         BufferKind getKind() const { return mKind; }
 
         /// Says the next submit names this buffer. `addressFor` and `describe` say it as they
-        /// hand the buffer out, and `copyTo` and `stageInto` for a copy's ends; this is for a
+        /// hand the buffer out, and `copyTo` and `Uploads::write` for a copy's ends; this is for a
         /// hand-out by handle nothing else covers — a vertex buffer bound. What `isIdle` checks a
         /// host write against.
         void nameForNext() const
@@ -212,7 +217,7 @@ namespace Rtx
         /// `count` elements of the buffer at `offset` bytes in, to be written in place and never read, for
         /// a caller that produces the bytes where they land; `writeAt` is this for a caller that already
         /// holds them. Asserts that no submit still reads the buffer: a write into one a submit may still
-        /// read goes through the queue, by `stageInto` or `updateInline`. A staging block's or a read-back
+        /// read goes through the queue, by `Uploads::write` or `updateInline`. A staging block's or a read-back
         /// buffer's: a host-written buffer is written through `Uploads`.
         template <class T>
         std::span<T> writable(VkDeviceSize offset, VkDeviceSize count) const

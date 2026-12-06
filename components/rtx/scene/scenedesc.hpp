@@ -304,7 +304,7 @@ namespace Rtx
         /// Both boxes are in the scene's space.
         osg::BoundingBoxf getContentBoundsWithin(const osg::BoundingBoxf& region) const;
 
-        /// Sorts the lights so that a frame's own order is a fact about the world. `SceneUploader`
+        /// Sorts the lights so that a frame's own order is a fact about the world. `handScene`
         /// makes it at the one point every path passes, because a walk may run twice — which is
         /// also where the hand-over of a scene a walk left unswept is refused (`Turn`).
         void orderLights();
@@ -332,7 +332,7 @@ namespace Rtx
 
         /// **What rests of a table is bounded by what it holds**: no more rows rest than are held, the oldest freed
         /// first and at most `sRestingReleasedMost` of each table a call, so no one frame frees a crossing's worth.
-        /// What a hand-over calls (`SceneUploader`). Residency walks every row of a table, resting ones among them, so
+        /// What a hand-over calls (`handScene`). Residency walks every row of a table, resting ones among them, so
         /// a cache bounded by the device's room alone kept a room's frames walking the land it left: 21 k rows a
         /// hand-over where the room held 6 k (`docs/research/2026-11-20-handheld-rooms-resting.md`).
         void boundResting();
@@ -415,8 +415,6 @@ namespace Rtx
 
         TextureTable mTextures;
 
-        /// The scene's clock, one tick a `compact`, which the tables file their rests at; and the limit on what
-        /// rests.
         DeformerTable mDeformers;
 
         /// Every mesh, its runs, and the geometry that arrived since the last hand-over.

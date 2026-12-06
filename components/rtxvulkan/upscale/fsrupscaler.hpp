@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -39,6 +40,15 @@ namespace Rtx
 
         FsrUpscaler(const FsrUpscaler&) = delete;
         FsrUpscaler& operator=(const FsrUpscaler&) = delete;
+
+        /// What this backend is, and what the frame is told of it (`Upscaler`): it reads the trace's masks and takes a
+        /// frame the renderer filtered.
+        static constexpr UpscalerChoice sChoice = UpscalerChoice::Fsr;
+        static constexpr UpscaleMasks sMasks = UpscaleMasks::Written;
+        static constexpr UpscalerInput sInput = UpscalerInput::Filtered;
+
+        /// Its passes are the renderer's own, so no resource is another runtime's.
+        static std::optional<std::string_view> getRuntimeResources() { return std::nullopt; }
 
         /// The extents `mode` traces at for an output of `width` by `height`: `Rtx::extentsFor`'s ratios, which FSR's
         /// arithmetic follows from.

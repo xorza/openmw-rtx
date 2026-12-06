@@ -165,7 +165,8 @@ namespace Rtx
             PreparedCell late;
             late.mCell = inHand->mCell;
             EXPECT_FALSE(mTable.file(*inHand, late)) << "in hand as its band left, so the reader's to give back";
-            EXPECT_EQ(mTable.findOwed(ReadKind::Cell), std::optional<std::size_t>(0)) << "the new band's nearest";
+            EXPECT_EQ(mTable.findOwed(ReadKind::Cell, targetAt(osg::Vec2i(10, 0))), std::optional<std::size_t>(0))
+                << "the new band's nearest";
         }
 
         /// **A predicted band's cells are wanted after the eye's, and kept as the eye's are**: the eye at (0, 0) and a
@@ -252,7 +253,8 @@ namespace Rtx
         {
             mTable.retarget(targetAt(osg::Vec2i(0, 0)), mBack, mDropped);
             ASSERT_TRUE(mTable.pick().has_value()) << "the groundcover";
-            const std::optional<std::size_t> owed = mTable.findOwed(ReadKind::Cell);
+            const CellTarget target = targetAt(osg::Vec2i(0, 0));
+            const std::optional<std::size_t> owed = mTable.findOwed(ReadKind::Cell, target);
             ASSERT_EQ(owed, std::optional<std::size_t>(0));
             EXPECT_FALSE(mTable.isRead(*owed, ReadKind::Cell));
             EXPECT_EQ(readNextCell(), osg::Vec2i(0, 0));
@@ -270,8 +272,9 @@ namespace Rtx
                 EXPECT_NE(mTable.adoptCell(), nullptr);
             }
             EXPECT_EQ(mTable.countStood(ReadKind::Cell), 9u);
-            EXPECT_FALSE(mTable.findOwed(ReadKind::Cell).has_value()) << "the band stands whole";
-            EXPECT_EQ(mTable.findOwed(ReadKind::Grass), std::optional<std::size_t>(0)) << "its groundcover in hand";
+            EXPECT_FALSE(mTable.findOwed(ReadKind::Cell, target).has_value()) << "the band stands whole";
+            EXPECT_EQ(mTable.findOwed(ReadKind::Grass, target), std::optional<std::size_t>(0))
+                << "its groundcover in hand";
         }
     }
 }

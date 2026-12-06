@@ -92,7 +92,7 @@ namespace Rtx
 
         /// Stages the bind poses of `meshes`, the runs of `deformers`, and the poses of `posed` into
         /// the first copy. Nothing is ordered here.
-        void write(Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> meshes,
+        void write(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes,
             std::span<const DeformerIndex> deformers, std::span<const MeshIndex> posed);
 
         GrowableBuffer mBindPositions;

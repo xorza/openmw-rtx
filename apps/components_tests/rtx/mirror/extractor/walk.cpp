@@ -164,7 +164,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.setSimulationTime(seconds, 0.0);
+                extractor.stepClock(seconds, 0.0);
                 extractor.extract(*frames, osg::Matrixd::identity(), 0);
 
                 std::vector<osg::Vec3f> placed;
@@ -416,7 +416,7 @@ namespace Rtx::Testing
             parent->addChild(billboard);
 
             const auto axesUnder = [&](const std::optional<ViewBasis>& eye, std::size_t frame) {
-                mExtractor.setEye(eye);
+                mEye = std::optional<ViewBasis>(eye);
                 mScene.clearPlacement();
                 walk(*parent, 0, frame);
                 EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
@@ -485,7 +485,7 @@ namespace Rtx::Testing
             osg::ref_ptr<osg::MatrixTransform> collapsed = new osg::MatrixTransform(osg::Matrix::scale(0.0, 0.0, 0.0));
             collapsed->addChild(billboard);
 
-            mExtractor.setEye(
+            mEye = std::optional<ViewBasis>(
                 ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
             mScene.clearPlacement();
             walk(*collapsed, 0, 3);
@@ -717,7 +717,7 @@ namespace Rtx::Testing
             jumper->setMatrix(osg::Matrix::translate(4000.0, 0.0, 0.0));
             walker->setMatrix(osg::Matrix::translate(0.0, 2.0, 0.0));
             const std::array<std::uint64_t, 1> jumped{ 7 };
-            mExtractor.setJumped(jumped);
+            mJumped = jumped;
             mScene.clearPlacement();
             walk(*root, 0, 1);
 
@@ -735,7 +735,7 @@ namespace Rtx::Testing
             mScene.placements().advance();
 
             jumper->setMatrix(osg::Matrix::translate(4001.0, 0.0, 0.0));
-            mExtractor.setJumped({});
+            mJumped = {};
             mScene.clearPlacement();
             walk(*root, 0, 2);
             EXPECT_EQ(

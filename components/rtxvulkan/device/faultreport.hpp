@@ -8,23 +8,12 @@
 
 #include <volk.h>
 
+#include "markerring.hpp"
+
 namespace Rtx
 {
     class BufferMarkers;
     class Device;
-
-    /// What a checkpoint on the queue points at: the zone the timer opened and the frame it was
-    /// opened for, so a device loss can say "frame 83, `tlas`". Owned by the timer that set it
-    /// and stable while the timer's slot lives, which is longer than a fault takes to be reported.
-    struct Checkpoint
-    {
-        std::string_view mName;
-        std::uint64_t mFrame = 0;
-    };
-
-    /// The bit a checkpoint's `mFrame` carries where it counts pictures and not frames: a map tile or
-    /// the doll traced inside the interface (`PictureTracer`).
-    inline constexpr std::uint64_t sPictureCheckpoint = std::uint64_t{ 1 } << 63;
 
     /// **What `VK_EXT_device_fault` says, as lines of a lost device's report**: the driver's
     /// description, each address with what it was used for and how precisely it is known, and each
@@ -69,14 +58,10 @@ namespace Rtx
         /// Marks the queue's progress with `checkpoint`, which the queue reports as the last one each stage passed
         /// if the device is lost: NVIDIA's checkpoints or AMD's buffer markers, whichever the driver offers, where
         /// the run asked for them (`DeviceReport::mCheckpoints`, `mMarkers`). Nothing where it did not, or where
-        /// the driver offers neither. On the one thread that records.
-        void checkpoint(VkCommandBuffer commands, const Checkpoint* checkpoint) const
-        {
-            if (mEntries.mSetCheckpoint != nullptr)
-                mEntries.mSetCheckpoint(commands, checkpoint);
-            if (mMarkers != nullptr)
-                writeMarker(commands, checkpoint);
-        }
+        /// the driver offers neither. On the one thread that records. **Named to the queue by a number and kept
+        /// here by value** (`MarkerRing`), on both vendors: what set it may reuse its own storage at once, as a
+        /// picture's timer does for the picture after.
+        void checkpoint(VkCommandBuffer commands, const Checkpoint& checkpoint);
 
         /// What the device says about why it was lost, as lines for the message that reports it, and the last
         /// checkpoint each stage passed. Nothing of the first where the driver offers no `VK_EXT_device_fault`.
@@ -100,13 +85,13 @@ namespace Rtx
         /// driver offers neither checkpoints nor buffer markers.
         std::string describeCheckpoints() const;
 
-        /// `BufferMarkers::mark`, out of line, where the markers' type is whole.
-        void writeMarker(VkCommandBuffer commands, const Checkpoint* checkpoint) const;
-
         const Device& mDevice;
         EntryPoints mEntries;
 
         /// AMD's breadcrumbs, null where the driver offers no `VK_AMD_buffer_marker`.
         std::unique_ptr<BufferMarkers> mMarkers;
+
+        /// What each number handed to the queue names, for both routes.
+        MarkerRing mRing;
     };
 }

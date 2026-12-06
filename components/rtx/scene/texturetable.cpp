@@ -21,7 +21,7 @@ namespace Rtx
             return true;
 
         // Counted and not reported: a table does not reach the scene's `Refusals`, and
-        // `SceneUploader` reports the limit on the hand-over that met it.
+        // `handScene` reports the limit on the hand-over that met it.
         ++mRefused;
         ++mRefusedArrivals;
         return false;

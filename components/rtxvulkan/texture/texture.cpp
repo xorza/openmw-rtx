@@ -262,15 +262,18 @@ namespace Rtx
     }
 
     void Texture::standComposite(
-        const Device& device, const TextureFormat format, std::string_view name, const TexturePlace& place)
+        const Device& device, const GroundMapStood& map, std::string_view name, const TexturePlace& place)
     {
-        // A chain to one texel, which the bake's encoder copies in whole.
+        // A chain to one texel, which the bake's encoder copies in whole. Which of a ground's two maps it is is the
+        // caller's to say and never read off the format, which follows from it.
+        assert((map.mSource == TextureSource::GroundComposite || map.mSource == TextureSource::GroundGloss)
+            && "a composite stood for a texture that is no ground's map");
+        const TextureFormat format = map.mFormat;
         Crash::contract(format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm,
             "a composite described in a format its encoder does not write");
         constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
         make(device,
-            ImageShape{ .mSource
-                = format == TextureFormat::Bc7Unorm ? TextureSource::GroundGloss : TextureSource::GroundComposite,
+            ImageShape{ .mSource = map.mSource,
                 .mFormat = format,
                 .mWidth = extent,
                 .mHeight = extent,
@@ -459,7 +462,8 @@ namespace Rtx
                 case TextureSource::GroundComposite:
                 case TextureSource::GroundGloss:
                     makeCanvas(texels.mSource);
-                    slot.mTexture->standComposite(mDevice, texels.mFormat, name, place);
+                    slot.mTexture->standComposite(
+                        mDevice, GroundMapStood{ .mSource = texels.mSource, .mFormat = texels.mFormat }, name, place);
                     mPendingComposites.push_back(PendingComposite{ .mSlot = stand.mTexture,
                         .mMaterial = std::get<MaterialIndex>(texels.mFrom),
                         .mOutput = texels.mSource == TextureSource::GroundGloss ? Shaders::GROUND_COMPOSITE_GLOSS

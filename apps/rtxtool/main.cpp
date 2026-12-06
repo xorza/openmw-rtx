@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -94,9 +93,10 @@ namespace RtxTool
         }
 
         /// The whole of a `Framed`, from the command line: the window's settings and the renderer's setup, read once,
-        /// so that no verb splits the line again by hand. Here and not beside the plans, because it derives the
-        /// ray tracer's settings through the game's own rule (`MWRender::RtxSettings`), which a test binary that
-        /// links no game cannot reach; a plan is handed what this framed.
+        /// so that no verb splits the line again by hand. **It writes no setting and asks nothing of the process**:
+        /// what the line asks of either is in `Framed::mAsks`, for the run's host. Here and not beside the plans,
+        /// because it derives the ray tracer's settings through the game's own rule (`MWRender::RtxSettings`), which a
+        /// test binary that links no game cannot reach; a plan is handed what this framed.
         Framed frameFrom(const Command& command)
         {
             const ToolLine::Frame& line = command.mLine.mFrame;
@@ -124,10 +124,9 @@ namespace RtxTool
                 return command.mVerb == Verb::Tour ? touredSettings(command.mShipped, measured) : measured;
             }());
 
-            // The world reads the groundcover files only where `[Groundcover] enabled` says
-            // (`World::loadGroundcoverFiles`), so the run's answer is written where the world reads
-            // it, as the companion maps' rules are.
-            Settings::groundcover().mEnabled.set(values.mGroundcover);
+            framed.mAsks.mGroundcover = values.mGroundcover;
+            framed.mAsks.mHangLimit = line.mHangLimit;
+            framed.mAsks.mHugePages = line.mTransparentHugePages;
 
             const MWRender::RtxSettings derived = MWRender::RtxSettings::derive(values);
             framed.mSetup.mMirror = derived.mMirror;
@@ -140,13 +139,6 @@ namespace RtxTool
             framed.mSetup.mKernels = Rtx::KernelSet::Every;
             framed.mSetup.mRun.mMemoryBudget = line.mMemoryBudget;
             framed.mSetup.mCacheBudget = line.mCacheBudget;
-            if (line.mTransparentHugePages == TransparentHugePages::Off
-                && !Platform::Process::refuseTransparentHugePages())
-                throw std::runtime_error(
-                    "--transparent-huge-pages=off: the system would not take the process off them");
-            // Over the profile's, which the catcher was handed with the settings.
-            if (line.mHangLimit.has_value())
-                Crash::setHangLimit(*line.mHangLimit);
             framed.mSetup.mRun.mPipelineCode = line.mPipelineCode;
             framed.mSetup.mContentStore = std::visit(
                 [&](const auto& choice) -> std::optional<std::filesystem::path> {
@@ -169,33 +161,29 @@ namespace RtxTool
             profile.mReconstruction = line.mReconstruction;
             derived.applyTo(profile);
 
-            // What a window's line typed is written where its menu reads it, so a slider opens at what the frame
-            // traces and moves it into this run's own settings file (`adoptConfigDirectory`). A window alone: a
-            // measured run's renderer holds its own ray count (`commandNoise`), which this would take back.
             if (watched)
-            {
-                Settings::rtx().mIndirectLighting.set(derived.mIndirectLighting);
-                Settings::rtx().mBounceRays.set(static_cast<std::int32_t>(derived.mBounceRays));
-            }
+                framed.mAsks.mMenuBounces = HostAsks::MenuBounces{ .mIndirectLighting = derived.mIndirectLighting,
+                    .mBounceRays = static_cast<std::int32_t>(derived.mBounceRays) };
 
             return framed;
         }
 
         ExitStatus runListViews()
         {
-            for (const Stop& view : loadViews(viewsFile()))
+            for (const View& view : loadViews(viewsFile()))
             {
-                Debug::getRawStdout() << "  " << view.mName << "\n      " << view.mStand.mCell.getSpelling();
+                Debug::getRawStdout() << "  " << view.mPlace.mName << "\n      "
+                                      << view.mPlace.mStand.mCell.getSpelling();
 
                 // A place that fixes a condition is a different frame from the same camera at noon
                 // under a clear sky, and this listing is how a view is found.
-                if (view.mSky.mHour.has_value())
-                    Debug::getRawStdout() << " at " << describeHour(*view.mSky.mHour);
+                if (view.mPlace.mSky.mHour.has_value())
+                    Debug::getRawStdout() << " at " << describeHour(*view.mPlace.mSky.mHour);
 
-                if (view.mSky.mWeather.has_value())
-                    Debug::getRawStdout() << " in " << Rtx::nameOf(*view.mSky.mWeather);
+                if (view.mPlace.mSky.mWeather.has_value())
+                    Debug::getRawStdout() << " in " << Rtx::nameOf(*view.mPlace.mSky.mWeather);
 
-                Debug::getRawStdout() << "\n      " << view.mNote << '\n';
+                Debug::getRawStdout() << "\n      " << view.mPlace.mNote << '\n';
             }
 
             return ExitStatus::Passed;
@@ -260,7 +248,6 @@ namespace RtxTool
             ShotPlan plan = planShot(command, frameFrom(command));
             const std::filesystem::path& against = command.mLine.mAgainst;
 
-            std::filesystem::create_directories(plan.mOut);
             if (const Result<void, std::string> checked = checkAgainst(plan.mOut, against); !checked.isOk())
                 throw std::runtime_error(checked.error());
 
@@ -277,16 +264,10 @@ namespace RtxTool
         {
             HostedRun run = planBench(command, frameFrom(command));
 
-            const std::filesystem::path out = command.mLine.mOut.value_or(std::filesystem::path());
-            if (!out.empty())
-            {
-                std::filesystem::create_directories(out);
-                if (const Result<void, std::string> checked = checkAgainst(out, command.mLine.mAgainst);
+            if (const std::optional<std::filesystem::path>& out = command.mLine.mOut; out.has_value())
+                if (const Result<void, std::string> checked = checkAgainst(*out, command.mLine.mAgainst);
                     !checked.isOk())
                     throw std::runtime_error(checked.error());
-            }
-            if (const std::filesystem::path& frameTimes = command.mLine.mBench.mFrameTimes; !frameTimes.empty())
-                std::filesystem::create_directories(frameTimes);
 
             return runHosted(command, std::move(run)).mExitStatus;
         }
@@ -308,9 +289,7 @@ namespace RtxTool
         /// plays.
         ExitStatus commandCheck(const Command& command)
         {
-            HostedRun run = planCheck(command, frameFrom(command));
-            std::filesystem::create_directories(outOf(command));
-            return runHosted(command, std::move(run)).mExitStatus;
+            return runHosted(command, planCheck(command, frameFrom(command))).mExitStatus;
         }
 
         /// How noisy the frame a player sees is, against sixteen frames averaged, and how far what it converges to
@@ -335,50 +314,21 @@ namespace RtxTool
         /// own mean than the bar from its limit, by the mean and the 99th percentile (`judgeNoise`).
         ExitStatus commandNoise(const Command& command)
         {
-            const ToolLine::Noise& line = command.mLine.mNoise;
-            Framed framed = frameFrom(command);
-
-            const SuiteRun run = chooseBenchViews(command.mLine, "noise", framed);
-            const std::vector<Stop> places = stopsFrom(run.mViews, command.mLine, framed);
-
-            const std::filesystem::path folder = outOf(command);
-            std::filesystem::create_directories(folder);
-
-            const Rtx::ReconstructionRequest played = framed.mSetup.mRun.mProfile.mReconstruction;
+            NoiseRun noise = planNoiseRun(command, frameFrom(command));
+            const NoisePlan& plan = noise.mPlan;
+            const std::filesystem::path& folder = noise.mFolder;
 
             // The other side, where the line names one: the frame and its mean again with one switch
             // of the reconstruction changed, at the same draws (`ToolOptions::versus`).
-            const std::string& asked = line.mAsked;
-            const std::optional<Rtx::ReconstructionRequest>& versus = line.mVersus;
-
-            // **The renderer's count the most either side traces**, which its targets are made for
-            // (`Renderer::setBounceRays`): every stop names its side's own (`planNoise`).
-            const std::uint32_t mostRays = std::max(played.mSampling.mBounceRays,
-                versus.has_value() ? versus->mSampling.mBounceRays : played.mSampling.mBounceRays);
-
-            NoisePlan plan = planNoise(NoiseAsk{
-                .mPlaces = places,
-                .mFolder = folder,
-                .mPlayed = played,
-                .mVersus = versus,
-                .mStrafe = line.mStrafe,
-                .mWalk = line.mWalk,
-                .mCut = line.mCut,
-                .mStep = worldStep(framed.mStep),
-            });
-            framed.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays = mostRays;
-
-            HostedRun hosted = sessionFor(command, std::move(framed), std::move(plan.mStops));
-            SessionRequest& request = hosted.mRequest;
-            request.mSuite = run.mSuite;
-            request.mKeepsPictures = true;
+            const std::string& asked = command.mLine.mNoise.mAsked;
+            const bool versus = command.mLine.mNoise.mVersus.has_value();
 
             // An earlier run's record goes before this one draws, so a run that ends before it judges
             // leaves none to be read as its own.
             const std::filesystem::path record = folder / sNoiseRecord;
             std::filesystem::remove(record);
 
-            const SessionResult ran = runHosted(command, std::move(hosted));
+            const SessionResult ran = runHosted(command, std::move(noise.mRun));
             if (ran.mExitStatus != ExitStatus::Passed)
                 return ran.mExitStatus;
             // A run that passed made its renderer, which noted the extents it traced at.
@@ -390,7 +340,7 @@ namespace RtxTool
             std::array<std::vector<NoiseFigures>, 2> measured;
             ExitStatus judged
                 = judgeNoise(drawn, folder, sidesStood(plan.mSides, ran.mPassedOver), barFrames, measured[0]);
-            if (versus.has_value())
+            if (versus)
             {
                 Debug::getRawStdout() << std::format("versus --{}{}{}\n", asked,
                     plan.mOwnBar ? ", against a bar of its own" : "",
@@ -399,7 +349,7 @@ namespace RtxTool
                     judgeNoise(drawn, folder, sidesStood(plan.mVersusSides, ran.mPassedOver), barFrames, measured[1]));
             }
 
-            const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus.has_value() ? 2 : 1);
+            const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus ? 2 : 1);
             if (const Result<void, std::string> wrote = writeNoiseRecord(record, written); !wrote.isOk())
             {
                 Debug::getRawStdout() << wrote.error() << '\n';
@@ -415,47 +365,24 @@ namespace RtxTool
         /// frames, no cell arrives on screen, and every pixel is traced.
         ExitStatus commandFilm(const Command& command)
         {
-            const ToolLine::Film& line = command.mLine.mFilm;
-            Framed framed = frameFrom(command);
-
-            const std::filesystem::path& keys = command.mLine.mKeys;
-            if (keys.empty())
-                throw std::runtime_error("a film needs --keys=<file>, the keys `view --keys` appends on Home");
-
-            // **The step is the run's, and the film counts every length in it**: the world moves a
-            // frame of film between two frames.
-            FilmPacing pacing = line.mPacing;
-            framed.mStep = pacing.mStep;
-            framed.mSetup.mSettled = true;
-            if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off)
-                throw std::runtime_error("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
-            framed.mSetup.mRun.mProfile.mUpscale = sFilmUpscale;
-
-            pacing.mFieldOfView = framed.mWindow.mFieldOfView;
-            pacing.mAspect = static_cast<float>(framed.mWindow.mWidth) / static_cast<float>(framed.mWindow.mHeight);
-            pacing.mDay = framed.mDay;
-            pacing.mTurn = command.mLine.mSky.mTurn;
-
-            const FilmPlan plan = planFilm(loadKeys(keys), pacing);
+            FilmRun film = planFilmRun(command, frameFrom(command));
+            const FilmPlan& plan = film.mPlan;
             Debug::getRawStdout() << describePlan(plan) << std::flush;
-            if (line.mPlan)
+            if (command.mLine.mFilm.mPlan)
                 return ExitStatus::Passed;
 
-            const std::filesystem::path directory = outOf(command);
-            const std::filesystem::path frames = directory / "frames";
-            std::filesystem::create_directories(frames);
+            const std::filesystem::path& frames = film.mFrames;
             if (const std::size_t cleared = clearFrames(frames); cleared > 0)
                 Debug::getRawStdout() << std::format("cleared {} frames of the last film\n", cleared);
 
-            if (const ExitStatus status
-                = runHosted(command, sessionFor(command, std::move(framed), stopsFor(plan, frames))).mExitStatus;
+            if (const ExitStatus status = runHosted(command, std::move(film.mRun)).mExitStatus;
                 status != ExitStatus::Passed)
                 return status;
 
-            std::filesystem::path video = directory / keys.stem();
+            std::filesystem::path video = outOf(command) / command.mLine.mKeys.stem();
             video += ".mp4";
-            const std::string encode = encodeCommand(frames, video, plan.getFrames(), pacing.getRate());
-            if (!line.mEncode)
+            const std::string encode = encodeCommand(frames, video, plan.getFrames(), plan.mPacing.getRate());
+            if (!command.mLine.mFilm.mEncode)
             {
                 Debug::getRawStdout() << "\nthe frames are in " << Files::pathToUnicodeString(frames)
                                       << "; to encode them:\n"
@@ -651,11 +578,12 @@ namespace RtxTool
 
 int main(std::int32_t argc, char* argv[])
 {
-    // **Huge pages for a timed run, before anything else**, since the process this starts keeps no thread and no
-    // state of this one: a timed run's figures move run to run on small ones. Every other verb starts as the game
-    // does, asking for none, so the memory a tour reports is the game's.
-    if (argc > 1 && (std::string_view(argv[1]) == "bench" || std::string_view(argv[1]) == "noise"))
-        Platform::Process::restartOnHugePages(argv);
+    // **Huge pages for a verb whose row asks them (`VerbPolicy::mRestartsOnHugePages`), before anything else**,
+    // since the process this starts keeps no thread and no state of this one.
+    if (argc > 1)
+        if (const std::optional<RtxTool::Verb> verb = RtxTool::verbNamed(argv[1]);
+            verb.has_value() && RtxTool::policyOf(*verb).mRestartsOnHugePages)
+            Platform::Process::restartOnHugePages(argv);
 
     // The catcher's box is off and the catcher is on: a dialog waiting for a click is a run that never finishes,
     // and a measured run that crashes or hangs should still leave the report a player's game would. Not

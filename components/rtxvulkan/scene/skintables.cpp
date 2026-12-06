@@ -8,6 +8,7 @@
 
 #include <osg/Vec3f>
 
+#include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -44,16 +45,18 @@ namespace Rtx
 
         // Whole: the arrivals since the last clear are not every row a world made again holds.
         std::vector<DeformerIndex> everyDeformer;
-        everyIndexBelow(scene.deformers().getRows().size(), everyDeformer);
-        write(batch, scene, everyMesh, everyDeformer, scene.meshes().getArrived());
-        orderStagedWrites(batch);
+        everyRowInto(scene.deformers().getRows().size(), everyDeformer);
+        Uploads uploads(batch);
+        write(uploads, scene, everyMesh, everyDeformer, scene.meshes().getArrived());
+        uploads.order();
     }
 
     void SkinTables::extend(Batch& batch, const SceneDesc& scene)
     {
         grow(batch, reachOf(scene.deformers()));
-        write(batch, scene, scene.meshes().getArrived(), scene.deformers().getArrived(), scene.meshes().getArrived());
-        orderStagedWrites(batch);
+        Uploads uploads(batch);
+        write(uploads, scene, scene.meshes().getArrived(), scene.deformers().getArrived(), scene.meshes().getArrived());
+        uploads.order();
     }
 
     SceneRoom SkinTables::reachOf(const DeformerTable& deformers)
@@ -81,7 +84,7 @@ namespace Rtx
             poses.ensure(VkDeviceSize{ reach.mPoseWords } * sizeof(PoseWord));
     }
 
-    void SkinTables::write(Batch& batch, const SceneDesc& scene, const std::span<const MeshIndex> meshes,
+    void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span<const MeshIndex> meshes,
         const std::span<const DeformerIndex> deformers, const std::span<const MeshIndex> posed)
     {
         const auto ranges = scene.meshes().getRows();
@@ -92,11 +95,11 @@ namespace Rtx
                 continue;
 
             const MeshGeometry geometry = scene.meshes().getArrival(index);
-            stageInto(batch, mBindPositions.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(osg::Vec3f),
+            uploads.write(mBindPositions.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(osg::Vec3f),
                 std::as_bytes(geometry.mPositions));
-            stageInto(batch, mBindNormals.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(std::uint32_t),
+            uploads.write(mBindNormals.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(std::uint32_t),
                 std::as_bytes(geometry.mNormals));
-            stageInto(batch, mBindTangents.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(std::uint32_t),
+            uploads.write(mBindTangents.get(), VkDeviceSize{ mesh.mBindOffset } * sizeof(std::uint32_t),
                 std::as_bytes(geometry.mTangents));
         }
 
@@ -106,12 +109,12 @@ namespace Rtx
         for (const DeformerIndex index : deformers)
         {
             const Deformer& deformer = rows[index];
-            stageInto(batch, mRuns.get(), VkDeviceSize{ deformer.mRuns.mOffset } * sizeof(std::uint32_t),
+            uploads.write(mRuns.get(), VkDeviceSize{ deformer.mRuns.mOffset } * sizeof(std::uint32_t),
                 std::as_bytes(deformer.mRuns.in(table.getRuns())));
-            stageInto(batch, mInfluences.get(),
+            uploads.write(mInfluences.get(),
                 VkDeviceSize{ deformer.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
                 std::as_bytes(deformer.mInfluences.in(table.getInfluences())));
-            stageInto(batch, mMorphOffsets.get(), VkDeviceSize{ deformer.mOffsets.mOffset } * sizeof(osg::Vec3f),
+            uploads.write(mMorphOffsets.get(), VkDeviceSize{ deformer.mOffsets.mOffset } * sizeof(osg::Vec3f),
                 std::as_bytes(deformer.mOffsets.in(table.getMorphOffsets())));
         }
 
@@ -123,7 +126,7 @@ namespace Rtx
             if (!mesh.deforms())
                 continue;
 
-            stageInto(batch, mPoses.at(FrameSlot{}).get(), VkDeviceSize{ mesh.mPoseOffset } * sizeof(PoseWord),
+            uploads.write(mPoses.at(FrameSlot{}).get(), VkDeviceSize{ mesh.mPoseOffset } * sizeof(PoseWord),
                 std::as_bytes(scene.getMeshPose(index)));
         }
     }

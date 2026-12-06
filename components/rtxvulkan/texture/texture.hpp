@@ -14,6 +14,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/misc/result.hpp>
+#include <components/rtx/common/emptying.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slots.hpp>
@@ -53,6 +54,14 @@ namespace Rtx
     {
         const DeviceMemory* mMemory = nullptr;
         VkDeviceSize mOffset = 0;
+    };
+
+    /// Which of a ground's two maps a composite stands as (`TextureSource::GroundComposite` or `GroundGloss`), and
+    /// the format its description names for it.
+    struct GroundMapStood
+    {
+        TextureSource mSource;
+        TextureFormat mFormat;
     };
 
     /// A sampled image on the GPU, the levels a content file brought for it, and what was measured on it — two
@@ -107,8 +116,10 @@ namespace Rtx
         /// Stands a chunk's flattened ground in this one, which is empty, at `place`: `GROUND_COMPOSITE_EXTENT` square
         /// in BC7, with a chain to one texel, left undefined. Copied into by `TextureArray::bakeComposites`, in the
         /// placement after it arrives.
+        ///
+        /// @param map which of the ground's two maps it is, said by its description and never told from its format.
         void standComposite(
-            const Device& device, TextureFormat format, std::string_view name, const TexturePlace& place);
+            const Device& device, const GroundMapStood& map, std::string_view name, const TexturePlace& place);
 
         /// Stands one texel of `colour` in this one, which is empty, whole floats so the value is the one named, under
         /// the neutral map: what `TEXTURE_NEUTRAL` stands, once, when the array is made. Essential.
@@ -162,7 +173,9 @@ namespace Rtx
         ImageShape mShape;
 
         TextureWrap mWrap = TextureWrap::Repeat;
-        VkDeviceSize mBytes = 0;
+
+        /// Nought again once moved from: a husk stands nothing, and counted, its bytes were counted twice.
+        Emptying<VkDeviceSize> mBytes;
     };
 
     /// What a texture array stands: how many of its slots hold a texture, and what those come to, kept as each slot

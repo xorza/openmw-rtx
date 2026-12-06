@@ -678,13 +678,25 @@ namespace Rtx
             EXPECT_EQ(countOps<DropImage>(world.mDevice.getLastOps()), 0u) << "what stood dropped before the raise";
 
             // **The raise is one level step in view**, counted on the hand-over it stood on: `other` stood at its want
-            // all along.
+            // all along. **A frame's count, which another scene's hand-over behind the world's adds to and does not
+            // take**: a picture's empty scene is handed over after it on every frame, and the count stands.
+            const SceneSlot viewSlot = SceneSlot::view(0);
+            world.mResidency.addScene(viewSlot);
+            SceneIdentities viewIdentities;
+            SceneDesc view{ viewIdentities };
             std::uint32_t steps = world.mResidency.getReport().mLevelSteps;
             std::uint64_t uploaded = world.mResidency.getReport().mBytesUploaded;
             std::uint64_t again = world.mResidency.getReport().mBytesUploadedAgain;
             for (std::uint32_t frame = 0; frame < 3; ++frame)
             {
-                world.frame();
+                world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
+                std::ignore = world.mResidency.handOver(world.handing());
+                const std::uint32_t worlds = world.mResidency.getReport().mLevelSteps;
+                std::ignore = world.mResidency.handOver(Residency::HandOver{
+                    .mDevice = world.mDevice, .mSlot = viewSlot, .mScene = view, .mFeed = world.mFeed, .mShares = {} });
+                EXPECT_EQ(world.mResidency.getReport().mLevelSteps, worlds) << "the picture's hand-over took the count";
+                world.mResidency.closeFrame(world.mDevice);
+                world.mFeed.nextFrame();
                 steps += world.mResidency.getReport().mLevelSteps;
                 uploaded += world.mResidency.getReport().mBytesUploaded;
                 again += world.mResidency.getReport().mBytesUploadedAgain;
@@ -1488,8 +1500,7 @@ namespace Rtx
             world.mTextures.pop_back();
             ASSERT_EQ(world.texture("textures/other.dds", 512, HoldTier::Shown), broken)
                 << "the row freed, taken again";
-            std::ignore = world.mResidency.handOver(world.handing());
-            EXPECT_TRUE(world.mResidency.getRefused().empty());
+            EXPECT_TRUE(world.mResidency.handOver(world.handing()).mRefused.empty());
             world.mResidency.closeFrame(world.mDevice);
         }
 

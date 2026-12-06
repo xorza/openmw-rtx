@@ -80,10 +80,10 @@ namespace RtxTool
         /// A place at the origin facing a point a hundred units north, level.
         Stop pier()
         {
-            return Stop{ .mName = "pier",
-                .mStand = { .mCell = CellAddress("Seyda Neen"),
-                    .mEye = Misc::WorldPosition(0, 0, 0),
-                    .mLook = Misc::WorldPosition(0, 100, 0) } };
+            return Stop{ .mPlace = { .mName = "pier",
+                             .mStand = { .mCell = CellAddress("Seyda Neen"),
+                                 .mEye = Misc::WorldPosition(0, 0, 0),
+                                 .mLook = Misc::WorldPosition(0, 100, 0) } } };
         }
 
         NoiseAsk askAt(const std::span<const Stop> places)
@@ -126,10 +126,10 @@ namespace RtxTool
             EXPECT_TRUE(plan.mVersusSides.empty());
 
             const Stop& truth = plan.mStops[0];
-            EXPECT_EQ(truth.mName, "pier-reference");
+            EXPECT_EQ(truth.mPlace.mName, "pier-reference");
             EXPECT_EQ(truth.mSchedule.mAccumulate, 256u);
-            EXPECT_EQ(truth.mSchedule.mSpec.mRun.mFrames, 256u);
-            EXPECT_EQ(truth.mSchedule.mSpec.mWarm.mFrames, 128u);
+            EXPECT_EQ(truth.mSchedule.mSpec.mRun, BenchSpan::frames(256u));
+            EXPECT_EQ(truth.mSchedule.mSpec.mWarm, BenchSpan::frames(128u));
             EXPECT_EQ(truth.mSchedule.mSampleOffset, 0u);
             EXPECT_EQ(truth.mSchedule.mUpscale, Rtx::Upscale::Off);
             EXPECT_FALSE(truth.mSchedule.mExposure.has_value()) << "the reference ends on the exposure the rest hold";
@@ -143,18 +143,18 @@ namespace RtxTool
             EXPECT_EQ(truth.mActions.mCapture->mFile, std::filesystem::path("out") / "pier-reference.png");
 
             const Stop& bar = plan.mStops[1];
-            EXPECT_EQ(bar.mName, "pier-averaged");
+            EXPECT_EQ(bar.mPlace.mName, "pier-averaged");
             EXPECT_EQ(bar.mSchedule.mHeld, plan.mBar) << "summed over what the session settles";
             EXPECT_EQ(bar.mSchedule.mAccumulate, 0u);
-            EXPECT_EQ(bar.mSchedule.mSpec.mRun.mFrames, 0u);
-            EXPECT_EQ(bar.mSchedule.mSpec.mWarm.mFrames, 39u);
+            EXPECT_EQ(bar.mSchedule.mSpec.mRun, BenchSpan::frames(0u));
+            EXPECT_EQ(bar.mSchedule.mSpec.mWarm, BenchSpan::frames(39u));
             EXPECT_EQ(bar.mSchedule.mSampleOffset, 1000092u);
             EXPECT_EQ(bar.mSchedule.mReconstruction, Rtx::ReconstructionRequest{}.unfiltered());
             ASSERT_TRUE(bar.mSchedule.mExposure.has_value());
             EXPECT_TRUE(std::holds_alternative<Rtx::HeldExposure>(*bar.mSchedule.mExposure));
 
             const Stop& lastLimit = plan.mStops[33];
-            EXPECT_EQ(lastLimit.mName, "pier-averaged-limit");
+            EXPECT_EQ(lastLimit.mPlace.mName, "pier-averaged-limit");
             EXPECT_EQ(lastLimit.mSchedule.mSampleOffset, 33000188u);
             EXPECT_FALSE(lastLimit.mActions.mCapture.has_value());
             ASSERT_TRUE(lastLimit.mActions.mMean.has_value());
@@ -163,21 +163,21 @@ namespace RtxTool
             EXPECT_EQ(lastLimit.mSchedule.mHeld, plan.mBar) << "each of the limit's draws as long as the bar";
 
             const Stop& frame = plan.mStops[34];
-            EXPECT_EQ(frame.mName, "pier");
-            EXPECT_EQ(frame.mSchedule.mSpec.mRun.mFrames, 1u);
-            EXPECT_EQ(frame.mSchedule.mSpec.mWarm.mFrames, 128u);
+            EXPECT_EQ(frame.mPlace.mName, "pier");
+            EXPECT_EQ(frame.mSchedule.mSpec.mRun, BenchSpan::frames(1u));
+            EXPECT_EQ(frame.mSchedule.mSpec.mWarm, BenchSpan::frames(128u));
             EXPECT_EQ(frame.mSchedule.mAccumulate, 0u);
             EXPECT_FALSE(frame.mSchedule.mHeld.has_value());
             EXPECT_EQ(frame.mSchedule.mSampleOffset, 34000102u);
             EXPECT_EQ(frame.mSchedule.mReconstruction, Rtx::ReconstructionRequest{});
             EXPECT_FALSE(frame.mSchedule.mUpscale.has_value()) << "the frame upscales as the run does";
-            EXPECT_FALSE(frame.mSchedule.mRoute.has_value());
+            EXPECT_EQ(frame.mSchedule.getRoute(), nullptr);
             ASSERT_TRUE(frame.mActions.mCapture.has_value());
             EXPECT_EQ(frame.mActions.mCapture->mFile, std::filesystem::path("out") / "pier.png");
             EXPECT_EQ(frame.mActions.mCapture->mDepth, Actions::Capture::Depth::Shown);
 
             const Stop& lastMean = plan.mStops[66];
-            EXPECT_EQ(lastMean.mName, "pier-mean");
+            EXPECT_EQ(lastMean.mPlace.mName, "pier-mean");
             EXPECT_EQ(lastMean.mSchedule.mSampleOffset, 66000198u);
             EXPECT_EQ(lastMean.mActions.mMean->mFile, std::filesystem::path("out") / "pier-mean.png");
         }
@@ -207,7 +207,7 @@ namespace RtxTool
             EXPECT_EQ(filtered.mVersusSides[0].mBar, "pier");
             EXPECT_EQ(filtered.mVersusSides[0].mReference, "pier");
             const Stop& otherFrame = filtered.mStops[67];
-            EXPECT_EQ(otherFrame.mName, "pier-versus");
+            EXPECT_EQ(otherFrame.mPlace.mName, "pier-versus");
             EXPECT_EQ(otherFrame.mSchedule.mSampleOffset, filtered.mStops[34].mSchedule.mSampleOffset)
                 << "the other side's frame draws what the first side's drew";
             EXPECT_EQ(otherFrame.mSchedule.mReconstruction, filter);
@@ -220,7 +220,7 @@ namespace RtxTool
             EXPECT_FALSE(barred.mOwnReference);
             EXPECT_EQ(barred.mVersusSides[0].mBar, "pier-versus");
             EXPECT_EQ(barred.mVersusSides[0].mReference, "pier");
-            EXPECT_EQ(barred.mStops[67].mName, "pier-versus-averaged");
+            EXPECT_EQ(barred.mStops[67].mPlace.mName, "pier-versus-averaged");
 
             Rtx::ReconstructionRequest floored;
             floored.mSampling.mShadowFloor = 0.5f;
@@ -247,26 +247,30 @@ namespace RtxTool
             cut.mCut = 4;
             const NoisePlan afterCut = planNoise(cut);
             EXPECT_EQ(afterCut.mBar, (HeldFrames{ .mAfter = 5, .mMost = 16 }));
-            EXPECT_EQ(afterCut.mStops[34].mSchedule.mSpec.mWarm.mFrames, 3u);
-            EXPECT_EQ(afterCut.mStops[35].mSchedule.mSpec.mWarm.mFrames, 3u) << "the frame's mean draws the frame";
-            EXPECT_EQ(afterCut.mStops[0].mSchedule.mSpec.mWarm.mFrames, 128u) << "the reference kept its own";
+            EXPECT_EQ(afterCut.mStops[34].mSchedule.mSpec.mWarm, BenchSpan::frames(3u));
+            EXPECT_EQ(afterCut.mStops[35].mSchedule.mSpec.mWarm, BenchSpan::frames(3u))
+                << "the frame's mean draws the frame";
+            EXPECT_EQ(afterCut.mStops[0].mSchedule.mSpec.mWarm, BenchSpan::frames(128u))
+                << "the reference kept its own";
 
             NoiseAsk strafed = askAt(places);
             strafed.mStrafe = 150.0f;
             const NoisePlan flown = planNoise(strafed);
             const Stop& frame = flown.mStops[34];
-            EXPECT_EQ(frame.mSchedule.mSpec.mRun.mFrames, sNoiseFlightFrames);
-            EXPECT_TRUE(frame.mSchedule.mRoute.has_value());
-            const Approach approach = places[0].mStand.approachFrom(150.0f, 0.0f, 0.1f, sNoiseFlightFrames);
-            EXPECT_EQ(frame.mStand.mEye, approach.mFrom.mEye);
-            EXPECT_EQ(flown.mStops[0].mStand.mEye, places[0].mStand.mEye) << "the reference stands where it was";
+            EXPECT_EQ(frame.mSchedule.mSpec.mRun, BenchSpan::frames(sNoiseFlightFrames));
+            EXPECT_NE(frame.mSchedule.getRoute(), nullptr);
+            const Approach approach = places[0].mPlace.mStand.approachFrom(150.0f, 0.0f, 0.1f, sNoiseFlightFrames);
+            EXPECT_EQ(frame.mPlace.mStand.mEye, approach.mFrom.mEye);
+            EXPECT_EQ(flown.mStops[0].mPlace.mStand.mEye, places[0].mPlace.mStand.mEye)
+                << "the reference stands where it was";
 
             NoiseAsk both = strafed;
             both.mCut = 2;
             EXPECT_EQ(refusal(both),
                 "--cut takes the frame standing after a cut, and --strafe and --walk fly it in: name one");
 
-            const std::array blind{ Stop{ .mName = "blind", .mStand = { .mCell = CellAddress("Seyda Neen") } } };
+            const std::array blind{ Stop{
+                .mPlace = { .mName = "blind", .mStand = { .mCell = CellAddress("Seyda Neen") } } } };
             NoiseAsk noEye = askAt(blind);
             noEye.mStrafe = 150.0f;
             EXPECT_EQ(refusal(noEye), "--strafe and --walk need a place that names an eye, and blind names none");
@@ -285,7 +289,8 @@ namespace RtxTool
         /// begins with a place's name is another's.
         TEST(RtxNoisePlanTest, aPlacePassedOverIsNoFrameToMeasure)
         {
-            const std::array places{ pier(), Stop{ .mName = "ember-keep", .mStand = pier().mStand } };
+            const std::array places{ pier(),
+                Stop{ .mPlace = { .mName = "ember-keep", .mStand = pier().mPlace.mStand } } };
             NoiseAsk ask = askAt(places);
             ask.mVersus = ask.mPlayed;
             const NoisePlan plan = planNoise(ask);
@@ -305,8 +310,8 @@ namespace RtxTool
             // What a session passes over of a place: every stop planned at it, a name once a stop.
             std::vector<std::string> passedOver;
             for (const Stop& stop : plan.mStops)
-                if (stop.mName.starts_with("ember-keep"))
-                    passedOver.push_back(stop.mName);
+                if (stop.mPlace.mName.starts_with("ember-keep"))
+                    passedOver.push_back(stop.mPlace.mName);
             ASSERT_EQ(passedOver.size(), plan.mStops.size() / 2);
             EXPECT_EQ(frames(sidesStood(plan.mSides, passedOver)), (std::vector<std::string>{ "pier" }));
             EXPECT_EQ(frames(sidesStood(plan.mVersusSides, passedOver)), (std::vector<std::string>{ "pier-versus" }));
@@ -316,8 +321,8 @@ namespace RtxTool
                 << "a side goes with its frame's stop, by its whole name";
 
             for (const Stop& stop : plan.mStops)
-                if (stop.mName.starts_with("pier"))
-                    passedOver.push_back(stop.mName);
+                if (stop.mPlace.mName.starts_with("pier"))
+                    passedOver.push_back(stop.mPlace.mName);
             EXPECT_TRUE(sidesStood(plan.mSides, passedOver).empty());
             EXPECT_TRUE(sidesStood(plan.mVersusSides, passedOver).empty());
         }

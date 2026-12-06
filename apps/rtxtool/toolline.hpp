@@ -179,10 +179,16 @@ namespace RtxTool
         /// How long a stop runs, and what `bench` writes beside its numbers.
         struct Bench
         {
-            /// `--frames`, `--seconds`, and the span they come to, which only one of them names.
+            /// `--frames`, or nought where it was not named, and `--seconds`, which is the line's own or its
+            /// default: only one of the two is named.
             std::uint32_t mFrames = 0;
             float mSeconds = 0.0f;
-            BenchSpan mSpan;
+
+            /// How long a stop runs: its frames where the line names them and its seconds otherwise.
+            BenchSpan getSpan() const
+            {
+                return mFrames > 0 ? BenchSpan::frames(mFrames) : BenchSpan::seconds(mSeconds);
+            }
 
             float mWarmup = 0.0f;
             bool mWindow = false;

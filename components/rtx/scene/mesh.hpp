@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -342,5 +344,42 @@ namespace Rtx
         /// and so whether the trace needs the march through it at all (`HAS_RELIEF`). None in a scene
         /// with no `_nh` map.
         std::uint32_t mRelief = 0;
+
+        bool operator==(const InstanceCounts&) const = default;
     };
+
+    /// Every count of `InstanceCounts`, for what is done to all of them alike. Beside the fields, and held to them
+    /// by their size: a count added to the struct and not here fails the build.
+    inline constexpr std::array sInstanceCountFields{
+        &InstanceCounts::mPlaced,
+        &InstanceCounts::mCutout,
+        &InstanceCounts::mSeenThrough,
+        &InstanceCounts::mWater,
+        &InstanceCounts::mMedium,
+        &InstanceCounts::mAdditive,
+        &InstanceCounts::mFirstPerson,
+        &InstanceCounts::mMapped,
+        &InstanceCounts::mModMapped,
+        &InstanceCounts::mRelief,
+    };
+    static_assert(sizeof(InstanceCounts) == sInstanceCountFields.size() * sizeof(std::uint32_t),
+        "a count of `InstanceCounts` that `sInstanceCountFields` does not name");
+
+    constexpr InstanceCounts& operator+=(InstanceCounts& sum, const InstanceCounts& more)
+    {
+        for (const auto field : sInstanceCountFields)
+            sum.*field += more.*field;
+        return sum;
+    }
+
+    /// Takes `less` off `sum`, which holds it: a row's share counted off the table it was counted into.
+    constexpr InstanceCounts& operator-=(InstanceCounts& sum, const InstanceCounts& less)
+    {
+        for (const auto field : sInstanceCountFields)
+        {
+            assert(sum.*field >= less.*field && "more counted off than was counted in");
+            sum.*field -= less.*field;
+        }
+        return sum;
+    }
 }
