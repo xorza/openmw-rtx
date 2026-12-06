@@ -372,127 +372,130 @@ namespace Rtx
         std::vector<std::uint32_t> variables;
         std::vector<std::uint32_t> laidOut;
         std::vector<std::uint32_t> specialized;
-        forEachDeclaration(
-            module, [&](const spv::Op op, const std::span<const std::uint32_t> operands, std::size_t at) {
-                // An instruction shorter than its opcode needs is a module no compiler wrote, and is refused
-                // rather than read past.
-                const auto need = [&](const std::size_t words) {
-                    if (operands.size() < words)
-                        throw InputError(
-                            std::format("the instruction at word {} has {} operands of the {} its opcode {} "
-                                        "needs",
-                                at, operands.size(), words, static_cast<std::uint32_t>(op)));
-                };
-
-                switch (op)
+        std::vector<std::uint32_t> memberDecorated;
+        forEachDeclaration(module, [&](const Instruction& instruction) {
+            const spv::Op op = instruction.getOp();
+            switch (op)
+            {
+                case spv::OpDecorate:
                 {
-                    case spv::OpDecorate:
+                    const std::uint32_t id = instruction.operand(0);
+                    Facts& target = ids[id];
+                    switch (static_cast<spv::Decoration>(instruction.operand(1)))
                     {
-                        need(2);
-                        Facts& target = ids[operands[0]];
-                        switch (static_cast<spv::Decoration>(operands[1]))
-                        {
-                            case spv::DecorationDescriptorSet:
-                                need(3);
-                                target.mSet = operands[2];
-                                target.mHasSet = true;
-                                break;
-                            case spv::DecorationBinding:
-                                need(3);
-                                target.mBinding = operands[2];
-                                target.mHasBinding = true;
-                                break;
-                            case spv::DecorationSpecId:
-                                need(3);
-                                target.mSpecId = operands[2];
-                                specialized.push_back(operands[0]);
-                                break;
-                            case spv::DecorationLocation:
-                                need(3);
-                                target.mLocation = operands[2];
-                                break;
-                            case spv::DecorationArrayStride:
-                                need(3);
-                                target.mArrayStride = operands[2];
-                                break;
-                            case spv::DecorationBufferBlock:
-                                target.mBufferBlock = true;
-                                break;
-                            default:
-                                break;
-                        }
-                        break;
+                        case spv::DecorationDescriptorSet:
+                            target.mSet = instruction.operand(2);
+                            target.mHasSet = true;
+                            break;
+                        case spv::DecorationBinding:
+                            target.mBinding = instruction.operand(2);
+                            target.mHasBinding = true;
+                            break;
+                        case spv::DecorationSpecId:
+                            target.mSpecId = instruction.operand(2);
+                            specialized.push_back(id);
+                            break;
+                        case spv::DecorationLocation:
+                            target.mLocation = instruction.operand(2);
+                            break;
+                        case spv::DecorationArrayStride:
+                            target.mArrayStride = instruction.operand(2);
+                            break;
+                        case spv::DecorationBufferBlock:
+                            target.mBufferBlock = true;
+                            break;
+                        default:
+                            break;
                     }
-                    case spv::OpMemberDecorate:
-                    {
-                        need(3);
-                        std::vector<MemberFacts>& members = ids[operands[0]].mMembers;
-                        if (operands[1] >= module.size())
-                            throw InputError(
-                                std::format("the instruction at word {} decorates member {} of a module "
-                                            "of {} words",
-                                    at, operands[1], module.size()));
-                        if (members.size() <= operands[1])
-                            members.resize(operands[1] + std::size_t{ 1 });
-                        MemberFacts& member = members[operands[1]];
-                        switch (static_cast<spv::Decoration>(operands[2]))
-                        {
-                            case spv::DecorationOffset:
-                                need(4);
-                                member.mOffset = operands[3];
-                                break;
-                            case spv::DecorationMatrixStride:
-                                need(4);
-                                member.mMatrixStride = operands[3];
-                                break;
-                            case spv::DecorationRowMajor:
-                                member.mRowMajor = true;
-                                break;
-                            default:
-                                break;
-                        }
-                        break;
-                    }
-                    case spv::OpTypeInt:
-                    case spv::OpTypeFloat:
-                    case spv::OpTypeVector:
-                    case spv::OpTypeMatrix:
-                    case spv::OpTypeSampler:
-                    case spv::OpTypeImage:
-                    case spv::OpTypeSampledImage:
-                    case spv::OpTypeArray:
-                    case spv::OpTypeRuntimeArray:
-                    case spv::OpTypeStruct:
-                    case spv::OpTypePointer:
-                    case spv::OpTypeAccelerationStructureKHR:
-                    {
-                        need(1);
-                        Facts& type = ids[operands[0]];
-                        type.mOp = op;
-                        type.mOperands = operands.subspan(1);
-                        if (op == spv::OpTypeStruct || op == spv::OpTypeArray || op == spv::OpTypeRuntimeArray)
-                            laidOut.push_back(operands[0]);
-                        break;
-                    }
-                    case spv::OpConstant:
-                    case spv::OpSpecConstant:
-                    case spv::OpSpecConstantTrue:
-                    case spv::OpSpecConstantFalse:
-                    case spv::OpVariable:
-                    {
-                        need(2);
-                        Facts& value = ids[operands[1]];
-                        value.mOp = op;
-                        value.mType = operands[0];
-                        value.mOperands = operands.subspan(2);
-                        if (op == spv::OpVariable)
-                            variables.push_back(operands[1]);
-                        break;
-                    }
-                    default:
-                        break;
+                    break;
                 }
-            });
+                case spv::OpMemberDecorate:
+                {
+                    const std::uint32_t id = instruction.operand(0);
+                    const std::uint32_t index = instruction.operand(1);
+                    const auto decoration = static_cast<spv::Decoration>(instruction.operand(2));
+
+                    // The structure is declared after its decorations (SPIR-V 2.4), so its own count holds the
+                    // index once the walk is over, and the module's size bounds what is kept until then: a
+                    // structure has a word a member.
+                    if (index >= module.size())
+                        throw InputError(
+                            std::format("the instruction at word {} decorates member {} of a module of {} words",
+                                instruction.getAt(), index, module.size()));
+                    std::vector<MemberFacts>& members = ids[id].mMembers;
+                    if (members.empty())
+                        memberDecorated.push_back(id);
+                    if (members.size() <= index)
+                        members.resize(index + std::size_t{ 1 });
+                    MemberFacts& member = members[index];
+                    switch (decoration)
+                    {
+                        case spv::DecorationOffset:
+                            member.mOffset = instruction.operand(3);
+                            break;
+                        case spv::DecorationMatrixStride:
+                            member.mMatrixStride = instruction.operand(3);
+                            break;
+                        case spv::DecorationRowMajor:
+                            member.mRowMajor = true;
+                            break;
+                        default:
+                            break;
+                    }
+                    break;
+                }
+                case spv::OpTypeInt:
+                case spv::OpTypeFloat:
+                case spv::OpTypeVector:
+                case spv::OpTypeMatrix:
+                case spv::OpTypeSampler:
+                case spv::OpTypeImage:
+                case spv::OpTypeSampledImage:
+                case spv::OpTypeArray:
+                case spv::OpTypeRuntimeArray:
+                case spv::OpTypeStruct:
+                case spv::OpTypePointer:
+                case spv::OpTypeAccelerationStructureKHR:
+                {
+                    const std::uint32_t id = instruction.operand(0);
+                    Facts& type = ids[id];
+                    type.mOp = op;
+                    type.mOperands = instruction.operandsFrom(1);
+                    if (op == spv::OpTypeStruct || op == spv::OpTypeArray || op == spv::OpTypeRuntimeArray)
+                        laidOut.push_back(id);
+                    break;
+                }
+                case spv::OpConstant:
+                case spv::OpSpecConstant:
+                case spv::OpSpecConstantTrue:
+                case spv::OpSpecConstantFalse:
+                case spv::OpVariable:
+                {
+                    const std::uint32_t id = instruction.operand(1);
+                    Facts& value = ids[id];
+                    value.mOp = op;
+                    value.mType = instruction.operand(0);
+                    value.mOperands = instruction.operandsFrom(2);
+                    if (op == spv::OpVariable)
+                        variables.push_back(id);
+                    break;
+                }
+                default:
+                    break;
+            }
+        });
+
+        // **A member is one of its structure's own**: a decoration of a member the structure does not declare, or of
+        // an id that is no structure, is a module no compiler wrote, where it was kept and read by nobody.
+        for (const std::uint32_t id : memberDecorated)
+        {
+            const Facts& facts = ids.at(id);
+            if (facts.mOp != spv::OpTypeStruct)
+                throw InputError(std::format("%{} has a member decorated and is no structure", id));
+            if (facts.mMembers.size() > facts.mOperands.size())
+                throw InputError(std::format("member {} of %{} is decorated, and the structure has {} members",
+                    facts.mMembers.size() - 1, id, facts.mOperands.size()));
+        }
 
         for (const std::uint32_t type : laidOut)
             requireMirrorable(ids, type);

@@ -318,8 +318,7 @@ namespace Rtx
             }
             if (picturesMove)
                 mPictures.release();
-            if (moves.mRenderExtent || moves.mArena)
-                mShownRadiance = nullptr;
+            mShownRadiance = nullptr;
             mDevice.collectIdle();
         }
 

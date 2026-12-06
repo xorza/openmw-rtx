@@ -14,6 +14,7 @@
 #include <osg/Vec2d>
 #include <osg/Vec3f>
 
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/testcamera.hpp>
@@ -194,6 +195,23 @@ namespace Rtx
             EXPECT_EQ(finishedHits(), sEveryPixel);
             EXPECT_EQ(
                 mRenderer.describeHeld(Rtx::SceneSlot::world()).mStructureRevision, mScene.getStructureRevision());
+        }
+
+        /// **Nothing shown is read across targets let go**: a frame drawn is read back, and once any target is made
+        /// again, here the pictures' chain for a wider room with every extent and the arena where they stood, the
+        /// shown frame is one to draw before it is read, whatever the targets let go were.
+        TEST_F(RtxFramesTest, aShownFrameIsNotReadAcrossTargetsLetGo)
+        {
+            mRenderer.reservePicture(16, 16);
+            mProbe.traceFrame(ahead(), FrameOptions{});
+            ASSERT_TRUE(mRenderer.finishFrame().has_value());
+            std::vector<float> values;
+            mProbe.readShownRadiance(values);
+            EXPECT_EQ(values.size(), std::size_t{ sEveryPixel } * 4);
+
+            mRenderer.reservePicture(32, 32);
+            Testing::expectAssertDies(
+                [&] { mProbe.readShownRadiance(values); }, "the shown frame read back before any frame was drawn");
         }
 
         /// A third frame waits for the first, whose slot it takes, and the first still reports.

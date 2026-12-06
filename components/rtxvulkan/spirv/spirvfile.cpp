@@ -1,6 +1,9 @@
 #include "spirvfile.hpp"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <format>
 #include <string>
 
 #include <spirv/unified1/spirv.hpp>
@@ -11,6 +14,14 @@
 
 namespace Rtx
 {
+    std::uint32_t Instruction::operand(const std::size_t index) const
+    {
+        if (index >= mOperands.size())
+            throw InputError(std::format("the instruction at word {}, of opcode {}, has {} operands and none at {}",
+                mAt, static_cast<std::uint32_t>(mOp), mOperands.size(), index));
+        return mOperands[index];
+    }
+
     std::string spelledPath(const std::filesystem::path& path)
     {
         const std::u8string spelled = path.u8string();

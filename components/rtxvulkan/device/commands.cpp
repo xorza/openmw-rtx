@@ -63,7 +63,7 @@ namespace Rtx
         }
     }
 
-    CommandPool::CommandPool(const Device& device)
+    CommandPool::CommandPool(Key, const Device& device)
         : mDevice(device)
     {
         const VkCommandPoolCreateInfo create{

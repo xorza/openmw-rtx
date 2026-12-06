@@ -17,12 +17,15 @@
 #include <components/files/conversion.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/shaders/gbuffer.h>
+#include <components/rtx/shaders/storageformat.h>
+#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/referencealignment.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/shaders/shared/temporallayer.h>
+#include <components/rtxvulkan/shaders/shared/tone.h>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
@@ -135,45 +138,117 @@ namespace Rtx
                 std::vector<std::uint64_t> values(words[3], 0);
                 std::vector<std::uint32_t> pointees(words[3], 0);
                 std::uint64_t shared = 0;
-                forEachDeclaration(
-                    words, [&](const spv::Op op, const std::span<const std::uint32_t> operands, std::size_t) {
-                        switch (op)
-                        {
-                            case spv::OpExecutionMode:
-                                if (operands[1] == spv::ExecutionModeLocalSize)
-                                    lanesMost = std::max(lanesMost, operands[2] * operands[3] * operands[4]);
-                                break;
-                            case spv::OpTypeBool:
-                            case spv::OpTypeInt:
-                            case spv::OpTypeFloat:
-                                bytes[operands[0]] = 4;
-                                break;
-                            case spv::OpTypeVector:
-                            case spv::OpTypeMatrix:
-                                bytes[operands[0]] = bytes[operands[1]] * operands[2];
-                                break;
-                            case spv::OpConstant:
-                                values[operands[1]] = operands[2];
-                                break;
-                            case spv::OpTypeArray:
-                                bytes[operands[0]] = bytes[operands[1]] * values[operands[2]];
-                                break;
-                            case spv::OpTypePointer:
-                                pointees[operands[0]] = operands[2];
-                                break;
-                            case spv::OpVariable:
-                                if (operands[2] == spv::StorageClassWorkgroup)
-                                    shared += bytes[pointees[operands[0]]];
-                                break;
-                            default:
-                                break;
-                        }
-                    });
+                forEachDeclaration(words, [&](const Instruction& read) {
+                    const auto operand = [&](const std::size_t index) { return read.operand(index); };
+                    switch (read.getOp())
+                    {
+                        case spv::OpExecutionMode:
+                            if (operand(1) == spv::ExecutionModeLocalSize)
+                                lanesMost = std::max(lanesMost, operand(2) * operand(3) * operand(4));
+                            break;
+                        case spv::OpTypeBool:
+                        case spv::OpTypeInt:
+                        case spv::OpTypeFloat:
+                            bytes[operand(0)] = 4;
+                            break;
+                        case spv::OpTypeVector:
+                        case spv::OpTypeMatrix:
+                            bytes[operand(0)] = bytes[operand(1)] * operand(2);
+                            break;
+                        case spv::OpConstant:
+                            values[operand(1)] = operand(2);
+                            break;
+                        case spv::OpTypeArray:
+                            bytes[operand(0)] = bytes[operand(1)] * values[operand(2)];
+                            break;
+                        case spv::OpTypePointer:
+                            pointees[operand(0)] = operand(2);
+                            break;
+                        case spv::OpVariable:
+                            if (operand(2) == spv::StorageClassWorkgroup)
+                                shared += bytes[pointees[operand(0)]];
+                            break;
+                        default:
+                            break;
+                    }
+                });
                 sharedMost = std::max(sharedMost, shared);
             }
 
             EXPECT_EQ(lanesMost, sWorkgroupLanesFloor);
             EXPECT_EQ(sharedMost, sSharedMemoryFloor);
+        }
+
+        /// **A row of the storage table a device may lack is one a module stores in**: the table's optional rows are
+        /// what a device is asked for before it is chosen (`getRequiredFormats`), so one no module stores in refuses
+        /// a device for nothing. Read in every module the build ships: each `OpTypeImage` that is storage
+        /// (`Sampled` two) and no texel buffer, by the format it declares, which is a row. An image declared with
+        /// none is stored in whatever the host made it, and the one optional row stored in that way alone is named
+        /// here: the summed picture's sixteen bits, which the tone writes through the binding its eight-bit picture
+        /// takes. The other way round needs no test: an image is made from a row, and every row is mandatory or
+        /// asked.
+        TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule)
+        {
+            constexpr std::array sStoredUndeclared{ TONE_DEEP_FORMAT };
+
+            struct Spelled
+            {
+                spv::ImageFormat mSpirv;
+                Shaders::StorageFormat mStorage;
+            };
+            constexpr std::array sSpelled{
+                Spelled{ spv::ImageFormatRgba8, Shaders::StorageFormat::Rgba8 },
+                Spelled{ spv::ImageFormatR8, Shaders::StorageFormat::R8 },
+                Spelled{ spv::ImageFormatRg8, Shaders::StorageFormat::Rg8 },
+                Spelled{ spv::ImageFormatR16, Shaders::StorageFormat::R16 },
+                Spelled{ spv::ImageFormatR16f, Shaders::StorageFormat::R16f },
+                Spelled{ spv::ImageFormatR32f, Shaders::StorageFormat::R32f },
+                Spelled{ spv::ImageFormatR32ui, Shaders::StorageFormat::R32ui },
+                Spelled{ spv::ImageFormatRg16f, Shaders::StorageFormat::Rg16f },
+                Spelled{ spv::ImageFormatRg32f, Shaders::StorageFormat::Rg32f },
+                Spelled{ spv::ImageFormatRg32ui, Shaders::StorageFormat::Rg32ui },
+                Spelled{ spv::ImageFormatRgba16, Shaders::StorageFormat::Rgba16 },
+                Spelled{ spv::ImageFormatRgba16f, Shaders::StorageFormat::Rgba16f },
+                Spelled{ spv::ImageFormatRgba32f, Shaders::StorageFormat::Rgba32f },
+                Spelled{ spv::ImageFormatRgba32ui, Shaders::StorageFormat::Rgba32ui },
+                Spelled{ spv::ImageFormatR8ui, Shaders::StorageFormat::R8ui },
+            };
+            ASSERT_EQ(sSpelled.size(), sStorageFormats.size());
+
+            std::array<bool, sStorageFormats.size()> stored{};
+            for (const std::filesystem::directory_entry& entry :
+                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
+            {
+                if (entry.path().extension() != ".spv")
+                    continue;
+
+                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+                forEachDeclaration(words, [&](const Instruction& read) {
+                    // After the result and the sampled type: `Dim`, depth, arrayed, multisampled, `Sampled`
+                    // and the format.
+                    if (read.getOp() != spv::OpTypeImage || read.operand(6) != 2 || read.operand(2) == spv::DimBuffer
+                        || read.operand(7) == spv::ImageFormatUnknown)
+                        return;
+                    const auto spelled
+                        = std::ranges::find(sSpelled, static_cast<spv::ImageFormat>(read.operand(7)), &Spelled::mSpirv);
+                    if (spelled == sSpelled.end())
+                        ADD_FAILURE() << Files::pathToUnicodeString(entry.path().filename())
+                                      << " stores an image in SPIR-V format " << read.operand(7) << ", which is no row";
+                    else
+                        stored[static_cast<std::size_t>(spelled->mStorage)] = true;
+                });
+            }
+
+            for (const Shaders::StorageFormat undeclared : sStoredUndeclared)
+            {
+                EXPECT_FALSE(stored[static_cast<std::size_t>(undeclared)])
+                    << rowOf(undeclared).mQualifier << " is declared by a module, and named here for nothing";
+                stored[static_cast<std::size_t>(undeclared)] = true;
+            }
+            for (const StorageFormatRow& row : sStorageFormats)
+                if (row.mSupport == StorageSupport::Optional)
+                    EXPECT_TRUE(stored[static_cast<std::size_t>(row.mStorage)])
+                        << row.mQualifier << " is asked of every device and stored in by no module";
         }
 
         /// **No access a module makes by address claims more alignment than a buffer's memory starts on**
@@ -193,22 +268,22 @@ namespace Rtx
                     continue;
 
                 const std::vector<std::uint32_t> words = readSpirv(entry.path());
-                forEachInstruction(
-                    words, [&](const spv::Op op, const std::span<const std::uint32_t> operands, std::size_t) {
-                        // Where the memory operands start: after a load's type, result and pointer, and after a store's
-                        // or a copy's two pointers. An `Aligned` mask's literal is the first that follows, as it is the
-                        // lowest bit of the mask that takes one.
-                        const std::size_t mask = op == spv::OpLoad            ? 3
-                            : (op == spv::OpStore || op == spv::OpCopyMemory) ? 2
-                                                                              : 0;
-                        if (mask == 0 || operands.size() <= mask + 1
-                            || (operands[mask] & spv::MemoryAccessAlignedMask) == 0)
-                            return;
-                        ++accesses;
-                        most = std::max(most, operands[mask + 1]);
-                        EXPECT_LE(operands[mask + 1], sReferenceAlignment)
-                            << Files::pathToUnicodeString(entry.path().filename());
-                    });
+                forEachInstruction(words, [&](const Instruction& read) {
+                    // Where the memory operands start: after a load's type, result and pointer, and after a store's
+                    // or a copy's two pointers. An `Aligned` mask's literal is the first that follows, as it is the
+                    // lowest bit of the mask that takes one.
+                    const spv::Op op = read.getOp();
+                    const std::size_t mask = op == spv::OpLoad            ? 3
+                        : (op == spv::OpStore || op == spv::OpCopyMemory) ? 2
+                                                                          : 0;
+                    if (mask == 0 || read.getOperandCount() <= mask + 1
+                        || (read.operand(mask) & spv::MemoryAccessAlignedMask) == 0)
+                        return;
+                    ++accesses;
+                    most = std::max(most, read.operand(mask + 1));
+                    EXPECT_LE(read.operand(mask + 1), sReferenceAlignment)
+                        << Files::pathToUnicodeString(entry.path().filename());
+                });
             }
 
             ASSERT_GT(accesses, 0u) << "no access by address in " << OPENMW_RTX_SHADER_DIR;
@@ -477,6 +552,65 @@ namespace Rtx
                 << "the layout C++ has";
             EXPECT_THROW(readInterface(module(12, 16)), InputError) << "a member in the padding C++ gives a structure";
             EXPECT_THROW(readInterface(module(16, 12)), InputError) << "an array strided short of C++'s";
+        }
+
+        /// **A module no compiler wrote is refused where it is read, and never read past**: an instruction shorter
+        /// than its opcode's, here a decoration with no decoration, and a decoration of a member its structure
+        /// does not declare. A block of a `float` and a `uint` has members 0 and 1: decorated at 0 and 1 it ends
+        /// at 4 + 4, at member 2 it is refused, where the decoration was kept and read by nobody, and so is a
+        /// member of an id that is no structure.
+        TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreRefused)
+        {
+            const auto instruction = [](spv::Op op, std::vector<std::uint32_t> operands) {
+                operands.insert(operands.begin(), (static_cast<std::uint32_t>(operands.size() + 1) << 16) | op);
+                return operands;
+            };
+            enum : std::uint32_t
+            {
+                Float = 1,
+                Uint,
+                Block,
+                Pointer,
+                Variable,
+            };
+            const auto module = [&](const std::vector<std::vector<std::uint32_t>>& decorations) {
+                std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
+                const auto add = [&](const std::vector<std::uint32_t>& each) {
+                    words.insert(words.end(), each.begin(), each.end());
+                };
+                add(instruction(spv::OpMemberDecorate, { Block, 0, spv::DecorationOffset, 0 }));
+                add(instruction(spv::OpMemberDecorate, { Block, 1, spv::DecorationOffset, 4 }));
+                for (const std::vector<std::uint32_t>& each : decorations)
+                    add(each);
+                add(instruction(spv::OpTypeFloat, { Float, 32 }));
+                add(instruction(spv::OpTypeInt, { Uint, 32, 0 }));
+                add(instruction(spv::OpTypeStruct, { Block, Float, Uint }));
+                add(instruction(spv::OpTypePointer, { Pointer, spv::StorageClassPushConstant, Block }));
+                add(instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassPushConstant }));
+                return words;
+            };
+            const auto refusal = [&](const std::vector<std::uint32_t>& decoration) -> std::string {
+                try
+                {
+                    readInterface(module({ decoration }));
+                }
+                catch (const InputError& refused)
+                {
+                    return refused.what();
+                }
+                return "read";
+            };
+
+            EXPECT_EQ(readInterface(module({})).mPushEnd, std::optional<std::uint32_t>(8u));
+            // The two members' decorations are words 5 to 14, so the one added stands at word 15.
+            EXPECT_EQ(refusal(instruction(spv::OpDecorate, { Block })),
+                "the instruction at word 15, of opcode 71, has 1 operands and none at 1");
+            EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Block, 1, spv::DecorationOffset })),
+                "the instruction at word 15, of opcode 72, has 3 operands and none at 3");
+            EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Block, 2, spv::DecorationRowMajor })),
+                "member 2 of %3 is decorated, and the structure has 2 members");
+            EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Float, 0, spv::DecorationRowMajor })),
+                "%1 has a member decorated and is no structure");
         }
     }
 }

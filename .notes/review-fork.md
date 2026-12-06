@@ -1172,41 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 6. What a device is asked, and what a module may hold
-
-`components/rtxvulkan/device/{requirements,device,driverprofile,gputimer,result}.*`,
-`components/rtxvulkan/device/memory/formats.hpp`,
-`components/rtxvulkan/spirv/{spirvfile,spirvpin,spirvinterface,spirvdigest}.*`,
-`components/rtxvulkan/vulkanrenderer.*`, their tests.
-
-- [ ] ✔ `requirements.cpp:322-331`: storage-image support is asked for R8 and RGBA16 alone, while images are also
-  stored in R16F, RG16F, R8UI, RG8 and R16 (`shaders/shared/{fogvolume,fsr,shadow,dlss,accumulate}.h`,
-  `components/rtx/shaders/gbuffer.h:57,107`), all optional. A device lacking one is chosen and fails at
-  `vkCreateImage`. Target: `StorageFormatRow::mSupport`; a test holding the modules' image formats and the table's
-  `Optional` rows equal, each way.
-- [ ] ✔ (the first three sites) `spirvpin.cpp:622-627`, `:629-631`, `:646`, `:1587`, `:1615` index `operands`
-  raw where every other case uses `operandAt`: an instruction shorter than its opcode reads past itself where
-  `pinModule` documents `InputError`. Target: `Instruction`, handed by `walkInstructions`, so `spirvinterface.cpp`'s
-  22 raw reads and `spirvdigest.cpp`'s one go with `spirvpin.cpp`'s 14; a row of a too-short instruction in
-  `whatCannotBePinnedIsRefusedByName`, for `pinModule`, `guardFloatArithmetic` and
-  `withoutRayQueryReconvergence`.
-- [ ] `spirvinterface.cpp:429-437`: a member index is refused only past the module's size. Target: held to the
-  structure's own `OpTypeStruct` member count.
-- [ ] `vulkanrenderer.cpp:309-323`: `mShownRadiance` is nulled only `if (moves.mRenderExtent || moves.mArena)`
-  inside a block that also releases targets for a moved upscaler, trace or output extent (plausible; read by
-  `RendererProbe` alone). Target: nulled unconditionally in the block.
-- [ ] `device/memory/batch.cpp:149-158`, `contentarena.cpp:89-117`, `present/presenter.cpp:233-262` are right only
-  while a thrown `VkResult` ends the device. Target: the rule written in `device/result.hpp`; no code.
-- [ ] `device.cpp:248`: `mPool.reset(new CommandPool(*this))`. Target: `std::make_unique`, a passkey if the
-  constructor stays private.
-- [ ] `driverprofile.cpp:38`: the AMD ray-query workaround holds for every later driver. Target: bounded by the
-  version once a fixed one is known; until then the comment says what observation closes it.
-- [ ] `device.cpp:87,146` call `std::strcmp` without `<cstring>`; `gputimer.cpp:33-35`'s comment gives a reason the
-  code no longer has; `device.hpp:62` puts an input (`mAskedExtensions`) in the record a caller reads the outcome
-  from.
-- [ ] `apps/components_tests/rtxvulkan/present/presenter.cpp` brings up an instance, a surface and a device for each
-  of four tests and once more in the death test's child. Target: one suite-level device.
-
 ### 7. The scene's tables
 
 `components/rtx/scene/{scenedesc,texturetable,deformertable,mesh,meshtable,mesharrivals,packedstreams,`
@@ -1365,6 +1330,15 @@ Moves alone; no behaviour. After everything above.
   which the mirror and the preparation both read. `RtxRenderer::leaveWorldFrame` is the one caller of
   `FrameLedger::leave`, since the frame's spend is known where it leaves and not inside `present`.
 - **A setting's scope** (batch 5, `apps/openmw_tests/settingscope.hpp`): in `TestingOpenMW`, the tests' namespace.
+- **The storage formats a device is asked for** (batch 6, `formats.hpp`, `requirements.cpp`): `StorageSupport` and
+  the fold as drawn, a row naming its qualifier, which a device short of it is told. The test holds the optional rows
+  against the modules one way and names one row itself: a module may declare an image with no format, which is
+  stored in whatever the host made it, and the summed picture's sixteen bits are stored in that way alone. The other
+  way needs no test, since an image is made from a row and every row is mandatory or asked.
+- **An instruction's operands** (batch 6, `spirvfile.hpp`): `Instruction` as drawn, with `getAt` for the passes that
+  cut a module at an instruction. Its refusal names the opcode by number, as the interface's did, since the headers'
+  names stand behind a switch a header every reader includes does not set. `spirvdigest.cpp` is as it was: its one
+  indexed read is of its own lines, inside a loop their count bounds.
 
 ## Declined
 
@@ -1384,6 +1358,11 @@ Moves alone; no behaviour. After everything above.
 - **One wait for a hidden frame's rest and the pacer's hold** (`renderer.cpp`, `skipGuiFrame`): the hold keeps a
   deadline, and its precise wait spins a core for the last of it; the rest keeps none, and a tick late is a hidden
   frame late. The rest says so where it stands.
+- **The device's asked extensions in a record of their own** (`device.hpp`, `DeviceReport::mAskedExtensions`): every
+  field of the record is something the device is told and none an outcome a caller reads, and a parameter of its
+  own would be the constructor's sixth, for seven callers that pass none.
+- **One device for the presenter's four tests** (`present/presenter.cpp`): each runs in 0.15 to 0.29 s, so one device
+  saves under half a second, and it would be shared by the tests whose subject is a surface lost and made again.
 
 ## Decisions
 
@@ -1397,6 +1376,11 @@ Moves alone; no behaviour. After everything above.
   deferred row asks again, so the line repeats, at most once a row in `ArenaBlocks::sAskAgainMost` ticks once its
   wait has grown. Refused: one line until the next admission, which names the first file alone; a line a second,
   a clock in the admission for a log's sake.
+- **A device is asked for each storage format the specification leaves it, by the format.** The seven of the
+  table's fifteen that the [required format support][vk-formats] tables mark as owed only under
+  [`shaderStorageImageExtendedFormats`][vk-extended], each asked for `VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT` in
+  optimal tiling. Refused: requiring the feature, which promises some twenty formats and refuses a device for one
+  no kernel stores in; asking every row, which asks eight questions the specification already answers.
 
 ## Coverage
 
@@ -1445,4 +1429,6 @@ three touchpad events call `mConListener` unchecked (`sdlinputwrapper.cpp:203-20
 `std::runtime_error` where the POSIX file throws `std::system_error`; an idle navigator worker wakes every 10 ms
 (`asyncnavmeshupdater.cpp:825`); `postprocessor.cpp:387` polls with a 5 ms sleep.
 
+[vk-formats]: https://docs.vulkan.org/spec/latest/chapters/formats.html
+[vk-extended]: https://docs.vulkan.org/spec/latest/chapters/features.html#features-shaderStorageImageExtendedFormats
 [qt-timeout]: https://raw.githubusercontent.com/qt/qtbase/6.8/src/network/access/qnetworkreplyhttpimpl.cpp
