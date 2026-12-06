@@ -988,7 +988,7 @@ namespace Rtx
             chunk.mFlatten = GroundFlattening::Every;
             chunk.mLayers = world.mScene.materials().addLayers(layers);
             const MaterialIndex material = world.mScene.addMaterial(chunk);
-            const TextureIndex ground = world.mScene.textures().addGround(material, TextureKind::GroundAlbedo);
+            const TextureIndex ground = world.mScene.textures().addGround(material, GroundMap::Albedo);
             ASSERT_NE(ground, sNoRow);
             world.mExtra.push_back(world.mScene.holdTexture(ground, HoldTier::Shown));
 

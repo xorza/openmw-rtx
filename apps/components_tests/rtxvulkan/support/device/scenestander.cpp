@@ -119,9 +119,9 @@ namespace Rtx::Testing
         const MeshRange& range = scene.meshes().getRows()[mesh];
         if (range.getTriangleCount() == 0)
             return;
-        const StructureShape shape{
-            .mTriangles = range.getTriangleCount(), .mVertices = range.mVertices.mCount, .mRefits = range.deforms()
-        };
+        const StructureShape shape{ .mTriangles = range.getTriangleCount(),
+            .mVertices = range.mVertices.mCount,
+            .mRefits = range.mDeformed.has_value() };
         const ContentPrice price = mDevice.priceStructure(shape);
         const Slot to = reserveSlot(mDevice, mLedger.classOf(SlotKind::Buffer, price.mBytes, price.mAlignment));
         mStructures.push_back(StructureStanding{ .mScene = slot, .mMesh = mesh, .mSlot = to });

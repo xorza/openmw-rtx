@@ -24,7 +24,7 @@ namespace Rtx
     /// What one scene's deforming meshes are posed from: their bind poses, their rigs and morphs,
     /// and the poses a frame writes. The bind poses live here and not in the shared vertex blocks,
     /// because those are the pose's destination and what it reads from must be somewhere the frame
-    /// never writes — a table of the deforming meshes alone, indexed by `MeshRange::mBindOffset`.
+    /// never writes — a table of the deforming meshes alone, indexed by `DeformedBy::mBindOffset`.
     /// Plain buffers made at the scene's room and grown by doubling past it, because the kernel is
     /// handed each run's address in its push constants; a growth copies the table on the queue and
     /// buries the one it displaced, so an arrival stages only itself. Device memory, written on the
@@ -69,17 +69,17 @@ namespace Rtx
         std::vector<MeshIndex>& getPosing() { return mPosing; }
 
         /// Where `mesh`'s pose sits in `slot`'s copy, for a dispatch over a pose `extend` staged.
-        VkDeviceAddress getPose(const MeshRange& mesh, FrameSlot slot) const;
+        VkDeviceAddress getPose(const DeformedBy& mesh, FrameSlot slot) const;
 
         /// Where `mesh`'s bind pose starts, in each of the three bind tables.
-        VkDeviceAddress getBindPositions(const MeshRange& mesh) const;
-        VkDeviceAddress getBindNormals(const MeshRange& mesh) const;
-        VkDeviceAddress getBindTangents(const MeshRange& mesh) const;
+        VkDeviceAddress getBindPositions(const DeformedBy& mesh) const;
+        VkDeviceAddress getBindNormals(const DeformedBy& mesh) const;
+        VkDeviceAddress getBindTangents(const DeformedBy& mesh) const;
 
         /// Where a rig's runs and influences start, and where a morph's offsets do.
-        VkDeviceAddress getRuns(const Deformer& rig) const;
-        VkDeviceAddress getInfluences(const Deformer& rig) const;
-        VkDeviceAddress getMorphOffsets(const Deformer& morph) const;
+        VkDeviceAddress getRuns(const Rig& rig) const;
+        VkDeviceAddress getInfluences(const Rig& rig) const;
+        VkDeviceAddress getMorphOffsets(const Morph& morph) const;
 
         VkDeviceSize getBytes() const;
 

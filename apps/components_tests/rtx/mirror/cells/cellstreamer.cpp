@@ -853,15 +853,15 @@ namespace Rtx::Testing
                 EXPECT_EQ(layers[0].mFlags, 0u);
                 ASSERT_NE(layers[1].mNormal, Shaders::NO_TEXTURE);
                 const TextureRow& normal = mScene.textures().getRows()[TextureIndex(layers[1].mNormal)];
-                EXPECT_EQ(normal.mPath, "textures/rock_nh.dds");
+                EXPECT_EQ(pathOf(normal), "textures/rock_nh.dds");
                 EXPECT_EQ(normal.mWrap, TextureWrap::Repeat);
                 EXPECT_EQ(normal.mEncoding, TextureEncoding::Normal);
 
                 // Each slot keeps the image the reader opened on its thread, which is what the
                 // upload reads: the frame it lands on opens no file.
                 EXPECT_EQ(
-                    normal.mImage, mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_nh.dds")).value());
-                EXPECT_EQ(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)].mImage,
+                    imageOf(normal), mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_nh.dds")).value());
+                EXPECT_EQ(imageOf(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)]),
                     mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_diffusespec.dds")).value());
                 EXPECT_EQ(layers[1].mFlags, Shaders::LAYER_AUTHORED | Shaders::LAYER_PARALLAX);
                 EXPECT_TRUE(material.mLayersMapped);
@@ -983,7 +983,7 @@ namespace Rtx::Testing
             ASSERT_EQ(awayLayers.size(), 2u);
             EXPECT_EQ(awayLayers[1].mFlags, Shaders::LAYER_AUTHORED | Shaders::LAYER_PARALLAX);
             ASSERT_NE(awayLayers[1].mNormal, Shaders::NO_TEXTURE);
-            EXPECT_EQ(mScene.textures().getRows()[TextureIndex(awayLayers[1].mNormal)].mPath, "textures/rock_nh.dds");
+            EXPECT_EQ(pathOf(mScene.textures().getRows()[TextureIndex(awayLayers[1].mNormal)]), "textures/rock_nh.dds");
             EXPECT_TRUE(awayMaterial.mLayersMapped);
 
             // **And the heights it spans**, a grey of 128 throughout, on the material: the one layer with a height.
@@ -1494,7 +1494,7 @@ namespace Rtx::Testing
             const TextureIndex lost
                 = Testing::findFile(mScene.textures(), VFS::Path::Normalized("textures/rock_diffusespec.dds"));
             ASSERT_NE(lost, sNoRow) << "a layer whose image does not read was dropped rather than stood in for";
-            EXPECT_EQ(mScene.textures().getRows()[lost].mImage, nullptr)
+            EXPECT_EQ(imageOf(mScene.textures().getRows()[lost]), nullptr)
                 << "the slot the upload stands in keeps no image";
         }
 

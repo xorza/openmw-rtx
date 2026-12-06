@@ -302,7 +302,7 @@ namespace RtxTool
             if (material.mDiffuse == Rtx::sNoRow)
                 return;
 
-            const std::string_view path = rows[material.mDiffuse].mPath.value();
+            const std::string_view path = Rtx::pathOf(rows[material.mDiffuse]);
             if (path.find(needle) == std::string_view::npos)
                 return;
 

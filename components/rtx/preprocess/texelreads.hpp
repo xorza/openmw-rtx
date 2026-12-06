@@ -20,7 +20,7 @@ namespace Rtx
         /// A slot's file, for its chain's key, its chain made again or its levels handed over (`TextureHands`).
         File,
 
-        /// A converted slot's other file (`TextureRow::mPartner`).
+        /// A converted slot's other file (`FileTexture::mPartner`).
         Partner,
 
         /// The loading screen's preparation of a chain (`ContentPreparation`).

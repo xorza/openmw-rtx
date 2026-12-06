@@ -1172,20 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 7. The scene's tables
-
-`components/rtx/scene/{scenedesc,texturetable,deformertable,mesh,meshtable,mesharrivals,packedstreams,`
-`compositequeue,materialtable}.*`,
-`components/rtx/CMakeLists.txt`, `apps/components_tests/rtx/{scene,sourcetree.cpp}`. Touches most of
-`scene/scenedesc.cpp`'s 58 tests.
-
-- [ ] `texturetable.hpp:66-118`, `deformertable.hpp:67-95`, `mesh.hpp:225-283`: flat records under a kind tag;
-  `TextureTable::release` switches on the tag (`texturetable.cpp:242-272`); `wake` leaves `mFormat` set while
-  `mImage` is null. Target: the variants and `DeformedBy` above.
-- [ ] `texturetable.cpp:66`, `:84`, `:117`: a new texture's path is built twice, a bake's a third time, and
-  `scene/scenedesc.cpp:346-358` counts zero allocations with a fourteen-character path that fits inside the string.
-  Target: `mPathChars`; the test with a path as long as content's.
-
 ### 8. Work a batch does once — measure first
 
 Every figure here is an estimate. `./omw profile` at the widest reach, and a bench of a crossing and of a story's
@@ -1336,6 +1322,18 @@ Moves alone; no behaviour. After everything above.
 - **What a frame's world comes to** (batch 7, `frameworld.hpp`, `framedescriber.hpp`): `describeWorld` returns its
   `WorldOptions`, and `FrameDescriber::describe`, which handed the same record on through a parameter of its own,
   returns a `FrameDescribed` of the block and the options.
+- **A texture row's source and its path** (batch 7, `texturetable.hpp`, `pathchars.hpp`): the variant as drawn, read
+  through `pathOf`, `imageOf` and `nameOf`. The paths stand in `PathChars`, blocks of characters that never move,
+  and the lookup's key and a row's path are views of the one copy, where the target drew one growing vector of
+  characters with runs for keys: a steady map makes its hash and its equality with no state, so neither could read
+  the vector, and a growth would move it under every view. A bake names its file's path and holds the path's entry
+  with a count, since a bake outlives its source's slot and is named in a refusal after it. A file that rests keeps
+  no format, and reads it again from the image it wakes with.
+- **A deformer and what a mesh holds of it** (batch 7, `deformertable.hpp`, `mesh.hpp`): the variant and `DeformedBy`
+  as drawn, a `Rig` carrying its bones, which the target left out and a pose's length is read from, and a `Morph`
+  its targets by that name. `DeformerTable::stand` makes the `DeformedBy` whole and `pose`, `getMeshPose` and
+  `release` take one, so no call starts by asking whether the mesh deforms; `MeshRange::deforms` went for the
+  optional's own answer. The scene digest says the words it said, a mesh that stands saying no row and noughts.
 
 ## Declined
 
@@ -1382,6 +1380,14 @@ Moves alone; no behaviour. After everything above.
   [`shaderStorageImageExtendedFormats`][vk-extended], each asked for `VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT` in
   optimal tiling. Refused: requiring the feature, which promises some twenty formats and refuses a device for one
   no kernel stores in; asking every row, which asks eight questions the specification already answers.
+- **A table's paths are kept once, in storage that never moves, and named by views.** `PathChars` lays each path in
+  a block of 65,536 characters and hands back a `std::string_view`; a row, a bake and the lookup's key all read it,
+  and its run goes back to a best-fit allocator when the last of them goes. This is the shape of LLVM's
+  [`StringSaver`][llvm-saver], which copies a string into stable storage and returns a reference whose pointer
+  stays good, with a release added, since a table's paths come and go with its cells. Refused: one growing
+  `std::vector<char>` with runs for keys, which moves under every view at a growth and needs a hash that reads the
+  table; a `std::string` a row and a key, the two allocations a file that this removes; a node map keyed by
+  string, an allocation a file and a pointer chase a lookup.
 
 ## Coverage
 
@@ -1430,6 +1436,7 @@ three touchpad events call `mConListener` unchecked (`sdlinputwrapper.cpp:203-20
 `std::runtime_error` where the POSIX file throws `std::system_error`; an idle navigator worker wakes every 10 ms
 (`asyncnavmeshupdater.cpp:825`); `postprocessor.cpp:387` polls with a 5 ms sleep.
 
+[llvm-saver]: https://llvm.org/doxygen/classllvm_1_1StringSaver.html
 [vk-formats]: https://docs.vulkan.org/spec/latest/chapters/formats.html
 [vk-extended]: https://docs.vulkan.org/spec/latest/chapters/features.html#features-shaderStorageImageExtendedFormats
 [qt-timeout]: https://raw.githubusercontent.com/qt/qtbase/6.8/src/network/access/qnetworkreplyhttpimpl.cpp

@@ -238,7 +238,7 @@ namespace Rtx
         SlotPool<UnitTransformIndex> mFreeTransforms;
 
         /// A standing mesh's normals in the shared blocks, by its vertex offset, and a deforming
-        /// mesh's in the posed blocks, by its bind offset as its pose is (`MeshRange::mBindOffset`):
+        /// mesh's in the posed blocks, by its bind offset as its pose is (`DeformedBy::mBindOffset`):
         /// `SkinPass` poses them as it poses the body, and an arrival writes its bind normals first,
         /// so a body the pass has not reached holds what a hit can read. One posed copy and not one
         /// a frame in flight: no frame reads another's normals as it reads the poses for motion,

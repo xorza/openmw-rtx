@@ -3518,7 +3518,7 @@ namespace Rtx::Testing
             // composite — which chunk it is the ground of, and no bytes.
             Material flattened = material;
             flattened.mFlatten = GroundFlattening::Every;
-            flattened.mDiffuse = scene.textures().addGround(chunk, TextureKind::GroundAlbedo);
+            flattened.mDiffuse = scene.textures().addGround(chunk, GroundMap::Albedo);
             scene.setMaterial(chunk, flattened);
             const TextureData composite{
                 .mSlot = flattened.mDiffuse,

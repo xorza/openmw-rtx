@@ -87,8 +87,8 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.meshes().getArrival(MeshIndex(0)).mPositions[2], osg::Vec3f(1.0f, 1.0f, 0.0f))
                 << "the bind pose, never a vertex posed";
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(0)].mRows, 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(0)].getVertexCount(), 4u);
+            EXPECT_EQ(std::get<Rtx::Rig>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mBones, 1u);
+            EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[DeformerIndex(0)]), 4u);
             EXPECT_EQ(mScene.deformers().getRuns().size(), 4u);
             EXPECT_EQ(mScene.deformers().getRuns()[3], 1u) << "first nought, count one";
             ASSERT_EQ(mScene.deformers().getInfluences().size(), 1u);
@@ -192,7 +192,7 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.meshes().getRows().size(), 2u);
             for (const osg::Vec4f& row : Rtx::boneAt(mScene.getMeshPose(MeshIndex(1)), 0).mRows)
                 EXPECT_EQ(row, osg::Vec4f());
-            EXPECT_TRUE(mScene.meshes().getRows()[MeshIndex(1)].mPosed);
+            EXPECT_TRUE(mScene.meshes().getRows()[MeshIndex(1)].mDeformed.value().mPosed);
             EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mBounds, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f()));
             EXPECT_EQ(mScene.meshes().getDeformed().size(), 1u) << "a first pose reaches the device whatever it is";
         }
@@ -248,8 +248,8 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.meshes().getRows().size(), 3u) << "and takes a slot of its own rather than the old one";
             EXPECT_EQ(mScene.deformers().getRows().size(), 2u)
                 << "on a rig of its own, because the skin is six vertices now";
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(1)].getVertexCount(), 6u);
-            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(2)].mDeformer, Rtx::DeformerIndex(1));
+            EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[DeformerIndex(1)]), 6u);
+            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(2)].mDeformed.value().mDeformer, Rtx::DeformerIndex(1));
 
             const std::vector<osg::Vec3f> after(mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
                 mScene.meshes().getArrival(MeshIndex(1)).mPositions.end());
@@ -416,7 +416,7 @@ namespace Rtx::Testing
 
             // The offsets, target by target: the base's four zeroes and then the unit lift.
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(0)].mRows, 2u);
+            EXPECT_EQ(std::get<Rtx::Morph>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mTargets, 2u);
             ASSERT_EQ(mScene.deformers().getMorphOffsets().size(), 8u);
             EXPECT_EQ(mScene.deformers().getMorphOffsets()[2], osg::Vec3f());
             EXPECT_EQ(mScene.deformers().getMorphOffsets()[6], osg::Vec3f(0.0f, 0.0f, 1.0f));
@@ -507,8 +507,8 @@ namespace Rtx::Testing
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u) << "one skin, one row";
             EXPECT_EQ(mScene.deformers().getHolds(Rtx::DeformerIndex(0)), 2u);
             EXPECT_EQ(mScene.deformers().getRuns().size(), 4u) << "read once";
-            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mDeformer, Rtx::DeformerIndex(0));
-            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mDeformer, Rtx::DeformerIndex(0));
+            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mDeformed.value().mDeformer, Rtx::DeformerIndex(0));
+            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mDeformed.value().mDeformer, Rtx::DeformerIndex(0));
 
             rigged.update(2);
             mScene.clearPlacement();
@@ -556,7 +556,7 @@ namespace Rtx::Testing
             rigged.update(1);
             walk(*rigged.mSkeleton);
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(0)].mRows, 1u);
+            EXPECT_EQ(std::get<Rtx::Rig>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mBones, 1u);
 
             RiggedQuad wider;
             const SceneUtil::RigGeometry::BoneInfo bone{
@@ -571,7 +571,7 @@ namespace Rtx::Testing
             const ExtractionStats again = walk(*wider.mSkeleton, 0, 1);
             EXPECT_EQ(again.mMeshesAdded, 1u);
             ASSERT_EQ(mScene.deformers().getRows().size(), 2u) << "on a skin of its own";
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(1)].mRows, 2u);
+            EXPECT_EQ(std::get<Rtx::Rig>(mScene.deformers().getRows()[DeformerIndex(1)].mBy).mBones, 2u);
         }
 
         /// **A set of targets that grew under the same base is a new deformer**, because a pose is
@@ -592,8 +592,8 @@ namespace Rtx::Testing
 
             walk(*morph);
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(0)].mRows, 2u);
-            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mDeformer, Rtx::DeformerIndex(0));
+            EXPECT_EQ(std::get<Rtx::Morph>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mTargets, 2u);
+            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mDeformed.value().mDeformer, Rtx::DeformerIndex(0));
 
             morph->addMorphTarget(makePositions({
                 osg::Vec3f(0.0f, 1.0f, 0.0f),
@@ -608,11 +608,11 @@ namespace Rtx::Testing
             const ExtractionStats again = walk(*morph, 0, 1);
             EXPECT_EQ(again.mMeshesAdded, 1u) << "the face is met as something the mirror has not seen";
             ASSERT_EQ(mScene.deformers().getRows().size(), 2u) << "on a set of its own";
-            EXPECT_EQ(mScene.deformers().getRows()[DeformerIndex(1)].mRows, 3u);
+            EXPECT_EQ(std::get<Rtx::Morph>(mScene.deformers().getRows()[DeformerIndex(1)].mBy).mTargets, 3u);
             EXPECT_EQ(mScene.deformers().getMorphOffsets().size(), 20u) << "the old set stands until its mesh goes";
 
             ASSERT_EQ(mScene.meshes().getRows().size(), 2u) << "and takes a slot of its own rather than the old one";
-            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mDeformer, Rtx::DeformerIndex(1));
+            EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mDeformed.value().mDeformer, Rtx::DeformerIndex(1));
             EXPECT_EQ(mScene.getMeshPose(MeshIndex(1)).size(), 1u) << "three weights fit one word";
             EXPECT_EQ(Rtx::weightAt(mScene.getMeshPose(MeshIndex(1)), 2), 0.25f);
         }

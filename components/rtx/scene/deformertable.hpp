@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <variant>
 #include <vector>
 
 #include <osg/Vec3f>
@@ -31,11 +32,17 @@ namespace Rtx
     static_assert(sizeof(PoseWord) == Shaders::BONE_ALIGN, "a pose word is what a bone's reference is aligned to");
     static_assert(sizeof(Shaders::GpuBone) == 3 * sizeof(PoseWord), "a bone is three pose words");
 
-    /// How many words `rows` of `kind` take: for a rig, three a bone and three for the skin's own
-    /// transform ahead of them (`packRig`); for a morph, a quarter a weight rounded up.
-    constexpr std::uint32_t poseWordsFor(const Deform kind, const std::uint32_t rows)
+    /// How many words a rig's pose of `bones` takes: three a bone, and three for the skin's own transform ahead of
+    /// them (`packRig`).
+    constexpr std::uint32_t rigPoseWords(const std::uint32_t bones)
     {
-        return kind == Deform::Rig ? (rows + 1) * 3 : (rows + 3) / 4;
+        return (bones + 1) * 3;
+    }
+
+    /// How many words a morph's pose of `targets` weights takes: a quarter a weight, rounded up (`packWeights`).
+    constexpr std::uint32_t morphPoseWords(const std::uint32_t targets)
+    {
+        return (targets + 3) / 4;
     }
 
     /// Lays a rig's pose into `into`, refilled: the skin's transform, then `bones` end to end.
@@ -60,40 +67,52 @@ namespace Rtx
     /// Weight `at` of a pose laid by `packWeights`.
     float weightAt(std::span<const PoseWord> pose, std::uint32_t at);
 
-    /// What poses one kind of mesh: a skin, which names a run of words and a run of influences,
-    /// or a set of morph targets, which names a run of offsets. Whichever it is not is empty, and
-    /// releasing an empty run is nothing. Shared by every mesh built from one skin, because
-    /// `SceneUtil::RigGeometry` copies keep one `InfluenceData` between them, and by every copy
-    /// of a face; a deformer goes with its last mesh.
-    struct Deformer
+    /// A skin: a run word a vertex, and the influences those words name.
+    struct Rig
     {
-        Deform mKind = Deform::None;
-
-        /// One run word per vertex this rig skins. Never empty for a rig, because an allocator
+        /// One run word per vertex this rig skins. Never empty for a rig a mesh stands on, because an allocator
         /// hands out no run of nothing, which is why the run is kept rather than the count.
         Run mRuns{};
 
-        /// The influences those runs name. Never empty for a rig, for the same reason.
+        /// The influences those runs name. Never empty for a rig a mesh stands on, for the same reason.
         Run mInfluences{};
 
-        /// Every target's offsets, target by target and `getVertexCount` apiece, for a morph.
+        /// The bones one pose states.
+        std::uint32_t mBones = 0;
+
+        bool operator==(const Rig& other) const = default;
+    };
+
+    /// A set of morph targets.
+    struct Morph
+    {
+        /// Every target's offsets, target by target and `vertexCountOf` apiece.
         Run mOffsets{};
 
-        /// Rows one pose takes: the rig's bones, or the morph's targets, the base's included.
-        std::uint32_t mRows = 0;
+        /// The targets one pose weighs, the base's included.
+        std::uint32_t mTargets = 0;
 
-        /// Vertices this deformer moves, which every mesh on it must have exactly.
-        std::uint32_t getVertexCount() const
-        {
-            if (mKind == Deform::Rig)
-                return mRuns.mCount;
-
-            return mRows > 0 ? mOffsets.mCount / mRows : 0;
-        }
-
-        /// Words one pose of this deformer takes, which is what every mesh on it is given.
-        std::uint32_t getPoseWords() const { return poseWordsFor(mKind, mRows); }
+        bool operator==(const Morph& other) const = default;
     };
+
+    /// What poses one kind of mesh, a skin or a set of morph targets. Shared by every mesh built from one skin,
+    /// because `SceneUtil::RigGeometry` copies keep one `InfluenceData` between them, and by every copy of a face; a
+    /// deformer goes with its last mesh, and the slot it leaves is a rig of nothing.
+    struct Deformer
+    {
+        std::variant<Rig, Morph> mBy;
+
+        bool operator==(const Deformer& other) const = default;
+    };
+
+    /// Which kind `deformer` is, as a reader names what it met (`Deform`): never `Deform::None`.
+    Deform kindOf(const Deformer& deformer);
+
+    /// Vertices `deformer` moves, which every mesh on it must have exactly.
+    std::uint32_t vertexCountOf(const Deformer& deformer);
+
+    /// Words one pose of `deformer` takes, which is what every mesh on it is given.
+    std::uint32_t poseWordsOf(const Deformer& deformer);
 
     /// A skin as a mesh arrives with it: the run word per vertex, the influences those words
     /// name, and how many bones a pose has. Spans into the reader's own buffers, good for the
@@ -123,16 +142,16 @@ namespace Rtx
     /// What poses the meshes that deform: the deformers, and the pose each mesh on one holds.
     /// One type, because a deformer's rows, the runs behind it and the words each mesh was given
     /// have to be released in one order across five allocators. A mesh standing on a deformer is
-    /// one hold on its row. Every call takes the `MeshRange`, because which deformer poses a mesh
-    /// is the mesh's own fact. A row's holds are nought only between `addRig` or `addMorph` and
-    /// the stand `SceneDesc::addMesh` makes in the same call.
+    /// one hold on its row. Every call takes what the mesh holds of its deformer (`DeformedBy`), because which
+    /// deformer poses a mesh is the mesh's own fact. A row's holds are nought only between `addRig` or `addMorph`
+    /// and the stand `SceneDesc::addMesh` makes in the same call.
     class DeformerTable : public CountedRows<Deformer, DeformerIndex>
     {
     public:
         /// What poses `mesh`: its deformer's kind, or `Deform::None` for a mesh that stands.
         Deform kindOf(const MeshRange& mesh) const
         {
-            return mesh.deforms() ? rowAt(mesh.mDeformer).mKind : Deform::None;
+            return mesh.mDeformed.has_value() ? Rtx::kindOf(rowAt(mesh.mDeformed->mDeformer)) : Deform::None;
         }
 
         /// Holds the rows and the runs' tables at `room`, so no arrival up to it moves them.
@@ -157,7 +176,7 @@ namespace Rtx
         std::uint32_t getBindVertexCount() const { return mBindRuns.getEnd(); }
 
         /// The pose a mesh holds, in words.
-        std::span<const PoseWord> getMeshPose(const MeshRange& range) const;
+        std::span<const PoseWord> getMeshPose(const DeformedBy& mesh) const;
 
         /// Settles what `release` took out of the arrivals, so they can be read again.
         /// `SceneDesc::compact` calls it once a sweep's releases are done.
@@ -180,18 +199,18 @@ namespace Rtx
         /// The same for a morph's targets.
         DeformerIndex addMorph(const MorphSpec& morph);
 
-        /// Gives `range` the runs its kind needs, and counts one more mesh on the deformer it names.
-        /// Nothing for a mesh that stands. The words it hands out are zeroed, which a first pose
-        /// may equal — `MeshRange::mPosed` says why it counts regardless.
-        void stand(MeshRange& range);
+        /// Gives a mesh of `vertices` the runs `deformer`'s kind needs, and counts one more mesh on it. The words
+        /// it hands out are zeroed, which a first pose may equal — `DeformedBy::mPosed` says why it counts
+        /// regardless.
+        DeformedBy stand(DeformerIndex deformer, std::uint32_t vertices);
 
         /// Writes one mesh's pose, laid as `packRig` or `packWeights` lays it, over the words it
         /// holds. @return whether they differ from the ones it held.
-        bool pose(const MeshRange& range, std::span<const PoseWord> words);
+        bool pose(const DeformedBy& mesh, std::span<const PoseWord> words);
 
-        /// Gives a deforming mesh's runs back: its bind run, its pose run, and its deformer's
-        /// where this was the last mesh standing on it.
-        void release(MeshRange& range);
+        /// Gives back the runs a mesh of `vertices` was stood with: its bind run, its pose run, and its
+        /// deformer's where this was the last mesh standing on it.
+        void release(const DeformedBy& mesh, std::uint32_t vertices);
 
         /// Files `deformer` in a slot and among the arrivals.
         DeformerIndex take(const Deformer& deformer);

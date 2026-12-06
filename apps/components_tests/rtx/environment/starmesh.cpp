@@ -30,7 +30,6 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/world/nightsky.hpp>
-#include <components/vfs/pathutil.hpp>
 
 namespace Rtx
 {
@@ -133,8 +132,7 @@ namespace Rtx
 
             const NightSky::Patch& overhead = sky.mPatches[0];
             ASSERT_NE(overhead.mTexture, sNoRow) << "the sheet two nodes up was not found";
-            EXPECT_EQ(
-                scene.textures().getRows()[overhead.mTexture].mPath, VFS::Path::NormalizedView("textures/nebula.dds"));
+            EXPECT_EQ(pathOf(scene.textures().getRows()[overhead.mTexture]), "textures/nebula.dds");
 
             const osg::Vec3f placed = osg::Vec3f(0.0f, 1.0f, 0.0f) * turn;
             EXPECT_GT(placed.z(), 0.999f) << "the turn this test means stands the patch overhead";
@@ -148,8 +146,7 @@ namespace Rtx
 
             const NightSky::Patch& overridden = sky.mPatches[1];
             ASSERT_NE(overridden.mTexture, sNoRow);
-            EXPECT_EQ(scene.textures().getRows()[overridden.mTexture].mPath,
-                VFS::Path::NormalizedView("textures/warrior.dds"))
+            EXPECT_EQ(pathOf(scene.textures().getRows()[overridden.mTexture]), "textures/warrior.dds")
                 << "the parent's OVERRIDE gave way to the drawable's own";
         }
 

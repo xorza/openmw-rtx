@@ -97,7 +97,8 @@ namespace Rtx::Testing
             EXPECT_EQ(blocks.mMipped, 1u) << "one of the two brought a chain";
             EXPECT_EQ(census.mMet[static_cast<std::size_t>(TextureFormat::Unnamed)].mMet, 0u);
             for (const TextureRow& row : mScene.textures().getRows())
-                EXPECT_EQ(row.mFormat, TextureFormat::Bc1RgbaSrgb) << row.mPath << ": the row and the census disagree";
+                EXPECT_EQ(std::get<FileTexture>(row.mSource).mFormat, TextureFormat::Bc1RgbaSrgb)
+                    << pathOf(row) << ": the row and the census disagree";
 
             mScene.clearPlacement();
             walk(*root, 0, 1);

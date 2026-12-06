@@ -10,6 +10,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 
 #include <osg/Array>
 #include <osg/BoundingBox>
@@ -90,7 +91,7 @@ namespace Rtx
 
             // Nothing else in the map is re-read: the whole point of it is that a crate met again is
             // the crate already uploaded, and a cell is tens of thousands of these a frame.
-            if (read.mDeform == Deform::None && !range.deforms())
+            if (read.mDeform == Deform::None && !range.mDeformed.has_value())
             {
                 ++stats.mMeshesReused;
                 mMeshes.stamp(known);
@@ -110,7 +111,8 @@ namespace Rtx
             // deformer and not "no deformer" on both sides, because a rig read standing before its
             // skeleton resolved holds none, and a rig read after it that has none yet would equal
             // it.
-            if (vertices == range.mVertices.mCount && held.mIndex != sNoRow && held.mIndex == range.mDeformer)
+            if (vertices == range.mVertices.mCount && held.mIndex != sNoRow && range.mDeformed.has_value()
+                && held.mIndex == range.mDeformed->mDeformer)
             {
                 ++stats.mMeshesReused;
                 mMeshes.stamp(known);
@@ -188,22 +190,26 @@ namespace Rtx
     bool MeshResolver::fits(const DeformerIndex slot, const DrawableRead& read) const
     {
         const Deformer& held = mScene.deformers().getRows()[slot];
-        if (held.mKind != read.mDeform)
-            return false;
 
-        // The rows a pose is packed into: a skin whose bones changed under one source, or a set of
+        // The kind, and the rows a pose is packed into: a skin whose bones changed under one source, or a set of
         // targets that grew under one base, is a pose of another length over the held run.
         switch (read.mDeform)
         {
             case Deform::Rig:
-                return held.mRows == read.mRig->getInfluenceData()->mBones.size();
+            {
+                const Rig* const rig = std::get_if<Rig>(&held.mBy);
+                return rig != nullptr && rig->mBones == read.mRig->getInfluenceData()->mBones.size();
+            }
             case Deform::Morph:
-                return held.mRows == read.mMorph->getMorphTargetList().size();
+            {
+                const Morph* const morph = std::get_if<Morph>(&held.mBy);
+                return morph != nullptr && morph->mTargets == read.mMorph->getMorphTargetList().size();
+            }
             case Deform::None:
                 break;
         }
 
-        return true;
+        return false;
     }
 
     MeshIndex MeshResolver::adopt(const osg::Drawable& drawable, const PackedMesh& reading)
@@ -225,7 +231,7 @@ namespace Rtx
             // A template's drawable is never the walk's where the walk poses it: the walk meets clones, and a clone
             // of a deforming drawable is a deep copy at another address. So what the map holds under
             // this key stands.
-            assert(!mScene.meshes().getRows()[known->second.mRow.get()].deforms()
+            assert(!mScene.meshes().getRows()[known->second.mRow.get()].mDeformed.has_value()
                 && "a reading adopted under a drawable the mirror poses");
 
             ++stats.mMeshesReused;
@@ -278,7 +284,7 @@ namespace Rtx
         // as a mesh stands on it.
         const std::size_t vertices = reading.mPositions.size();
         const Held held = holdDeformer(read);
-        if (held.mIndex != sNoRow && mScene.deformers().getRows()[held.mIndex].getVertexCount() == vertices)
+        if (held.mIndex != sNoRow && vertexCountOf(mScene.deformers().getRows()[held.mIndex]) == vertices)
         {
             stampDeformer(held);
             return mScene.addMesh(reading, held.mIndex);
@@ -442,7 +448,7 @@ namespace Rtx
         // are active, which an update may not. A body held a frame is the nearest the trace can come without building
         // its structure again.
         mScene.refusals().refuse(Refused::Mesh, drawable.getName(), "its pose is not a finite number");
-        if (mScene.meshes().getRows()[mesh].mPosed)
+        if (mScene.meshes().getRows()[mesh].mDeformed.value().mPosed)
             return;
 
         mPoseScratch.assign(mScene.getMeshPose(mesh).size(), PoseWord{});

@@ -5,7 +5,10 @@
 #include <cstddef>
 #include <format>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <utility>
+#include <variant>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/image/textureformat.hpp>
@@ -49,10 +52,10 @@ namespace Rtx
         const auto as = static_cast<std::size_t>(encoding);
         const auto at = static_cast<std::size_t>(wrap);
 
-        const auto known = mPathIndex.find(path);
-        if (known != mPathIndex.end() && known->second[as][at] != sNoRow)
+        if (const auto known = mPathIndex.find(path.value());
+            known != mPathIndex.end() && known->second.mSlots[as][at] != sNoRow)
         {
-            const TextureIndex standing = known->second[as][at];
+            const TextureIndex standing = known->second.mSlots[as][at];
             if (rowAt(standing).mRest.mResting)
                 wake(standing, image, partner);
             return standing;
@@ -61,27 +64,29 @@ namespace Rtx
         if (!hasRoom())
             return sNoRow;
 
+        // Found again, and after the room was made: it may have been made by freeing a slot that rested, the
+        // path's own under another wrap or encoding among them, which takes the path's entry out of the lookup and
+        // moves the others.
+        auto held = mPathIndex.find(path.value());
+        if (held == mPathIndex.end())
+        {
+            const PathChars::Kept kept = mPathChars.keep(path.value());
+            PathHeld fresh{ .mSlots{}, .mChars = kept.mRun };
+            for (auto& slots : fresh.mSlots)
+                slots.fill(sNoRow);
+            held = mPathIndex.try_emplace(kept.mPath, fresh).first;
+        }
+
         const TextureFormat format = image != nullptr ? readFormat(*image, encoding) : TextureFormat::Unnamed;
         const TextureIndex index = takeSlot(TextureRow{
-            .mKind = TextureKind::File,
-            .mPath = VFS::Path::Normalized(path),
+            .mSource = FileTexture{ .mPath = held->first, .mImage = image, .mPartner = partner, .mFormat = format },
             .mWrap = wrap,
             .mEncoding = encoding,
-            .mImage = image,
-            .mPartner = partner,
-            .mFormat = format,
         });
+        held->second.mSlots[as][at] = index;
 
         if (image != nullptr)
             mFormats.count(format, image->getNumMipmapLevels() > 1, image->getPixelFormat());
-
-        // Found again, and after the slot was taken: the room may have been made by freeing a slot that rested, the
-        // path's own under another wrap or encoding among them, which takes the path's entry out of the lookup and
-        // moves the others.
-        FileSlots none;
-        for (auto& slots : none)
-            slots.fill(sNoRow);
-        mPathIndex.try_emplace(VFS::Path::Normalized(path), none).first->second[as][at] = index;
 
         return index;
     }
@@ -106,37 +111,41 @@ namespace Rtx
     TextureIndex TextureTable::addSpriteLight(const TextureIndex source)
     {
         assert(isLive(source) && "a bake of a slot nothing stands in");
-        assert(rowAt(source).mKind == TextureKind::File && "a bake of a bake");
+        assert(std::holds_alternative<FileTexture>(rowAt(source).mSource) && "a bake of a bake");
         assert(rowAt(source).mEncoding == TextureEncoding::Colour && "a bake of a file that is no colour");
+        assert(!rowAt(source).mRest.mResting && "a bake of a file nothing holds, which the room for it may free");
 
-        if (const TextureIndex known = rowAt(source).mSpriteLight; known != sNoRow)
+        const std::string_view path = std::get<FileTexture>(rowAt(source).mSource).mPath;
+        if (const TextureIndex known = std::get<FileTexture>(rowAt(source).mSource).mSpriteLight; known != sNoRow)
             return known;
 
         const TextureIndex index = takeBaked(TextureRow{
-            .mKind = TextureKind::SpriteLight,
-            .mPath = rowAt(source).mPath,
-            .mBakedFrom = source,
+            .mSource = SpriteLightTexture{ .mPath = path, .mBakedFrom = source },
             .mEncoding = TextureEncoding::Colour,
         });
-        // Read again, since a slot taken may have moved the rows.
-        if (index != sNoRow)
-            rowAt(source).mSpriteLight = index;
+        if (index == sNoRow)
+            return sNoRow;
+
+        // Read again, since a slot taken may have moved the rows. The bake is one more name on the path, whose
+        // characters it reads once its source has gone.
+        std::get<FileTexture>(rowAt(source).mSource).mSpriteLight = index;
+        const auto held = mPathIndex.find(path);
+        Crash::contract(held != mPathIndex.end(), "a file slot the path index does not know");
+        ++held->second.mBakes;
         return index;
     }
 
-    TextureIndex TextureTable::addGround(const MaterialIndex material, const TextureKind kind)
+    TextureIndex TextureTable::addGround(const MaterialIndex material, const GroundMap map)
     {
         assert(material != sNoRow && "a ground composite names its material");
-        assert((kind == TextureKind::GroundAlbedo || kind == TextureKind::GroundGloss) && "a ground is one of two");
 
-        const std::size_t side = kind == TextureKind::GroundGloss ? 1 : 0;
+        const auto side = static_cast<std::size_t>(map);
         if (mGroundIndex.holds(material) && mGroundIndex[material][side] != sNoRow)
             return mGroundIndex[material][side];
 
         const TextureIndex index = takeBaked(TextureRow{
-            .mKind = kind,
-            .mGroundOf = material,
-            .mEncoding = kind == TextureKind::GroundGloss ? TextureEncoding::Data : TextureEncoding::Colour,
+            .mSource = GroundTexture{ .mGroundOf = material, .mMap = map },
+            .mEncoding = map == GroundMap::Gloss ? TextureEncoding::Data : TextureEncoding::Colour,
         });
         if (index == sNoRow)
             return sNoRow;
@@ -165,7 +174,7 @@ namespace Rtx
         // **A file the device stands rests, keeping its slot**, so residency may keep what stands and a take of it
         // finds it there; anything else goes now, a bake among it, since its source stands beside it.
         const TextureRow& row = rowAt(texture);
-        if (row.mKind == TextureKind::File && row.mStands)
+        if (std::holds_alternative<FileTexture>(row.mSource) && row.mStands)
             rest(texture);
         else
             release(texture);
@@ -202,14 +211,15 @@ namespace Rtx
 
     void TextureTable::rest(const TextureIndex slot)
     {
-        TextureRow& row = rowAt(slot);
-        assert(row.mKind == TextureKind::File && "only a file rests");
+        auto* const file = std::get_if<FileTexture>(&rowAt(slot).mSource);
+        assert(file != nullptr && "only a file rests");
 
         // The census counts what the host keeps, and the host keeps nothing of a slot that rests.
-        if (row.mImage != nullptr)
-            mFormats.discount(row.mFormat, row.mImage->getNumMipmapLevels() > 1);
-        row.mImage = nullptr;
-        row.mPartner = nullptr;
+        if (file->mImage != nullptr)
+            mFormats.discount(file->mFormat, file->mImage->getNumMipmapLevels() > 1);
+        file->mImage = nullptr;
+        file->mPartner = nullptr;
+        file->mFormat = TextureFormat::Unnamed;
 
         restRow(slot);
         ++mRoomMade;
@@ -218,13 +228,23 @@ namespace Rtx
     void TextureTable::wake(const TextureIndex slot, const osg::Image* const image, const osg::Image* const partner)
     {
         TextureRow& row = rowAt(slot);
+        auto* const file = std::get_if<FileTexture>(&row.mSource);
+        assert(file != nullptr && "only a file rests, and only one that rests wakes");
         wakeRow(slot);
 
         // The taker's images, which a rebuild describes the slot from; the device stands them already.
-        row.mImage = image;
-        row.mPartner = partner;
+        file->mImage = image;
+        file->mPartner = partner;
+        file->mFormat = image != nullptr ? readFormat(*image, row.mEncoding) : TextureFormat::Unnamed;
         if (image != nullptr)
-            mFormats.count(row.mFormat, image->getNumMipmapLevels() > 1, image->getPixelFormat());
+            mFormats.count(file->mFormat, image->getNumMipmapLevels() > 1, image->getPixelFormat());
+    }
+
+    void TextureTable::releasePath(const SteadyMap<std::string_view, PathHeld>::iterator held)
+    {
+        const Run chars = held->second.mChars;
+        mPathIndex.erase(held);
+        mPathChars.release(chars);
     }
 
     void TextureTable::release(const TextureIndex texture)
@@ -239,37 +259,49 @@ namespace Rtx
 
         // The name leaves the lookup with the slot, or the next reference to it resolves to a slot
         // nothing is standing in.
-        switch (row.mKind)
-        {
-            case TextureKind::File:
-            {
-                const auto known = mPathIndex.find(row.mPath);
-                Crash::contract(known != mPathIndex.end(), "a file slot the path index does not know");
-                FileSlots& held = known->second;
-                held[static_cast<std::size_t>(row.mEncoding)][static_cast<std::size_t>(row.mWrap)] = sNoRow;
-                if (std::ranges::all_of(held, [](const auto& slots) {
-                        return std::ranges::all_of(slots, [](const TextureIndex slot) { return slot == sNoRow; });
-                    }))
-                    mPathIndex.erase(known);
-                if (row.mImage != nullptr)
-                    mFormats.discount(row.mFormat, row.mImage->getNumMipmapLevels() > 1);
-                break;
-            }
-            case TextureKind::SpriteLight:
-                // Its source no longer names it, where the source still stands and is the tenant it was baked from.
-                if (isLive(row.mBakedFrom) && rowAt(row.mBakedFrom).mSpriteLight == texture)
-                    rowAt(row.mBakedFrom).mSpriteLight = sNoRow;
-                break;
-            case TextureKind::GroundAlbedo:
-            case TextureKind::GroundGloss:
-            {
-                const std::size_t side = row.mKind == TextureKind::GroundGloss ? 1 : 0;
-                Crash::contract(mGroundIndex.holds(row.mGroundOf) && mGroundIndex[row.mGroundOf][side] == texture,
-                    "a ground slot the ground index does not know");
-                mGroundIndex[row.mGroundOf][side] = sNoRow;
-                break;
-            }
-        }
+        const auto named = [](const PathHeld& held) {
+            return held.mBakes > 0 || std::ranges::any_of(held.mSlots, [](const auto& slots) {
+                return std::ranges::any_of(slots, [](const TextureIndex slot) { return slot != sNoRow; });
+            });
+        };
+        std::visit(
+            [&]<class Source>(const Source& source) {
+                if constexpr (std::is_same_v<Source, FileTexture>)
+                {
+                    const auto held = mPathIndex.find(source.mPath);
+                    Crash::contract(held != mPathIndex.end(), "a file slot the path index does not know");
+                    held->second.mSlots[static_cast<std::size_t>(row.mEncoding)][static_cast<std::size_t>(row.mWrap)]
+                        = sNoRow;
+                    if (source.mImage != nullptr)
+                        mFormats.discount(source.mFormat, source.mImage->getNumMipmapLevels() > 1);
+                    if (!named(held->second))
+                        releasePath(held);
+                }
+                else if constexpr (std::is_same_v<Source, SpriteLightTexture>)
+                {
+                    // Its source no longer names it, where the source still stands and is the tenant it was baked
+                    // from.
+                    if (isLive(source.mBakedFrom))
+                        if (auto* const file = std::get_if<FileTexture>(&rowAt(source.mBakedFrom).mSource);
+                            file != nullptr && file->mSpriteLight == texture)
+                            file->mSpriteLight = sNoRow;
+                    const auto held = mPathIndex.find(source.mPath);
+                    Crash::contract(held != mPathIndex.end(), "a bake of a path the path index does not know");
+                    --held->second.mBakes;
+                    if (!named(held->second))
+                        releasePath(held);
+                }
+                else
+                {
+                    static_assert(std::is_same_v<Source, GroundTexture>);
+                    const auto side = static_cast<std::size_t>(source.mMap);
+                    Crash::contract(
+                        mGroundIndex.holds(source.mGroundOf) && mGroundIndex[source.mGroundOf][side] == texture,
+                        "a ground slot the ground index does not know");
+                    mGroundIndex[source.mGroundOf][side] = sNoRow;
+                }
+            },
+            row.mSource);
 
         row = TextureRow{};
         freeRow(texture);
@@ -277,19 +309,29 @@ namespace Rtx
         ++mRoomMade;
     }
 
-    std::string TextureRow::getName() const
+    std::string_view pathOf(const TextureRow& row)
     {
-        switch (mKind)
-        {
-            case TextureKind::File:
-                return std::string(mPath.value());
-            case TextureKind::SpriteLight:
-                return std::format("the light of {}", mPath.value());
-            case TextureKind::GroundAlbedo:
-                return std::format("the ground of material {}", mGroundOf.at());
-            case TextureKind::GroundGloss:
-                return std::format("the ground gloss of material {}", mGroundOf.at());
-        }
+        if (const auto* const file = std::get_if<FileTexture>(&row.mSource))
+            return file->mPath;
+        if (const SpriteLightTexture* const bake = std::get_if<SpriteLightTexture>(&row.mSource))
+            return bake->mPath;
         return {};
+    }
+
+    const osg::Image* imageOf(const TextureRow& row)
+    {
+        const auto* const file = std::get_if<FileTexture>(&row.mSource);
+        return file != nullptr ? file->mImage.get() : nullptr;
+    }
+
+    std::string nameOf(const TextureRow& row)
+    {
+        if (const auto* const file = std::get_if<FileTexture>(&row.mSource))
+            return std::string(file->mPath);
+        if (const SpriteLightTexture* const bake = std::get_if<SpriteLightTexture>(&row.mSource))
+            return std::format("the light of {}", bake->mPath);
+        const auto& ground = std::get<GroundTexture>(row.mSource);
+        return std::format(
+            "the ground{} of material {}", ground.mMap == GroundMap::Gloss ? " gloss" : "", ground.mGroundOf.at());
     }
 }

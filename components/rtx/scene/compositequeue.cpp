@@ -173,7 +173,7 @@ namespace Rtx
             // A table with no room left keeps the chunk on its stack, which the shader sums at the
             // hit as it does for every chunk still waiting, and keeps its place in line: dropped, it
             // would never ask again, because its material is not written again.
-            const TextureIndex slot = scene.textures().addGround(asked.mMaterial, TextureKind::GroundAlbedo);
+            const TextureIndex slot = scene.textures().addGround(asked.mMaterial, GroundMap::Albedo);
             if (slot == sNoRow)
             {
                 putBack(asked);
@@ -187,7 +187,7 @@ namespace Rtx
             // A table with room for the albedo and not the gloss flattens the chunk with no lobe,
             // which is what it was before it could have one.
             if (reflects(scene, given.mLayers))
-                given.mSpecular = scene.textures().addGround(asked.mMaterial, TextureKind::GroundGloss);
+                given.mSpecular = scene.textures().addGround(asked.mMaterial, GroundMap::Gloss);
 
             scene.setMaterial(asked.mMaterial, given);
             ++finished;

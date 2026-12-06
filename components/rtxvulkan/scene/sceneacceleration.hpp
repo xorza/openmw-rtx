@@ -221,7 +221,7 @@ namespace Rtx
 
         /// Every deforming mesh's vertices as the frame tracing them sees them: what `SkinPass`
         /// writes into every copy on arrival, and afterwards every frame a body moves. Indexed by
-        /// `MeshRange::mBindOffset`, so the table is as long as the bodies rather than the cell — a
+        /// `DeformedBy::mBindOffset`, so the table is as long as the bodies rather than the cell — a
         /// static mesh's vertices are `SceneBuffers`'. Blocked, so a scene that grows keeps the
         /// poses it was given: a pose is on the device and nowhere else. A hit on a body reads its
         /// triangle's corners out of the copy this frame traces (`trianglePositions`), and where it

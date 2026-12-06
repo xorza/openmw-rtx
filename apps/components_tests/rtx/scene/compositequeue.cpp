@@ -114,9 +114,9 @@ namespace Rtx
                 const Material& given = scene.materials().getRows()[chunk];
                 const TextureIndex baked = given.mDiffuse;
                 ASSERT_NE(baked, sNoRow) << "the chunk still shades from its stack";
-                EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, chunk)
+                EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mGroundOf, chunk)
                     << "the slot the chunk was given is not named as its ground";
-                EXPECT_EQ(scene.textures().getRows()[baked].mKind, TextureKind::GroundAlbedo);
+                EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mMap, GroundMap::Albedo);
 
                 // **The row says what the slot is read as**, and the description reads the row: the albedo a
                 // colour, the gloss data. A row saying colour beside a description saying data would make the
@@ -127,8 +127,10 @@ namespace Rtx
                 {
                     ASSERT_NE(given.mSpecular, sNoRow) << "a chunk that reflects was given no gloss";
                     EXPECT_NE(given.mSpecular, baked);
-                    EXPECT_EQ(scene.textures().getRows()[given.mSpecular].mGroundOf, chunk);
-                    EXPECT_EQ(scene.textures().getRows()[given.mSpecular].mKind, TextureKind::GroundGloss)
+                    EXPECT_EQ(
+                        std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mGroundOf, chunk);
+                    EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mMap,
+                        GroundMap::Gloss)
                         << "the gloss is named as the albedo";
                     EXPECT_EQ(scene.textures().getRows()[given.mSpecular].mEncoding, TextureEncoding::Data);
                 }
@@ -234,7 +236,7 @@ namespace Rtx
             EXPECT_EQ(frame(queue, scene, layers), 1u);
             const TextureIndex baked = scene.materials().getRows()[chunks[0]].mDiffuse;
             ASSERT_NE(baked, sNoRow);
-            EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, chunks[0]);
+            EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mGroundOf, chunks[0]);
             EXPECT_EQ(frame(queue, scene, layers), 0u);
         }
 
@@ -376,7 +378,7 @@ namespace Rtx
             EXPECT_EQ(queue.advance(scene, Layers{}), 1u);
             const TextureIndex baked = scene.materials().getRows()[chunk].mDiffuse;
             ASSERT_NE(baked, sNoRow);
-            EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, chunk);
+            EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mGroundOf, chunk);
         }
 
         /// **A chunk the texture table refuses keeps its place, and the queue asks again only once the table frees a
@@ -445,7 +447,7 @@ namespace Rtx
 
             const Material& given = scene.materials().getRows()[chunk];
             ASSERT_NE(given.mDiffuse, sNoRow);
-            EXPECT_EQ(textures.getRows()[given.mDiffuse].mKind, TextureKind::GroundAlbedo);
+            EXPECT_EQ(std::get<GroundTexture>(textures.getRows()[given.mDiffuse].mSource).mMap, GroundMap::Albedo);
             EXPECT_EQ(given.mSpecular, sNoRow) << "a gloss with no room was named";
             EXPECT_EQ(frame(queue, scene), 0u) << "a chunk flattened with no lobe asked again";
         }

@@ -369,7 +369,8 @@ namespace Rtx
 
         // A converted slot is its pair's: one taken beside another partner is that pair's, and this pair
         // keeps one of its own beside it.
-        if (partner != nullptr && !taken->empty() && mScene.textures().getRows()[taken->get()].mPartner != partner)
+        if (partner != nullptr && !taken->empty()
+            && std::get<FileTexture>(mScene.textures().getRows()[taken->get()].mSource).mPartner != partner)
         {
             const auto other = std::ranges::find_if(held.mOtherPairs, [&](const HeldTexture::OtherPair& pair) {
                 return pair.mPartner == partner && pair.mEncoding == encoding && pair.mWrap == use.mWrap;

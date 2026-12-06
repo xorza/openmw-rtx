@@ -112,6 +112,7 @@ target_sources(
         rtx/scene/lightgrid.cpp
         rtx/scene/mesharrivals.cpp
         rtx/scene/packedstreams.cpp
+        rtx/scene/pathchars.cpp
         rtx/scene/placementkey.cpp
         rtx/scene/refusals.cpp
         rtx/scene/residentrows.cpp

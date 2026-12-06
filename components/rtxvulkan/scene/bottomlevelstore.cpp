@@ -276,15 +276,16 @@ namespace Rtx
             // positions a hit reads its corners from, so structure and hit hold the same numbers. A run never
             // straddles a block, so its first vertex's address covers it. Indices are mesh-local, so each structure
             // is handed its slice of the shared buffers and addresses vertex zero as its own first vertex.
-            const VkDeviceAddress vertices = mesh.deforms() ? executing.mPoses.addressOf(mesh.mBindOffset)
-                                                            : executing.mPositions.addressOf(mesh.mVertices.mOffset);
+            const VkDeviceAddress vertices = mesh.mDeformed.has_value()
+                ? executing.mPoses.addressOf(mesh.mDeformed->mBindOffset)
+                : executing.mPositions.addressOf(mesh.mVertices.mOffset);
             mBuild.mGeometries[at]
                 = describeTriangles(mesh, vertices, executing.mIndices.addressOf(mesh.mIndices.mOffset));
             mBuild.mBuilds[at] = VkAccelerationStructureBuildGeometryInfoKHR{
                 .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
                 .pNext = nullptr,
                 .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = buildFlagsOf(mesh.deforms() ? StructureMotion::Refit : StructureMotion::Still),
+                .flags = buildFlagsOf(mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still),
                 .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
                 .srcAccelerationStructure = VK_NULL_HANDLE,
                 .dstAccelerationStructure = VK_NULL_HANDLE,
@@ -313,7 +314,7 @@ namespace Rtx
             // Kept so a refit of this one mesh asks the driver nothing again: the same geometry describes it. The
             // build's own scratch beside it, for the rota that builds a refitted structure whole again.
             Row& row = mRows[op.mMesh];
-            row.mUpdatable = mesh.deforms();
+            row.mUpdatable = mesh.mDeformed.has_value();
             row.mUpdateScratch = row.mUpdatable ? sizes.updateScratchSize : 0;
             row.mBuildScratch = sizes.buildScratchSize;
             row.mRebuiltAt = executing.mPlacement;

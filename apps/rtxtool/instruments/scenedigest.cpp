@@ -7,6 +7,8 @@
 #include <span>
 #include <string_view>
 #include <tuple>
+#include <type_traits>
+#include <variant>
 #include <vector>
 
 #include <osg/BoundingBox>
@@ -27,7 +29,6 @@
 #include <components/rtx/scene/sprite.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/skinning.h>
-#include <components/vfs/pathutil.hpp>
 
 namespace RtxTool
 {
@@ -56,7 +57,7 @@ namespace RtxTool
                 return;
 
             const Rtx::TextureRow& row = scene.textures().getRows()[texture];
-            const std::string_view path = row.mPath.value();
+            const std::string_view path = Rtx::pathOf(row);
             digest.add(std::span<const char>(path.data(), path.size()));
             digest.add(row.mWrap);
 
@@ -217,13 +218,16 @@ namespace RtxTool
         /// out; the meshes column adds it where set, so a scene with none digests to the words on record. So are its
         /// key, the key of the indices it shares and its UV density, which its vertices and indices make and their
         /// columns digest, and its place in the rest, which no frame reads; whether it rests and what it stands are
-        /// digested.
+        /// digested. What it holds of its deformer is said field by field, a mesh that stands saying no row and
+        /// noughts, which is the words on record.
         auto fieldsOf(const Rtx::MeshRange& mesh)
         {
-            const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformer,
-                bindOffset, poseOffset, posed, bounds, uvDensity, key, stands, rest] = mesh;
-            return std::tie(vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset, posed,
-                bounds, stands, rest.mResting);
+            const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformed, bounds,
+                uvDensity, key, stands, rest] = mesh;
+            const auto& [deformer, bindOffset, poseOffset, posed]
+                = deformed.has_value() ? *deformed : Rtx::DeformedBy{ .mDeformer = Rtx::sNoRow };
+            return std::tuple(vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset,
+                posed, bounds, stands, rest.mResting);
         }
 
         auto fieldsOf(const Rtx::MeshInstance& instance)
@@ -233,11 +237,32 @@ namespace RtxTool
             return std::tie(transform, mesh, material, tier, opacity, instanceClass, clockwise, lampBody, stander, key);
         }
 
-        /// Field by field, because the kind is a byte and the row carries padding after it.
-        auto fieldsOf(const Rtx::Deformer& deformer)
+        /// A deformer in one order of fields whichever kind it is, the runs it has none of empty: the words a digest
+        /// of it is.
+        struct FlatDeformer
         {
-            const auto& [kind, runs, influences, offsets, rows] = deformer;
-            return std::tie(kind, runs, influences, offsets, rows);
+            Rtx::Deform mKind = Rtx::Deform::None;
+            Rtx::Run mRuns{};
+            Rtx::Run mInfluences{};
+            Rtx::Run mOffsets{};
+            std::uint32_t mRows = 0;
+        };
+
+        FlatDeformer flatten(const Rtx::Deformer& deformer)
+        {
+            return std::visit(
+                [&]<class By>(const By& by) {
+                    if constexpr (std::is_same_v<By, Rtx::Rig>)
+                        return FlatDeformer{ .mKind = Rtx::Deform::Rig,
+                            .mRuns = by.mRuns,
+                            .mInfluences = by.mInfluences,
+                            .mRows = by.mBones };
+                    else
+                        return FlatDeformer{
+                            .mKind = Rtx::Deform::Morph, .mOffsets = by.mOffsets, .mRows = by.mTargets
+                        };
+                },
+                deformer.mBy);
         }
 
         void addFields(Misc::HashState& digest, const auto& fields)
@@ -300,9 +325,9 @@ namespace RtxTool
             shape.add(mesh.mVertices.empty() ? Misc::DigestWords{} : scene.meshes().getDigest(at).mTriangles);
             const Rtx::DeformerTable& deformers = scene.deformers();
             shape.add(deformers.kindOf(mesh));
-            if (mesh.deforms())
+            if (mesh.mDeformed.has_value())
             {
-                const Rtx::Deformer& deformer = deformers.getRows()[mesh.mDeformer];
+                const FlatDeformer deformer = flatten(deformers.getRows()[mesh.mDeformed->mDeformer]);
                 shape.add(deformer.mRows);
                 shape.add(deformer.mRuns.in(deformers.getRuns()));
                 shape.add(deformer.mInfluences.in(deformers.getInfluences()));
@@ -349,8 +374,8 @@ namespace RtxTool
             addMaterial(placement, scene, material);
             placement.add(mShapes[mesh]);
             const Rtx::MeshRange& range = meshes[mesh];
-            if (range.deforms())
-                placement.add(scene.deformers().getMeshPose(range));
+            if (range.mDeformed.has_value())
+                placement.add(scene.deformers().getMeshPose(*range.mDeformed));
             whole.add(placement);
         }
 
@@ -504,14 +529,46 @@ namespace RtxTool
         Column textures(mScratch);
         for (const Rtx::TextureRow& row : scene.textures().getRows())
         {
-            const auto& [kind, path, groundOf, bakedFrom, spriteLight, wrap, encoding, image, partner, format, stands,
-                rest, asks] = row;
+            const auto& [source, wrap, encoding, stands, rest, asks] = row;
             const auto& [resting, waitingAt, restedBefore, restedAfter] = rest;
-            const std::string_view name = path.value();
+            const std::string_view name = Rtx::pathOf(row);
             textures.add(std::span<const char>(name.data(), name.size()));
             textures.add(static_cast<std::uint32_t>(name.size()));
 
-            textures.add(static_cast<std::uint32_t>(kind));
+            // **One word a fact in one order, whatever the row is made from**, a fact its source has none of as no
+            // row: the file's, the bake's, the albedo's and the gloss's are 0 to 3, as a record made before the
+            // sources were told apart by type numbers them.
+            auto kind = static_cast<std::uint32_t>(source.index());
+            Rtx::MaterialIndex groundOf = Rtx::sNoRow;
+            Rtx::TextureIndex bakedFrom = Rtx::sNoRow;
+            Rtx::TextureIndex spriteLight = Rtx::sNoRow;
+            Rtx::TextureFormat format = Rtx::TextureFormat::Unnamed;
+            std::visit(
+                [&]<class Source>(const Source& made) {
+                    if constexpr (std::is_same_v<Source, Rtx::FileTexture>)
+                    {
+                        const auto& [path, image, partner, read, light] = made;
+                        format = read;
+                        spriteLight = light;
+                        static_cast<void>(path);
+                        static_cast<void>(image);
+                        static_cast<void>(partner);
+                    }
+                    else if constexpr (std::is_same_v<Source, Rtx::SpriteLightTexture>)
+                    {
+                        const auto& [path, from] = made;
+                        bakedFrom = from;
+                        static_cast<void>(path);
+                    }
+                    else
+                    {
+                        const auto& [of, map] = made;
+                        groundOf = of;
+                        kind += static_cast<std::uint32_t>(map);
+                    }
+                },
+                source);
+            textures.add(kind);
             textures.add(groundOf.at());
             textures.add(bakedFrom.at());
             textures.add(spriteLight.at());
@@ -523,8 +580,6 @@ namespace RtxTool
             textures.add(static_cast<std::uint32_t>(waitingAt));
             textures.add(restedBefore.at());
             textures.add(restedAfter.at());
-            static_cast<void>(image);
-            static_cast<void>(partner);
         }
         take(ScenePart::Textures, textures.take());
 
@@ -544,7 +599,10 @@ namespace RtxTool
         // which live on the device and nowhere here, so these are what stands for them.
         Column deformers(mScratch);
         for (const Rtx::Deformer& deformer : scene.deformers().getRows())
-            deformers.addFields(fieldsOf(deformer));
+        {
+            const FlatDeformer flat = flatten(deformer);
+            deformers.addFields(std::tie(flat.mKind, flat.mRuns, flat.mInfluences, flat.mOffsets, flat.mRows));
+        }
         deformers.add(scene.deformers().getRuns());
         deformers.add(scene.deformers().getInfluences());
         deformers.add(scene.deformers().getMorphOffsets());

@@ -11,6 +11,7 @@
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -24,6 +25,7 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/sceneholds.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
@@ -31,6 +33,7 @@
 #include <components/misc/hashstate.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/common/runs.hpp>
+#include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
@@ -343,29 +346,38 @@ namespace Rtx
             EXPECT_EQ(pastColours[1].mRedGreen, 0x7BFF0000u);
         }
 
-        /// **A file met and a chunk flattened take nothing from the heap**, in a scene made with its room: the path's
-        /// lookup is a steady map's entry and a ground's slots a row its material indexes, where each was a node of a
-        /// map, taken on the frame a cell arrived with hundreds of them. A path of fourteen characters, which a
-        /// string holds in itself; the same again finds its slot, and so does the ground's.
+        /// **A file met, its bake and a chunk flattened take nothing from the heap**, in a scene made with its room:
+        /// the path is kept once, in the table's own characters, which its lookup and its rows all name, and a
+        /// ground's slots are a row its material indexes, where each was a node of a map and a path a string a row
+        /// and a string a lookup, taken on the frame a cell arrived with hundreds of them. A path of forty-two
+        /// characters, as content's run, where one a string holds in itself proved nothing; the same again finds
+        /// its slot, and so does the ground's.
         TEST(RtxSceneDescTest, aFileMetAndAChunkFlattenedTakeNothingFromTheHeap)
         {
             SceneIdentities identities;
             SceneDesc scene(identities, sWorldRoom);
             TextureTable& textures = scene.textures();
-            constexpr VFS::Path::NormalizedView path("textures/a.dds");
+            constexpr VFS::Path::NormalizedView path("textures/tx_wood_brown_shelf_corner_01.dds");
+            static_assert(path.value().size() == 42);
             TextureIndex file;
+            TextureIndex bake;
             TextureIndex ground;
             EXPECT_EQ(Testing::allocationsIn([&] {
                 file = textures.add(path);
-                ground = textures.addGround(MaterialIndex(40), TextureKind::GroundAlbedo);
+                bake = textures.addSpriteLight(file);
+                ground = textures.addGround(MaterialIndex(40), GroundMap::Albedo);
             }),
                 0u);
             ASSERT_NE(file, sNoRow);
+            ASSERT_NE(bake, sNoRow);
             ASSERT_NE(ground, sNoRow);
+            EXPECT_EQ(pathOf(textures.getRows()[file]), path.value());
+            EXPECT_EQ(pathOf(textures.getRows()[bake]).data(), pathOf(textures.getRows()[file]).data())
+                << "the bake keeps a copy of its file's path";
             EXPECT_EQ(textures.add(path), file);
-            EXPECT_EQ(textures.addGround(MaterialIndex(40), TextureKind::GroundAlbedo), ground);
-            EXPECT_NE(textures.addGround(MaterialIndex(40), TextureKind::GroundGloss), ground);
-            EXPECT_NE(textures.addGround(MaterialIndex(7), TextureKind::GroundAlbedo), ground)
+            EXPECT_EQ(textures.addGround(MaterialIndex(40), GroundMap::Albedo), ground);
+            EXPECT_NE(textures.addGround(MaterialIndex(40), GroundMap::Gloss), ground);
+            EXPECT_NE(textures.addGround(MaterialIndex(7), GroundMap::Albedo), ground)
                 << "a material below the one first met";
         }
 
@@ -425,7 +437,7 @@ namespace Rtx
                 ASSERT_EQ(textures.add(names[at]).at(), at);
 
             EXPECT_EQ(textures.add(names.back()), sNoRow);
-            EXPECT_EQ(textures.addGround(MaterialIndex(1), TextureKind::GroundAlbedo), sNoRow);
+            EXPECT_EQ(textures.addGround(MaterialIndex(1), GroundMap::Albedo), sNoRow);
             EXPECT_EQ(textures.getRefused(), 2u);
             EXPECT_EQ(textures.getRoomMade(), 0u);
             EXPECT_EQ(textures.add(names[7]), TextureIndex(7)) << "a texture that stands takes no slot";
@@ -825,8 +837,8 @@ namespace Rtx
 
             // The rig's tables: four run words and one influence, and one bone per mesh on it.
             ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[mRig].getVertexCount(), 4u);
-            EXPECT_EQ(mScene.deformers().getRows()[mRig].mRows, 1u);
+            EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[mRig]), 4u);
+            EXPECT_EQ(std::get<Rig>(mScene.deformers().getRows()[mRig].mBy).mBones, 1u);
             EXPECT_EQ(mScene.deformers().getHolds(mRig), 2u);
             EXPECT_EQ(mScene.deformers().getRuns().size(), 4u);
             EXPECT_EQ(mScene.deformers().getInfluences().size(), 1u);
@@ -835,14 +847,14 @@ namespace Rtx
             // The still mesh has no bind run and no rows; the two skinned ones have one apiece,
             // laid end to end.
             EXPECT_EQ(mScene.deformers().kindOf(mScene.meshes().getRows()[mStill]), Deform::None);
-            EXPECT_EQ(mScene.meshes().getRows()[mStill].mDeformer, sNoRow);
+            EXPECT_FALSE(mScene.meshes().getRows()[mStill].mDeformed.has_value());
             EXPECT_EQ(mScene.deformers().kindOf(mScene.meshes().getRows()[mMoving]), Deform::Rig);
-            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mDeformer, mRig);
-            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mBindOffset, 0u);
-            EXPECT_EQ(mScene.meshes().getRows()[mOther].mBindOffset, 4u);
+            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mDeformed.value().mDeformer, mRig);
+            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mDeformed.value().mBindOffset, 0u);
+            EXPECT_EQ(mScene.meshes().getRows()[mOther].mDeformed.value().mBindOffset, 4u);
             EXPECT_EQ(mScene.deformers().getBindVertexCount(), 8u) << "the bind table holds the skinned meshes alone";
-            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mPoseOffset, 0u);
-            EXPECT_EQ(mScene.meshes().getRows()[mOther].mPoseOffset, 6u)
+            EXPECT_EQ(mScene.meshes().getRows()[mMoving].mDeformed.value().mPoseOffset, 0u);
+            EXPECT_EQ(mScene.meshes().getRows()[mOther].mDeformed.value().mPoseOffset, 6u)
                 << "three words the skin's transform and three a bone";
             EXPECT_EQ(mScene.deformers().getPoses().size(), 12u) << "one bone a mesh, and its transform";
         }
@@ -856,6 +868,8 @@ namespace Rtx
             Testing::poseRig(mScene, mMoving, mAtFive, mReach);
 
             ASSERT_EQ(mScene.meshes().getDeformed().size(), 1u) << "twice in a frame is one structure to refit";
+            EXPECT_TRUE(mScene.meshes().getRows()[mMoving].mDeformed.value().mPosed);
+            EXPECT_FALSE(mScene.meshes().getRows()[mOther].mDeformed.value().mPosed);
             EXPECT_EQ(mScene.meshes().getDeformed()[0], mMoving);
             EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f));
             EXPECT_EQ(mScene.meshes().getRows()[mMoving].mBounds, mReach)
@@ -884,6 +898,12 @@ namespace Rtx
             EXPECT_EQ(sorted(mScene.meshes().getDeformed()), (std::vector{ mMoving, mOther }));
             EXPECT_EQ(boneAt(mScene.getMeshPose(mMoving), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 7.0f));
             EXPECT_EQ(boneAt(mScene.getMeshPose(mOther), 0).mRows[2], osg::Vec4f(0.0f, 0.0f, 1.0f, 5.0f));
+
+            // **A mesh that stands holds no pose**, to write or to read.
+            Testing::expectAssertDies(
+                [&] { Testing::poseRig(mScene, mStill, mAtFive, mReach); }, "a pose for a mesh nothing deforms");
+            Testing::expectAssertDies(
+                [&] { std::ignore = mScene.getMeshPose(mStill); }, "the pose of a mesh nothing deforms");
         }
 
         /// **The rig goes with the last mesh on it, and not before.** Freeing one of the two gives
@@ -897,8 +917,10 @@ namespace Rtx
 
             Testing::letGoMesh(mScene, mMoving);
             mScene.compact();
+            EXPECT_FALSE(mScene.meshes().getRows()[mMoving].mDeformed.has_value())
+                << "a slot given back still names the rig it stood on";
             EXPECT_EQ(mScene.deformers().getHolds(mRig), 1u);
-            EXPECT_EQ(mScene.deformers().getRows()[mRig].getVertexCount(), 4u) << "a rig with a mesh on it stays";
+            EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[mRig]), 4u) << "a rig with a mesh on it stays";
             EXPECT_EQ(
                 std::vector<MeshIndex>(mScene.meshes().getDeformed().begin(), mScene.meshes().getDeformed().end()),
                 (std::vector{ mOther }))
@@ -907,7 +929,8 @@ namespace Rtx
             Testing::letGoMesh(mScene, mOther);
             mScene.compact();
             EXPECT_EQ(mScene.deformers().getHolds(mRig), 0u);
-            EXPECT_EQ(mScene.deformers().getRows()[mRig].getVertexCount(), 0u) << "a rig nothing stands on is free";
+            EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[mRig]), 0u) << "a rig nothing stands on is free";
+            EXPECT_EQ(mScene.deformers().getRows()[mRig], Deformer{}) << "a slot given back is a rig of nothing";
             EXPECT_TRUE(mScene.deformers().getArrived().empty());
             EXPECT_TRUE(mScene.meshes().getDeformed().empty()) << "a slot given back still named a structure to refit";
 
@@ -921,7 +944,8 @@ namespace Rtx
 
             const MeshIndex back = next.mMesh;
             EXPECT_EQ(back, mMoving) << "the freed mesh slot is the one handed out";
-            EXPECT_EQ(mScene.meshes().getRows()[back].mBindOffset, 0u) << "the freed bind run is the one handed out";
+            EXPECT_EQ(mScene.meshes().getRows()[back].mDeformed.value().mBindOffset, 0u)
+                << "the freed bind run is the one handed out";
             EXPECT_EQ(mScene.deformers().getBindVertexCount(), 4u)
                 << "both runs went, so the table reaches only as far as this one";
             EXPECT_EQ(boneAt(mScene.getMeshPose(back), 0), Shaders::GpuBone{}) << "a reused pose run holds no old pose";
@@ -1122,13 +1146,19 @@ namespace Rtx
         /// **A file a sprite's light bake is made from stays while the bake does**: with the fire's file and another
         /// resting beside the bake alone held, the bound frees the other, though the fire's file rested first, and
         /// frees the fire's once the bake goes; a bake whose source went would be refused for good.
+        ///
+        /// **A file that rests keeps nothing of its image, its format among it**, and reads the format again from the
+        /// image it wakes with: four bytes a texel read as a colour, counted in the census while the host holds it.
+        ///
+        /// **A bake names its file once the file's slot went**: a source the device never stood is freed with its
+        /// last holder, and the path stands for the bake, and for the file taken again, until both let go.
         TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes)
         {
             SceneIdentities identities;
             SceneDesc scene(identities);
+            std::vector<osg::ref_ptr<osg::Image>> images;
             const auto rested = [&](const char* path) {
-                osg::ref_ptr<osg::Image> image = new osg::Image;
-                image->setFileName(path);
+                const osg::ref_ptr<osg::Image>& image = images.emplace_back(Testing::makeImage(path, 2, 2));
                 TextureHold held = scene.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView(path), *image);
                 const TextureIndex texture = held.get();
                 scene.standTexture(texture, true);
@@ -1136,9 +1166,31 @@ namespace Rtx
             };
             auto [fire, fireHold] = rested("textures/fire.dds");
             ReadingHold bake = scene.holdReading(scene.textures().addSpriteLight(fire));
+            EXPECT_EQ(nameOf(scene.textures().getRows()[bake.get()]), "the light of textures/fire.dds");
             auto [other, otherHold] = rested("textures/other.dds");
+
+            const auto fileOf = [&](const TextureIndex slot) -> const FileTexture& {
+                return std::get<FileTexture>(scene.textures().getRows()[slot].mSource);
+            };
+            const FormatCount& counted
+                = scene.textures().getFormats().mMet[static_cast<std::size_t>(TextureFormat::Rgba8Srgb)];
+            EXPECT_EQ(fileOf(fire).mFormat, TextureFormat::Rgba8Srgb);
+            EXPECT_EQ(counted.mMet, 2u);
+
             scene.drop(std::move(fireHold));
             scene.drop(std::move(otherHold));
+            scene.compact();
+            ASSERT_EQ(scene.textures().getResting().getCount(), 2u);
+            EXPECT_EQ(fileOf(fire).mImage, nullptr);
+            EXPECT_EQ(fileOf(fire).mFormat, TextureFormat::Unnamed) << "a format kept of an image let go";
+            EXPECT_EQ(counted.mMet, 0u);
+
+            TextureHold woken
+                = scene.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView("textures/other.dds"), *images[1]);
+            ASSERT_EQ(woken.get(), other);
+            EXPECT_EQ(fileOf(other).mFormat, TextureFormat::Rgba8Srgb) << "the image it woke with, unread";
+            EXPECT_EQ(counted.mMet, 1u);
+            scene.drop(std::move(woken));
             scene.compact();
             ASSERT_EQ(scene.textures().getResting().getCount(), 2u);
 
@@ -1149,6 +1201,26 @@ namespace Rtx
             scene.drop(std::move(bake));
             scene.boundResting();
             EXPECT_FALSE(scene.textures().isLive(fire)) << "the source outlived its bake past the bound";
+
+            // The device stands nothing of this one, so its slot goes with its holder and not to rest.
+            constexpr VFS::Path::NormalizedView smoke("textures/tx_smoke_of_a_long_enough_name.dds");
+            TextureHold source = scene.holdTexture(scene.textures().add(smoke), HoldTier::Shown);
+            const TextureIndex sourceSlot = source.get();
+            ReadingHold light = scene.holdReading(scene.textures().addSpriteLight(sourceSlot));
+            scene.drop(std::move(source));
+            ASSERT_FALSE(scene.textures().isLive(sourceSlot));
+            EXPECT_EQ(nameOf(scene.textures().getRows()[light.get()]),
+                "the light of textures/tx_smoke_of_a_long_enough_name.dds")
+                << "the bake's name went with its source";
+
+            TextureHold again = scene.holdTexture(scene.textures().add(smoke), HoldTier::Shown);
+            EXPECT_EQ(pathOf(scene.textures().getRows()[again.get()]).data(),
+                pathOf(scene.textures().getRows()[light.get()]).data())
+                << "a path a bake still names was kept a second time";
+            scene.drop(std::move(light));
+            EXPECT_EQ(pathOf(scene.textures().getRows()[again.get()]), smoke.value())
+                << "the path went with the bake, under the file";
+            scene.drop(std::move(again));
         }
 
         /// **Every table hands out its lowest free slot, however its slots were given back**
@@ -1317,8 +1389,8 @@ namespace Rtx
             const DeformerIndex morph = added.mDeformer;
             const MeshIndex face = added.mMesh;
             ASSERT_EQ(scene.deformers().getRows().size(), 1u);
-            EXPECT_EQ(scene.deformers().getRows()[morph].mRows, 2u);
-            EXPECT_EQ(scene.deformers().getRows()[morph].getVertexCount(), 4u);
+            EXPECT_EQ(std::get<Morph>(scene.deformers().getRows()[morph].mBy).mTargets, 2u);
+            EXPECT_EQ(vertexCountOf(scene.deformers().getRows()[morph]), 4u);
             EXPECT_EQ(scene.deformers().getMorphOffsets().size(), 8u);
             EXPECT_EQ(scene.deformers().getMorphOffsets()[6], osg::Vec3f(0.0f, 0.0f, 1.0f));
             EXPECT_EQ(sorted(scene.deformers().getArrived()), (std::vector{ morph }));
@@ -1344,7 +1416,7 @@ namespace Rtx
             // lands where they were.
             Testing::letGoMesh(scene, face);
             EXPECT_EQ(scene.deformers().getHolds(morph), 0u);
-            EXPECT_EQ(scene.deformers().getRows()[morph].getVertexCount(), 0u);
+            EXPECT_EQ(vertexCountOf(scene.deformers().getRows()[morph]), 0u);
             EXPECT_EQ(Testing::addMesh(scene, quad, {}, targets).mDeformer, morph);
             EXPECT_EQ(scene.deformers().getMorphOffsets().size(), 8u);
         }
@@ -1363,8 +1435,8 @@ namespace Rtx
                 MorphSpec{ .mOffsets = offsets, .mTargets = 5 });
             const DeformerIndex morph = added.mDeformer;
             const MeshIndex face = added.mMesh;
-            EXPECT_EQ(scene.deformers().getRows()[morph].getPoseWords(), 2u);
-            EXPECT_EQ(scene.deformers().getRows()[morph].getVertexCount(), 4u);
+            EXPECT_EQ(poseWordsOf(scene.deformers().getRows()[morph]), 2u);
+            EXPECT_EQ(vertexCountOf(scene.deformers().getRows()[morph]), 4u);
             ASSERT_EQ(scene.deformers().getPoses().size(), 2u);
 
             const std::array weights{ 1.0f, 0.125f, 0.25f, 0.375f, 0.5f };
@@ -2193,16 +2265,13 @@ namespace Rtx
                 sorted(scene.textures().getArrived()), (std::vector{ terrain.mStone, terrain.mSand, terrain.mMoss }));
 
             ASSERT_EQ(scene.textures().getRows().size(), 4u) << "the table shrank, so something was renumbered";
-            EXPECT_TRUE(scene.textures().getRows()[terrain.mGround].mPath.value().empty())
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[terrain.mGround]).empty())
                 << "a texture nothing wears was kept";
 
             // The three the survivors wear are untouched, at the indices they were given.
-            EXPECT_EQ(
-                scene.textures().getRows()[terrain.mStone].mPath, VFS::Path::NormalizedView("textures/tx_stone.dds"));
-            EXPECT_EQ(
-                scene.textures().getRows()[terrain.mSand].mPath, VFS::Path::NormalizedView("textures/tx_sand.dds"));
-            EXPECT_EQ(
-                scene.textures().getRows()[terrain.mMoss].mPath, VFS::Path::NormalizedView("textures/tx_moss.dds"));
+            EXPECT_EQ(pathOf(scene.textures().getRows()[terrain.mStone]), "textures/tx_stone.dds");
+            EXPECT_EQ(pathOf(scene.textures().getRows()[terrain.mSand]), "textures/tx_sand.dds");
+            EXPECT_EQ(pathOf(scene.textures().getRows()[terrain.mMoss]), "textures/tx_moss.dds");
 
             // The freed slot is what the next texture takes, and the path lookup went with it: asking
             // for `tx_ground` again is a new arrival rather than a hit on a slot nothing stands in.
@@ -2628,18 +2697,18 @@ namespace Rtx
             Testing::letGoMaterial(scene, first);
 
             EXPECT_TRUE(scene.textures().getFreed().empty()) << "a texture another material still names";
-            EXPECT_EQ(scene.textures().getRows()[shared].mPath, VFS::Path::NormalizedView("textures/tx_stone.dds"));
+            EXPECT_EQ(pathOf(scene.textures().getRows()[shared]), "textures/tx_stone.dds");
 
             Testing::letGoMaterial(scene, second);
             Testing::letGoMaterial(scene, ground);
 
             EXPECT_EQ(
                 sorted(scene.textures().getFreed()), (std::vector{ shared, lone, normal, specular, layerNormal }));
-            EXPECT_TRUE(scene.textures().getRows()[shared].mPath.value().empty());
-            EXPECT_TRUE(scene.textures().getRows()[lone].mPath.value().empty());
-            EXPECT_TRUE(scene.textures().getRows()[normal].mPath.value().empty());
-            EXPECT_TRUE(scene.textures().getRows()[specular].mPath.value().empty());
-            EXPECT_TRUE(scene.textures().getRows()[layerNormal].mPath.value().empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[shared]).empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[lone]).empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[normal]).empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[specular]).empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[layerNormal]).empty());
         }
 
         /// **The per-frame lists are open until the hand-over and closed until the next clear.** A light
@@ -2678,7 +2747,7 @@ namespace Rtx
 
             const TextureIndex texture = moved.textures().add(VFS::Path::NormalizedView("textures/tx_stone.dds"));
             const MaterialIndex material = moved.addMaterial(Material{ .mDiffuse = texture });
-            EXPECT_EQ(moved.textures().getRows()[texture].mPath, VFS::Path::NormalizedView("textures/tx_stone.dds"));
+            EXPECT_EQ(pathOf(moved.textures().getRows()[texture]), "textures/tx_stone.dds");
 
             Testing::letGoMaterial(moved, material);
             EXPECT_EQ(sorted(moved.textures().getFreed()), (std::vector{ texture }))
@@ -2708,19 +2777,19 @@ namespace Rtx
             SceneIdentities identities;
             SceneDesc scene(identities);
 
-            const TextureIndex baked = scene.textures().addGround(MaterialIndex(2), TextureKind::GroundAlbedo);
+            const TextureIndex baked = scene.textures().addGround(MaterialIndex(2), GroundMap::Albedo);
             ASSERT_EQ(baked, TextureIndex(0));
 
             // Standing, and standing is not free — the path is empty because it has none, which is
             // the same thing a free slot's path says and not the same fact.
             EXPECT_TRUE(scene.textures().isLive(baked));
-            EXPECT_TRUE(scene.textures().getRows()[baked].mPath.value().empty()) << "it came from no file";
-            EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, MaterialIndex(2));
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[baked]).empty()) << "it came from no file";
+            EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[baked].mSource).mGroundOf, MaterialIndex(2));
             EXPECT_EQ(scene.textures().getRows()[baked].mEncoding, TextureEncoding::Colour);
             EXPECT_EQ(scene.textures().getRows()[baked].mWrap, TextureWrap::Clamp);
 
             // The material is what makes two asks for the same ground share one slot.
-            EXPECT_EQ(scene.textures().addGround(MaterialIndex(2), TextureKind::GroundAlbedo), baked)
+            EXPECT_EQ(scene.textures().addGround(MaterialIndex(2), GroundMap::Albedo), baked)
                 << "the same bake took a second slot";
             EXPECT_EQ(scene.textures().getRows().size(), 1u);
 
@@ -2731,29 +2800,30 @@ namespace Rtx
             scene.drop(scene.holdTexture(baked, HoldTier::Shown));
 
             EXPECT_FALSE(scene.textures().isLive(baked)) << "nothing names it and it is still standing";
-            EXPECT_EQ(scene.textures().getRows()[baked].mGroundOf, sNoRow);
+            EXPECT_FALSE(std::holds_alternative<GroundTexture>(scene.textures().getRows()[baked].mSource));
             EXPECT_EQ(sorted(scene.textures().getFreed()), (std::vector{ baked }));
 
             // And the slot comes back, to a file this time — a freed slot is a row and not a kind.
             const TextureIndex next = scene.textures().add(VFS::Path::NormalizedView("textures/tx_sand.dds"));
             EXPECT_EQ(next, baked) << "the table grew past a free slot";
             EXPECT_EQ(scene.textures().getRows().size(), 2u);
-            EXPECT_EQ(scene.textures().getRows()[next].mPath, VFS::Path::NormalizedView("textures/tx_sand.dds"));
-            EXPECT_EQ(scene.textures().getRows()[next].mGroundOf, sNoRow) << "the slot kept what the last tenant was";
+            EXPECT_EQ(pathOf(scene.textures().getRows()[next]), "textures/tx_sand.dds");
+            EXPECT_FALSE(std::holds_alternative<GroundTexture>(scene.textures().getRows()[next].mSource))
+                << "the slot kept what the last tenant was";
 
             // The material is free again too, or a bake that came back would find a slot somebody
             // else has.
-            const TextureIndex again = scene.textures().addGround(MaterialIndex(2), TextureKind::GroundAlbedo);
+            const TextureIndex again = scene.textures().addGround(MaterialIndex(2), GroundMap::Albedo);
             EXPECT_EQ(again, TextureIndex(2)) << "a material the table gave back found a slot somebody else has";
             EXPECT_TRUE(scene.textures().isLive(file)) << "the file beside it was never touched";
 
             // The gloss is a slot of its own beside the albedo, read as data, and its going leaves the
             // albedo where it was found.
-            const TextureIndex gloss = scene.textures().addGround(MaterialIndex(2), TextureKind::GroundGloss);
+            const TextureIndex gloss = scene.textures().addGround(MaterialIndex(2), GroundMap::Gloss);
             EXPECT_EQ(gloss, TextureIndex(3));
             EXPECT_EQ(scene.textures().getRows()[gloss].mEncoding, TextureEncoding::Data);
             scene.drop(scene.holdTexture(gloss, HoldTier::Shown));
-            EXPECT_EQ(scene.textures().addGround(MaterialIndex(2), TextureKind::GroundAlbedo), again)
+            EXPECT_EQ(scene.textures().addGround(MaterialIndex(2), GroundMap::Albedo), again)
                 << "the gloss's going took the albedo's entry with it";
         }
 
@@ -2772,8 +2842,8 @@ namespace Rtx
             scene.setMaterial(material, Material{ .mDiffuse = second });
 
             EXPECT_EQ(sorted(scene.textures().getFreed()), (std::vector{ first }));
-            EXPECT_TRUE(scene.textures().getRows()[first].mPath.value().empty()) << "the frame it left is still named";
-            EXPECT_EQ(scene.textures().getRows()[second].mPath, VFS::Path::NormalizedView("textures/tx_fire_01.dds"));
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[first]).empty()) << "the frame it left is still named";
+            EXPECT_EQ(pathOf(scene.textures().getRows()[second]), "textures/tx_fire_01.dds");
 
             // **And round again onto a frame it already had.** Taking the new set before giving the
             // old one back is the whole of what stops this: the other order takes the slot to zero,
@@ -2781,7 +2851,7 @@ namespace Rtx
             // identity under a material that never stopped naming it.
             scene.setMaterial(material, Material{ .mDiffuse = second, .mTwoSided = true });
 
-            EXPECT_EQ(scene.textures().getRows()[second].mPath, VFS::Path::NormalizedView("textures/tx_fire_01.dds"))
+            EXPECT_EQ(pathOf(scene.textures().getRows()[second]), "textures/tx_fire_01.dds")
                 << "a texture the material still names was let go and taken again";
             EXPECT_EQ(sorted(scene.textures().getFreed()), (std::vector{ first })) << "and reported as going";
         }
@@ -2845,12 +2915,12 @@ namespace Rtx
 
             // A material taken and let go of beside it, which names nothing, frees nothing of it.
             Testing::letGoMaterial(scene, scene.addMaterial(Material{}));
-            EXPECT_EQ(scene.textures().getRows()[sprite].mPath, VFS::Path::NormalizedView("textures/tx_fire_00.dds"));
+            EXPECT_EQ(pathOf(scene.textures().getRows()[sprite]), "textures/tx_fire_00.dds");
 
             scene.drop(std::move(held));
 
             EXPECT_EQ(sorted(scene.textures().getFreed()), (std::vector{ sprite }));
-            EXPECT_TRUE(scene.textures().getRows()[sprite].mPath.value().empty());
+            EXPECT_TRUE(pathOf(scene.textures().getRows()[sprite]).empty());
 
             // And the slot is handed out again rather than the table growing.
             EXPECT_EQ(scene.textures().add(VFS::Path::NormalizedView("textures/tx_smoke.dds")), sprite);

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -88,7 +89,9 @@ namespace Rtx
     void SceneDesc::pose(MeshIndex mesh, std::span<const PoseWord> words, const osg::BoundingBoxf& bounds)
     {
         assert(mesh.at() < mMeshes.size());
-        if (mDeformers.pose(mMeshes.getRows()[mesh], words))
+        const std::optional<DeformedBy>& deformed = mMeshes.getRows()[mesh].mDeformed;
+        assert(deformed.has_value() && "a pose for a mesh nothing deforms");
+        if (mDeformers.pose(*deformed, words))
             mMeshes.notePosed(mesh, bounds);
     }
 
@@ -453,7 +456,9 @@ namespace Rtx
 
     std::span<const PoseWord> SceneDesc::getMeshPose(const MeshIndex mesh) const
     {
-        return mDeformers.getMeshPose(mMeshes.getRows()[mesh]);
+        const std::optional<DeformedBy>& deformed = mMeshes.getRows()[mesh].mDeformed;
+        assert(deformed.has_value() && "the pose of a mesh nothing deforms");
+        return mDeformers.getMeshPose(*deformed);
     }
 
     osg::BoundingBoxf SceneDesc::getContentBoundsWithin(const osg::BoundingBoxf& region) const

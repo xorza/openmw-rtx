@@ -95,15 +95,15 @@ namespace Rtx
     };
 
     /// What stands in a texture slot, which decides what a description carries and how a backend builds it. Stated
-    /// rather than deduced from sentinels, for the reason `Rtx::TextureKind` gives: a reader that works out which of
-    /// four a value is works it out in its own order, and two orders are one rule written twice.
+    /// rather than deduced from sentinels: a reader that works out which of four a value is works it out in its own
+    /// order, and two orders are one rule written twice.
     enum class TextureSource : std::uint8_t
     {
         /// A file the content named, decoded. `TextureData::mBytes` and `mLevels` are the file's
         /// own, or the chain the host made of it (`MadeLayout`).
         File,
 
-        /// The light bake of a sprite texture — `TextureKind::SpriteLight` says what a bake is —
+        /// The light bake of a sprite texture — `SpriteLightTexture` says what a bake is —
         /// made on the device from that texture's alpha. `TextureData::mFrom` is the slot it is made
         /// from, and it carries no bytes: a bake is shaped like its source.
         SpriteBake,

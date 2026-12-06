@@ -150,6 +150,7 @@ openmw_rtx_layer(
         scene/meshdigest.cpp
         scene/meshtable.cpp
         scene/packedstreams.cpp
+        scene/pathchars.cpp
         scene/placementtable.cpp
         scene/refusals.cpp
         scene/scenedesc.cpp
@@ -171,6 +172,7 @@ openmw_rtx_layer(
         scene/meshdigest.hpp
         scene/meshtable.hpp
         scene/packedstreams.hpp
+        scene/pathchars.hpp
         scene/placementkey.hpp
         scene/placementtable.hpp
         scene/refusal.hpp
