@@ -964,29 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 4. Places and rings across the seam
-
-Files: `apps/openmw/mwrender/worldchange.hpp`, `framedescriber.*`, `sceneframe.hpp`, `renderer.hpp`,
-`waterwakes.*` (new), `rtx/rippleemitters.*` (goes), `rtx/tracedview.cpp`, `rtx/tracedground.cpp`,
-`renderingmanager.cpp`, `apps/openmw/mwworld/scene.cpp`.
-
-- [ ] `worldchange.hpp:24`, `framedescriber.hpp:75`, `renderingmanager.cpp:514`, `rtx/tracedview.cpp:101`,
-  `rtx/tracedground.cpp:96` — places cross the seam and the owner as `osg::Vec3f`, two of them narrowed from doubles
-  with no line saying so → `Misc::WorldPosition` in `WorldChanged` and `FrameSources`,
-  `WaterState::isUnderwater(double)`, the two narrowings by name, `blacklistReference` reading `getWorldPosition()`.
-  The three `standWhole` calls in `scene.cpp` are lines the fork added there; they wrap their record's floats as
-  `moveObject`'s callers do, and `.notes/UPSTREAM.md`'s entry says so.
-- [ ] **upstream, approved 2026-12-06** `renderer.hpp:208-212`, `rtx/rippleemitters.cpp:28,68-76`,
-  `renderingmanager.cpp:568,598,885-889,973-974,1004-1016`, `glworld.cpp:244-256` — who rings the water is decided
-  below the seam, twice, from actor handles the renderer keeps and by reaching up to `MWBase::World` inside
-  `drawFrame` while the Lua worker runs; `updatePtr` reaches neither list, so an actor that walked between two
-  loaded cells stops ringing once the cell it left unloads → `WaterWakes` in `FrameDescriber`,
-  `SceneFrame::mRings`, three seam virtuals gone, `GlWorld` pressing the frame's rings. Recorded in
-  `.notes/UPSTREAM.md`. Test: `add`, `remove`, `updatePtr`, `removeCell`, the wakes with a lambda for `wades`, a
-  far strike whole, a still frame keeping its strikes.
-- [ ] `framedescriber.cpp:102-157` — `describe` and `describeStill` build the same eleven-field frame in two lists
-  → one private `make`. Test: `noteJumped` (3, 1, 3 gives 1, 3), the reset step, a still frame's empty jumps.
-
 ## 5. The mirror's walk
 
 Files: `components/rtx/mirror/sceneextractor.*`, `materialresolver.*`, `statesetanimator.*` (new), `chainkeys.*`,
@@ -1211,6 +1188,14 @@ Files: as each item names. No behaviour changes.
 - **`ContentPipeline` offers no `getPool`**, nothing outside it asking the pool, and has `takeStats`, the three
   counts the frame's report adds up. Its `attach` asserts once and carries no test: the assert needs a resource
   system stood up, and the type is the nine members moved with their order.
+- **`WaterWakes::decide` is asked by `FrameDescriber::describe` itself**, which builds the predicate over the
+  world it already reads the sky off, where the target had `RenderingManager` hand it one. It keeps
+  `dropStrikes`, which `RenderingManager` calls where the worldspace changes and where nothing shows the world,
+  the two places the ray tracer dropped them. Besides its unit tests, a route flown through the sea hashed the
+  same on each of 120 frames before the change and after.
+- **`FrameDescriber::make` carries no test of its own**: a frame is described over the world's sky and weather,
+  and no fixture stands one. `describeStill` passes an empty `Stepped`, so the still frame's step and jumps are
+  the struct's defaults.
 
 ## Declined
 

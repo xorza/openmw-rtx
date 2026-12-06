@@ -22,8 +22,6 @@
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
-#include <apps/openmw/mwworld/ptr.hpp>
-#include <components/misc/worldposition.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/objectcache.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -46,13 +44,6 @@ namespace MWRender
         static_assert(noexcept(std::declval<RtxRenderer&>().listAssetsToPreload(
             std::declval<std::vector<VFS::Path::Normalized>&>(), std::declval<std::vector<VFS::Path::Normalized>&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().addCell(nullptr)));
-        static_assert(noexcept(std::declval<RtxRenderer&>().removeCell(nullptr)));
-        static_assert(
-            noexcept(std::declval<RtxRenderer&>().addWaterRippleEmitter(std::declval<const MWWorld::Ptr&>())));
-        static_assert(
-            noexcept(std::declval<RtxRenderer&>().removeWaterRippleEmitter(std::declval<const MWWorld::Ptr&>())));
-        static_assert(
-            noexcept(std::declval<RtxRenderer&>().emitWaterRipple(std::declval<const Misc::WorldPosition&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().createGround(std::declval<const GroundSpec&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().getGroundReach()));
         static_assert(noexcept(std::declval<RtxRenderer&>().getWindow()));

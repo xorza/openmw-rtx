@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include <osg/Matrixf>
@@ -11,9 +12,11 @@
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
+#include <components/misc/worldposition.hpp>
 #include <components/sceneutil/stableidentity.hpp>
 
 #include "sceneframe.hpp"
+#include "waterwakes.hpp"
 
 namespace osg
 {
@@ -72,7 +75,7 @@ namespace MWRender
         const FogManager& mFog;
 
         /// Where the eye stands, for the water's answer.
-        osg::Vec3f mEyePosition;
+        Misc::WorldPosition mEyePosition;
 
         const Precipitation& mPrecipitation;
         Terrain::World& mTerrain;
@@ -156,11 +159,29 @@ namespace MWRender
         /// The frame `describe` last made. Asserts that it has.
         const SceneFrame& get() const;
 
+        /// What rings the water: the game's own list, told of every actor that may wade and every strike, and
+        /// decided into the frame `describe` makes.
+        WaterWakes& getWakes() { return mWakes; }
+
     private:
         /// See `WorldState` in sceneframe.hpp.
         WorldState describeWorld(const FrameSources& sources, const FramePlace& place) const;
 
+        /// What a frame steps by and carries: nothing for a still one.
+        struct Stepped
+        {
+            float mDeltaTime = 0.0f;
+            bool mPaused = true;
+            std::span<const std::uint64_t> mJumped{};
+            std::span<const WaterRing> mRings{};
+        };
+
+        /// The one statement of a frame, drawn or still: the world at `place`, the eye under this frame's
+        /// projection, and what it steps by.
+        const SceneFrame& make(const FrameSources& sources, const FramePlace& place, const Stepped& stepped);
+
         WaterState mWater;
+        WaterWakes mWakes;
         float mSunVisibility = 0.f;
         bool mSkyShown = false;
         bool mMoonRed = false;

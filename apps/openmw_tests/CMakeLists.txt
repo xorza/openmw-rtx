@@ -31,12 +31,12 @@ target_sources(
         mwrender/precipitation.cpp
         mwrender/readworld.cpp
         mwrender/renderer.cpp
-        mwrender/rippleemitters.cpp
         mwrender/ripples.cpp
         mwrender/rtxrenderer.cpp
         mwrender/rtxrun.cpp
         mwrender/rtxsettings.cpp
         mwrender/standwait.cpp
+        mwrender/waterwakes.cpp
         mwrender/rtxsupport.cpp
         mwrender/rtxwindow.cpp
         mwrender/screenwait.cpp

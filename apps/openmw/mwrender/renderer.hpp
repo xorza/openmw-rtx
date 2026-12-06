@@ -202,14 +202,11 @@ namespace MWRender
         /// about the distance from then on is said to what this hands back.
         virtual std::unique_ptr<Ground> createGround(const GroundSpec& spec) = 0;
 
-        /// The world's own events, as `RenderingManager` receives them: a cell comes and goes, an
-        /// actor that makes ripples comes and goes, something splashes. The rasterizer's water
-        /// listens; a renderer with no effect to hang on them hears nothing.
+        /// The world's own events, as `RenderingManager` receives them: a cell comes and goes. The rasterizer's
+        /// water listens; a renderer with no effect to hang on them hears nothing. What rings the water is no
+        /// event of a renderer's: the game decides it and the frame carries it (`SceneFrame::mRings`).
         virtual void addCell(const MWWorld::CellStore* cell) {}
         virtual void removeCell(const MWWorld::CellStore* cell) {}
-        virtual void addWaterRippleEmitter(const MWWorld::Ptr& ptr) {}
-        virtual void removeWaterRippleEmitter(const MWWorld::Ptr& ptr) {}
-        virtual void emitWaterRipple(const Misc::WorldPosition& position) {}
 
         /// Brings `drawable`'s own vertices to the pose this frame shows before a ray cast on the CPU
         /// reads them: `SceneUtil::RigGeometry` and `MorphGeometry` pose that copy in a cull alone.

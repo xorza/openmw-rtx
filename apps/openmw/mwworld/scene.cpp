@@ -387,7 +387,7 @@ namespace MWWorld
                 mChangeCellGridRequest->mChangeEvent);
             mRendering.standWhole(MWRender::WorldChange::Crossing,
                 mWorld.getWorldModel().getExterior(mChangeCellGridRequest->mCellIndex),
-                mChangeCellGridRequest->mPosition);
+                Misc::WorldPosition(mChangeCellGridRequest->mPosition));
             mChangeCellGridRequest.reset();
         }
 
@@ -1026,7 +1026,7 @@ namespace MWWorld
 
         mCellLoaded = true;
 
-        mRendering.standWhole(MWRender::WorldChange::Cut, cell, position.asVec3());
+        mRendering.standWhole(MWRender::WorldChange::Cut, cell, Misc::WorldPosition(position.asVec3()));
 
         if (useFading)
             MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);
@@ -1050,7 +1050,7 @@ namespace MWWorld
         // scene's cell, and the cell left, a room or none at all on a game's first load, stood no exterior cell before
         // the first frame.
         changePlayerCell(current, position, adjustPlayerPos);
-        mRendering.standWhole(MWRender::WorldChange::Cut, current, position.asVec3());
+        mRendering.standWhole(MWRender::WorldChange::Cut, current, Misc::WorldPosition(position.asVec3()));
 
         if (changeEvent)
             MWBase::Environment::get().getWindowManager()->fadeScreenIn(0.5);

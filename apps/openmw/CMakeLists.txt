@@ -685,7 +685,6 @@ target_sources(
         mwrender/rtx/headersources.cpp
         mwrender/rtx/keptsources.cpp
         mwrender/rtx/frametimer.cpp
-        mwrender/rtx/rippleemitters.cpp
         mwrender/rtx/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
         mwrender/rtx/rtxrun.cpp
@@ -714,6 +713,7 @@ target_sources(
         mwrender/transparentpass.cpp
         mwrender/util.cpp
         mwrender/water.cpp
+        mwrender/waterwakes.cpp
         mwrender/waterawaretransparentbin.cpp
         mwrender/weaponanimation.cpp
     PUBLIC
@@ -789,7 +789,6 @@ target_sources(
                 mwrender/rtx/keptsources.hpp
                 mwrender/rtx/mirrorknobs.hpp
                 mwrender/rtx/pendingpaints.hpp
-                mwrender/rtx/rippleemitters.hpp
                 mwrender/rtx/rtxbackend.hpp
                 mwrender/rtx/rtxrenderer.hpp
                 mwrender/rtx/rtxrun.hpp
@@ -822,6 +821,7 @@ target_sources(
                 mwrender/util.hpp
                 mwrender/vismask.hpp
                 mwrender/water.hpp
+                mwrender/waterwakes.hpp
                 mwrender/waterawaretransparentbin.hpp
                 mwrender/weaponanimation.hpp
                 mwrender/worldchange.hpp

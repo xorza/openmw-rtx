@@ -98,7 +98,7 @@ namespace MWRender
             return std::nullopt;
 
         // Where the eye stands is the inverse view's translation; the box is centred on it.
-        const osg::Vec3f eye = osg::Matrixd::inverse(mTrace.getView()).getTrans();
+        const osg::Vec3f eye = Misc::WorldPosition(osg::Matrixd::inverse(mTrace.getView()).getTrans()).narrowed();
         const osg::Vec2f half(box->mWidth * 0.5f, box->mHeight * 0.5f);
         const osg::Vec2f centre(eye.x(), eye.y());
         return Footprint{ .mLow = centre - half, .mHigh = centre + half };

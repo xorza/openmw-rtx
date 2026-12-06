@@ -1,7 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <osg/Vec3f>
-
 #include <apps/openmw/mwrender/sceneframe.hpp>
 
 namespace MWRender
@@ -37,7 +35,7 @@ namespace MWRender
             {
                 const WaterState water{ .mHeight = one.mHeight, .mEnabled = one.mEnabled, .mToggled = one.mToggled };
                 EXPECT_EQ(water.isShown(), one.mEnabled && one.mToggled) << one.mZ << " under " << one.mHeight;
-                EXPECT_EQ(water.isUnderwater(osg::Vec3f(0.f, 0.f, one.mZ)), one.mUnderwater)
+                EXPECT_EQ(water.isUnderwater(double{ one.mZ }), one.mUnderwater)
                     << one.mZ << " under " << one.mHeight << " enabled " << one.mEnabled << " toggled " << one.mToggled;
             }
         }

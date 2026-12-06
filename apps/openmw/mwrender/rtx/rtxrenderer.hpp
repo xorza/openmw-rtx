@@ -39,7 +39,6 @@
 #include "framereader.hpp"
 #include "framereport.hpp"
 #include "frametimer.hpp"
-#include "rippleemitters.hpp"
 #include "rtxrun.hpp"
 #include "rtxwindow.hpp"
 #include "skyreader.hpp"
@@ -137,14 +136,6 @@ namespace MWRender
         /// Where the sea stands: `WorldMirror::standSea` says why a cell decides it.
         void addCell(const MWWorld::CellStore* cell) noexcept override;
 
-        /// The cell's wading actors stop wading.
-        void removeCell(const MWWorld::CellStore* cell) noexcept override;
-
-        /// What disturbs the water, as `RippleEmitters` keeps it: an actor that may wade, and a
-        /// strike on the surface.
-        void addWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept override;
-        void removeWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept override;
-        void emitWaterRipple(const Misc::WorldPosition& position) noexcept override;
         void poseForIntersection(osg::Drawable& drawable) noexcept override;
 
         /// A `TracedGround`: the storage, the worldspace and the active grid, and no chunks.
@@ -161,8 +152,9 @@ namespace MWRender
 
         void notifyCut() noexcept override;
 
-        /// The wake goes with the worldspace's water: the backend's ripple field and the strikes
-        /// not yet pressed. A cut inside one keeps both, as the rasterizer keeps its ripples.
+        /// The wake goes with the worldspace's water: the backend's ripple field, as the game drops the strikes
+        /// not yet pressed (`WaterWakes::dropStrikes`). A cut inside one keeps both, as the rasterizer keeps its
+        /// ripples.
         void notifyWorldspaceChanged() noexcept override;
 
         /// A trace into a texture the GUI draws from. A picture of the world traces against the
@@ -464,10 +456,6 @@ namespace MWRender
         /// What the game says about the sky, turned into what the trace is handed. Attached where
         /// the mirror is, because the sheets it holds are the mirror's scene's.
         SkyReader mSky;
-
-        /// What disturbs the water this frame, decided game-side and pressed into the trace's
-        /// ripple field.
-        RippleEmitters mRipples;
 
         /// What the host said the next traced frame's past is worth, `notifyCut` and
         /// `notifyWorldspaceChanged`, kept until a frame traces the world and spends it.

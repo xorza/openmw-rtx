@@ -526,10 +526,10 @@ namespace MWRender
         return found;
     }
 
-    void WorldMirror::addRipples(std::span<const Rtx::RippleImpulse> impulses)
+    void WorldMirror::addRipples(const std::span<const WaterRing> rings)
     {
-        for (const Rtx::RippleImpulse& impulse : impulses)
-            mScene.addRipple(impulse);
+        for (const WaterRing& ring : rings)
+            mScene.addRipple(Rtx::RippleImpulse{ .mAt = ring.mAt, .mSize = ring.mSize });
     }
 
     Rtx::SceneUpload WorldMirror::hand(

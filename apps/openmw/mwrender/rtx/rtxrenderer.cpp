@@ -280,7 +280,6 @@ namespace MWRender
         // and the assert would stand between the throw and its message.
         mSky.detach(mMirror.getScene());
         mMirror.detach();
-        mRipples.clear();
         mWorldRoot = nullptr;
     }
 
@@ -360,30 +359,6 @@ namespace MWRender
             mWorldspace = worldspace;
             Crash::annotate("worldspace", worldspace.toDebugString());
         }
-    }
-
-    void RtxRenderer::removeCell(const MWWorld::CellStore* cell) noexcept
-    {
-        expectGameCall();
-        mRipples.removeCell(*cell);
-    }
-
-    void RtxRenderer::addWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept
-    {
-        expectGameCall();
-        mRipples.add(ptr);
-    }
-
-    void RtxRenderer::removeWaterRippleEmitter(const MWWorld::Ptr& ptr) noexcept
-    {
-        expectGameCall();
-        mRipples.remove(ptr);
-    }
-
-    void RtxRenderer::emitWaterRipple(const Misc::WorldPosition& position) noexcept
-    {
-        expectGameCall();
-        mRipples.splash(position);
     }
 
     void RtxRenderer::poseForIntersection(osg::Drawable& drawable) noexcept
@@ -675,7 +650,7 @@ namespace MWRender
 
         // The eye where the change stands it, turned as the camera is.
         osg::Matrixd eye = osg::Matrixd::inverse(getCamera().getViewMatrix());
-        eye.setTrans(changed.mPosition);
+        eye.setTrans(changed.mPosition.fromOrigin());
         const osg::Matrixd view = osg::Matrixd::inverse(eye);
 
         // **A change that waits for what is near alone** asks nothing of the hand-over: the distant geometry arriving
@@ -962,7 +937,6 @@ namespace MWRender
         expectGameCall();
         closeStretch();
         mLoss = Rtx::HistoryLoss::Worldspace;
-        mRipples.dropStrikes();
         mViews.leaveScene();
     }
 
@@ -1049,7 +1023,6 @@ namespace MWRender
 
         if (!isWorldShown())
         {
-            mRipples.dropStrikes();
             mPhase.step(Phase::Views, Phase::Walking);
             mViews.draw(0, getFrameStamp(), mMirror.getRing(), mPictureReleases);
             mMirror.release(mPictureReleases);
@@ -1063,10 +1036,6 @@ namespace MWRender
         // Where the eye stands, as the update traversal settled it on the camera this renderer
         // adopted: read here, at the one moment it is this frame's.
         const osg::Matrixd view = getCamera().getViewMatrix();
-
-        // What disturbs the water this frame, decided before the walk and handed to the scene
-        // beside the sprites, which is where the trace and the digest both read it.
-        mRipples.update(frame.mWorld.mWater, !frame.mPaused);
 
         // The benchmark's `walk ms` row means the whole mirror: the walk and the sweep behind it.
         {
@@ -1092,7 +1061,9 @@ namespace MWRender
         }
 
         // After the last walk, because a walk clears the frame's lists.
-        mMirror.addRipples(mRipples.getImpulses());
+        // What rings the water this frame, which the game decided (`SceneFrame::mRings`), handed to the scene beside
+        // the sprites, which is where the trace and the digest both read it.
+        mMirror.addRipples(frame.mRings);
 
         const bool traced = traceWorld(frame, view, report);
         mResidency->closeFrame(*mRenderer);

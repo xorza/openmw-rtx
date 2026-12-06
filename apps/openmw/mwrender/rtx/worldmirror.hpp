@@ -15,6 +15,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/openmw/mwrender/sceneframe.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/common/jobprogress.hpp>
@@ -138,7 +139,7 @@ namespace MWRender
 
         /// What disturbed the water this frame, into the scene the walk just cleared, so the
         /// trace presses it and the digest sees it. After `mirror`, which clears the frame's lists.
-        void addRipples(std::span<const Rtx::RippleImpulse> impulses);
+        void addRipples(std::span<const WaterRing> rings);
 
         /// A cell the scene added, which the sea is centred on as `Water::changeCell` centres it
         /// (`seaCentre`): the middle of the cell outdoors, the origin indoors, the last one added winning.

@@ -6,6 +6,7 @@
 #include <span>
 
 #include <osg/Matrixf>
+#include <osg/Vec2d>
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
@@ -50,7 +51,7 @@ namespace MWRender
         bool mToggled = true;
 
         bool isShown() const { return mEnabled && mToggled; }
-        bool isUnderwater(const osg::Vec3f& position) const { return position.z() < mHeight && isShown(); }
+        bool isUnderwater(const double height) const { return height < double{ mHeight } && isShown(); }
     };
 
     /// A distance fog, as the game describes one: a colour and the linear ramp it fills.
@@ -199,6 +200,16 @@ namespace MWRender
         float mArmsFieldOfView = 0.0f;
     };
 
+    /// A ring pressed into the water this frame: where on its plane, in the world's doubles, and how wide. The
+    /// seam's own, which names nothing of a renderer.
+    struct WaterRing
+    {
+        osg::Vec2d mAt;
+        float mSize = 0.0f;
+
+        bool operator==(const WaterRing&) const = default;
+    };
+
     /// What there is to draw, and what the world is doing while it is drawn. Handed down rather than reached
     /// up for; where there is no world, `Renderer::renderGui` is called instead.
     struct SceneFrame
@@ -239,5 +250,9 @@ namespace MWRender
         /// frame (a door, a teleport, a script's `Position`), whose history is no history of where they now
         /// stand (`SceneUtil::StableIdentity`). Ascending, each once.
         std::span<const std::uint64_t> mJumped{};
+
+        /// What rings the water this frame (`WaterWakes::decide`), decided by the game before the frame was
+        /// described; none on a frame the simulation stood still on.
+        std::span<const WaterRing> mRings{};
     };
 }

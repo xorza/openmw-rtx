@@ -86,9 +86,6 @@ namespace MWRender
 
         void addCell(const MWWorld::CellStore* cell);
         void removeCell(const MWWorld::CellStore* cell);
-        void addWaterRippleEmitter(const MWWorld::Ptr& ptr);
-        void removeWaterRippleEmitter(const MWWorld::Ptr& ptr);
-        void emitWaterRipple(const osg::Vec3f& position);
         void clearRipples();
 
         void listAssetsToPreload(

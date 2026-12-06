@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <osg/Vec3f>
+#include <components/misc/worldposition.hpp>
 
 namespace MWRender
 {
@@ -21,6 +21,6 @@ namespace MWRender
     struct WorldChanged
     {
         WorldChange mChange = WorldChange::Cut;
-        osg::Vec3f mPosition;
+        Misc::WorldPosition mPosition;
     };
 }
