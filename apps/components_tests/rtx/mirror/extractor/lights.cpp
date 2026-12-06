@@ -639,7 +639,7 @@ namespace Rtx::Testing
                 Rtx::SceneDesc scene(identities);
                 WalkContext context{};
                 SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-                extractor.setSimulationTime(seconds, 0.0);
+                extractor.stepClock(seconds, 0.0);
                 extractor.extract(*lamp, osg::Matrixd::identity(), 0);
 
                 const std::span<const Rtx::Light> lights = scene.lights();

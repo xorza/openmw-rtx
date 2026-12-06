@@ -382,6 +382,7 @@ openmw_rtx_layer(
         mirror/sceneextractor.cpp
         mirror/shading.cpp
         mirror/statereading.cpp
+        mirror/statesetanimator.cpp
         mirror/surfacedescription.cpp
     HEADERS
         mirror/billboardfacing.hpp
@@ -430,6 +431,7 @@ openmw_rtx_layer(
         mirror/sceneextractor.hpp
         mirror/shading.hpp
         mirror/statereading.hpp
+        mirror/statesetanimator.hpp
         mirror/surfacedescription.hpp
         mirror/walkcontext.hpp
         mirror/worlddescent.hpp

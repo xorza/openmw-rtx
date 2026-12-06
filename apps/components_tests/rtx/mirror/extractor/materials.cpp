@@ -1559,7 +1559,7 @@ namespace Rtx::Testing
                     both->accept(update);
 
                     scene.clearPlacement();
-                    extractor.extract(*both, osg::Matrixd::identity(), 0, frame);
+                    extractor.extract(*both, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = frame });
 
                     ASSERT_EQ(scene.materials().getRows().size(), 2u) << "on frame " << frame << where;
                     ASSERT_EQ(scene.placements().getRows().size(), 2u) << "on frame " << frame << where;
@@ -1669,7 +1669,7 @@ namespace Rtx::Testing
                     both->accept(update);
 
                     scene.clearPlacement();
-                    extractor.extract(*both, osg::Matrixd::identity(), 0, frame);
+                    extractor.extract(*both, osg::Matrixd::identity(), 0, WalkTold{ .mFrame = frame });
 
                     const auto placements = scene.placements().getRows();
                     ASSERT_EQ(placements.size(), 2u) << "on frame " << frame << where;

@@ -1152,7 +1152,7 @@ namespace MWRender
 
     void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report)
     {
-        // Placed, appended or rebuilt: the decision is the harness's too, written once (`Rtx::SceneUploader`).
+        // Placed, appended or rebuilt: the decision is the harness's too, written once (`Rtx::handScene`).
         const std::chrono::steady_clock::time_point handing = std::chrono::steady_clock::now();
         const Rtx::SceneUpload handed = mMirror.hand(*mRenderer, *mResidency, mContent.getHands(), report.mSpend);
         report.mSpend.at(Rtx::Timing::Place) = Rtx::since(handing, std::chrono::steady_clock::now());

@@ -108,7 +108,7 @@ namespace Rtx
         /// Resizes the frame; what the trace runs at follows from the upscaler, and `getExtents`
         /// says. Where the new targets take more room than the world's content left, or less where
         /// content was held back for want of room, the world goes with the old targets
-        /// (`describeHeld` answers nought): the next hand-over builds it again (`SceneUploader`).
+        /// (`describeHeld` answers nought): the next hand-over builds it again (`handScene`).
         virtual void resize(std::uint32_t width, std::uint32_t height) = 0;
 
         /// The window is `width` by `height` pixels: the surface follows it, and the frame is shown

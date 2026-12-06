@@ -155,16 +155,15 @@ namespace Rtx
         const double posedAt = posing.getSimulationTime();
         const double step = subject.mPosedAt.has_value() ? posedAt - *subject.mPosedAt : 0.0;
         subject.mPosedAt = posedAt;
-        subject.mExtractor->setSimulationTime(posedAt, step);
-
-        // The picture's own eye, for whatever in the subject turns to face one.
-        subject.mExtractor->setEye(viewBasisOf(osg::Matrixd::inverse(mView)));
+        subject.mExtractor->stepClock(posedAt, step);
 
         // The number the update above ran at, because a semi-active skeleton compares the walk's
         // `markReached` against it: told another, it stops moving its bones three redraws on. The pose
         // the walk reads is what the update left in the bones, handed to the device as rows; no cull
-        // runs here and no traversal number gates it.
-        subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0, subject.mPosedFrame);
+        // runs here and no traversal number gates it. And the picture's own eye, for whatever in the subject
+        // turns to face one.
+        subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0,
+            WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(osg::Matrixd::inverse(mView)) });
 
         // The sweep is what takes the parts that came off. It is sound for the same reason it is
         // sound for the world: this walk is the whole of what this picture is of.
@@ -173,8 +172,11 @@ namespace Rtx
         releasing.keepAll(subject.mExtractor->getReleased());
 
         // It consumes the arrivals and ends the placement, so nothing here clears either.
-        subject.mUploader.hand(mHost.mRenderer,
-            SceneUploader::Handing{ .mSlot = subject.mSlot.get(),
+        // A doll takes the same three branches a cell does, so a race-creation slider drag that redraws the same
+        // subject every frame is a placement rather than an acceleration structure and a texture array built from
+        // nothing sixty times a second.
+        handScene(mHost.mRenderer,
+            SceneHanding{ .mSlot = subject.mSlot.get(),
                 .mScene = *subject.mScene,
                 .mResidency = mHost.mResidency,
                 .mFeed = mHost.mFeed });

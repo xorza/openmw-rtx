@@ -145,7 +145,7 @@ namespace MWRender
         /// (`seaCentre`): the middle of the cell outdoors, the origin indoors, the last one added winning.
         void standSea(const MWWorld::CellStore& cell);
         /// Hands the world to `scenes` through `residency`, which decides what stands of it, its texels from `feed`
-        /// (`Rtx::SceneUploader`).
+        /// (`Rtx::handScene`).
         Rtx::SceneUpload hand(
             Rtx::SceneHolder& scenes, Rtx::Residency& residency, Rtx::TextureFeed& feed, Rtx::FrameSpend& spend);
 
@@ -245,8 +245,6 @@ namespace MWRender
         /// The cells themselves: their ground off the land records, their statics as instances
         /// of their templates, and their lamps. After the scene, which it adopts into.
         Rtx::CellStreamer mRing{ mExtractor };
-
-        Rtx::SceneUploader mUploader;
 
         /// The distant cells waiting for their ground to be flattened, in the order the walks asked. Here
         /// because only a world has ground and a chunk waits past the frame that asked for it.

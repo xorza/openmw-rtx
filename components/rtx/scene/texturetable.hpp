@@ -220,7 +220,7 @@ namespace Rtx
 
         // `getRefused` is read by the tests and by nothing else.
         /// How many new textures were refused because `sCapacity` slots stood, ever, and since the
-        /// last `clearArrivals`: drawn neutral, and reported by `SceneUploader` on the hand-over
+        /// last `clearArrivals`: drawn neutral, and reported by `handScene` on the hand-over
         /// that met the limit.
         std::uint32_t getRefused() const { return mRefused; }
         std::uint32_t getRefusedArrivals() const { return mRefusedArrivals; }

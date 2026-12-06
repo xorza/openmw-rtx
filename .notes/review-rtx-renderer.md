@@ -964,35 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 5. The mirror's walk
-
-Files: `components/rtx/mirror/sceneextractor.*`, `materialresolver.*`, `statesetanimator.*` (new), `chainkeys.*`,
-`cells/cellstreamer.*`, `cells/celltable.*`, `cells/cellplacer.cpp`, `components/rtx/renderer/sceneuploader.*`,
-`residency.*`, `apps/openmw/mwrender/rtx/worldmirror.cpp`, their tests and the harness's callers.
-
-- [ ] `sceneextractor.hpp:172-237`, `worldmirror.cpp:443-444,462,512-514` — the eye, the clock and the jumps are
-  set around the walk, `setJumped` over a borrowed span and reset by hand → `WalkTold`, `stepClock`.
-- [ ] `sceneextractor.cpp:29,644,716,750`, `cells/cellstreamer.hpp:160-170` — the extractor calls the ring in the
-  middle of its walk and at `detach`, and the ring calls back through `SceneAdopter` → `WorldWalk`, sequenced by
-  `WorldMirror::mirror` and `detach`; `adoptsThrough` goes.
-- [ ] `chainkeys.cpp:56-98` — a key lives while `referenceCount()` less the sink's copies says so, forty lines and
-  two scratch vectors to undo the sink → `ChainKeys::hold`, `drop`, a `Reach` a pair. Test: a key held by a
-  material and by a pair above it goes when both let go, and not before.
-- [ ] `materialresolver.hpp:325-453`, `materialresolver.cpp:105-229` — 230 lines of state-set controller
-  bookkeeping that read none of its materials → `StateSetAnimator`.
-- [ ] `residency.hpp:321,352-382`, `sceneuploader.cpp:107-113` — a hand-over's results are read back through three
-  getters, and `ResidencyReport` mixes a frame's sums with the last scene's counts, right only because the game
-  copies it before the views are drawn → `HandedOver`.
-- [ ] `sceneuploader.hpp:47-81` — a class of no state and one function, owned in two places → `handScene`.
-- [ ] `cells/celltable.hpp:204`, `cells/cellstreamer.hpp:299-300` — the ring's target is held three times, one
-  under the monitor for a reader that never reads it → `findOwed(kind, target)`, a local in `walkRings`.
-- [ ] `cells/cellplacer.cpp:336-345,685,692` — every billboard part a held cell has is turned to the eye on every
-  walk, standing or not, a 4×4 inversion each → `turn` over `[0, mShown)`, a part turned as it enters the prefix.
-- [ ] `apps/components_tests/rtx/mirror/cells/` — the size rule, a moved reference, a gate, the modes and the turn
-  are asserted through `CellStreamer` with the reader's thread running, and `GroundAdopter` and `RingAsks` have no
-  test of their own → `RtxCellPlacerTest` over a hand-built `PreparedCell`, `RtxRingAsksTest`,
-  `RtxGroundAdopterTest`; the streamer's file keeps what needs the thread.
-
 ## 6. The ring's record of a reference
 
 Files: `components/rtx/mirror/cells/held.*`, `cellplacer.*`, `referenceword.*`, `cellstreamer.*`,
@@ -1196,6 +1167,14 @@ Files: as each item names. No behaviour changes.
 - **`FrameDescriber::make` carries no test of its own**: a frame is described over the world's sky and weather,
   and no fixture stands one. `describeStill` passes an empty `Stepped`, so the still frame's step and jumps are
   the struct's defaults.
+- **`WalkTold` is passed to `extractWorld` beside the ring**, the `WorldWalk` scope being declined, and what a walk
+  borrowed is let go of by its guard (`Traversal::forgetTold`).
+- **`Residency::HandedOver` carries the epoch and the three lists**, and `ResidencyReport::mLevelSteps` became a
+  frame's sum, reset where the frame opens: the one count a later scene's hand-over overwrote. The two
+  `MissingResidents` are counted over every scene at each hand-over and stay on the report, a moment's and no
+  scene's; the target's `mMeshesRoomless` names no field there is.
+- **`StateSetAnimator` is the extractor's, and `MaterialResolver` borrows it** for the flipbooks a material's
+  turning maps are read off; it took `findUpdaters` and `carriesUpdater` with it.
 
 ## Declined
 
@@ -1205,6 +1184,22 @@ Files: as each item names. No behaviour changes.
   tours' records, some 50 ms against the 500 ms of `Residency::sWantHold`, and nothing shows a fall taken early;
   the fix would read a second clock beside the loop's, which is sampled once a frame so that no two callers are
   told two times.
+- **`WorldWalk`** (`sceneextractor.cpp`, the ring collected inside the walk and let go at `detach`): the order is
+  one function's today, the ring collected inside the walk's guard ahead of the thaw and the emitters' flush, and
+  the epoch moved on before the ring's holds are given back. The target hands the caller three calls in a
+  required order, and states the detach the other way round, to cut a cycle between `mirror/` and its own
+  `cells/`, one unit by the tree's rule. `adoptsThrough` stays with it.
+- **`ChainKeys::hold` and `drop`** (`chainkeys.cpp:56-98`): a key's holders are counted once already, by the
+  reference count the rule reads; counts kept by hand in two resolvers would be a second count of the same
+  holders, where a missed `hold` makes a second material of one chain silently. The sink's copies are the one
+  thing the rule subtracts, in runs measured at a crossing.
+- **The turn over `[0, mShown)`** (`cells/cellplacer.cpp`): measured over a Repack land leg, the ring held 624
+  turned placements at the most, 612 of them standing, and none on most frames; vanilla held none. The turns
+  saved are twelve a walk.
+- **The placer's rules restated over a hand-built `PreparedCell`** (`apps/components_tests/rtx/mirror/cells/`):
+  the size rule, a moved reference, a gate, the modes, the turn, the ground's flattening and the asks' footprint
+  are each asserted with exact values through the streamer's fixture today; a second fixture would assert the
+  same values, over rows batch 6 changes.
 
 ## Decisions taken in the work
 

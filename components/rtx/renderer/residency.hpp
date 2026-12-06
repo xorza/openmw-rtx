@@ -167,8 +167,8 @@ namespace Rtx
         /// room's counts (`MissingResidents::mMeshesForRoom`) are the whole's alone.
         MissingResidents mMissingNear;
 
-        /// Textures of `HoldTier::Shown` and above the hand-over raised from a level that stood to a finer one: each
-        /// sharpened in view, where it was drawn.
+        /// Textures of `HoldTier::Shown` and above the frame's hand-overs so far raised from a level that stood to a
+        /// finer one: each sharpened in view, where it was drawn.
         std::uint32_t mLevelSteps = 0;
 
         /// The blocks the device refused this frame, which hold the plan to what the arena held until the device is
@@ -318,9 +318,40 @@ namespace Rtx
         ///        run, and nought while a stop holds the clock, so a want that fell is not taken under a cover.
         void openFrame(ResidencyDevice& device, TextureFeed& feed, std::chrono::duration<double> sinceLast);
 
+        /// A texture that began or stopped standing in a hand-over, which the scene's owner tells its table
+        /// (`SceneDesc::standTexture`): what lets a file rest.
+        struct StandingChange
+        {
+            TextureIndex mTexture = sNoRow;
+            bool mStands = false;
+        };
+
+        /// A mesh's structure that began or stopped standing in a hand-over (`SceneDesc::standMesh`): what lets a
+        /// static mesh rest.
+        struct StructureStandingChange
+        {
+            MeshIndex mMesh = sNoRow;
+            bool mStands = false;
+        };
+
+        /// **What one hand-over yielded**, the scene's owner's to act on at once: each span stands until the next
+        /// hand-over of any scene.
+        struct HandedOver
+        {
+            /// The epoch the scene's operations ride.
+            DeviceEpoch mEpoch;
+
+            /// What it found the renderer cannot use, to report with the rest of what content was refused
+            /// (`SceneDesc::refusals`).
+            std::span<const Refusal> mRefused;
+
+            std::span<const StandingChange> mTextures;
+            std::span<const StructureStandingChange> mMeshes;
+        };
+
         /// Takes in what moved in the scene's rows, plans where an input moved, and hands the device the scene's
-        /// operations under what is left of the frame's shares. Answers the epoch they ride.
-        DeviceEpoch handOver(const HandOver& handing);
+        /// operations under what is left of the frame's shares.
+        [[nodiscard]] HandedOver handOver(const HandOver& handing);
 
         /// Once a frame, after the last hand-over: blocks asked and given back.
         void closeFrame(ResidencyDevice& device);
@@ -356,32 +387,6 @@ namespace Rtx
         /// Every frame closed so far, added up.
         const ResidencyTotals& getTotals() const { return mTotals; }
 
-        /// What the last hand-over found the renderer cannot use, for the scene's owner to report with the rest of
-        /// what content was refused (`SceneDesc::refusals`).
-        std::span<const Refusal> getRefused() const { return mRefused; }
-
-        /// A texture that began or stopped standing in the last hand-over, which the scene's owner tells its table
-        /// (`SceneDesc::standTexture`): what lets a file rest.
-        struct StandingChange
-        {
-            TextureIndex mTexture = sNoRow;
-            bool mStands = false;
-        };
-
-        std::span<const StandingChange> getStandingChanges() const { return mStandingChanges; }
-
-        /// A mesh's structure that began or stopped standing in the last hand-over (`SceneDesc::standMesh`): what lets
-        /// a static mesh rest.
-        struct StructureStandingChange
-        {
-            MeshIndex mMesh = sNoRow;
-            bool mStands = false;
-        };
-
-        std::span<const StructureStandingChange> getStructureStandingChanges() const
-        {
-            return mStructureStandingChanges;
-        }
         const TextureResident& getTexture(SceneSlot slot, TextureIndex texture) const;
         const TexturePlanRow& getTexturePlan(SceneSlot slot, TextureIndex texture) const;
         const LevelClasses& getClasses(SceneSlot slot, TextureIndex texture) const;

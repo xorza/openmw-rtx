@@ -245,7 +245,7 @@ namespace Rtx::Testing
             const TextureData first = describeTexel(redTexel, TextureIndex(0));
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, std::span(&first, 1));
 
-            // Handed over, as `SceneUploader` ends every hand-over: what arrives next is only what
+            // Handed over, as `handScene` ends every hand-over: what arrives next is only what
             // follows. In a frame of its own, ended untraced: the two placements below are the next frame's
             // (`frameOpensMax`).
             scene.clearArrivals();

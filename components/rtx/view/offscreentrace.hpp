@@ -218,11 +218,6 @@ namespace Rtx
             std::unique_ptr<PoseCull> mPose;
             osg::ref_ptr<osg::FrameStamp> mPoseStamp;
 
-            /// A doll takes the same three branches a cell does, so a race-creation slider drag
-            /// that redraws the same subject every frame is a placement rather than an acceleration
-            /// structure and a texture array built from nothing sixty times a second.
-            SceneUploader mUploader;
-
             /// The slot the renderer keeps this scene's acceleration structures in, given back
             /// with the subject.
             ViewScene mSlot;

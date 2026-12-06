@@ -331,6 +331,7 @@ namespace Rtx
 
         mSpent = Shares{ .mUploadBytes = 0, .mCopyBytes = 0, .mBuildTriangles = 0, .mTightCopies = 0 };
         mReport.mOpsIssued = 0;
+        mReport.mLevelSteps = 0;
         mReport.mBytesUploaded = 0;
         mReport.mBytesUploadedAgain = 0;
         mReport.mBytesCopied = 0;
@@ -1164,7 +1165,7 @@ namespace Rtx
             }
     }
 
-    DeviceEpoch Residency::handOver(const HandOver& handing)
+    Residency::HandedOver Residency::handOver(const HandOver& handing)
     {
         Scene& scene = sceneOf(handing.mSlot);
         scene.mHandedAt = mTick;
@@ -1289,12 +1290,14 @@ namespace Rtx
                     ++missingNear.mMeshes;
             }
         }
-        mReport.mLevelSteps = levelSteps;
+        mReport.mLevelSteps += levelSteps;
         missing.mMeshesForRoom = mStructuresRoomless;
         missing.mMeshesForRoomLarge = mStructuresRoomlessLarge;
         mReport.mMissingShown = missing;
         mReport.mMissingNear = missingNear;
-        return epoch;
+        return HandedOver{
+            .mEpoch = epoch, .mRefused = mRefused, .mTextures = mStandingChanges, .mMeshes = mStructureStandingChanges
+        };
     }
 
     void Residency::closeFrame(ResidencyDevice& device)

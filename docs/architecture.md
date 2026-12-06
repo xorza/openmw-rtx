@@ -300,7 +300,7 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   `MWRender::Renderer`, which tests none of it; lavapipe, which lacks an extension the backend requires.
 - **`Rtx::SceneDesc` is everything a backend needs of a world.** It appends and deduplicates, and a slot is never
   renumbered, so a hit reads it as its index. `Rtx::SceneExtractor` mirrors an OSG subtree into it, its identity maps
-  living across walks, so a still frame costs what moved; `Rtx::SceneUploader` hands it to the backend once a frame.
+  living across walks, so a still frame costs what moved; `Rtx::handScene` hands it to the backend once a frame.
 - **The scene's space begins at the corner of the cell grid nearest the eye** (`Rtx::SceneOrigin::nearest`), in x
   and y, by the user's decision (GitHub #98): the device is handed a place less that corner, taken in doubles and
   narrowed once, so a float steps by under 0.001 units around the eye on any content, where a far land's own
@@ -964,7 +964,6 @@ graph TD
     Mirror --> Scene["SceneDesc"]
     Mirror --> Ext["SceneExtractor"]
     Mirror --> Ring["CellStreamer (reader thread)"]
-    Mirror --> Up["SceneUploader"]
     VR --> Dev["Device: Timeline, Graveyard, ContentArena"]
     VR --> FR["FrameRing"]
     VR --> Slots["SceneSlots → DeviceScene"]
@@ -986,7 +985,7 @@ On the host, in order:
 1. The engine runs input, simulation and the update traversal as upstream, and describes the frame.
 2. **Walk**: `WorldMirror` mirrors the graph into the `SceneDesc`, the cell ring adopts what its thread read, and the
    sweep drops what the walk did not meet.
-3. **Hand over**: residency plans what stands, and `SceneUploader` places, extends or rebuilds the backend's scene.
+3. **Hand over**: residency plans what stands, and `handScene` places, extends or rebuilds the backend's scene.
 4. **Views**: queued pictures inside the interface are traced.
 5. **Trace**: the host asks for the frame; the backend lays the world over the viewpoint and records the frame.
 6. **GUI and present**: the host returns without waiting for the device.

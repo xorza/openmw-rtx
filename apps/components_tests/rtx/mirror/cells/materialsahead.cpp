@@ -73,7 +73,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(around());
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, mFrame++, mRing);
+                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
                 // As a frame sweeps what its walk did not reach.
                 mExtractor.retire();
                 mScene.placements().advance();

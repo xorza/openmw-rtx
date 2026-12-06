@@ -440,7 +440,7 @@ namespace MWRender
 
         // The world's clock and not this renderer's, or the controllers would run while the game
         // was paused.
-        mExtractor.setSimulationTime(
+        mExtractor.stepClock(
             frame.mWhen.getSimulationTime(), frame.mPaused ? 0.0 : static_cast<double>(frame.mDeltaTime));
 
         // What goes is the lists a walk refills wholesale; the meshes, materials and textures stay
@@ -458,16 +458,16 @@ namespace MWRender
         mScene.setOrigin(Rtx::SceneOrigin::nearest(eye));
 
         // And the eye every billboard in the world turns to, which the rasterizer's cull hands its
-        // `AutoTransform`s and this walk has to be told.
-        mExtractor.setEye(Rtx::viewBasisOf(inverseView));
-        mExtractor.extractPrecipitation(frame.mPrecipitation.getRainNode(), eye, Anchor::Rain, frameNumber);
-        mExtractor.extractPrecipitation(frame.mPrecipitation.getParticleNode(), eye, Anchor::Effect, frameNumber);
+        // `AutoTransform`s and each walk has to be told.
+        const Rtx::WalkTold told{ .mFrame = frameNumber, .mEye = Rtx::viewBasisOf(inverseView) };
+        mExtractor.extractPrecipitation(frame.mPrecipitation.getRainNode(), eye, Anchor::Rain, told);
+        mExtractor.extractPrecipitation(frame.mPrecipitation.getParticleNode(), eye, Anchor::Effect, told);
 
         // The sea, where the frame says there is one: hidden by its mask otherwise, as the
         // rasterizer's `updateVisible` hid the same plane, so the walk leaves no placement of it.
         mSea->setPosition(osg::Vec3f(mSeaCentre.x(), mSeaCentre.y(), frame.mWorld.mWater.mHeight));
         mSea->setNodeMask(frame.mWorld.mWater.isShown() ? ~0u : 0u);
-        mExtractor.extract(*mSea, osg::Matrixd::identity(), Anchor::Sea, frameNumber);
+        mExtractor.extract(*mSea, osg::Matrixd::identity(), Anchor::Sea, told);
 
         // The eye, the reach, the world's own grid, the hour and the day-night mode, said once to
         // the ring: what the game has stood for itself is what the ring may not stand again, and
@@ -509,9 +509,8 @@ namespace MWRender
 
         // One walk over the whole graph, where every path is already distinct, and the one that stands the
         // references the game said jumped.
-        mExtractor.setJumped(frame.mJumped);
-        Rtx::ExtractionStats found = mExtractor.extractWorld(frame.mScene, Anchor::World, frameNumber, mRing);
-        mExtractor.setJumped({});
+        Rtx::ExtractionStats found = mExtractor.extractWorld(frame.mScene, Anchor::World,
+            Rtx::WalkTold{ .mFrame = frameNumber, .mEye = told.mEye, .mJumped = frame.mJumped }, mRing);
 
         // What the walks did not find has gone: the graph is the whole world every frame, which makes mark and
         // sweep sound. After every walk of the frame, because the sweep bumps the epoch the next walk is
@@ -535,8 +534,8 @@ namespace MWRender
     Rtx::SceneUpload WorldMirror::hand(
         Rtx::SceneHolder& scenes, Rtx::Residency& residency, Rtx::TextureFeed& feed, Rtx::FrameSpend& spend)
     {
-        return mUploader.hand(scenes,
-            Rtx::SceneUploader::Handing{ .mSlot = Rtx::SceneSlot::world(),
+        return Rtx::handScene(scenes,
+            Rtx::SceneHanding{ .mSlot = Rtx::SceneSlot::world(),
                 .mScene = mScene,
                 .mResidency = residency,
                 .mFeed = feed,

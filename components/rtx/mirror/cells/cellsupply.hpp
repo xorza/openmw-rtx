@@ -80,9 +80,10 @@ namespace Rtx
         /// `CellTable::withdraw`.
         void withdraw();
 
-        /// For a settled walk: blocks until the read of `kind` the band lacks nearest the eye is read
-        /// (`CellTable::findOwed`), or the reader has nothing it can read. Nothing to wait for where none is owed.
-        void awaitOwed(ReadKind kind);
+        /// For a settled walk: blocks until the read of `kind` the band of `target`, the last retargeted to, lacks
+        /// nearest the eye is read (`CellTable::findOwed`), or the reader has nothing it can read. Nothing to wait
+        /// for where none is owed.
+        void awaitOwed(ReadKind kind, const CellTarget& target);
 
         /// For a frame that waits on the reader under a screen it must keep drawing: blocks until a read waits for
         /// the frame to adopt, the reader has nothing it can read, or `patience` passed, and answers whether a read

@@ -192,19 +192,15 @@ namespace Rtx
             SceneIdentities identities;
             NullRenderer renderer(optionsOf(8, 4));
             SceneDesc scene(identities);
-            SceneUploader uploader;
             Residency residency(renderer, SlotLayout{});
             NullFeed feed;
             Testing::addModel(scene, VFS::Path::NormalizedView("textures/one.dds"));
 
             const auto hand = [&](const SceneSlot slot) {
                 residency.openFrame(renderer, feed, {});
-                const SceneUpload::Kind kind
-                    = uploader
-                          .hand(renderer,
-                              SceneUploader::Handing{
-                                  .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed })
-                          .mKind;
+                const SceneUpload::Kind kind = handScene(
+                    renderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed })
+                                                   .mKind;
                 residency.closeFrame(renderer);
                 feed.nextFrame();
                 return kind;
@@ -221,12 +217,8 @@ namespace Rtx
             const SceneSlot view = renderer.addViewScene();
             EXPECT_EQ(view, SceneSlot::view(0));
             EXPECT_EQ(renderer.describeHeld(view).mIdentity, SceneIdentity{});
-            SceneUploader viewUploader;
-            static_cast<void>(viewUploader
-                    .hand(renderer,
-                        SceneUploader::Handing{
-                            .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed })
-                    .mKind);
+            static_cast<void>(handScene(
+                renderer, SceneHanding{ .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed }));
             EXPECT_EQ(renderer.describeHeld(view).mIdentity, scene.getIdentity());
 
             residency.forgetScene(view, feed, renderer);

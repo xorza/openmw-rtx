@@ -40,43 +40,38 @@ namespace Rtx
         std::size_t mDropped = 0;
     };
 
+    /// What one hand-over is of.
+    struct SceneHanding
+    {
+        /// Which of the renderer's scenes. A doll takes the same branches a cell does: a slider drag redraws the
+        /// same subject sixty times a second.
+        SceneSlot mSlot;
+
+        /// Walked this frame, and mutable because its arrivals are consumed here, so a caller cannot upload them
+        /// twice or lose them.
+        SceneDesc& mScene;
+
+        /// What decides what stands, and where the texels come from: one each for every scene of a renderer.
+        Residency& mResidency;
+        TextureFeed& mFeed;
+
+        /// The world's terrain baker, or null for a scene with no distant ground: a doll and a map tile have none
+        /// to flatten.
+        CompositeQueue* mComposites = nullptr;
+
+        /// Where the halves of the hand-over are timed into, or null — `Bake` and `Upload`. Timed here, because a
+        /// backend that timed itself would be answering a question about the host's frame.
+        FrameSpend* mSpend = nullptr;
+
+        /// What the frame issues at most.
+        Residency::Shares mShares{};
+    };
+
     /// **Hands a mirrored scene to a renderer once a frame**, written once for the game and the harness: a first build
     /// where the backend holds nothing of the scene, and otherwise residency's hand-over, which appends what arrived,
-    /// does its operations and places (`Residency::handOver`). Stateless against the backend, which says what it holds
-    /// through `SceneHolder::describeHeld`.
-    class SceneUploader
-    {
-    public:
-        /// What one hand-over is of.
-        struct Handing
-        {
-            /// Which of the renderer's scenes. A doll takes the same branches a cell does: a slider drag redraws the
-            /// same subject sixty times a second.
-            SceneSlot mSlot;
-
-            /// Walked this frame, and mutable because its arrivals are consumed here, so a caller cannot upload them
-            /// twice or lose them.
-            SceneDesc& mScene;
-
-            /// What decides what stands, and where the texels come from: one each for every scene of a renderer.
-            Residency& mResidency;
-            TextureFeed& mFeed;
-
-            /// The world's terrain baker, or null for a scene with no distant ground: a doll and a map tile have none
-            /// to flatten.
-            CompositeQueue* mComposites = nullptr;
-
-            /// Where the halves of the hand-over are timed into, or null — `Bake` and `Upload`. Timed here, because a
-            /// backend that timed itself would be answering a question about the host's frame.
-            FrameSpend* mSpend = nullptr;
-
-            /// What the frame issues at most.
-            Residency::Shares mShares{};
-        };
-
-        /// Hands the scene to `scenes`, building only what has to be built, and ends the placement it handed over —
-        /// `PlacementTable::advance`. Here and nowhere else, because the hand-over is the one thing that reads the
-        /// change lists through a backend.
-        SceneUpload hand(SceneHolder& scenes, const Handing& handing);
-    };
+    /// does its operations and places (`Residency::handOver`). It builds only what has to be built, and ends the
+    /// placement it handed over — `PlacementTable::advance` — here and nowhere else, because the hand-over is the one
+    /// thing that reads the change lists through a backend. **A function and no object**: it keeps nothing, the
+    /// backend saying what it holds through `SceneHolder::describeHeld`.
+    SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing);
 }

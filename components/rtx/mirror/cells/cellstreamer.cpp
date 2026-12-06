@@ -458,32 +458,34 @@ namespace Rtx
         // frame a cell crosses into the reach owes only its placements.
         const float band = mAround.mReach + mAround.mWorld.mGrid.getCellSize();
         const float grass = grassBand();
-        mTarget.mGrid = mAround.mWorld.mGrid;
-        mTarget.mEye = mAround.mEye;
-        mTarget.mBand = band;
-        mTarget.mKept = keptTo(band);
-        mTarget.mGrassBand = grass;
-        mTarget.mGrassKept = keptTo(grass);
-        mTarget.mActiveGrid = mAround.mActiveGrid;
+        CellTarget target{
+            .mGrid = mAround.mWorld.mGrid,
+            .mEye = mAround.mEye,
+            .mBand = band,
+            .mKept = keptTo(band),
+            .mGrassBand = grass,
+            .mGrassKept = keptTo(grass),
+            .mActiveGrid = mAround.mActiveGrid,
+        };
         mPredictedCentres.clear();
         mPredictedBands.collect(mPredictedCentres);
-        mTarget.predict(mPredictedCentres);
-        if (!mAsked.has_value() || !serves(*mAsked, mTarget))
-            retarget(mTarget);
+        target.predict(mPredictedCentres);
+        if (!mAsked.has_value() || !serves(*mAsked, target))
+            retarget(target);
 
         // Waited for after the retarget that names it and never before, because what the reader is about to file is
         // what that retarget wants. Nothing is owed where the band is whole, and then there is nothing to wait for.
         if (mSettled)
         {
-            mSupply.awaitOwed(ReadKind::Cell);
-            mSupply.awaitOwed(ReadKind::Grass);
+            mSupply.awaitOwed(ReadKind::Cell, *mAsked);
+            mSupply.awaitOwed(ReadKind::Grass, *mAsked);
         }
 
         mBacklog.open(frame, mBandCells - mBandHeld);
         adoptRead(frame);
         mBacklog.close(mBandCells - mBandHeld);
 
-        stats.mLights += mPlacer.place(mAround, mTarget.predicted(), eye);
+        stats.mLights += mPlacer.place(mAround, target.predicted(), eye);
 
         mSupply.publish();
     }

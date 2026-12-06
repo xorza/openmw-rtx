@@ -69,7 +69,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(WorldAround{});
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, mFrame++, mRing);
+                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
                 mExtractor.retire();
                 return stats;
             }
@@ -418,7 +418,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(WorldAround{});
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, mFrame++, mRing);
+                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
                 mExtractor.retire();
                 return stats;
             }

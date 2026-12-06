@@ -58,7 +58,7 @@ namespace Rtx::Testing
         /// held against 48 still frames of the bar where the run left it. **Two draws and 48 frames**,
         /// because a frame is a millisecond of the host's: one draw's lag stood within 0.6 pixels of four
         /// draws' mean, and the still edge 0.18 pixels from 96 frames'. **The
-        /// placement table is advanced after each hand-over**, as `SceneUploader` does, or the bar's
+        /// placement table is advanced after each hand-over**, as `handScene` does, or the bar's
         /// motion vector is its whole travel since it stood still.
         class RtxBounceTrailTest : public RtxSettlingTest
         {
