@@ -1172,49 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 3. The harness's runs and the driver's answers
-
-`apps/rtxtool/{plans,hosted,session}.*`, `apps/rtxtool/model/{runrecord,benchrun}.*`,
-`apps/rtxtool/instruments/{png,framehashes,frametimes,filewriter}.*`, `apps/rtxtool/compare.cpp`,
-`tools/omw/{remote,remotewindows,exitstatus,noise,benchab,repeat,tour,gate,system}.py`, their tests.
-
-- [ ] ✔ `runrecord.cpp:142-143`, `plans.cpp:548-553`, `session.cpp:231-235`: `tour --plan` sets `mPlansOnly` and
-  `mJson = out / "tour.jsonl"` on one request; `RunRecord::begin` removes the earlier record; the run prints its plan
-  and quits without `finish`. The last tour's record is gone and none replaces it. Target: `RunPurpose`.
-- [ ] `session.cpp:231-235` against `runrecord.cpp:310`: a flown run whose sequence planned no stop quits without
-  `RunRecord::finish`, though "a record that measured no place is written all the same". Target: `Session::finish`.
-- [ ] Tests: what a plan-only request may remove (`plans.cpp:435-439` asserts `mPlansOnly` and nothing of it); a
-  sequence that ends with no stop writes its header.
-- [ ] ✔ `remote.py:245-249`, `remotewindows.py:234-237`: a remote run whose outputs could not be copied back prints
-  a note and exits with the remote's status alone, so a script reads the last run's file. Target: `Fetched`,
-  `RemoteEnded.code()`; each output's local copy removed before the run.
-- [ ] ✔ `remote.py:168-169`: "the GPU clock held at …" is echoed after `&&` whether or not the two properties were
-  set; the script has no `set -e`. Target: the echo inside the list, and a line that says the clock was not held.
-- [ ] ✔ `remote.py:275-282`, `remotewindows.py:236`: rsync's 23 and any failed `scp` are said as "was not written
-  there". Target: absence asked of the host by each transport's `fetch` (`test -e`, `host.exists`);
-  `test_remote.py:77-79` holds the wording to change.
-- [ ] `noise.py:164-166`, `benchab.py:166-172`, `repeat.py:82-84,99-100` answer 1 for any leg, a refused line (2)
-  included; `tour.py:79-82` keeps the class. Target: `exitstatus.worst()` in all four.
-- [ ] `gate.py:65-67` drops each step's name. Target: a line naming the step as it starts and the one that failed.
-- [ ] `system.py:150-160`, used at `noise.py:149`, `benchab.py:155`, `tour.py:98`, `repeat.py:65`: the A/B, tour and
-  failed-repeat runs default to the system's temporary folder and are never removed. Target: under the build folder,
-  replaced each run.
-- [ ] `noise.py:94,156`: a `--cut` named twice runs two legs into one folder. Target: refused in `plan`.
-- [ ] `compare.cpp:136-139`, `:203`: `measureError`, `fireflyShare` and `worstTile` index `PngImage::mSamples` by
-  `4·width·height` unchecked. Target: `PngImage`, a class with the one checked constructor.
-- [ ] `framehashes.cpp:375-437`, `:590-594` against `model/viewfile.cpp:319-323`: one comment says a view drawn
-  twice has two stretches, the other that a name written twice is refused, and `std::binary_search` over
-  `mSceneDiffering` needs an order only ascending frames give (plausible). Target: rows keyed by (stop index, frame);
-  find first which run writes a view twice.
-- [ ] `frametimes.cpp:194-204`: `GpuZone::mCounters` is indexed up to `mCounterNames.size()`, which the array does
-  not bound. Target: an assert where the names are taken.
-- [ ] `filewriter.cpp:38` starts its thread unnamed, against `docs/architecture.md:1073`. Target:
-  `Platform::startThread("file writer", …)`.
-- [ ] `apps/components_tests/rtxtool/perffifoposix.cpp:133`: a raw `std::thread`, which ends the binary unnamed if
-  the test asserts before the join. Target: `std::jthread`.
-- [ ] `gate.self_test` (`gate.py:14-18`) and `ci.yml:66` spell the driver's own tests twice. Target: CI calls the
-  gate's step.
-
 ### 4. The mirror's ends of life
 
 `components/rtx/mirror/{sceneextractor,meshreader,meshresolver}.*`,
@@ -1457,10 +1414,21 @@ Moves alone; no behaviour. After everything above.
   `TextureResident::mDeferred`, with two additions. The count rides `WorldLack::mDeferred` to the harness, since a
   row left out of the missing was a stand-in no tour, stop or record named; and a deferral lapses once the plan gives
   its row nothing, since one kept past it had a row wanted again long after a shortage counted as deferred.
-
 - **An image of sides and no texels** (batch 2, `imagedescription.cpp`): refused in `describeLevels`, where its
   bytes are spanned, and not in `checkFormat`, which `checkUploadable` asks of a header too, and a header holds no
   texels by design.
+- **A run's purpose** (batch 3, `runpurpose.hpp`, `session.hpp`): `RunPurpose` as drawn, in a header of its own
+  since `runrecord.hpp` reads the request's. `Session::mRecord` stays a `RunRecord` and is not an optional: the
+  measurer and the stop writers hold it by reference and the run's verdict is read from it, so the purpose decides
+  the files (`filesOf`), which is what a plan must not own. `Session::finish` takes no status: the record holds it.
+- **`PngImage`'s readers** (batch 3, `png.hpp`): `getWidth`, `getHeight`, `getSamples`, as the tree names a reader,
+  and a second `getSamples` that hands the samples to write over, never more or fewer of them, for the tests that
+  move a pixel.
+- **A remote run's outputs** (batch 3, `remoteended.py`): `Fetched` and `RemoteEnded` in a module of their own,
+  which both transports read. A file's copy here is removed as the run starts; a folder's is left, since removing a
+  folder a line names would take whatever else stands in it.
+- **The driver's tests** (batch 3, `lint.py`): a check of `omw lint`, `driver-tests`, which the gate's lint step and
+  CI both run, in place of a step of the gate CI could not name.
 
 ## Declined
 
@@ -1473,9 +1441,19 @@ Moves alone; no behaviour. After everything above.
 - **An entry adopted again after a discard** (`store.cpp`, `adopt`): it costs one run at the next decoding read, which
   a miss costs anyway, and needs two kept builds that disagree on one entry version, which the version rule forbids.
   A list of discarded keys would be state kept for that.
+- **A view's hashed rows keyed by stop and frame** (`framehashes.cpp`): searched for first, as the item asked, and
+  no run writes a view twice. A suite's views, a noise run's sides, a film's takes and a tour's legs each name their
+  stops apart and `chooseViews` refuses a name given twice, so every list a difference holds is in frame order; the
+  key would change the hashes' file for a case no run makes.
 
 ## Decisions
 
+- **A driver of several runs ends in the class its worst run did** (`exitstatus.worst`): a refused line stays a
+  refusal through `noise --ab`, `bench --ab` and `repeat`, and a pair that differed ends `repeat` as a difference,
+  where each answered 1. A leg that passed and wrote no record is a failure. Refused: 1 for anything not nought,
+  under which a script could not tell a line it wrote wrong from a run that broke.
+- **A run that passed there and whose output did not come back fails here; one that ended otherwise keeps its
+  class.** Refused: the worse of the two for every status, which hides a difference found behind a copy that failed.
 - **A refusal of the system's memory is logged at each asking, and says nothing of what the file stands as.** A
   deferred row asks again, so the line repeats, at most once a row in `ArenaBlocks::sAskAgainMost` ticks once its
   wait has grown. Refused: one line until the next admission, which names the first file alone; a line a second,

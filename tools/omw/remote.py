@@ -15,6 +15,7 @@ from pathlib import Path
 
 from omw import noise, remotewindows
 from omw.build import Build
+from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
 from omw.package import (
     CONTAINER_DIR,
     Container,
@@ -166,8 +167,13 @@ def remote_script(folder: Path, verb: str, args: list[str], measured: bool,
             # The clock a level other than manual neither holds nor takes: steamos-manager refuses it.
             ("  trap 'gpu set-property GpuPerformanceLevel s \"$level\"; [ \"$level\" = manual ] "
              "&& gpu set-property ManualGpuClock u \"$clock\"' EXIT"),
-            "  gpu set-property GpuPerformanceLevel s manual && gpu set-property ManualGpuClock u \"$top\"",
-            "  echo \"remote: the GPU clock held at $top MHz through steamos-manager, $level before and after\"",
+            # Said only where both were set: the script goes on past a line that failed, and a clock said held
+            # and left free is a figure quoted from another machine.
+            "  if gpu set-property GpuPerformanceLevel s manual && gpu set-property ManualGpuClock u \"$top\"; then",
+            "    echo \"remote: the GPU clock held at $top MHz through steamos-manager, $level before and after\"",
+            "  else",
+            "    echo \"remote: the GPU clock was NOT held: steamos-manager refused it, as it says above\" >&2",
+            "  fi",
             "fi",
         ]
     lines.append(shlex.join(["./openmw-rtxtool", verb, *args]))
@@ -206,8 +212,9 @@ def remote(build: Build, args: list[str], harness_verbs: tuple[str, ...]) -> int
         raise Refusal(f"remote: ssh reached no shell on {host}: {probe.stderr.strip()}")
     if remotewindows.is_windows(probe.stdout):
         scp = require("scp", "it is what copies the commit there and the files back: scp")
-        return remotewindows.remote_windows(ssh, scp, host, build.flavour, verb, line.args, env, line.outputs,
-                                            line.inputs, lambda command: output(["git", "-C", str(ROOT), *command]))
+        return _answer(remotewindows.remote_windows(
+            ssh, scp, host, build.flavour, verb, line.args, env, line.outputs, line.inputs,
+            lambda command: output(["git", "-C", str(ROOT), *command])))
     rsync = require("rsync", "it is what copies the build there and the files back: rsync")
 
     folder = build.dir
@@ -240,13 +247,21 @@ def remote(build: Build, args: list[str], harness_verbs: tuple[str, ...]) -> int
     encoded = base64.b64encode(script.encode()).decode()
     # A terminal where this one has one, so Ctrl-C stops the run there and not only the connection.
     terminal = ["-tt"] if sys.stdin.isatty() else []
+    remove_files(line.outputs)
     ran = subprocess.run([ssh, *SSH, *terminal, host, f"echo {encoded} | base64 -d | bash"], check=False)
 
-    for path in line.outputs:
-        fetched = subprocess.run([rsync, "-a", f"{host}:{path}", str(path.parent) + "/"], check=False,
-                                 stderr=subprocess.DEVNULL)
-        print(f"remote: {path}{fetch_note(fetched.returncode)}", flush=True)
-    return status(ran.returncode)
+    def fetch(path: Path) -> Fetched:
+        there = subprocess.run([ssh, *SSH, host, f"test -e {shlex.quote(str(path))}"], check=False).returncode
+        return fetched(there, lambda: subprocess.run([rsync, "-a", f"{host}:{path}", str(path.parent) + "/"],
+                                                     check=False).returncode)
+
+    return _answer(RemoteEnded(status(ran.returncode), tuple((path, fetch(path)) for path in line.outputs)))
+
+
+def _answer(ended: RemoteEnded) -> int:
+    if said := ended.said():
+        print(said, flush=True)
+    return ended.code()
 
 
 def build_refusal(host: str, parent: Path, status: int) -> str | None:
@@ -270,16 +285,6 @@ def make_parents(outputs: list[Path]) -> None:
         except OSError as error:
             raise Refusal(f"remote: {path.parent}, where {path.name} comes back to, cannot be made here: "
                           f"{error.strerror}") from error
-
-
-def fetch_note(status: int) -> str:
-    """What a path brought back is said with, by rsync's status: nothing where it came, and where it did not, whether
-    the run wrote none — **23**, rsync's partial transfer, a missing source — or the copy itself failed."""
-    if status == 0:
-        return ""
-    if status == 23:
-        return " was not written there"
-    return f" could not be brought back: rsync exited {status}"
 
 
 @dataclass(frozen=True)

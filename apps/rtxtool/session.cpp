@@ -121,7 +121,7 @@ namespace RtxTool
 
     void Session::endedEarly()
     {
-        if (mSequence.isDone() || !mRequest.mQuitAtEnd)
+        if (mSequence.isDone() || !quitsAtEnd(mRequest.mPurpose))
             return;
 
         // The engine has stopped, so nothing is asked of it: the record is abandoned as far as the
@@ -226,11 +226,11 @@ namespace RtxTool
                 abandon("the run cannot be traced: " + *refused);
                 return;
             }
-            // Nothing to fly ends the run here: a plan asked for was printed, and an empty content fails at the
-            // run's end as any run that measured nothing does (`SessionRequest::mPlansOnly`).
+            // Nothing to fly ends the run here: a plan asked for was printed and owes no file (`PlansOnly`), and a
+            // flight of no stop writes its record all the same, then fails as any run that measured nothing does.
             if (mSequence.isDone())
             {
-                MWBase::Environment::get().getStateManager()->requestQuit();
+                finish();
                 return;
             }
 
@@ -609,12 +609,17 @@ namespace RtxTool
                     Rtx::mebibytes(held->mHeaps), Rtx::mebibytes(held->mOther), held->mOtherRegions,
                     Rtx::mebibytes(held->mLargestOther), held->mLargestOtherRegions);
         }
+        finish();
+    }
+
+    void Session::finish()
+    {
         noteFindings();
         mRecord.finish(mRequest);
 
         // The way the quit key ends a session, and not `exit`: tearing the process down where it stood would leave
         // the save, the log and the device wherever they happened to be.
-        if (mRequest.mQuitAtEnd)
+        if (quitsAtEnd(mRequest.mPurpose))
             MWBase::Environment::get().getStateManager()->requestQuit();
     }
 }

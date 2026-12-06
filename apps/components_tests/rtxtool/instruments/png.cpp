@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
@@ -18,6 +19,12 @@ namespace RtxTool
 {
     namespace
     {
+        /// A picture's samples as a value two of them compare by.
+        std::vector<std::uint16_t> samplesOf(const PngImage& image)
+        {
+            return { image.getSamples().begin(), image.getSamples().end() };
+        }
+
         /// The CRC the format specifies for the empty `IEND` chunk, published with it, so the test's
         /// own CRC is the specification's before it judges anybody else's.
         TEST(RtxPngTest, theChunkCrcIsTheOneThePngSpecificationPublishes)
@@ -47,13 +54,13 @@ namespace RtxTool
 
             const Result<PngImage, std::string> read = readPng(described);
             ASSERT_TRUE(read.isOk()) << read.error();
-            EXPECT_EQ(read.value().mWidth, 2u);
-            EXPECT_EQ(read.value().mHeight, 1u);
+            EXPECT_EQ(read.value().getWidth(), 2u);
+            EXPECT_EQ(read.value().getHeight(), 1u);
             std::vector<std::uint16_t> widened;
             widened.reserve(pixels.size());
             for (const std::uint8_t level : pixels)
                 widened.push_back(static_cast<std::uint16_t>(level * sSamplesPerLevel));
-            EXPECT_EQ(read.value().mSamples, widened);
+            EXPECT_EQ(samplesOf(read.value()), widened);
 
             // **A picture kept as it was written is the picture read back**, so a verb judges the
             // run's pictures off its shelf by the numbers it would have read from the files.
@@ -62,9 +69,9 @@ namespace RtxTool
             shelf.keep(plain, 2, 1, pixels);
             const PngImage* const kept = shelf.find(plain);
             ASSERT_NE(kept, nullptr);
-            EXPECT_EQ(kept->mWidth, 2u);
-            EXPECT_EQ(kept->mHeight, 1u);
-            EXPECT_EQ(kept->mSamples, read.value().mSamples);
+            EXPECT_EQ(kept->getWidth(), 2u);
+            EXPECT_EQ(kept->getHeight(), 1u);
+            EXPECT_EQ(samplesOf(*kept), samplesOf(read.value()));
 
             // **A picture the disk refuses is an error, described or not**: a full disk refuses the bytes
             // at the write or at the close, and either way the run is told.
@@ -74,6 +81,16 @@ namespace RtxTool
                 EXPECT_FALSE(writePng(full, 2, 1, pixels).isOk()) << "a full disk took a picture";
                 EXPECT_FALSE(writePng(full, 2, 1, pixels, description).isOk()) << "a full disk took a picture";
             }
+        }
+
+        /// **A picture holds four samples a pixel of its sides**, which every comparison indexes by: one built of
+        /// another count is refused where it is built. A picture of no pixels is one.
+        TEST(RtxPngTest, aPictureOfAnotherSizeThanItSaysIsRefusedWhereItIsBuilt)
+        {
+            EXPECT_TRUE(PngImage(0, 0, {}).getSamples().empty());
+            EXPECT_EQ(PngImage(2, 1, std::vector<std::uint16_t>(8)).getSamples().size(), 8u);
+            Rtx::Testing::expectAssertDies(
+                [] { PngImage(2, 1, std::vector<std::uint16_t>(7)); }, "a picture of another size than it says");
         }
 
         /// **A sixteen-bit picture reads back sample for sample**, the ends of the scale, the middle
@@ -89,14 +106,14 @@ namespace RtxTool
 
             const Result<PngImage, std::string> read = readPng(deep);
             ASSERT_TRUE(read.isOk()) << read.error();
-            EXPECT_EQ(read.value().mWidth, 2u);
-            EXPECT_EQ(read.value().mHeight, 1u);
-            EXPECT_EQ(read.value().mSamples, std::vector<std::uint16_t>(samples.begin(), samples.end()));
+            EXPECT_EQ(read.value().getWidth(), 2u);
+            EXPECT_EQ(read.value().getHeight(), 1u);
+            EXPECT_EQ(samplesOf(read.value()), std::vector<std::uint16_t>(samples.begin(), samples.end()));
 
             PictureShelf shelf;
             shelf.keep(deep, 2, 1, samples);
             ASSERT_NE(shelf.find(deep), nullptr);
-            EXPECT_EQ(shelf.find(deep)->mSamples, read.value().mSamples);
+            EXPECT_EQ(samplesOf(*shelf.find(deep)), samplesOf(read.value()));
 
             const std::vector<Rtx::Testing::PngText> texts = Rtx::Testing::readPngTexts(deep);
             ASSERT_EQ(texts.size(), 1u);

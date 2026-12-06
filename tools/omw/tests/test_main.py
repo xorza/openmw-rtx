@@ -2,6 +2,7 @@ import contextlib
 import io
 import re
 import unittest
+from unittest import mock
 
 from omw import deps, gate
 from omw.main import BUILD_VERBS, BUILDLESS_VERBS, HARNESS_VERBS, USAGE, Line, main, parse
@@ -97,6 +98,28 @@ class ParseTest(unittest.TestCase):
         # The help's line is `gate.SUMMARY`, wrapped.
         said = " ".join(re.search(r"(?ms)^  gate +(.*?)\s+—\s+stops", USAGE).group(1).split())
         self.assertEqual(said, gate.SUMMARY)
+
+    def test_the_gate_names_each_step_as_it_starts_and_the_one_that_failed(self):
+        ran: list[str] = []
+
+        def step(name: str, code: int):
+            def run(build) -> int:
+                ran.append(name)
+                return code
+            return name, run
+
+        said, failed = io.StringIO(), io.StringIO()
+        with mock.patch.object(gate, "STEPS", (step("format check", 0), step("tests", 1), step("check", 0))), \
+                contextlib.redirect_stdout(said), contextlib.redirect_stderr(failed):
+            self.assertEqual(gate.gate(None, []), 1)
+        self.assertEqual(ran, ["format check", "tests"], "nothing runs after the step that failed")
+        self.assertEqual(said.getvalue(), "gate: format check\ngate: tests\n")
+        self.assertEqual(failed.getvalue(), "gate: tests failed\n")
+
+        said = io.StringIO()
+        with mock.patch.object(gate, "STEPS", (step("format check", 0),)), contextlib.redirect_stdout(said):
+            self.assertEqual(gate.gate(None, []), 0)
+        self.assertEqual(said.getvalue(), "gate: format check\ngate: clean\n")
 
     def test_the_gate_runs_what_a_build_owes_in_the_order_of_its_cost(self):
         steps = [name for name, _ in gate.STEPS]

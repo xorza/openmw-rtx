@@ -26,8 +26,8 @@ namespace RtxTool
         /// Whether the two have a picture each, of one size, so there is something to subtract.
         bool comparable(const PngImage& one, const PngImage& other)
         {
-            return !one.mSamples.empty() && !other.mSamples.empty() && one.mWidth == other.mWidth
-                && one.mHeight == other.mHeight;
+            return !one.getSamples().empty() && one.getWidth() == other.getWidth()
+                && one.getHeight() == other.getHeight();
         }
 
         /// The light of the pixel whose first sample is `at`: the luminance of its channels decoded,
@@ -36,7 +36,7 @@ namespace RtxTool
         double lightOf(const PngImage& image, const std::size_t at)
         {
             const auto decoded = [&](const std::size_t channel) {
-                return Rtx::Shaders::decodeSrgb(static_cast<float>(image.mSamples[at + channel]) / 65535.0f);
+                return Rtx::Shaders::decodeSrgb(static_cast<float>(image.getSamples()[at + channel]) / 65535.0f);
             };
             return static_cast<double>(
                 osg::Vec3f(decoded(0), decoded(1), decoded(2)) * Rtx::Shaders::LUMINANCE_WEIGHTS);
@@ -49,8 +49,8 @@ namespace RtxTool
             std::uint32_t worst = 0;
             for (std::size_t channel = 0; channel < 3; ++channel)
             {
-                const auto a = static_cast<std::int32_t>(one.mSamples[at + channel]);
-                const auto b = static_cast<std::int32_t>(other.mSamples[at + channel]);
+                const auto a = static_cast<std::int32_t>(one.getSamples()[at + channel]);
+                const auto b = static_cast<std::int32_t>(other.getSamples()[at + channel]);
                 worst = std::max(worst, static_cast<std::uint32_t>(std::abs(a - b)));
             }
 
@@ -82,9 +82,9 @@ namespace RtxTool
             return FrameDifference{ .mMismatched = true };
 
         FrameDifference difference;
-        difference.mTotal = std::uint64_t{ before.mWidth } * before.mHeight;
+        difference.mTotal = std::uint64_t{ before.getWidth() } * before.getHeight();
 
-        for (std::size_t at = 0; at + 3 < before.mSamples.size(); at += 4)
+        for (std::size_t at = 0; at + 3 < before.getSamples().size(); at += 4)
         {
             const std::uint32_t worst = worstChannel(before, after, at);
             if (worst > 0)
@@ -122,14 +122,14 @@ namespace RtxTool
         // On the sixteen-bit scale, so a mean's fraction of a level is counted and not rounded away.
         std::vector<std::uint64_t> counts(65536);
         std::uint64_t sum = 0;
-        for (std::size_t at = 0; at + 3 < picture.mSamples.size(); at += 4)
+        for (std::size_t at = 0; at + 3 < picture.getSamples().size(); at += 4)
         {
             const std::uint32_t worst = worstChannel(picture, reference, at);
             ++counts[worst];
             sum += worst;
         }
 
-        const std::uint64_t pixels = std::uint64_t{ picture.mWidth } * picture.mHeight;
+        const std::uint64_t pixels = std::uint64_t{ picture.getWidth() } * picture.getHeight();
 
         // Counted in whole pixels, rounded up: at least ninety-nine in a hundred are within it.
         const std::uint64_t needed = (pixels * 99 + 99) / 100;
@@ -151,9 +151,9 @@ namespace RtxTool
         if (!comparable(frame, frameMean) || !comparable(frame, bar) || !comparable(frame, barLimit))
             return std::nullopt;
 
-        const std::uint32_t side = (frame.mHeight + sNoiseTileRows - 1) / sNoiseTileRows;
-        const std::uint32_t columns = (frame.mWidth + side - 1) / side;
-        const std::uint32_t rows = (frame.mHeight + side - 1) / side;
+        const std::uint32_t side = (frame.getHeight() + sNoiseTileRows - 1) / sNoiseTileRows;
+        const std::uint32_t columns = (frame.getWidth() + side - 1) / side;
+        const std::uint32_t rows = (frame.getHeight() + side - 1) / side;
 
         // Each tile's two sums on the sixteen-bit scale, a tile a row of them.
         struct Sums
@@ -163,10 +163,10 @@ namespace RtxTool
             std::uint64_t mPixels = 0;
         };
         std::vector<Sums> tiles(std::size_t{ columns } * rows);
-        for (std::uint32_t y = 0; y < frame.mHeight; ++y)
-            for (std::uint32_t x = 0; x < frame.mWidth; ++x)
+        for (std::uint32_t y = 0; y < frame.getHeight(); ++y)
+            for (std::uint32_t x = 0; x < frame.getWidth(); ++x)
             {
-                const std::size_t at = (std::size_t{ y } * frame.mWidth + x) * 4;
+                const std::size_t at = (std::size_t{ y } * frame.getWidth() + x) * 4;
                 Sums& tile = tiles[std::size_t{ y / side } * columns + x / side];
                 tile.mNoise += worstChannel(frame, frameMean, at);
                 tile.mBar += worstChannel(bar, barLimit, at);
@@ -198,7 +198,7 @@ namespace RtxTool
             return std::nullopt;
 
         const auto floor = static_cast<double>(Rtx::toLinear(sNoiseFireflyFloor));
-        const std::size_t pixels = std::size_t{ picture.mWidth } * picture.mHeight;
+        const std::size_t pixels = std::size_t{ picture.getWidth() } * picture.getHeight();
         std::size_t fireflies = 0;
         for (std::size_t at = 0; at < pixels * 4; at += 4)
         {
@@ -229,19 +229,19 @@ namespace RtxTool
         for (float& weight : kernel)
             weight /= total;
 
-        const auto width = static_cast<std::int32_t>(picture.mWidth);
-        const auto height = static_cast<std::int32_t>(picture.mHeight);
+        const auto width = static_cast<std::int32_t>(picture.getWidth());
+        const auto height = static_cast<std::int32_t>(picture.getHeight());
         const auto index = [&](std::int32_t x, std::int32_t y) {
-            return (static_cast<std::size_t>(std::clamp(y, 0, height - 1)) * picture.mWidth
+            return (static_cast<std::size_t>(std::clamp(y, 0, height - 1)) * picture.getWidth()
                        + static_cast<std::size_t>(std::clamp(x, 0, width - 1)))
                 * 3;
         };
 
-        std::vector<float> difference(std::size_t{ picture.mWidth } * picture.mHeight * 3);
-        for (std::size_t pixel = 0; pixel < std::size_t{ picture.mWidth } * picture.mHeight; ++pixel)
+        std::vector<float> difference(std::size_t{ picture.getWidth() } * picture.getHeight() * 3);
+        for (std::size_t pixel = 0; pixel < std::size_t{ picture.getWidth() } * picture.getHeight(); ++pixel)
             for (std::size_t channel = 0; channel < 3; ++channel)
-                difference[pixel * 3 + channel] = (static_cast<float>(picture.mSamples[pixel * 4 + channel])
-                                                      - static_cast<float>(reference.mSamples[pixel * 4 + channel]))
+                difference[pixel * 3 + channel] = (static_cast<float>(picture.getSamples()[pixel * 4 + channel])
+                                                      - static_cast<float>(reference.getSamples()[pixel * 4 + channel]))
                     / static_cast<float>(sSamplesPerLevel);
 
         std::vector<float> across(difference.size());
@@ -274,7 +274,7 @@ namespace RtxTool
                 worst += static_cast<double>(pixelWorst);
             }
 
-        return worst / static_cast<double>(std::size_t{ picture.mWidth } * picture.mHeight);
+        return worst / static_cast<double>(std::size_t{ picture.getWidth() } * picture.getHeight());
     }
 
     Result<void, std::string> checkAgainst(const std::filesystem::path& out, const std::filesystem::path& against)

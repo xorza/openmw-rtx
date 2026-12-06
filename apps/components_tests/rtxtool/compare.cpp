@@ -29,15 +29,14 @@ namespace RtxTool
         /// pixels it means to.
         PngImage flat(std::uint32_t width, std::uint32_t height, std::uint8_t level)
         {
-            PngImage image{ width, height, {} };
-            image.mSamples.assign(
-                std::size_t{ width } * height * 4, static_cast<std::uint16_t>(level * sSamplesPerLevel));
-            return image;
+            return PngImage(width, height,
+                std::vector<std::uint16_t>(
+                    std::size_t{ width } * height * 4, static_cast<std::uint16_t>(level * sSamplesPerLevel)));
         }
 
         std::uint16_t& sampleAt(PngImage& image, std::uint32_t x, std::uint32_t y, std::size_t channel)
         {
-            return image.mSamples[(std::size_t{ y } * image.mWidth + x) * 4 + channel];
+            return image.getSamples()[(std::size_t{ y } * image.getWidth() + x) * 4 + channel];
         }
 
         void setLevel(PngImage& image, std::uint32_t x, std::uint32_t y, std::size_t channel, std::uint8_t level)
@@ -142,14 +141,14 @@ namespace RtxTool
             // over the frame, of the 257 a level is, reads as `129 / 257` = 0.502 of a level, where a
             // mean rounded to a byte read as nought or one.
             PngImage between = reference;
-            for (std::uint16_t& sample : between.mSamples)
+            for (std::uint16_t& sample : between.getSamples())
                 sample = static_cast<std::uint16_t>(sample + 129);
             const PictureError half = measureError(reference, between);
             EXPECT_DOUBLE_EQ(half.mMean, 129.0 / 257.0);
             EXPECT_DOUBLE_EQ(half.mP99, 129.0 / 257.0);
 
             EXPECT_TRUE(measureError(picture, flat(10, 9, 100)).mMismatched);
-            EXPECT_TRUE(measureError(PngImage{}, reference).mMismatched);
+            EXPECT_TRUE(measureError(PngImage(0, 0, {}), reference).mMismatched);
         }
 
         /// **A firefly is four times the truth's light and a spark's worth over it.** A grey's light is its
@@ -207,7 +206,7 @@ namespace RtxTool
             EXPECT_NEAR(*blurredDifference(checker, reference, 0.1f), 127.0, 1e-3);
 
             EXPECT_FALSE(blurredDifference(reference, flat(21, 20, 128), sNoiseBiasBlur).has_value());
-            EXPECT_FALSE(blurredDifference(PngImage{}, reference, sNoiseBiasBlur).has_value());
+            EXPECT_FALSE(blurredDifference(PngImage(0, 0, {}), reference, sNoiseBiasBlur).has_value());
         }
 
         /// **Each rule on the four differences that tell them apart**: none, one level on one pixel
@@ -225,7 +224,7 @@ namespace RtxTool
             const FrameDifference none = compareFrames(before, before);
             const FrameDifference one = compareFrames(before, oneLevel);
             const FrameDifference two = compareFrames(before, twoLevels);
-            const FrameDifference missing = compareFrames(before, PngImage{});
+            const FrameDifference missing = compareFrames(before, PngImage(0, 0, {}));
             ASSERT_EQ(one.mWorst, sDenoiserNoiseLevels);
             ASSERT_EQ(two.mWorst, sDenoiserNoiseLevels + 1);
 
@@ -260,17 +259,18 @@ namespace RtxTool
             const PngImage before = flat(10, 10, 100);
 
             EXPECT_TRUE(compareFrames(before, flat(10, 9, 100)).mMismatched);
-            EXPECT_TRUE(compareFrames(before, PngImage{}).mMismatched);
-            EXPECT_TRUE(compareFrames(PngImage{}, before).mMismatched);
+            EXPECT_TRUE(compareFrames(before, PngImage(0, 0, {})).mMismatched);
+            EXPECT_TRUE(compareFrames(PngImage(0, 0, {}), before).mMismatched);
 
             // And a mismatch is never `same`, which is what the exit status is built on.
-            EXPECT_FALSE(compareFrames(before, PngImage{}).same());
+            EXPECT_FALSE(compareFrames(before, PngImage(0, 0, {})).same());
         }
 
         void writeTo(const std::filesystem::path& file, const PngImage& image)
         {
             std::filesystem::create_directories(file.parent_path());
-            const Result<void, std::string> written = writePng(file, image.mWidth, image.mHeight, image.mSamples);
+            const Result<void, std::string> written
+                = writePng(file, image.getWidth(), image.getHeight(), image.getSamples());
             ASSERT_TRUE(written.isOk()) << written.error();
         }
 
@@ -294,7 +294,7 @@ namespace RtxTool
 
             PictureShelf drawn;
             const auto draw = [&](const std::string& name, const PngImage& image) {
-                drawn.keep(wrote / name, image.mWidth, image.mHeight, image.mSamples);
+                drawn.keep(wrote / name, image.getWidth(), image.getHeight(), image.getSamples());
             };
 
             writeTo(against / "same.png", before);
@@ -353,7 +353,7 @@ namespace RtxTool
             PngImage image = flat(width, height, base);
             for (std::size_t pixel = 0; pixel < count; ++pixel)
                 for (std::size_t channel = 0; channel < 3; ++channel)
-                    image.mSamples[pixel * 4 + channel]
+                    image.getSamples()[pixel * 4 + channel]
                         = static_cast<std::uint16_t>((base + raised) * sSamplesPerLevel);
             return image;
         }
@@ -365,7 +365,7 @@ namespace RtxTool
             for (std::uint32_t row = y; row < y + height; ++row)
                 for (std::uint32_t column = x; column < x + width; ++column)
                     for (std::size_t channel = 0; channel < 3; ++channel)
-                        image.mSamples[(std::size_t{ row } * image.mWidth + column) * 4 + channel]
+                        image.getSamples()[(std::size_t{ row } * image.getWidth() + column) * 4 + channel]
                             = static_cast<std::uint16_t>((base + raised) * sSamplesPerLevel);
             return image;
         }
@@ -416,7 +416,8 @@ namespace RtxTool
 
             PictureShelf drawn;
             const auto draw = [&](const std::string& name, const std::string_view suffix, const PngImage& image) {
-                drawn.keep(root / (name + std::string(suffix) + ".png"), image.mWidth, image.mHeight, image.mSamples);
+                drawn.keep(root / (name + std::string(suffix) + ".png"), image.getWidth(), image.getHeight(),
+                    image.getSamples());
             };
             const auto place = [&](const std::string& name, const PngImage& frame, const PngImage& bar) {
                 draw(name, "", frame);

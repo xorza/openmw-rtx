@@ -5,17 +5,16 @@ a second process beside it would only share the card it keeps busy.
 The strafe and the walk legs by default, 150 units each as `look.h` quotes them, a distance of nought leaving one
 out; `--still` adds the still leg, which the upscaler's jitter still moves, and each `--cut=N` the frame N frames
 after a cut. `--ab=antifirefly` runs true then false, `--ab=noise=blue-noise,white-hash` two values. Every leg keeps
-its pictures and its log, under `--out` or a folder of its own."""
+its pictures and its log, under `--out` or the build's `noise-ab`, which the next A/B replaces."""
 
-import contextlib
 import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from omw.build import Build
-from omw.exitstatus import ExitStatus
-from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
+from omw.exitstatus import ExitStatus, worst
+from omw.system import Refusal, Switches, fresh_folder, named_path, read_text
 
 # The distance `look.h` quotes the moving legs at.
 DEFAULT_DISTANCE = "150"
@@ -86,10 +85,12 @@ def plan(args: list[str]) -> Plan:
     switches.add_argument("--walk", default=DEFAULT_DISTANCE, help="how far the walked leg walks in")
     switches.add_argument("--cut", type=int, action="append", default=[],
                           help="a leg of the frame this many frames after a cut; named again, one more")
-    switches.add_argument("--out", type=named_path, help="where the runs go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the runs go, the build's `noise-ab` if not given")
     asked, rest = switches.parse_known_args(args)
     if any(frames < 1 for frames in asked.cut):
         raise Refusal(f"--cut={min(asked.cut)} is not a frame after the cut: one or more")
+    if twice := sorted({frames for frames in asked.cut if asked.cut.count(frames) > 1}):
+        raise Refusal(f"--cut={twice[0]} is named twice, and its second leg would write over its first")
     legs = [Leg("still", ())] if asked.still else []
     legs += [Leg(f"cut {frames}", (f"--cut={frames}",)) for frames in asked.cut]
     legs += [Leg(f"{leg} {distance}", (f"--{leg}={distance}",))
@@ -146,26 +147,26 @@ def leg_log(folder: Path) -> Path:
 def ab(build: Build, args: list[str]) -> int:
     asked = plan(args)
     build.build_harness()
-    stated = contextlib.nullcontext(asked.out) if asked.out else temporary_folder("omw-noise-ab-")
-    with stated as out:
-        out.mkdir(parents=True, exist_ok=True)
+    out = asked.out or fresh_folder(build.dir / "noise-ab")
+    out.mkdir(parents=True, exist_ok=True)
 
-        first, second = asked.sides
-        tables: list[str] = []
-        for leg in asked.legs:
-            folder = out / leg.label.replace(" ", "")
-            log = leg_log(folder)
-            print(f"noise: {leg.label}, {first.switch} against {second.switch}", flush=True)
-            with log.open("w", encoding="utf-8") as written:
-                ended = build.harness("noise", first.switch, f"--versus={second.switch.removeprefix('--')}",
-                                      *leg.switches, *asked.rest, f"--out={folder}", stdout=written, stderr=written)
-            record = folder / RECORD
-            sides = read_record(json.loads(read_text(record))) if record.is_file() else ()
-            if ended.returncode not in JUDGED or len(sides) != 2 or not all(sides):
-                print(f"the run failed with status {ended.returncode}, see {log}", file=sys.stderr)
-                return 1
-            tables.append(table(leg.label, asked.sides, *sides))
+    first, second = asked.sides
+    tables: list[str] = []
+    for leg in asked.legs:
+        folder = out / leg.label.replace(" ", "")
+        log = leg_log(folder)
+        print(f"noise: {leg.label}, {first.switch} against {second.switch}", flush=True)
+        with log.open("w", encoding="utf-8") as written:
+            ended = build.harness("noise", first.switch, f"--versus={second.switch.removeprefix('--')}",
+                                  *leg.switches, *asked.rest, f"--out={folder}", stdout=written, stderr=written)
+        record = folder / RECORD
+        sides = read_record(json.loads(read_text(record))) if record.is_file() else ()
+        if ended.returncode not in JUDGED or len(sides) != 2 or not all(sides):
+            print(f"the run failed with status {ended.returncode}, see {log}", file=sys.stderr)
+            # A failure at the least: a run that judged and wrote one side passed and is none the less no A/B.
+            return worst([ended.returncode, ExitStatus.FAILED])
+        tables.append(table(leg.label, asked.sides, *sides))
 
-        print("\n\n".join(tables))
-        print(f"\nthe runs are in {out}")
-        return 0
+    print("\n\n".join(tables))
+    print(f"\nthe runs are in {out}")
+    return ExitStatus.PASSED

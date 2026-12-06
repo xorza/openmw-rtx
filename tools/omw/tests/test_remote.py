@@ -6,7 +6,6 @@ from unittest import mock
 from omw.remote import (
     EnvSplit,
     build_refusal,
-    fetch_note,
     lacking,
     linked,
     make_parents,
@@ -16,6 +15,8 @@ from omw.remote import (
     split_env,
 )
 from omw import remotewindows
+from omw.exitstatus import ExitStatus
+from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
 from omw.remotewindows import WindowsRun, cmd_quote, is_windows, task_definition, windows_args, windows_script
 from omw.system import WINDOWS, Refusal
 
@@ -72,11 +73,55 @@ class BuildFolderTest(unittest.TestCase):
             with self.assertRaisesRegex(Refusal, "where tour comes back to, cannot be made here"):
                 make_parents([root / "file" / "deeper" / "tour"])
 
-    def test_a_file_the_run_did_not_write_is_told_from_a_copy_that_failed(self):
-        self.assertEqual(fetch_note(0), "")
-        self.assertEqual(fetch_note(23), " was not written there")
-        self.assertEqual(fetch_note(255), " could not be brought back: rsync exited 255")
-        self.assertEqual(fetch_note(12), " could not be brought back: rsync exited 12")
+    def test_a_file_the_run_did_not_write_is_asked_of_the_host_and_never_read_off_the_copy(self):
+        copies: list[int] = []
+
+        def copy(status: int):
+            def run() -> int:
+                copies.append(status)
+                return status
+            return run
+
+        self.assertIs(fetched(0, copy(0)), Fetched.BROUGHT)
+        # rsync's 23 was once read as "not written": a partial transfer of a file that is there is a copy that failed.
+        self.assertIs(fetched(0, copy(23)), Fetched.FAILED)
+        self.assertEqual(copies, [0, 23])
+        self.assertIs(fetched(1, copy(0)), Fetched.ABSENT)
+        self.assertIs(fetched(255, copy(0)), Fetched.FAILED, "ssh could not ask")
+        self.assertEqual(copies, [0, 23], "nothing is copied that the host did not say is there")
+
+    def test_a_run_that_passed_there_fails_here_where_what_it_wrote_did_not_come_back(self):
+        # Whatever the line names: the words are checked with a path as this system spells it.
+        record, pictures = Path("/desk/out/record.jsonl"), Path("/desk/out/shots")
+        whole = RemoteEnded(ExitStatus.PASSED, ((record, Fetched.BROUGHT), (pictures, Fetched.ABSENT)))
+        self.assertEqual(whole.code(), ExitStatus.PASSED, "what the run wrote none of is no failure of the copy")
+        self.assertEqual(whole.said(), "remote: /desk/out/record.jsonl\n"
+                                       "remote: /desk/out/shots was not written there")
+
+        lost = RemoteEnded(ExitStatus.PASSED, ((record, Fetched.FAILED), (pictures, Fetched.BROUGHT)))
+        self.assertEqual(lost.code(), ExitStatus.FAILED)
+        self.assertEqual(lost.said(), "remote: /desk/out/record.jsonl could not be brought back\n"
+                                      "remote: /desk/out/shots\n"
+                                      "remote: the run passed there and fails here, for what it wrote and this "
+                                      "machine lacks")
+
+        # A run that ended otherwise keeps its own class, a signal's among them.
+        for status in (ExitStatus.DIFFERED, ExitStatus.REFUSED, ExitStatus.FAILED, 139):
+            with self.subTest(status=status):
+                ended = RemoteEnded(status, ((record, Fetched.FAILED),))
+                self.assertEqual(ended.code(), status)
+                self.assertEqual(ended.said(), "remote: /desk/out/record.jsonl could not be brought back")
+        self.assertEqual(RemoteEnded(ExitStatus.PASSED, ()).said(), "")
+
+    def test_a_file_of_the_run_before_is_removed_before_the_run_and_a_folder_is_left(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "record.jsonl").write_text("the run before\n")
+            (root / "shots").mkdir()
+            (root / "shots" / "kept.png").write_text("another run's\n")
+            remove_files([root / "record.jsonl", root / "shots", root / "never-written.txt"])
+            self.assertFalse((root / "record.jsonl").exists())
+            self.assertTrue((root / "shots" / "kept.png").is_file())
 
 
 # The two machines' paths are one Linux path, and `remote` refuses on Windows: there `Path` spells
@@ -125,6 +170,13 @@ class RemoteScriptTest(unittest.TestCase):
         self.assertIn("else export SDL_VIDEO_DRIVER=offscreen", lines[3])
         self.assertEqual(lines[-1], "./openmw-rtxtool bench '--views=a b'")
         self.assertIn("GpuPerformanceLevel s manual", script)
+        # Said held only where both properties were set, and said not to be where either was refused.
+        held = lines.index('  if gpu set-property GpuPerformanceLevel s manual && gpu set-property ManualGpuClock '
+                           'u "$top"; then')
+        self.assertIn("the GPU clock held at $top MHz", lines[held + 1])
+        self.assertEqual(lines[held + 2], "  else")
+        self.assertIn("the GPU clock was NOT held", lines[held + 3])
+        self.assertEqual(lines[held + 4:held + 6], ["  fi", "fi"])
         # Put back on the way out, which an exec would never reach.
         self.assertIn("trap 'gpu set-property GpuPerformanceLevel s \"$level\"; [ \"$level\" = manual ]", script)
         self.assertNotIn("exec ", script)

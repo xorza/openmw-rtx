@@ -14,6 +14,7 @@ from omw.system import (
     environment_key,
     fetch_upstream,
     files_upstream_lacks,
+    fresh_folder,
     named_path,
     on_path,
     parse_set_output,
@@ -86,6 +87,19 @@ class SystemTest(unittest.TestCase):
             with self.assertRaises(Refusal) as refused:
                 refuse_unsupported(platform)
             self.assertIn(platform, str(refused.exception))
+
+    def test_a_fresh_folder_is_made_with_its_parents_and_emptied_of_the_last_runs(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            folder = Path(scratch) / "release" / "tours"
+            self.assertEqual(fresh_folder(folder), folder)
+            self.assertEqual(list(folder.iterdir()), [])
+            (folder / "vanilla").mkdir()
+            (folder / "vanilla" / "tour.jsonl").write_text("the run before\n")
+            fresh_folder(folder)
+            self.assertEqual(list(folder.iterdir()), [])
+            (Path(scratch) / "file").write_text("")
+            with self.assertRaisesRegex(Refusal, "where the run's files go, cannot be emptied and made"):
+                fresh_folder(Path(scratch) / "file" / "tours")
 
     def test_a_folder_a_switch_names_is_whole_from_the_directory_the_driver_started_in(self):
         self.assertEqual(named_path("tours"), Path.cwd() / "tours")

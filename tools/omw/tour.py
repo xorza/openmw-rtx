@@ -4,7 +4,6 @@ Each `--each` is a label and the line that loads its content (`--replace=config 
 own with `--content=Tribunal.esm --content=Bloodmoon.esm`); the rest of the line goes to every tour, and `--out` is
 the driver's: each tour writes into a folder of its label under it, its log beside it."""
 
-import contextlib
 import re
 import shlex
 import sys
@@ -12,18 +11,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from omw.build import Build
-from omw.exitstatus import ExitStatus
+from omw.exitstatus import KNOWN, ExitStatus, worst
 from omw.record import Record, read_record
-from omw.system import Refusal, Switches, named_path, read_text, temporary_folder
+from omw.system import Refusal, Switches, fresh_folder, named_path, read_text
 
 # What a tour names the record it adds to after every leg (`RtxTool::planTour`), its findings' counts in it.
 RECORD = "tour.jsonl"
-
-# The worst first: a run that could not read its line, one that failed, one that found a difference, one that passed.
-SEVERITY = (ExitStatus.REFUSED, ExitStatus.FAILED, ExitStatus.DIFFERED, ExitStatus.PASSED)
-
-# The codes a harness ends with; any other, a signal's among them, is a run that broke.
-KNOWN = frozenset(status.value for status in ExitStatus)
 
 
 @dataclass(frozen=True)
@@ -55,7 +48,7 @@ def plan(args: list[str]) -> Plan:
     switches = Switches("tour", "a tour of each content, one after another; the rest of the line goes to every tour")
     switches.add_argument("--each", action="append", required=True,
                           help="<label>:<args>, the line that loads one content")
-    switches.add_argument("--out", type=named_path, help="where the tours go, a directory of their own if not given")
+    switches.add_argument("--out", type=named_path, help="where the tours go, the build's `tours` if not given")
     asked, rest = switches.parse_known_args(args)
     contents: list[Content] = []
     for each in asked.each:
@@ -76,12 +69,6 @@ def read_counts(record: Record) -> tuple[int, int] | None:
     return (int(record.findings["faults"]), int(record.findings["costs"]))
 
 
-def worst(statuses: list[int]) -> int:
-    if any(status not in KNOWN for status in statuses):
-        return ExitStatus.FAILED
-    return min(statuses, key=lambda status: SEVERITY.index(ExitStatus(status)), default=ExitStatus.PASSED)
-
-
 def table(outcomes: list[Outcome]) -> str:
     lines = [f"  {'content':<16} {'status':<10} {'faults':>7} {'costs':>7}"]
     for outcome in outcomes:
@@ -95,23 +82,22 @@ def table(outcomes: list[Outcome]) -> str:
 def run(build: Build, args: list[str]) -> int:
     asked = plan(args)
     build.build_harness()
-    stated = contextlib.nullcontext(asked.out) if asked.out else temporary_folder("omw-tour-")
-    with stated as out:
-        out.mkdir(parents=True, exist_ok=True)
-        outcomes = []
-        for content in asked.contents:
-            folder = out / content.label
-            log = out / f"{content.label}.log"
-            print(f"tour: {content.label}", flush=True)
-            with log.open("w", encoding="utf-8") as written:
-                ended = build.harness("tour", *content.args, *asked.rest, f"--out={folder}", stdout=written,
-                                      stderr=written)
-            record = folder / RECORD
-            counts = read_counts(read_record(read_text(record))) if record.is_file() else None
-            outcomes.append(Outcome(content.label, ended.returncode, *(counts or (None, None))))
-            if ended.returncode != ExitStatus.PASSED:
-                print(f"  ended {ended.returncode}, see {log}", file=sys.stderr, flush=True)
+    out = asked.out or fresh_folder(build.dir / "tours")
+    out.mkdir(parents=True, exist_ok=True)
+    outcomes = []
+    for content in asked.contents:
+        folder = out / content.label
+        log = out / f"{content.label}.log"
+        print(f"tour: {content.label}", flush=True)
+        with log.open("w", encoding="utf-8") as written:
+            ended = build.harness("tour", *content.args, *asked.rest, f"--out={folder}", stdout=written,
+                                  stderr=written)
+        record = folder / RECORD
+        counts = read_counts(read_record(read_text(record))) if record.is_file() else None
+        outcomes.append(Outcome(content.label, ended.returncode, *(counts or (None, None))))
+        if ended.returncode != ExitStatus.PASSED:
+            print(f"  ended {ended.returncode}, see {log}", file=sys.stderr, flush=True)
 
-        print(table(outcomes))
-        print(f"\nthe tours are in {out}")
-        return worst([outcome.status for outcome in outcomes])
+    print(table(outcomes))
+    print(f"\nthe tours are in {out}")
+    return worst(outcome.status for outcome in outcomes)

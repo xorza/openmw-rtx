@@ -5,12 +5,12 @@
 #include <mutex>
 #include <stop_token>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/platform/thread.hpp>
 
 #include "reportfile.hpp"
 
@@ -35,7 +35,7 @@ namespace RtxTool
         mFailures.reserve(sFailuresMost);
         // Started once what it reads stands: begun in the initializer list, it read the queue the lines above
         // were still reserving.
-        mWorker = std::jthread([this](const std::stop_token& stop) { serve(stop); });
+        mWorker = Platform::startThread("file writer", [this](const std::stop_token& stop) { serve(stop); });
     }
 
     void FileWriter::write(std::filesystem::path path, std::string text, const As as)

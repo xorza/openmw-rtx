@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -138,7 +139,7 @@ namespace RtxTool
             widened.reserve(sPixels.size());
             for (const std::uint8_t level : sPixels)
                 widened.push_back(static_cast<std::uint16_t>(level * sSamplesPerLevel));
-            EXPECT_EQ(first.value().mSamples, widened);
+            EXPECT_TRUE(std::ranges::equal(first.value().getSamples(), widened));
             EXPECT_EQ(readText(keys), "\n" + describeKey(noteOf(10)) + "\n" + describeKey(noteOf(13)));
         }
 

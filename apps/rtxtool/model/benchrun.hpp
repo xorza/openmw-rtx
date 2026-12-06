@@ -34,6 +34,7 @@
 #include "findingkind.hpp"
 #include "pictureshelf.hpp"
 #include "place.hpp"
+#include "runpurpose.hpp"
 
 namespace RtxTool
 {
@@ -407,20 +408,17 @@ namespace RtxTool
         /// effect off, by default.
         std::int32_t mNightEye = 0;
 
-        /// Whether the run ends the session when its last stop does. False is a window somebody
-        /// keeps flying after the schedule has run out.
-        bool mQuitAtEnd = true;
-
         /// What the world's random draws are seeded with at every stop's first frame, so a stop's world is a
         /// function of the seed and the frames. The engine is seeded once at start, and what the start consumes
         /// before a stop begins is not a count of frames: it moved with the cache and the environment, and every
         /// wandering body then stood elsewhere from the first measured frame.
         std::uint32_t mRandomSeed = 0;
 
-        /// Where the run is written as a record, and the hashes it writes and compares. Empty
-        /// where none was asked for.
-        std::filesystem::path mJson;
-        std::filesystem::path mHashes;
+        /// Whether the run flies its stops, with the files it then writes and whether it ends by itself, or only
+        /// says what it would fly.
+        RunPurpose mPurpose = Flies{};
+
+        /// The hashes the run's own are compared with, or empty for none.
         std::filesystem::path mAgainst;
 
         /// Where every hashed frame's picture is written as well, or empty to keep only the hash:
@@ -453,10 +451,6 @@ namespace RtxTool
         /// begins; none answered ends the run, passed. Its stops take no upscaling mode of their own, since the
         /// renderer is made before they are known (`rendererSetup`).
         std::function<std::vector<Stop>(float ownTimeScale)> mPlanWhereTheWorldStands;
-
-        /// Whether the run prints the stops it plans where the world stands and flies none (`tour --plan`), so
-        /// nothing measured is what it was asked and no failure.
-        bool mPlansOnly = false;
 
         WhenAStopFails mWhenAStopFails = WhenAStopFails::EndsTheRun;
 

@@ -2,20 +2,13 @@
 In the debug flavour, which builds every program as CI's legs do. **Never beside a build or another gate**, or the
 reading is about the machine."""
 
-import unittest
+import sys
 from collections.abc import Callable
 
 from omw import formatting, integration, lint, listing, spellings, testing, tidy
 from omw.build import Build
 from omw.repeat import repeat
-from omw.system import ROOT, Refusal
-
-
-def self_test() -> int:
-    """The driver's own tests, which take a second."""
-    tools = ROOT / "tools"
-    suite = unittest.defaultTestLoader.discover(str(tools / "omw" / "tests"), top_level_dir=str(tools))
-    return 0 if unittest.TextTestRunner(verbosity=0).run(suite).wasSuccessful() else 1
+from omw.system import Refusal
 
 
 def _build(build: Build) -> int:
@@ -41,8 +34,7 @@ def _release_compile(build: Build) -> int:
 STEPS: tuple[tuple[str, Callable[[Build], int]], ...] = (
     ("format check", lambda build: formatting.format_tree(["--check"])),
     ("spellings", lambda build: spellings.check()),
-    ("lint (CI's other source checks)", lambda build: lint.lint([])),
-    ("the driver's tests", lambda build: self_test()),
+    ("lint (CI's other source checks and the driver's tests)", lambda build: lint.lint([])),
     ("build", _build),
     ("the listing check", listing.check),
     ("tests", lambda build: testing.test(build, [])),
@@ -62,8 +54,10 @@ SUMMARY = ", ".join(name for name, _ in STEPS)
 def gate(build: Build, args: list[str]) -> int:
     if args:
         raise Refusal("gate takes no arguments")
-    for _, step in STEPS:
+    for name, step in STEPS:
+        print(f"gate: {name}", flush=True)
         if step(build) != 0:
+            print(f"gate: {name} failed", file=sys.stderr, flush=True)
             return 1
     print("gate: clean")
     return 0

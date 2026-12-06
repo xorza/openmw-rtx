@@ -16,6 +16,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <components/files/conversion.hpp>
@@ -375,6 +376,17 @@ namespace RtxTool
                 "  Waves                        70.00     14.34k\n"
                 "  L0 cache hit ratio           40.00          -\n");
             EXPECT_EQ(describeCounters(zones, {}), "") << "a run that read no counter prints no table";
+        }
+
+        /// **A zone holds a reading of `Rtx::sMaxZoneCounters` counters and no more**: one name past them is
+        /// refused where the names are taken, since the summary writes a counter a slot.
+        TEST(RtxGpuBreakdownTest, moreCountersThanAZoneHoldsAreRefusedWhereTheNamesAreTaken)
+        {
+            const std::array<std::string_view, Rtx::sMaxZoneCounters + 1> names{};
+            const std::array<double, Rtx::sMaxZoneCounters + 1> read{};
+            const std::array<Rtx::GpuSpan, 1> span{ Rtx::GpuSpan{ .mZone = Rtx::FrameZone::Trace, .mMs = 1.0 } };
+            Rtx::Testing::expectAssertDies(
+                [&] { GpuBreakdown().add(span, names, read); }, "more counters than a zone holds readings of");
         }
 
         /// **A zone opened several times a frame grows nothing inside the run**: room for four frames is

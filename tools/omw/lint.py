@@ -1,7 +1,7 @@
 """`omw lint [check...]`: the checks CI runs besides the formatting, run by the gate through the same code: upstream's
-file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver and audit of the
-workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so run in a leg that
-holds the set.
+file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver, the driver's own tests
+and the audit of the workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so
+run in a leg that holds the set.
 
 **Ruff, mypy and zizmor are the driver's own** (`deps`), fetched at the versions and digests `pins.py` names and
 never installed: one of each on every desk and CI, and no part of a check is whatever an index serves that day."""
@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import unittest
 from collections.abc import Callable
 from pathlib import Path
 
@@ -126,6 +127,15 @@ def _driver() -> list[str]:
     return found
 
 
+def _driver_tests() -> list[str]:
+    """The driver's own tests, in this process, which take a second: the one statement of how they run, for the
+    gate and for CI."""
+    tools = ROOT / "tools"
+    suite = unittest.defaultTestLoader.discover(str(tools / "omw" / "tests"), top_level_dir=str(tools))
+    passed = unittest.TextTestRunner(verbosity=0).run(suite).wasSuccessful()
+    return [] if passed else ["the driver's tests failed"]
+
+
 # The image every Linux build runs in, pinned by digest in one place: the release base's `FROM`.
 RELEASE_BASE_FILE = Path("env") / "release-base.Dockerfile"
 
@@ -156,6 +166,7 @@ CHECKS: dict[str, Callable[[], list[str]]] = {
     "pragmas": _pragmas,
     "translations": _translations,
     "driver": _driver,
+    "driver-tests": _driver_tests,
     "workflows": _workflows,
 }
 

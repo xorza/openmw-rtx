@@ -1,5 +1,6 @@
 #include "png.hpp"
 
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -8,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <osg/GL>
 #include <osg/Image>
@@ -84,6 +86,14 @@ namespace RtxTool
         }
     }
 
+    PngImage::PngImage(const std::uint32_t width, const std::uint32_t height, std::vector<std::uint16_t> samples)
+        : mWidth(width)
+        , mHeight(height)
+        , mSamples(std::move(samples))
+    {
+        assert(mSamples.size() == std::size_t{ mWidth } * mHeight * 4 && "a picture of another size than it says");
+    }
+
     Result<void, std::string> writePng(const std::filesystem::path& path, std::uint32_t width, std::uint32_t height,
         std::span<const std::uint8_t> pixels, const std::string_view description)
     {
@@ -128,17 +138,18 @@ namespace RtxTool
         if ((type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT) || channels == 0)
             return Err{ Files::pathToUnicodeString(path) + " is not eight- or sixteen-bit RGB or RGBA" };
 
-        PngImage read{ static_cast<std::uint32_t>(image->s()), static_cast<std::uint32_t>(image->t()), {} };
-        read.mSamples.resize(std::size_t{ read.mWidth } * read.mHeight * 4);
+        const auto width = static_cast<std::uint32_t>(image->s());
+        const auto height = static_cast<std::uint32_t>(image->t());
+        std::vector<std::uint16_t> samples(std::size_t{ width } * height * 4);
 
         // Back the way `writePng` sent them: OSG's first row is the bottom one.
-        for (std::uint32_t y = 0; y < read.mHeight; ++y)
+        for (std::uint32_t y = 0; y < height; ++y)
         {
             const std::uint8_t* row
-                = image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(read.mHeight - 1 - y)));
-            std::uint16_t* into = read.mSamples.data() + std::size_t{ y } * read.mWidth * 4;
+                = image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(height - 1 - y)));
+            std::uint16_t* into = samples.data() + std::size_t{ y } * width * 4;
 
-            for (std::uint32_t x = 0; x < read.mWidth; ++x)
+            for (std::uint32_t x = 0; x < width; ++x)
                 for (std::int32_t channel = 0; channel < 4; ++channel)
                 {
                     const std::size_t from
@@ -152,6 +163,6 @@ namespace RtxTool
                 }
         }
 
-        return read;
+        return PngImage(width, height, std::move(samples));
     }
 }

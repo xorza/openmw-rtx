@@ -7,12 +7,11 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from omw.build import Build
 from omw.exitstatus import ExitStatus
 from omw.repeat import FRAME, repeat
-from omw.system import ROOT, Refusal, read_text, temporary_folder
+from omw.system import ROOT, Refusal, read_text
 
 # A harness that passes and leaves a child holding its output for 0.3 s, as the crash monitor does.
 OUTLIVED = ("import subprocess, sys; "
@@ -20,24 +19,29 @@ OUTLIVED = ("import subprocess, sys; "
             "print('identical')")
 
 
-class OutlivedHarness:
+class _Built:
+    """A build whose folder is a scratch one, which `repeat` keeps its runs under."""
+
+    def __init__(self) -> None:
+        self.dir = Path(tempfile.mkdtemp(prefix="omw-repeat-test-"))
+
     def build_harness(self) -> None:
         pass
 
+
+class OutlivedHarness(_Built):
     def harness(self, verb: str, *args, **options) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, "-c", OUTLIVED], check=False, **options)
 
 
-class StatusHarness:
+class StatusHarness(_Built):
     """A harness whose first run passes and whose every later run ends with `status`, saying nothing
     the report would."""
 
     def __init__(self, status: int):
+        super().__init__()
         self.status = status
         self.runs = 0
-
-    def build_harness(self) -> None:
-        pass
 
     def harness(self, verb: str, *args, **options) -> subprocess.CompletedProcess:
         code = 0 if self.runs == 0 else self.status
@@ -45,24 +49,23 @@ class StatusHarness:
         return subprocess.CompletedProcess(args, code, stdout=b"a report in other words\n")
 
 
-class RecordingHarness:
+class RecordingHarness(_Built):
     """A harness whose every run passes, and which keeps the line of each."""
 
     def __init__(self) -> None:
+        super().__init__()
         self.lines: list[tuple] = []
-
-    def build_harness(self) -> None:
-        pass
 
     def harness(self, verb: str, *args, **options) -> subprocess.CompletedProcess:
         self.lines.append(args)
         return subprocess.CompletedProcess(args, 0, stdout=b"identical\n")
 
 
-class RaisingHarness:
+class RaisingHarness(_Built):
     """A build whose harness fails to build, or whose first run is interrupted, as a key press does."""
 
     def __init__(self, builds: bool):
+        super().__init__()
         self.builds = builds
 
     def build_harness(self) -> None:
@@ -74,48 +77,43 @@ class RaisingHarness:
 
 
 class RepeatTest(unittest.TestCase):
-    def test_a_run_that_raised_before_writing_anything_leaves_no_folder(self):
-        for builds, raised in ((False, subprocess.CalledProcessError), (True, KeyboardInterrupt)):
-            with self.subTest(builds=builds):
-                parent = Path(tempfile.mkdtemp(prefix="omw-repeat-test-"))
-                self.addCleanup(shutil.rmtree, parent, ignore_errors=True)
-                out = parent / "run"
+    def built(self, harness):
+        self.addCleanup(shutil.rmtree, harness.dir, ignore_errors=True)
+        return harness
 
-                def make(prefix: str, made: Path = out) -> str:
-                    made.mkdir()
-                    return str(made)
+    def test_the_runs_go_under_the_builds_folder_once_the_harness_is_built_and_replace_the_last(self):
+        unbuilt = self.built(RaisingHarness(builds=False))
+        with self.assertRaises(subprocess.CalledProcessError):
+            repeat(unbuilt, [])
+        self.assertFalse((unbuilt.dir / "repeat").exists(), "the folder is made only once the harness is built")
 
-                with (mock.patch("omw.system.tempfile.mkdtemp", side_effect=make) as made,
-                      self.assertRaises(raised)):
-                    repeat(RaisingHarness(builds), [])
-                self.assertEqual(made.called, builds, "the folder is made only once the harness is built")
-                self.assertFalse(out.exists())
+        # What the last run left is gone before the first run of this one, which a key press then ends.
+        interrupted = self.built(RaisingHarness(builds=True))
+        (interrupted.dir / "repeat").mkdir()
+        (interrupted.dir / "repeat" / "7.log").write_text("the run before\n")
+        with self.assertRaises(KeyboardInterrupt):
+            repeat(interrupted, [])
+        self.assertEqual(list((interrupted.dir / "repeat").iterdir()), [])
 
-    def test_a_folder_something_was_written_into_stays_though_an_exception_left(self):
-        with self.assertRaises(KeyboardInterrupt), temporary_folder("omw-repeat-test-") as kept:
-            (kept / "0.log").write_text("half a run\n")
-            raise KeyboardInterrupt
-        self.addCleanup(shutil.rmtree, kept, ignore_errors=True)
-        self.assertEqual(read_text(kept / "0.log"), "half a run\n")
-
-    def test_a_pair_is_judged_by_its_status_and_not_by_its_report(self):
-        for status, judged, says in ((ExitStatus.DIFFERED, 1, "NOT repeatable"), (1, 1, "the run itself failed")):
+    def test_a_pair_is_judged_by_its_status_and_not_by_its_report_and_the_verb_ends_in_its_class(self):
+        cases = ((ExitStatus.DIFFERED, ExitStatus.DIFFERED, "NOT repeatable"),
+                 (ExitStatus.FAILED, ExitStatus.FAILED, "the run itself failed"),
+                 (ExitStatus.REFUSED, ExitStatus.REFUSED, "the run itself failed"),
+                 (-11, ExitStatus.FAILED, "the run itself failed"))
+        for status, judged, says in cases:
             with self.subTest(status=status):
-                out = Path(tempfile.mkdtemp(prefix="omw-repeat-test-"))
-                self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+                harness = self.built(StatusHarness(status))
                 errors = io.StringIO()
-                with (mock.patch("omw.system.tempfile.mkdtemp", return_value=str(out)),
-                      contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors)):
-                    self.assertEqual(repeat(StatusHarness(status), []), judged)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                    self.assertEqual(repeat(harness, []), judged)
                 self.assertIn(says, errors.getvalue())
+                self.assertTrue((harness.dir / "repeat" / "1.log").is_file(), "the runs stay to be read")
 
     def test_a_pair_that_agreed_leaves_no_folder_though_a_child_outlived_the_run(self):
-        out = Path(tempfile.mkdtemp(prefix="omw-repeat-test-"))
-        self.addCleanup(shutil.rmtree, out, ignore_errors=True)
-        with (mock.patch("omw.system.tempfile.mkdtemp", return_value=str(out)),
-              contextlib.redirect_stdout(io.StringIO())):
-            self.assertEqual(repeat(OutlivedHarness(), []), 0)
-        self.assertFalse(out.exists())
+        harness = self.built(OutlivedHarness())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(repeat(harness, []), 0)
+        self.assertFalse((harness.dir / "repeat").exists())
 
     def test_the_frame_is_the_harness_check_s_own(self):
         text = read_text(ROOT / "apps" / "rtxtool" / "framed.hpp")
@@ -132,7 +130,7 @@ class RepeatTest(unittest.TestCase):
         ]
         for args, sizes in cases:
             with self.subTest(args=args):
-                harness = RecordingHarness()
+                harness = self.built(RecordingHarness())
                 with contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(repeat(harness, ["--pairs=2", *args]), 0)
                 self.assertEqual(len(harness.lines), 3, "two pairs are three runs")

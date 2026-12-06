@@ -142,9 +142,12 @@ namespace RtxTool
         /// the last measured frame's, which is the frame every writer describes.
         void endStop(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report);
 
-        /// After a step out of a stop: once the last has ended, writes what the run was asked to write and asks the
-        /// game to quit.
+        /// After a step out of a stop: once the last has ended, the run is finished.
         void finishIfDone();
+
+        /// Writes what the run was asked to write and asks the game to quit, where it ends by itself: after the last
+        /// stop, and for a run whose sequence held none.
+        void finish();
 
         /// The stop that stands, running or held for its probe, or null between stops and once the run is over.
         const Stop* standingStop() const;

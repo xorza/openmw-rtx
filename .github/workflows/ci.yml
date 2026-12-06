@@ -63,7 +63,7 @@ jobs:
         run: python omw lint driver
 
       - name: The driver's own tests
-        run: python -m unittest discover -s tools/omw/tests -t tools
+        run: python omw lint driver-tests
 
       - name: The workflows, audited
         run: python omw lint workflows

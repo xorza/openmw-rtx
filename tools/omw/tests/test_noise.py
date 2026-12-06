@@ -54,6 +54,8 @@ class PlanTest(unittest.TestCase):
             (["--ab=reuse=a,b,c"], "--ab=reuse=a,b,c names 3 values of reuse, and an A/B is two"),
             (["--ab="], "--ab= names no switch: `--ab=antifirefly` or `--ab=noise=blue-noise,white-hash`"),
             (["--ab=antilag", "--cut=2", "--cut=0"], "--cut=0 is not a frame after the cut: one or more"),
+            (["--ab=antilag", "--cut=4", "--cut=2", "--cut=4"],
+             "--cut=4 is named twice, and its second leg would write over its first"),
             (["--ab=antilag", "--strafe=0", "--walk=0.0"],
              "no leg is left to run: name --still, --cut=N, or a distance that is not nought"),
         ]
@@ -132,7 +134,8 @@ class _Harness:
 
 class AbTest(unittest.TestCase):
     def test_only_a_run_that_judged_its_places_is_read(self):
-        for status, expected in ((0, 0), (3, 0), (1, 1), (2, 1), (-6, 1)):
+        # A run that did not judge ends the A/B in its own class: a refused line stays a refusal, a signal a failure.
+        for status, expected in ((0, 0), (3, 0), (1, 1), (2, 2), (-6, 1)):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as out:
                 printed, refused = StringIO(), StringIO()
                 with redirect_stdout(printed), redirect_stderr(refused):

@@ -18,8 +18,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from omw.build import Build
-from omw.exitstatus import ExitStatus
-from omw.system import Refusal, Switches, read_text, temporary_folder
+from omw.exitstatus import ExitStatus, worst
+from omw.system import Refusal, Switches, fresh_folder, read_text
 
 # **What `repeat` sets on every run**: what the walk is and how it is taken. Named twice, `bench` refuses the line,
 # so each is refused here first.
@@ -62,46 +62,47 @@ def repeat(build: Build, args: list[str]) -> int:
             raise Refusal(f"repeat sets {switch} itself, on every run")
 
     build.build_harness()
-    with temporary_folder("omw-repeat-") as out:
-        sized = any(arg.split("=", 1)[0] == "--size" for arg in extra)
-        frame = [] if sized else [f"--size={FRAME}"]
-        bench = [f"{switch}={value}" for switch, value in (WALK | TAKEN).items()] + frame + extra
+    out = fresh_folder(build.dir / "repeat")
+    sized = any(arg.split("=", 1)[0] == "--size" for arg in extra)
+    frame = [] if sized else [f"--size={FRAME}"]
+    bench = [f"{switch}={value}" for switch, value in (WALK | TAKEN).items()] + frame + extra
 
-        def run(index: int) -> Ran:
-            log = out / f"{index}.log"
-            held = ["--hold"] if index % 2 else []
-            against = [f"--against={out / str(index - 1)}"] if index else []
-            # **Through a pipe and not into the log**: the crash monitor shares the output and ends after the
-            # harness, and Windows refuses to remove a file still open.
-            ended = build.harness("bench", *bench, *held, f"--out={out / str(index)}", *against,
-                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            log.write_bytes(ended.stdout)
-            return Ran(log, ended.returncode)
+    def run(index: int) -> Ran:
+        log = out / f"{index}.log"
+        held = ["--hold"] if index % 2 else []
+        against = [f"--against={out / str(index - 1)}"] if index else []
+        # **Through a pipe and not into the log**: the crash monitor shares the output and ends after the
+        # harness, and Windows refuses to remove a file still open.
+        ended = build.harness("bench", *bench, *held, f"--out={out / str(index)}", *against,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log.write_bytes(ended.stdout)
+        return Ran(log, ended.returncode)
 
-        first = run(0)
-        if first.code != 0:
-            print(f"the run itself failed, see {first.log}:\n{_tail(first.log)}", file=sys.stderr)
-            return 1
+    # A run that broke ends the verb in its own class, a failure at the least: a refused line stays a refusal.
+    first = run(0)
+    if first.code != 0:
+        print(f"the run itself failed, see {first.log}:\n{_tail(first.log)}", file=sys.stderr)
+        return worst([first.code, ExitStatus.FAILED])
 
-        status = 0
-        for pair in range(1, pairs + 1):
-            second = run(pair)
-            if second.code == 0:
-                print(f"pair {pair} of {pairs}: identical")
-            elif second.code == ExitStatus.DIFFERED:
-                # Decided by the status alone; the report's comparison is only shown, from where it opens.
-                status = 1
-                lines = read_text(second.log).splitlines()
-                against = next((i for i, line in enumerate(lines) if line.startswith("against ")), None)
-                print(f"pair {pair} of {pairs}: NOT repeatable", file=sys.stderr)
-                print(_tail(second.log) if against is None else "\n".join(lines[against:]), file=sys.stderr)
-            else:
-                print(f"the run itself failed, see {second.log}:\n{_tail(second.log)}", file=sys.stderr)
-                return 1
-
-        if status == 0:
-            print(f"repeat: {pairs} pair(s), identical over every one")
-            shutil.rmtree(out)
+    differed = False
+    for pair in range(1, pairs + 1):
+        second = run(pair)
+        if second.code == 0:
+            print(f"pair {pair} of {pairs}: identical")
+        elif second.code == ExitStatus.DIFFERED:
+            # Decided by the status alone; the report's comparison is only shown, from where it opens.
+            differed = True
+            lines = read_text(second.log).splitlines()
+            against = next((i for i, line in enumerate(lines) if line.startswith("against ")), None)
+            print(f"pair {pair} of {pairs}: NOT repeatable", file=sys.stderr)
+            print(_tail(second.log) if against is None else "\n".join(lines[against:]), file=sys.stderr)
         else:
-            print(f"the runs are in {out}", file=sys.stderr)
-        return status
+            print(f"the run itself failed, see {second.log}:\n{_tail(second.log)}", file=sys.stderr)
+            return worst([second.code, ExitStatus.FAILED])
+
+    if differed:
+        print(f"the runs are in {out}", file=sys.stderr)
+        return ExitStatus.DIFFERED
+    print(f"repeat: {pairs} pair(s), identical over every one")
+    shutil.rmtree(out)
+    return ExitStatus.PASSED

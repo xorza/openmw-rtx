@@ -79,7 +79,7 @@ namespace RtxTool
         /// (`FindingKind::CheckFailed`), where the content may be known to meet it (`Expectations`).
         void checked(Check check, bool held);
 
-        /// Adds what the record gained since the last save to the file the request names (`SessionRequest::mJson`),
+        /// Adds what the record gained since the last save to the file the request names (`RecordFiles::mJson`),
         /// where it names one: the header before the first place, a line a place, and the findings' counts where
         /// they moved (`count`). **Nothing before the first place**: the header is whole once a stop has finished
         /// (`Measurer::finish`), and one saved ahead of that, by a run whose first stop failed, stated no extents
