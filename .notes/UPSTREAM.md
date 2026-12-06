@@ -546,13 +546,14 @@ and upstream's two Lua storage tests writing there.
   (`WaterWakes::strike`), so Bullet's hit point reaches the ripples whole where `ProjectileManager` handed it to a
   float vector. Cost: a conflict with an upstream edit to those lines.
 - **The log's listener was replaced with no lock while other threads logged through it** (the user's yes,
-  2026-12-06; `.notes/review-rtx-renderer.md`, "The log's listener is assigned under the log's own lock"):
+  2026-12-06; `docs/architecture.md`, "The log's listener is assigned under the log's own lock"):
   `Debug::setLogListener` assigned a global `std::function` that a logging thread reads and calls under `Log`'s
   mutex, which the setter did not take, and the harness's tour replaces the listener with the cell reader, the
   texel hands, the navigator and the physics running. `Debug::lockLog` (`components/debug/debuglog.hpp`) lends the
   mutex, and the setter assigns under it. Cost: a conflict with an upstream edit to those lines.
 - **An actor that walked between two loaded cells stopped ringing the water once the cell it left unloaded** (the
-  user's yes, 2026-12-06; `.notes/review-rtx-renderer.md`, "Who rings the water is decided above the seam"):
+  user's yes, 2026-12-06; `docs/architecture.md`, "Who rings the water is decided above the seam and carried by
+  the frame"):
   `RenderingManager::updatePtr` told neither renderer's list of emitters, upstream's `Water::updateEmitterPtr`
   having no caller, so the handle kept named the cell left and went with it. Who rings the water is the game's
   own list now (`MWRender::WaterWakes`, in `FrameDescriber`), decided once a frame into `SceneFrame::mRings`:

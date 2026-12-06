@@ -74,6 +74,10 @@ content's own numbers, and pictures away from the eye (the local map, the doll, 
 - **The frames are paced by `FramePacer`, which the renderer holds**, the host's clock and limit given in
   `RendererSpec`. Refused: the engine owning the pacer, which threads it through upstream's `WindowManager`,
   `LoadingScreen` and `RenderingManager`.
+- **Who rings the water is decided above the seam and carried by the frame** (`WaterWakes`, `SceneFrame::mRings`), by
+  the user's decision, as the frame's own rule has it: handed down rather than reached up for. Refused: a seam call
+  for an actor that changed cells, which left the ray tracer asking the world inside its frame beside the Lua
+  worker, with a list no test reached.
 - **A seam call that may not fail is `noexcept`** (Core Guidelines E.12). Refused: a throw into `Engine::frame`'s catch,
   which logs it and repeats the cell change over a renderer stopped mid-frame.
 
@@ -202,8 +206,15 @@ rules the user's (`research/2026-12-04-repack-heap-by-owner.md`).
   the lock a reader waits on and a callable that outlives the index it reads.
 - **Texels read through a header are held to it where they are read**, one check at the one boundary. Refused: asserts
   past the read, on data the world supplies.
+- **A size the content states is checked where it enters and failed as content is**: a request past the pool's
+  largest buffer fails through its hand (`FeedFailed`). Refused: an admission value of its own, a second way for
+  residency to file a refusal; a reserve answering nothing, which reads as no room and is asked again each
+  hand-over.
 - **A chain holds sixteen levels at the most, a side of 32768** (`sChainLevelsMost`), and a longer side is refused
   where it is described. Refused: a table sized to a header's word, which a crafted one sets.
+- **Residency's one open frame is an assert and an order**, the hook called after the close. Refused: a scoped frame,
+  whose close submits to the device and may throw; a clock of residency's own beside the loop's, for a lead of
+  some 50 ms through a crossing against a hold of 500.
 - **A lease gives its place back** (`LeasedPool`). Refused: a take and a give around the work, which a throw between
   them left counted for good.
 
@@ -376,6 +387,15 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
   every device address built from it for holes the next mesh of the size takes.
 - **`Rtx::ContentPreprocessor` is the one way anything is computed from the content**: every pass states everything it
   reads, which is the key its output is filed under in the content store.
+- **A rule is a type of values in and values out, and what needs a device, a world or a thread calls it**
+  (`TemporalTurns`, `StandWait`, `TopLevelPlan`, `contentCapOf`, `WaterWakes::decide`, the harness's `RunSequence`),
+  as Bernhardt's functional core ([Boundaries](https://www.destroyallsoftware.com/talks/boundaries)), so each case
+  is a row of a test. Refused: test doubles of the device or the world, which test the double.
+- **A field list several walks need is one `constexpr` table of member pointers beside the fields**
+  (`sMaterialMaps`, `sInstanceCountFields`), until reflection writes it. Refused: an X-macro; the list restated in
+  each walk.
+- **A chain's holders are the reference count its rule reads** (`ChainKeys`), less the sink's copies. Refused:
+  counts kept by hand in the two resolvers, a second count of the same holders that a missed hold splits silently.
 
 ### The cell ring
 
@@ -417,6 +437,10 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   retarget on every frame was half the ring's walk at a reach of thirty (`research/2026-12-01-ring-retarget.md`).
 - **A cell's ground is held `Shown` inside the drawn reach, `Hidden` in a band past it and `Kept` past every band, and
   indoors the land rests.** Refused: the ring's whole hold live beside a room nothing of it is drawn in.
+- **The ring is collected inside the world's walk, the walk told its frame at the call** (`WalkTold`, `WalkGuard`):
+  what one call needs is its parameter and what it yields its return, as Core Guidelines I.1 and F.20. Refused:
+  setters entered and left around the call, whose forgotten reset was a later walk's fault; a walk the caller
+  sequences in three calls, to cut a cycle inside one unit.
 - **A billboard the ring stands turns to the walk's eye on every walk** (`Rtx::facingEye`). Refused: the rotation its
   file was authored with, which snapped round when its cell loaded.
 - **A reference the game moves to no finite place is held away and refused once.** Refused: the assert, on a place a
@@ -507,6 +531,10 @@ Never an assert and never the end of a frame: readers answer with a `Result`, ev
 What the preprocessor makes of the content is kept across sessions in `ContentStore::Store`, filled on the loading
 screen.
 
+- **An entry's file stands by one predicate** (`entryStands`), and a short one is written over by the rename a write
+  makes, since a zero-length file is what an unsynced rename leaves after a power loss
+  ([LWN](https://lwn.net/Articles/322823/)). Refused: a lookup deleting what it refuses, a write on the path that
+  promises one `stat`.
 - **The store is the game's input**: every form the renderer reads of a file is made on the loading screen and read in
   play; the game computes only a miss, through the same pass. Refused: a cheaper second path for a miss.
 - **The store is filled on the loading screen, in the game's own process** (`Rtx::ContentPreparation`), by the user's
@@ -728,6 +756,11 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 
 ### Device memory
 
+- **Left as they are in the backend, each looked at**: a pass's siblings as named members beside the barriers they
+  feed, not an enum over an array; a pass recorded by its owner and through its own arguments, not a file or a
+  struct apart; the waits ahead of a table's staged write, a comparison on an ordinary frame and where the frame's
+  thread stands still otherwise; the shown image's pointer, cleared where the images the tests read move, the
+  display chain owning none of them.
 - **Host writes are staged on every card**, as D3D12's upload heaps split it. Refused: writes mapped into video memory,
   bounded by a window NVIDIA's Windows driver budgets at nought
   (`research/2026-11-10-host-writes-on-three-machines.md`); a shared device copy, which makes each write wait out the
@@ -1063,6 +1096,9 @@ machine that cannot run the backend throws `Rtx::Unsupported`, naming what is mi
   hang for a tool's sake.
 - **The crash notes are a leaf library** (`openmw-crash-notes`): every error the renderer throws carries the thread's
   note, since by the fatal box it has unwound.
+- **The log's listener is assigned under the log's own lock**, by the user's decision, the lock every reader of it
+  already holds (Core Guidelines CP.2): the harness swaps it while other threads log. Refused: an atomic or a second
+  mutex about the listener alone; leaving a race one assignment wide.
 - **A file is read whole and written whole** (`Platform::readWhole`, `writeWhole`): a temporary renamed over the target,
   as LLVM's `writeToOutput`, synced for what a person keeps.
 
@@ -1139,6 +1175,9 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   timestamp be written "at any stage that is logically later"
   ([Timestamp Queries](https://docs.vulkan.org/spec/latest/chapters/queries.html#queries-timestamps)). Refused, by the
   user's decision: the zone held to the time asked; a fixed allowance (`research/2026-12-01-hold-zone-clocks.md`).
+- **A table is tested through the contract of what owns it**, and a wait is told from none by a delay
+  (`Testing::HeldSubmit`). Refused: friends of the tables, which test what a refactor breaks; a latch in place of
+  the delay, under which a call that never waited passes.
 - **Every waiting loop of a test has a bound** (`Testing::WaitBound`), past which it fails naming what it waited for.
 - **A test that stands inside a wait opens its hold after a delay** (`Testing::HeldSubmit::releaseAfter`): nothing says
   a thread has entered the device's wait, so the time is what tells a call that waited from one that never did. Refused:
