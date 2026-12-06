@@ -6,12 +6,15 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include <apps/openmw/engine.hpp>
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameextents.hpp>
@@ -53,7 +56,7 @@ namespace RtxTool
         explicit Session(SessionRequest request);
 
         /// Pinned: its measurer holds the request and the record beside it, and its installed run
-        /// answers to it, by reference.
+        /// answers to it, by reference. The request is as it was asked from here on, which nothing rewrites.
         Session(const Session&) = delete;
         Session& operator=(const Session&) = delete;
 
@@ -117,35 +120,36 @@ namespace RtxTool
         bool watchesWindow() const;
 
         /// The record and the findings so far, written after every leg, so a tour that dies says how far it came.
-        void writeSoFar();
+        void writeSoFar(const Stop& stop);
 
         /// Puts the findings in the record, and fails it where they fail the run: before the record is written.
         void noteFindings();
 
         /// A stop that cannot go on: the run ends there, or the stop is recorded as failed and the next begins
         /// (`SessionRequest::mWhenAStopFails`).
-        void failStop(std::string_view why);
+        void failStop(const Stop& stop, std::string_view why);
 
-        /// Stages the stop `mAt` names and starts its camera, its note and its count.
+        /// **The one door a run's stops come through**, once: as the renderer is made for a run that states them,
+        /// and where the world first stands for a tour, which plans them there. Refused or settled under what the
+        /// renderer came to (`settleStops`), then what depends on their number and lengths: both reserves and the
+        /// sequence's count. Why they cannot be traced, or nothing.
+        [[nodiscard]] std::optional<std::string> adoptStops(std::vector<Stop> stops);
+
+        /// Stages the next stop and starts its camera, its note and its count.
         void beginStop();
 
         /// Closes the stop, records it, and moves to the next one — or ends the run. `report` is
         /// the last measured frame's, which is the frame every writer describes.
-        void endStop(const MWRender::FrameContext& context, const MWRender::FrameReport& report);
+        void endStop(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report);
 
-        /// Writes what the run was asked to write and ends it.
-        void finish();
+        /// After a step out of a stop: once the last has ended, writes what the run was asked to write and asks the
+        /// game to quit.
+        void finishIfDone();
 
-        const Stop& currentStop() const { return mRequest.mStops[mAt]; }
+        /// The stop that stands, running or held for its probe, or null between stops and once the run is over.
+        const Stop* standingStop() const;
 
-        /// Moves on to the next stop, or ends the run after the last.
-        void advance();
-
-        SessionRequest mRequest;
-
-        /// The sample the current still's probe is traced with, while its one frame is due
-        /// (`Measurer::probeSample`): the stop stands until it has come back.
-        std::optional<std::uint32_t> mProbe;
+        const SessionRequest mRequest;
 
         /// What the renderer is made with: the request's (`SessionRequest::rendererSetup`), and
         /// this as the run. After the request, which it is made from.
@@ -159,8 +163,6 @@ namespace RtxTool
         /// and for a flight that goes on from the stop before, which is never staged.
         std::optional<Staging::Hold> mHold;
 
-        /// The extents the renderer traces and shows at, once it is made: what the stops a run plans where the world
-        /// stands are settled under (`SessionRequest::settleUnder`).
         /// What a tour meets, where the request watches for findings (`SessionRequest::mWatching`).
         std::optional<TourWatch> mWatch;
 
@@ -170,12 +172,14 @@ namespace RtxTool
         /// Whether the log's listener is this run's (`TourWatch::getLog`).
         bool mListening = false;
 
-        std::optional<Rtx::FrameExtents> mTraced;
+        /// What the renderer came to, once it is made: what the run's stops are settled under (`adoptStops`).
+        std::optional<TracedUnder> mTraced;
 
-        /// Which stop is running, and whether it has been started.
-        std::size_t mAt = 0;
-        bool mStarted = false;
-        bool mDone = false;
+        /// The stops the run flies, settled: empty until `adoptStops`, the one writer of them.
+        std::vector<Stop> mStops;
+
+        /// Where the run stands among them.
+        RunSequence mSequence;
 
         /// What the run has come to so far: the places, the report and the verdict. Its own type,
         /// because everything with something to say writes into all of it. Before the measurer,

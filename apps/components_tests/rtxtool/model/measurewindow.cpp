@@ -292,5 +292,39 @@ namespace RtxTool
             ASSERT_TRUE(appended.mClosedCrossing.has_value());
             EXPECT_FALSE(*appended.mClosedCrossing) << "the rebuild of the frame after is not the crossing's";
         }
+
+        /// **A crossing a stop's last frame saw is handed over at the stop's end, once**, since no frame comes
+        /// after it to close it. Cells A, B: the second frame crossed and rebuilt and nothing closed it, so the
+        /// window still holds it; taken, it is gone, and a window whose last frame crossed nothing holds none.
+        TEST(RtxMeasureWindowTest, aCrossingOnTheLastFrameIsTakenAtTheStopsEnd)
+        {
+            const std::int32_t cells[2]{};
+            const auto at = [](MeasureWindow& window, const void* cell, const bool rebuilt) {
+                WindowFrame frame = standing(0, 10.0);
+                frame.mCell = cell;
+                frame.mRebuilt = rebuilt;
+                return window.take(frame);
+            };
+
+            MeasureWindow crossed(0, 30, false);
+            at(crossed, &cells[0], false);
+            EXPECT_EQ(crossed.takePendingCrossing(), std::nullopt) << "the first frame crossed nothing";
+            EXPECT_FALSE(at(crossed, &cells[1], true).mClosedCrossing.has_value());
+            EXPECT_EQ(crossed.takePendingCrossing(), std::optional<bool>(true));
+            EXPECT_EQ(crossed.takePendingCrossing(), std::nullopt) << "taken once";
+            EXPECT_FALSE(at(crossed, &cells[1], false).mClosedCrossing.has_value())
+                << "a crossing taken is not closed again by a frame after it";
+
+            MeasureWindow appended(0, 30, false);
+            at(appended, &cells[0], false);
+            at(appended, &cells[1], false);
+            EXPECT_EQ(appended.takePendingCrossing(), std::optional<bool>(false)) << "a crossing that appended";
+
+            MeasureWindow stayed(0, 30, false);
+            at(stayed, &cells[0], false);
+            at(stayed, &cells[1], true);
+            at(stayed, &cells[1], false);
+            EXPECT_EQ(stayed.takePendingCrossing(), std::nullopt) << "the frame after closed it";
+        }
     }
 }

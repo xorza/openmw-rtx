@@ -11,6 +11,7 @@
 #include <span>
 #include <string>
 #include <system_error>
+#include <tuple>
 #include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
@@ -87,12 +88,12 @@ namespace RtxTool
     {
     }
 
-    void Measurer::reserve()
+    void Measurer::reserve(const std::span<const Stop> stops)
     {
         // Reserved once at the longest stop's length, so no measured frame grows a vector. A window that runs until
         // it is closed is not a benchmark, and room for its "length" is thirty gigabytes a row.
         std::uint32_t longest = 0;
-        for (const Stop& stop : mRequest.mStops)
+        for (const Stop& stop : stops)
         {
             assert(!stop.mSchedule.mHeld.has_value() && "a stop's length read before the session settled it");
             if (!stop.mSchedule.mSpec.mRun.isUntilClosed())
@@ -105,6 +106,9 @@ namespace RtxTool
 
     void Measurer::begin(const Stop& stop)
     {
+        assert(mClosed && "a stop begun over one neither finished nor left");
+        mClosed = false;
+
         // First, because everything below writes into it: one object, so a field added is reset here.
         mProgress.restart();
         assert(!stop.mSchedule.mHeld.has_value() && "a stop begun before the session settled its length");
@@ -389,12 +393,28 @@ namespace RtxTool
         Crash::contract(met, "a still's probe never came back from the ring");
     }
 
+    void Measurer::leave(const MWRender::FrameContext& context)
+    {
+        mClosed = true;
+
+        // What the window's opening started, where it opened (`frame`): a card watch, the counters and the profile
+        // left running would run through the stop after, whose own window starts them again.
+        if (mProgress.mWindow.isOpen())
+        {
+            mProfiling.disable();
+            std::ignore = mCounters.stop();
+            std::ignore = mCardWatch.stop();
+        }
+        mTexturesRefused = context.mMirror.getScene().refusals().count(Rtx::Refused::Texture);
+    }
+
     BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& context,
         const MWRender::FrameReport& report, const float travelled, StopWriter& writer)
     {
         Rtx::Renderer& renderer = context.mBackend;
         const float step = worldStep(mRequest.mStep);
 
+        mClosed = true;
         mProfiling.disable();
         BenchPlace& place = mProgress.mPlace;
         place.mThread = mCounters.stop();
@@ -408,6 +428,11 @@ namespace RtxTool
         if (!mBeforeSaid && card.mBefore.mViewed)
             mRecord.note(std::format("before the first stop, {}\n", describeCard(card.mBefore)));
         mBeforeSaid = true;
+
+        // The crossing the stop's last frame saw, which no frame after it closes: at the last frame's own time, the
+        // span the move was made in, where every other crossing is read in the span after (`frame`).
+        if (const std::optional<bool> rebuilt = mProgress.mWindow.takePendingCrossing(); rebuilt.has_value())
+            place.mCrossings.add(*rebuilt, report.mSpend.at(Rtx::Timing::Frame));
 
         const Rtx::FrameExtents extents = renderer.getExtents();
 

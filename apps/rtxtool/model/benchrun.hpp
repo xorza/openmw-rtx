@@ -13,6 +13,7 @@
 #include <osg/Vec3f>
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameextents.hpp>
@@ -296,7 +297,7 @@ namespace RtxTool
     /// **A length in samples a shown pixel**: as many frames, summed, as a frame of the run's own mode holds
     /// samples a shown pixel after `mAfter` frames of history, rounded down, at most `mMost` and never under one.
     /// The extents are the renderer's to give (DLSS's are NGX's), so a stop states its length this way and the
-    /// session settles it into frames (`SessionRequest::settleUnder`).
+    /// session settles it into frames (`settleStops`).
     struct HeldFrames
     {
         std::uint32_t mAfter = 0;
@@ -327,7 +328,7 @@ namespace RtxTool
         std::uint32_t mAccumulate = 0;
 
         /// How many frames the stop measures and sums where that is the samples a frame of the run's mode holds,
-        /// which no reader of the stop sees: `SessionRequest::settleUnder` fills `mSpec.mRun` and `mAccumulate`
+        /// which no reader of the stop sees: `settleStops` fills `mSpec.mRun` and `mAccumulate`
         /// from it and clears it before the first frame.
         std::optional<HeldFrames> mHeld{};
 
@@ -498,6 +499,8 @@ namespace RtxTool
     /// A whole run, as one description, filled by a launcher and read by the renderer.
     struct SessionRequest
     {
+        /// The stops as they were asked. What a run flies is the session's own, refused or settled from these
+        /// once its renderer is made (`settleStops`), so nothing reads a length off these.
         std::vector<Stop> mStops;
 
         /// What the renderer is made with: the command's (`Framed::mSetup`), hidden and stepped unless it says
@@ -582,7 +585,8 @@ namespace RtxTool
 
         /// Makes the run's stops where the world first stands, handed the world's own `timescale`, in place of
         /// `mStops`: a tour's, whose route is the content that loaded (`planTour`). Asked once, before any stop
-        /// begins; none answered ends the run, passed.
+        /// begins; none answered ends the run, passed. Its stops take no upscaling mode of their own, since the
+        /// renderer is made before they are known (`rendererSetup`).
         std::function<std::vector<Stop>(float ownTimeScale)> mPlanWhereTheWorldStands;
 
         /// Whether the run prints the stops it plans where the world stands and flies none (`tour --plan`), so
@@ -621,18 +625,33 @@ namespace RtxTool
         /// and in order. A stop traced at another mode than the stop before then stands the world
         /// that stop stood, which a picture held against another stop's must.
         MWRender::RunSetup rendererSetup() const;
-
-        /// Why the run cannot be traced under an upscaler that takes `input`, or nothing where it can:
-        /// a stop that asks for the light unfiltered at a mode that upscales, which an upscaler that
-        /// filters the light itself cannot give (`Rtx::rendererFilters`). Asked once the renderer has
-        /// resolved its upscaler, before the first frame.
-        std::optional<std::string> refusalUnder(Rtx::UpscalerInput input) const;
-
-        /// Settles every stop whose length is samples a shown pixel (`Schedule::mHeld`) into frames under
-        /// `traced`, what the renderer traces and shows the run's mode at. Asked once the renderer is made, before
-        /// the first frame and before any stop's length is read.
-        void settleUnder(const Rtx::FrameExtents& traced);
     };
+
+    /// What the renderer a run is traced by came to, once it is made: what the run's stops are settled under.
+    struct TracedUnder
+    {
+        /// What it traces and shows the run's own mode at.
+        Rtx::FrameExtents mExtents;
+
+        /// What its upscaler takes, which says whether it filters the light itself. The stricter of the two unless
+        /// said, so one left unsaid refuses a stop and never passes one.
+        Rtx::UpscalerInput mInput = Rtx::UpscalerInput::Noisy;
+    };
+
+    /// Why no frame can be traced at `profile` alone under an upscaler that takes `input`, or nothing where one
+    /// can: the light asked unfiltered at a mode that upscales, where the upscaler filters the light itself
+    /// (`Rtx::rendererFilters`). The profile is what a frame is traced at wherever no stop says otherwise: ahead of
+    /// the first stop, on the frame a stop is passed over or a run is abandoned, and through every leg of a tour,
+    /// whose stops are not known until its world stands. So it is asked as the renderer is made, of every run.
+    std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, Rtx::UpscalerInput input);
+
+    /// **The stops a run flies, from the stops it was asked**, and the one way to them: refused, saying why, where
+    /// a stop asks for the light unfiltered at a mode that upscales and the upscaler filters the light itself there
+    /// (`Rtx::rendererFilters`), which would break the reconstruction's contract on that stop's first frame; else
+    /// each stop whose length is samples a shown pixel (`Schedule::mHeld`) settled into frames at the extents the
+    /// renderer made. One call and not two, so stops that arrive late, a tour's, are refused as stated ones are.
+    Result<std::vector<Stop>, std::string> settleStops(
+        std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under);
 
     /// The hour and the weather a place stands under where neither the view nor the command line
     /// names one: what a picture of a place is taken at. Not the hour a budget is written against

@@ -164,6 +164,7 @@ target_sources(
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
         rtxtool/model/skycrossing.cpp
         rtxtool/model/stopdescription.cpp

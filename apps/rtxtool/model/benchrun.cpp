@@ -256,35 +256,48 @@ namespace RtxTool
         return std::format("frame {}: {}", finished.mFrame, describeNotFinite(finished.mNotFinite));
     }
 
-    std::optional<std::string> SessionRequest::refusalUnder(const Rtx::UpscalerInput input) const
+    namespace
     {
-        const Rtx::RenderProfile& profile = mSetup.mRun.mProfile;
-        for (const Stop& stop : mStops)
+        /// Why `who` cannot be traced at `upscale` with `asked` under an upscaler that takes `input`, or nothing.
+        std::optional<std::string> refusalAt(const std::string_view who, const Rtx::Upscale upscale,
+            const Rtx::ReconstructionRequest& asked, const Rtx::UpscalerInput input)
         {
-            const Rtx::Upscale upscale = stop.mSchedule.mUpscale.value_or(profile.mUpscale);
-            const Rtx::ReconstructionRequest asked = stop.mSchedule.mReconstruction.value_or(profile.mReconstruction);
-            if (!asked.mDenoise && !Rtx::rendererFilters(upscale, input))
-                return std::format(
-                    "{} asks for the light unfiltered at the {} mode, and the upscaler filters the "
-                    "light itself there: name --filter=true or another --upscaler",
-                    stop.mName, Rtx::sUpscaleNames.name(upscale));
+            if (asked.mDenoise || Rtx::rendererFilters(upscale, input))
+                return std::nullopt;
+            return std::format(
+                "{} asks for the light unfiltered at the {} mode, and the upscaler filters the "
+                "light itself there: name --filter=true or another --upscaler",
+                who, Rtx::sUpscaleNames.name(upscale));
         }
-        return std::nullopt;
     }
 
-    void SessionRequest::settleUnder(const Rtx::FrameExtents& traced)
+    std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, const Rtx::UpscalerInput input)
     {
-        for (Stop& stop : mStops)
+        return refusalAt("the run", profile.mUpscale, profile.mReconstruction, input);
+    }
+
+    Result<std::vector<Stop>, std::string> settleStops(
+        std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under)
+    {
+        for (const Stop& stop : stops)
+            if (std::optional<std::string> refused
+                = refusalAt(stop.mName, stop.mSchedule.mUpscale.value_or(profile.mUpscale),
+                    stop.mSchedule.mReconstruction.value_or(profile.mReconstruction), under.mInput);
+                refused.has_value())
+                return Err{ std::move(*refused) };
+
+        for (Stop& stop : stops)
         {
             Schedule& schedule = stop.mSchedule;
             if (!schedule.mHeld.has_value())
                 continue;
 
-            const std::uint32_t frames = schedule.mHeld->under(traced);
+            const std::uint32_t frames = schedule.mHeld->under(under.mExtents);
             schedule.mSpec.mRun = BenchSpan{ .mFrames = frames };
             schedule.mAccumulate = frames;
             schedule.mHeld.reset();
         }
+        return stops;
     }
 
     MWRender::RunSetup SessionRequest::rendererSetup() const

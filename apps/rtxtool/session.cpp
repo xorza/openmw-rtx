@@ -1,6 +1,7 @@
 #include "session.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <exception>
@@ -11,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/statemanager.hpp>
@@ -43,11 +45,11 @@ namespace RtxTool
         if (!mRequest.mAgainst.empty())
             mRecord.readReference(mRequest.mAgainst);
 
-        mRecord.reserve(mRequest.mStops.size());
         mRecord.begin(mRequest, Platform::Process::machineStalls());
-
-        if (mRequest.mStops.empty() && !mRequest.mPlanWhereTheWorldStands)
-            mDone = true;
+        // Where the stops are first known: here for a run that states them, so what an earlier run left at their
+        // paths is gone before the engine starts, and where the world stands for a tour (`beginStop`).
+        if (!mRequest.mPlanWhereTheWorldStands)
+            mRecord.expect(mRequest.mStops, mRequest);
         if (mRequest.mWatching.has_value())
             mWatch.emplace(worldStep(mRequest.mStep), mRequest.mWatching->mPaced, mRequest.mWatching->mExpected);
     }
@@ -63,17 +65,46 @@ namespace RtxTool
         // The engine names the renderer it chose itself, and it chose none here.
         Crash::annotate("renderer", MWRender::nameOf(MWRender::RendererKind::RayTraced));
         auto renderer = std::make_unique<MWRender::RtxRenderer>(spec, &mInstalled);
-        // **Before the first frame**, once the upscaler is made: a stop the upscaler cannot trace would
-        // otherwise break the reconstruction's contract on its first frame.
-        if (const std::optional<std::string> refused = mRequest.refusalUnder(renderer->getUpscalerInput()))
+        mTraced = TracedUnder{ .mExtents = renderer->getExtents(), .mInput = renderer->getUpscalerInput() };
+        mRecord.noteTraced(mTraced->mExtents);
+        // **Before the first frame**, once the upscaler is made: a frame the upscaler cannot trace would break the
+        // reconstruction's contract. The profile first, which a tour's legs are flown at and are not known until
+        // its world stands (`beginStop`), where a refusal would come a traced frame too late; then the stops a
+        // run states.
+        std::optional<std::string> refused = refusalOf(mRequest.mSetup.mRun.mProfile, mTraced->mInput);
+        if (!refused.has_value() && !mRequest.mPlanWhereTheWorldStands)
+            refused = adoptStops(mRequest.mStops);
+        if (refused.has_value())
             throw std::runtime_error("the run cannot be traced: " + *refused);
-        // And the stops' lengths, where one is what the run's frames hold, at the extents the renderer made.
-        mRequest.settleUnder(renderer->getExtents());
-        mTraced = renderer->getExtents();
-        mRecord.noteTraced(renderer->getExtents());
-        mMeasurer.reserve();
         mMeasurer.watchCard(renderer->getCardAddress());
         return renderer;
+    }
+
+    std::optional<std::string> Session::adoptStops(std::vector<Stop> stops)
+    {
+        assert(mTraced.has_value() && "a run's stops adopted before its renderer was made");
+        Result<std::vector<Stop>, std::string> settled
+            = settleStops(std::move(stops), mRequest.mSetup.mRun.mProfile, *mTraced);
+        if (!settled.isOk())
+            return settled.error();
+
+        mStops = std::move(settled.value());
+        // The renderer keeps room for the modes the stated stops name and no other (`rendererSetup`).
+        assert(std::ranges::all_of(mStops, [&](const Stop& stop) {
+            const std::vector<Rtx::Upscale>& reserved = mInstalled.mSetup.mRun.mReservedUpscales;
+            return !stop.mSchedule.mUpscale.has_value()
+                || std::ranges::find(reserved, *stop.mSchedule.mUpscale) != reserved.end();
+        }) && "a stop adopted at a mode the renderer keeps no room for");
+        mRecord.reserve(mStops.size());
+        mMeasurer.reserve(mStops);
+        mSequence.adopted(mStops.size());
+        return std::nullopt;
+    }
+
+    const Stop* Session::standingStop() const
+    {
+        const std::optional<std::size_t> standing = mSequence.standing();
+        return standing.has_value() ? &mStops[*standing] : nullptr;
     }
 
     std::optional<float> Session::getFrameStep() const
@@ -90,16 +121,16 @@ namespace RtxTool
 
     void Session::endedEarly()
     {
-        if (mDone || !mRequest.mQuitAtEnd)
+        if (mSequence.isDone() || !mRequest.mQuitAtEnd)
             return;
 
         // The engine has stopped, so nothing is asked of it: the record is abandoned as far as the
         // run reached, which writes what was measured and fails the run.
-        Log(Debug::Error) << "Ray tracing session: the game ended during stop " << (mAt + 1) << " of "
-                          << mRequest.mStops.size() << ", before the run's last";
+        Log(Debug::Error) << "Ray tracing session: the game ended during stop " << (mSequence.getAt() + 1) << " of "
+                          << mStops.size() << ", before the run's last";
         noteFindings();
         mRecord.abandon(mRequest);
-        mDone = true;
+        mSequence.abandoned();
     }
 
     SessionResult Session::conclude()
@@ -115,21 +146,21 @@ namespace RtxTool
     std::string_view Session::describeTitle()
     {
         const std::string_view note = mNote.describeTitle(mUpscaler);
-        if (!mWatch.has_value() || mDone || !mStarted)
+        const Stop* stop = standingStop();
+        if (!mWatch.has_value() || stop == nullptr)
             return note;
 
         const auto [end, length] = std::format_to_n(mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()),
-            "{} - {} findings - {}", currentStop().mName, mWatch->getTable().getFindings().size(), note);
+            "{} - {} findings - {}", stop->mName, mWatch->getTable().getFindings().size(), note);
         return std::string_view(mTitle.data(), std::min(static_cast<std::size_t>(length), mTitle.size()));
     }
 
-    void Session::writeSoFar()
+    void Session::writeSoFar(const Stop& stop)
     {
         const SessionRequest::Watching& watching = *mRequest.mWatching;
         mWatch->drainLog();
         std::string text = describeFindings(mWatch->getTable()) + mWatch->getLongest().describe();
-        text
-            += std::format("\nflown through {}, stop {} of {}\n", currentStop().mName, mAt + 1, mRequest.mStops.size());
+        text += std::format("\nflown through {}, stop {} of {}\n", stop.mName, mSequence.getAt() + 1, mStops.size());
         mRecord.writeBeside(watching.mFindings, std::move(text));
         mRecord.count(countFindings(mWatch->getTable()));
         mRecord.save(mRequest);
@@ -152,7 +183,7 @@ namespace RtxTool
         Log(Debug::Error) << "Ray tracing session: " << why;
         noteFindings();
         mRecord.abandon(mRequest);
-        mDone = true;
+        mSequence.abandoned();
         MWBase::Environment::get().getStateManager()->requestQuit();
     }
 
@@ -182,24 +213,25 @@ namespace RtxTool
             }
         }
 
-        // **The stops a tour plans where the world stands**, once, the timescale read: none ends the run, as a
-        // tour's `--plan` does once the plan is printed.
-        if (mRequest.mPlanWhereTheWorldStands)
+        // **The stops a tour plans where the world stands**, once, the timescale read, through the door a stated
+        // run's came through as the renderer was made (`adoptStops`).
+        if (!mSequence.isAdopted())
         {
-            mRequest.mStops = std::exchange(mRequest.mPlanWhereTheWorldStands, {})(*mOwnTimeScale);
+            assert(mRequest.mPlanWhereTheWorldStands && "a run with neither stops adopted nor a plan to make them");
+            std::vector<Stop> planned = mRequest.mPlanWhereTheWorldStands(*mOwnTimeScale);
+            mRecord.expect(planned, mRequest);
+            if (const std::optional<std::string> refused = adoptStops(std::move(planned)); refused.has_value())
+            {
+                abandon("the run cannot be traced: " + *refused);
+                return;
+            }
             // Nothing to fly ends the run here: a plan asked for was printed, and an empty content fails at the
             // run's end as any run that measured nothing does (`SessionRequest::mPlansOnly`).
-            if (mRequest.mStops.empty())
+            if (mSequence.isDone())
             {
-                mDone = true;
                 MWBase::Environment::get().getStateManager()->requestQuit();
                 return;
             }
-            if (mTraced.has_value())
-                mRequest.settleUnder(*mTraced);
-            mRecord.begin(mRequest, Platform::Process::machineStalls());
-            mRecord.reserve(mRequest.mStops.size());
-            mMeasurer.reserve();
 
             // **The log heard from where the world stands**, in place of the debug window's listener, which a run
             // nobody plays never shows: what the start said before is the start's and stands at no place.
@@ -212,7 +244,8 @@ namespace RtxTool
             }
         }
 
-        const Stop& stop = currentStop();
+        const std::size_t at = mSequence.getAt();
+        const Stop& stop = mStops[at];
 
         // **A place the content does not hold is passed over, and the run goes on**: under `Morrowind.esm` alone a
         // run of every view ended at Mournhold and drew none of the seven after it. Whether the run fails for it is
@@ -230,10 +263,11 @@ namespace RtxTool
             const Result<Staging::Hold, std::string> staged = Staging::stage(stop, mRequest);
             if (!staged.isOk())
             {
-                Log(Debug::Warning) << "Ray tracing session: stop " << (mAt + 1) << " of " << mRequest.mStops.size()
+                Log(Debug::Warning) << "Ray tracing session: stop " << (at + 1) << " of " << mStops.size()
                                     << " passed over: " << staged.error();
                 mRecord.skip(stop, staged.error());
-                advance();
+                mSequence.passedOver();
+                finishIfDone();
                 return;
             }
             mHold = staged.value();
@@ -251,11 +285,11 @@ namespace RtxTool
         if (mWatch.has_value())
             mWatch->begin(stop);
 
-        mStarted = true;
+        mSequence.began();
 
         const float step = worldStep(mRequest.mStep);
         const std::uint32_t warmup = mMeasurer.getWarmup();
-        Log(Debug::Info) << "Ray tracing session: stop " << (mAt + 1) << " of " << mRequest.mStops.size() << ", "
+        Log(Debug::Info) << "Ray tracing session: stop " << (at + 1) << " of " << mStops.size() << ", "
                          << (stop.mName.empty() ? "unnamed" : stop.mName) << " — the world standing whole, " << warmup
                          << (warmup == 1 ? " frame" : " frames") << " warming up, then "
                          << (stop.mSchedule.mSpec.mRun.isUntilClosed()
@@ -265,23 +299,25 @@ namespace RtxTool
 
     std::optional<std::uint32_t> Session::getSampleFrame() const
     {
-        if (mDone || !mStarted)
+        const Stop* stop = standingStop();
+        if (stop == nullptr)
             return std::nullopt;
 
-        if (mProbe.has_value())
-            return mProbe;
+        if (const std::optional<std::uint32_t> probe = mSequence.probeSample(); probe.has_value())
+            return probe;
 
         // The wait draws the stop's first sample, which its histories keep nothing of (`beforeFrame`).
-        return currentStop().mSchedule.mSampleOffset + mMeasurer.getSinceWhole().value_or(0);
+        return stop->mSchedule.mSampleOffset + mMeasurer.getSinceWhole().value_or(0);
     }
 
     std::uint32_t Session::getAccumulated() const
     {
-        if (mDone || !mStarted)
+        const Stop* stop = standingStop();
+        if (stop == nullptr)
             return 0;
 
         const std::optional<std::uint32_t> measured = mMeasurer.getMeasuredIndex();
-        if (currentStop().mSchedule.mAccumulate == 0 || !measured.has_value())
+        if (stop->mSchedule.mAccumulate == 0 || !measured.has_value())
             return 0;
 
         // **Counted from the first measured frame**, because the warm-up is the world arriving and
@@ -292,39 +328,35 @@ namespace RtxTool
 
     std::optional<Rtx::ReconstructionRequest> Session::getReconstruction() const
     {
-        if (mDone || !mStarted)
-            return std::nullopt;
-
-        return currentStop().mSchedule.mReconstruction;
+        const Stop* stop = standingStop();
+        return stop != nullptr ? stop->mSchedule.mReconstruction : std::nullopt;
     }
 
     std::optional<Rtx::ExposureRule> Session::getExposure() const
     {
-        if (mDone || !mStarted)
-            return std::nullopt;
-
-        return currentStop().mSchedule.mExposure;
+        const Stop* stop = standingStop();
+        return stop != nullptr ? stop->mSchedule.mExposure : std::nullopt;
     }
 
     std::optional<Rtx::Upscale> Session::getUpscale() const
     {
-        if (mDone || !mStarted)
-            return std::nullopt;
-
-        return currentStop().mSchedule.mUpscale;
+        const Stop* stop = standingStop();
+        return stop != nullptr ? stop->mSchedule.mUpscale : std::nullopt;
     }
 
     bool Session::wantsSecondWalk() const
     {
-        return !mDone && mStarted && currentStop().mActions.walksTwice();
+        const Stop* stop = standingStop();
+        return stop != nullptr && stop->mActions.walksTwice();
     }
 
     bool Session::wantsFrameCopy() const
     {
-        if (mDone || !mStarted)
+        const Stop* stop = standingStop();
+        if (stop == nullptr)
             return false;
 
-        const Actions& actions = currentStop().mActions;
+        const Actions& actions = stop->mActions;
         return actions.mHash || actions.mFilm.has_value() || mHome.wantsPicture();
     }
 
@@ -333,15 +365,16 @@ namespace RtxTool
         // **Until the first counted frame, for the reason the history is forgotten until then**
         // (`beforeFrame`): how many frames a stop opens with is how long the world took to load,
         // and an air that ran through them stood somewhere else in every run.
-        if (mDone || !mStarted || mMeasurer.getSeen() != 0)
+        const Stop* stop = standingStop();
+        if (stop == nullptr || mMeasurer.getSeen() != 0)
             return std::nullopt;
 
-        return currentStop().mSky.mAir;
+        return stop->mSky.mAir;
     }
 
     void Session::beforeFrame()
     {
-        if (mDone)
+        if (mSequence.isDone())
             return;
 
         // A game that has ended cannot be flown any further, and a session that waited for one would wait for ever:
@@ -349,8 +382,8 @@ namespace RtxTool
         // game here, which the stager turns god mode on to prevent; this is for whatever else might.
         if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Ended)
         {
-            abandon(std::format("the game ended during stop {} of {}, so no place after it can be reached", mAt + 1,
-                mRequest.mStops.size()));
+            abandon(std::format("the game ended during stop {} of {}, so no place after it can be reached",
+                mSequence.getAt() + 1, mStops.size()));
             return;
         }
 
@@ -363,7 +396,8 @@ namespace RtxTool
         // A stop that throws as it begins is the run's failure, said once: `Engine::frame` catches what leaves here
         // and goes on, so the stop would begin again on every frame after (with `--perf-control` and nothing reading
         // it, thirty seconds a frame, for ever).
-        if (!mStarted)
+        const Stop* standing = standingStop();
+        if (standing == nullptr)
         {
             try
             {
@@ -371,11 +405,12 @@ namespace RtxTool
             }
             catch (const std::exception& failure)
             {
-                abandon(
-                    std::format("stop {} of {} could not begin: {}", mAt + 1, mRequest.mStops.size(), failure.what()));
+                abandon(std::format(
+                    "stop {} of {} could not begin: {}", mSequence.getAt() + 1, mStops.size(), failure.what()));
             }
             return;
         }
+        const Stop& stop = *standing;
 
         // **A stop's own time begins on the frame after its world stood whole** (`MeasureWindow::getSinceWhole`): its
         // clock, its histories and its samples, so how many frames the world took to arrive moves nothing the stop
@@ -389,7 +424,7 @@ namespace RtxTool
         // stager resets because a teleport is a discontinuity and its frames are drawn on a screen; this because the
         // wait's frames are not the stop's. A flight that goes on from the stop before keeps all three as they stand.
         const std::optional<std::uint32_t> sinceWhole = mMeasurer.getSinceWhole();
-        if (sinceWhole.value_or(0) == 0 && !currentStop().mSchedule.mContinues)
+        if (sinceWhole.value_or(0) == 0 && !stop.mSchedule.mContinues)
             Staging::forgetHistory();
 
         // **The clock runs from there** (`Staging::stage` holds it from the move), and never where the stop is frozen:
@@ -397,7 +432,7 @@ namespace RtxTool
         // converges on the integral rather than on the animation. Set ahead of the world's update, it moves the next
         // frame's step: the engine has taken this one's.
         MWWorld::DateTimeManager& clock = *MWBase::Environment::get().getWorld()->getTimeManager();
-        const bool runs = !currentStop().mSchedule.mFrozen && sinceWhole.has_value();
+        const bool runs = !stop.mSchedule.mFrozen && sinceWhole.has_value();
         if ((clock.getSimulationTimeScale() > 0.0f) != runs)
             clock.setSimulationTimeScale(runs ? 1.0f : 0.0f);
         if (sinceWhole.has_value() && mHold.has_value())
@@ -422,28 +457,30 @@ namespace RtxTool
             mHome.listen();
             mMemoryKey.listen();
             if (const SkyPress press = mSkyKeys.listen(); press.mSteps != 0)
-                mCamera.turnSkyBy(currentStop(), press.mSteps, press.mAtOnce);
+                mCamera.turnSkyBy(stop, press.mSteps, press.mAtOnce);
         }
-        mCamera.step(currentStop(), mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
+        mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
 
         // **After the camera has stepped and on every frame, warm-up included.** `CameraDriver::aim`
         // says why once is not enough; the warm-up frames stand at the route's start.
-        mCamera.aim(currentStop());
+        mCamera.aim(stop);
     }
 
     bool Session::holdsGameClock() const
     {
         // A track's clock is the world's on the measured frames (`CameraDriver::step`), and held ahead of them, so a
         // take begins at its hour however long the world took to stand.
-        return !mDone && mStarted && currentStop().mSchedule.mTrack.has_value()
-            && !mMeasurer.getMeasuredIndex().has_value();
+        const Stop* stop = standingStop();
+        return stop != nullptr && stop->mSchedule.mTrack.has_value() && !mMeasurer.getMeasuredIndex().has_value();
     }
 
     void Session::frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report)
     {
         mUpscaler = describeUpscaler(context.mBackend.getProfile());
-        if (mDone || !mStarted)
+        const Stop* standing = standingStop();
+        if (standing == nullptr)
             return;
+        const Stop& stop = *standing;
 
         // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
         // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
@@ -463,16 +500,16 @@ namespace RtxTool
             mHome.answer(mNote.getLeft(), report, context.mBackend.getExtents());
         }
 
-        if (mProbe.has_value())
+        if (mSequence.probeSample().has_value())
         {
-            mMeasurer.probe(currentStop(), context.mBackend, report.mFrame);
-            mProbe.reset();
-            advance();
+            mMeasurer.probe(stop, context.mBackend, report.mFrame);
+            mSequence.probed();
+            finishIfDone();
             return;
         }
 
         // The watch after the measurer, which closes the span the frame before worked in: a hitch is read there.
-        const Measurer::Verdict verdict = mMeasurer.frame(currentStop(), context, report, mCamera.hasArrived());
+        const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, mCamera.hasArrived());
         if (mWatch.has_value())
             mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
 
@@ -481,17 +518,18 @@ namespace RtxTool
             case Measurer::Verdict::Going:
                 return;
             case Measurer::Verdict::Failed:
-                failStop(mMeasurer.getFailure());
+                // The stop measured no place, so the measurer is left and not finished.
+                mMeasurer.leave(context);
+                failStop(stop, mMeasurer.getFailure());
                 return;
             case Measurer::Verdict::Ended:
-                endStop(context, report);
+                endStop(stop, context, report);
                 return;
         }
     }
 
-    void Session::endStop(const MWRender::FrameContext& context, const MWRender::FrameReport& report)
+    void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report)
     {
-        const Stop& stop = currentStop();
         const std::optional<Route>& route = stop.mSchedule.mRoute;
 
         if (!mRequest.mPlayed)
@@ -504,7 +542,7 @@ namespace RtxTool
         // the report is printed at the run's end.
         const BenchPlace& ended = mRecord.getPlaces().back();
         Log(Debug::Info)
-            << "After stop " << (mAt + 1) << ":\n"
+            << "After stop " << (mSequence.getAt() + 1) << ":\n"
             << (ended.mHeld.mHost.has_value() ? describeHostMemory(*ended.mHeld.mHost) : std::string())
             << describeCounted("  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches)
             << std::format("  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
@@ -512,25 +550,22 @@ namespace RtxTool
         if (mWatch.has_value())
         {
             mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
-            writeSoFar();
+            writeSoFar(stop);
         }
 
         if (!mMeasurer.getFailure().empty())
         {
-            failStop(mMeasurer.getFailure());
+            failStop(stop, mMeasurer.getFailure());
             return;
         }
 
         // **A still stands one frame more, for its probe**, after its record is written, so the
         // probe is no frame of the stop's: nothing measures it and nothing writes its picture.
-        mProbe = mMeasurer.probeSample(stop);
-        if (mProbe.has_value())
-            return;
-
-        advance();
+        mSequence.measured(mMeasurer.probeSample(stop));
+        finishIfDone();
     }
 
-    void Session::failStop(const std::string_view why)
+    void Session::failStop(const Stop& stop, const std::string_view why)
     {
         if (mRequest.mWhenAStopFails == WhenAStopFails::EndsTheRun)
         {
@@ -540,31 +575,22 @@ namespace RtxTool
 
         // Said at the level of news and not of an error, which a run that hears the log would count a second time
         // beside the failure it records (`TourWatch::failLeg`).
-        Log(Debug::Info) << "Ray tracing session: stop " << (mAt + 1) << " of " << mRequest.mStops.size()
+        Log(Debug::Info) << "Ray tracing session: stop " << (mSequence.getAt() + 1) << " of " << mStops.size()
                          << " failed, and the run goes on: " << why;
         if (mWatch.has_value())
         {
-            mWatch->failLeg(currentStop(), why, mWorldWatch);
-            writeSoFar();
+            mWatch->failLeg(stop, why, mWorldWatch);
+            writeSoFar(stop);
         }
-        mRecord.fail(currentStop(), why);
-        advance();
+        mRecord.fail(stop, why);
+        mSequence.failed();
+        finishIfDone();
     }
 
-    void Session::advance()
+    void Session::finishIfDone()
     {
-        mStarted = false;
-        ++mAt;
-
-        if (mAt < mRequest.mStops.size())
+        if (!mSequence.isDone())
             return;
-
-        finish();
-    }
-
-    void Session::finish()
-    {
-        mDone = true;
 
         // **What holds the private memory past the heap, once, at the session's end**, where the system walks it
         // (Windows): a driver's or a library's own allocations show as the other regions. Never at a stop's end: the

@@ -180,6 +180,9 @@ namespace RtxTool
             // The machine had stalled 100 ms on memory as the run began, which is no stop's.
             RunRecord record;
             record.begin(request, Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) });
+            EXPECT_FALSE(record.getHeader().mHashed) << "what the stops say is taken with the stops";
+            EXPECT_FALSE(record.getHeader().mTurnsWeather);
+            record.expect(request.mStops, request);
             BenchHeader& header = record.getHeader();
             // **The session is this process's own**, read as the run begins; a remote one's is said beside the build
             // and the layers.
@@ -494,7 +497,14 @@ namespace RtxTool
             SessionRequest request;
             request.mJson = folder / "tour.jsonl";
             {
+                // **Nothing before the first place**: a tour whose first leg failed saves there, and a header
+                // written then would state the whole record's extents and reconstruction before any stop filled
+                // them.
                 RunRecord record;
+                record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mExpected = 0 });
+                record.save(request);
+                EXPECT_FALSE(std::filesystem::exists(request.mJson)) << "a save ahead of the first place wrote";
+                record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mExpected = 0 });
                 record.add(placeAt("leg-1"));
                 record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mExpected = 0 });
                 record.save(request);
@@ -613,8 +623,14 @@ namespace RtxTool
                 for (const std::string& name : *names)
                     std::ofstream(folder / name) << "the run before\n";
 
+            // The record and the hashes go as the run begins, and each stop's files where the stops are known: a
+            // tour's are not until its world stands.
             RunRecord record;
             record.begin(request, std::nullopt);
+            for (const std::string& name : { "hashes.csv", "begun.json" })
+                EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";
+            EXPECT_TRUE(std::filesystem::exists(folder / "pier.png")) << "no stop is known yet";
+            record.expect(request.mStops, request);
 
             for (const std::string& name : earlier)
                 EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";

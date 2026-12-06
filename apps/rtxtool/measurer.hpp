@@ -56,9 +56,9 @@ namespace RtxTool
         /// Measures the stops of `request` into `record`.
         Measurer(const SessionRequest& request, RunRecord& record);
 
-        /// Reserves every series at the request's longest stop, so no measured frame grows one: once the
-        /// renderer is made and the stops' lengths are settled (`SessionRequest::settleUnder`).
-        void reserve();
+        /// Reserves every series at the longest of `stops`, so no measured frame grows one: once their lengths
+        /// are settled (`settleStops`).
+        void reserve(std::span<const Stop> stops);
 
         /// Starts watching `card`, the renderer's, once the renderer stands: before the content
         /// loads, so the window before the first stop holds the load, at the card's idle clock,
@@ -95,6 +95,11 @@ namespace RtxTool
         /// it came to, `travelled` of its route flown.
         BenchPlace finish(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report,
             float travelled, StopWriter& writer);
+
+        /// Closes a stop that began and measured no place, one that failed while its world arrived or in its
+        /// measured frames: what its window started stops, and its refused textures are counted as its own, so the
+        /// stop after begins as after a stop that finished.
+        void leave(const MWRender::FrameContext& context);
 
         /// The sample a still's probe is traced with — its first measured frame's — or nothing where
         /// `stop` takes no probe: a hashed still the camera does not fly, whose ray does not jitter,
@@ -207,9 +212,13 @@ namespace RtxTool
 
         Progress mProgress;
 
-        /// How many textures the scene had refused when the last stop was written: what the next stop's
+        /// How many textures the scene had refused when the last stop ended, measured or not: what the next stop's
         /// `textures-readable` counts its own refusals from (`StopFacts::mTexturesRefusedBefore`).
         std::uint32_t mTexturesRefused = 0;
+
+        /// Whether no stop stands open: `begin` opens one and `finish` or `leave` closes it, which `begin` asserts
+        /// of the stop before.
+        bool mClosed = true;
 
         std::string mFailure;
         std::optional<ClosedSpan> mMeasuredSpan;

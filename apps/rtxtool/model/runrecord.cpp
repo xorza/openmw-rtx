@@ -113,6 +113,13 @@ namespace RtxTool
 
             return out.empty() ? out : "\n" + out;
         }
+
+        void removeEarlier(const std::filesystem::path& earlier)
+        {
+            std::error_code ignored;
+            if (!earlier.empty())
+                std::filesystem::remove(earlier, ignored);
+        }
     }
 
     void RunRecord::begin(const SessionRequest& request, const std::optional<Platform::Process::MachineStalls>& machine)
@@ -125,25 +132,27 @@ namespace RtxTool
         mHeader.mPlayed = request.mPlayed;
         mKeepsPictures = request.mKeepsPictures;
         mChecksAreFindings = request.mWatching.has_value();
-        mHeader.mHashed = std::any_of(
-            request.mStops.begin(), request.mStops.end(), [](const Stop& stop) { return stop.mActions.mHash; });
-        mHeader.mTurnsWeather = std::any_of(request.mStops.begin(), request.mStops.end(),
-            [](const Stop& stop) { return !stop.mSky.mTurnThrough.empty(); });
         mHeader.mSetup = request.mSetup;
         mHeader.mStep = request.mStep;
 
         // Everything an earlier run wrote where this one writes goes before this one draws, as `noise` clears its
         // own: a run that dies before `finish` would leave the last run's hashes beside its own pictures for a later
-        // `--against` to compare, and a stop this run never reached would read as the last run's picture. Every
-        // output the request names: the record, each stop's files, and the measured frames' pictures.
-        std::error_code ignored;
-        const auto removeEarlier = [&](const std::filesystem::path& earlier) {
-            if (!earlier.empty())
-                std::filesystem::remove(earlier, ignored);
-        };
+        // `--against` to compare. The record and the hashes here, and each stop's files where the stops are known
+        // (`expect`).
         removeEarlier(request.mHashes);
         removeEarlier(request.mJson);
-        for (const Stop& stop : request.mStops)
+    }
+
+    void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& request)
+    {
+        mHeader.mHashed = std::ranges::any_of(stops, [](const Stop& stop) { return stop.mActions.mHash; });
+        mHeader.mTurnsWeather
+            = std::ranges::any_of(stops, [](const Stop& stop) { return !stop.mSky.mTurnThrough.empty(); });
+
+        // A stop this run never reached would read as the last run's picture: each stop's files, and the measured
+        // frames' pictures.
+        std::error_code ignored;
+        for (const Stop& stop : stops)
         {
             const Actions& actions = stop.mActions;
             for (const std::filesystem::path& file : { actions.mFrameTimes, actions.mMapTile })
@@ -163,7 +172,7 @@ namespace RtxTool
             Platform::listFolder(request.mPictures).value_or(std::vector<std::filesystem::directory_entry>()))
         {
             const std::string name = Files::pathToUnicodeString(entry.path().filename());
-            const bool ofAStop = std::any_of(request.mStops.begin(), request.mStops.end(), [&](const Stop& stop) {
+            const bool ofAStop = std::ranges::any_of(stops, [&](const Stop& stop) {
                 constexpr std::string_view extension = ".png";
                 const std::size_t from = stop.mName.size() + 1;
                 if (name.size() <= from + extension.size() || !name.starts_with(stop.mName) || name[from - 1] != '-'
@@ -300,7 +309,7 @@ namespace RtxTool
 
         // **A record that measured no place is written all the same**: one that was not would leave the last run's
         // at its path, to be compared as this one's.
-        save(request);
+        saveOwed(request);
         bool written = true;
         for (const std::string& failure : mFiles.finish())
             written = wrote(Result<void, std::string>(Err{ failure })) && written;
@@ -309,6 +318,12 @@ namespace RtxTool
     }
 
     void RunRecord::save(const SessionRequest& request)
+    {
+        if (!mPlaces.empty())
+            saveOwed(request);
+    }
+
+    void RunRecord::saveOwed(const SessionRequest& request)
     {
         if (request.mJson.empty())
             return;

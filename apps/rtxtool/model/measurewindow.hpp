@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
@@ -125,6 +126,11 @@ namespace RtxTool
 
         /// Takes one traced frame.
         Taken take(const WindowFrame& frame);
+
+        /// The crossing the last frame taken saw, which no frame after it closed, and none from then on: asked at a
+        /// stop's end, whose last frame has no frame after it to hand `Taken::mClosedCrossing`. Every tour leg
+        /// flown east ends on its far edge, a crossing on its last frame.
+        std::optional<bool> takePendingCrossing() { return std::exchange(mPendingCrossing, std::nullopt); }
 
         /// Which of the measured frames the frame about to be taken is, counted from nought, or
         /// nothing while it is a frame ahead of them.

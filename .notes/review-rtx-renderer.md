@@ -964,31 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 2. The harness's run as a sequence
-
-Files: `apps/rtxtool/session.*`, `measurer.*`, `model/runphase.hpp` (new), `model/runrecord.*`,
-`model/measurewindow.*`, `model/benchrun.*`, `plans.cpp`, and their tests.
-
-- [ ] `session.hpp:144-178`, `session.cpp:266-340` — the phase is `mAt`, `mStarted`, `mDone`, `mProbe`, `mHold` and
-  a callback's presence → `RunSequence`; the eight getters ask `running()`. Test: `RtxRunSequenceTest`, one table of
-  every transition.
-- [ ] `session.cpp:187-213`, `model/benchrun.hpp:583-590` — a tour's plan overwrites `mRequest.mStops` and repeats
-  four once-a-run steps by hand, missing `refusalUnder` (`tour --upscaler=dlss --filter=false` reaches
-  `Reconstruction::resolve`'s assert) → `Session::adoptStops`, `const SessionRequest`. Test: a tour planned with
-  `--filter=false` under an upscaler that filters is refused.
-- [ ] `model/runrecord.cpp:118-121`, `session.cpp:47,200` — `RunRecord::begin` runs twice for a tour and moves the
-  machine-stall baseline to after the content loaded → `begin` once, `expect(stops, request)`.
-- [ ] `model/runrecord.cpp:316-320` — `save` writes the header on its first call, which a tour's failed first leg
-  reaches before any stop filled it: zero extents and a default reconstruction for the whole record → the header is
-  written with the first place or at `finish`. Test: a save with no place writes no header line.
-- [ ] `measurer.cpp:167-169,391-395,457-460`, `session.cpp:476-552` — the card watch, the counters and the perf
-  fifo are stopped in `finish` alone, one of the ways out, and the refused-texture mark is carried from the stop
-  before → `Measurer::leave`, the assert in `begin`, the mark read at the stop's first frame. Test: a stop that
-  fails after its window opened leaves the next stop's `begin` its assert satisfied and its refusals its own.
-- [ ] `model/measurewindow.cpp:32-40` — a crossing seen on a stop's last frame is handed to a frame that never
-  comes, and every eastward tour leg ends on one (`tour.cpp:152-161`) → `takePendingCrossing`, counted in `finish`.
-  Test: a window whose last frame crosses.
-
 ## 3. The game-side owner in parts
 
 Files: `apps/openmw/mwrender/rtx/rtxrenderer.*`, `contentpipeline.*` and `standwait.*` (new),
@@ -1242,6 +1217,19 @@ Files: as each item names. No behaviour changes.
   environment-mapped sheet (`omw kernels --against` named the shading kernels as moved, and every view's picture
   is the same); the longest frames' stamp, a wiring of `FrameReport::mArrived` into `WorldWatch::frameOf`, which
   needs a world; and the log's lock, whose listener no test binary installs.
+- **`RunSequence` has a step for each way a stop ends** (`passedOver`, `measured(probe)`, `failed`), where the
+  target had `ended(StopEnd, probe)`: the enum chose nothing and only fed asserts, an unused parameter in the
+  release build. It holds no `WhenAStopFails`: a run a failure ends is `abandoned` by the session, the policy's one
+  reader. The getters ask `standing()`, not `running()`, since a stop held for its probe still answers them, and
+  `began()` takes no number, the sequence knowing the next.
+- **`Session::adoptStops` takes the stops alone**, the session keeping what the renderer came to (`TracedUnder`),
+  and refusing and settling are one model function, `settleStops`, which a test reaches without a world.
+  `RunRecord::expect` is called where the stops are first known and not from `adoptStops`: the constructor for a
+  run that states them, so an earlier run's pictures are gone before the engine starts, as they were. The request
+  keeps the stops as asked, and the session flies its settled copy.
+- **`Measurer::leave` takes the frame's context and advances the refused-texture mark**, where the target read the
+  mark at a stop's first frame: a refusal filed between the stop before's end and that frame would be nobody's. It
+  carries no unit test, a measurer needing a world and a renderer: a debug tour flew it.
 
 ## Decisions taken in the work
 
@@ -1249,3 +1237,8 @@ Files: as each item names. No behaviour changes.
   request's bytes off the file's header, and `make` answers `FeedFailed` for one past `BufferPool::sClassMost`.
   Refused: an admission value of its own, a second way for residency to file a refusal; `BufferPool::reserve`
   answering nothing, which the caller reads as no room and asks again every hand-over.
+- **A profile the upscaler cannot trace is refused as the renderer is made, of every run** (`refusalOf`), ahead
+  of the stops. A frame with no stop standing is traced at the profile: ahead of the first stop, where a stop is
+  passed over, and through a tour's legs, which are not known until its world stands. Refused: the refusal where
+  a tour plans alone, which came a traced frame too late, since the frame that abandons the run is still drawn
+  and reached `Reconstruction::resolve`'s assert (`tour --upscaler=dlss --filter=false`, flown).
