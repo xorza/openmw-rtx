@@ -46,10 +46,15 @@ jobs:
         run: |
           tag="$(python3 omw deps-set --digest)"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          # Absent is the API's 404 and nothing else: a call that failed any other way is no reason to build the
+          # set again.
+          if answer="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq .tag_name 2>&1)"; then
             echo "published=true" >> "$GITHUB_OUTPUT"
-          else
+          elif grep -q 'HTTP 404' <<< "$answer"; then
             echo "published=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$answer" >&2
+            exit 1
           fi
 
   linux:

@@ -110,9 +110,12 @@ Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
 /// once the size and the checksum match NVIDIA's pinned release.
 struct Launcher::GraphicsPage::DlssDownload
 {
-    enum class Failure
+    /// Who ended the download, written by whoever of ours does: `Reply` while none has, where the reply ended by
+    /// itself, finished, failed or timed out. `Cancelled` is the player's and the one silent end.
+    enum class Ended : std::uint8_t
     {
-        None,
+        Reply,
+        Cancelled,
         TooLarge,
         NotWritten,
     };
@@ -131,17 +134,18 @@ struct Launcher::GraphicsPage::DlssDownload
         mReceived += static_cast<std::uint64_t>(chunk.size());
 
         if (mReceived > mFeature.mBytes)
-            mFailure = Failure::TooLarge;
+            end(Ended::TooLarge);
         else if (mFile.write(chunk) != chunk.size())
-            mFailure = Failure::NotWritten;
+            end(Ended::NotWritten);
         else
-        {
             mHash.addData(chunk);
-            return;
-        }
+    }
 
-        // Aborting ends the reply, whose `finished` may let go of this before `abort` returns:
-        // nothing of this is read after it.
+    /// Ends the download for `why`, which is ours and not the reply's. Aborting ends the reply, whose `finished` may
+    /// let go of this before `abort` returns: nothing of this is read after it.
+    void end(const Ended why)
+    {
+        mEnded = why;
         mReply->abort();
     }
 
@@ -149,7 +153,7 @@ struct Launcher::GraphicsPage::DlssDownload
     QSaveFile mFile;
     QCryptographicHash mHash{ QCryptographicHash::Sha256 };
     std::uint64_t mReceived = 0;
-    Failure mFailure = Failure::None;
+    Ended mEnded = Ended::Reply;
 
     /// Owned by the page's network manager and the page, and let go of with `deleteLater` once the
     /// download ends, since either may be the sender of the signal that ends it.
@@ -242,7 +246,12 @@ void Launcher::GraphicsPage::downloadDlss()
         progress->setValue(static_cast<std::int32_t>(
             std::min<std::uint64_t>(static_cast<std::uint64_t>(received), pinned) * 100 / pinned));
     });
-    connect(progress, &QProgressDialog::canceled, download->mReply, &QNetworkReply::abort);
+    // Qt ends a transfer it timed out through the same `abort` and the same error a caller's does, so the page says
+    // which end was the player's.
+    connect(progress, &QProgressDialog::canceled, this, [this, cancelled = download.get()] {
+        if (mDlssDownload.get() == cancelled)
+            cancelled->end(DlssDownload::Ended::Cancelled);
+    });
     connect(download->mReply, &QNetworkReply::readyRead, this, &GraphicsPage::readDlssDownload);
     connect(download->mReply, &QNetworkReply::finished, this, &GraphicsPage::finishDlssDownload);
 
@@ -253,7 +262,7 @@ void Launcher::GraphicsPage::downloadDlss()
 
 void Launcher::GraphicsPage::readDlssDownload()
 {
-    if (mDlssDownload != nullptr && mDlssDownload->mFailure == DlssDownload::Failure::None)
+    if (mDlssDownload != nullptr && mDlssDownload->mEnded == DlssDownload::Ended::Reply)
         mDlssDownload->take();
 }
 
@@ -263,8 +272,7 @@ void Launcher::GraphicsPage::finishDlssDownload()
         return;
 
     // The last bytes, which may come with the end and no `readyRead` of their own.
-    if (mDlssDownload->mFailure == DlssDownload::Failure::None
-        && mDlssDownload->mReply->error() == QNetworkReply::NoError)
+    if (mDlssDownload->mEnded == DlssDownload::Ended::Reply && mDlssDownload->mReply->error() == QNetworkReply::NoError)
         mDlssDownload->take();
 
     const std::unique_ptr<DlssDownload> download = std::move(mDlssDownload);
@@ -275,22 +283,21 @@ void Launcher::GraphicsPage::finishDlssDownload()
     downloadDlssButton->setEnabled(true);
 
     const QString title = tr("Download DLSS");
-    switch (download->mFailure)
+    switch (download->mEnded)
     {
-        case DlssDownload::Failure::TooLarge:
+        case DlssDownload::Ended::Cancelled:
+            return;
+        case DlssDownload::Ended::TooLarge:
             QMessageBox::critical(this, title, tr("The downloaded file is larger than expected."));
             return;
-        case DlssDownload::Failure::NotWritten:
+        case DlssDownload::Ended::NotWritten:
             QMessageBox::critical(this, title, tr("Could not save DLSS: %1").arg(download->mFile.errorString()));
             return;
-        case DlssDownload::Failure::None:
+        case DlssDownload::Ended::Reply:
             break;
     }
 
-    const QNetworkReply::NetworkError failure = download->mReply->error();
-    if (failure == QNetworkReply::OperationCanceledError)
-        return;
-    if (failure != QNetworkReply::NoError)
+    if (download->mReply->error() != QNetworkReply::NoError)
     {
         QMessageBox::critical(this, title, tr("The download failed: %1").arg(download->mReply->errorString()));
         return;

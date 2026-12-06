@@ -1172,83 +1172,6 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 8. Work a batch does once — measure first
-
-Every figure here is an estimate. `./omw profile` at the widest reach, and a bench of a crossing and of a story's
-step, before any of it; an item whose cost does not show is deleted.
-
-- [ ] `cellplacer.cpp:123-135`: `setGate` walks every held cell with an `equal_range` each, once a gate; a thousand
-  gates over 625 to 4,225 held cells is 0.6 to 4.2 million visits on the frame a story steps. Target: `setGates`,
-  the span handed down from `ScriptManager::updateVisibilityGates`. `MWBase::World`, `MWWorld::World` and
-  `RenderingManager` each change the one method the fork added to them (`.notes/UPSTREAM.md`, "The visibility
-  gates"): a change in upstream's files, asked of the user with the bench's figure.
-- [ ] `meshreader.cpp:488-494`: `gatherBeside` clears and re-walks the whole model for every drawable; the faces are
-  cached a model and the shapes are not. 300 shapes over 600 nodes is 180,000 visits a model. Target: `ModelAt`.
-- [ ] `cellplacer.cpp:698-788`: `place` runs `askByDistance` and a `partition_point` through two row tables for
-  every held cell on every frame, moved eye or not; `:319-329` moves every turned placement likewise. Target: a cell
-  whose distance to the eye did not change skips the search, as it skips the asks.
-- [ ] `scene/lightgrid.cpp:106-110`: a change in the lamp count runs `build`, up to 1 MiB of entries rewritten and
-  uploaded on the frame a torch is lit. Target: `LightTable`, only if the bench names a cost.
-- [ ] `preprocess/contentcodec.hpp:235`, `scene/packedstreams.cpp:144-145`: a split normal is unpacked at every store
-  hit and packed again. Target: the pass's output in the device's words.
-- [ ] `detournavigator/asyncnavmeshupdater.cpp:432`, `:927`: `post` locks the mesh once a changed tile on the main
-  thread, some 40 ns a tile uncontended by estimate. Upstream's file: by the user's answer of 2026-12-06 nothing is
-  edited until a profile or a tour's navigator rows name these locks, and the change is then asked with its figure.
-
-### 9. The backend's small ones
-
-`components/rtxvulkan/{texture,gui,trace}/`, `components/myguirtx/rendermanager.cpp`, their tests.
-
-- [ ] `texture/texture.cpp:143-149` and `:182-183` each work out where a companion stands, agreeing only through the
-  slot's alignment; `make` asks the driver four times where two answer; `:194` counts a refused shape as nought
-  bytes. Target: `TextureLayout`.
-- [ ] `gui/guitextures.hpp:122,124,137`: three parallel vectors a slot. Target: `Entry`.
-- [ ] `gui/guitextures.hpp:63`, `gui/guidrawer.cpp:78`: `getView` defers the upload batch as a side effect, the only
-  thing ordering a frame's uploads ahead of its draw. Target: `handOver()` named in `prepare`; `getView` const.
-- [ ] `gui/guidrawer.cpp:79-83`: one condition asserted in debug and skipped in release; the skip is dead behind
-  `myguirtx/rendermanager.cpp:218`. Target: the assert alone.
-- [ ] `texture/texture.hpp:295`, `texture.cpp:484`: `TextureArray::Slot::mGeneration` is written and never read.
-  Target: asserted where a stand names `mFrom`, as `bottomlevelstore.cpp:223` does, or deleted with its comment.
-- [ ] `trace/tracekernels.cpp:331-354`, `:459-464`: the single kernels' names twice and `sSingles = 5` by hand.
-  Target: the `sSingles` table.
-- [ ] `trace/tracemedia.hpp:60,63,66`: three public methods whose one caller is `Testing::RendererProbe`. Target: a
-  `friend` line.
-- [ ] `myguirtx/rendermanager.cpp:228-229`: a `push_back` and a `bit_cast` a vertex. Target: one `resize` and one
-  copy a batch.
-- [ ] `trace/tracechain.cpp:74-75`: two asserts carry one message; `texture/texture.cpp:387`: a `count(slot)` that
-  does nothing.
-- [ ] Tests: no test draws a frame through the whole tuple while the wanted one is unmade
-  (`TraceKernels::tupleFor`), the path a player's first frames take; `TexturesHeld::mBytes`, `mBySource` and
-  `mCanvasBytes` are asserted nowhere; `TextureArray::bakeComposites`' drop and queued-twice branches are unnamed.
-
-### 10. Notes, records and one-liners
-
-- [ ] ✔ `.notes/UPSTREAM.md:6-7`, `:16` say `upstream.yml` keeps every deleted path deleted; 42 of the 318 files
-  deleted since the base match no entry of `kept_deleted` (`.github/workflows/upstream.yml:205-237`), `files/logo/`,
-  the logo shaders, `components/platform/filestdio.cpp` and upstream's crash catcher among them, and
-  `docs/CMakeLists.txt` is listed though upstream has none. Target: `.github/kept-deleted.txt`, the lint, and the
-  note's sentence.
-- [ ] ✔ `.notes/UPSTREAM.md` has no entry for the hang watch: `crash hang seconds` in `files/settings-default.cfg:432`,
-  `mCrashHangSeconds` in `components/settings/categories/general.hpp:35`, `Crash::setHangLimit` in
-  `apps/openmw/main.cpp:65`. Target: one bullet under "What a crash report says", by the user's yes of 2026-12-06,
-  with its reason and its cost, a conflict where upstream edits those lines. The entries at `:528` and `:539` are
-  dated 2026-12-07, after the day they were written.
-- [ ] ✔ `.notes/todo.md:12`, a tracked file, holds an account at a private address, a second private address and
-  two machines' names. Target: out of the tree.
-- [ ] ✔ `docs/architecture.md:275-279` and `283-286` state `FrameReader::freeze`'s decision twice; `:1119-1127` and
-  `:1130-1140` state a stop, its motion and a verb's plan twice. Target: one bullet each.
-- [ ] ✔ `apps/launcher/graphicspage.cpp:232`, `:291`: the request carries a 60 s transfer timeout, Qt ends a timed
-  out reply through the same `abort()` and `OperationCanceledError` as a caller's
-  ([`_q_transferTimedOut`][qt-timeout], fetched), and the page returns silently on that code. A stalled download
-  ends with no word. Target: `DlssDownload::Ended`.
-- [ ] `.github/workflows/deps.yml:49`: `gh release view … > /dev/null 2>&1` reads every failure as "not published"
-  (plausible). Target: absence told from failure.
-- [ ] `components/resource/cachebudget.cpp:120-121`: the comment says a concurrent insertion makes the look evict
-  less than `most`; it evicts more. Target: the comment.
-- [ ] `components/crashcatcher/crashpadclient.cpp:299`: `(void)owned;`. Target: `[[maybe_unused]]`.
-- [ ] No test names `WeatherManager::getMoonPhase`, `RenderingManager::getFieldOfView`'s override,
-  `Debug::lockLog`, `MouseManager::takeFrameMotion` or `Platform::sweepStalePartial` (by name search).
-
 ### 11. Layout
 
 Moves alone; no behaviour. After everything above.
@@ -1334,9 +1257,48 @@ Moves alone; no behaviour. After everything above.
   its targets by that name. `DeformerTable::stand` makes the `DeformedBy` whole and `pose`, `getMeshPose` and
   `release` take one, so no call starts by asking whether the mesh deforms; `MeshRange::deforms` went for the
   optional's own answer. The scene digest says the words it said, a mesh that stands saying no row and noughts.
+- **The size rule's search** (batch 8, `held.hpp`, `cellplacer.cpp`): a held cell keeps the two radii its last
+  answer stood between (`HeldCell::mShownAt`, `mHiddenAt`, written by `show` with `mShown`), and the search runs
+  only when the threshold leaves them, on a moving eye as on a still one, where the target skipped a cell whose
+  distance had not changed and so skipped nothing on the frames a player walks. `CellPlacer::place`'s own samples
+  went from 3.97% to 2.29% at a reach of thirty ([measured][batch-once]). The ground's flattening is still read
+  from its material row, as `HeldGround` says it is and why; the billboards' turn is in no profile and stands.
+- **The single kernels' table** (batch 9, `tracekernels.cpp`): `sSingles` as drawn, but the kind it names is
+  `KernelKind` of the source's unnamed namespace, since a table there cannot name the private `Slot::Kind`, and
+  `singleOf` is a lambda inside `list`, its one caller, where the target had a private method the header would
+  have had to declare over a type it only forward-declares.
+- **The kept-deleted set** (batch 10, `.github/kept-deleted.txt`, `tools/omw/lint.py`): the file, the workflow that
+  reads it and the note's sentence as drawn, the logo's three paths added and `docs/CMakeLists.txt`, which upstream
+  has not got, taken out. The lint holds two things where the target named one: what the note calls kept deleted is
+  listed, and nothing listed is in the tree, since a path listed by mistake is a file the next merge deletes. The
+  other 39 files the fork deleted stay out of the list and so stay conflicts, as they were: which of them a merge
+  may drop without a look is the user's to say.
+- **The launcher's download says who ended it** (batch 10, `apps/launcher/graphicspage.cpp`): `DlssDownload::Ended`
+  as drawn. The edit is inside the fork's own download in upstream's file, touches no line of upstream's, and is
+  recorded under the download's entry in `.notes/UPSTREAM.md`; the launcher has no test binary, so nothing holds
+  it but the build.
 
 ## Declined
 
+- **A span of gates** (`setGates`): the 183 gates of a load take 8 µs between them, 1.9 ns a held cell a gate, and
+  every gate changes at a load ([measured][batch-once]). Nothing in upstream's files changes.
+- **A model walked once for its shapes** (`ModelAt`), **the split normals in the device's words**, and
+  **`AsyncNavMeshUpdater::post`'s lock**: none has a sample in the profile of a crossing or of the widest reach
+  ([measured][batch-once]). Upstream's navigator is not edited.
+- **A table of lamps** (`LightTable`): the grid made again is 0.17 ms at its mean and 0.70 ms at its worst on a
+  frame a cell arrives, whose worst is the game's own 15 to 20 ms, and 13 µs for a torch lit in a room
+  ([measured][batch-once]). The table would match every lamp to its slot on every frame, leave holes every kernel
+  that reads a lamp steps over, and move every picture a lamp lights.
+- **One `resize` and one copy a batch of the interface's vertices** (`myguirtx/rendermanager.cpp`): the loop
+  writes each vertex once, and a `resize` writes each as nought ahead of the copy, which is what the loop replaced
+  and its comment says. C++20 has no growth that leaves a vector's new elements unwritten (`append_range` is
+  C++23's), and a `transform` view is an input range to `insert`, which grows a push at a time.
+- **Tests that name five functions** (batch 10): `Platform::sweepStalePartial` is held through both its callers,
+  a stale and a live temporary counted apart in the store's test and the pipeline cache's; `Debug::lockLog` and
+  `MouseManager::takeFrameMotion` are one call each into a mutex and into SDL, with nothing computed to hold to a
+  value; `WeatherManager::getMoonPhase` and `RenderingManager::getFieldOfView` stand only in upstream's two
+  classes, which no test builds and which take the whole game to build, so a seam for them is a change to
+  upstream's code that nobody has agreed to.
 - **A mesh and a material made held** (`scenedesc.hpp`, `takeMesh`, `takeMaterial`): no caller forgets. The
   resolvers and the ground's adopter each hold the row on the statement after the add, and a take would have the
   tests' 339 adds keep a hold each for good, where a test of a row's fields holds none. `isConsistent` stays either
@@ -1436,6 +1398,7 @@ three touchpad events call `mConListener` unchecked (`sdlinputwrapper.cpp:203-20
 `std::runtime_error` where the POSIX file throws `std::system_error`; an idle navigator worker wakes every 10 ms
 (`asyncnavmeshupdater.cpp:825`); `postprocessor.cpp:387` polls with a 5 ms sleep.
 
+[batch-once]: ../docs/research/2026-12-06-work-a-batch-does-once.md
 [llvm-saver]: https://llvm.org/doxygen/classllvm_1_1StringSaver.html
 [vk-formats]: https://docs.vulkan.org/spec/latest/chapters/formats.html
 [vk-extended]: https://docs.vulkan.org/spec/latest/chapters/features.html#features-shaderStorageImageExtendedFormats

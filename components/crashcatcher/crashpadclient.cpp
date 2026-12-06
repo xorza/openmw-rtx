@@ -294,9 +294,9 @@ namespace Crash
         Catcher& kept = catcher();
         const std::uint64_t self = Platform::Process::currentThreadId();
         std::uint64_t first = 0;
-        const bool owned = kept.mAnnotating.compare_exchange_strong(first, self, std::memory_order_acq_rel);
+        [[maybe_unused]] const bool owned
+            = kept.mAnnotating.compare_exchange_strong(first, self, std::memory_order_acq_rel);
         assert((owned || first == self) && "Crash::annotate was called from a second thread");
-        (void)owned;
         kept.mAnnotations.SetKeyValue(key, value);
     }
 

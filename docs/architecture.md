@@ -279,11 +279,6 @@ implemented by upstream's OSG manager and by `MyGUIRtx::RenderManager` over `Rtx
 textures and one call that draws triangles. A picture inside the interface is traced from a scene of its own, with no
 history.
 
-- **The frame a loading screen holds up is written through its texture's own lock, and no picture of it is kept**
-  (`FrameReader::freeze`): the bytes a lock lends are the renderer's, where an image under a shared texture stood
-  in main memory for the session, 33 MB at 3840 by 2160. The texture is the interface's, which ends before the
-  renderer does. Refused: a handle the frame reader owns, which ended the texture through an interface already
-  gone.
 - **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
   (`GuiDrawer::present`), so no frame defers the interface's vertices for a submit nothing makes, as a minimised
   window's did (GitHub #94). Refused: no interface on an unshown frame, which leaves a screenshot without it.
@@ -1141,28 +1136,21 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
 | `rtx-gpu-tests`    | what opens a device; fails without one                   |
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
 
-- **A stop is a place, a schedule and what it writes, and a view is a place and the route it flies**
-  (`RtxTool::Place`, `Stop`, `View`): a film's key, a finding's place and where a window was left are places, and
-  only a stop carries a schedule and actions. A stop's motion is one of standing, a route or a track, and a span
-  one of frames, seconds or until closed, as `std::chrono` keeps a point apart from a length. Refused: one `Stop`
-  for all of them, whose schedule a view could state and no reader of a view meant.
-- **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks
-  the process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is under test with no engine.
-  Refused: folders made and the registry written where a command is framed, which a test of the frame then did
-  too.
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move. Refused:
   counting from the stop's first frame, under which two runs of one binary drew one place differently.
-- **A stop is a place, a schedule and what it writes** (`RtxTool::Place`, `Stop`): a view, a film's key, a finding's
-  place, the standing note and where a run was left are each a place, and a view the place and the route it flies.
-  Refused: one `Stop` for all of them, whose schedule and actions a view could state and nothing read.
+- **A stop is a place, a schedule and what it writes** (`RtxTool::Place`, `Stop`, `View`): a view, a film's key, a
+  finding's place, the standing note and where a run was left are each a place, and a view the place and the route
+  it flies. Refused: one `Stop` for all of them, whose schedule and actions a view could state and nothing read.
 - **A stop's motion is one of standing, a route or a track, and its span one of frames, seconds or until closed**
-  (`Motion`, `BenchSpan`). Refused: optionals and a sentinel side by side, each reader deciding which wins.
+  (`Motion`, `BenchSpan`), as `std::chrono` keeps a point apart from a length. Refused: optionals and a sentinel
+  side by side, each reader deciding which wins.
 - **A camera's path owns its points and a track is the path and when each point is passed** (`CameraPath`, `KeyTiming`);
   the path keeps whether a point was told to rest, which a track's facing stops at where its eye may stand still without
   one. Refused: keys that carried each eye beside a path built of them.
 - **A verb's plan is a function of its line, and the run's host makes its folders, writes the settings and asks the
-  process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is made under test and leaves nothing
-  behind. Refused: folders made where a run is planned and settings written where a command is framed.
+  process** (`HostedRun::mFolders`, `HostAsks`, `runHosted`), so every plan is made under test, with no engine, and
+  leaves nothing behind. Refused: folders made where a run is planned and settings written where a command is
+  framed, which a test of the frame then did too.
 - **A run is a sequence of phases, one step a way a stop ends** (`RunSequence`), and a profile the upscaler cannot trace
   is refused as the renderer is made, of every run (`refusalOf`). Refused: the refusal where a tour plans, a traced
   frame too late.

@@ -140,9 +140,42 @@ def _driver_tests() -> list[str]:
 RELEASE_BASE_FILE = Path("env") / "release-base.Dockerfile"
 
 
+# The paths a merge of upstream keeps deleted, a line each, which `upstream.yml` reads, and the note that says which
+# of the fork's deletions are kept so.
+KEPT_DELETED_FILE = Path(".github") / "kept-deleted.txt"
+UPSTREAM_NOTE = Path(".notes") / "UPSTREAM.md"
+
+
 def _workflows() -> list[str]:
-    """zizmor, offline, and every workflow's container the release base's image: a finding is a failure."""
-    return _containers(ROOT) + _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+    """zizmor, offline, every workflow's container the release base's image, and the paths a merge keeps deleted:
+    a finding is a failure."""
+    return _containers(ROOT) + _kept_deleted(ROOT) + _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+
+
+def _kept_deleted(root: Path) -> list[str]:
+    """**A path a merge keeps deleted is one the tree has not got, and every path the note calls kept deleted is
+    listed.** The workflow hands each line to `git rm` as it stands, so a line is one path, once, and nothing else;
+    a path listed that the tree holds is one the next merge of upstream would delete. The note says it of the
+    backticked paths in a parenthesis that ends `, kept deleted)`."""
+    name = KEPT_DELETED_FILE.as_posix()
+    lines = read_text(root / KEPT_DELETED_FILE).splitlines()
+    found = []
+    for number, line in enumerate(lines, 1):
+        if not line or line != line.strip():
+            found.append(f"{name}:{number}: a line is one path and nothing else")
+        elif line in lines[:number - 1]:
+            found.append(f"{name}:{number}: {line} is listed twice")
+        elif (root / line).exists():
+            found.append(f"{name}:{number}: {line} is in the tree, and the next merge of upstream would delete it")
+
+    def listed(path: str) -> bool:
+        return any(path == line or (line.endswith("/") and path.startswith(line)) for line in lines)
+
+    note = " ".join(read_text(root / UPSTREAM_NOTE).split())
+    for said in re.findall(r"\(([^()]*), kept deleted\)", note):
+        found += [f"{UPSTREAM_NOTE.as_posix()}: {path} is called kept deleted, and {name} does not list it"
+                  for path in re.findall(r"`([^`]+)`", said) if not listed(path)]
+    return found
 
 
 def _containers(root: Path) -> list[str]:

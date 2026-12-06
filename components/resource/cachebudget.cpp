@@ -117,8 +117,8 @@ namespace Resource
     {
         const std::shared_lock members(mMembersMutex);
 
-        // What went is read off what the caches hold, which another thread's insertion may raise meanwhile: then this
-        // evicts less than `most`, and the next look the rest.
+        // What went is read off what the caches hold, which another thread's insertion may raise meanwhile: then
+        // what went reads as less than it is, and this look evicts more than `most`, never past the budget.
         const std::uint64_t before = getHeld();
         const auto evicted = [&] {
             const std::uint64_t now = getHeld();

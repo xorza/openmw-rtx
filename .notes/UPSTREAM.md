@@ -4,7 +4,9 @@ The fork's changes to upstream code that stay, each approved by the user, with i
 that is not here is held to `AGENTS.md`'s first rule: proposed, made only on the user's explicit yes, then added here.
 
 Unless an item names another, its cost is a conflict with an upstream edit to the lines it names. `upstream.yml` keeps
-every path deleted here deleted, so an upstream edit to one holds no merge.
+deleted every path `.github/kept-deleted.txt` lists, so an upstream edit to one holds no merge. A file deleted here
+that the list leaves out, as one whose content moved into the fork's own file, is a conflict when upstream edits it,
+so that the edit is carried over by hand.
 
 **The seam**, `MWRender::Renderer`, which both renderers stand behind, so the game owns no OpenSceneGraph viewer. A
 conflict here resolves by keeping the seam:
@@ -12,8 +14,8 @@ conflict here resolves by keeping the seam:
 - `OMW::Engine` loses `createWindow`, its `osgViewer::Viewer`, `Stereo::Manager`, `Resource::Profiler`, the
   `StatsHandler` and `OPENMW_OSG_STATS_FILE`: the renderer owns the window and its frame, and takes the content to
   prepare through `Renderer::prepareContent`. Upstream's `StartupScreen`, the logo the viewer draws while the archives
-  register, goes with the viewer, and its files with it (`files/logo/`, `compatibility/logo.vert` and `logo.frag`,
-  kept deleted).
+  register, goes with the viewer, and its files with it (`files/logo/`, `files/shaders/compatibility/logo.vert` and
+  `files/shaders/compatibility/logo.frag`, kept deleted).
 - `MWWorld::World::init`, `RenderingManager` and `MWGui::WindowManager` take the `Renderer`; `SDLUtil::InputWrapper`
   takes a `SDLUtil::GraphicsListener` (`MWInput::RendererKeys`), so a key whose request the renderer declines (F3, F4)
   is told to the player.
@@ -400,6 +402,10 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   `crashes/` there: the game and the harness alone handed it over, so the launcher's, the wizard's, the editor's and
   the tools' reports went to the default folder whatever the configuration named. Cost: one argument at each program's
   call.
+- **The hang watch's limit is a setting** (the user's yes, 2026-12-06): `crash hang seconds` in
+  `files/settings-default.cfg`, `mCrashHangSeconds` in `Settings::GeneralCategory`, and `Crash::setHangLimit` after
+  `Settings::Manager::load` in `apps/openmw/main.cpp`, so a player on a machine whose loads outlast the default names
+  a longer one, or nought to turn the watch off. Cost: a conflict with an upstream edit to those three lines.
 
 **What the harness holds of the game** (`OMW::EngineHost`, which the game alone asks nothing of): a sky between two
 weathers for one update (`WeatherManager::holdWeather`), a stated game hour (`holdsGameClock`), a script's message box
@@ -444,7 +450,8 @@ and upstream's two Lua storage tests writing there.
 - The launcher's window 900 by 760 at first with no minimum of its own, so Qt holds it to what its pages need; the
   content selector's game file list a third of its row and the search field two.
 - The launcher's DLSS download, into `getUserLocalDataPath` (`LinuxPath`, `WindowsPath`): NVIDIA's feature library is
-  the player's to install, and that folder is writable on every system.
+  the player's to install, and that folder is writable on every system. Every end but the player's own cancel says
+  why, a transfer Qt timed out among them.
 - A Light bolt that strikes no actor lights the surface it struck for the effect's duration
   (`files/data-mw/scripts/omw/surfacelight/`), as the user asked: built-in scripts through upstream's projectile hit
   handler, no engine code.
@@ -530,7 +537,7 @@ and upstream's two Lua storage tests writing there.
   lands an actor on the place asked. Every other reader is handed the record as before, and a save writes it. Cost:
   a conflict with an upstream edit to those lines; 24 bytes a reference, 208 for 184.
 - **A world position has a type of its own on its way from the physics to the scene node** (the user's yes,
-  2026-12-07; `docs/architecture.md`, "A world position is `Misc::WorldPosition`"): `osg::Vec3d` becomes an
+  2026-12-06; `docs/architecture.md`, "A world position is `Misc::WorldPosition`"): `osg::Vec3d` becomes an
   `osg::Vec3f` wherever one is asked for, with no line saying so, which is how the two faults above compiled.
   `PtrHolder`'s shown place and its constructor, `interpolateMovements`, `PhysicsSystem::mActorsPositions`,
   `World::moveObject`, `RefData::getWorldPosition` and `setWorldPosition` (`getPlace` and `setPlace` before), and
@@ -541,7 +548,7 @@ and upstream's two Lua storage tests writing there.
   vectors. Cost: a conflict with an upstream edit to those lines and to the seventeen calls, and an upstream call of
   `moveObject` that arrives in a merge takes the wrapping before it compiles.
 - **Standing a reference on the ground put its x and y back on its record's floats, and a strike on the water came
-  through the seam as floats** (the user's yes, 2026-12-07): `World::adjustPosition` changes a height alone, and read
+  through the seam as floats** (the user's yes, 2026-12-06): `World::adjustPosition` changes a height alone, and read
   and wrote all three axes of `ESM::Position`; it keeps the world position and replaces its height, which
   `PhysicsSystem::traceDown` and `MovementSolver::traceDown` take and return as `Misc::WorldPosition`, computed in
   doubles from `Actor::getCollisionObjectPosition`, an `osg::Vec3d` now. `World::fixPosition` and
