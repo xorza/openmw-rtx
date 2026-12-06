@@ -26,13 +26,10 @@
 #include <apps/opencs/model/prefs/setting.hpp>
 #include <apps/opencs/model/prefs/shortcut.hpp>
 #include <apps/opencs/model/prefs/state.hpp>
-#include <apps/opencs/model/world/columns.hpp>
 #include <apps/opencs/model/world/data.hpp>
 #include <apps/opencs/model/world/idtable.hpp>
-#include <apps/opencs/model/world/record.hpp>
 #include <apps/opencs/model/world/tablemimedata.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
-#include <apps/opencs/model/world/variantconversion.hpp>
 #include <apps/opencs/view/widget/modebutton.hpp>
 #include <apps/opencs/view/widget/scenetoolmode.hpp>
 #include <apps/opencs/view/widget/scenetoolrun.hpp>

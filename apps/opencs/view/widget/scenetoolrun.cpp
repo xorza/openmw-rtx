@@ -49,10 +49,11 @@ void CSVWidget::SceneToolRun::updateIcon()
 
 void CSVWidget::SceneToolRun::updatePanel()
 {
+    const auto profileCount = static_cast<qsizetype>(mProfiles.size());
     QList<QStringList> rows;
-    rows.reserve(mProfiles.size());
+    rows.reserve(profileCount);
     QStringList toolTips;
-    toolTips.reserve(mProfiles.size());
+    toolTips.reserve(profileCount);
     const std::int32_t descriptionColumn = mDebugProfiles.findColumnIndex(CSMWorld::Columns::ColumnId_Description);
 
     for (const std::string& profile : mProfiles)
