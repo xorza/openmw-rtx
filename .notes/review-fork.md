@@ -108,6 +108,10 @@ struct Deferral
 
 // in TextureResident
 std::optional<Deferral> mDeferred{};
+
+// in ResidencyReport
+/// Shown rows the feed deferred that stand nothing: apart from the missing, so no crossing waits for them.
+std::uint32_t mDeferredTextures = 0;
 ```
 
 - `Making` — enforces: no caller can read a refusal for want of memory as a fault of the file; the `enum class` and
@@ -118,6 +122,9 @@ std::optional<Deferral> mDeferred{};
 - `TextureResident::mDeferred` — enforces: a wait and its length exist together or not at all; the `optional`. The
   asking loop (`residency.cpp:1085`) passes a row whose wait has not ended, `mTick` and `mAskAt` compared by their
   difference so the tick's wrap is no case; `FeedMade`, `FeedFailed` and `resetTexture` empty it.
+- A crossing does not wait for a deferred row, and a picture kept does: the count of the missing at the hand-over
+  (`residency.cpp:1262`) passes a row whose `mDeferred` is engaged and counts it in `mDeferredTextures`;
+  `Residency::isSettled` is as it was, so `OffscreenTrace::awaitsImages` holds a map's tile until the row stands.
 - A job's keys are what it owes — enforces: the manifest holds a job standing only where the store holds every chain
   it claimed; `PreparationManifest::standingDigest`, which asks the store for each key and already answers so for a
   making that failed. `ContentPreparation::makeChain` takes `alone` (`dispatch.mAlone ? &mAdmission : nullptr`) and
@@ -322,6 +329,14 @@ private:
     T mFound;
 };
 ```
+
+```cpp
+// apps/openmw/mwrender/terrainsettings.hpp (new, the fork's)
+/// The game's terrain storage, as `[Shaders]` names its maps: the one place the five settings are read for it.
+std::unique_ptr<TerrainStorage> makeTerrainStorage(Resource::ResourceSystem& resources);
+```
+
+`RenderingManager`'s constructor and `contentLayers` both call it, the first in place of upstream's eight lines.
 
 `.github/kept-deleted.txt` holds the paths a merge keeps deleted, one a line; `upstream.yml` reads it and
 `omw lint workflows` holds every path `.notes/UPSTREAM.md` calls "kept deleted" to be in it.
@@ -544,7 +559,8 @@ private:
 
 `walkInstructions` hands its visitor a `const Instruction&` in place of the opcode, the span and the offset, so
 `spirvinterface.cpp` and `spirvdigest.cpp` lose their raw indexing with `spirvpin.cpp`. The pass's own owning record
-(`spirvpin.cpp:34`, also `Instruction`) is renamed `Rewritten` and its `operandAt` goes through the same check.
+(`spirvpin.cpp:34`, also `Instruction`) is renamed `OwnedInstruction` and its `operandAt` goes through the same
+check.
 
 ```cpp
 // apps/rtxtool/instruments/png.hpp — struct PngImage becomes a class of the same name
@@ -658,17 +674,24 @@ std::optional<osg::Matrixf> finiteTransformOf(
     const Terrain::PagedCellRef& ref, VFS::Path::NormalizedView model, std::vector<Refusal>& refusals);
 
 // components/rtx/mirror/cells/celltable.hpp
-/// The nearest read a band of `target` wants, marked adopted; a read only kept waits where it is.
-PreparedCell* adoptCell(const CellTarget& target);
-PreparedGrass* adoptGrass(const CellTarget& target);
-/// Where the nearest read of `kind` any band of `target` wants and lacks stands: the eye's and each predicted one.
-std::optional<std::size_t> findOwed(ReadKind kind, const CellTarget& target) const;
+/// As today, and now every read is one a band wants: the nearest known read is the one to adopt.
+PreparedCell* adoptCell();
+PreparedGrass* adoptGrass();
+/// Where the nearest read of `kind` a band wants and lacks stands, the eye's band or a predicted one: wanted, in
+/// hand for a band, or read. Nothing where the bands hold all of their cells.
+std::optional<std::size_t> findOwed(ReadKind kind) const;
+
+// components/rtx/mirror/cells/cellsupply.hpp
+void awaitOwed(ReadKind kind);
 ```
 
-- `finiteTransformOf` before `readStanding` — a model with parts is filed only while a read lends it; a debug assert
-  at the end of `CellReader::read` (`mLent > 0 || mParts.empty()`).
-- `adoptCell(target)` — under `setSettled(true)` the cell a frame adopts is a function of the targets told so far:
-  every record the walk may take is one `findOwed` waited for.
+- `finiteTransformOf` before `readStanding` — a model is asked for only by a reference that will stand, so none is
+  filed that no read lends; by the order of the two calls, and held by batch 4's test of `ReaderMemory`.
+- No read outside a band — `relax` (`celltable.cpp:40-66`) gives back at the retarget a read no band wants, and
+  marks a read in hand by the band where it marked it by the kept ring; an adopted cell stays while the kept ring
+  holds it, as now. Every `Read` is then one the frame adopts, `sReadAheadMost` bounds them whole, and under
+  `setSettled(true)` the cell a frame adopts is a function of the targets told so far: every record the walk may
+  take is one `findOwed` waited for.
 
 #### The batch is the operation (cause 5)
 
@@ -700,9 +723,9 @@ void clear();
 ```
 
 The span travels the whole way the one gate does today: `ScriptManager::updateVisibilityGates` hands `mGateChanges`
-to `MWBase::World::setVisibilityGates`, and `RenderingManager::setVisibilityGates`, `Ground::setGates`,
-`TracedGround::setGates` and `CellStreamer::setGates` pass it on. Each is the fork's own method, three of them in
-upstream's files.
+to `MWBase::World::setVisibilityGates`, and its override in `MWWorld::World`, `RenderingManager::setVisibilityGates`,
+`Ground::setGates`, `TracedGround::setGates` and `CellStreamer::setGates` pass it on. Each is the fork's own method;
+the first three stand in upstream's files.
 
 Open, behind a bench of a crossing and of a lit torch (`LightGrid::build` on a lamp's coming or going):
 
@@ -881,14 +904,15 @@ Renderer::renderFrame(frame)                               base: pacer.takeAtWor
    │  ├─ MaterialResolver::resolve ── SceneDesc::takeMaterial(tier, material) -> MaterialHold
    │  │     └─ TextureTable::add                                   [allocates: one run of mPathChars when new]
    │  └─ CellStreamer::collect
-   │     ├─ CellSupply::retarget ── CellTable::retarget
-   │     ├─ CellSupply::awaitOwed (settled) ── CellTable::findOwed(kind, target)
-   │     ├─ adoptRead ── CellTable::adoptCell(target) ── CellPlacer::holdCell
+   │     ├─ CellSupply::retarget ── CellTable::retarget         a read no band wants given back
+   │     ├─ CellSupply::awaitOwed(kind) (settled) ── CellTable::findOwed(kind)
+   │     ├─ adoptRead ── CellTable::adoptCell() ── CellPlacer::holdCell
    │     └─ CellPlacer::place
    ├─ SceneExtractor::retire ── placements, meshes, materials, animator, emitters, then ChainKeys
    │     └─ MeshReader::letGoOfModel(released)
    ├─ hand-over ── SceneDesc::compact ── backend reads rows and arrivals ── SceneDesc::clearArrivals
    │     ├─ Residency: a row asked of the feed unless its mDeferred still waits
+   │     ├─ Residency: the missing counted, a deferred row apart in mDeferredTextures
    │     └─ VulkanRenderer::handOver ── DeviceScene::extend ── TextureArray::execute
    │           └─ Texture::make ── Texture::layOut(device, shape) -> optional<TextureLayout>
    ├─ trace
@@ -913,7 +937,7 @@ TextureHands::make(Hand&) -> FeedOutcome                   components/rtx/prepro
 │                 FeedDeferred
 └─ NotMade     -> today's branch: FeedFailed for a `_spec` or a BC5 normal, else the file as it stands
 
-CellReader::readStatic | readLamp | readGrass              components/rtx/mirror/cells, the reader's thread
+CellReader::readStatic | the groundcover's read            components/rtx/mirror/cells, the reader's thread
 ├─ finiteTransformOf(ref, path, refusals) -> optional<osg::Matrixf>
 └─ readStanding ── TemplateWalk::take                      refuses a model of more parts than a part index holds
       └─ PackedStreams::append ── keyOf(mesh), keyOf(shared indices)
@@ -979,8 +1003,8 @@ components/rtx/mirror/
     celltable, cellsupply, cellreturns.hpp (new), readermemory.hpp
   cells/                                         the frame's, as today
 components/rtx/prepare/                          includes mirror/templates, and mirror/cells no more
-components/terrain/pagedcellref.hpp              + GateChange, from apps/openmw/mwscript/visibilitygates.hpp
-components/rtxvulkan/device/
+components/terrain/pagedcellref.hpp              + GateChange, from mwscript/visibilitygates.hpp (batch 8)
+components/rtxvulkan/device/                     not in this plan: when the backend is next opened for other work
   bringup/       instance, loaderlayers, validation, physicaldevice, requirements, extensionfilter,
                  driverprofile, result, handles, owned, device
   memory/        as today, less batch, uploads, stagingring
@@ -992,6 +1016,7 @@ components/rtxvulkan/texture/texture.hpp         + TextureLayout
 components/rtxvulkan/trace/tracemedia.hpp        − getSea, describeSea, describeFog; + friend Testing::RendererProbe
 apps/openmw/mwrender/
   simulationfacts.hpp/.cpp                       new: SimulationFacts, readSimulation
+  terrainsettings.hpp/.cpp                       new: makeTerrainStorage
   framedescriber.hpp/.cpp                        no Environment
   rtx/frameledger.hpp/.cpp                       new
   rtx/storepreparation.hpp/.cpp                  new, from worldmirror.cpp
@@ -1005,12 +1030,13 @@ tools/omw/exitstatus.py, remote.py               + worst(); + Fetched, RemoteEnd
 .github/kept-deleted.txt                         new
 ```
 
-Dependencies: `mirror/templates → mirror/cells/read → mirror/cells/supply → mirror/cells`, and
-`device/bringup → device/memory → device/queue → device/diagnostics`, `Graveyard` taking the two allocation handle
-types by forward declaration. The walk and the ring stay one unit, as `docs/architecture.md` records. With the folders
-made, `RtxSourceTreeTest` holds both orders, and the unit cycle `celltable.cpp ↔ cellsupply.hpp` and the reach
-`prepare → cells` become build failures. `simulationfacts.cpp` includes the game's interfaces;
-`framedescriber.cpp` includes `simulationfacts.hpp` and no environment.
+Dependencies: `mirror/templates → mirror/cells/read → mirror/cells/supply → mirror/cells`, `contentsource.hpp`
+split from `cellworld.hpp` and `preparedmodel.hpp`, `preparedcell.hpp`, `preparedground.hpp` and `preparedgrass.hpp`
+from `prepared.hpp`. The walk and the ring stay one unit, as `docs/architecture.md` records. With the folders made,
+`RtxSourceTreeTest` holds the order, and the unit cycle `celltable.cpp ↔ cellsupply.hpp` and the reach
+`prepare → cells` become build failures. `device/`, when it is taken: `bringup → memory → queue → diagnostics`,
+`Graveyard` taking the two allocation handle types by forward declaration. `simulationfacts.cpp` includes the game's
+interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environment.
 
 ### Decisions
 
@@ -1025,6 +1051,11 @@ made, `RtxSourceTreeTest` holds both orders, and the unit cycle `celltable.cpp �
 - **A deferred row's wait is one optional on the row, counted on residency's tick.** Refused: a frame to ask after
   and a count of deferrals as two fields, either of which can be set without the other; a wall clock, which a
   repeated run does not share.
+- **A crossing does not wait for a deferred row; a picture kept does** (the user's, 2026-12-06). The loading screen
+  cannot make memory appear, and a tile painted with a stand-in is kept in the save. Refused: nobody waiting, which
+  keeps such a tile; everybody waiting, which holds each crossing up to `sStandWholePatience` for one map. Cost:
+  while a shortage lasts the map stops filling in, with no bound but the shortage's end; the report's
+  `mDeferredTextures` is what names it.
 - **A job's keys say what it owes.** The alone chain is admitted inside the preprocessor's run, after its key is
   noted and the store asked, so a chain not admitted leaves a key the store does not hold and
   `PreparationManifest::standingDigest` walks the job again. Refused: a count of chains unmade beside the keys, a
@@ -1074,6 +1105,11 @@ made, `RtxSourceTreeTest` holds both orders, and the unit cycle `celltable.cpp �
   switches, the sky's paths and vertical sync copied into `RunSetup`, a second source beside the one
   `ActorAnimation`, `sky.cpp` and the window read, which the harness would then have to write twice
   (`apps/rtxtool/framed.cpp:163-176` writes the registry for exactly these).
+- **One maker for the terrain's storage, a function of the fork's** (the user's yes to the change in
+  `renderingmanager.cpp`, 2026-12-06). Refused: `TerrainStorage::fromSettings` in upstream's header, two more of
+  upstream's files touched for the same call; both spellings left, held together by nothing while every parameter
+  of the constructor has a default. Cost: a conflict where upstream edits those eight lines, which is when the
+  maker has to change.
 - **A mesh and a material are taken held; the texture table's adds stay open.** `takeMesh` and `takeMaterial` are
   named and ordered as `takeTexture` and `takeReading`. Refused: an assert in each add that the caller holds next,
   which cannot see the caller; `add*` names that return holds, a second spelling of one operation; the table's adds
@@ -1096,46 +1132,40 @@ made, `RtxSourceTreeTest` holds both orders, and the unit cycle `celltable.cpp �
   `Picture`, eighty sites changed for no fault.
 - **A throw out of a submit, a wait or an acquire is terminal for the device**, written in `device/result.hpp`.
   Refused: guards that restore state after a throw, code for a recovery nothing performs.
-- **A walk adopts what a band wants, and a settled walk waits for all of it** (the user's, below). Refused: giving a
-  kept read back at the retarget, which loses the hysteresis the kept ring exists for; waiting for the eye band
-  alone, which leaves a predicted band's adoption to the reader's clock. Cost: a settled walk waits for predicted
-  bands too; settled is the harness's mode, so play's waits do not move.
+- **No read stands outside a band, and a settled walk waits for every band's** (the user's, 2026-12-06). A read no
+  band wants is given back at the retarget, as one not begun is withdrawn. Refused: the read kept for the eye's
+  return and adopted by nobody, which holds a slot of `sReadAheadMost`, so eight of them stop the reader and a
+  settled walk waiting past them waits for ever; the same read kept behind a flag and left out of the count, bounded
+  by the kept ring's cells and not by eight; waiting for the eye band alone, which leaves a predicted band's
+  adoption to the reader's clock. Cost: an eye that turns back across a band's edge has up to eight cells read
+  again, on the reader's thread; a settled walk waits for predicted bands too, and settled is the harness's mode.
+  Taken only once the test in batch 4 fails without it.
 - **The gates are told as a batch, the whole way from the script manager.** Refused: a gate-to-cells index on the
   placer, a second structure to keep true at every adoption; a `GateWord` beside the `GateChange` the script manager
   gathers already; the batch gathered below and applied at the next walk, a state to enter and leave.
 - **Shapes are cached by model and stamp.** Refused: a `beginModel`/`endModel` pair, a state to enter and leave where
   the frame's walk meets several models' drawables interleaved; by model alone, which reads a clone's stale shapes;
   a stamp value set apart to mean "a template", where equal stamps already say all a caller promises.
+- **The hang watch's setting stays in `[General]` and is recorded** (the user's yes, 2026-12-06). Refused: the
+  setting in the fork's own category, which stops reading a player's `[General] crash hang seconds` and files a
+  watch of the whole game among the renderer's settings; a constant in the catcher, which a player can neither
+  lengthen nor turn off.
+- **`AsyncNavMeshUpdater::post` keeps its locks until a measurement names them** (the user's, 2026-12-06). Refused:
+  one guard a post taken now, which holds the mesh's lock across the loop against the workers on an estimate alone;
+  the item deleted, which leaves the next profile to find it from nothing.
 - **The kept-deleted set is one file the workflow and the lint both read.** Refused: deriving it from the diff, under
   which a deleted file whose content moved (the crash catcher, the path headers) stops being a conflict; correcting
   the note's sentence alone, which leaves `files/logo/` wrong in the workflow.
 - **The driver's runs go under the build folder, replaced each run**, as the harness's own default does. Refused: the
   system's temporary folder, bounded by nothing and emptied by its cleaner.
-- **Folders by who runs the code** (`mirror/`), and **four ordered folders** (`device/`). Refused: leaving either
-  flat, where the order exists in the code already and nothing holds it. "Point out boundaries between layers and
-  systems as well" ([matklad](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html), fetched).
+- **`mirror/` in folders by who runs the code, now; `device/` in four ordered folders, later** (the user's,
+  2026-12-06). Refused: both now, the plan's largest diff for no behaviour; the templates moved out alone, which
+  cuts `prepare/`'s reach and leaves `cells/` flat with its cycle; neither, where the order exists in the code
+  already and nothing holds it. Cost: `device/` and `device/memory/` keep including each other unchecked until the
+  backend is next opened. "Point out boundaries between layers and systems as well"
+  ([matklad](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html), fetched).
 - **Percentiles and medians stay as they are**: nearest rank and the lower median on both sides of the language line,
   checked for one sample, an even count and 0.5/0.95/0.99 under float rounding.
-
-### Decisions that are the user's
-
-Asked one at a time; each answer is folded in above and into the plan.
-
-1. **Whether a deferred texture row counts toward a crossing's hold** (`Residency::isSettled`). Counting it holds
-   the loading screen, up to its ten seconds of patience, on a machine short of memory; not counting it shows what
-   stood before until the retry lands. Pick: not counted, as a failed row is not, since the hold cannot make memory
-   appear.
-2. **The settled walk's wait for predicted bands** (batch 4). Pick: yes, behind its failing test.
-3. **The hang watch in upstream's files** (`apps/openmw/main.cpp:65`, `components/settings/categories/general.hpp:35`,
-   `files/settings-default.cfg:432`) has no entry in `.notes/UPSTREAM.md`. By `AGENTS.md`'s first rule it is recorded
-   on a yes or reverted. Pick: recorded, under "What a crash report says".
-4. **Two changes to upstream's code**, each needing a yes: one maker for `TerrainStorage`'s five settings
-   (`terrainstorage.hpp`, `renderingmanager.cpp:152-160`, `rtx/contentmodels.cpp:129-134`; cost, a conflict with an
-   edit to those lines), and one guard a post in `AsyncNavMeshUpdater::post` (`asyncnavmeshupdater.cpp:432,927`; no
-   cost beyond what the notes already state for that file). Pick: the first yes; the second only after a tour's
-   navigator rows name a wait.
-5. **The two folder splits** (batch 11) move some ninety files and fix no fault. Pick: `mirror/` first, since
-   `prepare/` already reaches across it; `device/` when the backend is next opened for other work.
 
 ## Part 2 — Plan
 
@@ -1156,7 +1186,8 @@ to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout al
 - [ ] Tests: a `TextureHands` with an arbiter that reports no memory, for the three cases and for a
   block-compressed colour file that must still stand as it is — every test today passes a null arbiter; a `NullFeed`
   that defers and then makes, the row asked again at the tick the wait ends and what stood kept meanwhile; a second
-  deferral waits twice the first, and the ninth no longer than `ArenaBlocks::sAskAgainMost`.
+  deferral waits twice the first, and the ninth no longer than `ArenaBlocks::sAskAgainMost`; a deferred row that
+  stands nothing is in `mDeferredTextures` and in no count of the missing, and `isSettled` is false while it waits.
 - [ ] ✔ `contentpreparation.cpp:349-369`, `:413`: a chain made alone and refused by `ChainAdmission::admit` leaves
   no key (`hand.mKeys.clear()`), `--mChainsLeft` still reaches nought and the walk is kept in the manifest owing
   nothing, which `standingDigest` then holds standing on every later start; and the admission is asked before the
@@ -1243,7 +1274,7 @@ to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout al
 
 `components/rtx/mirror/{sceneextractor,meshreader,meshresolver}.*`,
 `components/rtx/mirror/cells/{cellreader,celltable,cellsupply,cellstreamer,cellplacer,groundadopter,templatewalk}.*`,
-their tests.
+`components/rtx/prepare/contentpreparation.cpp`, their tests.
 
 - [ ] ✔ `sceneextractor.cpp:788-796`: `ChainKeys::retire` runs only where a material was freed, and before
   `mEmitters.retire`, though `EmitterResolver::HeldSprite::mKey` holds a key too. An effect's emitter that ends while
@@ -1258,10 +1289,12 @@ their tests.
   past the bound.
 - [ ] `celltable.cpp:40-66`, `:129-141`, `:325-339`: under `setSettled(true)` the walk waits for the eye band's
   nearest read and then adopts any `Read` record, a kept-ring or predicted-band read whose arrival is the reader's
-  timing among them, so two `repeat` processes can hold different cells (plausible; decision 2). Target:
-  `adoptCell(target)`,
-  `findOwed` over every wanted band. Write the test first: two runs with the reader held at different points adopt
-  the same cells on the same frames, with and without a predicted centre.
+  timing among them, so two `repeat` processes can hold different cells (plausible). Write the test first: two runs
+  with the reader held at different points adopt the same cells on the same frames, with and without a predicted
+  centre and across a band's move. Target, once it fails: `relax` gives back a read no band wants and marks
+  `Reading::mWanted` by the band; `findOwed(kind)` over every band, `awaitOwed(kind)`; `adoptCell` as it is. A test
+  that a band's move leaves no `Read` outside the bands. The kept ring's promise for reads (`celltable.hpp:84-86`,
+  and `docs/architecture.md` where it states it) is reworded to adopted cells.
 - [ ] `meshreader.hpp:167,221`, `meshreader.cpp:496-504`: the last model read and its geometries are let go where
   the next is read, on the frame thread, outside `Released`. Target: `MeshReader::letGoOfModel`.
 - [ ] `groundadopter.cpp`: `row.mNormal != Shaders::NO_TEXTURE` after `add(…).at()` holds only because `~0u` is both
@@ -1273,9 +1306,10 @@ their tests.
 
 ### 5. The game-side owner
 
-`apps/openmw/mwrender/rtx/{rtxrenderer,frametimer,worldmirror,contentmodels,skyreader,keptsources,rtxsettings,`
-`contentpipeline}.*`,
-`apps/openmw/mwrender/{framedescriber,renderer}.*`, `apps/openmw_tests/mwrender/`.
+`apps/openmw/mwrender/rtx/{rtxrenderer,frametimer,frameledger,worldmirror,storepreparation,scenecontent,`
+`contentmodels,keptsources,contentpipeline}.*`,
+`apps/openmw/mwrender/{framedescriber,simulationfacts,terrainsettings,renderer,renderingmanager}.*`,
+`apps/openmw_tests/{settingscope.hpp,mwrender/}`.
 
 - [ ] ✔ `rtx/frametimer.hpp:70-72`, `frametimer.cpp:38-44`, `rtxrenderer.cpp:959-960`: `mLeft` is a plain time
   point at the clock's epoch, and `gapTo` subtracts it before any frame left: the first frame's `Timing::Update` is
@@ -1294,8 +1328,12 @@ their tests.
   `SimulationFacts`, `readSimulation`, `describe(sources, wades)`; tests of `describe`, `describeStill`, the sorted
   jumps and the step taken once.
 - [ ] `apps/openmw_tests/mwrender/contentmodels.cpp:65-69`, `renderer.cpp:269-297`, `readworld.cpp:436-451` write
-  process-wide settings and put a literal back, on the path no assertion ends. Target: `SettingScope`. The registry
+  process-wide settings and put a literal back, which a failed assertion skips. Target: `SettingScope`. The registry
   reads in `rtx/` stay, being of settings upstream's code reads too (Decisions).
+- [ ] `renderingmanager.cpp:152-159` and `rtx/contentmodels.cpp:129-134` each build a `TerrainStorage` from the same
+  five settings, every parameter of whose constructor has a default. Target: `makeTerrainStorage`, called by both;
+  upstream's eight lines become one, recorded in `.notes/UPSTREAM.md` with the user's yes of 2026-12-06 and its
+  cost, a conflict where upstream edits them.
 - [ ] `keptsources.cpp:11-15` and `worldmirror.cpp:245-248` each compute the session's day. Target:
   `ContentPipeline::getDay`.
 - [ ] `renderer.cpp:182` rests a hidden interface frame by `std::this_thread::sleep_for` where `framepacer.cpp:56`
@@ -1307,8 +1345,9 @@ their tests.
 ### 6. What a device is asked, and what a module may hold
 
 `components/rtxvulkan/device/{requirements,device,driverprofile,gputimer,result}.*`,
-`components/rtxvulkan/device/memory/formats.hpp`, `components/rtxvulkan/spirv/{spirvfile,spirvpin,spirvinterface}.*`,
-`components/rtxvulkan/pipeline/tracepipeline.*`, `components/rtxvulkan/vulkanrenderer.*`, their tests.
+`components/rtxvulkan/device/memory/formats.hpp`,
+`components/rtxvulkan/spirv/{spirvfile,spirvpin,spirvinterface,spirvdigest}.*`,
+`components/rtxvulkan/vulkanrenderer.*`, their tests.
 
 - [ ] ✔ `requirements.cpp:322-331`: storage-image support is asked for R8 and RGBA16 alone, while images are also
   stored in R16F, RG16F, R8UI, RG8 and R16 (`shaders/shared/{fogvolume,fsr,shadow,dlss,accumulate}.h`,
@@ -1390,7 +1429,8 @@ step, before any of it; an item whose cost does not show is deleted.
 - [ ] `preprocess/contentcodec.hpp:235`, `scene/packedstreams.cpp:144-145`: a split normal is unpacked at every store
   hit and packed again. Target: the pass's output in the device's words.
 - [ ] `detournavigator/asyncnavmeshupdater.cpp:432`, `:927`: `post` locks the mesh once a changed tile on the main
-  thread. Upstream's file: needs the user's yes (decision 4).
+  thread, some 40 ns a tile uncontended by estimate. Upstream's file: by the user's answer of 2026-12-06 nothing is
+  edited until a profile or a tour's navigator rows name these locks, and the change is then asked with its figure.
 
 ### 9. The backend's small ones
 
@@ -1425,7 +1465,10 @@ step, before any of it; an item whose cost does not show is deleted.
   the logo shaders, `components/platform/filestdio.cpp` and upstream's crash catcher among them, and
   `docs/CMakeLists.txt` is listed though upstream has none. Target: `.github/kept-deleted.txt`, the lint, and the
   note's sentence.
-- [ ] ✔ `.notes/UPSTREAM.md` has no entry for the hang watch (decision 3). Its entries at `:528` and `:539` are
+- [ ] ✔ `.notes/UPSTREAM.md` has no entry for the hang watch: `crash hang seconds` in `files/settings-default.cfg:432`,
+  `mCrashHangSeconds` in `components/settings/categories/general.hpp:35`, `Crash::setHangLimit` in
+  `apps/openmw/main.cpp:65`. Target: one bullet under "What a crash report says", by the user's yes of 2026-12-06,
+  with its reason and its cost, a conflict where upstream edits those lines. The entries at `:528` and `:539` are
   dated 2026-12-07, after the day they were written.
 - [ ] ✔ `.notes/todo.md:12`, a tracked file, holds an account at a private address, a second private address and
   two machines' names. Target: out of the tree.
@@ -1445,14 +1488,16 @@ step, before any of it; an item whose cost does not show is deleted.
 
 ### 11. Layout
 
-Moves alone; no behaviour. After everything above, and by decision 5.
+Moves alone; no behaviour. After everything above.
 
 - [ ] `mirror/cells/`: forty flat files of what three threads own; `prepare/contentpreparation.cpp` includes
   `cells/templatewalk.hpp`, `prepared.hpp` and `cellworld.hpp` for types that know no cell; `prepared.hpp` declares
   eleven types, four of them major; `celltable.cpp ↔ cellsupply.hpp` is the slice's one unit cycle, through
-  `CellReturns`. Target: `templates/`, `cells/read/`, `cells/supply/`, `cellreturns.hpp`.
-- [ ] `rtxvulkan/device/`: nine non-memory headers are included from `device/memory/` and eight non-memory files
-  include memory headers. Target: `bringup/`, `memory/`, `queue/`, `diagnostics/`.
+  `CellReturns`. Target: `templates/`, `cells/read/`, `cells/supply/`, `cellreturns.hpp`; `RtxSourceTreeTest` and
+  `docs/architecture.md`'s table of the core's folders name them.
+- [ ] Not in this plan, by the user's answer of 2026-12-06; taken when the backend is next opened for other work.
+  `rtxvulkan/device/`: nine non-memory headers are included from `device/memory/` and eight non-memory files include
+  memory headers. Target: `bringup/`, `memory/`, `queue/`, `diagnostics/`.
 - [ ] `preprocess/contentcodec.hpp:19-20,30-87`: the byte primitives share a header with every pass's codec, so
   `stampedrecords.hpp`, `sourceindex.cpp` and `preparationmanifest.cpp` compile every pass. Target:
   `contentbytes.hpp`.
