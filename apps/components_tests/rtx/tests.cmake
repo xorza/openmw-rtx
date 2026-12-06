@@ -206,6 +206,7 @@ target_sources(
         rtxvulkan/scene/backlog.cpp
         rtxvulkan/scene/sceneacceleration.cpp
         rtxvulkan/scene/sceneslots.cpp
+        rtxvulkan/scene/toplevelplan.cpp
         rtxvulkan/shaders/accumulate.cpp
         rtxvulkan/shaders/counts.cpp
         rtxvulkan/shaders/exposure.cpp

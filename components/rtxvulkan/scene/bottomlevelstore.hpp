@@ -287,9 +287,6 @@ namespace Rtx
         /// Where each run of builds ends in `mBuilding`, the last at its end.
         std::vector<std::size_t> mRunEnds;
 
-        /// The builds actually recorded in a run.
-        std::vector<VkAccelerationStructureBuildGeometryInfoKHR> mLiveBuilds;
-
         /// One query per slot, grown with the mesh table. The pool it outgrows is buried and not
         /// destroyed — a batch in flight may still be writing into it — and whoever was asked
         /// through it is asked again through the new one.

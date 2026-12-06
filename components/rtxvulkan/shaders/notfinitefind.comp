@@ -7,6 +7,7 @@
 // the topmost, then the leftmost, as the census keys one (`censusFirst`), over one run of the digest's float
 // slots at each pixel's place, as the digest reads them.
 
+#include "shared/channeldigest.h"
 #include "shared/counts.h"
 #include "shared/notfinitekeep.h"
 #include "shared/sets.h"
@@ -30,11 +31,6 @@ layout(push_constant, scalar) uniform Push
 
 /// The workgroup's own first texel a slot, so the kept block sees one atomic a slot a workgroup.
 shared uint firstOf[DIGEST_FLOAT_SLOTS];
-
-bool bound(uint slots, uint slot)
-{
-    return (slots & (1u << slot)) != 0u;
-}
 
 void main()
 {

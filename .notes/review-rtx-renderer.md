@@ -964,38 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 9. The backend's trace
-
-Files: `components/rtxvulkan/trace/*`, `scene/sceneacceleration.*`, `scene/scenebuffers.*`, `scene/skintables.*`,
-`scene/toplevelplan.*` and `toplevelstructure.*` (new), `denoise/*`, `upscale/upscaler.cpp`, `shaders/trace/denoise/`,
-their tests. After batch 8 for the tables' writes.
-
-- [ ] `trace/fogvolume.hpp:142-188`, `fogvolume.cpp` (eight lists), `scene/scenebuffers.hpp:115-149`,
-  `scene/skintables.cpp:23-31,68-80,199-207`, `trace/spritebin.cpp:27-58` — a set of sibling images or buffers is
-  named members and every whole-set operation a list kept by hand, two tables once forgotten from a byte count →
-  `FogImage` and `sFogImages`, `FrameTable`, the same for `SkinTables` and `SpriteBin`.
-- [ ] `trace/fogvolume.cpp:31` — the images' owner records passes with the kernels, closing a four-module cycle →
-  `recordFog` in `trace/fogrecord.*`.
-- [ ] `scene/sceneacceleration.hpp:239-319`, `sceneacceleration.cpp:181,314,526,556` — whether a placement skips,
-  updates or builds the top level is five members read in four functions, with one test of a static helper →
-  `TopLevelPlan`, `TopLevelStructure`. Test: `RtxTopLevelPlanTest`, a row a case of the rule.
-- [ ] `denoise/denoisehistory.cpp:74-163,187-206,367-415` — which digest image each row is stands beside the table
-  as forty-eight lines and a run-time assert → `Declared::mDigested`, a `static_assert`.
-- [ ] `denoise/compositepass.hpp:41`, `splitblendpass.hpp:36`, `denoisepasses.hpp:78-93`, `atrouspass.hpp:67-80`,
-  `trace/spritepasses.hpp:30-31`, `scene/skinpass.hpp:83-84`, `scene/sceneacceleration.hpp:57-101`,
-  `scene/scenebuffers.hpp:51-73`, `trace/tracepasses.hpp:26-27` — `record` comes in five shapes, a dozen past four
-  parameters, and `TracePasses` takes two adjacent bools `KernelOptions` names → `record(commands, const What&)`,
-  stated once in `docs/architecture.md`.
-- [ ] `upscale/upscaler.cpp:40-62` — four of an upscaler's facts are decided by `holds_alternative` in the wrapper
-  → static members on each backend, visited.
-- [ ] `shaders/trace/denoise/composite.comp:126-138`, `splitblend.comp:74-90` — the split pixel's blend is written
-  twice, so a summed frame and a composed one agree while two copies do → `lib/splitblend.glsl`;
-  `./omw kernels --against` shows both unmoved. With it: `bound()` once in `shared/channeldigest.h`, one
-  `TraceInputs::pushOnto`, one `no-shadow` stand-in on `DenoisePasses`.
-- [ ] `scene/skintables.cpp:47-48`, `scene/bottomlevelstore.cpp:335-370` — a scene's constructor stages arrival
-  poses `SkinPass::record` then writes again, and `mLiveBuilds` copies a run that is already contiguous → no poses
-  at construction, the build over `mBuild.mBuilds`.
-
 ## 10. The harness's nouns and verbs
 
 Files: `apps/rtxtool/model/place.hpp` (new), `benchrun.*`, `benchspec.hpp`, `viewfile.*`, `film.*`, `finding.*`,
@@ -1146,6 +1114,21 @@ Files: as each item names. No behaviour changes.
 - **`ChunkSupply`'s end has its test** (`RtxMemoryTest.aSupplyThatEndsGivesBackEveryBlockItMade`); the watched
   submit route has none: it is chosen where the instance is made, and the test binary makes one device for all
   its tests.
+- **`TopLevelPlan` is the rule and no `TopLevelStructure` stands beside it**: the acceleration keeps the structure,
+  its storage and its build info as it did, and asks the plan whether the top level stands and how it is
+  recorded. `RtxTopLevelPlanTest` holds each case.
+- **Each upscaler backend states `sChoice`, `sMasks`, `sInput` and `getRuntimeResources`**, the last a function
+  since DLSS's is NGX's own name, defined where `ngx.hpp` is read.
+- **`Declared::mDigested` names each row's image of the digest**, held by a `static_assert` that each is named
+  once, and `DenoiseHistory::written` is a loop over the table; the rows' filters were checked against the list
+  it replaced.
+- **The split pixel's blend is `lib/splitblend.glsl`'s `splitBlended` and `bound` is `shared/channeldigest.h`'s**,
+  with all 210 kernels unmoved (`omw kernels --against`). The neighbours' walk stays in each kernel, one reading
+  resolved values and the other the stored light. A `TraceInputs::pushOnto` was not found to write once, and
+  the no-shadow stand-in stays a texel a pass.
+- **A run of bottom-level builds is handed to the device where it stands** (`mBuild.mBuilds.data() + begin`), and
+  `mLiveBuilds` is gone. The poses a scene's construction stages stay: the skin pass's first dispatch over the
+  arrivals reads them before any placement writes, and they are staged once a world.
 
 ## Declined
 
@@ -1179,6 +1162,18 @@ Files: as each item names. No behaviour changes.
   by `collectFrame`; where the device is behind it is where the frame's thread stands still, as the site says of
   itself, and taken away that wait lands elsewhere, unmeasured. What pays a submit for it is a view scene's third
   placement in one frame.
+- **Sibling images and buffers as an enum, a table and an array** (`trace/fogvolume.*`, `scene/scenebuffers.*`,
+  `scene/skintables.*`, `trace/spritebin.*`): the fog's lists are subsets by use (what a launch writes, what a
+  dispatch writes, what is cleared), each beside the barrier it feeds, and the tables' byte counts are one
+  expression a table. Indexed by an enum, every reader of a member in four classes would name it through an
+  array to keep a count from being forgotten, which is a report's figure.
+- **`recordFog` in a file of its own** (`trace/fogvolume.cpp:31`): the recording is its owner's knowledge of what
+  each of its fourteen images is used as at each step; elsewhere it reaches them as a friend, the same coupling
+  in two files, to cut a cycle inside `trace/`.
+- **`record(commands, const What&)` for nine passes** (`denoise/`, `trace/spritepasses.hpp`, `scene/skinpass.hpp`):
+  each of these calls has one caller in the chain and one in a test, and a struct a pass would restate its
+  arguments at both with no call moved. `TracePasses`' two adjacent `bool`s remain a departure from the
+  parameter rule.
 
 ## Decisions taken in the work
 

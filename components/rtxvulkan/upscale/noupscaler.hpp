@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -24,6 +25,15 @@ namespace Rtx
     class NoUpscaler
     {
     public:
+        /// What this backend is, and what the frame is told of it (`Upscaler`): nothing upscales, so no mask is written
+        /// and the renderer filters its own light.
+        static constexpr UpscalerChoice sChoice = UpscalerChoice::Off;
+        static constexpr UpscaleMasks sMasks = UpscaleMasks::Skipped;
+        static constexpr UpscalerInput sInput = UpscalerInput::Filtered;
+
+        /// It runs no runtime, so none names resources of its own.
+        static std::optional<std::string_view> getRuntimeResources() { return std::nullopt; }
+
         /// Every pixel traced, whatever `mode` says: no mode but `Off` reaches a renderer with no upscaler.
         static FrameExtents extentsFor(std::uint32_t width, std::uint32_t height, Upscale mode)
         {

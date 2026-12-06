@@ -175,11 +175,8 @@ namespace Rtx
             scene, ops);
         sizeRefitScratch();
 
-        // **A structure built is a top level to build, whatever its rows say.** A top level holds each instance's
-        // bounds from the structure it named at its own build, and a slot built again may land its new structure at
-        // the address a buried one gave back: rows the same to the byte over different geometry.
         if (built)
-            mBuiltOverWrites.reset();
+            mPlan.structureBuilt();
     }
 
     void SceneAcceleration::sizeRefitScratch()
@@ -309,10 +306,7 @@ namespace Rtx
         placeMeshes(scene, records, mBottomLevel.getChanged());
         mBottomLevel.clearChanged();
 
-        // Whether the rows moved since the top level was last built, and not what this copy owes:
-        // there is one top level, so a row the copy before was synced with is in it already. A refit
-        // alone still updates it, because a top level caches the bounds of what it names.
-        if (mRowTable.getWrites() == mBuiltOverWrites && mRefit.mBuilds.empty() && mBuiltAbout == scene.getOrigin())
+        if (mPlan.stands(mRowTable.getWrites(), scene.getOrigin(), !mRefit.mBuilds.empty()))
             return false;
 
         prepareTopLevel(scene, placing.mSlot, placing.mUploads);
@@ -524,7 +518,7 @@ namespace Rtx
         // of whatever this holds and asks only that it be large enough.
         mTopLevelStorage.ensure(sizes.accelerationStructureSize);
         mTopLevelScratch.ensure(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
-        mBuiltShapes.reset();
+        mPlan.madeAnew();
 
         mTopLevel = AccelerationStructure::topLevel(
             mDevice, mTopLevelStorage.get(), sizes.accelerationStructureSize, "scene");
@@ -554,12 +548,10 @@ namespace Rtx
         // the run's first fifth to its last as the boxes widened, and still stood under a build's every
         // frame, whose `tlas` was 0.20 ms against 0.03
         // (`docs/research/2026-11-14-top-level-update-against-build.md`).
-        const bool updated = mBuiltShapes == mShapes && mBuiltPlaced == mPlacedRows;
+        const bool updated = mPlan.modeFor(mShapes, mPlacedRows) == TopLevelPlan::Mode::Update;
         mTopLevelBuild.mode = updated ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR
                                       : VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR;
         mTopLevelBuild.srcAccelerationStructure = updated ? mTopLevel.getHandle() : VK_NULL_HANDLE;
-        mBuiltShapes = mShapes;
-        mBuiltPlaced = mPlacedRows;
 
         const GpuZone timed(timer, commands, FrameZone::Tlas);
         pack.record(commands,
@@ -570,8 +562,8 @@ namespace Rtx
                 .mAbout = about });
         vkCmdBuildAccelerationStructuresKHR(commands, 1, &mTopLevelBuild, &ranges);
         barrierAfterBuild(commands);
-        mBuiltOverWrites = mRowTable.getWrites();
-        mBuiltAbout = about;
+        mPlan.recorded(TopLevelPlan::Recorded{
+            .mWrites = mRowTable.getWrites(), .mAbout = about, .mShapes = mShapes, .mPlaced = mPlacedRows });
     }
 
     VkDeviceSize SceneAcceleration::getWorkBytes() const

@@ -24,6 +24,7 @@
 #include "bottomlevelstore.hpp"
 #include "structurebuild.hpp"
 #include "toplevelpackpass.hpp"
+#include "toplevelplan.hpp"
 
 namespace Rtx
 {
@@ -243,13 +244,9 @@ namespace Rtx
         /// because a row's index is the slot a hit reads back.
         SlotTable<TopLevelPackPass::Row, PlacementIndex> mRowTable;
 
-        /// `mRowTable.getWrites()` when the top level was last built: none before the first build,
-        /// which an empty world asks for too, and none again once a structure arrives.
-        std::optional<std::uint64_t> mBuiltOverWrites;
-
-        /// The origin the top level was last built about: a frame about another builds it again over the
-        /// rows as they stand, since the packing carries each to the frame's.
-        SceneOrigin mBuiltAbout;
+        /// Whether the next placement leaves the top level, updates it or builds it (`TopLevelPlan`): what it was last
+        /// recorded over.
+        TopLevelPlan mPlan;
 
         /// Kept across frames and built into again, made anew only when the slot table grows
         /// past what it was sized for: destroyed and created every frame, it would ask the driver
@@ -269,12 +266,8 @@ namespace Rtx
         /// What the build ranges over: the rows that place an instance, which `prepareTopLevel` sums.
         std::uint32_t mPlacedRows = 0;
 
-        /// How many times a row changed anything but where its instance stands (`placeRow`), and that
-        /// count and the rows placed when the top level was last built or updated: none before the
-        /// first build and after a new structure, which an update cannot start from.
+        /// How many times a row changed anything but where its instance stands (`placeRow`).
         std::uint64_t mShapes = 0;
-        std::optional<std::uint64_t> mBuiltShapes;
-        std::uint32_t mBuiltPlaced = 0;
 
         /// The copy the next `recordTopLevel` packs and builds from, which `prepareTopLevel` paid.
         FrameSlot mPrepared;

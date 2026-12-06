@@ -6,8 +6,6 @@
 #include <utility>
 #include <variant>
 
-#include "ngx.hpp"
-
 namespace Rtx
 {
     Upscaler::Backend Upscaler::makeBackend(const Device& device, const UpscalerChoice choice,
@@ -37,28 +35,26 @@ namespace Rtx
     {
     }
 
+    // Each of the four is the backend's own statement of itself, read off whichever stands.
     UpscalerChoice Upscaler::getChoice() const
     {
-        if (std::holds_alternative<DlssUpscaler>(mBackend))
-            return UpscalerChoice::Dlss;
-        return std::holds_alternative<FsrUpscaler>(mBackend) ? UpscalerChoice::Fsr : UpscalerChoice::Off;
+        return std::visit(
+            [](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sChoice; }, mBackend);
     }
 
     UpscaleMasks Upscaler::getMasks() const
     {
-        return getChoice() == UpscalerChoice::Fsr ? UpscaleMasks::Written : UpscaleMasks::Skipped;
+        return std::visit([](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sMasks; }, mBackend);
     }
 
     UpscalerInput Upscaler::getInput() const
     {
-        return getChoice() == UpscalerChoice::Dlss ? UpscalerInput::Noisy : UpscalerInput::Filtered;
+        return std::visit([](const auto& backend) { return std::remove_cvref_t<decltype(backend)>::sInput; }, mBackend);
     }
 
     std::optional<std::string_view> Upscaler::getRuntimeResources() const
     {
-        if (getChoice() == UpscalerChoice::Dlss)
-            return Dlss::Ngx::sOwnResourcePrefix;
-        return std::nullopt;
+        return std::visit([](const auto& backend) { return backend.getRuntimeResources(); }, mBackend);
     }
 
     FrameExtents Upscaler::extentsFor(const std::uint32_t width, const std::uint32_t height, const Upscale mode) const

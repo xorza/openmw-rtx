@@ -333,6 +333,7 @@ set(RTX_SHADER_LIB
     shaders/lib/spritelist.glsl
     shaders/lib/sprites.glsl
     shaders/lib/stage.glsl
+    shaders/lib/splitblend.glsl
     shaders/lib/stagelist.glsl
     shaders/lib/stagerecord.glsl
     shaders/lib/stagetiles.glsl
@@ -612,6 +613,7 @@ target_sources(
                 scene/spritesource.hpp
                 scene/structurebuild.hpp
                 scene/toplevelpackpass.hpp
+                scene/toplevelplan.hpp
                 shaders/shared/accumulate.h
                 shaders/shared/atrous.h
                 shaders/shared/bc7.h

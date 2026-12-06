@@ -7,6 +7,7 @@
 // texel not finite of the first kept image that held one, which `notfinitefind.comp` found, read at each
 // pixel's place as the digest reads them. Nothing where no image held one.
 
+#include "shared/channeldigest.h"
 #include "shared/counts.h"
 #include "shared/notfinitekeep.h"
 #include "shared/sets.h"
@@ -27,11 +28,6 @@ layout(push_constant, scalar) uniform Push
 {
     NotFiniteKeepConstants push;
 };
-
-bool bound(uint slots, uint slot)
-{
-    return (slots & (1u << slot)) != 0u;
-}
 
 /// Writes `bits` as texel `texel` of kept image `image`'s window.
 void keep(uint image, uint texel, uvec4 bits)

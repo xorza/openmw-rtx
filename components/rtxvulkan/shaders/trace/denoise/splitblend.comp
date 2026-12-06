@@ -49,6 +49,7 @@ layout(push_constant, scalar) uniform Push
 };
 
 #define STAGE_TILES_AT set = SET_PASS, binding = SPLIT_BLEND_BIND_TILES
+#include "lib/splitblend.glsl"
 #include "lib/stagelist.glsl"
 #include "lib/upscalemasks.glsl"
 
@@ -87,7 +88,7 @@ void main()
     if (taken == 0.0)
         return;
 
-    const vec3 blended = 0.5 * imageLoad(light, stored).rgb + 0.5 * (other / taken);
+    const vec3 blended = splitBlended(imageLoad(light, stored).rgb, other, taken);
     if (UPSCALE_MASKS)
         storeUpscaleMasks(at, stored, blended);
 
