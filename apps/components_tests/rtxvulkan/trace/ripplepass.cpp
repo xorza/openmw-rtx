@@ -111,8 +111,8 @@ namespace Rtx
             // The eye at the origin stands in the middle of the window: half the grid back along
             // each axis, in texels of two and a half units.
             const float half = -0.5f * Shaders::RIPPLE_TEXEL * static_cast<float>(Shaders::RIPPLE_GRID);
-            EXPECT_FLOAT_EQ(ripples.getOrigin().x(), half);
-            EXPECT_FLOAT_EQ(ripples.getOrigin().y(), half);
+            EXPECT_EQ(ripples.getOrigin().x(), double{ half });
+            EXPECT_EQ(ripples.getOrigin().y(), double{ half });
             EXPECT_FLOAT_EQ(RipplePass::getExtent(), 2560.0f);
         }
 
@@ -341,7 +341,7 @@ namespace Rtx
             });
             const std::vector<float> after = Testing::readHalves(ripples.getSurface(), 0);
 
-            EXPECT_FLOAT_EQ(ripples.getOrigin().x(), walked - 0.5f * RipplePass::getExtent());
+            EXPECT_EQ(ripples.getOrigin().x(), double{ walked - 0.5f * RipplePass::getExtent() });
 
             // What stood `d` texels east of the middle now stands `d - 100` texels east of it, one
             // step older: the ring is still there, and not where the eye went.
