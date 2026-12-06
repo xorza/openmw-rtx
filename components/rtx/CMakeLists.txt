@@ -216,6 +216,7 @@ openmw_rtx_layer(
         preprocess/texture/conversionpass.cpp
         preprocess/texture/filefactspass.cpp
     HEADERS
+        preprocess/contentbytes.hpp
         preprocess/contentcache.hpp
         preprocess/contentcodec.hpp
         preprocess/contentpass.hpp
@@ -360,21 +361,21 @@ openmw_rtx_layer(
     openmw-rtx-renderer
     SOURCES
         mirror/billboardfacing.cpp
-        mirror/cells/cellgrid.cpp
         mirror/cells/cellplacer.cpp
-        mirror/cells/cellreader.cpp
         mirror/cells/cellstreamer.cpp
-        mirror/cells/cellsupply.cpp
-        mirror/cells/celltable.cpp
-        mirror/cells/cellworld.cpp
         mirror/cells/groundadopter.cpp
-        mirror/cells/groundreader.cpp
         mirror/cells/held.cpp
         mirror/cells/materialsahead.cpp
         mirror/cells/predictedbands.cpp
+        mirror/cells/read/cellgrid.cpp
+        mirror/cells/read/cellreader.cpp
+        mirror/cells/read/cellworld.cpp
+        mirror/cells/read/groundreader.cpp
         mirror/cells/referenceword.cpp
         mirror/cells/ringasks.cpp
-        mirror/cells/templatewalk.cpp
+        mirror/cells/supply/cellreturns.cpp
+        mirror/cells/supply/cellsupply.cpp
+        mirror/cells/supply/celltable.cpp
         mirror/chainkeys.cpp
         mirror/drawableposer.cpp
         mirror/emitterresolver.cpp
@@ -395,31 +396,33 @@ openmw_rtx_layer(
         mirror/statereading.cpp
         mirror/statesetanimator.cpp
         mirror/surfacedescription.cpp
+        mirror/templates/templatewalk.cpp
     HEADERS
         mirror/billboardfacing.hpp
         mirror/cells/adoptionbacklog.hpp
-        mirror/cells/cellgrid.hpp
         mirror/cells/cellplacer.hpp
-        mirror/cells/cellreader.hpp
         mirror/cells/cellrows.hpp
         mirror/cells/cellstreamer.hpp
-        mirror/cells/cellsupply.hpp
-        mirror/cells/celltable.hpp
-        mirror/cells/cellworld.hpp
-        mirror/cells/groundcoversource.hpp
         mirror/cells/groundadopter.hpp
-        mirror/cells/groundreader.hpp
         mirror/cells/held.hpp
         mirror/cells/materialsahead.hpp
-        mirror/cells/modelmaterials.hpp
-        mirror/cells/nightday.hpp
         mirror/cells/predictedbands.hpp
-        mirror/cells/prepared.hpp
-        mirror/cells/readermemory.hpp
+        mirror/cells/read/cellgrid.hpp
+        mirror/cells/read/cellreader.hpp
+        mirror/cells/read/cellworld.hpp
+        mirror/cells/read/groundcoversource.hpp
+        mirror/cells/read/groundreader.hpp
+        mirror/cells/read/preparedcell.hpp
+        mirror/cells/read/preparedgrass.hpp
+        mirror/cells/read/preparedground.hpp
+        mirror/cells/read/readermemory.hpp
         mirror/cells/ringstanding.hpp
         mirror/cells/referenceword.hpp
         mirror/cells/ringasks.hpp
-        mirror/cells/templatewalk.hpp
+        mirror/cells/supply/cellreturns.hpp
+        mirror/cells/supply/cellsupply.hpp
+        mirror/cells/supply/celltable.hpp
+        mirror/cells/worldaround.hpp
         mirror/chainkeys.hpp
         mirror/contentmemory.hpp
         mirror/drawableposer.hpp
@@ -446,6 +449,11 @@ openmw_rtx_layer(
         mirror/statereading.hpp
         mirror/statesetanimator.hpp
         mirror/surfacedescription.hpp
+        mirror/templates/contentsource.hpp
+        mirror/templates/modelmaterials.hpp
+        mirror/templates/nightday.hpp
+        mirror/templates/preparedmodel.hpp
+        mirror/templates/templatewalk.hpp
         mirror/walkcontext.hpp
         mirror/worlddescent.hpp
 )

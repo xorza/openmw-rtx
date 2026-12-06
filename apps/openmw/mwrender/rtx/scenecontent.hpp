@@ -8,7 +8,7 @@
 #include <osg/ref_ptr>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
+#include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Resource

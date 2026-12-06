@@ -17,7 +17,7 @@
 #include <components/terrain/storage.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "prepared.hpp"
+#include "preparedground.hpp"
 
 namespace Rtx
 {

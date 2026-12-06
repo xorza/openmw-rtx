@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/mirror/cells/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "blockfile.hpp"

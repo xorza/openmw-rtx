@@ -28,7 +28,11 @@
 #include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/mirror/billboardfacing.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -41,9 +45,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
-#include "cellgrid.hpp"
 #include "held.hpp"
-#include "prepared.hpp"
 
 namespace Rtx
 {

@@ -317,7 +317,7 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 | `frame/`            | what a frame is asked for and sampled with: the camera, the reconstruction |
 | `world/`            | the sky, the air and the water a frame is told, and the sea's waves      |
 | `renderer/`         | `Rtx::Renderer` and what it hands, reports and writes                    |
-| `mirror/`           | the walk from the scene graph, how it reads a surface and a lamp; the cell ring in `cells/` |
+| `mirror/`           | the walk from the scene graph, how it reads a surface and a lamp; a model's template in `templates/`, the cell ring in `cells/` |
 | `prepare/`          | the loading screen's walk of every model the content names into the store |
 | `environment/`      | the sky read out of the content files                                    |
 | `view/`             | the pictures traced away from the eye                                    |
@@ -404,6 +404,11 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 `mirror/cells/` stands the world past the loaded cells, which rays reach: the ground, the statics as instances of
 their templates, the lamps. A reader thread prepares cells and the frame adopts them.
 
+- **The ring's files stand by the thread that owns them, in the order they include each other**: `templates/`
+  beside it, what any thread reads of a model and knows no cell; `cells/read/`, what the reader thread is made from
+  and what it makes; `cells/supply/`, the hand-over; `cells/`, the frame's. `RtxSourceTreeTest` holds the order and
+  the fence. Refused: one flat folder, under which the loading screen's walk included a cell's world for a model's
+  template, and the table and the supply included each other.
 - **One table between the frame and the cell reader, a record a cell** (`Rtx::CellTable`), each read a stage under one
   monitor; the thread is `CellSupply`'s and the policy `CellStreamer`'s. Refused: request lists re-sent as the eye
   moved, kept in step by hand; one class of the thread, the lock and the policy.

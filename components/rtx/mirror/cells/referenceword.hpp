@@ -9,10 +9,10 @@
 #include <osg/Vec2i>
 
 #include <components/esm3/refnum.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "held.hpp"
-#include "nightday.hpp"
 
 namespace Rtx
 {

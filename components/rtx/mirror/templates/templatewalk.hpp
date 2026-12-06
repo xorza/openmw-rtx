@@ -23,7 +23,7 @@
 
 #include "modelmaterials.hpp"
 #include "nightday.hpp"
-#include "prepared.hpp"
+#include "preparedmodel.hpp"
 
 namespace osg
 {

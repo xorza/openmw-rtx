@@ -25,6 +25,7 @@
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/surface.hpp>
@@ -36,7 +37,9 @@
 
 #include "cellworld.hpp"
 #include "groundcoversource.hpp"
-#include "prepared.hpp"
+#include "preparedcell.hpp"
+#include "preparedgrass.hpp"
+#include "preparedground.hpp"
 
 namespace Rtx
 {

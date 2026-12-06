@@ -12,7 +12,7 @@
 #include <osg/Vec3f>
 #include <osg/Vec4i>
 
-#include "cellgrid.hpp"
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 
 namespace Rtx
 {

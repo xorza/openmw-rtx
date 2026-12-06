@@ -1172,25 +1172,7 @@ interfaces; `framedescriber.cpp` includes `simulationfacts.hpp` and no environme
 Batches by the code they touch, the most felt first. Each leaves `./omw gate` green and brings its tests. Batches 1
 to 6 hold every confirmed bug; 8 is taken only on a measurement; 11 is layout alone.
 
-### 11. Layout
-
-Moves alone; no behaviour. After everything above.
-
-- [ ] `mirror/cells/`: forty flat files of what three threads own; `prepare/contentpreparation.cpp` includes
-  `cells/templatewalk.hpp`, `prepared.hpp` and `cellworld.hpp` for types that know no cell; `prepared.hpp` declares
-  eleven types, four of them major; `celltable.cpp ↔ cellsupply.hpp` is the slice's one unit cycle, through
-  `CellReturns`. Target: `templates/`, `cells/read/`, `cells/supply/`, `cellreturns.hpp`; `RtxSourceTreeTest` and
-  `docs/architecture.md`'s table of the core's folders name them.
-- [ ] Not in this plan, by the user's answer of 2026-12-06; taken when the backend is next opened for other work.
-  `rtxvulkan/device/`: nine non-memory headers are included from `device/memory/` and eight non-memory files include
-  memory headers. Target: `bringup/`, `memory/`, `queue/`, `diagnostics/`.
-- [ ] `preprocess/contentcodec.hpp:19-20,30-87`: the byte primitives share a header with every pass's codec, so
-  `stampedrecords.hpp`, `sourceindex.cpp` and `preparationmanifest.cpp` compile every pass. Target:
-  `contentbytes.hpp`.
-- [ ] `renderer/nulldevice.hpp:136-182`: `NullFeed` is named by four test files and by nothing that ships. Target:
-  the test tree.
-- [ ] `apps/rtxtool/instruments/scenereport.cpp` includes `<apps/openmw/mwrender/rtx/framereport.hpp>`, and
-  `RtxSourceTreeTest` (`sourcetree.cpp:635`) would pass a game header from `instruments/`. Target: `model/`.
+Every batch has an outcome: what was not done as written is under Changed or Declined.
 
 ## Changed
 
@@ -1278,6 +1260,21 @@ Moves alone; no behaviour. After everything above.
   recorded under the download's entry in `.notes/UPSTREAM.md`; the launcher has no test binary, so nothing holds
   it but the build.
 
+- **The cell ring's folders** (`mirror/templates/`, `mirror/cells/read/`, `mirror/cells/supply/`, batch 11): the
+  order is `read → supply → cells`, held by an order of the folder's own in `RtxSourceTreeTest`, and `templates/` and
+  `prepare/` are fenced off `cells/` by a second table, since a folder's order cannot place a folder against the
+  flat files beside it. Five files stand elsewhere than the layout drew: `cellgrid` and `CellWorld` in `read/`,
+  which the reader is made from and the table reads; `readermemory.hpp` in `read/`, which the reader's own header
+  includes; `nightday.hpp` in `templates/`, which a part is read by; `Sight` and `WorldAround` in
+  `cells/worldaround.hpp`, the frame's; and `ReferenceStands` in `cellplacer.hpp`, whose parameter it is.
+  `CellReturns` took a source file with its header.
+- **`NullFeed` in the tests' support** (`apps/components_tests/rtx/support/nullfeed.hpp`, batch 11): as
+  `Rtx::Testing::NullFeed` in the support folder and not `rtx/renderer/nullfeed.hpp`, since test files of two folders
+  name it and the support lists are what both test binaries take.
+- **An instrument fenced off the game** (`sourcetree.cpp`, `sFences`, batch 11): beside the scene report's move to
+  `model/`, the test now refuses any include of `apps/openmw/` from `apps/rtxtool/instruments/`, which the item
+  named as a gap and gave no target for.
+
 ## Declined
 
 - **A span of gates** (`setGates`): the 183 gates of a load take 8 µs between them, 1.9 ns a held cell a gate, and
@@ -1324,6 +1321,10 @@ Moves alone; no behaviour. After everything above.
   own would be the constructor's sixth, for seven callers that pass none.
 - **One device for the presenter's four tests** (`present/presenter.cpp`): each runs in 0.15 to 0.29 s, so one device
   saves under half a second, and it would be shared by the tests whose subject is a surface lost and made again.
+
+- **The backend's `device/` split** (`components/rtxvulkan/device/`, batch 11): not in this plan, by the user's
+  answer of 2026-12-06, and taken when the backend is next opened for other work. The Module layout above keeps its
+  target: `bringup → memory → queue → diagnostics`.
 
 ## Decisions
 

@@ -30,7 +30,7 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
 #include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>

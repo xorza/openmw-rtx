@@ -31,7 +31,7 @@
 #include <components/rtx/scene/meshtable.hpp>
 
 #include "modelmaterials.hpp"
-#include "prepared.hpp"
+#include "preparedmodel.hpp"
 
 namespace Rtx
 {

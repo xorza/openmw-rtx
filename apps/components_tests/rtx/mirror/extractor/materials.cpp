@@ -49,13 +49,13 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
-#include <components/rtx/mirror/cells/templatewalk.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
 #include <components/rtx/mirror/statereading.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>

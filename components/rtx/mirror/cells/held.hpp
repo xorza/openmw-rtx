@@ -19,13 +19,12 @@
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/common/steadymap.hpp>
 #include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/mirror/templates/nightday.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>
-
-#include "nightday.hpp"
-#include "prepared.hpp"
 
 namespace osg
 {

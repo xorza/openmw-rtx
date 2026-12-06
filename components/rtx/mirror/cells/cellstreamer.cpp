@@ -13,13 +13,14 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/constants.hpp>
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
-
-#include "cellgrid.hpp"
-#include "prepared.hpp"
 
 namespace Rtx
 {

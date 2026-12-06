@@ -19,6 +19,7 @@
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
+#include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/slotledger.hpp>
 #include <components/rtx/image/imageshape.hpp>
@@ -136,7 +137,7 @@ namespace Rtx
             }
 
             NullDevice mDevice;
-            NullFeed mFeed;
+            Testing::NullFeed mFeed;
             Residency mResidency;
 
             /// A sixty-fourth of a second, which sums with no rounding.

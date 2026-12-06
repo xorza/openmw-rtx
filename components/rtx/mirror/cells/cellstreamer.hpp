@@ -15,18 +15,20 @@
 #include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/specularlayout.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
+#include <components/rtx/mirror/cells/read/readermemory.hpp>
+#include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 #include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"
 #include "cellplacer.hpp"
-#include "cellsupply.hpp"
-#include "cellworld.hpp"
 #include "held.hpp"
 #include "materialsahead.hpp"
 #include "predictedbands.hpp"
-#include "prepared.hpp"
-#include "readermemory.hpp"
+#include "worldaround.hpp"
 
 namespace Rtx
 {

@@ -8,7 +8,7 @@
 
 #include <components/contentstore/store.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>

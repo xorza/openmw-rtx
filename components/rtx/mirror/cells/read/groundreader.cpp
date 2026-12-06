@@ -20,8 +20,6 @@
 #include <components/rtx/scene/uvdensity.hpp>
 #include <components/rtx/shaders/tangent.h>
 
-#include "cellworld.hpp"
-
 namespace Rtx
 {
     namespace

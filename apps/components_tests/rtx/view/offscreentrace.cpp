@@ -26,11 +26,11 @@
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/mirror/released.hpp>
 #include <components/rtx/mirror/walkcontext.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
-#include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -69,7 +69,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -115,7 +115,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -165,7 +165,7 @@ namespace Rtx
         TEST(RtxOffscreenTraceTest, aViewSceneGivesItsSlotBackOnceHoweverItIsMoved)
         {
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             {
                 ViewScene taken(renderer, residency, feed);
@@ -206,7 +206,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -323,7 +323,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -414,7 +414,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -442,7 +442,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,
@@ -510,7 +510,7 @@ namespace Rtx
         {
             SceneIdentities identities;
             Testing::CountingRenderer renderer;
-            NullFeed feed;
+            Testing::NullFeed feed;
             Residency residency(renderer, SlotLayout{});
             WalkContext context;
             const PictureHost host{ .mRenderer = renderer,

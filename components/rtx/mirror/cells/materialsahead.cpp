@@ -16,12 +16,11 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/materialresolver.hpp>
 #include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/mirror/templates/modelmaterials.hpp>
+#include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/textureasks.hpp>
-
-#include "modelmaterials.hpp"
-#include "templatewalk.hpp"
 
 namespace Rtx
 {

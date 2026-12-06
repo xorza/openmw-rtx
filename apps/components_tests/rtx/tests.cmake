@@ -53,16 +53,15 @@ target_sources(
         rtx/image/spritelight.cpp
         rtx/image/texels.cpp
         rtx/mirror/cells/adoptionbacklog.cpp
-        rtx/mirror/cells/cellgrid.cpp
         rtx/mirror/cells/cellplacer.cpp
         rtx/mirror/cells/cellrows.cpp
         rtx/mirror/cells/cellstreamer.cpp
-        rtx/mirror/cells/celltable.cpp
-        rtx/mirror/cells/groundreader.cpp
         rtx/mirror/cells/materialsahead.cpp
         rtx/mirror/cells/predictedbands.cpp
+        rtx/mirror/cells/read/cellgrid.cpp
+        rtx/mirror/cells/read/groundreader.cpp
         rtx/mirror/cells/referenceword.cpp
-        rtx/mirror/cells/templatewalk.cpp
+        rtx/mirror/cells/supply/celltable.cpp
         rtx/mirror/drawableposer.cpp
         rtx/mirror/extractor/frozen.cpp
         rtx/mirror/extractor/lights.cpp
@@ -82,6 +81,7 @@ target_sources(
         rtx/mirror/released.cpp
         rtx/mirror/shading.cpp
         rtx/mirror/statereading.cpp
+        rtx/mirror/templates/templatewalk.cpp
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
@@ -148,7 +148,6 @@ target_sources(
         rtxtool/instruments/png.cpp
         rtxtool/instruments/resourcecaches.cpp
         rtxtool/instruments/scenedigest.cpp
-        rtxtool/instruments/scenereport.cpp
         rtxtool/instruments/threadcounters.cpp
         rtxtool/model/benchrecord.cpp
         rtxtool/model/benchrun.cpp
@@ -167,6 +166,7 @@ target_sources(
         rtxtool/model/measurewindow.cpp
         rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
+        rtxtool/model/scenereport.cpp
         rtxtool/model/skycrossing.cpp
         rtxtool/model/stopdescription.cpp
         rtxtool/model/tour.cpp
@@ -240,6 +240,7 @@ set(RTX_TEST_SUPPORT
     rtx/support/fallbackseed.cpp
     rtx/support/firsttexel.cpp
     rtx/support/guiinstance.cpp
+    rtx/support/nullfeed.cpp
     rtx/support/ownedtexture.cpp
     rtx/support/spritelightbake.cpp
     rtxvulkan/support/testinstance.cpp
@@ -263,6 +264,7 @@ set(RTX_TEST_SUPPORT_HEADERS
     rtx/support/image.hpp
     rtx/support/layers.hpp
     rtx/support/lobeintegrals.hpp
+    rtx/support/nullfeed.hpp
     rtx/support/ownedtexture.hpp
     rtx/support/pngtext.hpp
     rtx/support/refusal.hpp

@@ -34,7 +34,7 @@
 #include <components/resource/sptfilemanager.hpp>
 #include <components/rtx/frame/debuglines.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
+#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/sceneutil/userdata.hpp>

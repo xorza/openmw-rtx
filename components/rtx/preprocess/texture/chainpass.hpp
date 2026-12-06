@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <osg/Image>
@@ -18,6 +19,8 @@
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/preprocess/contentbytes.hpp>
+#include <components/rtx/preprocess/contentcodec.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/filekeys.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
@@ -189,5 +192,44 @@ namespace Rtx
         ChainBuild& mChain;
         FileKeys& mKeys;
         TexelReads& mReads;
+    };
+
+    /// A made chain: its bytes as they stand, then its form's byte.
+    ///
+    /// **The form last, so a read takes the payload whole** (`take`): the bytes become the chain's by a
+    /// move and a resize, where a byte at the front moved every byte after it.
+    template <>
+    struct ContentCodec<MadeChain>
+    {
+        static void encode(const MadeChain& chain, Misc::ByteBuffer& into)
+        {
+            into.reserve(into.size() + chain.mBytes.size() + 1);
+            into.insert(into.end(), chain.mBytes.begin(), chain.mBytes.end());
+            ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        }
+
+        /// The same of a chain nobody reads again, its bytes moved into an empty payload rather than copied:
+        /// a chain is tens of megabytes at the most.
+        static void encode(MadeChain&& chain, Misc::ByteBuffer& into)
+        {
+            assert(into.empty() && "a chain moved into a payload that holds something");
+            into = std::move(chain.mBytes);
+            chain.mBytes = Misc::ByteBuffer();
+            ContentBytes::put(into, static_cast<std::uint8_t>(chain.mForm));
+        }
+
+        static bool decode(Misc::ByteBuffer& payload, MadeChain& chain)
+        {
+            if (payload.empty())
+                return false;
+            const auto form = std::to_integer<std::uint8_t>(payload.back());
+            if (form > static_cast<std::uint8_t>(ChainForm::Own))
+                return false;
+            payload.pop_back();
+            chain.mForm = static_cast<ChainForm>(form);
+            chain.mBytes = std::move(payload);
+            payload.clear();
+            return true;
+        }
     };
 }

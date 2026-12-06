@@ -612,17 +612,17 @@ namespace Rtx
             EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
         }
 
-        /// One library's or program's folders in the order they may include each other: a folder
-        /// includes only the folders before it, and a folder inside one of them is a part of it,
-        /// which the two may both reach into. `""` is a file straight under the root, which the
-        /// tree spells from the source root.
+        /// One library's or program's folders in the order they may include each other, or those of one of its
+        /// folders: a folder includes only the folders before it, and a folder inside one of them is a part of it,
+        /// which the two may both reach into unless an order of its own says otherwise. `""` is a file straight
+        /// under the root, which the tree spells from the source root.
         struct FolderOrder
         {
             std::string_view mRoot;
             std::vector<std::string_view> mOrder;
         };
 
-        const std::array<FolderOrder, 7> sFolderOrders{
+        const std::array<FolderOrder, 8> sFolderOrders{
             FolderOrder{ "components/rtx",
                 { "shaders", "common", "image", "scene", "preprocess", "frame", "world", "renderer", "mirror",
                     "prepare", "environment", "view", "tables" } },
@@ -634,6 +634,25 @@ namespace Rtx
             FolderOrder{ "apps/openmw/mwrender/rtx", { "" } },
             FolderOrder{ "apps/rtxtool", { "instruments", "model", "" } },
             FolderOrder{ "apps/rtxbuild", { "" } },
+            // The cell ring by the thread that owns a file: the reader's, the hand-over, the frame's.
+            FolderOrder{ "components/rtx/mirror/cells", { "read", "supply", "" } },
+        };
+
+        /// A folder and one it includes nothing of, where no order says so: the two stand in one layer, or the
+        /// second is another program's.
+        struct Fence
+        {
+            std::string_view mFolder;
+            std::string_view mNever;
+            std::string_view mWhy;
+        };
+
+        constexpr std::array<Fence, 3> sFences{
+            Fence{ "components/rtx/mirror/templates", "components/rtx/mirror/cells/",
+                "a model's template is read with no world around it" },
+            Fence{ "components/rtx/prepare", "components/rtx/mirror/cells/",
+                "the loading screen's walk reads templates and no cell" },
+            Fence{ "apps/rtxtool/instruments", "apps/openmw/", "an instrument knows no world" },
         };
 
         /// **The backend reaches into the core up to the renderer and no further**: what the core makes after
@@ -752,6 +771,35 @@ namespace Rtx
                     if (!met.contains(folder))
                         found.push_back(std::string(order.mRoot) + ": `" + std::string(folder)
                             + "` is in the order and holds no file — drop it");
+            }
+
+            // A folder under an order of its own is walked by its library's too, and a line both refuse is said once.
+            std::ranges::sort(found);
+            found.erase(std::ranges::unique(found).begin(), found.end());
+            EXPECT_TRUE(found.empty()) << joined(found);
+        }
+
+        /// **A fenced folder includes nothing past its fence** (`sFences`): what the folders' order cannot say,
+        /// since a folder beside another in one layer may include it. Read off the lines of the folder's own
+        /// files, as the order is.
+        TEST_F(RtxSourceTreeTest, aFencedFolderIncludesNothingPastItsFence)
+        {
+            std::vector<std::string> found;
+            for (const Fence& fence : sFences)
+            {
+                std::size_t includes = 0;
+                for (const std::filesystem::path& file : sTree->filesUnder(sRoot / fence.mFolder))
+                    for (const std::string& line : sTree->linesOf(file))
+                    {
+                        const std::optional<Included> included = includedBy(line);
+                        if (!included.has_value())
+                            continue;
+                        ++includes;
+                        if (!included->mQuoted && included->mPath.starts_with(fence.mNever))
+                            found.push_back(std::format("{}: <{}> — {}", genericName(file.lexically_relative(sRoot)),
+                                included->mPath, fence.mWhy));
+                    }
+                EXPECT_GT(includes, 0u) << fence.mFolder << " includes nothing, so its fence matches nothing";
             }
 
             EXPECT_TRUE(found.empty()) << joined(found);

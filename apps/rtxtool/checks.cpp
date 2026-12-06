@@ -35,9 +35,9 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 #include <components/rtx/renderer/framezone.hpp>

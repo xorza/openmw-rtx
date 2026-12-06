@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
-#include <apps/rtxtool/instruments/scenereport.hpp>
+#include <apps/rtxtool/model/scenereport.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/scene/scenedesc.hpp>

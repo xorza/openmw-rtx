@@ -34,8 +34,8 @@
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/systemsampler.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/mirror/cells/cellworld.hpp>
 #include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/prepare/filestamps.hpp>
 #include <components/rtx/prepare/preparationmanifest.hpp>

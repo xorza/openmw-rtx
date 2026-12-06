@@ -13,10 +13,11 @@
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
-#include <components/rtx/mirror/cells/cellgrid.hpp>
-#include <components/rtx/mirror/cells/cellsupply.hpp>
-#include <components/rtx/mirror/cells/celltable.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
+#include <components/rtx/mirror/cells/supply/cellsupply.hpp>
+#include <components/rtx/mirror/cells/supply/celltable.hpp>
 
 namespace Rtx
 {

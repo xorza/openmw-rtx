@@ -22,7 +22,7 @@
 #include <components/rtx/common/namedenum.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/mirror/cells/readermemory.hpp>
+#include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>

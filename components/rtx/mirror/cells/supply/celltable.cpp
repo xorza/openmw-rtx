@@ -11,9 +11,10 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/scratch.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
+#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 
-#include "cellsupply.hpp"
-#include "prepared.hpp"
+#include "cellreturns.hpp"
 
 namespace Rtx
 {

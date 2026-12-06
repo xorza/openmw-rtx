@@ -6,12 +6,11 @@
 #include <utility>
 
 #include <components/rtx/common/rowspan.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/textureasks.hpp>
-
-#include "cellgrid.hpp"
 
 namespace Rtx
 {

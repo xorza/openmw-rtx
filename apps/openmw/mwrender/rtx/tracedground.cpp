@@ -11,7 +11,7 @@
 #include <components/esm/position.hpp>
 #include <components/esm/util.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
-#include <components/rtx/mirror/cells/prepared.hpp>
+#include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 namespace MWRender
