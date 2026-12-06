@@ -100,7 +100,10 @@ promise of it. Where a share is taken off a profile, the estimate says so.
   before it, and the last before them are `a7dd0f5659`'s: 5 to 15% over on land and 20 to 43% in rooms with every
   host row up, a vanilla room's walk 4.34 ms against 0.62, while that room's zones on the card sum to 14.7 ms against
   13.9. Nothing says yet that the code is
-  not part of it. A record's header names its session from here on (`"session"`). Waiting on the user: the three
-  contents' rooms and two land legs flown from a console session. Behind it, from 2026-12-04: `tlas` its largest
+  not part of it. A record's header names its session from here on (`"session"`). The six flights at `856d7ba07c`
+  the same day are all remote ones and stand with the remote ones before them: a vanilla room's walk 4.31 and 4.42
+  ms against 4.24 and its frame 16.59 and 16.88 against 16.47, a PBR room's frame 18.94 and 19.18 against 18.38,
+  where the flights whose record names no remote session had 0.70 and 14.08, 0.81 and 16.39. No fault on any of the
+  six. Waiting on the user: the three contents' rooms and two land legs flown from a console session. Behind it, from 2026-12-04: `tlas` its largest
   zone on land at 3.78 to 4.31 ms against the handheld's 1.63 to 2.41, and the walk 13.72 ms a frame on the Repack's
   land against the handheld's 4.91.
