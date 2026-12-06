@@ -71,12 +71,17 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             osg::ref_ptr<osg::Group> subject = new osg::Group;
             subject->addChild(Testing::makeQuad());
 
-            const OffscreenTrace world(renderer,
-                ViewRequest{ .mWidth = 64, .mHeight = 64, .mRayMask = Shaders::MASK_EVERY_CLASS }, context, identities);
+            const OffscreenTrace world(
+                host, ViewRequest{ .mWidth = 64, .mHeight = 64, .mRayMask = Shaders::MASK_EVERY_CLASS });
             EXPECT_TRUE(world.isOfWorld());
             EXPECT_EQ(world.getScene(), nullptr);
             EXPECT_EQ(renderer.mViewScenes, 0u);
@@ -84,13 +89,12 @@ namespace Rtx
             EXPECT_EQ(renderer.mPictureHeight, 64u);
 
             {
-                const OffscreenTrace doll(renderer,
+                const OffscreenTrace doll(host,
                     ViewRequest{ .mWidth = 32,
                         .mHeight = 128,
                         .mRayMask = Shaders::MASK_EVERY_CLASS,
                         .mSubject = subject.get(),
-                        .mSubjectMask = sEveryNode },
-                    context, identities);
+                        .mSubjectMask = sEveryNode });
                 EXPECT_FALSE(doll.isOfWorld());
                 ASSERT_NE(doll.getScene(), nullptr);
                 EXPECT_EQ(renderer.mPictureWidth, 64u) << "a narrower view shrank the room";
@@ -113,8 +117,13 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
-            OffscreenTrace world(renderer,
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
+            OffscreenTrace world(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_STATIC,
@@ -123,8 +132,7 @@ namespace Rtx
                     .mLight = { .mDirection = osg::Vec3f(0.f, 0.f, 2.f),
                         .mDiffuse = osg::Vec4f(1.f, 1.f, 1.f, 1.f),
                         .mAmbient = osg::Vec4f(0.f, 0.f, 0.f, 1.f) },
-                    .mClear = osg::Vec4f(0.f, 0.f, 0.f, 0.5f) },
-                context, identities);
+                    .mClear = osg::Vec4f(0.f, 0.f, 0.f, 0.5f) });
             EXPECT_TRUE(world.traceInto(GuiSlot(0), OffscreenTrace::Copy::None))
                 << "a picture traced said it recorded nothing";
 
@@ -142,12 +150,11 @@ namespace Rtx
 
             // A field of view of nought is no camera, and nothing is traced or said to be.
             renderer.mTraced.reset();
-            OffscreenTrace blind(renderer,
+            OffscreenTrace blind(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_STATIC,
-                    .mFraming = { .mProjection = SceneUtil::Perspective{ .mFieldOfView = 0.f } } },
-                context, identities);
+                    .mFraming = { .mProjection = SceneUtil::Perspective{ .mFieldOfView = 0.f } } });
             EXPECT_FALSE(blind.traceInto(GuiSlot(0), OffscreenTrace::Copy::Kept))
                 << "a camera refused said it recorded";
             EXPECT_FALSE(renderer.mTraced.has_value());
@@ -201,7 +208,12 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             Released releasing;
 
             osg::ref_ptr<osg::Geometry> body = Testing::makeQuad();
@@ -211,13 +223,12 @@ namespace Rtx
             subject->addChild(body);
             subject->addChild(shirt);
 
-            OffscreenTrace trace(renderer,
+            OffscreenTrace trace(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
                     .mSubject = subject.get(),
-                    .mSubjectMask = sEveryNode },
-                context, identities);
+                    .mSubjectMask = sEveryNode });
             const SceneDesc& scene = *trace.getScene();
 
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
@@ -314,7 +325,12 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             Released releasing;
 
             const osg::ref_ptr<ClockedController> glow = new ClockedController;
@@ -322,13 +338,12 @@ namespace Rtx
             subject->setCullCallback(glow);
             subject->addChild(Testing::makeQuad());
 
-            OffscreenTrace trace(renderer,
+            OffscreenTrace trace(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
                     .mSubject = subject.get(),
-                    .mSubjectMask = sEveryNode },
-                context, identities);
+                    .mSubjectMask = sEveryNode });
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(7), releasing));
 
             EXPECT_EQ(context.mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 1u)
@@ -369,8 +384,13 @@ namespace Rtx
             BufferPool pool(TextureHands::sPoolBytes);
             TextureHands hands(nullptr, pool, 1, nullptr);
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &hands };
-            OffscreenTrace trace(renderer, request, context, identities);
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = hands,
+                .mIdentities = identities,
+                .mWalks = context };
+            OffscreenTrace trace(host, request);
             residency.openFrame(renderer, hands, {});
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
             residency.closeFrame(renderer);
@@ -396,18 +416,22 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             Released releasing;
 
             osg::ref_ptr<osg::Group> subject = new osg::Group;
 
-            OffscreenTrace trace(renderer,
+            OffscreenTrace trace(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
                     .mSubject = subject.get(),
-                    .mSubjectMask = sEveryNode },
-                context, identities);
+                    .mSubjectMask = sEveryNode });
             EXPECT_FALSE(trace.rebuildSubject(*stampAt(1), releasing));
             EXPECT_EQ(trace.getScene()->placements().getCounts().mPlaced, 0u);
         }
@@ -420,7 +444,12 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             Released releasing;
 
             constexpr osg::Node::NodeMask wanted = 1u << 3;
@@ -438,26 +467,24 @@ namespace Rtx
             subject->addChild(kept);
             subject->addChild(skipped);
 
-            OffscreenTrace trace(renderer,
+            OffscreenTrace trace(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
                     .mSubject = subject.get(),
-                    .mSubjectMask = wanted },
-                context, identities);
+                    .mSubjectMask = wanted });
             ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
 
             // One of the two, and the same fixture with `wanted | other` would take both — which is
             // what says the mask is doing the choosing rather than the fixture.
             EXPECT_EQ(trace.getScene()->placements().getCounts().mPlaced, 1u);
 
-            OffscreenTrace both(renderer,
+            OffscreenTrace both(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
                     .mSubject = subject.get(),
-                    .mSubjectMask = wanted | other },
-                context, identities);
+                    .mSubjectMask = wanted | other });
             ASSERT_TRUE(both.rebuildSubject(*stampAt(1), releasing));
             EXPECT_EQ(both.getScene()->placements().getCounts().mPlaced, 2u);
         }
@@ -485,7 +512,12 @@ namespace Rtx
             Testing::CountingRenderer renderer;
             NullFeed feed;
             Residency residency(renderer, SlotLayout{});
-            WalkContext context{ .mResidency = &residency, .mFeed = &feed };
+            WalkContext context;
+            const PictureHost host{ .mRenderer = renderer,
+                .mResidency = residency,
+                .mFeed = feed,
+                .mIdentities = identities,
+                .mWalks = context };
             Released releasing;
 
             osg::ref_ptr<SceneUtil::Skeleton> skeleton = new SceneUtil::Skeleton;
@@ -499,7 +531,7 @@ namespace Rtx
             worn->addChild(makePart());
             skeleton->addChild(worn);
 
-            OffscreenTrace trace(renderer,
+            OffscreenTrace trace(host,
                 ViewRequest{ .mWidth = 64,
                     .mHeight = 64,
                     .mRayMask = Shaders::MASK_EVERY_CLASS,
@@ -507,8 +539,7 @@ namespace Rtx
                         .mNear = 1.0f,
                         .mFar = 100.0f },
                     .mSubject = skeleton.get(),
-                    .mSubjectMask = sEveryNode },
-                context, identities);
+                    .mSubjectMask = sEveryNode });
             trace.setView(
                 osg::Matrixd::lookAt(osg::Vec3d(0.5, 0.5, 10.0), osg::Vec3d(0.5, 0.5, 0.0), osg::Vec3d(0.0, 1.0, 0.0)));
 

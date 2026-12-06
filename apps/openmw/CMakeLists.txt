@@ -679,6 +679,7 @@ target_sources(
         mwrender/rotatecontroller.cpp
         mwrender/rtx/classmasks.cpp
         mwrender/rtx/contentmodels.cpp
+        mwrender/rtx/contentpipeline.cpp
         mwrender/rtx/debugwalk.cpp
         mwrender/rtx/framereader.cpp
         mwrender/rtx/headersources.cpp
@@ -688,6 +689,7 @@ target_sources(
         mwrender/rtx/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
         mwrender/rtx/rtxrun.cpp
+        mwrender/rtx/standwait.cpp
         mwrender/rtx/rtxsettings.cpp
         mwrender/rtx/rtxstart.cpp
         mwrender/rtx/rtxsupport.cpp
@@ -778,6 +780,7 @@ target_sources(
                 mwrender/rotatecontroller.hpp
                 mwrender/rtx/classmasks.hpp
                 mwrender/rtx/contentmodels.hpp
+                mwrender/rtx/contentpipeline.hpp
                 mwrender/rtx/debugwalk.hpp
                 mwrender/rtx/framereader.hpp
                 mwrender/rtx/framereport.hpp
@@ -790,6 +793,7 @@ target_sources(
                 mwrender/rtx/rtxbackend.hpp
                 mwrender/rtx/rtxrenderer.hpp
                 mwrender/rtx/rtxrun.hpp
+                mwrender/rtx/standwait.hpp
                 mwrender/rtx/rtxsettings.hpp
                 mwrender/rtx/rtxstart.hpp
                 mwrender/rtx/rtxsupport.hpp

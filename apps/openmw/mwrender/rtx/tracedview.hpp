@@ -49,15 +49,11 @@ namespace MWRender
     class TracedView final : public SubjectView
     {
     public:
-        /// `context` is the frame thread's, shared by every mirror walk: a subtree both can reach would
-        /// otherwise be posed by whichever counter got there first and frozen for the other.
-        ///
-        /// @param backend what the trace is recorded into.
+        /// @param host what the trace is made within, the renderer's own (`Rtx::PictureHost`).
         /// @param views the list this joins and asks to be drawn on, which outlives it.
         /// @param gui whose texture the trace writes into, and which draws it.
-        /// @param identities the renderer's, which a subject's scene takes its identity from.
-        TracedView(const OffscreenViewSpec& spec, ViewKind kind, Rtx::PictureRenderer& backend, ViewQueue& views,
-            MyGUIRtx::RenderManager& gui, Rtx::WalkContext& context, Rtx::SceneIdentities& identities);
+        TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewQueue& views,
+            MyGUIRtx::RenderManager& gui);
         ~TracedView() override;
 
         void setView(const osg::Matrixd& view) override { mTrace.setView(view); }

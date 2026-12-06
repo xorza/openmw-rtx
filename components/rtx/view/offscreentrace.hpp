@@ -83,16 +83,32 @@ namespace Rtx
     /// (`ViewRequest::mSubject`) is of a group mirrored into a scene of its own and walked again
     /// whenever it is asked for. The slot is handed to `traceInto` rather than owned here, so the
     /// harness can draw a doll with no GUI under it.
+    /// **What a picture is made within**, the renderer's own, each of which outlives every picture: references, so
+    /// none can be made before the residency and the feed exist.
+    struct PictureHost
+    {
+        PictureRenderer& mRenderer;
+
+        /// What decides what stands of a subject's scene, as of the world's.
+        Residency& mResidency;
+
+        /// Where a subject's texels come from.
+        TextureFeed& mFeed;
+
+        /// Where a subject's scene takes its identity from.
+        SceneIdentities& mIdentities;
+
+        /// What the subject's walk shares with every other walk on the thread (`WalkContext`): the traversal
+        /// numbers (a subtree two walks reach would otherwise be run by whichever got there first and frozen for
+        /// the other), the content's caches, so a doll counts into the world's figures, and the layout of the
+        /// `_spec` maps.
+        WalkContext& mWalks;
+    };
+
     class OffscreenTrace
     {
     public:
-        /// @param context what the subject's walk shares with every other walk on the thread
-        ///        (`WalkContext`): the traversal numbers (a subtree two walks reach would otherwise be
-        ///        run by whichever got there first and frozen for the other), the content's caches, so
-        ///        a doll counts into the world's figures, and the layout of the `_spec` maps.
-        /// @param identities where its subject's scene takes its identity from: the renderer's, which outlives it.
-        OffscreenTrace(
-            PictureRenderer& renderer, const ViewRequest& request, WalkContext& context, SceneIdentities& identities);
+        OffscreenTrace(const PictureHost& host, const ViewRequest& request);
 
         /// Out of line because `SceneDesc`, `SceneExtractor` and the update visitor are only forward
         /// declared here.
@@ -171,10 +187,7 @@ namespace Rtx
         /// with no basis, which neither can use.
         std::optional<Viewpoint> describeCamera() const;
 
-        PictureRenderer& mRenderer;
-
-        /// What stands of every scene, which a picture waits on; the renderer's, which outlives this.
-        const Residency& mResidency;
+        const PictureHost mHost;
 
         /// Everything a picture of its own subject needs, and a picture of the world has none of:
         /// `mSubject` being null is the whole of what "this is a picture of the world" means.

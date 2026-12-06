@@ -62,10 +62,10 @@ namespace MWRender
         }
     }
 
-    TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, Rtx::PictureRenderer& backend,
-        ViewQueue& views, MyGUIRtx::RenderManager& gui, Rtx::WalkContext& context, Rtx::SceneIdentities& identities)
+    TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewQueue& views,
+        MyGUIRtx::RenderManager& gui)
         : mViews(views)
-        , mTrace(backend, requestFor(spec, kind), context, identities)
+        , mTrace(host, requestFor(spec, kind))
         , mTexture(gui.takeTexture(views.nameView()))
     {
         const auto width = static_cast<std::int32_t>(mTrace.getWidth());

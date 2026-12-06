@@ -824,7 +824,7 @@ namespace Rtx::Testing
             EXPECT_EQ(mRing.getHeldGrassCount(), 0u) << "a world with no groundcover holds none";
             EXPECT_EQ(first.mPreprocessed.mOffFrame.at(ContentPassId::Shape).mAsked, 2u)
                 << "the tree and the fern shaped once each, on the reader's thread, however many stand";
-            EXPECT_EQ(mExtractor.getContext().mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 0u)
+            EXPECT_EQ(mContext.mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 0u)
                 << "the frame adopts what the reader shaped";
 
             // **The ground stands where the storage put it**: cell (3, 0)'s placement is translated

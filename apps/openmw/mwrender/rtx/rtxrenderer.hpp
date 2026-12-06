@@ -17,7 +17,6 @@
 #include <apps/openmw/mwrender/ground.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/esm/refid.hpp>
-#include <components/rtx/common/bufferpool.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/frameextents.hpp>
@@ -25,7 +24,6 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/drawableposer.hpp>
 #include <components/rtx/mirror/released.hpp>
-#include <components/rtx/preprocess/texturehands.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/frametimehistogram.hpp>
@@ -36,6 +34,7 @@
 #include <components/settings/categories.hpp>
 #include <components/vfs/pathutil.hpp>
 
+#include "contentpipeline.hpp"
 #include "debugwalk.hpp"
 #include "framereader.hpp"
 #include "framereport.hpp"
@@ -50,7 +49,6 @@
 
 namespace Resource
 {
-    class ImageManager;
     class ResourceSystem;
     class SceneManager;
 }
@@ -74,17 +72,9 @@ namespace osgUtil
     class UpdateVisitor;
 }
 
-namespace ContentStore
-{
-    class Store;
-}
-
 namespace Rtx
 {
-    class ImageDerivation;
-    class ModelDerivation;
     class PoseUpdate;
-    class TextureHands;
 }
 
 namespace MyGUIRtx
@@ -94,8 +84,6 @@ namespace MyGUIRtx
 
 namespace MWRender
 {
-    class HeaderSources;
-    class KeptSources;
     class TracedView;
     enum class ViewKind;
 
@@ -415,14 +403,9 @@ namespace MWRender
         /// The run this renderer answers to per frame: the harness's, which outlives this, or `mPlayed`.
         RtxRun& mRun;
 
-        /// `RunSetup::mInterface`: read by every frame's `drawGui`.
-        bool mInterface;
-
-        /// `RunSetup::mStandsAtChange`: what `standWhole` holds the game until it stands.
-        Rtx::HoldTier mStandsAtChange;
-
-        /// `RunSetup::mKernels`: what `prepareContent` waits for.
-        Rtx::KernelSet mKernels;
+        /// What the run was set up with, as it was handed: the harness's, or a played session's own
+        /// (`playedRunSetup`). What a menu moves afterwards is kept apart (`mUpscale`, `mPending`).
+        const RunSetup mSetup;
 
         /// Before the backend, whose surface is on it: the members below die first.
         RtxWindow mWindow;
@@ -437,9 +420,9 @@ namespace MWRender
 
         std::unique_ptr<Rtx::Renderer> mRenderer;
 
-        /// **What the made chains are read into** (`Rtx::TextureHands::sPoolBytes`): ahead of everything that holds one
-        /// of its buffers, the hands and residency's arrivals, so it goes after the last.
-        Rtx::BufferPool mTexelPool{ Rtx::TextureHands::sPoolBytes };
+        /// What turns the content's files into what the renderer asks of them (`ContentPipeline`). After the
+        /// backend and ahead of residency, whose arrivals hold its buffers, and of the mirror, which asks its store.
+        ContentPipeline mContent;
 
         /// **What stands of every scene on the device** (`Rtx::Residency`): made once the backend says its arenas, and
         /// told of each frame's start and end around every hand-over.
@@ -466,27 +449,6 @@ namespace MWRender
         /// The frame a loading screen holds up, and what a screenshot reads. After the backend, because the
         /// frozen frame's slot is in the backend's table and goes back before the table does.
         FrameReader mFrames;
-
-        /// The content's derived data kept across sessions (`RunSetup::mContentStore`), or null. Before the
-        /// mirror, so its going finishes what the mirror's passes handed it to write.
-        std::unique_ptr<ContentStore::Store> mContentStore;
-
-        /// The source textures' records, with the store they stand beside or null: handed back to it before it goes.
-        std::unique_ptr<KeptSources> mKeptSources;
-
-        /// What is derived of a file where a loader first reads it (`Rtx::ImageDerivation`), on as many preprocessors
-        /// as the chains' threads. After the store it asks; handed to the image manager, which calls it on every
-        /// loader's thread, and taken back before this goes (`mDerivesHeaders`).
-        std::unique_ptr<Rtx::ImageDerivation> mDerivation;
-
-        /// What is derived of a model where a loader first loads it (`Rtx::ModelDerivation`): each geometry's fold,
-        /// kept on it. After the store it asks; handed to the scene manager and taken back before this goes
-        /// (`mDerivesModels`).
-        std::unique_ptr<Rtx::ModelDerivation> mModelDerivation;
-
-        /// Where every texture's texels come from, read and with their chains made again on half the processors
-        /// (`Rtx::TextureHands`). After the store its threads write to, before residency and the mirror that ask it.
-        std::unique_ptr<Rtx::TextureHands> mHands;
 
         /// Where every scene this renderer's slots meet takes its identity: the world's and every traced view's.
         /// Before the mirror, whose scene takes one, and every view.
@@ -549,39 +511,7 @@ namespace MWRender
         /// What `Rtx::FrameOptions::mSinceLast` and `Rtx::FrameOptions::mWorldSinceLast` are measured from.
         TraceClocks mTraceClocks;
 
-        /// The run's word on whether the ground waits, where it says one — `RunSetup::mSettled` —
-        /// which `configureResources` weighs against the frame clock's stated step.
-        std::optional<bool> mSettled;
-
-        /// What the run holds the game's resource caches to, where it says — `RunSetup::mCacheBudget` — which
-        /// `configureResources` hands the resource system.
-        std::optional<std::uint64_t> mCacheBudget;
-
-        /// What a stepped run keeps in the caches kept by time — `RunSetup::mSteppedExpiry`.
-        SteppedExpiry mSteppedExpiry = SteppedExpiry::Never;
-
         /// Whether a camera the builder refused has already been reported (`refuseEye`).
         bool mComplained = false;
-
-        /// The headers the image manager is handed (`HeaderSources`), made with the resources, over the session's
-        /// records (`mKeptSources`).
-        std::unique_ptr<HeaderSources> mHeaderSources;
-
-        /// Takes the header derivation back from the image manager it was handed to.
-        struct TakesDerivationBack
-        {
-            void operator()(Resource::ImageManager* images) const noexcept;
-            void operator()(Resource::SceneManager* scene) const noexcept;
-        };
-
-        /// **The image manager while it derives through this renderer** (`configureResources`), and so nothing for a
-        /// start that ended before there were resources: a missing archive throws ahead of them, and the destructor
-        /// reached for an image manager that was never handed, ending the fatal error box's start in a crash. Last,
-        /// so it is taken back first: the image manager outlives this, and whatever loads a model has ended by then.
-        std::unique_ptr<Resource::ImageManager, TakesDerivationBack> mDerivesHeaders;
-
-        /// The scene manager while it derives models through this renderer, as `mDerivesHeaders` holds the image
-        /// manager.
-        std::unique_ptr<Resource::SceneManager, TakesDerivationBack> mDerivesModels;
     };
 }

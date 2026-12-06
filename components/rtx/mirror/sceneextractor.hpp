@@ -236,10 +236,6 @@ namespace Rtx
         ExtractionStats extractPrecipitation(
             const osg::Node* fall, const Misc::WorldPosition& eye, std::size_t anchor, std::size_t frame = 0);
 
-        /// What this thread's walks share. Its preprocessor's counts are the thread's and not a
-        /// walk's, so whoever owns the frame takes them once, after the frame's last walk.
-        WalkContext& getContext() { return mContext; }
-
         /// Lets go of everything the walks stood and the ring held, for a world that is detached: the ring's holds are
         /// given back (the two releases read nothing of a walk) and then a retire at a fresh epoch, which keeps nothing
         /// but what is held, because a walk that will not happen has met nothing. What is left of the world in the

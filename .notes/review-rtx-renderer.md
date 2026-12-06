@@ -964,28 +964,6 @@ Each batch leaves the build and the tests green. An item marked **upstream** cha
 approved has the user's yes and owes its entry in `.notes/UPSTREAM.md`; any other waits for it. An item marked
 *plausible* names what confirms it first. Whoever addresses an item deletes it.
 
-## 3. The game-side owner in parts
-
-Files: `apps/openmw/mwrender/rtx/rtxrenderer.*`, `contentpipeline.*` and `standwait.*` (new),
-`components/rtx/mirror/walkcontext.hpp`, `components/rtx/view/offscreentrace.*`, `tracedview.*`, `viewqueue.*`,
-`apps/openmw_tests/mwrender/`.
-
-- [ ] `rtxrenderer.hpp:443,473-490,569-586`, `rtxrenderer.cpp:307-344` — the content pipeline is nine members whose
-  destruction order is the contract, declared in three places → `ContentPipeline`; `configureResources`' "handed
-  twice" branch goes for an assert.
-- [ ] `rtxrenderer.cpp:709-821` — `standWhole` is 113 lines with three lambdas, six clock reads and its own
-  restatement of `Rtx::WorldLack` → `StandWait`. Test: `RtxStandWaitTest`, when it gives up, what a hold reports.
-- [ ] *plausible* `rtxrenderer.cpp:731-742,833,1113` — every covered frame hands residency the loop's step again,
-  and the frame the wait returns into once more, so its clock runs ahead of the wall through a wait and
-  `Residency::sWantHold` elapses early at a crossing → one private `residencyStep(now)` asked at both `openFrame`
-  calls: on the wall, the time since the open before; under a stated step, the loop's step as now. Confirm first:
-  residency's clock logged against the wall over one played crossing, and what `Misc::LoopClock::getStep` answers
-  inside a nested frame.
-- [ ] `components/rtx/mirror/walkcontext.hpp:20-23`, `rtxrenderer.cpp:211,328`, `offscreentrace.cpp:40,59-60` —
-  two nullable renderer pointers written into the mirror's context from outside, one dereferenced unchecked →
-  `PictureHost`; `SceneExtractor::getContext` goes.
-- [ ] `rtxrenderer.hpp:420-426,555-562` — six knobs copied one by one out of `RunSetup` → a `const RunSetup`.
-
 ## 4. Places and rings across the seam
 
 Files: `apps/openmw/mwrender/worldchange.hpp`, `framedescriber.*`, `sceneframe.hpp`, `renderer.hpp`,
@@ -1230,6 +1208,18 @@ Files: as each item names. No behaviour changes.
 - **`Measurer::leave` takes the frame's context and advances the refused-texture mark**, where the target read the
   mark at a stop's first frame: a refusal filed between the stop before's end and that frame would be nobody's. It
   carries no unit test, a measurer needing a world and a renderer: a debug tour flew it.
+- **`ContentPipeline` offers no `getPool`**, nothing outside it asking the pool, and has `takeStats`, the three
+  counts the frame's report adds up. Its `attach` asserts once and carries no test: the assert needs a resource
+  system stood up, and the type is the nine members moved with their order.
+
+## Declined
+
+- **`residencyStep(now)`** (*plausible*, `rtxrenderer.cpp`'s two `openFrame` calls): the defect is as read,
+  `Misc::LoopClock::getStep` answering one step for every frame covered inside an engine frame, so residency's
+  clock leads the wall through a wait by its covers times a step. A played crossing covers three frames by the
+  tours' records, some 50 ms against the 500 ms of `Residency::sWantHold`, and nothing shows a fall taken early;
+  the fix would read a second clock beside the loop's, which is sampled once a frame so that no two callers are
+  told two times.
 
 ## Decisions taken in the work
 

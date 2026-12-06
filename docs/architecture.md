@@ -954,8 +954,9 @@ graph TD
     WM["WindowManager"] --> GuiRM["MyGUIRtx::RenderManager"]
     GuiRM -.-> VR
     Rtx --> Win["RtxWindow"]
-    Rtx --> Store["ContentStore::Store"]
-    Rtx --> Hands["TextureHands (texel threads)"]
+    Rtx --> Content["ContentPipeline"]
+    Content --> Store["ContentStore::Store"]
+    Content --> Hands["TextureHands (texel threads)"]
     Rtx --> Mirror["WorldMirror"]
     Rtx --> Sky["SkyReader"]
     Rtx --> Views["ViewQueue"]
