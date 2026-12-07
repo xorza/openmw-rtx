@@ -1346,6 +1346,15 @@ namespace MWRender
         if (type == ESM::REC_LIGH)
             return mStore.get<ESM::Light>().searchStatic(id)->mModel.getNormalized();
 
+        // The paging's near answer, which the ray tracer reads its cells by (`Rtx::CellReader`): a marker flagged
+        // to stand in the distance alone stands nothing near, as `createChunk` skips it in the active grid's chunks.
+        if (type == ESM::REC_STAT4)
+        {
+            const ESM4::Static* stat = mStore.get<ESM4::Static>().searchStatic(id);
+            if (stat->isFlaggedMarker() && stat->isFlaggedHasDistantLOD())
+                return {};
+        }
+
         return MWRender::getModel(type, id, mStore);
     }
 
