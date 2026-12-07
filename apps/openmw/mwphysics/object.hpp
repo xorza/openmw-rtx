@@ -1,12 +1,13 @@
 #pragma once
 
 #include <cstdint>
-#include <map>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include <LinearMath/btTransform.h>
-#include <osg/Node>
+#include <osg/Matrixf>
 
 #include "ptrholder.hpp"
 
@@ -27,6 +28,9 @@ namespace MWPhysics
         ScriptedCollisionType_Player = 2
     };
 
+    using GetNodeTransformRelativeToBase
+        = std::function<std::optional<osg::Matrixf>(const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex)>;
+
     class Object final : public PtrHolder
     {
     public:
@@ -46,14 +50,13 @@ namespace MWPhysics
         bool isAnimated() const;
         /// @brief update object shape
         /// @return true if shape changed
-        bool animateCollisionShapes();
+        bool animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform);
         bool collidedWith(ScriptedCollisionType type) const;
         void addCollision(ScriptedCollisionType type);
         void resetCollisions();
 
     private:
         std::shared_ptr<Resource::BulletShapeInstance> mShapeInstance;
-        std::map<std::int32_t, osg::NodePath> mRecordIndexToNodePath;
         bool mSolid;
         btVector3 mScale;
         osg::Vec3d mPosition;

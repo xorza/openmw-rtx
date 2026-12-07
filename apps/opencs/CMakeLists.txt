@@ -348,6 +348,7 @@ target_sources(
         view/world/infocreator.cpp
         view/world/landcreator.cpp
         view/world/nestedtable.cpp
+        view/world/nestedtabledrop.cpp
         view/world/objectswindowsubview.cpp
         view/world/pathgridcreator.cpp
         view/world/previewsubview.cpp
@@ -478,6 +479,7 @@ target_sources(
                 view/world/infocreator.hpp
                 view/world/landcreator.hpp
                 view/world/nestedtable.hpp
+                view/world/nestedtabledrop.hpp
                 view/world/objectswindowsubview.hpp
                 view/world/pathgridcreator.hpp
                 view/world/previewsubview.hpp

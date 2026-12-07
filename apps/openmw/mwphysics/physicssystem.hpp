@@ -21,6 +21,7 @@
 #include <components/vfs/pathutil.hpp>
 
 #include "collisiontype.hpp"
+#include "object.hpp"
 #include "raycasting.hpp"
 
 namespace Resource
@@ -46,7 +47,6 @@ namespace ESMTerrain
 namespace MWPhysics
 {
     class HeightField;
-    class Object;
     class Actor;
     class PhysicsTaskScheduler;
     class Projectile;
@@ -148,7 +148,8 @@ namespace MWPhysics
     public:
         PhysicsSystem(const PhysicsSystem&) = delete;
         PhysicsSystem& operator=(const PhysicsSystem&) = delete;
-        PhysicsSystem(Resource::ResourceSystem* resourceSystem, std::unique_ptr<btIDebugDraw> debugDrawer);
+        PhysicsSystem(Resource::ResourceSystem* resourceSystem, std::unique_ptr<btIDebugDraw> debugDrawer,
+            GetNodeTransformRelativeToBase getNodeTransformRelativeToBase);
         ~PhysicsSystem() override;
 
         Resource::BulletShapeManager* getShapeManager();
@@ -328,6 +329,7 @@ namespace MWPhysics
         std::unique_ptr<btCollisionShape> mWaterCollisionShape;
 
         std::unique_ptr<btIDebugDraw> mDebugDrawer;
+        GetNodeTransformRelativeToBase mGetNodeTransformRelativeToBase;
 
         std::size_t mSimulationsCounter = 0;
         std::array<std::vector<Simulation>, 2> mSimulations;

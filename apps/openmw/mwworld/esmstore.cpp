@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <string>
 #include <tuple>
-#include <unordered_map>
+#include <type_traits>#include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -303,6 +303,18 @@ namespace MWWorld
                         reader.getRecordData();
                         T value;
                         value.load(reader);
+                        if constexpr (std::is_same_v<T, ESM4::World>)
+                        {
+                            if (const ESM4::World* previous = store.search(ESM::RefId(value.mId)))
+                            {
+                                // World overrides need to preserve previous large refs, so we merge lists
+                                std::vector<ESM::FormId> merged;
+                                std::set_union(previous->mLargeReferences.begin(), previous->mLargeReferences.end(),
+                                    value.mLargeReferences.begin(), value.mLargeReferences.end(),
+                                    std::back_inserter(merged));
+                                value.mLargeReferences = std::move(merged);
+                            }
+                        }
                         store.insertStatic(value);
                         return true;
                     }

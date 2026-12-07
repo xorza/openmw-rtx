@@ -3,15 +3,18 @@
 #include <string>
 #include <vector>
 
+#include <apps/opencs/model/world/universalid.hpp>
+
 #include "dragrecordtable.hpp"
 
 class QAction;
 class QContextMenuEvent;
+class QDragMoveEvent;
+class QDropEvent;
 
 namespace CSMWorld
 {
     class NestedTableProxyModel;
-    class UniversalId;
     class CommandDispatcher;
 }
 
@@ -32,6 +35,7 @@ namespace CSVWorld
         QAction* mRemoveRowAction;
         TableEditIdAction* mEditIdAction;
         CSMWorld::NestedTableProxyModel* mModel;
+        CSMWorld::UniversalId::Type mParentType;
         CSMWorld::CommandDispatcher* mDispatcher;
 
     public:
@@ -42,6 +46,12 @@ namespace CSVWorld
 
     private:
         void contextMenuEvent(QContextMenuEvent* event) override;
+
+        void dragMoveEvent(QDragMoveEvent* event) override;
+
+        void dropEvent(QDropEvent* event) override;
+
+        std::vector<CSMWorld::UniversalId> getDropRecords(const QDropEvent& event) const;
 
     private slots:
         void removeRowActionTriggered();
