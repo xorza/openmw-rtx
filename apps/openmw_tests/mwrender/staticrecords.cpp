@@ -36,7 +36,8 @@ namespace MWRender
             const ESM::RefId distant = add(0x3, ESM::GameFormat::TES5, ESM4::Rec_HasDistantLOD);
             const ESM::RefId plain = add(0x4, ESM::GameFormat::TES5, 0);
             const ESM::RefId oblivion = add(0x5, ESM::GameFormat::TES4, ESM4::Rec_Marker | ESM4::Rec_HasDistantLOD);
-            store.rebuildIdsIndex();
+            // `findStatic` reads the index `setUp` keeps of the content's records, not the one a dynamic record moves
+            store.setUp();
 
             const StaticRecords records(store);
             const auto modelOf

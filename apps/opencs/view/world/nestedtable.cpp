@@ -10,7 +10,6 @@
 
 #include <apps/opencs/model/doc/document.hpp>
 #include <apps/opencs/model/prefs/shortcut.hpp>
-#include <apps/opencs/model/prefs/state.hpp>
 #include <apps/opencs/model/world/columnbase.hpp>
 #include <apps/opencs/model/world/commanddispatcher.hpp>
 #include <apps/opencs/model/world/commandmacro.hpp>

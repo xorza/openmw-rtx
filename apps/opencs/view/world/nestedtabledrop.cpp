@@ -1,5 +1,10 @@
 #include "nestedtabledrop.hpp"
 
+#include <algorithm>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
+
 #include <QAbstractItemModel>
 #include <QUndoStack>
 
@@ -11,15 +16,10 @@
 #include <apps/opencs/model/world/idtree.hpp>
 #include <apps/opencs/model/world/nestedtableproxymodel.hpp>
 #include <apps/opencs/model/world/variantconversion.hpp>
-
 #include <components/esm/attr.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadskil.hpp>
 #include <components/misc/strings/lower.hpp>
-
-#include <algorithm>
-#include <limits>
-#include <stdexcept>
 
 namespace
 {
@@ -89,11 +89,11 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
 {
     using namespace CSMWorld::Columns;
     std::optional<NestedDropColumns> result;
-    int countIndex = -1;
-    int levelIndex = -1;
-    int skillIndex = -1;
-    int attributeIndex = -1;
-    for (int index = 0; index < model.columnCount(); ++index)
+    std::int32_t countIndex = -1;
+    std::int32_t levelIndex = -1;
+    std::int32_t skillIndex = -1;
+    std::int32_t attributeIndex = -1;
+    for (std::int32_t index = 0; index < model.columnCount(); ++index)
     {
         const QVariant value = model.headerData(index, Qt::Horizontal, CSMWorld::ColumnBase::Role_ColumnId);
         if (!value.isValid())
@@ -195,7 +195,7 @@ std::set<std::string> CSVWorld::getNestedTableIds(const CSMWorld::NestedTablePro
         throw std::logic_error("Nested table has no supported ID column");
 
     std::set<std::string> ids;
-    for (int row = 0; row < model.rowCount(QModelIndex()); ++row)
+    for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row)
     {
         const QVariant value = model.index(row, columns->mIdIndex).data(Qt::EditRole);
         if (columns->mId == CSMWorld::Columns::ColumnId_EffectId)
@@ -223,14 +223,14 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
         = model.model()->headerData(model.getParentColumn(), Qt::Horizontal, Qt::DisplayRole).toString();
 
     const QString description = QObject::tr("Add %1 records in %2 sub-table of %3")
-                                    .arg(static_cast<int>(records.size()))
+                                    .arg(static_cast<std::int32_t>(records.size()))
                                     .arg(title)
                                     .arg(QString::fromStdString(model.getParentId()));
-    int level = 1;
+    std::int32_t level = 1;
     if (columns->mLevelIndex != -1 && model.rowCount(QModelIndex()) > 0)
     {
-        level = std::numeric_limits<int>::min();
-        for (int row = 0; row < model.rowCount(QModelIndex()); ++row)
+        level = std::numeric_limits<std::int32_t>::min();
+        for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row)
             level = std::max(level, model.index(row, columns->mLevelIndex).data(Qt::EditRole).toInt());
     }
 
@@ -242,7 +242,7 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
         if (columns->mId == CSMWorld::Columns::ColumnId_InventoryItemId)
         {
             bool found = false;
-            for (int row = 0; row < model.rowCount(QModelIndex()); ++row)
+            for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row)
             {
                 auto rowId = CSMWorld::getString(model.index(row, columns->mIdIndex).data(Qt::EditRole));
                 if (!Misc::StringUtils::ciEqual(rowId, record.getId()))
@@ -250,8 +250,9 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
 
                 found = true;
                 const QModelIndex countIndex = model.index(row, columns->mCountIndex);
-                const int count = countIndex.data(Qt::EditRole).toInt();
-                if (count != std::numeric_limits<int>::max() && count != std::numeric_limits<int>::min())
+                const std::int32_t count = countIndex.data(Qt::EditRole).toInt();
+                if (count != std::numeric_limits<std::int32_t>::max()
+                    && count != std::numeric_limits<std::int32_t>::min())
                     macro.push(new CSMWorld::ModifyCommand(model, countIndex, count + (count < 0 ? -1 : 1)));
 
                 break;
@@ -262,7 +263,7 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
         }
 
         // Append a line to the end of target nested table
-        const int row = model.rowCount(QModelIndex());
+        const std::int32_t row = model.rowCount(QModelIndex());
         macro.push(new CSMWorld::AddNestedCommand(*model.model(), model.getParentId(), row, model.getParentColumn()));
 
         // Write record ID to its column
@@ -273,21 +274,21 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
 
             // For magic effects, set default value for skill and attribute when needed
             const ESM::RefId effectId = ESM::MagicEffect::indexToRefId(id.toInt());
-            const int effectIndex = magicEffects.searchId(effectId);
+            const std::int32_t effectIndex = magicEffects.searchId(effectId);
             if (effectIndex != -1 && !magicEffects.getRecord(effectIndex).isDeleted())
             {
                 // Set SKill to Acrobatics
-                const int flags = magicEffects.getRecord(effectIndex).get().mData.mFlags;
+                const std::int32_t flags = magicEffects.getRecord(effectIndex).get().mData.mFlags;
                 if (columns->mSkillIndex != -1 && flags & ESM::MagicEffect::TargetSkill)
                 {
-                    const int skill = ESM::Skill::refIdToIndex(ESM::Skill::Acrobatics);
+                    const std::int32_t skill = ESM::Skill::refIdToIndex(ESM::Skill::Acrobatics);
                     macro.push(new CSMWorld::ModifyCommand(model, model.index(row, columns->mSkillIndex), skill));
                 }
 
                 // Set Attribute to Agility
                 if (columns->mAttributeIndex != -1 && flags & ESM::MagicEffect::TargetAttribute)
                 {
-                    const int attribute = ESM::Attribute::refIdToIndex(ESM::Attribute::Agility);
+                    const std::int32_t attribute = ESM::Attribute::refIdToIndex(ESM::Attribute::Agility);
                     macro.push(
                         new CSMWorld::ModifyCommand(model, model.index(row, columns->mAttributeIndex), attribute));
                 }
