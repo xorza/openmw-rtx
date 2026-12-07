@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,8 @@ namespace CSMWorld
         std::string getIcon() const;
 
         std::vector<UniversalId> getData() const;
+
+        std::size_t getRecordCount() const { return mUniversalId.size(); }
 
         bool holdsType(UniversalId::Type type) const;
 

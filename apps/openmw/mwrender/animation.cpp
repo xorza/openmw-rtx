@@ -64,6 +64,7 @@
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/lower.hpp>
 #include <components/nifosg/matrixtransform.hpp>
+#include <components/nifosg/particle.hpp>
 #include <components/resource/animblendrulesmanager.hpp>
 #include <components/resource/keyframemanager.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -2041,6 +2042,22 @@ namespace MWRender
     void Animation::removeFromScene()
     {
         removeFromSceneImpl();
+    }
+
+    std::optional<osg::Matrixf> Animation::getNodeTransformRelativeToBase(std::int32_t nifRecordIndex)
+    {
+        auto nodePathFound = mNifRecordIndexToNodePath.find(nifRecordIndex);
+        if (nodePathFound == mNifRecordIndexToNodePath.end())
+        {
+            NifOsg::FindGroupByRecordIndex visitor(static_cast<std::uint32_t>(nifRecordIndex));
+            mInsert->accept(visitor);
+            if (!visitor.mFound)
+                return std::nullopt;
+            osg::NodePath nodePath = visitor.mFoundPath;
+            nodePath.erase(nodePath.begin());
+            nodePathFound = mNifRecordIndexToNodePath.emplace(nifRecordIndex, nodePath).first;
+        }
+        return osg::computeLocalToWorld(nodePathFound->second);
     }
 
     void Animation::removeFromSceneImpl()

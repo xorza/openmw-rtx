@@ -67,20 +67,6 @@ namespace ESM4
             // cc9cii: 0x80 == needs water adjustment? Set for WastelandNV
         };
 
-        struct REFRcoord
-        {
-            ESM::FormId formId;
-            std::int16_t unknown1{};
-            std::int16_t unknown2{};
-        };
-
-        struct RNAMstruct
-        {
-            std::int16_t unknown1{};
-            std::int16_t unknown2{};
-            std::vector<REFRcoord> refrs;
-        };
-
         // Map size struct, either 16 (old format) or 28 (new format) byte structure
         struct Map
         {
@@ -123,7 +109,7 @@ namespace ESM4
         // ------ TES5 only -----
 
         Grid mCenterCell{};
-        RNAMstruct mData;
+        std::vector<ESM::FormId> mLargeReferences; // refs kept at full LOD for a longer distance
 
         // ----------------------
         ESM::FormId mMusic;

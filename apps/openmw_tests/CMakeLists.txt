@@ -38,6 +38,7 @@ target_sources(
         mwrender/rtxsettings.cpp
         mwrender/framereader.cpp
         mwrender/standwait.cpp
+        mwrender/staticrecords.cpp
         mwrender/waterwakes.cpp
         mwrender/rtxsupport.cpp
         mwrender/rtxwindow.cpp

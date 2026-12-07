@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <type_traits>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
@@ -438,6 +439,9 @@ namespace MWWorld
             LiveCellRef<X> liveCellRef(ref, ptr);
             if (!isEnabled(ref, esmStore))
                 liveCellRef.mData.disable();
+            if constexpr (std::is_same_v<R, ESM4::Reference>)
+                if (ref.mIsImposter) // TODO: ESM4 regions toggle FNV imposter refs on/off
+                    liveCellRef.mData.disable();
             list.push_back(std::move(liveCellRef));
             // Register at load so refs disabled here (enable-parent ESM4 REFRs) stay resolvable by FormId —
             // scene insertion skips disabled objects. Idempotent; dereg is destruction-bound.

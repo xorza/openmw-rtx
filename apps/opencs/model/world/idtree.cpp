@@ -1,5 +1,6 @@
 #include "idtree.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 
@@ -248,7 +249,7 @@ void CSMWorld::IdTree::setNestedTable(const QModelIndex& index, const CSMWorld::
         throw std::logic_error("Tried to set nested table, but index has no children");
 
     bool removeRowsMode = false;
-    if (nestedTable.size() != this->nestedTable(index)->size())
+    if (nestedTable.size() != static_cast<std::size_t>(rowCount(index)))
     {
         emit resetStart(this->index(index.row(), 0).data().toString());
         removeRowsMode = true;

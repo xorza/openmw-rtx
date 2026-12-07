@@ -41,6 +41,10 @@ namespace Terrain
         osg::Vec3f mRotation{};
         /// Per axis: the reference's own scale on each, times a tree's model scale (its `BNAM`).
         osg::Vec3f mScale{ 1.f, 1.f, 1.f };
+        /// TES5 and FO4: the reference stands in its full model at every distance (its Has Full LOD flag).
+        bool mHasFullLOD = false;
+        /// TES5 and FO4: the worldspace lists the reference among its large references (`RNAM`).
+        bool mIsLargeRef = false;
 
         /// The gate that says whether it stands in the distance, where a script that runs only while its
         /// cell is active enables or disables it, so the content files' answer is not the game's
