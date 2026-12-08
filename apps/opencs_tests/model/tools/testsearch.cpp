@@ -1,3 +1,11 @@
+#include <cstdint>
+#include <iterator>
+#include <sstream>
+
+#include <gtest/gtest.h>
+
+#include <QUndoStack>
+
 #include <apps/opencs/model/doc/messages.hpp>
 #include <apps/opencs/model/tools/reportmodel.hpp>
 #include <apps/opencs/model/tools/search.hpp>
@@ -7,15 +15,7 @@
 #include <apps/opencs/model/world/nestedcoladapterimp.hpp>
 #include <apps/opencs/model/world/nestedinfocollection.hpp>
 #include <apps/opencs/model/world/refidcollection.hpp>
-
-#include <QUndoStack>
-
 #include <components/esm3/loadgmst.hpp>
-
-#include <gtest/gtest.h>
-
-#include <iterator>
-#include <sstream>
 
 namespace CSMTools
 {
@@ -37,13 +37,13 @@ namespace CSMTools
                 mInfos.addColumn(new ResponseColumn<Info>);
                 mInfos.addColumn(new NestedParentColumn<Info>(
                     Columns::ColumnId_InfoList, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List));
-                const int column = mInfos.getColumns() - 1;
+                const std::int32_t column = mInfos.getColumns() - 1;
                 mInfos.addAdapter({ &mInfos.getColumn(column), new InfoListAdapter });
                 mInfos.getNestableColumn(column)->addColumn(
                     new NestedChildColumn(Columns::ColumnId_ScriptText, ColumnBase::Display_ScriptLines));
 
                 mInfos.addColumn(new NestedParentColumn<Info>(Columns::ColumnId_InfoCondition));
-                const int conditions = mInfos.getColumns() - 1;
+                const std::int32_t conditions = mInfos.getColumns() - 1;
                 mInfos.addAdapter({ &mInfos.getColumn(conditions), new InfoConditionAdapter });
                 mInfos.getNestableColumn(conditions)
                     ->addColumn(
@@ -85,7 +85,7 @@ namespace CSMTools
 
             QModelIndex scriptIndex()
             {
-                const int column = mModel.findColumnIndex(CSMWorld::Columns::ColumnId_InfoList);
+                const std::int32_t column = mModel.findColumnIndex(CSMWorld::Columns::ColumnId_InfoList);
                 return mModel.index(0, 0, mModel.index(0, column));
             }
         };
@@ -245,7 +245,7 @@ namespace CSMTools
 
         TEST_P(SearchTest, preserves_record_state_search)
         {
-            Search search(Search::Type_RecordState, false, static_cast<int>(mInfos.getRecord(0).mState));
+            Search search(Search::Type_RecordState, false, static_cast<std::int32_t>(mInfos.getRecord(0).mState));
             search.configure(&mModel);
             const auto messages = searchRow(search);
             ASSERT_EQ(messages.size(), 1);
@@ -263,7 +263,7 @@ namespace CSMTools
             records.appendBlankRecord(ESM::RefId::stringRefId("activator"), UniversalId::Type_Activator);
             records.appendBlankRecord(ESM::RefId::stringRefId("container"), UniversalId::Type_Container);
             IdTree model(&records, &records);
-            const int column = model.findColumnIndex(Columns::ColumnId_ContainerContent);
+            const std::int32_t column = model.findColumnIndex(Columns::ColumnId_ContainerContent);
             const QModelIndex parent = model.getModelIndex("container", column);
             ASSERT_GT(parent.row(), 0);
             ASSERT_FALSE(model.hasChildren(model.index(0, column)));
@@ -285,7 +285,7 @@ namespace CSMTools
             undoStack.undo();
             EXPECT_EQ(item.data().toString(), "SearchTarget");
 
-            const int blocked = model.findColumnIndex(Columns::ColumnId_Blocked);
+            const std::int32_t blocked = model.findColumnIndex(Columns::ColumnId_Blocked);
             ASSERT_TRUE(model.setData(model.index(parent.row(), blocked), true));
             CSMDoc::Messages blockedMessages(CSMDoc::Message::Severity_Info);
             search.searchRow(&model, parent.row(), blockedMessages);
@@ -306,8 +306,8 @@ namespace CSMTools
             records.appendBlankRecord(ESM::RefId::stringRefId("item_list"), UniversalId::Type_ItemLevelledList);
             IdTree model(&records, &records);
 
-            const int creatureColumn = model.findColumnIndex(Columns::ColumnId_LevelledList);
-            const int itemColumn = creatureColumn + 1;
+            const std::int32_t creatureColumn = model.findColumnIndex(Columns::ColumnId_LevelledList);
+            const std::int32_t itemColumn = creatureColumn + 1;
             ASSERT_EQ(model.getColumnId(itemColumn), Columns::ColumnId_LevelledList);
             const QModelIndex creatureParent = model.getModelIndex("creature_list", creatureColumn);
             const QModelIndex itemParent = model.getModelIndex("item_list", itemColumn);
@@ -369,7 +369,7 @@ namespace CSMTools
             settings.add(setting);
 
             IdTable model(&settings);
-            const auto searchRow = [&model](const Search& search, int row) {
+            const auto searchRow = [&model](const Search& search, std::int32_t row) {
                 CSMDoc::Messages messages(CSMDoc::Message::Severity_Info);
                 search.searchRow(&model, row, messages);
                 return CSMDoc::Messages::Collection(messages.begin(), messages.end());
@@ -426,10 +426,11 @@ namespace CSMTools
             for (const auto& message : messages)
             {
                 std::istringstream stream(message.mHint);
-                char type, separator;
-                int columnId;
+                char type = 0;
+                char separator = 0;
+                std::int32_t columnId = 0;
                 ASSERT_TRUE(static_cast<bool>(stream >> type >> separator >> columnId));
-                const int column = model.findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId));
+                const std::int32_t column = model.findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId));
                 EXPECT_NE(model.headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt(),
                     CSMWorld::ColumnBase::Display_NestedHeader);
             }

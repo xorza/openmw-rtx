@@ -330,12 +330,12 @@ void CSMTools::Search::searchRow(const CSMWorld::IdTableBase* model, std::int32_
 
     CSMWorld::UniversalId id(type, CSMWorld::getString(model->getData(row, mIdColumn)));
 
-    for (std::set<std::int32_t>::const_iterator iter(mColumns.begin()); iter != mColumns.end(); ++iter)
+    for (const std::int32_t searchedColumn : mColumns)
     {
-        QModelIndex index = model->index(row, *iter);
+        QModelIndex index = model->index(row, searchedColumn);
 
         // If the cell does not nest other cells, search only in its content
-        if (model->getColumnDisplay(*iter) != CSMWorld::ColumnBase::Display_NestedHeader)
+        if (model->getColumnDisplay(searchedColumn) != CSMWorld::ColumnBase::Display_NestedHeader)
         {
             searchCell(model, index, id, messages);
             continue;
