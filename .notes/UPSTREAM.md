@@ -490,8 +490,9 @@ and upstream's two Lua storage tests writing there.
 - **Alchemy's filter forgot its selection after each potion** (upstream #8143, the user's yes, 2026-11-21): MyGUI's
   `ComboBox::removeAllItems` drops the selection and keeps the caption, so the wheel stepped from the first item.
   `AlchemyWindow::updateFilters` puts its items back through `Gui::replaceComboBoxItems`
-  (`components/widgets/comboboxitems.hpp`), which keeps the selected item. Cost: a conflict with an upstream edit
-  to `updateFilters`.
+  (`components/widgets/comboboxitems.hpp`), which keeps the selected item. Upstream fixed the same bug in place
+  (b7286417b4, ccb2f3bc9f), and its merge kept the helper with upstream's addition: a selected entry the list no
+  longer holds clears the filter, and the helper empties its caption. Cost: a conflict with an upstream edit to `updateFilters`.
 - **The launcher dropped from the load order every file no data folder held** (upstream #7300, the user's yes,
   2026-11-21): `ContentModel::setContentList` skipped a name it found no file of, so the next save wrote the list
   without it, and a data folder off its drive saved none at all. Such a name now stands as a missing file, checked

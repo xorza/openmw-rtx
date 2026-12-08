@@ -7,7 +7,7 @@
 
 namespace Gui
 {
-    void replaceComboBoxItems(MyGUI::ComboBox& box, std::span<const std::string> items)
+    bool replaceComboBoxItems(MyGUI::ComboBox& box, std::span<const std::string> items)
     {
         const std::size_t selected = box.getIndexSelected();
         const MyGUI::UString chosen = selected == MyGUI::ITEM_NONE ? MyGUI::UString() : box.getItemNameAt(selected);
@@ -17,9 +17,10 @@ namespace Gui
             box.addItem(item);
 
         if (selected == MyGUI::ITEM_NONE)
-            return;
+            return false;
         const std::size_t kept = box.findItemIndexWith(chosen);
-        if (kept != MyGUI::ITEM_NONE)
-            box.setIndexSelected(kept);
+        // Selecting none empties the caption `removeAllItems` left behind, where the item is lost.
+        box.setIndexSelected(kept);
+        return kept == MyGUI::ITEM_NONE;
     }
 }

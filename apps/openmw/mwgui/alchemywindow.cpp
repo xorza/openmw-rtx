@@ -169,8 +169,8 @@ namespace MWGui
                     mAlchemy->removeIngredient(i);
             }
 
-        updateFilters();
         update();
+        updateFilters();
     }
 
     void AlchemyWindow::initFilter()
@@ -187,7 +187,6 @@ namespace MWGui
         }
         else
             mCurrentFilter = FilterType::ByEffect;
-        updateFilters();
         mFilterValue->clearIndexSelected();
         updateFilters();
     }
@@ -234,7 +233,8 @@ namespace MWGui
         }
 
         const std::set<std::string>& shown = mCurrentFilter == FilterType::ByName ? itemNames : itemEffects;
-        Gui::replaceComboBoxItems(*mFilterValue, std::vector<std::string>(shown.begin(), shown.end()));
+        if (Gui::replaceComboBoxItems(*mFilterValue, std::vector<std::string>(shown.begin(), shown.end())))
+            applyFilter({}); // The selected entry is gone, e.g. its last ingredient was used up
     }
 
     void AlchemyWindow::applyFilter(const std::string& filter)
