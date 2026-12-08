@@ -492,7 +492,7 @@ and upstream's two Lua storage tests writing there.
   `AlchemyWindow::updateFilters` puts its items back through `Gui::replaceComboBoxItems`
   (`components/widgets/comboboxitems.hpp`), which keeps the selected item. Upstream fixed the same bug in place
   (b7286417b4, ccb2f3bc9f), and its merge kept the helper with upstream's addition: a selected entry the list no
-  longer holds clears the filter. Cost: a conflict with an upstream edit to `updateFilters`.
+  longer holds clears the filter, and the helper empties its caption. Cost: a conflict with an upstream edit to `updateFilters`.
 - **The launcher dropped from the load order every file no data folder held** (upstream #7300, the user's yes,
   2026-11-21): `ContentModel::setContentList` skipped a name it found no file of, so the next save wrote the list
   without it, and a data folder off its drive saved none at all. Such a name now stands as a missing file, checked

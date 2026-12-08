@@ -38,7 +38,7 @@ void CSMTools::Search::searchTextCell(const CSMWorld::IdTableBase* model, const 
 
         messages.add(id, formatDescription(text, pos, length).toUtf8().data(), hint);
 
-        pos += static_cast<std::int32_t>(search.length());
+        pos += length;
     }
 }
 

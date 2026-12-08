@@ -19,9 +19,8 @@ namespace Gui
         if (selected == MyGUI::ITEM_NONE)
             return false;
         const std::size_t kept = box.findItemIndexWith(chosen);
-        if (kept == MyGUI::ITEM_NONE)
-            return true;
+        // Selecting none empties the caption `removeAllItems` left behind, where the item is lost.
         box.setIndexSelected(kept);
-        return false;
+        return kept == MyGUI::ITEM_NONE;
     }
 }

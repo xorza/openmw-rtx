@@ -234,11 +234,7 @@ namespace MWGui
 
         const std::set<std::string>& shown = mCurrentFilter == FilterType::ByName ? itemNames : itemEffects;
         if (Gui::replaceComboBoxItems(*mFilterValue, std::vector<std::string>(shown.begin(), shown.end())))
-        {
-            // The selected entry is gone, e.g. its last ingredient was used up
-            mFilterValue->clearIndexSelected();
-            applyFilter({});
-        }
+            applyFilter({}); // The selected entry is gone, e.g. its last ingredient was used up
     }
 
     void AlchemyWindow::applyFilter(const std::string& filter)
