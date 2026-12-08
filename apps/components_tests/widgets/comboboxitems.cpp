@@ -38,7 +38,7 @@ namespace Gui
         /// one after the one shown (upstream #8143). With "Burden" of four selected and the list put back whole, it is
         /// still the selection, at 1, and a step down selects "Fortify Health", at 2. MyGUI's own `removeAllItems`
         /// and `addItem` keep "Burden" as the caption with none selected, and the same step selects the first item.
-        /// A selection the new items lack leaves none, and none selected stays none.
+        /// A selection the new items lack leaves none and is answered as lost, and none selected stays none.
         TEST(ComboBoxItemsTest, theSelectedItemStaysSelectedAndTheWheelStepsOnFromIt)
         {
             // A combo box as the game's `MW_ComboBox` lays one out, from the skins the test interface has.
@@ -61,7 +61,7 @@ namespace Gui
 
             MyGUI::ComboBox& kept = makeComboBox(effects);
             kept.setIndexSelected(1);
-            replaceComboBoxItems(kept, effects);
+            EXPECT_FALSE(replaceComboBoxItems(kept, effects));
             EXPECT_EQ(kept.getIndexSelected(), 1u);
             EXPECT_EQ(kept.getCaption(), "Burden");
             wheelDown(kept);
@@ -81,12 +81,12 @@ namespace Gui
             MyGUI::ComboBox& gone = makeComboBox(effects);
             gone.setIndexSelected(1);
             const std::vector<std::string> fewer{ "Blind", "Fortify Health" };
-            replaceComboBoxItems(gone, fewer);
+            EXPECT_TRUE(replaceComboBoxItems(gone, fewer)) << "the selection is lost";
             EXPECT_EQ(gone.getIndexSelected(), MyGUI::ITEM_NONE);
             EXPECT_EQ(gone.getItemCount(), 2u);
 
             MyGUI::ComboBox& none = makeComboBox(effects);
-            replaceComboBoxItems(none, effects);
+            EXPECT_FALSE(replaceComboBoxItems(none, effects)) << "no selection, none lost";
             EXPECT_EQ(none.getIndexSelected(), MyGUI::ITEM_NONE);
         }
     }

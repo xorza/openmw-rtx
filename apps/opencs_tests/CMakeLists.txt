@@ -3,6 +3,7 @@ target_sources(
     openmw-cs-tests
     PRIVATE
         main.cpp
+        model/tools/testsearch.cpp
         model/world/testinfocollection.cpp
         model/world/testrefidcollection.cpp
         model/world/testscripttext.cpp
