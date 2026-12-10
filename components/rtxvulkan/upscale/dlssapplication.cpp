@@ -1,5 +1,7 @@
 #include "dlssapplication.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <span>
@@ -15,14 +17,22 @@ namespace Rtx::Dlss
 {
     namespace
     {
-        /// NGX's messages, into the game's log at the debug level, where a player who asks for
-        /// them finds them: why a feature was refused, which library loaded, what the driver lacks.
+        /// **NGX's lines that say which feature library serves and how, found by NGX's own tags and words**: where it
+        /// found each snippet and which one it loads at which version (`NGXSecureLoadFeature`), the loaded snippet's
+        /// build and model (`NGXInitLog`), and the preset each mode runs. No interface promises them: a line NGX comes
+        /// to word otherwise stays at the debug level, so the log loses it and never says what NGX did not.
+        constexpr std::array<std::string_view, 3> sToldMarkers{
+            "[NGXSecureLoadFeature:", "[NGXInitLog:", " Preset Preset_"
+        };
+
+        /// NGX's messages, into the game's log at `ngxLevelOf`'s level: why a feature was refused, which library
+        /// loaded, what the driver lacks.
         void logNgx(const char* message, Ngx::LoggingLevel, Ngx::Feature)
         {
             std::string_view text(message);
             while (text.ends_with('\n'))
                 text.remove_suffix(1);
-            Log(Debug::Debug) << "NGX: " << text;
+            Log(ngxLevelOf(text)) << "NGX: " << text;
         }
 
         /// The names of the extensions NGX listed, or none where it failed or listed none.
@@ -63,6 +73,13 @@ namespace Rtx::Dlss
                 extensions.mDevice.assign(device, device + deviceCount);
             return extensions;
         }
+    }
+
+    Debug::Level ngxLevelOf(const std::string_view message)
+    {
+        const bool told = std::ranges::any_of(sToldMarkers,
+            [message](const std::string_view marker) { return message.find(marker) != std::string_view::npos; });
+        return told ? Debug::Info : Debug::Debug;
     }
 
     Application::Application(const DlssLibrary::Folders& folders)

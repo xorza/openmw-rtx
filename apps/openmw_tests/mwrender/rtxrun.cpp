@@ -9,6 +9,7 @@
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 
@@ -107,11 +108,14 @@ namespace MWRender
             RunSetup played;
             played.mRun.mValidation.mMarkers = true;
             played.mRun.mValidation.mCheckpoints = false;
+            played.mMirror.mMinSize = 0.025f;
             const std::string build = Rtx::sValidationByDefault ? "" : "never ";
             EXPECT_EQ(describe(played),
                 "backend vulkan, window shown, validation off, markers on, checkpoints off, upscale off by fsr, "
-                "kernels drawing, content store off, video memory as the device states it, resource caches as the "
-                "system's memory leaves them, a build that "
+                "indirect light by 1 bounce ray, the world built to the viewing distance, 0 units, distant statics "
+                "on, min size 0.025, groundcover off, anisotropy 1, gamma 1, environment maps unlit, kernels drawing, "
+                "content store off, video memory as the device states it, resource caches as the system's memory "
+                "leaves them, a build that "
                     + build + "validates by default");
 
             RunSetup measured = played;
@@ -123,15 +127,40 @@ namespace MWRender
             measured.mRun.mValidation.mCheckpoints = true;
             measured.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
             measured.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Dlss;
+            measured.mRun.mProfile.mReconstruction.mSampling.mIndirect = false;
+            measured.mRun.mProfile.mAnisotropy = 8;
+            measured.mRun.mProfile.mGamma = 1.5f;
+            measured.mRun.mProfile.mLitEnvironmentMaps = true;
+            measured.mMirror.mReach = Rtx::LandReach{ .mCells = 6.0f, .mViewingDistance = 7168.0f };
+            measured.mMirror.mDistantStatics = false;
+            measured.mMirror.mGroundcoverReach = 3072.0f;
+            measured.mMirror.mGroundcoverDensity = 0.5f;
+            measured.mMirror.mGroundcoverLampLit = false;
             measured.mKernels = Rtx::KernelSet::Every;
             measured.mContentStore = std::filesystem::path("cache");
             measured.mRun.mMemoryBudget = std::uint64_t{ 4 } << 30;
             measured.mCacheBudget = std::uint64_t{ 512 } << 20;
             EXPECT_EQ(describe(measured),
                 "backend null, window hidden, validation sync with every submit watched, markers off, checkpoints "
-                "on, upscale quality by dlss, kernels every, content store on, video memory held to 4294967296 "
-                "bytes, resource caches held to 536870912 bytes, a build that "
+                "on, upscale quality by dlss, indirect light off, the world built 6 cells out, distant statics off, "
+                "groundcover to 3072 units at density 0.5, not lamp-lit, anisotropy 8, gamma 1.5, environment maps "
+                "lit, kernels every, content store on, video memory held to 4294967296 bytes, resource caches held to "
+                "536870912 bytes, a build that "
                     + build + "validates by default");
+
+            RunSetup lit = measured;
+            lit.mMirror.mGroundcoverLampLit = true;
+            EXPECT_NE(describe(lit).find(", groundcover to 3072 units at density 0.5, lamp-lit, "), std::string::npos)
+                << describe(lit);
+
+            // The light's count and the reach's two sources, each as the run line and a change say them: a count
+            // past one is plural, a fraction of a cell stands as given, and no cells hand the reach to the viewing
+            // distance.
+            EXPECT_EQ(describeIndirectLight(true, 3), "indirect light by 3 bounce rays");
+            EXPECT_EQ(describeIndirectLight(false, 3), "indirect light off");
+            EXPECT_EQ(describeReach({ .mCells = 2.5f, .mViewingDistance = 7168.0f }), "the world built 2.5 cells out");
+            EXPECT_EQ(describeReach({ .mCells = 0.0f, .mViewingDistance = 7168.0f }),
+                "the world built to the viewing distance, 7168 units");
         }
     }
 }

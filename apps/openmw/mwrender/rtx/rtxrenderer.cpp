@@ -180,8 +180,8 @@ namespace MWRender
         // and makes neither the digest's pass nor its buffers.
         options.mReporting = run != nullptr ? Rtx::Reporting::Measured : Rtx::Reporting::Played;
 
-        // Said once: none of it changes while the session runs but the upscale, which the line where the
-        // targets are made says.
+        // Said once: what changes while the session runs is said where it changes, the upscale by the line where
+        // the targets are made and the rest by `processChangedSettings`.
         Log(Debug::Info) << "Ray tracing run: " << describe(setup);
 
         // A switch the player turned on for what this renderer declines is said, with the declaration's
@@ -901,6 +901,21 @@ namespace MWRender
             mPending.mIndirectLighting = settings.mIndirectLighting;
         if (bounceRays)
             mPending.mBounceRays = settings.mBounceRays;
+
+        // **Said as the run line says them**, so the frame times after it read against what drew them. The light
+        // whole where either of its settings moved: a count of bounce rays traces nothing with the light off.
+        std::string changes;
+        const auto add = [&changes](const std::string& change) { changes += (changes.empty() ? "" : ", ") + change; };
+        if (indirect || bounceRays)
+            add(describeIndirectLight(settings.mIndirectLighting, settings.mBounceRays));
+        if (reach)
+            add(describeReach(settings.mMirror.mReach));
+        if (anisotropy)
+            add(describeAnisotropy(settings.mAnisotropy));
+        if (gamma)
+            add(describeGamma(settings.mGamma));
+        if (!changes.empty())
+            Log(Debug::Info) << "Ray tracing settings changed: " << changes;
     }
 
     MyGUI::ITexture& RtxRenderer::freezeFrame() noexcept

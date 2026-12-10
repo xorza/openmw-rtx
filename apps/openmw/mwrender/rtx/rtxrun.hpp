@@ -12,6 +12,7 @@
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
@@ -100,6 +101,13 @@ namespace MWRender
 
     /// What the run was set up with, for the log; said once, where the renderer is made.
     std::string describe(const RunSetup& setup);
+
+    /// The settings the game follows while it runs, as `describe` names them and as a change to one is said
+    /// (`RtxRenderer::processChangedSettings`): one spelling for both, so a log reads one way from start to end.
+    std::string describeIndirectLight(bool indirect, std::uint32_t bounceRays);
+    std::string describeReach(const Rtx::LandReach& reach);
+    std::string describeAnisotropy(std::uint32_t anisotropy);
+    std::string describeGamma(float gamma);
 
     /// `validation` raised to what the environment asks of the layers. The two finer levels are asked for by
     /// name and never on by themselves: each costs far more than the core checks, and the game has no command
