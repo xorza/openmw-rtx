@@ -23,10 +23,12 @@
 #include <apps/openmw/mwgui/mode.hpp>
 #include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwrender/animation.hpp>
+#include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
+#include <apps/openmw/mwworld/timestamp.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loaddial.hpp>
@@ -34,6 +36,9 @@
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/loadsndg.hpp>
 #include <components/esm3/loadsoun.hpp>
+#include <components/esm4/loadaspc.hpp>
+#include <components/esm4/loadsndr.hpp>
+#include <components/esm4/loadsoun.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/sceneutil/textkeymap.hpp>
@@ -63,6 +68,10 @@ namespace MWSound
         constexpr float sSfxFadeInDuration = 1.0f;
         constexpr float sSfxFadeOutDuration = 1.0f;
         constexpr float sSoundCullDistance = 2000.f;
+
+        // TODO: Replace with ESM4 INI settings
+        constexpr float sAmbientFadeInDuration = 2.f;
+        constexpr float sAmbientFadeOutDuration = 10.f;
 
         WaterSoundUpdaterSettings makeWaterSoundUpdaterSettings()
         {
@@ -167,6 +176,9 @@ namespace MWSound
         , mTimePassed(0.f)
         , mLastCell(nullptr)
         , mCurrentRegionSound(nullptr)
+        , mCurrentAcousticSpace(nullptr)
+        , mCurrentAmbientSound(nullptr)
+        , mCurrentAmbientSoundId()
     {
         if (!useSound)
         {
@@ -808,6 +820,24 @@ namespace MWSound
         return false;
     }
 
+    bool SoundManager::isESM4SoundLooping(const ESM::RefId& soundId) const
+    {
+        const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+        const ESM4::SoundReference* soundRef = store.get<ESM4::SoundReference>().search(soundId);
+        if (soundRef == nullptr)
+        {
+            const ESM4::Sound* sound = store.get<ESM4::Sound>().search(soundId);
+            if (sound == nullptr)
+                return false;
+            if (sound->mSoundDescriptor.mIndex != 0)
+                soundRef = store.get<ESM4::SoundReference>().search(sound->mSoundDescriptor);
+            if (soundRef == nullptr)
+                return (sound->mData.mSoundFlags & ESM4::Sound::Flag_Loop) != 0;
+        }
+        const ESM4::SoundReference* refDescriptor = findSoundRefDescriptor(*soundRef);
+        return refDescriptor != nullptr && refDescriptor->mLoopInfo.mLoopType != ESM4::SNDR_LoopType_None;
+    }
+
     bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId) const
     {
         auto snditer = mActiveSounds.find(ptr.mRef);
@@ -990,6 +1020,53 @@ namespace MWSound
             mCurrentRegionSound = playSound(next, 1.0f, 1.0f);
     }
 
+    void SoundManager::updateAmbientSound()
+    {
+        MWBase::World* world = MWBase::Environment::get().getWorld();
+        const MWWorld::ConstPtr player = world->getPlayerPtr();
+        const MWWorld::Cell* cell = player.getCell()->getCell();
+        const ESM4::AcousticSpace* space = cell->getAcousticSpace();
+
+        // Preserve the acoustic space if the cell doesn't have one
+        if (space == nullptr)
+            space = mCurrentAcousticSpace;
+        mCurrentAcousticSpace = space;
+
+        ESM::FormId nextId;
+        if (space != nullptr && !space->mAmbientLoopSounds.empty())
+        {
+            nextId = space->mAmbientLoopSounds[0];
+            if (!space->mIsInterior && space->mAmbientLoopSounds.size() >= 4)
+            {
+                const float hour = world->getTimeStamp().getHour();
+                const std::size_t slot = hour < 5 ? 3
+                    : hour < 8                    ? 0
+                    : hour < 18                   ? 1
+                    : hour < 20                   ? 2
+                                                  : 3; // FNV splits sounds by time-of-day
+                if (!space->mAmbientLoopSounds[slot].isZeroOrUnset())
+                    nextId = space->mAmbientLoopSounds[slot];
+            }
+        }
+
+        if (nextId == mCurrentAmbientSoundId)
+            return;
+        mCurrentAmbientSoundId = nextId;
+
+        if (mCurrentAmbientSound != nullptr)
+            mCurrentAmbientSound->setFade(sAmbientFadeOutDuration, 0.0f, Play_FadeExponential | Play_StopAtFadeEnd);
+
+        if (nextId.isZeroOrUnset())
+            mCurrentAmbientSound = nullptr;
+        else
+            mCurrentAmbientSound = playSound(ESM::RefId(nextId), 1.0f, 1.0f, Type::Sfx, PlayMode::Loop, 0.0f);
+
+        if (mCurrentAmbientSound == nullptr)
+            return;
+        mCurrentAmbientSound->setFade(0.0f, 0.0f);
+        mCurrentAmbientSound->setFade(sAmbientFadeInDuration, 1.0f, Play_FadeExponential);
+    }
+
     void SoundManager::updateWaterSound()
     {
         MWBase::World* world = MWBase::Environment::get().getWorld();
@@ -1146,6 +1223,11 @@ namespace MWSound
                         mUnderwaterSound = nullptr;
                     if (sound == mNearWaterSound)
                         mNearWaterSound = nullptr;
+                    if (sound == mCurrentAmbientSound)
+                    {
+                        mCurrentAmbientSound = nullptr;
+                        mCurrentAmbientSoundId = ESM::FormId();
+                    }
                     mSoundBuffers.release(*sndidx->second);
                     sndidx = snditer->second.mList.erase(sndidx);
                 }
@@ -1254,6 +1336,8 @@ namespace MWSound
                 streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
         }
 
+        if (state != MWBase::StateManager::State_NoGame)
+            updateAmbientSound();
         updateSounds(duration);
         if (state != MWBase::StateManager::State_NoGame)
         {
@@ -1436,6 +1520,9 @@ namespace MWSound
         mActiveSounds.clear();
         mUnderwaterSound = nullptr;
         mNearWaterSound = nullptr;
+        mCurrentAcousticSpace = nullptr;
+        mCurrentAmbientSound = nullptr;
+        mCurrentAmbientSoundId = ESM::FormId();
 
         for (SaySoundMap::value_type& snd : mSaySoundsQueue)
             mOutput->finishStream(snd.second.mStream.get());

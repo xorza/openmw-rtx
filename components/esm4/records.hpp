@@ -1,5 +1,7 @@
 #pragma once
 
+#include <components/esm4/loadsopm.hpp>
+
 #include "loadachr.hpp"
 #include "loadacti.hpp"
 #include "loadalch.hpp"

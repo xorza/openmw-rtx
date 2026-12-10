@@ -627,6 +627,7 @@ target_sources(
         esm4/loadsgst.cpp
         esm4/loadslgm.cpp
         esm4/loadsndr.cpp
+        esm4/loadsopm.cpp
         esm4/loadsoun.cpp
         esm4/loadstat.cpp
         esm4/loadtact.cpp
@@ -719,6 +720,7 @@ target_sources(
                 esm4/loadsgst.hpp
                 esm4/loadslgm.hpp
                 esm4/loadsndr.hpp
+                esm4/loadsopm.hpp
                 esm4/loadsoun.hpp
                 esm4/loadstat.hpp
                 esm4/loadtact.hpp
@@ -882,6 +884,7 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
+        loadinglistener/asynclistener.cpp
         loadinglistener/reporter.cpp
     PUBLIC
         FILE_SET HEADERS

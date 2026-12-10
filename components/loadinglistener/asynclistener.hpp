@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <mutex>
 #include <optional>
-#include <string>
+#include <string_view>
+#include <vector>
 
 #include "loadinglistener.hpp"
 
@@ -17,49 +19,25 @@ namespace Loading
         {
         }
 
-        void setLabel(const std::string& label, bool important) override
-        {
-            std::scoped_lock guard(mMutex);
-            mLabelUpdate = label;
-            mImportantLabel = important;
-        }
-
-        void setProgressRange(std::size_t range) override
-        {
-            std::scoped_lock guard(mMutex);
-            mRangeUpdate = range;
-            // The progress belongs to the previous range
-            mProgressUpdate = std::nullopt;
-        }
-
-        void setProgress(std::size_t value) override
-        {
-            std::scoped_lock guard(mMutex);
-            mProgressUpdate = value;
-        }
+        void setLabel(std::string_view label, bool important) override;
+        void setStages(const std::vector<Stage>& stages) override;
+        void startStage() override;
+        void setItems(std::size_t count, ItemBar bar) override;
+        void startItem(std::string_view name, std::size_t range) override;
+        void setProgressRange(std::size_t range) override;
+        void setProgress(std::size_t value) override;
 
         void increaseProgress(std::size_t increase) override { /* not implemented */ }
 
-        void update()
-        {
-            std::scoped_lock guard(mMutex);
-            if (mLabelUpdate)
-                mBaseListener.setLabel(*mLabelUpdate, mImportantLabel);
-            if (mRangeUpdate)
-                mBaseListener.setProgressRange(*mRangeUpdate);
-            if (mProgressUpdate)
-                mBaseListener.setProgress(*mProgressUpdate);
-            mLabelUpdate = std::nullopt;
-            mRangeUpdate = std::nullopt;
-            mProgressUpdate = std::nullopt;
-        }
+        void update();
 
     private:
+        void addCall(std::function<void(Listener&)>&& call);
+        void addRangeStart(std::function<void(Listener&)>&& call);
+
         Listener& mBaseListener;
         std::mutex mMutex;
-        std::optional<std::string> mLabelUpdate;
-        bool mImportantLabel = false;
-        std::optional<std::size_t> mRangeUpdate;
+        std::vector<std::function<void(Listener&)>> mCalls;
         std::optional<std::size_t> mProgressUpdate;
     };
 }

@@ -25,7 +25,7 @@ namespace MWRender
             std::vector<std::size_t> mIncreases;
             std::uint32_t mSets = 0;
 
-            void setLabel(const std::string& label, bool /*important*/) override { mLabel = label; }
+            void setLabel(const std::string_view label, bool /*important*/) override { mLabel = label; }
             void setNote(const std::string_view note) override { mNotes.emplace_back(note); }
             void setProgressRange(const std::size_t range) override { mRanges.push_back(range); }
             void setProgress(std::size_t /*value*/) override { ++mSets; }

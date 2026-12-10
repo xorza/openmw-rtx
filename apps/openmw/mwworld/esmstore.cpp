@@ -417,6 +417,7 @@ namespace MWWorld
                 case ESM::REC_MSTT4:
                 case ESM::REC_NPC_4:
                 case ESM::REC_SCOL4:
+                case ESM::REC_SOUN4:
                 case ESM::REC_STAT4:
                 case ESM::REC_TERM4:
                 case ESM::REC_TREE4:
@@ -432,9 +433,6 @@ namespace MWWorld
 
     void ESMStore::load(ESM::ESMReader& esm, Loading::Listener* listener, ESM::Dialogue*& dialogue)
     {
-        if (listener != nullptr)
-            listener->setProgressRange(::EsmLoader::fileProgress);
-
         // Loop through all records
         while (esm.hasMoreRecs())
         {
@@ -514,8 +512,6 @@ namespace MWWorld
 
     void ESMStore::loadESM4(ESM4::Reader& reader, Loading::Listener* listener)
     {
-        if (listener != nullptr)
-            listener->setProgressRange(::EsmLoader::fileProgress);
         auto visitorRec = [this, listener](ESM4::Reader& r) {
             bool result = ESMStoreImp::readRecord(r, *this);
             if (listener != nullptr)
