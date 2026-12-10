@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <string>
 
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/rtx/common/jobprogress.hpp>
@@ -16,7 +15,7 @@ namespace MWRender
         if (progress.isDone())
             return ScreenWait::Done;
 
-        listener.setLabel(std::string(ask.mLabel));
+        listener.setLabel(ask.mLabel);
         if (!ask.mNote.empty())
             listener.setNote(ask.mNote);
         listener.setProgressRange(progress.mCount);
