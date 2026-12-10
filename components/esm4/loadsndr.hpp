@@ -41,7 +41,7 @@ namespace ESM4
     class Reader;
     class Writer;
 
-    enum SoundDescriptorType
+    enum SoundDescriptorType : std::uint32_t
     {
         SNDR_Type_Standard = 0x1EEF540A, // TES5, FO4
         SNDR_Type_Compound = 0x54651A43, // FO4

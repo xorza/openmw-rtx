@@ -1,7 +1,5 @@
 #pragma once
 
-#include <components/esm4/loadsopm.hpp>
-
 #include "loadachr.hpp"
 #include "loadacti.hpp"
 #include "loadalch.hpp"
@@ -72,6 +70,7 @@
 #include "loadsgst.hpp"
 #include "loadslgm.hpp"
 #include "loadsndr.hpp"
+#include "loadsopm.hpp"
 #include "loadsoun.hpp"
 #include "loadstat.hpp"
 #include "loadtact.hpp"

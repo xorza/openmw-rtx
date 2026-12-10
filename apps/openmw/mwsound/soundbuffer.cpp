@@ -20,7 +20,7 @@
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
-#include <components/vfs/recursivedirectoryiterator.hpp>
+#include <components/vfs/recursivedirectoryiterator.hpp> // IWYU pragma: keep: the range whole, which a call returns by value
 
 #include "ffmpegdecoder.hpp"
 
@@ -42,7 +42,7 @@ namespace MWSound
         // ESM4 static attenuation is in hundredths of a dB
         float calculateVolumeFromStaticAttenuation(std::int32_t staticAttenuation)
         {
-            return std::pow(10.f, -staticAttenuation / 2000.f);
+            return std::pow(10.f, static_cast<float>(-staticAttenuation) / 2000.f);
         }
 
         std::pair<float, float> calculateESM4Distances(float minDistance, float maxDistance)
@@ -62,7 +62,7 @@ namespace MWSound
         // TES4/FO3/FNV sound paths can be folders of variations instead of single files
         VFS::Path::Normalized getESM4SoundPath(std::string_view fileOrFolder)
         {
-            if (!fileOrFolder.ends_with("/") && !fileOrFolder.ends_with("\\"))
+            if (!fileOrFolder.ends_with('/') && !fileOrFolder.ends_with('\\'))
                 return correctESM4SoundPath(fileOrFolder);
 
             const VFS::Path::Normalized folder = soundDir / VFS::Path::toNormalized(fileOrFolder);
@@ -76,7 +76,7 @@ namespace MWSound
             }
             if (variations.empty())
                 return {};
-            return variations[Misc::Rng::rollDice(static_cast<std::int32_t>(variations.size()))];
+            return variations[Misc::Rng::rollDice(variations.size())];
         }
 
         struct AudioParams
@@ -296,8 +296,8 @@ namespace MWSound
         // TES4, FO3, FNV
         VFS::Path::Normalized path
             = sound.mSoundFileOrFolder.empty() ? VFS::Path::Normalized() : getESM4SoundPath(sound.mSoundFileOrFolder);
-        const auto [min, max]
-            = calculateESM4Distances(sound.mData.mMinAttenuation * 5.f, sound.mData.mMaxAttenuation * 100.f);
+        const auto [min, max] = calculateESM4Distances(static_cast<float>(sound.mData.mMinAttenuation) * 5.f,
+            static_cast<float>(sound.mData.mMaxAttenuation) * 100.f);
 
         SoundBuffer& sfx = mSoundBuffers.emplace_back(
             std::move(path), calculateVolumeFromStaticAttenuation(sound.mData.mStaticAttenuation), min, max);
@@ -314,7 +314,7 @@ namespace MWSound
         if (const ESM4::SoundReference* played = findSoundRefDescriptor(sound))
         {
             const std::vector<std::string>& variations = played->mAlternateSoundFiles;
-            path = correctESM4SoundPath(variations[Misc::Rng::rollDice(static_cast<std::int32_t>(variations.size()))]);
+            path = correctESM4SoundPath(variations[Misc::Rng::rollDice(variations.size())]);
             volume = calculateVolumeFromStaticAttenuation(played->mData.mStaticAttenuation);
 
             const auto& outputModels = MWBase::Environment::get().getESMStore()->get<ESM4::SoundOutputModel>();

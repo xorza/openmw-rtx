@@ -1,5 +1,4 @@
-#ifndef ESM4_SOPM_H
-#define ESM4_SOPM_H
+#pragma once
 
 #include <cstdint>
 #include <string>
@@ -34,7 +33,7 @@ namespace ESM4
     struct SoundOutputModel // TES5, FO4
     {
         ESM::FormId mId; // from the header
-        std::uint32_t mFlags; // from the header, see enum type RecordFlag for details
+        std::uint32_t mFlags{}; // from the header, see enum type RecordFlag for details
 
         std::string mEditorId;
 
@@ -54,5 +53,3 @@ namespace ESM4
         static constexpr ESM::RecNameInts sRecordId = ESM::RecNameInts::REC_SOPM4;
     };
 }
-
-#endif // ESM4_SOPM_H

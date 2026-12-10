@@ -102,7 +102,7 @@ namespace MWGui
             MyGUI::Widget* current = widgets.current();
             findTextBoxParts(current);
 
-            MyGUI::TextBox* textBox = current->castType<MyGUI::TextBox>(false);
+            auto* textBox = current->castType<MyGUI::TextBox>(false);
             if (textBox == nullptr || !textBox->isUserString("LoadingParts"))
                 continue;
 
