@@ -4,12 +4,19 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
+#include <numeric>
+#include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include <MyGUI_EditBox.h>
 #include <MyGUI_ScrollBar.h>
 #include <MyGUI_TextBox.h>
+#include <MyGUI_TextIterator.h>
 #include <MyGUI_Types.h>
+#include <MyGUI_UString.h>
 #include <osg/FrameStamp>
 #include <osg/Stats>
 
@@ -21,6 +28,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/misc/strings/algorithm.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
@@ -55,8 +63,14 @@ namespace MWGui
         getWidget(mSplashImage, "Splash");
 
         mProgressBar->setScrollViewPage(1);
+        constexpr std::size_t smallestRangeWithTrack = 2;
+        mProgressBar->setScrollRange(smallestRangeWithTrack);
 
         findSplashScreens();
+
+        findTextBoxParts(mMainWidget);
+        if (!mLoadingText->isUserString("LoadingParts"))
+            mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
     }
 
     LoadingScreen::~LoadingScreen() {}
@@ -80,11 +94,93 @@ namespace MWGui
             Log(Debug::Warning) << "Warning: no splash screens found!";
     }
 
-    void LoadingScreen::setLabel(const std::string& label, bool important)
+    void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget)
+    {
+        MyGUI::EnumeratorWidgetPtr widgets = widget->getEnumerator();
+        while (widgets.next())
+        {
+            MyGUI::Widget* current = widgets.current();
+            findTextBoxParts(current);
+
+            auto* textBox = current->castType<MyGUI::TextBox>(false);
+            if (textBox == nullptr || !textBox->isUserString("LoadingParts"))
+                continue;
+
+            std::vector<std::string_view> names;
+            Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
+
+            TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
+            for (std::string_view name : names)
+            {
+                if (const std::optional<TextPart> part = parseTextPart(name))
+                    textBoxParts.mParts.push_back(*part);
+                else if (!name.empty())
+                    Log(Debug::Warning) << "Unknown part '" << name << "' of the loading text";
+            }
+        }
+    }
+
+    std::optional<LoadingScreen::TextPart> LoadingScreen::parseTextPart(std::string_view name)
+    {
+        if (name == "Stage")
+            return TextPart::Stage;
+        if (name == "Label")
+            return TextPart::Label;
+        if (name == "Counter")
+            return TextPart::Counter;
+        if (name == "Item")
+            return TextPart::Item;
+        return std::nullopt;
+    }
+
+    void LoadingScreen::setLabel(std::string_view label, bool important)
     {
         mImportantLabel = important;
+        mLabel = label;
+        clearItems();
 
-        mLoadingText->setCaptionWithReplacing(label);
+        updateText();
+    }
+
+    std::string LoadingScreen::getText(const std::vector<TextPart>& parts) const
+    {
+        std::string text;
+        const auto append = [&](std::string_view partText) {
+            if (partText.empty())
+                return;
+            if (!text.empty())
+                text += ' ';
+            text += partText;
+        };
+
+        for (TextPart part : parts)
+        {
+            switch (part)
+            {
+                case TextPart::Stage:
+                    if (mStartedStages > 0)
+                        append(mStages[mStartedStages - 1].mLabel);
+                    break;
+                case TextPart::Label:
+                    append(mLabel);
+                    break;
+                case TextPart::Counter:
+                    if (mItemCount > 0)
+                        append(std::format("{}/{}", mStartedItems, mItemCount));
+                    break;
+                case TextPart::Item:
+                    append(MyGUI::TextIterator::toTagsString(mItemName).asUTF8());
+                    break;
+            }
+        }
+        return text;
+    }
+
+    void LoadingScreen::updateText()
+    {
+        for (const TextBoxParts& textBoxParts : mTextBoxParts)
+            textBoxParts.mTextBox->setCaptionWithReplacing(getText(textBoxParts.mParts));
+
         std::int32_t padding = mLoadingBox->getWidth() - mLoadingText->getWidth();
         MyGUI::IntSize size(mLoadingText->getTextSize().width + padding, mLoadingBox->getHeight());
         size.width = std::max(300, size.width);
@@ -125,6 +221,12 @@ namespace MWGui
         const std::int32_t height = mNoteText->getTextSize().height + padding.height;
         mNoteBox->setCoord(
             mMainWidget->getWidth() / 2 - width / 2, mLoadingBox->getTop() - gap - height, width, height);
+    }
+
+    void LoadingScreen::clearItems()
+    {
+        mItemName.clear();
+        setItems(0, Loading::ItemBar::PerItem);
     }
 
     void LoadingScreen::setVisible(bool visible)
@@ -176,7 +278,7 @@ namespace MWGui
             // we may still want to show the label if the caller requested it
             if (mImportantLabel)
             {
-                MWBase::Environment::get().getWindowManager()->messageBox(mLoadingText->getCaption());
+                MWBase::Environment::get().getWindowManager()->messageBox(mLabel);
                 mImportantLabel = false;
             }
         }
@@ -190,6 +292,8 @@ namespace MWGui
 
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Loading);
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_LoadingWallpaper);
+
+        setStages({});
     }
 
     void LoadingScreen::changeWallpaper()
@@ -210,34 +314,98 @@ namespace MWGui
 
     void LoadingScreen::setProgressRange(std::size_t range)
     {
-        mProgressBar->setScrollRange(range + 1);
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(0);
+        mProgressRange = range;
         mProgress = 0;
+        updateProgressBar();
     }
 
     void LoadingScreen::setProgress(std::size_t value)
     {
         // skip expensive update if there isn't enough visible progress
         if (mProgressBar->getWidth() <= 0
-            || value - mProgress < mProgressBar->getScrollRange() / static_cast<std::size_t>(mProgressBar->getWidth()))
+            || value - mProgress < (mProgressRange + 1) / static_cast<std::size_t>(mProgressBar->getWidth()))
             return;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setScrollPosition(0);
-        mProgressBar->setTrackSize(static_cast<std::int32_t>(static_cast<float>(value)
-            / static_cast<float>(mProgressBar->getScrollRange()) * static_cast<float>(mProgressBar->getLineSize())));
+        updateProgressBar();
         draw();
     }
 
     void LoadingScreen::increaseProgress(std::size_t increase)
     {
-        mProgressBar->setScrollPosition(0);
         std::size_t value = mProgress + increase;
-        value = std::min(value, mProgressBar->getScrollRange() - 1);
+        value = std::min(value, mProgressRange);
         mProgress = value;
-        mProgressBar->setTrackSize(static_cast<std::int32_t>(static_cast<float>(value)
-            / static_cast<float>(mProgressBar->getScrollRange()) * static_cast<float>(mProgressBar->getLineSize())));
+        updateProgressBar();
+        draw();
+    }
+
+    float LoadingScreen::getBarFill() const
+    {
+        float fill = static_cast<float>(mProgress) / static_cast<float>(mProgressRange + 1);
+
+        if (mItemBar == Loading::ItemBar::Shared && mStartedItems > 0 && mItemCount > 0)
+        {
+            const std::size_t itemIndex = std::min(mStartedItems, mItemCount) - 1;
+            fill = (static_cast<float>(itemIndex) + fill) / static_cast<float>(mItemCount);
+        }
+
+        if (mStartedStages == 0)
+            return fill;
+
+        const auto addWeight = [](float weight, const Loading::Stage& stage) { return weight + stage.mWeight; };
+        const auto currentStage = mStages.begin() + static_cast<std::ptrdiff_t>(mStartedStages - 1);
+        const float finishedWeight = std::accumulate(mStages.begin(), currentStage, 0.f, addWeight);
+        const float totalWeight = std::accumulate(mStages.begin(), mStages.end(), 0.f, addWeight);
+        if (totalWeight <= 0.f)
+            return fill;
+
+        return (finishedWeight + currentStage->mWeight * fill) / totalWeight;
+    }
+
+    void LoadingScreen::updateProgressBar()
+    {
+        const std::int32_t lineSize = mProgressBar->getLineSize();
+        const std::int32_t largestVisibleTrack = lineSize - 1;
+        mProgressBar->setScrollPosition(0);
+        mProgressBar->setTrackSize(
+            std::min(static_cast<std::int32_t>(getBarFill() * static_cast<float>(lineSize)), largestVisibleTrack));
+    }
+
+    void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages)
+    {
+        if (mNestedLoadingCount > 1)
+            return;
+
+        mStages = stages;
+        mStartedStages = 0;
+        clearItems();
+    }
+
+    void LoadingScreen::startStage()
+    {
+        if (mNestedLoadingCount > 1 || mStartedStages == mStages.size())
+            return;
+
+        ++mStartedStages;
+        setLabel({}, false);
+        setProgressRange(0);
+    }
+
+    void LoadingScreen::setItems(std::size_t count, Loading::ItemBar bar)
+    {
+        mItemCount = count;
+        mItemBar = bar;
+        mStartedItems = 0;
+    }
+
+    void LoadingScreen::startItem(std::string_view name, std::size_t range)
+    {
+        mItemName = name;
+        ++mStartedItems;
+
+        updateText();
+        setProgressRange(range);
         draw();
     }
 
@@ -256,8 +424,7 @@ namespace MWGui
         {
             // bump the delay by the current progress - i.e. if during the initial delay the loading
             // has almost finished, no point showing the loading screen now
-            diff -= static_cast<double>(
-                static_cast<float>(mProgress) / static_cast<float>(mProgressBar->getScrollRange()) * 100.f);
+            diff -= static_cast<double>(getBarFill() * 100.f);
         }
 
         if (!mShowWallpaper && diff < static_cast<double>(initialDelay * 1000))

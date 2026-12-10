@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <unordered_map>
 
@@ -28,6 +30,8 @@ namespace VFS
 namespace MWSound
 {
     class SoundBufferPool;
+
+    const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& soundRef, std::int32_t depth = 0);
 
     class SoundBuffer
     {

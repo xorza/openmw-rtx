@@ -70,6 +70,7 @@
 #include "loadsgst.hpp"
 #include "loadslgm.hpp"
 #include "loadsndr.hpp"
+#include "loadsopm.hpp"
 #include "loadsoun.hpp"
 #include "loadstat.hpp"
 #include "loadtact.hpp"

@@ -3,8 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <osg/Timer>
 #include <osg/ref_ptr>
@@ -36,10 +38,14 @@ namespace MWGui
         LoadingScreen& operator=(const LoadingScreen&) = delete;
 
         /// Overridden from Loading::Listener, see the Loading::Listener documentation for usage details
-        void setLabel(const std::string& label, bool important) override;
+        void setLabel(std::string_view label, bool important) override;
         void setNote(std::string_view note) override;
         void loadingOn() override;
         void loadingOff() override;
+        void setStages(const std::vector<Loading::Stage>& stages) override;
+        void startStage() override;
+        void setItems(std::size_t count, Loading::ItemBar bar) override;
+        void startItem(std::string_view name, std::size_t range) override;
         void setProgressRange(std::size_t range) override;
         void setProgress(std::size_t value) override;
         void increaseProgress(std::size_t increase = 1) override;
@@ -53,6 +59,20 @@ namespace MWGui
         void copyNextFrame();
 
     private:
+        enum class TextPart
+        {
+            Stage,
+            Label,
+            Counter,
+            Item,
+        };
+
+        struct TextBoxParts
+        {
+            MyGUI::TextBox* mTextBox;
+            std::vector<TextPart> mParts;
+        };
+
         void findSplashScreens();
         bool needToDrawLoadingScreen();
 
@@ -76,6 +96,19 @@ namespace MWGui
         std::int32_t mNestedLoadingCount;
 
         std::size_t mProgress;
+        std::size_t mProgressRange = 0;
+
+        std::vector<Loading::Stage> mStages;
+        std::size_t mStartedStages = 0;
+
+        std::string mLabel;
+
+        std::string mItemName;
+        std::size_t mStartedItems = 0;
+        std::size_t mItemCount = 0;
+        Loading::ItemBar mItemBar = Loading::ItemBar::PerItem;
+
+        std::vector<TextBoxParts> mTextBoxParts;
 
         bool mShowWallpaper;
 
@@ -92,6 +125,15 @@ namespace MWGui
         std::vector<std::string> mSplashScreens;
 
         void changeWallpaper();
+
+        void findTextBoxParts(MyGUI::Widget* widget);
+        static std::optional<TextPart> parseTextPart(std::string_view name);
+        std::string getText(const std::vector<TextPart>& parts) const;
+        void updateText();
+        void clearItems();
+
+        float getBarFill() const;
+        void updateProgressBar();
 
         void draw();
     };
