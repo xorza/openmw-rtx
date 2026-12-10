@@ -2,10 +2,12 @@
 
 #include <array>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/debug/debuglog.hpp>
 #include <components/dlss/dlss.hpp>
 #include <components/rtxvulkan/device/driverprofile.hpp>
 
@@ -55,6 +57,11 @@ namespace Rtx::Dlss
         std::wstring mDataPath;
         Ngx::FeatureCommonInfo mCommon{};
     };
+
+    /// The level an NGX message goes into the game's log at: Info for the lines that say which feature library serves
+    /// and how, where a player's log carries them, and Debug for the rest, which repeat every folder and configuration
+    /// file NGX looks in at every feature.
+    Debug::Level ngxLevelOf(std::string_view message);
 
     /// The project identifier NGX files DLSS's model and over-the-air updates under. It is a
     /// GUID-like custom-engine id, not an NVIDIA application id; any stable id of the fork's own
