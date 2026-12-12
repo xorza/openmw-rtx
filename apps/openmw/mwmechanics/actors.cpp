@@ -28,6 +28,7 @@
 #include <components/esm3/loadgmst.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadstat.hpp>
+#include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
@@ -216,7 +217,8 @@ namespace
                         creature.getRefData().getPosition().asVec3());
 
                 MWBase::Environment::get().getSoundManager()->playSound3D(
-                    creature.getRefData().getPosition().asVec3(), ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f);
+                    Misc::Convert::toGlm(creature.getRefData().getPosition().asVec3()),
+                    ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f);
                 return; // remove to get vanilla behaviour
             }
         }
