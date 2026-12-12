@@ -17,7 +17,6 @@
 
 #include <components/lua/shapes/box.hpp>
 #include <components/misc/color.hpp>
-#include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
 #include <components/misc/strings/algorithm.hpp>
 

@@ -6,7 +6,6 @@
 #include <apps/openmw/mwlua/types/usertypeutil.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/esm3/loadsoun.hpp>
-#include <components/misc/convert.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/pathutil.hpp>

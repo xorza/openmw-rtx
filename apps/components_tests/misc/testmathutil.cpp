@@ -8,7 +8,7 @@
 
 #include <glm/gtc/quaternion.hpp>
 
-#include <components/misc/glmio.hpp>
+#include <components/misc/glmio.hpp> // IWYU pragma: keep: glm's operator<<, which a failure message's template calls
 #include <components/misc/math.hpp>
 #include <components/misc/mathutil.hpp>
 

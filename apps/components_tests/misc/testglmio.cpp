@@ -3,10 +3,10 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/io_utils>
+#include <osg/io_utils> // IWYU pragma: keep: the osg types' operator<<, which toString's template calls
 
 #include <components/misc/convert.hpp>
-#include <components/misc/glmio.hpp>
+#include <components/misc/glmio.hpp> // IWYU pragma: keep: the glm types' operator<<, which the templates here call
 
 namespace
 {
