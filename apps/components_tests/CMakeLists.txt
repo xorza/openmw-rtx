@@ -70,6 +70,7 @@ target_sources(
         misc/testconvertglm.cpp
         misc/testendianness.cpp
         misc/testglmexperimental.cpp
+        misc/testglmio.cpp
         misc/testmathutil.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp

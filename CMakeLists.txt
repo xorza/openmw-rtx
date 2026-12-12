@@ -38,7 +38,7 @@ include(cmake/Links.cmake)
 # set is named from Git (`omw`), and the version names its commit. The copyright year is the earliest the
 # programs state: a commit of a later year states its own (`cmake/GitVersion.cmake`).
 set(OPENMW_COPYRIGHT_YEAR "2026")
-set(OPENMW_LUA_API_REVISION 166)
+set(OPENMW_LUA_API_REVISION 167)
 set(OPENMW_POSTPROCESSING_API_REVISION 5)
 set(OPENMW_DOC_BASEURL "https://openmw.readthedocs.io/en/")
 if(NOT EXISTS "${PROJECT_SOURCE_DIR}/.git")

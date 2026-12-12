@@ -57,6 +57,7 @@ target_sources(
         mwscript/testscripts.cpp
         mwscript/visibilitygates.cpp
         mwsound/testheadcache.cpp
+        mwsound/testsound.cpp
         mwsound/testwarmqueue.cpp
         mwworld/testcellpreloader.cpp
         mwworld/testdatetimemanager.cpp
