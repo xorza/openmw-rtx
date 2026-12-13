@@ -38,5 +38,7 @@ namespace MWRender
         void updateParts();
         void updatePartsTES4(const ESM4::Npc& traits);
         void updatePartsTES5(const ESM4::Npc& traits);
+
+        osg::ref_ptr<osg::Group> mHeadSpace;
     };
 }

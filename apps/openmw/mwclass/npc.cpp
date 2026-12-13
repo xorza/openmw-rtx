@@ -9,7 +9,6 @@
 #include <MyGUI_TextIterator.h>
 #include <MyGUI_UString.h>
 
-#include <apps/openmw/mwbase/dialoguemanager.hpp>
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
@@ -730,14 +729,12 @@ namespace MWClass
             return;
         }
 
-        bool hasDamage = false;
         bool hasHealthDamage = false;
         float healthDamage = 0.f;
         for (auto& [stat, damage] : damages)
         {
             if (damage < 0.001f)
                 continue;
-            hasDamage = true;
 
             if (stat == "health")
             {
@@ -762,17 +759,6 @@ namespace MWClass
         }
 
         react();
-
-        if (hasDamage && !attacker.isEmpty())
-        {
-            // 'ptr' is losing health. Play a 'hit' voiced dialog entry if not already saying
-            // something, alert the character controller, scripts, etc.
-            const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-            std::int32_t chance = store.get<ESM::GameSetting>().find("iVoiceHitOdds")->mValue.getInteger();
-            auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-            if (Misc::Rng::roll0to99(prng) < chance)
-                MWBase::Environment::get().getDialogueManager()->say(ptr, ESM::RefId::stringRefId("hit"));
-        }
 
         if (hasHealthDamage && healthDamage > 0.0f)
         {

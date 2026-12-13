@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <apps/openmw/mwbase/dialoguemanager.hpp>
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
@@ -490,6 +491,14 @@ namespace MWLua
                     self.ptr().getClass().onHit(self.ptr(), damages, weaponId, attackerPtr, successful, sourceType);
                 },
                 "HitAction");
+        };
+
+        actor["_voiceHit"] = [context](const SelfObject& self) {
+            context.mLuaManager->addAction(
+                [self = Object(self)] {
+                    MWBase::Environment::get().getDialogueManager()->say(self.ptr(), ESM::RefId::stringRefId("hit"));
+                },
+                "VoiceHitAction");
         };
 
         actor["setKnockedDown"] = [context](const Object& object, bool value) {

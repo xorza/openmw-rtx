@@ -89,6 +89,7 @@ namespace Resource
                 "Keyframe",
                 "BSShader Material",
                 "SPT",
+                "FaceGen",
                 "Groundcover Chunk",
                 "Object Chunk",
                 "Terrain Chunk",

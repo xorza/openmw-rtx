@@ -41,6 +41,11 @@ target_sources(
         esmloader/record.cpp
         esmterrain/testgridsampling.cpp
         fallback/validate.cpp
+        fg/testfgctl.cpp
+        fg/testfgegm.cpp
+        fg/testfgegt.cpp
+        fg/testfgshape.cpp
+        fg/testfgtri.cpp
         files/constrainedfilestream.cpp
         files/conversiontests.cpp
         files/hash.cpp
@@ -99,6 +104,7 @@ target_sources(
         resource/systemsampler.cpp
         resource/systemshare.cpp
         resource/testcolladastream.cpp
+        resource/testfgfilemanager.cpp
         resource/testmultiobjectcache.cpp
         resource/testobjectcache.cpp
         resource/testresourcesystem.cpp
@@ -136,6 +142,7 @@ target_sources(
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
+                fg/writer.hpp
                 nif/node.hpp
                 rtx/support/allocations.hpp
 )
