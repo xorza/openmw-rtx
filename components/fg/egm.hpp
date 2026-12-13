@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_EGM_H
-#define OPENMW_COMPONENTS_FG_EGM_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -47,5 +46,3 @@ namespace Fg
     // Throws std::runtime_error if the file is malformed or truncated
     Egm readEgm(Files::IStreamPtr&& stream);
 }
-
-#endif

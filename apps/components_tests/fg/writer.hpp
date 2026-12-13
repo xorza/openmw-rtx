@@ -1,5 +1,4 @@
-#ifndef OPENMW_TEST_SUITE_FG_WRITER_H
-#define OPENMW_TEST_SUITE_FG_WRITER_H
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -35,5 +34,3 @@ namespace Fg
         Files::IStreamPtr makeStream() const { return std::make_unique<std::istringstream>(mData); }
     };
 }
-
-#endif

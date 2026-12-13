@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_EGT_H
-#define OPENMW_COMPONENTS_FG_EGT_H
+#pragma once
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +37,7 @@ namespace Fg
     {
         struct Mode
         {
-            float mScale;
+            float mScale = 0;
             std::vector<std::int8_t> mValues; // R image, G image, B image
         };
 
@@ -52,5 +51,3 @@ namespace Fg
     // Throws std::runtime_error if the file is malformed or truncated
     Egt readEgt(Files::IStreamPtr&& stream);
 }
-
-#endif

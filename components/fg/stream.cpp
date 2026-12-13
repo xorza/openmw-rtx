@@ -47,10 +47,10 @@ namespace Fg
         Files::BinaryStream::readArray(std::span(type));
         const std::string_view typeStr(type.data(), type.size());
 
-        for (auto it = types.begin(); it != types.end(); ++it)
+        for (const auto& [magic, fileType] : types)
         {
-            if (it->first == typeStr)
-                return it->second;
+            if (magic == typeStr)
+                return fileType;
         }
         return FileType::Unknown;
     }
@@ -66,10 +66,10 @@ namespace Fg
         return std::string(chars.data(), chars.size() - 1);
     }
 
-    void Stream::skip(std::size_t length)
+    void Stream::skipChecked(std::size_t length)
     {
         mStream->ignore(static_cast<std::streamsize>(length));
-        if (static_cast<std::size_t>(mStream->gcount()) != length)
+        if (std::cmp_not_equal(mStream->gcount(), length))
             throw std::runtime_error("Fg::Stream: unexpected end of file");
     }
 

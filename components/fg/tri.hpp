@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_TRI_H
-#define OPENMW_COMPONENTS_FG_TRI_H
+#pragma once
 
 #include <string>
 #include <string_view>
@@ -54,5 +53,3 @@ namespace Fg
 
     Tri readTri(Files::IStreamPtr&& stream);
 }
-
-#endif

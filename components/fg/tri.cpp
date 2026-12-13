@@ -48,12 +48,12 @@ namespace Fg
         const std::size_t numLabelledVertices = tri.read<std::uint32_t>();
         const std::size_t numLabelledSurfacePoints = tri.read<std::uint32_t>();
         const std::size_t numTextureCoordinates = tri.read<std::uint32_t>();
-        const std::uint32_t extensionInfo = tri.read<std::uint32_t>();
+        const auto extensionInfo = tri.read<std::uint32_t>();
         const std::size_t numLabelledDiffMorphs = tri.read<std::uint32_t>();
         const std::size_t numLabelledStatMorphs = tri.read<std::uint32_t>();
         const std::size_t numTotalStatMorphVertices = tri.read<std::uint32_t>();
 
-        tri.skip(16); // Reserved
+        tri.skipChecked(16); // Reserved
 
         if (numVertices == 0)
             throw std::runtime_error("Fg::readTri: no vertices");
@@ -74,24 +74,24 @@ namespace Fg
             statMorphVertices.push_back(tri.read<osg::Vec3f>());
 
         // Triangles, quads, labels, and texture coords are unused.
-        tri.skip(numTriangles * 3 * sizeof(std::int32_t));
-        tri.skip(numQuads * 4 * sizeof(std::int32_t));
+        tri.skipChecked(numTriangles * 3 * sizeof(std::int32_t));
+        tri.skipChecked(numQuads * 4 * sizeof(std::int32_t));
         for (std::size_t i = 0; i < numLabelledVertices; ++i)
         {
-            tri.skip(sizeof(std::int32_t));
+            tri.skipChecked(sizeof(std::int32_t));
             tri.readString();
         }
         for (std::size_t i = 0; i < numLabelledSurfacePoints; ++i)
         {
-            tri.skip(sizeof(std::int32_t) + 3 * sizeof(float));
+            tri.skipChecked(sizeof(std::int32_t) + 3 * sizeof(float));
             tri.readString();
         }
         if ((extensionInfo & 0x01) != 0)
         {
             if (numTextureCoordinates == 0)
-                tri.skip(numVertices * 2 * sizeof(float));
+                tri.skipChecked(numVertices * 2 * sizeof(float));
             else
-                tri.skip(numTextureCoordinates * 2 * sizeof(float)
+                tri.skipChecked(numTextureCoordinates * 2 * sizeof(float)
                     + (numTriangles * 3 + numQuads * 4) * sizeof(std::int32_t));
         }
 
@@ -99,13 +99,13 @@ namespace Fg
         {
             Tri::Morph& morph = result.mMorphs.emplace_back();
             morph.mLabel = tri.readString();
-            const float scale = tri.read<float>();
+            const auto scale = tri.read<float>();
 
             tri.checkRead(numVertices * sizeof(osg::Vec3s));
             morph.mOffsets.reserve(numVertices);
             for (std::size_t v = 0; v < numVertices; ++v)
             {
-                const osg::Vec3s offset = tri.read<osg::Vec3s>();
+                const auto offset = tri.read<osg::Vec3s>();
                 morph.mOffsets.push_back(osg::Vec3f(offset.x(), offset.y(), offset.z()) * scale);
             }
         }
@@ -123,7 +123,7 @@ namespace Fg
 
             for (std::size_t j = 0; j < numAffected; ++j, ++target)
             {
-                const std::uint32_t index = tri.read<std::uint32_t>();
+                const auto index = tri.read<std::uint32_t>();
                 if (index >= numVertices)
                     throw std::runtime_error("Fg::readTri: stat morph vertex index out of range");
                 morph.mOffsets[index] = statMorphVertices[target] - result.mVertices[index];

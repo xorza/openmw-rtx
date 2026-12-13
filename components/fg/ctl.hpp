@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_CTL_H
-#define OPENMW_COMPONENTS_FG_CTL_H
+#pragma once
 
 #include <array>
 #include <cstdint>
@@ -80,5 +79,3 @@ namespace Fg
 
     Ctl readCtl(Files::IStreamPtr&& stream);
 }
-
-#endif

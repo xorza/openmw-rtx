@@ -1,12 +1,11 @@
-#ifndef OPENMW_COMPONENTS_FG_FACE_H
-#define OPENMW_COMPONENTS_FG_FACE_H
+#pragma once
 
-#include <components/vfs/pathutil.hpp>
+#include <vector>
 
 #include <osg/Node>
 #include <osg/ref_ptr>
 
-#include <vector>
+#include <components/vfs/pathutil.hpp>
 
 namespace Resource
 {
@@ -40,5 +39,3 @@ namespace Fg
 
     Face buildFace(const FaceBlueprint& blueprint, Resource::ResourceSystem& resources);
 }
-
-#endif

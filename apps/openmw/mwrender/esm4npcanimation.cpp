@@ -64,52 +64,55 @@ namespace MWRender
         return modelPaths;
     }
 
-    static Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
+    namespace
     {
-        Fg::FaceBlueprint blueprint;
-        const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
-        blueprint.mSymShape
-            = Fg::addCoefficients(femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients,
-                traits.mSymShapeModeCoefficients);
-        blueprint.mAsymShape
-            = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
-                traits.mAsymShapeModeCoefficients);
-
-        const auto addPart = [&](VFS::Path::NormalizedView model) {
-            if (!model.empty())
-                blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(model) });
-        };
-
-        // Oblivion genders share head parts, but later games have female-specific
-        const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
-        for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
-            addPart(VFS::Path::Normalized(bodyPart.mMesh));
-        if (!traits.mHair.isZeroOrUnset())
+        Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& race, bool isFemale)
         {
-            const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
-            if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
-                addPart(hair->mModel.getNormalized());
-            else
-                Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
+            Fg::FaceBlueprint blueprint;
+            const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
+            blueprint.mSymShape
+                = Fg::addCoefficients(femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients,
+                    traits.mSymShapeModeCoefficients);
+            blueprint.mAsymShape
+                = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
+                    traits.mAsymShapeModeCoefficients);
+
+            const auto addPart = [&](VFS::Path::NormalizedView model) {
+                if (!model.empty())
+                    blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(model) });
+            };
+
+            // Oblivion genders share head parts, but later games have female-specific
+            const bool femaleHead = isFemale && !race.mHeadPartsFemale.empty();
+            for (const ESM4::Race::BodyPart& bodyPart : (femaleHead ? race.mHeadPartsFemale : race.mHeadParts))
+                addPart(VFS::Path::Normalized(bodyPart.mMesh));
+            if (!traits.mHair.isZeroOrUnset())
+            {
+                const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
+                if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(traits.mHair))
+                    addPart(hair->mModel.getNormalized());
+                else
+                    Log(Debug::Error) << "Hair not found: " << ESM::RefId(traits.mHair);
+            }
+            return blueprint;
         }
-        return blueprint;
-    }
 
-    static osg::Group* makeUnrotatedHead(
-        osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
-    {
-        const auto head = nodeMap.find(headNode);
-        if (head == nodeMap.end())
-            return nullptr;
+        osg::Group* makeUnrotatedHead(
+            osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode)
+        {
+            const auto head = nodeMap.find(headNode);
+            if (head == nodeMap.end())
+                return nullptr;
 
-        const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
-        if (paths.empty())
-            return nullptr;
+            const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
+            if (paths.empty())
+                return nullptr;
 
-        const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
-        osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
-        head->second->addChild(resHead);
-        return resHead.get();
+            const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
+            osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
+            head->second->addChild(resHead);
+            return resHead.get();
+        }
     }
 
     ESM4NpcAnimation::ESM4NpcAnimation(

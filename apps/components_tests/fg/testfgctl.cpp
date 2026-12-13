@@ -1,11 +1,12 @@
-#include <components/fg/ctl.hpp>
-
-#include <gtest/gtest.h>
-
+#include <array>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#include <gtest/gtest.h>
+
+#include <components/fg/ctl.hpp>
 
 #include "writer.hpp"
 
@@ -25,7 +26,7 @@ namespace Fg
             w.mData.append("FRCTL001");
             w.write<std::uint32_t>(11);
             w.write<std::uint32_t>(12);
-            for (std::uint32_t numModes : { 2, 1, 1, 0 })
+            for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 2, 1, 1, 0 })
                 w.write(numModes);
 
             w.write<std::uint32_t>(2);
@@ -48,11 +49,11 @@ namespace Fg
         Writer makeCtl()
         {
             Writer w = makeCtlHeader();
-            for (int group = 0; group < 5; ++group)
+            for (std::int32_t group = 0; group < 5; ++group)
             {
-                const float base = 100.f * group;
-                for (int i = 1; i <= 10; ++i)
-                    w.write(base + i);
+                const float base = 100.f * static_cast<float>(group);
+                for (std::int32_t i = 1; i <= 10; ++i)
+                    w.write(base + static_cast<float>(i));
             }
             return w;
         }
@@ -113,7 +114,7 @@ namespace Fg
             w.mData.append("FRCTL001");
             w.write<std::uint32_t>(11);
             w.write<std::uint32_t>(12);
-            for (std::uint32_t numModes : { 0, 0, 0, 0 })
+            for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 0, 0, 0, 0 })
                 w.write(numModes);
             w.write<std::uint32_t>(1);
             w.write<std::uint32_t>(0xffffffff);

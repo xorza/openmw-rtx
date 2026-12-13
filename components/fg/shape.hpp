@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_SHAPE_H
-#define OPENMW_COMPONENTS_FG_SHAPE_H
+#pragma once
 
 #include <vector>
 
@@ -46,5 +45,3 @@ namespace Fg
     bool morphVertices(osg::Vec3Array& vertices, const Egm& egm, const std::vector<float>& symCoefficients,
         const std::vector<float>& asymCoefficients);
 }
-
-#endif

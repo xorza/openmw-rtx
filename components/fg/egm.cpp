@@ -49,19 +49,19 @@ namespace Fg
         const std::size_t numAsymMorphModes = egm.read<std::uint32_t>();
         result.mGeometryBasisVersion = egm.read<std::uint32_t>();
 
-        egm.skip(40); // Reserved
+        egm.skipChecked(40); // Reserved
 
         const std::size_t modeSize = result.mNumVertices * sizeof(osg::Vec3s);
         const auto readModes = [&](std::size_t numModes, std::vector<std::vector<osg::Vec3f>>& modes) {
             modes.reserve(numModes);
             for (std::size_t j = 0; j < numModes; ++j)
             {
-                const float scale = egm.read<float>();
+                const auto scale = egm.read<float>();
                 std::vector<osg::Vec3f>& mode = modes.emplace_back();
                 mode.reserve(result.mNumVertices);
                 for (std::size_t v = 0; v < result.mNumVertices; ++v)
                 {
-                    const osg::Vec3s value = egm.read<osg::Vec3s>();
+                    const auto value = egm.read<osg::Vec3s>();
                     mode.push_back(osg::Vec3f(value.x(), value.y(), value.z()) * scale);
                 }
             }

@@ -48,7 +48,7 @@ namespace Fg
         const std::size_t numAsymTextureModes = egt.read<std::uint32_t>();
         result.mTextureBasisVersion = egt.read<std::uint32_t>();
 
-        egt.skip(36); // Reserved
+        egt.skipChecked(36); // Reserved
 
         const std::size_t modeSize = 3 * result.mNumRows * result.mNumColumns; // * sizeof(std::int8_t)
         const auto readModes = [&](std::size_t numModes, std::vector<Egt::Mode>& modes) {

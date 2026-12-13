@@ -22,8 +22,7 @@
 
   cc9cii cc9c@iinet.net.au
 */
-#ifndef OPENMW_COMPONENTS_FG_STREAM_H
-#define OPENMW_COMPONENTS_FG_STREAM_H
+#pragma once
 
 #include <algorithm>
 #include <cstddef>
@@ -77,10 +76,9 @@ namespace Fg
             }
         }
 
-        void skip(std::size_t length);
+        // Skips `length` bytes, throwing where the file ends before them, which the base's `skip` lets pass
+        void skipChecked(std::size_t length);
 
         void checkRead(std::size_t length);
     };
 }
-
-#endif
