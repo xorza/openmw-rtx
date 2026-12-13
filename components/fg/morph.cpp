@@ -1,18 +1,18 @@
 #include "morph.hpp"
 
-#include "egm.hpp"
-#include "shape.hpp"
+#include <format>
+#include <functional>
+
+#include <osg/Geometry>
+#include <osg/NodeVisitor>
 
 #include <components/resource/fgfilemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/sceneutil/riggeometry.hpp>
 #include <components/vfs/manager.hpp>
 
-#include <osg/Geometry>
-#include <osg/NodeVisitor>
-
-#include <format>
-#include <functional>
+#include "egm.hpp"
+#include "shape.hpp"
 
 namespace Fg
 {

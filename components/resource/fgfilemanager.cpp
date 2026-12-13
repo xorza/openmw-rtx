@@ -24,6 +24,7 @@
 */
 #include "fgfilemanager.hpp"
 
+#include <cstdint>
 #include <exception>
 #include <optional>
 
@@ -83,7 +84,7 @@ namespace Resource
         return get<Fg::Ctl, Fg::readCtl>(path, VFS::Path::ExtensionView("ctl"));
     }
 
-    void FgFileManager::reportStats(unsigned int frameNumber, osg::Stats* stats) const
+    void FgFileManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const
     {
         Resource::reportStats("FaceGen", frameNumber, mCache->getStats(), *stats);
     }

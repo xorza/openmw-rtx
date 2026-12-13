@@ -1,10 +1,10 @@
-#include <components/fg/ctl.hpp>
-#include <components/fg/egm.hpp>
-#include <components/fg/shape.hpp>
+#include <vector>
 
 #include <gtest/gtest.h>
 
-#include <vector>
+#include <components/fg/ctl.hpp>
+#include <components/fg/egm.hpp>
+#include <components/fg/shape.hpp>
 
 namespace Fg
 {

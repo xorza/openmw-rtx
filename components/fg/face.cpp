@@ -1,13 +1,13 @@
 #include "face.hpp"
 
-#include "morph.hpp"
-
 #include <osg/MatrixTransform>
 #include <osg/NodeVisitor>
 
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/skeleton.hpp>
+
+#include "morph.hpp"
 
 namespace Fg
 {

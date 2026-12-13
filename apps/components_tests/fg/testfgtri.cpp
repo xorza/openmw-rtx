@@ -1,9 +1,9 @@
-#include <components/fg/tri.hpp>
+#include <cstdint>
+#include <stdexcept>
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
-#include <stdexcept>
+#include <components/fg/tri.hpp>
 
 #include "writer.hpp"
 
@@ -46,7 +46,7 @@ namespace Fg
                 w.write(i);
             for (std::int32_t i : { 0, 1, 2, 3 })
                 w.write(i);
-            for (int i = 0; i < 4 * 2; ++i)
+            for (std::int32_ti = 0; i < 4 * 2; ++i)
                 w.write(0.5f);
             for (std::int32_t i : { 0, 1, 2, 0, 2, 3 })
                 w.write(i);
@@ -55,12 +55,12 @@ namespace Fg
 
             w.writeString("Blink");
             w.write(0.5f);
-            for (int i : { 0, 0, 0, 0, 0, 0, 2, 4, 6, 0, 0, 0 })
+            for (std::int32_ti : { 0, 0, 0, 0, 0, 0, 2, 4, 6, 0, 0, 0 })
                 w.write<std::int16_t>(static_cast<std::int16_t>(i));
 
             w.writeString("SkinnyMorph");
             w.write(1.f);
-            for (int i = 0; i < 4 * 3; ++i)
+            for (std::int32_ti = 0; i < 4 * 3; ++i)
                 w.write<std::int16_t>(1);
 
             w.writeString("LookUp");
@@ -85,7 +85,7 @@ namespace Fg
                 w.write(uv);
             w.writeString("Blink");
             w.write(1.f);
-            for (int i : { 1, 2, 3 })
+            for (std::int32_ti : { 1, 2, 3 })
                 w.write<std::int16_t>(static_cast<std::int16_t>(i));
             const Tri tri = readTri(w.makeStream());
             ASSERT_EQ(tri.mMorphs.size(), 1u);
@@ -97,7 +97,7 @@ namespace Fg
         {
             TriWriter w;
             w.writeHeader(3, 1, 1, 2, 1, 1, 0, 0);
-            for (int i = 0; i < 9; ++i)
+            for (std::int32_ti = 0; i < 9; ++i)
                 w.write(0.f);
             for (std::int32_t i : { 0, 1, 2, 0, 1, 2, 0 })
                 w.write(i);
@@ -107,7 +107,7 @@ namespace Fg
                 w.write(i);
             w.writeString("Blink");
             w.write(1.f);
-            for (int i : { 0, 0, 0, 0, 0, 0, 4, 5, 6 })
+            for (std::int32_ti : { 0, 0, 0, 0, 0, 0, 4, 5, 6 })
                 w.write<std::int16_t>(static_cast<std::int16_t>(i));
             const Tri tri = readTri(w.makeStream());
             ASSERT_EQ(tri.mMorphs.size(), 1u);
@@ -144,13 +144,13 @@ namespace Fg
         {
             TriWriter w;
             w.writeHeader(1, 0, 0, 0, 0, 2, 0, 0);
-            for (int i = 0; i < 3; ++i)
+            for (std::int32_ti = 0; i < 3; ++i)
                 w.write(0.f);
             for (float scale : { 1.f, 2.f })
             {
                 w.writeString("NoseType9");
                 w.write(scale);
-                for (int i = 0; i < 3; ++i)
+                for (std::int32_ti = 0; i < 3; ++i)
                     w.write<std::int16_t>(1);
             }
 
@@ -163,11 +163,11 @@ namespace Fg
         {
             TriWriter w;
             w.writeHeader(1, 0, 0, 0, 0, 1, 0, 0);
-            for (int i = 0; i < 3; ++i)
+            for (std::int32_ti = 0; i < 3; ++i)
                 w.write(0.f);
             w.writeString("");
             w.write(1.f);
-            for (int i = 0; i < 3; ++i)
+            for (std::int32_ti = 0; i < 3; ++i)
                 w.write<std::int16_t>(0);
 
             const Tri tri = readTri(w.makeStream());
@@ -200,7 +200,7 @@ namespace Fg
         {
             TriWriter w;
             w.writeHeader(1, 0, 0, 0, 0, 1, 0, 0);
-            for (int i = 0; i < 3; ++i)
+            for (std::int32_ti = 0; i < 3; ++i)
                 w.write(0.f);
             w.write<std::uint32_t>(0xffffffff);
             w.mData.append("Blink");
@@ -211,7 +211,7 @@ namespace Fg
         {
             TriWriter w;
             w.writeHeader(1, 0, 0, 0, 0, 0, 1, 1);
-            for (int i = 0; i < 6; ++i)
+            for (std::int32_ti = 0; i < 6; ++i)
                 w.write(0.f);
             w.writeString("LookUp");
             w.write<std::uint32_t>(1);
