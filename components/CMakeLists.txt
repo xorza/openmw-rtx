@@ -105,6 +105,30 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
+        fg/ctl.cpp
+        fg/egm.cpp
+        fg/egt.cpp
+        fg/face.cpp
+        fg/morph.cpp
+        fg/shape.cpp
+        fg/stream.cpp
+        fg/tri.cpp
+    PUBLIC
+        FILE_SET HEADERS
+            FILES
+                fg/ctl.hpp
+                fg/egm.hpp
+                fg/egt.hpp
+                fg/face.hpp
+                fg/morph.hpp
+                fg/shape.hpp
+                fg/stream.hpp
+                fg/tri.hpp
+)
+
+target_sources(
+    openmw-components
+    PRIVATE
         bsa/ba2dx10file.cpp
         bsa/ba2file.cpp
         bsa/ba2gnrlfile.cpp
@@ -1153,6 +1177,7 @@ target_sources(
         resource/cachestats.cpp
         resource/entrybytes.cpp
         resource/errormarker.cpp
+        resource/fgfilemanager.cpp
         resource/foreachbulletobject.cpp
         resource/imageheader.cpp
         resource/imagemanager.cpp
@@ -1176,6 +1201,7 @@ target_sources(
                 resource/entrybytes.hpp
                 resource/heldbytes.hpp
                 resource/errormarker.hpp
+                resource/fgfilemanager.hpp
                 resource/foreachbulletobject.hpp
                 resource/imageheader.hpp
                 resource/imagemanager.hpp
