@@ -40,16 +40,16 @@ namespace MWPhysics
             explicit ContactCollectionCallback(const btCollisionObject& me, const osg::Vec3f& velocity)
                 : mVelocity(Misc::Convert::toBullet(velocity))
             {
+                assert(isActor(&me));
                 m_collisionFilterGroup = me.getBroadphaseHandle()->m_collisionFilterGroup;
-                m_collisionFilterMask = me.getBroadphaseHandle()->m_collisionFilterMask & ~CollisionType_Projectile;
+                m_collisionFilterMask = me.getBroadphaseHandle()->m_collisionFilterMask
+                    & ~(CollisionType_Projectile | CollisionType_Actor);
             }
 
-            btScalar addSingleResult(btManifoldPoint& contact, const btCollisionObjectWrapper* colObj0Wrap,
-                std::int32_t /*partId0*/, std::int32_t /*index0*/, const btCollisionObjectWrapper* colObj1Wrap,
+            btScalar addSingleResult(btManifoldPoint& contact, const btCollisionObjectWrapper* /*colObj0Wrap*/,
+                std::int32_t /*partId0*/, std::int32_t /*index0*/, const btCollisionObjectWrapper* /*colObj1Wrap*/,
                 std::int32_t /*partId1*/, std::int32_t /*index1*/) override
             {
-                if (isActor(colObj0Wrap->getCollisionObject()) && isActor(colObj1Wrap->getCollisionObject()))
-                    return 0.0;
                 // ignore overlap if we're moving in the same direction as it would push us out (don't change this to
                 // >=, that would break detection when not moving)
                 if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0)
