@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <LinearMath/btIDebugDraw.h>
+#include <LinearMath/btIDebugDraw.h> // IWYU pragma: keep: the drawer whole, which the unique_ptr the nullptr becomes deletes
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwclass/static.hpp>
