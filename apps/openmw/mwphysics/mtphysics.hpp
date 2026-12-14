@@ -51,6 +51,10 @@ namespace MWPhysics
 
         void resetSimulation(const ActorMap& actors);
 
+        // Scripted collisions expire once per render frame, including frames with no physics step.
+        void advanceCollisionFrame() { mCollisionFrame.fetch_add(1, std::memory_order_relaxed); }
+        std::uint32_t getCollisionFrame() const { return mCollisionFrame.load(std::memory_order_relaxed); }
+
         // Thread safe wrappers
         void rayTest(const btVector3& rayFromWorld, const btVector3& rayToWorld,
             btCollisionWorld::RayResultCallback& resultCallback) const;
@@ -122,6 +126,7 @@ namespace MWPhysics
         mutable std::mutex mUpdateAabbMutex;
 
         std::uint32_t mFrameNumber;
+        std::atomic<std::uint32_t> mCollisionFrame{ 0 };
 
         std::uint32_t mPrevStepCount;
         Misc::BudgetMeasurement mBudget;

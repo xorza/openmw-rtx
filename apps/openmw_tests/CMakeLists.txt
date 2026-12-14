@@ -16,6 +16,7 @@ target_sources(
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
+        mwphysics/testscriptedcollisions.cpp
         mwphysics/trace.cpp
         mwrender/classmasks.cpp
         mwrender/contentmodels.cpp
