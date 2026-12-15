@@ -9,12 +9,12 @@
 
 namespace Rtx
 {
-    /// A tree over a shape's triangles, for the two questions `ShapeFold` asks of a pocket: what a
+    /// A tree over a shape's triangles, for the questions `ShapeFold` asks of a pocket: what a
     /// short ray leaving a triangle meets first among the triangles turned to face it, through the
     /// boxes, and the generalized winding number at a point, through the dipole each node stands
     /// for when it is far enough off (Barill, Dickson, Schmidt, Levin and Jacobson, "Fast Winding
-    /// Numbers for Soups and Clouds", 2018). Built again for every shape, into buffers kept between
-    /// them.
+    /// Numbers for Soups and Clouds", 2018); and which triangles stand near one, for `SlabCover` to
+    /// ask whether they cover it. Built again for every shape, into buffers kept between them.
     class PocketTree
     {
     public:
@@ -44,6 +44,9 @@ namespace Rtx
         /// The generalized winding number of the whole shape at `point`: exact near it, and each
         /// far node's dipole beyond.
         double windingAt(const osg::Vec3f& point);
+
+        /// Fills `into` with the triangles with an area whose boxes touch `box`, in no set order.
+        void touching(const osg::BoundingBoxf& box, std::vector<std::uint32_t>& into);
 
     private:
         struct Node

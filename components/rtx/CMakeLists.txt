@@ -208,6 +208,7 @@ openmw_rtx_layer(
         preprocess/shape/pockettree.cpp
         preprocess/shape/shapefold.cpp
         preprocess/shape/shapepass.cpp
+        preprocess/shape/slabcover.cpp
         preprocess/sourceindex.cpp
         preprocess/stampedrecords.cpp
         preprocess/texelreads.cpp
@@ -234,6 +235,7 @@ openmw_rtx_layer(
         preprocess/shape/probetable.hpp
         preprocess/shape/shapefold.hpp
         preprocess/shape/shapepass.hpp
+        preprocess/shape/slabcover.hpp
         preprocess/sourceindex.hpp
         preprocess/stampedrecords.hpp
         preprocess/texelreads.hpp

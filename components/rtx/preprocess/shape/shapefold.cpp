@@ -61,6 +61,19 @@ namespace Rtx
         /// centroid first among them: half, so a triangle that only grazes one stays.
         constexpr std::uint8_t sWallSamples = 2;
 
+        /// The box triangle `t` stands in, grown by `reach` on every side: where a triangle that
+        /// covers it within `reach` along its normal has to reach into.
+        osg::BoundingBoxf reachOf(
+            std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t, float reach)
+        {
+            osg::BoundingBoxf box;
+            for (std::uint32_t which = 0; which < 3; ++which)
+                box.expandBy(positions[indices[3 * t + which]]);
+            box._min -= osg::Vec3f(reach, reach, reach);
+            box._max += osg::Vec3f(reach, reach, reach);
+            return box;
+        }
+
         /// Keeps the triangles of `indices` that `dropped` does not name, in their order, compacting
         /// it in place.
         template <class Dropped>
@@ -170,18 +183,23 @@ namespace Rtx
         // In file order, so of two walls across from each other the one the file wrote first is
         // the one that stays, as a twin's does.
         mPocketDropped.assign(count, 0);
+        mSheathed.assign(count, Sheathed::Unasked);
         bool dropped = false;
-        for (std::size_t t = 0; t < count; ++t)
+        for (std::uint32_t t = 0; t < count; ++t)
         {
             if (mPocketSamples[t] < sWallSamples)
                 continue;
             for (std::uint32_t at = mAcrossStarts[t]; at < mAcrossStarts[t + 1]; ++at)
             {
                 const std::uint32_t other = mAcross[at];
-                if (other < t && mPocketSamples[other] >= sWallSamples && mPocketDropped[other] == 0)
+                if (other < t && mPocketSamples[other] >= sWallSamples && mPocketDropped[other] == 0
+                    && sheathed(positions, indices, other, reach))
                 {
-                    mPocketDropped[t] = 1;
-                    dropped = true;
+                    if (coveredByWhatStays(positions, indices, t, reach))
+                    {
+                        mPocketDropped[t] = 1;
+                        dropped = true;
+                    }
                     break;
                 }
             }
@@ -190,6 +208,36 @@ namespace Rtx
         if (dropped)
             compactTriangles(indices, [&](std::size_t t) { return mPocketDropped[t] != 0; });
         return dropped;
+    }
+
+    bool ShapeFold::sheathed(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
+        const std::uint32_t t, const float reach)
+    {
+        if (mSheathed[t] == Sheathed::Unasked)
+        {
+            mTree.touching(reachOf(positions, indices, t, reach), mNear);
+            mCovers.clear();
+            for (const std::uint32_t near : mNear)
+                if (near != t)
+                    mCovers.push_back(near);
+            mSheathed[t] = mCover.covers(positions, indices, t, mCovers, reach) ? Sheathed::Yes : Sheathed::No;
+        }
+        return mSheathed[t] == Sheathed::Yes;
+    }
+
+    bool ShapeFold::coveredByWhatStays(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
+        const std::uint32_t t, const float reach)
+    {
+        mTree.touching(reachOf(positions, indices, t, reach), mNear);
+        mCovers.clear();
+        for (const std::uint32_t near : mNear)
+        {
+            const bool stayed = near < t && mPocketDropped[near] == 0;
+            const bool staysForGood = near > t && mPocketSamples[near] < sWallSamples;
+            if (stayed || staysForGood)
+                mCovers.push_back(near);
+        }
+        return mCover.covers(positions, indices, t, mCovers, reach);
     }
 
     FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices)

@@ -184,7 +184,7 @@ namespace Rtx
                 Recorded{ "converted colour", ConversionPass::sVersions[0], digestOf(convertedColour) },
             };
             const std::array recorded{
-                Recorded{ "shape", 5, 0xfe8b49f90aed1c6d },
+                Recorded{ "shape", 6, 0xfe8b49f90aed1c6d },
                 Recorded{ "file facts", 4, 0xfc2f46fb54ca4255 },
                 Recorded{ "normal chain", 8, 0x49e28ea38c0ba847 },
                 Recorded{ "data chain", 8, 0x6bf8b7518c018d9e },

@@ -255,4 +255,36 @@ namespace Rtx
         }
         return sum / (4.0 * std::numbers::pi);
     }
+
+    void PocketTree::touching(const osg::BoundingBoxf& box, std::vector<std::uint32_t>& into)
+    {
+        into.clear();
+        if (mNodes.empty())
+            return;
+
+        mStack.assign(1, 0u);
+        while (!mStack.empty())
+        {
+            const Node& node = mNodes[mStack.back()];
+            mStack.pop_back();
+            if (!node.mBox.intersects(box))
+                continue;
+
+            if (node.mCount == 0)
+            {
+                mStack.insert(mStack.end(), { node.mFirst, node.mFirst + 1 });
+                continue;
+            }
+
+            for (std::uint32_t at = node.mFirst; at < node.mFirst + node.mCount; ++at)
+            {
+                const std::uint32_t t = mOrder[at];
+                osg::BoundingBoxf own;
+                for (std::int32_t which = 0; which < 3; ++which)
+                    own.expandBy(corner(t, which));
+                if (own.intersects(box))
+                    into.push_back(t);
+            }
+        }
+    }
 }

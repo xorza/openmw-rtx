@@ -63,7 +63,7 @@ namespace Rtx
         };
 
         static constexpr ContentPassId sPass = ContentPassId::Shape;
-        static constexpr std::uint32_t sVersion = 5;
+        static constexpr std::uint32_t sVersion = 6;
 
         static void digest(const Input& input, ContentStore::Digest& digest);
         void run(const Input& input, Output& output);

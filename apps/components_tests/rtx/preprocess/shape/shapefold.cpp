@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -12,11 +13,14 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/BoundingBox>
 #include <osg/Vec3f>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/pockettree.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
+#include <components/rtx/preprocess/shape/slabcover.hpp>
 
 namespace Rtx
 {
@@ -167,6 +171,15 @@ namespace Rtx
         /// either finds the other. Two quads a hundred across, two apart, are a pocket; the same pair ten across is a
         /// small thing's form, its reach being five hundredths of its 14.3-unit diagonal, 0.72 units; twelve apart is
         /// wider than the eight units any pocket stands.
+        ///
+        /// **And the two walls are one cloth's sheets, each over the other everywhere** (`SlabCover`), the reach here
+        /// 0.05 x 141.4 = 7.07. A strip 45 across two units over a wall a hundred across is not: written first, every
+        /// sample of the wall's lower right triangle opens on it, but the strip covers only part of the triangle, and
+        /// dropping it would leave the rest a hole. Written second, the strip faces a wall it covers only part of,
+        /// which is no second sheet of it — a pipe's back before a room's wall. And a wall the walls under it cover
+        /// only with a later one's help stays, since that later wall might yet go: the left wall reaches x = 30, the
+        /// right wall from there to 50, and each triangle of the wall over both runs past x = 30. The right wall goes
+        /// over it instead, being the later of the two and covered by it.
         TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth)
         {
             struct Case
@@ -207,6 +220,32 @@ namespace Rtx
             const QuadShape wide = pocket(100.0f, 12.0f, false);
             cases.push_back({ "two walls further apart than a pocket", wide, wide.mIndices });
 
+            const auto strip = [](bool stripFirst) {
+                QuadShape shape;
+                const auto addStrip = [&] {
+                    shape.addQuad(osg::Vec3f(-5.0f, -40.0f, 2.0f), osg::Vec3f(40.0f, -40.0f, 2.0f),
+                        osg::Vec3f(40.0f, 5.0f, 2.0f), osg::Vec3f(-5.0f, 5.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, -1.0f));
+                };
+                if (stripFirst)
+                    addStrip();
+                shape.addLevel(100.0f, 0.0f, 1.0f);
+                if (!stripFirst)
+                    addStrip();
+                return shape;
+            };
+            const QuadShape stripOver = strip(true);
+            cases.push_back({ "a wall a strip covers only part of", stripOver, stripOver.mIndices });
+            const QuadShape stripBefore = strip(false);
+            cases.push_back({ "a strip before a wall it does not sheathe", stripBefore, stripBefore.mIndices });
+
+            QuadShape halves;
+            halves.addQuad(osg::Vec3f(-50.0f, -50.0f, 0.0f), osg::Vec3f(30.0f, -50.0f, 0.0f),
+                osg::Vec3f(30.0f, 50.0f, 0.0f), osg::Vec3f(-50.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
+            halves.addLevel(100.0f, 2.0f, -1.0f);
+            halves.addQuad(osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, -50.0f, 0.0f),
+                osg::Vec3f(50.0f, 50.0f, 0.0f), osg::Vec3f(30.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
+            cases.push_back({ "a wall only a later wall helps cover", halves, { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 } });
+
             ContentPreprocessor fold;
             for (Case& test : cases)
             {
@@ -220,7 +259,87 @@ namespace Rtx
             }
         }
 
-        /// The tree's winding number against the closed form, near a shape and far from it.
+        /// What covers a triangle: a surface over every point of it within the reach, on either side.
+        ///
+        /// The triangle (0,0,0), (10,0,0), (0,10,0) and a reach of two. A square over it at a height of one, as the two
+        /// triangles a quad is, covers it from either side, their shared diagonal leaving nothing between them; at
+        /// three it stands past the reach. Moved off by a thousandth it leaves a strip a thousandth wide, 0.01 of the
+        /// triangle's 50. A wall edge on covers none of it. A slope rising as fast as it runs stands within the reach
+        /// over x <= 2 alone, and a square at a height of one over x >= 1.5 covers the rest: either alone leaves a part
+        /// bare, together they cover it all. And a remainder cut into more than `SlabCover::sPieces` pieces is never
+        /// covered: n thin strips a strip apart cut the triangle into n + 1 pieces, so the square laid over everything
+        /// after them covers it after `sPieces - 1` strips and not after `sPieces`. Loading is a hot path, so asked
+        /// again a cover goes to the heap no more.
+        TEST(RtxSlabCoverTest, aTriangleIsCoveredWhereASurfaceStandsWithinReachOverAllOfIt)
+        {
+            struct Covered
+            {
+                QuadShape mShape;
+                std::vector<std::uint32_t> mCovers;
+            };
+            const auto overTheTriangle = [](const std::vector<std::array<osg::Vec3f, 4>>& quads) {
+                Covered covered;
+                covered.mShape.mPositions
+                    = { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(10.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 10.0f, 0.0f) };
+                covered.mShape.mIndices = { 0, 1, 2 };
+                for (const std::array<osg::Vec3f, 4>& quad : quads)
+                    covered.mShape.addQuad(quad[0], quad[1], quad[2], quad[3], osg::Vec3f(0.0f, 0.0f, 1.0f));
+                for (std::uint32_t t = 1; t < covered.mShape.mIndices.size() / 3; ++t)
+                    covered.mCovers.push_back(t);
+                return covered;
+            };
+            const auto covered = [&](const std::vector<std::array<osg::Vec3f, 4>>& quads) {
+                const Covered over = overTheTriangle(quads);
+                SlabCover cover;
+                return cover.covers(over.mShape.mPositions, over.mShape.mIndices, 0, over.mCovers, 2.0f);
+            };
+            const auto level = [](float x0, float x1, float height) {
+                return std::array{ osg::Vec3f(x0, -1.0f, height), osg::Vec3f(x1, -1.0f, height),
+                    osg::Vec3f(x1, 11.0f, height), osg::Vec3f(x0, 11.0f, height) };
+            };
+            const std::array<osg::Vec3f, 4> slope{ osg::Vec3f(-1.0f, -1.0f, -1.0f), osg::Vec3f(11.0f, -1.0f, 11.0f),
+                osg::Vec3f(11.0f, 11.0f, 11.0f), osg::Vec3f(-1.0f, 11.0f, -1.0f) };
+            const std::array<osg::Vec3f, 4> edgeOn{ osg::Vec3f(5.0f, -1.0f, -1.0f), osg::Vec3f(5.0f, 11.0f, -1.0f),
+                osg::Vec3f(5.0f, 11.0f, 1.0f), osg::Vec3f(5.0f, -1.0f, 1.0f) };
+
+            EXPECT_TRUE(covered({ level(-1.0f, 11.0f, 1.0f) })) << "a square over it";
+            EXPECT_TRUE(covered({ level(-1.0f, 11.0f, -1.0f) })) << "and under it";
+            EXPECT_FALSE(covered({ level(-1.0f, 11.0f, 3.0f) })) << "past the reach";
+            EXPECT_FALSE(covered({ level(0.001f, 11.0f, 1.0f) })) << "a thousandth short";
+            EXPECT_FALSE(covered({ edgeOn })) << "edge on";
+            EXPECT_FALSE(covered({ slope })) << "the slope alone";
+            EXPECT_FALSE(covered({ level(1.5f, 11.0f, 1.0f) })) << "the square alone";
+            EXPECT_TRUE(covered({ slope, level(1.5f, 11.0f, 1.0f) })) << "the two together";
+            EXPECT_FALSE(covered({})) << "nothing";
+
+            const auto strips = [&](std::size_t count) {
+                std::vector<std::array<osg::Vec3f, 4>> quads;
+                const float step = 10.0f / static_cast<float>(count + 1);
+                for (std::size_t i = 1; i <= count; ++i)
+                {
+                    const float x = step * static_cast<float>(i);
+                    quads.push_back(level(x, x + 0.25f * step, 1.0f));
+                }
+                quads.push_back(level(-1.0f, 11.0f, 1.0f));
+                return covered(quads);
+            };
+            EXPECT_TRUE(strips(SlabCover::sPieces - 1)) << "a piece more than strips, as many as the remainder holds";
+            EXPECT_FALSE(strips(SlabCover::sPieces)) << "and one more";
+
+            const Covered twoTogether = overTheTriangle({ slope, level(1.5f, 11.0f, 1.0f) });
+            SlabCover kept;
+            const auto ask = [&] {
+                return kept.covers(
+                    twoTogether.mShape.mPositions, twoTogether.mShape.mIndices, 0, twoTogether.mCovers, 2.0f);
+            };
+            EXPECT_TRUE(ask());
+            bool again = false;
+            EXPECT_EQ(Testing::allocationsIn([&] { again = ask(); }), 0u) << "asked again, it keeps its buffers";
+            EXPECT_TRUE(again);
+        }
+
+        /// The tree's winding number against the closed form, near a shape and far from it, and which
+        /// triangles a box touches.
         ///
         /// **A closed box is one inside and nought outside**, exactly, and far enough off that every
         /// node answers by its dipole the dipoles of a closed shape sum to nought as well. **An open
@@ -259,6 +378,22 @@ namespace Rtx
             EXPECT_EQ(tree.firstFacing(0, osg::Vec3f(10.0f, 10.0f, 0.0f), 1e-3f, 1.5f, -0.5f).mDistance,
                 std::numeric_limits<float>::infinity())
                 << "and nothing short of it";
+
+            // Each triangle of a level spans the whole square, so a box touches a level's two or none.
+            std::vector<std::uint32_t> near;
+            const auto touching = [&](const osg::Vec3f& low, const osg::Vec3f& high) {
+                tree.touching(osg::BoundingBoxf(low, high), near);
+                std::ranges::sort(near);
+                return near;
+            };
+            EXPECT_EQ(touching(osg::Vec3f(0.0f, 0.0f, 1.5f), osg::Vec3f(1.0f, 1.0f, 2.5f)),
+                (std::vector<std::uint32_t>{ 4, 5 }))
+                << "the ceiling alone";
+            EXPECT_EQ(touching(osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(1.0f, 1.0f, 3.0f)),
+                (std::vector<std::uint32_t>{ 0, 1, 4, 5 }))
+                << "the floor and the ceiling, not the second floor";
+            EXPECT_TRUE(touching(osg::Vec3f(60.0f, 0.0f, 0.0f), osg::Vec3f(70.0f, 1.0f, 1.0f)).empty())
+                << "beside the shape";
         }
 
         /// The rule, written again the slow obvious way, for the cross-check below.

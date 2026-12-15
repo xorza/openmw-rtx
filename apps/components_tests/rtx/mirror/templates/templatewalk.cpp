@@ -537,8 +537,8 @@ namespace Rtx::Testing
                 digest.add(key.mKey.mHash);
                 digest.add(static_cast<std::uint32_t>(key.mPass));
             }
-            EXPECT_EQ(TemplateWalk::sVersion, 2u);
-            EXPECT_EQ(digest.getWords(), (Misc::DigestWords{ 0xb062f8fda636339d, 0x2d534aaf066a29da }))
+            EXPECT_EQ(TemplateWalk::sVersion, 3u);
+            EXPECT_EQ(digest.getWords(), (Misc::DigestWords{ 0xaa8b88f7d9e35441, 0xd180a10ed8f25845 }))
                 << keys.size() << " keys: the walk files other keys, so move `TemplateWalk::sVersion` with this digest";
         }
     }

@@ -11,6 +11,7 @@
 
 #include "pockettree.hpp"
 #include "probetable.hpp"
+#include "slabcover.hpp"
 
 namespace Rtx
 {
@@ -29,6 +30,15 @@ namespace Rtx
     /// from a slot, whose walls face each other the same way, is the generalized winding number at
     /// the gap's middle (Jacobson, Kavan and Sorkine-Hornung, "Robust Inside-Outside Segmentation
     /// using Generalized Winding Numbers", 2013): minus one inside out, nought in a slot.
+    ///
+    /// **A pocket is one cloth's two sheets, each within reach of the other wherever it stands**
+    /// (`SlabCover`), and a wall goes only where a surface that stays stands over every point of
+    /// it. The winding number alone cannot tell a pocket from a room: a room is a shell turned
+    /// inward, minus one everywhere inside, so a pipe a few units off a wall faces it across a gap
+    /// as inside out as a pocket's. Dropping the wall on its samples' word alone leaves a hole
+    /// wherever the pipe does not reach, and dropping the pipe's back, whose wall across stands far
+    /// past the pipe, shows the pipe's inside where the wall is seen
+    /// (`docs/research/2026-12-15-pocket-walls-and-what-covers-them.md`).
     class ShapeFold
     {
     public:
@@ -74,6 +84,19 @@ namespace Rtx
         /// whether any went. See the class's own doc.
         bool dropPockets(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices);
 
+        /// Whether the rest of the shape stands over every point of triangle `t` within `reach`: the
+        /// second sheet of a cloth, which a wall across from a pocket has and a wall a pipe stands
+        /// before has not. Asked once a triangle and kept in `mSheathed`.
+        bool sheathed(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t,
+            float reach);
+
+        /// Whether triangles that are certain to stay stand over every point of triangle `t` within
+        /// `reach`, so that dropping it leaves no hole: one before it in the file that stayed, or one
+        /// after it that is no wall of a pocket and so cannot go. A later wall that might yet go
+        /// covers nothing, so what a drop leans on is never dropped after it.
+        bool coveredByWhatStays(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
+            std::uint32_t t, float reach);
+
         /// The triangle a spelling is held under, or `sNoEntry`. The slot holds the chain's head,
         /// because a chunk with four copies of a card pairs them two by two.
         ProbeTable mTable;
@@ -98,5 +121,19 @@ namespace Rtx
         std::vector<std::uint32_t> mAcrossStarts;
         std::vector<std::uint32_t> mAcross;
         std::vector<std::uint8_t> mPocketDropped;
+
+        /// `sheathed`'s answers by triangle, asked or not.
+        enum class Sheathed : std::uint8_t
+        {
+            Unasked,
+            Yes,
+            No,
+        };
+        std::vector<Sheathed> mSheathed;
+
+        /// The triangles near one that `SlabCover` is asked about, and those of them that count.
+        std::vector<std::uint32_t> mNear;
+        std::vector<std::uint32_t> mCovers;
+        SlabCover mCover;
     };
 }
