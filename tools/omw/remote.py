@@ -3,7 +3,7 @@ SSH, with what it writes brought back, under the environment the line names. A W
 own clone (`remotewindows`). A Linux one runs this desk's build: **built where the release is**, so it asks no newer
 glibc than AlmaLinux 8's, and run there against the machine's own loader and driver, with the libraries it lacks
 beside it, **at the same path**, which the harness reads its folders at. Headless (`SESSION`); a measured run holds a
-SteamOS GPU clock at its top."""
+SteamOS GPU clock at its top. What the line names stands in the run's own folder there, kept as `remoterun` says."""
 
 import base64
 import os
@@ -11,11 +11,12 @@ import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from omw import noise, remotewindows
+from omw import noise, remoterun, remotewindows
 from omw.build import Build
 from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
+from omw.remoterun import RunFolder
 from omw.package import (
     CONTAINER_DIR,
     Container,
@@ -234,28 +235,51 @@ def remote(build: Build, args: list[str], harness_verbs: tuple[str, ...]) -> int
     run([rsync, "-a", *(staged.folder / name for name in SHIPPED), f"{host}:{folder}/"])
     run([rsync, "-a", "--delete", f"{staged.libraries}/", f"{host}:{folder / LIBRARIES}/"])
 
+    # Asked of the host, whose login shell may be fish: both expand `$HOME` in an echo.
+    runs = PurePosixPath(output([ssh, *SSH, host, "echo $HOME"]).strip()).joinpath(*remoterun.RUNS)
+    subprocess.run([ssh, *SSH, host, through_bash(sweep_script(runs))], check=False)
+    files = RunFolder(runs / remoterun.new_name(), (*line.outputs, *line.inputs))
+    run([ssh, *SSH, host, through_bash(shlex.join(["mkdir", "-p", *map(str, files.folders())]))])
     for path in line.inputs:
-        run([ssh, *SSH, host, f"mkdir -p {shlex.quote(str(path.parent))}"])
         trailing = "/" if path.is_dir() else ""
-        run([rsync, "-a", f"{path}{trailing}", f"{host}:{path}{trailing}"])
-    for path in line.outputs:
-        run([ssh, *SSH, host, f"mkdir -p {shlex.quote(str(path.parent))}"])
+        run([rsync, "-a", f"{path}{trailing}", f"{host}:{files.mapped(path)}{trailing}"])
 
     # Not a `--counters` run: RADV holds the kernel's profiling clock under it whatever is set.
     held = verb in MEASURED and not any(word == "--counters" or word.startswith("--counters=") for word in rest)
-    script = remote_script(folder, verb, line.args, held, env)
-    encoded = base64.b64encode(script.encode()).decode()
+    script = remote_script(folder, verb, files.args(line.args), held, env)
     # A terminal where this one has one, so Ctrl-C stops the run there and not only the connection.
     terminal = ["-tt"] if sys.stdin.isatty() else []
     remove_files(line.outputs)
-    ran = subprocess.run([ssh, *SSH, *terminal, host, f"echo {encoded} | base64 -d | bash"], check=False)
+    ran = subprocess.run([ssh, *SSH, *terminal, host, through_bash(script)], check=False)
 
     def fetch(path: Path) -> Fetched:
-        there = subprocess.run([ssh, *SSH, host, f"test -e {shlex.quote(str(path))}"], check=False).returncode
-        return fetched(there, lambda: subprocess.run([rsync, "-a", f"{host}:{path}", str(path.parent) + "/"],
+        there_at = files.mapped(path)
+        there = subprocess.run([ssh, *SSH, host, through_bash(shlex.join(["test", "-e", str(there_at)]))],
+                               check=False).returncode
+        return fetched(there, lambda: subprocess.run([rsync, "-a", f"{host}:{there_at}", str(path.parent) + "/"],
                                                      check=False).returncode)
 
-    return _answer(RemoteEnded(status(ran.returncode), tuple((path, fetch(path)) for path in line.outputs)))
+    ended = RemoteEnded(status(ran.returncode), tuple((path, fetch(path)) for path in line.outputs))
+    remoterun.clear(ended, f"{files.folder} on {host}", lambda: subprocess.run(
+        [ssh, *SSH, host, through_bash(shlex.join(["rm", "-rf", str(files.folder)]))], check=False).returncode)
+    return _answer(ended)
+
+
+def through_bash(script: str) -> str:
+    """`script` as a line any login shell hands to bash whole, fish's among them: its bytes as base64, which no shell
+    reads a word of."""
+    return f"echo {base64.b64encode(script.encode()).decode()} | base64 -d | bash"
+
+
+def sweep_script(runs: PurePosixPath) -> str:
+    """The bash line that removes each run's folder in `runs` last changed more than `remoterun.STALE_S` ago, by the
+    name a run's folder takes and nothing else that stands there: the folder's own time, which only its own entries
+    move, and they are made at its start. **Silent where it cannot remove**, as a sweep is no part of the run it
+    starts."""
+    named = f".*/[0-9a-f]{{{remoterun.NAME_DIGITS}}}"
+    return shlex.join(["find", str(runs), "-mindepth", "1", "-maxdepth", "1", "-regextype", "posix-extended",
+                       "-type", "d", "-regex", named, "-mmin", f"+{remoterun.STALE_S // 60}",
+                       "-exec", "rm", "-rf", "{}", "+"]) + " 2>/dev/null || true"
 
 
 def _answer(ended: RemoteEnded) -> int:

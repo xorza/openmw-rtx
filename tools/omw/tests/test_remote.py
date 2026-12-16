@@ -1,10 +1,13 @@
+import base64
 import tempfile
 import unittest
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from unittest import mock
 
+from omw import remote as remote_module
 from omw.remote import (
     EnvSplit,
+    Staged,
     build_refusal,
     lacking,
     linked,
@@ -13,11 +16,21 @@ from omw.remote import (
     remote_script,
     sonames,
     split_env,
+    sweep_script,
+    through_bash,
 )
-from omw import remotewindows
+from omw import remoterun, remotewindows
 from omw.exitstatus import ExitStatus
 from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
-from omw.remotewindows import WindowsRun, cmd_quote, is_windows, task_definition, windows_args, windows_script
+from omw.remoterun import RunFolder, clear
+from omw.remotewindows import (
+    WindowsRun,
+    cmd_quote,
+    is_windows,
+    sweep_line,
+    task_definition,
+    windows_script,
+)
 from omw.system import WINDOWS, Refusal
 
 
@@ -95,11 +108,13 @@ class BuildFolderTest(unittest.TestCase):
         record, pictures = Path("/desk/out/record.jsonl"), Path("/desk/out/shots")
         whole = RemoteEnded(ExitStatus.PASSED, ((record, Fetched.BROUGHT), (pictures, Fetched.ABSENT)))
         self.assertEqual(whole.code(), ExitStatus.PASSED, "what the run wrote none of is no failure of the copy")
+        self.assertFalse(whole.lost())
         self.assertEqual(whole.said(), "remote: /desk/out/record.jsonl\n"
                                        "remote: /desk/out/shots was not written there")
 
         lost = RemoteEnded(ExitStatus.PASSED, ((record, Fetched.FAILED), (pictures, Fetched.BROUGHT)))
         self.assertEqual(lost.code(), ExitStatus.FAILED)
+        self.assertTrue(lost.lost())
         self.assertEqual(lost.said(), "remote: /desk/out/record.jsonl could not be brought back\n"
                                       "remote: /desk/out/shots\n"
                                       "remote: the run passed there and fails here, for what it wrote and this "
@@ -158,8 +173,122 @@ class RemoteLineTest(unittest.TestCase):
                 remote_line(line, "bench", Path("/"))
 
 
+class RunFolderTest(unittest.TestCase):
+    @unittest.skipIf(WINDOWS, "the line's paths are this desk's")
+    def test_each_path_stands_in_the_runs_folder_by_its_place_and_name_so_two_of_one_name_stay_apart(self):
+        theirs, ours = Path("/desk/base/shots"), Path("/desk/cand/shots")
+        record = Path("/desk/out/record.jsonl")
+        files = RunFolder(PurePosixPath("/home/deck/.cache/omw-remote/abc"), (ours, record, theirs))
+        self.assertEqual(files.mapped(ours), PurePosixPath("/home/deck/.cache/omw-remote/abc/files/0/shots"))
+        self.assertEqual(files.mapped(record),
+                         PurePosixPath("/home/deck/.cache/omw-remote/abc/files/1/record.jsonl"))
+        self.assertEqual(files.mapped(theirs), PurePosixPath("/home/deck/.cache/omw-remote/abc/files/2/shots"))
+        self.assertEqual(files.folders(), [PurePosixPath("/home/deck/.cache/omw-remote/abc"),
+                                           *(PurePosixPath(f"/home/deck/.cache/omw-remote/abc/files/{at}")
+                                             for at in range(3))])
+        # A path named twice stands in one place, and its folder is made once.
+        twice = RunFolder(PurePosixPath("/r"), (record, record))
+        self.assertEqual(twice.mapped(record), PurePosixPath("/r/files/0/record.jsonl"))
+        self.assertEqual(twice.folders(), [PurePosixPath("/r"), PurePosixPath("/r/files/0")])
+        # Only a whole value the line names moves: a switch of another name, or a path it does not name, stays.
+        self.assertEqual(files.args(["--out=/desk/cand/shots", "--against=/desk/base/shots", "--views=ship",
+                                     "--out-x=/desk/out/record.jsonl", "--json=/desk/out/other.jsonl"]),
+                         ["--out=/home/deck/.cache/omw-remote/abc/files/0/shots",
+                          "--against=/home/deck/.cache/omw-remote/abc/files/2/shots", "--views=ship",
+                          "--out-x=/home/deck/.cache/omw-remote/abc/files/1/record.jsonl",
+                          "--json=/desk/out/other.jsonl"])
+
+    def test_a_runs_folder_goes_once_what_it_wrote_is_back_and_stays_where_a_copy_failed_or_would_not_go(self):
+        record = Path("/desk/out/record.jsonl")
+        for became, removed, said in (
+                (Fetched.BROUGHT, 0, []),
+                (Fetched.ABSENT, 0, []),
+                (Fetched.BROUGHT, 1, ["remote: F on h could not be removed; a run a day on sweeps it"]),
+                (Fetched.FAILED, 0, ["remote: what could not be brought back stays in F on h for a day"])):
+            with self.subTest(became=became, removed=removed):
+                remove = mock.Mock(return_value=removed)
+                with mock.patch("builtins.print") as printed:
+                    clear(RemoteEnded(ExitStatus.PASSED, ((record, became),)), "F on h", remove)
+                self.assertEqual([call.args[0] for call in printed.call_args_list], said)
+                self.assertEqual(remove.call_count, 0 if became is Fetched.FAILED else 1)
+
+    def test_a_runs_folder_is_named_by_hex_digits_alone_which_is_all_a_sweep_takes(self):
+        name = remoterun.new_name()
+        self.assertEqual(len(name), remoterun.NAME_DIGITS)
+        self.assertEqual(name.strip("0123456789abcdef"), "")
+
+
 @unittest.skipIf(WINDOWS, "remote is Linux's")
 class RemoteScriptTest(unittest.TestCase):
+    def test_a_line_reaches_bash_whole_through_any_login_shell(self):
+        script = "cd '/a b'\n./openmw-rtxtool tour '--out=$x'\n"
+        line = through_bash(script)
+        self.assertTrue(line.endswith(" | base64 -d | bash"))
+        self.assertEqual(base64.b64decode(line.removeprefix("echo ").removesuffix(" | base64 -d | bash")).decode(),
+                         script)
+
+    def test_a_linux_run_works_in_its_own_folder_there_and_removes_it_once_what_it_wrote_is_back(self):
+        def decoded(line: str) -> str:
+            return base64.b64decode(line.removeprefix("echo ").removesuffix(" | base64 -d | bash")).decode()
+
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "base" / "shots").mkdir(parents=True)
+            ssh_lines: list[str] = []
+            copies: list[list[str]] = []
+
+            def ssh(command, **_):
+                line = command[-1]
+                if line == "echo %OS%":
+                    return mock.Mock(returncode=0, stdout="%OS%\n")
+                ssh_lines.append(decoded(line) if line.endswith("| bash") else line)
+                return mock.Mock(returncode=0)
+
+            def subprocess_run(command, **options):
+                if command[0] == "rsync":
+                    copies.append(command)
+                    return mock.Mock(returncode=0)
+                return ssh(command, **options)
+
+            def run(command, **_):
+                if command[0] == "rsync":
+                    copies.append(command)
+                else:
+                    ssh_lines.append(decoded(command[-1]) if command[-1].endswith("| bash") else command[-1])
+
+            def output(command, **_):
+                return "/home/deck\n" if command[-1] == "echo $HOME" else ""
+
+            build = mock.Mock(dir=root / "tree" / "out" / "release", flavour="release")
+            with (mock.patch.object(remote_module, "require", side_effect=lambda name, _why: name),
+                  mock.patch.object(remote_module.subprocess, "run", side_effect=subprocess_run),
+                  mock.patch.object(remote_module, "run", side_effect=run),
+                  mock.patch.object(remote_module, "output", side_effect=output),
+                  mock.patch.object(remote_module, "_build", return_value=Staged(root / "staged", None, "")),
+                  mock.patch.object(remote_module, "_stage_libraries"),
+                  mock.patch.object(remoterun.uuid, "uuid4", return_value=mock.Mock(hex="0123456789abcdef")),
+                  mock.patch("builtins.print")):
+                code = remote_module.remote(build, ["deck@h", "shot", f"--out={root}/cand/shots",
+                                                    f"--against={root}/base/shots"], ("shot",))
+
+            folder = "/home/deck/.cache/omw-remote/0123456789ab"
+            self.assertEqual(code, ExitStatus.PASSED)
+            sweep = ssh_lines.index(sweep_script(PurePosixPath("/home/deck/.cache/omw-remote")))
+            self.assertEqual(ssh_lines[sweep + 1], f"mkdir -p {folder} {folder}/files/0 {folder}/files/1")
+            # The line names the run's own folder for both paths of one name, and nothing at this desk's paths.
+            script = next(line for line in ssh_lines if "./openmw-rtxtool" in line)
+            self.assertEqual(script.splitlines()[-1], f"./openmw-rtxtool shot --out={folder}/files/0/shots "
+                                                      f"--against={folder}/files/1/shots")
+            self.assertEqual(copies[-2], ["rsync", "-a", f"{root}/base/shots/", f"deck@h:{folder}/files/1/shots/"])
+            self.assertEqual(copies[-1], ["rsync", "-a", f"deck@h:{folder}/files/0/shots", f"{root}/cand/"])
+            self.assertEqual(ssh_lines[-2:], [f"test -e {folder}/files/0/shots", f"rm -rf {folder}"])
+
+    def test_the_sweep_takes_only_a_runs_folder_a_day_old(self):
+        # The folders a profile's run reads, and any file beside them, are no run's name.
+        self.assertEqual(sweep_script(PurePosixPath("/home/my deck/.cache/omw-remote")),
+                         "find '/home/my deck/.cache/omw-remote' -mindepth 1 -maxdepth 1 -regextype posix-extended "
+                         "-type d -regex '.*/[0-9a-f]{12}' -mmin +1440 -exec rm -rf '{}' + 2>/dev/null || true")
+
     def test_the_run_is_the_harness_under_its_libraries_and_a_measured_one_holds_the_clock(self):
         folder = Path("/home/me/tree/out/release")
         script = remote_script(folder, "bench", ["--views=a b"], measured=True)
@@ -218,10 +347,10 @@ class WindowsHostTest(unittest.TestCase):
 
     @unittest.skipIf(WINDOWS, "the line's paths are this desk's")
     def test_the_lines_paths_are_mapped_into_the_runs_folder_and_the_script_ends_in_its_status(self):
-        run = WindowsRun(PureWindowsPath("C:/Users/me/.cache/omw-remote/abc"))
         out = Path("/home/me/runs/deck/pbr")
-        self.assertEqual(windows_args(["--out=/home/me/runs/deck/pbr", "--window=false", "--out-x=/y"], [out], run),
-                         ["--out=C:\\Users\\me\\.cache\\omw-remote\\abc\\files\\pbr", "--window=false",
+        run = WindowsRun(RunFolder(PureWindowsPath("C:/Users/me/.cache/omw-remote/abc"), (out,)))
+        self.assertEqual(run.files.args(["--out=/home/me/runs/deck/pbr", "--window=false", "--out-x=/y"]),
+                         ["--out=C:\\Users\\me\\.cache\\omw-remote\\abc\\files\\0\\pbr", "--window=false",
                           "--out-x=/y"])
         script = windows_script(PureWindowsPath("C:/Users/me/Projects/openmw/out/release"), run, "tour",
                                 ["--config=C:\\My Games\\pbr"], [("GLIBC_TUNABLES", "x=1")]).split("\r\n")
@@ -273,7 +402,9 @@ class WindowsHostTest(unittest.TestCase):
         bundled.assert_called_once()
         self.assertIn("put", lacking.lines)
         # Forced, as the ref stands at whatever another tree brought last, which need not be an ancestor.
-        self.assertTrue(any(line.endswith(" +HEAD:refs/omw/remote") for line in lacking.lines))
+        fetched_at = next(at for at, line in enumerate(lacking.lines) if line.endswith(" +HEAD:refs/omw/remote"))
+        # Gone once fetched: the next commit's bundle is made anew.
+        self.assertEqual(lacking.lines[fetched_at + 1], "del /q C:\\Users\\me\\.cache\\omw-remote\\omw-remote.bundle")
         self.assertTrue(lacking.lines[-1].endswith(f"git checkout -q --detach {'a' * 40}"))
 
     def test_the_task_runs_its_script_in_the_logged_on_session_at_an_interactive_programs_priority(self):
@@ -332,6 +463,65 @@ class WindowsHostTest(unittest.TestCase):
         self.assertEqual(lines[-3:], [f"schtasks /create /tn omw-remote /xml {task} /f",
                                       "schtasks /run /tn omw-remote",
                                       "schtasks /delete /tn omw-remote /f"])
+        # A run whose wait ran out keeps its folder, which holds the log the refusal names.
+        self.assertFalse(any(line.startswith("rmdir") for line in lines))
+
+    def test_a_runs_folder_goes_once_what_it_wrote_is_back_and_stays_where_a_copy_failed(self):
+        def ran(fetched_as):
+            called = []
+
+            class Host:
+                host = "win"
+                profile = PureWindowsPath("C:/Users/me")
+
+                def __init__(self, *_):
+                    pass
+
+                def cmd(self, line):
+                    return "0" if line.startswith("type ") and line.endswith("done.txt") else ""
+
+                def call(self, line):
+                    called.append(line)
+                    return 0
+
+                def exists(self, _path):
+                    return True
+
+                def write(self, _remote, _text):
+                    pass
+
+                def fetch(self, _remote, _local):
+                    return fetched_as
+
+            with (mock.patch.object(remotewindows, "WindowsHost", Host),
+                  mock.patch.object(remotewindows, "bring_commit", return_value="0" * 40),
+                  mock.patch.object(remoterun.uuid, "uuid4", return_value=mock.Mock(hex="0123456789abcdef")),
+                  mock.patch("builtins.print") as printed):
+                ended = remotewindows.remote_windows("ssh", "scp", "win", "release", "tour", [], [],
+                                                     [Path("/desk/tour")], [], lambda _: "")
+            return ended, called, [call.args[0] for call in printed.call_args_list]
+
+        folder = "C:\\Users\\me\\.cache\\omw-remote\\0123456789ab"
+        ended, called, _ = ran(Fetched.BROUGHT)
+        self.assertEqual(ended.code(), ExitStatus.PASSED)
+        # The folders no run waits on are swept before this run's is made, and this run's goes at its end.
+        self.assertEqual(called[1], sweep_line(PureWindowsPath("C:/Users/me/.cache/omw-remote")))
+        self.assertEqual(called[-1], f"rmdir /s /q {folder}")
+
+        ended, called, said = ran(Fetched.FAILED)
+        self.assertEqual(ended.code(), ExitStatus.FAILED)
+        self.assertFalse(any(line.startswith("rmdir") for line in called))
+        self.assertIn(f"remote: what could not be brought back stays in {folder} on win for a day", said)
+
+    def test_the_sweep_takes_only_a_runs_folder_a_day_old_and_quotes_the_folder_for_powershell(self):
+        # A caret would be cmd's escape, so the name is anchored by `\A` and `\z`; a profile's own folders, as the
+        # vanilla profile a tour reads, and the loose files beside them, are no run's name.
+        self.assertEqual(sweep_line(PureWindowsPath("C:/Users/o'me/.cache/omw-remote")),
+                         "powershell -NoProfile -Command \"Get-ChildItem -Directory "
+                         "-LiteralPath 'C:\\Users\\o''me\\.cache\\omw-remote' -ErrorAction SilentlyContinue "
+                         "| Where-Object { $_.Name -match '\\A[0-9a-f]{12}\\z' "
+                         "-and $_.CreationTime -lt (Get-Date).AddSeconds(-86400) } "
+                         "| Remove-Item -Recurse -Force -ErrorAction SilentlyContinue\"")
 
     def test_each_tree_builds_in_a_clone_of_its_folders_name_and_one_the_host_lacks_is_refused(self):
         asked = []

@@ -7,18 +7,21 @@ run's output and its exit status to files this side waits on, a bounded while, a
 
 **The task states its priority**, since the scheduler's default is a background task's: a process in the below-normal
 class at low I/O priority and memory priority 2, where every frame time, working set and paging figure taken is of
-work the system holds back (`task_definition`)."""
+work the system holds back (`task_definition`).
+
+The run's folder, its script, task, log and status beside the files the line names, is kept as `remoterun` says."""
 
 import base64
 import subprocess
 import time
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
 from xml.sax.saxutils import escape
 
+from omw import remoterun
 from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
+from omw.remoterun import RunFolder
 from omw.system import ROOT, Refusal, output, run, status
 
 SSH = ("-o", "BatchMode=yes")
@@ -26,9 +29,6 @@ SSH = ("-o", "BatchMode=yes")
 # Where the trees' clones stand on the host, from the user's profile: **a clone a tree of this desk, under its folder's
 # name**, so two trees' commits each build in a folder of their own and an A/B of them builds neither again.
 CLONES = PureWindowsPath("Projects")
-
-# Where a run's script, output and files stand on the host, from the user's profile.
-RUNS = PureWindowsPath(".cache", "omw-remote")
 
 # The interactive task every run is started by, made for each and deleted once it ends.
 TASK = "omw-remote"
@@ -60,8 +60,12 @@ def cmd_quote(word: str) -> str:
 
 @dataclass(frozen=True)
 class WindowsRun:
-    """A run's folder on the host and the paths it maps there from this machine's."""
-    folder: PureWindowsPath
+    """A run's folder on the host, with the files the task reads and writes beside the ones the line names."""
+    files: RunFolder[PureWindowsPath]
+
+    @property
+    def folder(self) -> PureWindowsPath:
+        return self.files.folder
 
     @property
     def script(self) -> PureWindowsPath:
@@ -78,11 +82,6 @@ class WindowsRun:
     @property
     def done(self) -> PureWindowsPath:
         return self.folder / "done.txt"
-
-    def mapped(self, path: Path) -> PureWindowsPath:
-        """Where `path`, one of this machine's, stands on the host: under the run's folder by its own name, which is
-        all a run reads it by."""
-        return self.folder / "files" / path.name
 
 
 def windows_script(build: PureWindowsPath, run_: WindowsRun, verb: str, args: list[str],
@@ -117,6 +116,19 @@ def task_definition(script: PureWindowsPath) -> str:
   </Actions>
 </Task>
 """
+
+
+def sweep_line(runs: PureWindowsPath) -> str:
+    """The line that removes each run's folder in `runs` made more than `remoterun.STALE_S` ago, by the name a run's
+    folder takes and nothing else that stands there. A file a live process holds stays, and its folder with it, for
+    the next sweep; **silent where it cannot remove**, as a sweep is no part of the run it starts."""
+    literal = str(runs).replace("'", "''")
+    # `\A` and `\z` where a caret would be cmd's escape.
+    named = rf"\A[0-9a-f]{{{remoterun.NAME_DIGITS}}}\z"
+    return (f"powershell -NoProfile -Command \"Get-ChildItem -Directory -LiteralPath '{literal}' "
+            f"-ErrorAction SilentlyContinue | Where-Object {{ $_.Name -match '{named}' "
+            f"-and $_.CreationTime -lt (Get-Date).AddSeconds(-{remoterun.STALE_S}) }} "
+            "| Remove-Item -Recurse -Force -ErrorAction SilentlyContinue\"")
 
 
 def scp_path(host: str, path: PureWindowsPath) -> str:
@@ -177,24 +189,15 @@ def bring_commit(host: WindowsHost, tree: PureWindowsPath, git: Callable[[list[s
         bundle = ROOT / "out" / "omw-remote.bundle"
         span = [f"{theirs}..HEAD"] if known else ["HEAD"]
         run(["git", "-C", str(ROOT), "bundle", "create", str(bundle), *span])
-        remote_bundle = host.profile / RUNS / "omw-remote.bundle"
+        remote_bundle = host.profile.joinpath(*remoterun.RUNS, "omw-remote.bundle")
         host.cmd(f"if not exist {cmd_quote(str(remote_bundle.parent))} mkdir {cmd_quote(str(remote_bundle.parent))}")
         host.put(bundle, remote_bundle)
         bundle.unlink()
         host.cmd(f"cd /d {cmd_quote(str(tree))} && git fetch -q {cmd_quote(str(remote_bundle))} +HEAD:refs/omw/remote")
+        host.cmd(f"del /q {cmd_quote(str(remote_bundle))}")
     if theirs != commit:
         host.cmd(f"cd /d {cmd_quote(str(tree))} && git checkout -q --detach {commit}")
     return commit
-
-
-def windows_args(args: list[str], paths: list[Path], run_: WindowsRun) -> list[str]:
-    """`args`, a line `remote_line` made absolute, with each of `paths` it names as `--name=path` the host's."""
-    named = {str(path): str(run_.mapped(path)) for path in paths}
-    mapped = []
-    for word in args:
-        name, equals, value = word.partition("=")
-        mapped.append(f"{name}={named[value]}" if equals and value in named else word)
-    return mapped
 
 
 def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, args: list[str],
@@ -211,12 +214,16 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
     if host.call(f"cd /d {cmd_quote(str(tree))} && omw.cmd {flavour} build openmw-rtxtool") != 0:
         raise Refusal(f"remote: the build on {host_name} failed, as it says above")
 
-    run_ = WindowsRun(host.profile / RUNS / uuid.uuid4().hex[:12])
-    host.cmd(f"mkdir {cmd_quote(str(run_.folder / 'files'))}")
+    runs = host.profile.joinpath(*remoterun.RUNS)
+    host.call(sweep_line(runs))
+    files = RunFolder(runs / remoterun.new_name(), (*outputs, *inputs))
+    run_ = WindowsRun(files)
+    # Once each, as cmd's mkdir refuses a folder that stands; it makes the folders above.
+    host.cmd("mkdir " + " ".join(cmd_quote(str(folder)) for folder in files.folders()))
     for path in inputs:
-        host.put(path, run_.mapped(path))
+        host.put(path, files.mapped(path))
 
-    line = windows_args(args, [*outputs, *inputs], run_)
+    line = files.args(args)
     host.write(run_.script, windows_script(tree / "out" / flavour, run_, verb, line, env))
     host.write(run_.task, task_definition(run_.script))
     host.cmd(f"schtasks /create /tn {TASK} /xml {cmd_quote(str(run_.task))} /f")
@@ -238,4 +245,7 @@ def remote_windows(ssh: str, scp: str, host_name: str, flavour: str, verb: str, 
 
     code = int(host.cmd(f"type {cmd_quote(str(run_.done))}").strip() or "1")
     print(host.cmd(f"type {cmd_quote(str(run_.log))}"), end="", flush=True)
-    return RemoteEnded(status(code), tuple((path, host.fetch(run_.mapped(path), path.parent)) for path in outputs))
+    ended = RemoteEnded(status(code), tuple((path, host.fetch(files.mapped(path), path.parent)) for path in outputs))
+    remoterun.clear(ended, f"{run_.folder} on {host_name}",
+                    lambda: host.call(f"rmdir /s /q {cmd_quote(str(run_.folder))}"))
+    return ended

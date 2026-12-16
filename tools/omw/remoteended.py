@@ -38,10 +38,13 @@ class RemoteEnded:
     status: int
     outputs: tuple[tuple[Path, Fetched], ...]
 
+    def lost(self) -> bool:
+        """Whether an output's copy failed, so what the run wrote stands there and nowhere else."""
+        return any(became is Fetched.FAILED for _, became in self.outputs)
+
     def code(self) -> int:
         """`status`, or FAILED where it passed and an output's copy failed."""
-        lost = any(became is Fetched.FAILED for _, became in self.outputs)
-        return ExitStatus.FAILED if self.status == ExitStatus.PASSED and lost else self.status
+        return ExitStatus.FAILED if self.status == ExitStatus.PASSED and self.lost() else self.status
 
     def said(self) -> str:
         """A line an output, and one more where the run passed there and fails here."""
