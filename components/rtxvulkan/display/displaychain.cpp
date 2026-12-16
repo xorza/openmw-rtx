@@ -6,9 +6,6 @@
 #include <span>
 #include <variant>
 
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/renderer/channel.hpp>
@@ -39,10 +36,10 @@ namespace Rtx
         /// corner of its channels.
         ///
         /// @param look the frame's, or null for a picture inside the interface, which takes no glare,
-        ///        no gamma, no Night-Eye and no dither: the interface draws it as it draws its own.
+        ///        no gamma and no dither: the interface draws it as it draws its own.
         Shaders::ToneConstants toneFor(const Shaders::VisibilityConstants& frame, const FrameLook* look,
-            const bool upscaled, const SpriteTables& sprites, const VkDeviceAddress textureTexels,
-            const VkDeviceAddress blueNoise, std::uint32_t width, std::uint32_t height)
+            const SpriteTables& sprites, const VkDeviceAddress textureTexels, const VkDeviceAddress blueNoise,
+            std::uint32_t width, std::uint32_t height)
         {
             const SunGlare fader = look != nullptr ? look->mGlare : SunGlare{};
 
@@ -63,8 +60,6 @@ namespace Rtx
                 .mGlareColour = fader.mFader.mColour,
                 .mGlareAmount = fader.amountFor(frame),
                 .mInverseGamma = look != nullptr ? look->mInverseGamma : 1.0f,
-                .mNightEye = look != nullptr ? look->mNightEye : osg::Vec3f(),
-                .mLiftOffset = upscaled ? -frame.mEyes.mWorld.mJitter : osg::Vec2f(),
                 .mFrame = frame.mFrame,
                 .mDitherStep = look != nullptr && look->mDither ? Shaders::TONE_DITHER_STEP : 0.0f,
                 .mPuffs = sprites.mPuffs ? 1u : 0u,
@@ -173,8 +168,15 @@ namespace Rtx
         {
             if (std::holds_alternative<MeasuredExposure>(look->mExposure))
             {
-                mExposure.record(commands, shown, look->mSeconds,
-                    mExposureStale ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept, look->mExposureBias,
+                mExposure.record(commands,
+                    ExposurePass::Metering{ .mFrame = shown,
+                        .mLift = channels.get(Channel::Lift),
+                        .mTracedWidth = what.mSampled.mEyes.mWorld.mWidth,
+                        .mTracedHeight = what.mSampled.mEyes.mWorld.mHeight,
+                        .mFrameNumber = what.mSampled.mFrame,
+                        .mElapsedSeconds = look->mSeconds,
+                        .mPast = mExposureStale ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept,
+                        .mBias = look->mExposureBias },
                     timer);
                 mExposureStale = false;
             }
@@ -201,7 +203,7 @@ namespace Rtx
             share = &mSunGlare.getShare();
         }
 
-        const Shaders::ToneConstants constants = toneFor(what.mSampled, look, what.mUpscaled, inputs.mSprites,
+        const Shaders::ToneConstants constants = toneFor(what.mSampled, look, inputs.mSprites,
             inputs.mSubject.mScene.getTextureTexels(), mInputs.getBlueNoise(), what.mExtent.width, what.mExtent.height);
         const auto toneInto = [&](const Image& target, const Shaders::ToneConstants& into) {
             mTone.record(commands,
@@ -211,7 +213,6 @@ namespace Rtx
                     .mSunGlare = *share,
                     .mBackdrop = channels.get(Channel::Backdrop),
                     .mSurface = channels.get(Channel::Surface),
-                    .mLift = channels.get(Channel::Lift),
                     .mBloom = look != nullptr ? mBloom.getPyramid() : nullptr,
                     .mTextures = inputs.mSubject.mScene.getTextures(),
                     .mTarget = target,

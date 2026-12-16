@@ -492,8 +492,8 @@ namespace Rtx::Testing
         /// The sun glare fader over the picture. None, for every test not about it.
         SunGlare mGlare{};
 
-        /// What Night-Eye adds to the ambient (`WorldOptions::mNightEye`). None, for every test not
-        /// about it.
+        /// What Night-Eye adds to the ambient (`VisibilityConstants::mNightEye`), over the camera's. None, for
+        /// every test not about it.
         osg::Vec3f mNightEye{};
 
         /// Run once each frame of the run is finished, with that frame, for a caller measuring what
@@ -579,6 +579,7 @@ namespace Rtx::Testing
             for (std::uint32_t at = 0; at < drawn; ++at)
             {
                 Shaders::VisibilityConstants sampled = camera;
+                sampled.mNightEye = shot.mNightEye;
                 if (shot.mFrames > 0)
                     sampled.mFrame = shot.mFirstFrame + at;
                 const double waterSeconds
@@ -606,7 +607,7 @@ namespace Rtx::Testing
                         .mDither = shot.mDither,
                         .mJitter = shot.mOffset,
                         .mDebug = shot.mDebug },
-                    WorldOptions{ .mGlare = shot.mGlare, .mNightEye = shot.mNightEye, .mWaterSeconds = waterSeconds });
+                    WorldOptions{ .mGlare = shot.mGlare, .mWaterSeconds = waterSeconds });
 
                 if (shot.mEachFrame)
                 {

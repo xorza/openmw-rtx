@@ -951,15 +951,15 @@ namespace Rtx::Testing
         /// the picture is the pane's own. The layers' light is blended with the water's, until a
         /// measurement says it pays to keep them apart, so the pane's last column reads seven
         /// eighths of its middle, a neighbour of its four being past it, and the first column past
-        /// it an eighth. Their lift is the pixel's own: the last column's is the middle's, and the
-        /// first past it holds none.
+        /// it an eighth. Night-Eye's lift is light like the rest and blends with it, its channel each pixel's
+        /// own path's: the last column's is the middle's, and the first past it holds none.
         ///
         /// **Over a lit bed, the lift of each field's surface is its one path's**: nothing for the
         /// reflection, which finds the black sky, and the bed's lift by twice its share for the
-        /// refraction, `2 (1 - F0) T`. Blended, both fields read half that, the same number: in blue,
-        /// whose 49.5 units of water under the surface `WATER_TIE_BREAK` stands keep
-        /// `exp(-0.0003429 * 49.5)` = 0.98317 of it, `0.97963 * 0.98317` = 0.96314 of the bed's lift.
-        TEST_F(RtxVisibilityTest, aSplitPixelBlendsItsLightWholeAndItsLiftBehindTheLayers)
+        /// refraction, `2 (1 - F0) T`: in blue, whose 49.5 units of water under the surface `WATER_TIE_BREAK`
+        /// stands keep `exp(-0.0003429 * 49.5)` = 0.98317 of it, `2 * 0.97963 * 0.98317` = 1.92628 of the bed's
+        /// lift. Blended, both fields' frames read half that, the same number.
+        TEST_F(RtxVisibilityTest, aSplitPixelBlendsItsLightWholeWithItsLift)
         {
             constexpr std::uint32_t size = 16;
             constexpr float extent = 4000.0f;
@@ -975,7 +975,8 @@ namespace Rtx::Testing
             camera.mSkyZenith = osg::Vec3f();
             camera.mAmbient = osg::Vec3f();
             camera.mSun.mIrradiance = osg::Vec3f();
-            const Shot calm{ .mSea = SeaState{ .mSignificantHeight = 0.0f } };
+            const Shot calm{ .mSea = SeaState{ .mSignificantHeight = 0.0f },
+                .mNightEye = osg::Vec3f(0.2f, 0.2f, 0.2f) };
             const std::size_t row = std::size_t{ size / 2 } * size;
 
             {
@@ -1100,7 +1101,7 @@ namespace Rtx::Testing
             }
 
             SceneIdentities identities;
-            shoot(makeFlooded(identities, extent, depth), {}, camera, size, calm);
+            const Frame flooded = shoot(makeFlooded(identities, extent, depth), {}, camera, size, calm);
             std::vector<float> lift;
             mProbe.readChannel(Channel::Lift, lift);
             std::vector<float> ambient;
@@ -1114,14 +1115,18 @@ namespace Rtx::Testing
             const std::size_t centre = row + size / 2;
             const std::size_t bed
                 = Shaders::fieldOf(Shaders::uvec2(size / 2, size / 2), swap) == 1u ? centre : centre + 1;
-            const float bedLift = Shaders::encodeSrgb(ambient[bed * ambientValues + 2]);
-            ASSERT_GT(bedLift, 0.1f) << "the bed has no lift to blend";
+            const std::size_t mirror = bed == centre ? centre + 1 : centre;
+            const float bedLift = ambient[bed * ambientValues + 2] * 0.2f * shownWhite();
+            ASSERT_GT(bedLift, 0.0f) << "the bed has no lift to blend";
 
-            EXPECT_EQ(lift[centre * liftValues + 2], lift[(centre + 1) * liftValues + 2]) << "the two fields' lifts";
-            EXPECT_NEAR(lift[centre * liftValues + 2],
-                bedLift * (1.0f - Shaders::WATER_F0) * std::exp(-Shaders::WATER_EXTINCTION[2] * (depth - 0.5f)),
-                1.0f / 255.0f)
-                << "half of twice the refraction's share of the bed's lift";
+            const float refracted = bedLift * 2.0f * (1.0f - Shaders::WATER_F0)
+                * std::exp(-Shaders::WATER_EXTINCTION[2] * (depth - 0.5f));
+            EXPECT_NEAR(lift[bed * liftValues + 2], refracted, 0.01f * refracted)
+                << "twice the refraction's share of the bed's lift";
+            EXPECT_EQ(lift[mirror * liftValues + 2], 0.0f) << "the reflection's, which finds the black sky";
+            EXPECT_FLOAT_EQ(flooded.at(centre * 4 + 2), flooded.at((centre + 1) * 4 + 2)) << "the two fields' frames";
+            EXPECT_NEAR(flooded.at(centre * 4 + 2), 0.5f * refracted, 0.01f * refracted)
+                << "half of twice the refraction's share";
         }
 
         /// The water between an eye and the surface over it is water like any other.

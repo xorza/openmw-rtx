@@ -29,18 +29,38 @@ namespace Rtx
             Lost,
         };
 
+        /// What one measurement is over.
+        struct Metering
+        {
+            /// The finished frame in linear radiance, in `VK_IMAGE_LAYOUT_GENERAL`.
+            const Image& mFrame;
+
+            /// What Night-Eye added to it, `CHANNEL_LIFT`, in `VK_IMAGE_LAYOUT_GENERAL`: taken back off each pixel
+            /// before it is binned, at the traced pixel under it, so no exposure adapts the lift away.
+            const Image& mLift;
+
+            /// The extent the trace ran at and the frame's number, which say where `mLift` keeps that pixel.
+            std::uint32_t mTracedWidth;
+            std::uint32_t mTracedHeight;
+            std::uint32_t mFrameNumber;
+
+            /// How far the world's clock moved since the previous frame.
+            float mElapsedSeconds;
+
+            /// Whether the eye moves from the exposure the frame before left, or takes what this frame
+            /// meters outright: the first frame, and any frame the renderer was told has no past.
+            EyePast mPast;
+
+            /// What the measured scale is offset by, `WorldOptions::mExposureBias`.
+            float mBias;
+        };
+
         explicit ExposurePass(const Device& device);
 
-        /// Measures `frame` and moves the answer toward it at a rate in seconds, where `getExposure`
+        /// Measures `what.mFrame` and moves the answer toward it at a rate in seconds, where `getExposure`
         /// points: a pure function of the frame would turn every one-frame histogram excursion into
         /// one in the whole image.
-        ///
-        /// @param frame the finished frame in linear radiance, in `VK_IMAGE_LAYOUT_GENERAL`.
-        /// @param elapsedSeconds how far the world's clock moved since the previous frame.
-        /// @param past whether the eye moves from the exposure the frame before left, or takes what this frame
-        ///        meters outright: the first frame, and any frame the renderer was told has no past.
-        void record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds, EyePast past, float bias,
-            GpuTimer* timer) const;
+        void record(VkCommandBuffer commands, const Metering& what, GpuTimer* timer) const;
 
         /// Holds the frame's exposure at `value` instead, measuring nothing — what a pixel test and
         /// a converged reference are built at. The frame's buffer either way, so the curve never

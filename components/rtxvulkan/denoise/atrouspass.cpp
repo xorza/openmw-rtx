@@ -233,6 +233,7 @@ namespace Rtx
                 writes.image(Shaders::ATROUS_COMPOSE_BIND_PANE, composing->mPane.describeStorage());
                 writes.image(
                     Shaders::ATROUS_COMPOSE_BIND_PANE_ALBEDO, buffer.get(Channel::PaneAlbedo).describeStorage());
+                writes.image(Shaders::ATROUS_COMPOSE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
                 writes.image(Shaders::ATROUS_COMPOSE_BIND_COMPOSED, composing->mComposed.describeStorage());
                 writes.image(Shaders::ATROUS_COMPOSE_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
                 writes.image(

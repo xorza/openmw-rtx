@@ -66,12 +66,12 @@ vec3 occludedLobe(Surface surface, Gloss gloss)
         specularOcclusion(gloss.mToEyeCosine, surface.mOcclusion, gloss.mAlpha), surface.mSpecular);
 }
 
-/// What Night-Eye's lift adds to a surface, per unit of lift, in display values: its ambient albedo
-/// encoded, as the rasterizer adds `texture × A × lift` to every fragment it lights — in the values
-/// it displays, with nothing to occlude it and no exposure to adapt it away. `CHANNEL_LIFT`.
+/// What of Night-Eye's lift a surface sends to the eye, per unit of lift at the eye's white: its ambient
+/// albedo, as the rasterizer adds `texture × A × lift` to every fragment it lights, with nothing to occlude
+/// it (`liftLightOf`).
 vec3 liftOf(Surface surface)
 {
-    return encodeSrgb(surface.mAmbientAlbedo);
+    return surface.mAmbientAlbedo;
 }
 
 /// What `surface` sends of its own along the ray that found it, whatever lights it: its glow, its emissive map's,

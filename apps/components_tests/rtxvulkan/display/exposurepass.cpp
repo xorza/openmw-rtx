@@ -13,12 +13,14 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
+#include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/display/exposurepass.hpp>
+#include <components/rtxvulkan/shaders/shared/fields.h>
 
 namespace Rtx
 {
@@ -26,36 +28,74 @@ namespace Rtx
     {
         struct RtxExposurePassTest : Testing::DeviceTest
         {
-            /// What the pass meters a frame of `width` by `height` pixels, every one of them
-            /// `luminance`, at, with no bias: the frame metered twice, from a reset and then over a
-            /// time long enough that the eye closes the whole gap (`sSettling`).
-            float meter(std::uint32_t width, std::uint32_t height, float luminance)
+            /// An image of `width` by `height` pixels, every one of them `value` in each channel, left for a
+            /// compute pass to read.
+            Image filled(std::uint32_t width, std::uint32_t height, float value, const char* name)
+            {
+                Image image = Testing::makeTestImage(
+                    getDevice(), VkExtent2D{ width, height }, VK_FORMAT_R16G16B16A16_SFLOAT, name);
+                getPool().submitAndWait([&](VkCommandBuffer commands) {
+                    image.transition(commands, Use::sUndefined, Use::sClearWrite);
+
+                    VkClearColorValue colour{};
+                    const std::array<float, 4> values{ value, value, value, 1.0f };
+                    std::memcpy(colour.float32, values.data(), sizeof(colour.float32));
+                    const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+                    vkCmdClearColorImage(
+                        commands, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
+
+                    image.transition(commands, Use::sClearWrite, Use::sComputeRead);
+                });
+                return image;
+            }
+
+            /// An image of `extent` holding `pixels`, four floats a pixel, row major, left for a compute pass
+            /// to read.
+            Image uploaded(VkExtent2D extent, std::span<const float> pixels, const char* name)
+            {
+                EXPECT_EQ(pixels.size(), std::size_t{ extent.width } * extent.height * 4);
+                Image image = Testing::makeTestImage(getDevice(), extent, VK_FORMAT_R32G32B32A32_SFLOAT, name);
+                const Buffer staging = Buffer::staging(
+                    getDevice(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging");
+                staging.writeAt(0, pixels);
+                getPool().submitAndWait([&](VkCommandBuffer commands) {
+                    image.transition(commands, Use::sUndefined, Use::sCopyWrite);
+                    const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ extent.width, extent.height, 1 });
+                    vkCmdCopyBufferToImage(commands, staging.getHandle(), image.getHandle(),
+                        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+                    image.transition(commands, Use::sCopyWrite, Use::sComputeRead);
+                });
+                return image;
+            }
+
+            /// What the pass meters `frame` at, with no bias, less `lift`, stored for a trace of `traced` at the
+            /// frame numbered `number`: the frame metered twice, from a reset and then over a time long enough that
+            /// the eye closes the whole gap (`sSettling`).
+            float settle(const Image& frame, const Image& lift, VkExtent2D traced, std::uint32_t number)
             {
                 Device& device = getDevice();
                 const ExposurePass pass(device);
-                const Image frame = Testing::makeTestImage(
-                    device, VkExtent2D{ width, height }, VK_FORMAT_R16G16B16A16_SFLOAT, "test-exposure-frame");
                 const Buffer read
                     = Buffer::readBack(device, sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+                const auto metering = [&](float elapsed, ExposurePass::EyePast past) {
+                    return ExposurePass::Metering{ .mFrame = frame,
+                        .mLift = lift,
+                        .mTracedWidth = traced.width,
+                        .mTracedHeight = traced.height,
+                        .mFrameNumber = number,
+                        .mElapsedSeconds = elapsed,
+                        .mPast = past,
+                        .mBias = 1.0f };
+                };
 
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
-                    frame.transition(commands, Use::sUndefined, Use::sClearWrite);
-
-                    VkClearColorValue colour{};
-                    const std::array<float, 4> value{ luminance, luminance, luminance, 1.0f };
-                    std::memcpy(colour.float32, value.data(), sizeof(colour.float32));
-                    const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-                    vkCmdClearColorImage(
-                        commands, frame.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &colour, 1, &whole);
-
-                    frame.transition(commands, Use::sClearWrite, Use::sComputeRead);
-                    pass.record(commands, frame, 0.0f, ExposurePass::EyePast::Lost, 1.0f, nullptr);
+                    pass.record(commands, metering(0.0f, ExposurePass::EyePast::Lost), nullptr);
                 });
 
                 // A submit of its own, whose head barrier orders its histogram's clear after the
                 // reduction above read it.
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
-                    pass.record(commands, frame, sSettling, ExposurePass::EyePast::Kept, 1.0f, nullptr);
+                    pass.record(commands, metering(sSettling, ExposurePass::EyePast::Kept), nullptr);
 
                     pass.getExposure().transition(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
                     pass.getExposure().copyTo(commands, read, sizeof(float));
@@ -63,6 +103,15 @@ namespace Rtx
                 });
 
                 return *static_cast<const float*>(read.map());
+            }
+
+            /// What the pass meters a frame of `width` by `height` pixels, every one of them `luminance`, at,
+            /// where Night-Eye added `lifted` to each (`settle`).
+            float meter(std::uint32_t width, std::uint32_t height, float luminance, float lifted = 0.0f)
+            {
+                const Image frame = filled(width, height, luminance, "test-exposure-frame");
+                const Image lift = filled(width, height, lifted, "test-exposure-lift");
+                return settle(frame, lift, VkExtent2D{ width, height }, 0);
             }
 
             /// One frame a sequence meters: every pixel's luminance, and how it follows the frame
@@ -96,6 +145,7 @@ namespace Rtx
                 const ExposurePass pass(device);
                 const Buffer read
                     = Buffer::readBack(device, sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+                const Image lift = filled(sSide, sSide, 0.0f, "test-exposure-lift");
 
                 for (const Metered& metered : frames)
                 {
@@ -103,21 +153,19 @@ namespace Rtx
                     std::vector<float> pixels;
                     for (const float luminance : metered.mLuminances)
                         pixels.insert(pixels.end(), { luminance, luminance, luminance, 1.0f });
-
-                    const Image frame = Testing::makeTestImage(
-                        device, VkExtent2D{ sSide, sSide }, VK_FORMAT_R32G32B32A32_SFLOAT, "test-exposure-frame");
-                    const Buffer staging = Buffer::staging(device, pixels.size() * sizeof(float),
-                        VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging");
-                    staging.writeAt(0, std::span<const float>(pixels));
+                    const Image frame = uploaded(VkExtent2D{ sSide, sSide }, pixels, "test-exposure-frame");
 
                     getPool().submitAndWait([&](VkCommandBuffer commands) {
-                        frame.transition(commands, Use::sUndefined, Use::sCopyWrite);
-                        const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ sSide, sSide, 1 });
-                        vkCmdCopyBufferToImage(commands, staging.getHandle(), frame.getHandle(),
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-                        frame.transition(commands, Use::sCopyWrite, Use::sComputeRead);
-                        pass.record(commands, frame, metered.mElapsed,
-                            metered.mReset ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept, 1.0f, nullptr);
+                        pass.record(commands,
+                            ExposurePass::Metering{ .mFrame = frame,
+                                .mLift = lift,
+                                .mTracedWidth = sSide,
+                                .mTracedHeight = sSide,
+                                .mFrameNumber = 0,
+                                .mElapsedSeconds = metered.mElapsed,
+                                .mPast = metered.mReset ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept,
+                                .mBias = 1.0f },
+                            nullptr);
 
                         pass.getExposure().transition(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
                         pass.getExposure().copyTo(commands, read, sizeof(float));
@@ -217,6 +265,64 @@ namespace Rtx
         TEST_F(RtxExposurePassTest, aFrameTooLargeToSumItsBinsInAWordMetersAsBrightAsItIs)
         {
             EXPECT_FLOAT_EQ(meter(4105, 4105, 1000.0f), Shaders::EXPOSURE_MIN);
+        }
+
+        /// **The meter takes Night-Eye's lift back off each pixel**, so no exposure adapts it away: a frame at
+        /// 0.75 of which the lift added 0.5 meters as a frame at 0.25 does, to the bit, every value exact in a half;
+        /// and a frame the lift alone lit is black to it, which holds the eye where it was.
+        TEST_F(RtxExposurePassTest, theMeterTakesNightEyesLiftBackOffWhatItMeasures)
+        {
+            constexpr std::uint32_t side = 16;
+            const float unlifted = meter(side, side, 0.25f);
+            EXPECT_EQ(meter(side, side, 0.75f, 0.5f), unlifted);
+            EXPECT_NE(meter(side, side, 0.75f), unlifted)
+                << "the lift must move the frame for its taking back to say anything";
+            EXPECT_EQ(meter(side, side, 0.5f, 0.5f), Shaders::EXPOSURE_DAY) << "a frame the lift alone lit";
+        }
+
+        /// **The lift is taken back where the trace stored it**: at the traced pixel under each pixel of a frame an
+        /// upscaler made twice as wide a side, in the field the frame's number says (`channelAt`). The lift is 0.5 in
+        /// the traced pixels of one field and nought in the other's, and the frame is 0.25 everywhere with the lift
+        /// laid over it, so taken back it meters as an even 0.25 does, to the bit. Read under the next frame's swap,
+        /// each pixel reads its neighbour's lift: 0.75 is left where the lift was, and nothing where it was not.
+        TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPixelInItsField)
+        {
+            constexpr std::uint32_t traced = 8;
+            constexpr std::uint32_t shown = 2 * traced;
+            constexpr std::uint32_t number = 1;
+            const std::uint32_t swap = Shaders::fieldSwapOf(number);
+            ASSERT_NE(Shaders::fieldSwapOf(number + 1), swap);
+            const auto lit
+                = [&](std::uint32_t x, std::uint32_t y) { return Shaders::fieldOf(Shaders::uvec2(x, y), swap) == 0u; };
+
+            const std::uint32_t liftWidth = Shaders::storedWidth(traced);
+            std::vector<float> lift(std::size_t{ liftWidth } * traced * 4, 0.0f);
+            for (std::uint32_t y = 0; y < traced; ++y)
+                for (std::uint32_t x = 0; x < traced; ++x)
+                {
+                    const Shaders::uvec2 stored = Shaders::storedOf(Shaders::uvec2(x, y), swap, traced);
+                    const std::size_t at = (std::size_t{ stored[1] } * liftWidth + stored[0]) * 4;
+                    for (std::size_t channel = 0; channel < 3; ++channel)
+                        lift[at + channel] = lit(x, y) ? 0.5f : 0.0f;
+                }
+
+            std::vector<float> frame;
+            for (std::uint32_t y = 0; y < shown; ++y)
+                for (std::uint32_t x = 0; x < shown; ++x)
+                {
+                    const float value = 0.25f
+                        + (lit(Shaders::tracedPixelUnder(x, shown, traced), Shaders::tracedPixelUnder(y, shown, traced))
+                                ? 0.5f
+                                : 0.0f);
+                    frame.insert(frame.end(), { value, value, value, 1.0f });
+                }
+
+            const Image frameImage = uploaded(VkExtent2D{ shown, shown }, frame, "test-exposure-frame");
+            const Image liftImage = uploaded(VkExtent2D{ liftWidth, traced }, lift, "test-exposure-lift");
+            const float even = meter(shown, shown, 0.25f);
+            EXPECT_EQ(settle(frameImage, liftImage, VkExtent2D{ traced, traced }, number), even);
+            EXPECT_NE(settle(frameImage, liftImage, VkExtent2D{ traced, traced }, number + 1), even)
+                << "the lift read under the other field's swap";
         }
     }
 }

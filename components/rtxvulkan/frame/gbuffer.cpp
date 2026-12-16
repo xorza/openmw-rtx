@@ -51,9 +51,6 @@ namespace Rtx
         /// A byte a mask, the width AMD stores its own at.
         constexpr VkFormat sUpscaleMasks = toVulkanFormat(GBUFFER_UPSCALE_MASKS);
 
-        /// A byte a channel, for the reason `gbuffer.h` gives.
-        constexpr VkFormat sLift = toVulkanFormat(GBUFFER_LIFT);
-
         /// A unorm the share of the lamps' light, for the reason `gbuffer.h` gives.
         constexpr VkFormat sLampedShare = toVulkanFormat(GBUFFER_LAMPED_SHARE);
 
@@ -96,7 +93,7 @@ namespace Rtx
                 every[indexOf(Channel::UpscaleMasks)] = { sUpscaleMasks, sReadable };
                 every[indexOf(Channel::Fill)] = { VK_FORMAT_UNDEFINED, sReadable };
                 every[indexOf(Channel::AmbientAlbedo)] = { sAlbedo, sReadable };
-                every[indexOf(Channel::Lift)] = { sLift, sReadable };
+                every[indexOf(Channel::Lift)] = { VK_FORMAT_UNDEFINED, sReadable };
                 every[indexOf(Channel::SpecularAlbedo)] = { sAlbedo, sReadable };
                 every[indexOf(Channel::Lamped)] = { VK_FORMAT_UNDEFINED, sReadable };
                 every[indexOf(Channel::LampedShare)] = { sLampedShare, sReadable };
@@ -346,6 +343,9 @@ namespace Rtx
             updateSets(device, writes.get());
         }
     }
+
+    static_assert(!Shaders::channelInFields(Shaders::CHANNEL_BACKDROP),
+        "the G-buffer reads the frame's extent off the backdrop, which a field would widen");
 
     bool ChannelKeeping::keepsWhole(const Channel channel) const
     {

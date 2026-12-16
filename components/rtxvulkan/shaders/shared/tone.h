@@ -30,8 +30,7 @@ namespace Rtx::Shaders
     const uint TONE_BIND_BLOOM = 4;
     const uint TONE_BIND_SUN_GLARE = 5;
     const uint TONE_BIND_SURFACE = 6;
-    const uint TONE_BIND_LIFT = 7;
-    const uint TONE_BINDINGS = 8;
+    const uint TONE_BINDINGS = 7;
 
 /// What the curve writes the picture as: bytes a display understands. `PresentTarget` makes its
 /// image in it.
@@ -146,19 +145,6 @@ namespace Rtx::Shaders
         /// keeps the interface's values as the interface drawn over the frame does.
         float mInverseGamma;
 
-        /// What Night-Eye adds to the ambient, in the engine's colour values, as the rasterizer adds
-        /// it to every fragment it lights: `0.7 × magnitude / 100`. Laid over the picture in display
-        /// values after the curve, by `CHANNEL_LIFT`, so the meter never sees it. Nought for a
-        /// picture inside the interface, which the rasterizer lights by a light of its own.
-        vec3 mNightEye;
-
-        /// Where `CHANNEL_LIFT` is read for a pixel of the picture, in traced pixels past where the
-        /// pixel's centre lands on the traced grid. **The jitter taken back off where an upscaler
-        /// reconstructed the picture at the pixels' centres**, since the trace's samples stand at
-        /// the jitter inside theirs; and nought where the picture is the trace's own composite,
-        /// whose pixels are those samples.
-        vec2 mLiftOffset;
-
         /// The frame's count, `VisibilityConstants::mFrame`, which turns the dither as the trace's
         /// draws turn.
         uint mFrame;
@@ -174,12 +160,16 @@ namespace Rtx::Shaders
         /// can, and then the puffs' composite did not run and the frame's alpha is nobody's: every
         /// pixel reads as one let through, which is what the composite would have written.
         uint mPuffs;
+
+        /// Nothing: what rounds the block up to the eight its addresses align it to, named so that both
+        /// compilers see the same size.
+        uint mPadding RTX_ZERO;
     };
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
 #ifdef RTX_HOST
-    static_assert(sizeof(ToneConstants) == 224, "ToneConstants must be scalar-packed on every side");
+    static_assert(sizeof(ToneConstants) == 208, "ToneConstants must be scalar-packed on every side");
 #endif
 
 #ifdef RTX_HOST

@@ -1398,7 +1398,8 @@ namespace Rtx::Testing
                     .mReach = 500.0f,
                 });
 
-                const Frame frame = shoot(scene, textures, camera, size);
+                const Frame frame
+                    = shoot(scene, textures, camera, size, Shot{ .mNightEye = osg::Vec3f(0.2f, 0.2f, 0.2f) });
                 EXPECT_GT(frame.mHits, 0u);
                 Read read;
                 mProbe.readChannel(Channel::Albedo, read.mAlbedo);

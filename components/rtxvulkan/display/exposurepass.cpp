@@ -1,6 +1,7 @@
 #include "exposurepass.hpp"
 
 #include <array>
+#include <cassert>
 #include <cstdint>
 #include <span>
 
@@ -18,10 +19,11 @@ namespace Rtx
 {
     namespace
     {
-        /// The frame in, the histogram out.
+        /// The frame and what Night-Eye added to it in, the histogram out.
         constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HISTOGRAM_BINDINGS> sHistogramBindings{
             computeBinding(Shaders::HISTOGRAM_BIND_SOURCE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
             computeBinding(Shaders::HISTOGRAM_BIND_BINS, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER),
+            computeBinding(Shaders::HISTOGRAM_BIND_LIFT, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
         };
 
         /// The histogram in, the one float out.
@@ -73,9 +75,12 @@ namespace Rtx
         mExposure.updateInline(commands, Use::sBufferShaderReadWrite, std::as_bytes(std::span(&value, 1)));
     }
 
-    void ExposurePass::record(VkCommandBuffer commands, const Image& frame, float elapsedSeconds, const EyePast past,
-        float bias, GpuTimer* timer) const
+    void ExposurePass::record(VkCommandBuffer commands, const Metering& what, GpuTimer* timer) const
     {
+        const Image& frame = what.mFrame;
+        assert(what.mLift.getWidth() >= what.mTracedWidth);
+        assert(what.mLift.getHeight() >= what.mTracedHeight);
+
         const GpuZone timed(timer, commands, FrameZone::Exposure);
 
         // Two frames in flight share these buffers; the previous frame's readers and writers are all
@@ -87,10 +92,14 @@ namespace Rtx
         DescriptorWrites binning(mHistogramPipeline);
         binning.image(Shaders::HISTOGRAM_BIND_SOURCE, frame.describeStorage());
         binning.buffer(Shaders::HISTOGRAM_BIND_BINS, mHistogram.describe());
+        binning.image(Shaders::HISTOGRAM_BIND_LIFT, what.mLift.describeStorage());
 
         const Shaders::HistogramConstants extent{
             .mWidth = frame.getWidth(),
             .mHeight = frame.getHeight(),
+            .mTracedWidth = what.mTracedWidth,
+            .mTracedHeight = what.mTracedHeight,
+            .mFrame = what.mFrameNumber,
         };
 
         dispatch(commands, mHistogramPipeline, binning, extent,
@@ -106,9 +115,9 @@ namespace Rtx
 
         const Shaders::ExposureConstants counted{
             .mPixels = frame.getWidth() * frame.getHeight(),
-            .mElapsed = elapsedSeconds,
-            .mReset = past == EyePast::Lost ? 1u : 0u,
-            .mBias = bias,
+            .mElapsed = what.mElapsedSeconds,
+            .mReset = what.mPast == EyePast::Lost ? 1u : 0u,
+            .mBias = what.mBias,
         };
 
         // One group, because the reduction is over the bins and the bins are one workgroup's worth.

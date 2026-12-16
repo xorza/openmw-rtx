@@ -890,6 +890,12 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 - **What the eye sees of a glow, a sheet and an additive blend is shown at one value whatever the exposure**
   (`SHOWN_WHITE`), by the user's decision, as Unity HDRP's emission at an exposure weight of nought (GitHub #80).
   Refused: an exposure weight between nought and one, a number chosen by eye.
+- **Night-Eye's lift is light the composite adds before the upscaler, at the glow's white** (`liftLightOf`), by the
+  user's decision, and the meter takes it back so no exposure adapts it away (GitHub #106). Refused: the lift laid over
+  the picture after the curve, which no upscaler reconstructed and which showed its jitter; vanilla's lift kept exact on
+  a dark surface, which needs the curve's inverse; the composer's and the meter's reads skipped while Night-Eye is off,
+  by the user's decision one path, at 0.09 ms on an integrated GPU
+  (`research/2026-12-15-night-eye-lift-and-the-upscaler.md`).
 - **`Upscaler` is FSR's passes from AMD's headers or DLSS Ray Reconstruction** through the driver's NGX and the player's
   library, chosen by `[RTX] upscaler`; a `dlss` refused fails the start. Refused: an `auto` that falls back.
 - **DLSS means Ray Reconstruction**; its guides come from one pass, as RTX Remix hands them. Refused for it: water left

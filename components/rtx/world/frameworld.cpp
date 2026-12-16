@@ -189,10 +189,10 @@ namespace Rtx
                 std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y())));
         constants.mRainRingPart = osg::Vec2f(partOfTile(ringCells.x()), partOfTile(ringCells.y()));
         constants.mShelterHeight = reading.mShelterHeight;
+        constants.mNightEye = reading.mNightEye;
 
-        return WorldOptions{ .mExposureBias = light.mExposureBias,
-            .mGlare = reading.mSunGlare,
-            .mNightEye = reading.mNightEye,
-            .mWaterSeconds = reading.mSeconds };
+        return WorldOptions{
+            .mExposureBias = light.mExposureBias, .mGlare = reading.mSunGlare, .mWaterSeconds = reading.mSeconds
+        };
     }
 }

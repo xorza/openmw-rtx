@@ -72,8 +72,8 @@ namespace Rtx
         /// to the display chain.
         SunGlare mSunGlare;
 
-        /// What Night-Eye adds to the ambient, in the engine's colour values. **Never a light of the world**:
-        /// nothing occludes it and no exposure adapts it away, so the display chain adds it after the meter.
+        /// What Night-Eye adds to the ambient, in the engine's colour values: the frame block's
+        /// (`Shaders::VisibilityConstants::mNightEye`).
         osg::Vec3f mNightEye{};
     };
 
@@ -89,11 +89,6 @@ namespace Rtx
         /// The sun glare fader over the picture, which the display chain washes it with. None for a
         /// frame no world was described over.
         SunGlare mGlare{};
-
-        /// What Night-Eye adds to the ambient, in the engine's colour values, which the display
-        /// chain lays over the picture after the curve (`ToneConstants::mNightEye`). None for a
-        /// frame no world was described over.
-        osg::Vec3f mNightEye{};
 
         /// The water's clock in seconds, as the host keeps it, which the wake steps by: whole here, where
         /// the frame block carries it split (`VisibilityConstants::mWaterTime`), so a step boundary is
@@ -152,7 +147,7 @@ namespace Rtx
         const osg::Vec2d& carried, double skySeconds, const SceneOrigin& origin);
 
     /// Writes the frame's world half into the constants it is traced with, and answers what rides
-    /// beside them: the exposure's bias, the glare fader, Night-Eye's lift and the sea's clock. The
+    /// beside them: the exposure's bias, the glare fader and the sea's clock. The
     /// camera's half (`constantsFor`) is left alone. The order is the whole of what this is for: the stars
     /// before the sky's budget, the budget before the air, and both before the deck. `drift` is stepped
     /// here, because the heading it blows along is the deck's, which is settled here and nowhere else.

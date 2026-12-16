@@ -148,10 +148,11 @@ namespace Rtx
 
         VkDescriptorSet getSet() const { return mSet.get(mNow); }
 
-        /// The frame's extent, off a channel kept in the frame's own order: one stored in fields is a column
-        /// wider at an odd width (`Shaders::storedWidth`).
-        std::uint32_t getWidth() const { return get(Channel::Lift).getWidth(); }
-        std::uint32_t getHeight() const { return get(Channel::Lift).getHeight(); }
+        /// The frame's extent, off the backdrop: a channel kept in the frame's own order, since one stored in
+        /// fields is a column wider at an odd width (`Shaders::storedWidth`), and kept whole by every
+        /// `ChannelKeeping`, since one it keeps to a texel is a texel wide.
+        std::uint32_t getWidth() const { return get(Channel::Backdrop).getWidth(); }
+        std::uint32_t getHeight() const { return get(Channel::Backdrop).getHeight(); }
 
         /// Starts a frame's channels, each written whole before it is read: lays them out where no frame has,
         /// discards the stage images and empties the lists. One set of channels serves a window that keeps

@@ -433,7 +433,8 @@ TracedLists tracePixel(uvec2 pixel)
         RTX_STORE_COUNTED(albedo, channelAt(CHANNEL_ALBEDO, at, width, swap), vec4(answer.mResponse.mDiffuse, 1.0))
         RTX_STORE_COUNTED(
             ambientAlbedo, channelAt(CHANNEL_AMBIENT_ALBEDO, at, width, swap), vec4(answer.mResponse.mAmbient, 1.0))
-        RTX_STORE_COUNTED(lift, channelAt(CHANNEL_LIFT, at, width, swap), vec4(transmittance * answer.mLift, 1.0))
+        RTX_STORE_COUNTED(
+            lift, channelAt(CHANNEL_LIFT, at, width, swap), vec4(liftLightOf(transmittance * answer.mLift), 1.0))
         RTX_STORE_WORDS(stageLift, stored,
             uvec4(packHalf2x16(answer.mLift.rg), packHalf2x16(vec2(answer.mLift.b, 0.0)), 0u, 0u))
     }

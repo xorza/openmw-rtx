@@ -18,8 +18,8 @@ namespace Rtx
 {
     namespace
     {
-        /// Ten channels in, the direct one written back as the frame, the shadow denoiser's two
-        /// answers and the running sum — all storage images, all pushed.
+        /// The channels in, the frame written, the shadow denoiser's two answers and the running
+        /// sum — all storage images, all pushed.
         constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::COMPOSITE_BINDINGS> sBindings
             = computeBindings<Shaders::COMPOSITE_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
 
@@ -105,6 +105,7 @@ namespace Rtx
         writes.image(Shaders::COMPOSITE_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
         writes.image(Shaders::COMPOSITE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage());
         writes.image(Shaders::COMPOSITE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
+        writes.image(Shaders::COMPOSITE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
 
         dispatch(commands, mPipeline, writes, constants,
             Groups::covering(constants.mWidth, constants.mHeight, Shaders::COMPOSITE_WORKGROUP));

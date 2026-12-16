@@ -15,7 +15,7 @@
 
 /// The picture a pixel's channels make: what the trace resolved on its own, the bounce with the surface's
 /// albedos multiplied back in, the sky's source and the lamps each by how much of it got through, the
-/// lobe's light, and what was drawn for the see-through layers with theirs.
+/// lobe's light, what was drawn for the see-through layers with theirs, and what Night-Eye adds.
 ///
 /// The fill by the albedos' difference, over the whole bounce by the diffuse one: `albedo × (indirect -
 /// fill) + ambientAlbedo × fill` written so a surface whose two albedos are one adds nought to the bounce it
@@ -29,18 +29,19 @@
 ///        it or the shadow denoiser's answer where something does.
 /// @param lamped,lampShadow the same for the lamps, `CHANNEL_LAMPED`.
 /// @param paneAlbedo,pane `CHANNEL_PANE_ALBEDO`, and `CHANNEL_PANE` or the pane filter's mean.
+/// @param lifted `CHANNEL_LIFT`: unfiltered, since nothing in it is noise.
 vec3 composedLight(vec3 direct, vec3 albedo, vec3 indirect, vec3 ambientAlbedo, vec3 fill, vec3 shadowed,
-    float shadow, vec3 lamped, float lampShadow, vec3 specular, vec3 paneAlbedo, vec3 pane)
+    float shadow, vec3 lamped, float lampShadow, vec3 specular, vec3 paneAlbedo, vec3 pane, vec3 lifted)
 {
     return direct + albedo * indirect + (ambientAlbedo - albedo) * fill + shadowed * shadow + lamped * lampShadow
-        + specular + paneAlbedo * pane;
+        + specular + paneAlbedo * pane + lifted;
 }
 
 /// The picture at the pixel stored at `stored`: `directLight` with the bounce and its fill multiplied back by
 /// their albedos, each shadowed source by what got through (the shadow denoiser's answer where its field ran,
 /// `COMPOSITE_SHADOWED_*` in `shadowedFields`, else the sky's ray's own bit and the lamps' own share,
 /// `CHANNEL_LAMPED_SHARE`), the lobe's light where a surface can
-/// have one (`lobed`), and the layers'.
+/// have one (`lobed`), the layers', and Night-Eye's lift.
 vec3 resolvedLight(ivec2 stored, vec3 directLight, vec3 bounce, vec3 fillShare, uint shadowedFields, uint lobed)
 {
     const vec4 sky = imageLoad(shadowed, stored);
@@ -53,7 +54,8 @@ vec3 resolvedLight(ivec2 stored, vec3 directLight, vec3 bounce, vec3 fillShare, 
     const vec3 lobe = lobed != 0u ? imageLoad(specular, stored).rgb * imageLoad(specularAlbedo, stored).rgb : vec3(0.0);
     return composedLight(directLight, imageLoad(albedo, stored).rgb, bounce, imageLoad(ambientAlbedo, stored).rgb,
         fillShare,
-        sky.rgb, skySeen, lamps.rgb, lampSeen, lobe, imageLoad(paneAlbedo, stored).rgb, imageLoad(pane, stored).rgb);
+        sky.rgb, skySeen, lamps.rgb, lampSeen, lobe, imageLoad(paneAlbedo, stored).rgb, imageLoad(pane, stored).rgb,
+        imageLoad(lift, stored).rgb);
 }
 
 #endif

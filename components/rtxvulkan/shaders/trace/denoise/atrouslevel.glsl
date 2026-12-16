@@ -124,6 +124,7 @@ layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO, GBUFFER_AL
     uniform readonly image2D specularAlbedo;
 layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_PANE) uniform readonly image2D pane;
 layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_PANE_ALBEDO, GBUFFER_ALBEDO) uniform readonly image2D paneAlbedo;
+layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_LIFT) uniform readonly image2D lift;
 layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_STAGE_RECORD, GBUFFER_STAGE_RECORD) uniform readonly uimage2D
     stageRecord;
 layout(set = SET_PASS, binding = ATROUS_COMPOSE_BIND_UPSCALE_MASKS, GBUFFER_UPSCALE_MASKS) uniform writeonly image2D

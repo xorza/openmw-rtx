@@ -28,7 +28,6 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
-#include <components/rtx/shaders/colour.h>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
@@ -709,23 +708,24 @@ namespace Rtx::Testing
             EXPECT_EQ(armsWider.mGreen, 0);
         }
 
-        /// Night-Eye's lift is laid over the picture after the curve, by what each lit thing the pixel shows
-        /// reflects of an ambient, and the meter never sees it. The rasterizer adds `0.7 × magnitude / 100` to
-        /// the ambient of every fragment it lights, so a fragment shows `texture × A × lift` more in the values
-        /// it displays; `CHANNEL_LIFT` holds the encoded ambient albedo of what the pixel shows, by the share of
-        /// the pixel each is, and the display pass adds the lift by it.
+        /// **Night-Eye's lift is light the composite adds before anything upscales**, by what each lit thing the
+        /// pixel shows reflects of an ambient, at the eye's white, and the meter takes it back. The rasterizer adds
+        /// `0.7 × magnitude / 100` to the ambient of every fragment it lights, in the sum it adds the emissive in,
+        /// so a fragment shows `texture × A × lift` more; the trace shows it as it shows a glow, `SHOWN_WHITE` at
+        /// an exposure of one here (`liftLightOf`).
         ///
         /// - A floor in the dark shows the lift alone: diffuse colour a half and ambient a quarter,
-        ///   untextured, so its ambient albedo is 0.25 and the channel holds `encodeSrgb(0.25)` = 0.53709, a
-        ///   byte of 137. A lift of 0.2 shows `0.2 × 137` = 27.4, so 27; the diffuse colour is not in it.
-        /// - Half a white pane over it shows half of each: `0.5 × 1 + 0.5 × 0.53709` = 0.76855, a byte of 196.
-        /// - Lit, under an exposure the frame measures for itself, the lift is the same sum on a picture the
-        ///   lift did not move: told no past, the eye arrives at once, at what it would without the lift.
-        /// - Flat water shows what its two rays found by their shares. The eye grazing it at ten degrees
-        ///   reflects `0.02 + 0.98 (1 - sin 10°)^5` = 0.39745 of a grey wall, whose ambient albedo is its half,
-        ///   encoded 0.73536: 0.29227. The refraction finds nothing under it, and the sky the mirror shows
-        ///   without the wall is lit by no ambient.
-        TEST_F(RtxVisibilityTest, nightEyesLiftIsLaidOverThePictureByTheAmbientAlbedoAndTheMeterNeverSeesIt)
+        ///   untextured, so its ambient albedo is 0.25 and a lift of 0.2 adds `0.25 × 0.2 × SHOWN_WHITE`; the
+        ///   diffuse colour is not in it, and the frame is that light and nothing else.
+        /// - Half a white pane over it shows half of each: `(0.5 × 1 + 0.5 × 0.25) × 0.2 × SHOWN_WHITE`.
+        /// - Lit by a sky under an exposure the frame measures for itself, the lift adds its channel to the light,
+        ///   and the meter, which takes it back, ends where it would without it: a lift twice as strong shows
+        ///   twice the light the frame after.
+        /// - Flat water splits a pixel between its two rays, each field holding its one path's by twice its
+        ///   share. The eye grazing it at ten degrees reflects `0.02 + 0.98 (1 - sin 10°)^5` = 0.39745 of a grey
+        ///   wall, whose ambient albedo is its half. The refraction finds nothing under it, and the sky the
+        ///   mirror shows without the wall is lit by no ambient.
+        TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedoAndTheMeterTakesBack)
         {
             SceneIdentities identities;
             constexpr std::uint32_t size = 16;
@@ -749,53 +749,53 @@ namespace Rtx::Testing
                 return scene;
             };
 
-            // The channel's byte at the centre, and the picture's red byte there.
+            // The channel's red at the centre, and the composed frame's there.
             struct Read
             {
-                // NOLINTNEXTLINE(google-runtime-int): std::lround's type
-                long mChannel;
-                std::int32_t mShown;
+                float mChannel;
+                float mComposed;
             };
             const auto read
                 = [&](const SceneDesc& scene, const Shaders::VisibilityConstants& camera, const Shot& shot) {
-                      shoot(scene, {}, camera, size, shot);
-
+                      const Frame frame = shoot(scene, {}, camera, size, shot);
                       std::vector<float> lifted;
                       mProbe.readChannel(Channel::Lift, lifted);
-                      std::vector<std::uint8_t> pixels;
-                      mRenderer.readPixels(pixels);
-                      requireFrame(pixels, size);
-
-                      return Read{ std::lround(lifted[centre] * 255.0f), pixels[centre] };
+                      return Read{ lifted[centre], frame.at(centre) };
                   };
+            // Within a half's rounding, which the channel and the frame are stored at.
+            const auto half = [](float value) { return value * 0x1p-10f; };
 
-            // NOLINTNEXTLINE(google-runtime-int): std::lround's type
-            const long floorByte = std::lround(Shaders::encodeSrgb(0.25f) * 255.0f);
-            ASSERT_EQ(floorByte, 137);
-
+            const float bareLight = 0.25f * 0.2f * shownWhite();
             const Read bare = read(floor(false), dark, Shot{ .mNightEye = lift });
-            EXPECT_EQ(bare.mChannel, floorByte);
-            EXPECT_EQ(bare.mShown, 27) << "the lift by the ambient albedo, and nothing else, in the dark";
-            EXPECT_EQ(read(floor(false), dark, Shot{}).mShown, 0) << "and the dark without it";
+            EXPECT_NEAR(bare.mChannel, bareLight, half(bareLight));
+            EXPECT_EQ(bare.mComposed, bare.mChannel) << "the lift by the ambient albedo, and nothing else, in the dark";
+            const Read none = read(floor(false), dark, Shot{});
+            EXPECT_EQ(none.mChannel, 0.0f);
+            EXPECT_EQ(none.mComposed, 0.0f) << "and the dark without it";
 
+            const float panedLight = (0.5f * 1.0f + 0.5f * 0.25f) * 0.2f * shownWhite();
             const Read paned = read(floor(true), dark, Shot{ .mNightEye = lift });
-            EXPECT_EQ(paned.mChannel, std::lround((0.5f + 0.5f * Shaders::encodeSrgb(0.25f)) * 255.0f));
-            EXPECT_EQ(paned.mShown, std::lround(0.2f * static_cast<float>(paned.mChannel)));
+            EXPECT_NEAR(paned.mChannel, panedLight, half(panedLight));
 
-            // Lit by a sky, and metered: the same picture and the lift on top, to the rounding of
-            // the two bytes.
+            // Lit by a sky, and metered over two frames, the second traced at the eye the first measured.
             Shaders::VisibilityConstants lit = dark;
             lit.mSkyHorizon = osg::Vec3f(0.3f, 0.3f, 0.3f);
             lit.mSkyZenith = lit.mSkyHorizon;
             lit.mAmbientFromSky = 1.0f;
-            const Shot metered{ .mLoss = HistoryLoss::Cut, .mExposure = std::nullopt };
+            const Shot metered{ .mFrames = 2, .mAverage = false, .mLoss = HistoryLoss::Cut, .mExposure = std::nullopt };
             Shot meteredLifted = metered;
             meteredLifted.mNightEye = lift;
+            Shot meteredLiftedTwice = metered;
+            meteredLiftedTwice.mNightEye = lift * 2.0f;
 
             const Read unlifted = read(floor(false), lit, metered);
             const Read lifted = read(floor(false), lit, meteredLifted);
-            ASSERT_GT(unlifted.mShown, 20) << "the sky lit the floor";
-            EXPECT_NEAR(lifted.mShown - unlifted.mShown, 0.2 * static_cast<double>(floorByte), 1.0)
+            const Read liftedTwice = read(floor(false), lit, meteredLiftedTwice);
+            ASSERT_GT(unlifted.mComposed, 0.0f) << "the sky lit the floor";
+            ASSERT_GT(lifted.mChannel, 0.0f);
+            EXPECT_NEAR(lifted.mComposed - unlifted.mComposed, lifted.mChannel, half(lifted.mComposed))
+                << "the lift added to the light the sky left";
+            EXPECT_NEAR(liftedTwice.mChannel, 2.0f * lifted.mChannel, 0.01f * lifted.mChannel)
                 << "the meter took some of the lift back";
 
             // The water's two paths, by their shares.
@@ -804,16 +804,20 @@ namespace Rtx::Testing
             SceneDesc mirrored = makeOpenWater(identities, 4000.0f);
             addQuad(mirrored, sGrazedWall);
             const Shaders::VisibilityConstants grazing = grazingTheWater(size);
-            const Shot flat{ .mSea = SeaState{ .mSignificantHeight = 0.0f } };
+            const Shot flat{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mNightEye = lift };
 
             shoot(mirrored, {}, grazing, size, flat);
             std::vector<float> water;
             mProbe.readChannel(Channel::Lift, water);
-            EXPECT_NEAR(water[centre], fresnel * Shaders::encodeSrgb(0.5f), 1.0f / 255.0f) << "the wall it reflects";
+            const float wallLight = fresnel * 0.5f * 0.2f * shownWhite();
+            const float reflected = std::max(water[centre], water[centre + 4]);
+            EXPECT_NEAR(reflected, 2.0f * wallLight, 0.02f * wallLight) << "the wall it reflects, by twice its share";
+            EXPECT_EQ(std::min(water[centre], water[centre + 4]), 0.0f) << "the refraction, which finds nothing";
 
             shoot(makeOpenWater(identities, 4000.0f), {}, grazing, size, flat);
             mProbe.readChannel(Channel::Lift, water);
             EXPECT_EQ(water[centre], 0.0f) << "and the sky lit by no ambient";
+            EXPECT_EQ(water[centre + 4], 0.0f);
         }
 
         /// The world's edge is nothing over the ground the player stands on and total at the last cell. It is

@@ -55,7 +55,6 @@
 #define GBUFFER_LAYER STORAGE_RGBA16F
 #define GBUFFER_BACKDROP STORAGE_RGBA8
 #define GBUFFER_UPSCALE_MASKS STORAGE_RG8
-#define GBUFFER_LIFT STORAGE_RGBA8
 
 // **What the trace hands its later stages, beside the channels and not among them**: words that
 // say which ray to cast again (`StageRecord`), and the path's throughput to the solid whole, so a
@@ -64,9 +63,8 @@
 #define GBUFFER_STAGE_RECORD STORAGE_RGBA32UI
 #define GBUFFER_STAGE_THROUGHPUT STORAGE_RGBA32F
 
-// **And the surface's lift as the trace holds it, three halves**, so the layers' stage composes the
-// lift channel's bytes once, in the trace's order: rounded to bytes and added to, a lift over a pane
-// stood a step off.
+// **And the surface's share of Night-Eye's lift as the trace holds it, three halves**, so the layers' stage
+// composes the lift channel once, in the trace's order.
 #define GBUFFER_STAGE_LIFT STORAGE_RG32UI
 
 // **And the solid's hit with the ray that met it**, so a stage resolves the trace's surface without
@@ -217,12 +215,10 @@ namespace Rtx::Shaders
     const uint CHANNEL_FILL = 14;
     const uint CHANNEL_AMBIENT_ALBEDO = 15;
 
-    /// What Night-Eye's lift is multiplied by where the pixel shows it, in display values: each lit
-    /// surface the eye's paths end on, its ambient albedo encoded (`liftOf`), by the share of the
-    /// pixel that path is. The rasterizer adds `texture × A × lift` to every fragment it lights, in
-    /// display values, and the display pass adds it after the curve where the meter never sees it.
-    /// **A byte a channel**, because it is a fraction of a display value, and the display pass reads
-    /// it at the shown extent through the texture unit.
+    /// What Night-Eye adds to the light the pixel shows (`liftLightOf`): each lit surface the eye's path ends on,
+    /// its ambient albedo (`liftOf`) by the share of the pixel that surface is, lit by the lift at the eye's white.
+    /// The composite adds it to the frame before the upscaler, which reconstructs it with the rest, and the meter
+    /// takes it back off what it measures. A radiance channel, for the reason the others are.
     const uint CHANNEL_LIFT = 16;
 
     /// The penumbra where no ray was stopped: the largest half, past every penumbra a frame can hold
@@ -378,19 +374,19 @@ namespace Rtx::Shaders
     }
 
     /// Whether a channel is stored in the pixel's checkerboard field, which every channel the
-    /// denoiser reads is. **The ones only the passes after it read stay in the frame's own order** —
-    /// the lift, the upscaler's masks, the backdrop and the puffs — since those passes sample the
-    /// first two by a coordinate relative to the frame, which a filter over a field would blend from
-    /// pixels that are not neighbours.
+    /// composite reads is. **The ones only the passes after it read stay in the frame's own order** —
+    /// the upscaler's masks, the backdrop and the puffs — since those passes sample the first by a
+    /// coordinate relative to the frame, which a filter over a field would blend from pixels that are
+    /// not neighbours.
     RTX_CONSTEXPR bool channelInFields(uint channel)
     {
-        return channel != CHANNEL_LIFT && channel != CHANNEL_UPSCALE_MASKS && channel != CHANNEL_BACKDROP
-            && channel != CHANNEL_PUFFS;
+        return channel != CHANNEL_UPSCALE_MASKS && channel != CHANNEL_BACKDROP && channel != CHANNEL_PUFFS;
     }
 
 #ifdef RTX_HOST
-    static_assert(!channelInFields(CHANNEL_LIFT) && !channelInFields(CHANNEL_UPSCALE_MASKS),
-        "the tone pass and the upscaler sample the lift and the masks with a filter, which a field cannot take");
+    static_assert(!channelInFields(CHANNEL_UPSCALE_MASKS),
+        "the upscaler samples the masks with a filter, which a field cannot take");
+    static_assert(channelInFields(CHANNEL_LIFT), "the composite reads the lift where it reads the light it adds to");
 #endif
 
     /// How far apart, in traced pixels, an image and the motion vector its pixel is handed may move

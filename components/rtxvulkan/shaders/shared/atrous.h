@@ -47,7 +47,8 @@ namespace Rtx::Shaders
 
     /// Where `atrouscompose.comp` binds the composite's channels after the level's own, and how many
     /// it binds in all: the frame it composes over, the albedos, the shadowed sources and what the
-    /// shadow denoiser made of them, the lobe and the layers' light with what puts each back.
+    /// shadow denoiser made of them, the lobe and the layers' light with what puts each back, and
+    /// Night-Eye's lift.
     const uint ATROUS_COMPOSE_BIND_DIRECT = 6;
     const uint ATROUS_COMPOSE_BIND_ALBEDO = 7;
     const uint ATROUS_COMPOSE_BIND_AMBIENT_ALBEDO = 8;
@@ -59,16 +60,17 @@ namespace Rtx::Shaders
     const uint ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO = 14;
     const uint ATROUS_COMPOSE_BIND_PANE = 15;
     const uint ATROUS_COMPOSE_BIND_PANE_ALBEDO = 16;
-    const uint ATROUS_COMPOSE_BIND_COMPOSED = 17;
-    const uint ATROUS_COMPOSE_BIND_STAGE_RECORD = 18;
-    const uint ATROUS_COMPOSE_BIND_UPSCALE_MASKS = 19;
-    const uint ATROUS_COMPOSE_BIND_LAMPED_SHARE = 20;
+    const uint ATROUS_COMPOSE_BIND_LIFT = 17;
+    const uint ATROUS_COMPOSE_BIND_COMPOSED = 18;
+    const uint ATROUS_COMPOSE_BIND_STAGE_RECORD = 19;
+    const uint ATROUS_COMPOSE_BIND_UPSCALE_MASKS = 20;
+    const uint ATROUS_COMPOSE_BIND_LAMPED_SHARE = 21;
 
     /// And where the composing level keeps the light it composed, where each pixel's field keeps it, in a
     /// frame whose water splits pixels (`AtrousConstants::mSplits`): what the split blend reads of a split
     /// pixel's neighbours once the frame is composed (`splitblend.comp`).
-    const uint ATROUS_COMPOSE_BIND_SPLIT_LIGHT = 21;
-    const uint ATROUS_COMPOSE_BINDINGS = 22;
+    const uint ATROUS_COMPOSE_BIND_SPLIT_LIGHT = 22;
+    const uint ATROUS_COMPOSE_BINDINGS = 23;
 
     /// Where `atrous.comp`'s specialization constant sits: `ATROUS_WIDE`, true for the first level
     /// and false for every level after it.

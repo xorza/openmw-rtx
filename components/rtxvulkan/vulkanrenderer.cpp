@@ -1054,7 +1054,6 @@ namespace Rtx
             Display{
                 .mTrace = traced,
                 .mShown = shown,
-                .mUpscaled = reconstruction.upscaled(),
                 .mExtent = mTarget.getExtent(),
                 .mSampled = sampled,
                 .mTarget = target,
@@ -1065,7 +1064,6 @@ namespace Rtx
                     .mSeconds = options.mWorldSinceLast,
                     .mGlare = described.mGlare,
                     .mInverseGamma = mInverseGamma,
-                    .mNightEye = described.mNightEye,
                     .mDither = options.mDither.value_or(mProfile.mDither),
                     .mDeep = deep,
                     .mDebug = options.mDebug,

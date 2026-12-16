@@ -125,8 +125,8 @@ layout(set = SET_CHANNELS, binding = CHANNEL_UPSCALE_MASKS, GBUFFER_UPSCALE_MASK
 layout(set = SET_CHANNELS, binding = CHANNEL_FILL) uniform image2D fill;
 layout(set = SET_CHANNELS, binding = CHANNEL_AMBIENT_ALBEDO, GBUFFER_ALBEDO) uniform image2D ambientAlbedo;
 
-/// What Night-Eye's lift is multiplied by — `CHANNEL_LIFT`.
-layout(set = SET_CHANNELS, binding = CHANNEL_LIFT, GBUFFER_LIFT) uniform image2D lift;
+/// What Night-Eye adds to the light — `CHANNEL_LIFT`. No format, as radiance has none here.
+layout(set = SET_CHANNELS, binding = CHANNEL_LIFT) uniform image2D lift;
 
 /// What the lobe's light is multiplied back by — `CHANNEL_SPECULAR_ALBEDO`.
 layout(set = SET_CHANNELS, binding = CHANNEL_SPECULAR_ALBEDO, GBUFFER_ALBEDO) uniform image2D specularAlbedo;
@@ -476,6 +476,14 @@ float blueNoiseAt(uint index)
 float shownWhite()
 {
     return shownWhiteAt(ShownExposure(frame.mTables.mShownExposure).mScale);
+}
+
+/// The light Night-Eye adds where the pixel shows `share` of ambient albedo (`liftOf`): the lift
+/// (`VisibilityConstants::mNightEye`) at the eye's white, as a glow is (`SHOWN_WHITE`), since the
+/// rasterizer adds `texture × A × lift` in the one sum it adds the emissive in. `CHANNEL_LIFT`.
+vec3 liftLightOf(vec3 share)
+{
+    return share * frame.mNightEye * shownWhite();
 }
 
 /// The lobe's two integrals at one cell of the table, cell by cell along the cosine to the eye and

@@ -18,7 +18,8 @@ namespace Rtx::Shaders
     /// else, so the two cannot drift apart.
     const uint HISTOGRAM_BIND_SOURCE = 0;
     const uint HISTOGRAM_BIND_BINS = 1;
-    const uint HISTOGRAM_BINDINGS = 2;
+    const uint HISTOGRAM_BIND_LIFT = 2;
+    const uint HISTOGRAM_BINDINGS = 3;
 
     /// Where `exposure.comp` binds what it reads and writes in set 0, and how many there are. The
     /// shader's layout and the pass's own layout and writes are numbered by these and by nothing
@@ -39,11 +40,15 @@ namespace Rtx::Shaders
     /// whichever population has more pixels; a histogram keeps them apart.
     const uint EXPOSURE_BINS = HISTOGRAM_WORKGROUP * HISTOGRAM_WORKGROUP;
 
-    /// What the binning pass needs to place a luminance.
+    /// What the binning pass needs to place a luminance: the frame's extent, and the traced one and the
+    /// frame's number, which say where `CHANNEL_LIFT` keeps the traced pixel under a pixel of it.
     struct HistogramConstants
     {
         uint mWidth;
         uint mHeight;
+        uint mTracedWidth;
+        uint mTracedHeight;
+        uint mFrame;
     };
 
     /// What the reduction needs to undo the binning.
@@ -97,7 +102,7 @@ namespace Rtx::Shaders
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
 #ifdef RTX_HOST
-    static_assert(sizeof(HistogramConstants) == 8, "HistogramConstants must be scalar-packed on every side");
+    static_assert(sizeof(HistogramConstants) == 20, "HistogramConstants must be scalar-packed on every side");
     static_assert(sizeof(ExposureConstants) == 16, "ExposureConstants must be scalar-packed on every side");
 #endif
 

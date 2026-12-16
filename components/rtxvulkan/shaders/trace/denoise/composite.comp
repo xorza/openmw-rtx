@@ -76,6 +76,9 @@ layout(set = SET_PASS, binding = COMPOSITE_BIND_SPECULAR_ALBEDO, GBUFFER_ALBEDO)
 layout(set = SET_PASS, binding = COMPOSITE_BIND_PANE) uniform readonly image2D pane;
 layout(set = SET_PASS, binding = COMPOSITE_BIND_PANE_ALBEDO, GBUFFER_ALBEDO) uniform readonly image2D paneAlbedo;
 
+/// What Night-Eye adds to the light, `CHANNEL_LIFT`. No format, for the reason `direct` has none.
+layout(set = SET_PASS, binding = COMPOSITE_BIND_LIFT) uniform readonly image2D lift;
+
 /// Each pixel's `CHANNEL_MOTION`, whose fourth says which pixels split (`splitIn`).
 layout(set = SET_PASS, binding = COMPOSITE_BIND_MOTION, GBUFFER_MOTION) uniform readonly image2D motion;
 

@@ -93,7 +93,8 @@ void main()
         if (HAS_MAPS)
             RTX_STORE_COUNTED(specularAlbedo, channelAt(CHANNEL_SPECULAR_ALBEDO, at, width, swap),
                 vec4(response.mSpecular, 1.0))
-        RTX_STORE_COUNTED(lift, channelAt(CHANNEL_LIFT, at, width, swap), vec4(through.rgb * through.a * seenLift, 1.0))
+        RTX_STORE_COUNTED(lift, channelAt(CHANNEL_LIFT, at, width, swap),
+            vec4(liftLightOf(through.rgb * through.a * seenLift), 1.0))
         RTX_STORE_WORDS(
             stageLift, stored, uvec4(packHalf2x16(seenLift.rg), packHalf2x16(vec2(seenLift.b, 0.0)), 0u, 0u))
 

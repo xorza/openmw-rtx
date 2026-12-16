@@ -427,25 +427,4 @@ vec3 stageShaftsAt(ivec2 stored)
     return vec3(unpackHalf2x16(halves.x), unpackHalf2x16(halves.y).x);
 }
 
-/// The surface's lift as the pixel shows it: a split pixel's blended with its split neighbours', as
-/// the composite blends its light, and in a sum as well, which the lift is not.
-vec3 shownSurfaceLift(ivec2 pixel, uint width, uint swap, bool split)
-{
-    const vec3 own = surfaceLiftAt(pixel, width, swap);
-    if (!split)
-        return own;
-
-    vec3 other = vec3(0.0);
-    float taken = 0.0;
-    for (int side = 0; side < 4; ++side)
-    {
-        const ivec2 near = acrossOf(pixel, side);
-        const bool joins = !outsideOf(near, uvec2(width, frame.mEyes.mWorld.mHeight))
-            && splitIn(imageLoad(motion, channelAt(CHANNEL_MOTION, near, width, swap)));
-        other += joins ? surfaceLiftAt(near, width, swap) : vec3(0.0);
-        taken += joins ? 1.0 : 0.0;
-    }
-    return taken > 0.0 ? 0.5 * own + 0.5 * (other / taken) : own;
-}
-
 #endif

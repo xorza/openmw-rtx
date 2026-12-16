@@ -206,10 +206,9 @@ void main()
 
     // **The layers' lift, and the surface's behind them**, by the share of the pixel each is, as the rasterizer
     // blends a lit layer over a lit wall: the surface's as the trace held it, by what the path let through it, so
-    // the bytes are rounded once.
-    const bool split = splitIn(imageLoad(motion, channelAt(CHANNEL_MOTION, at, width, swap)));
-    RTX_STORE_COUNTED(lift, channelAt(CHANNEL_LIFT, at, width, swap),
-        vec4(panes.mLift + shownSurfaceLift(at, width, swap, split), 1.0))
+    // the channel is rounded once.
+    RTX_STORE_COUNTED(
+        lift, channelAt(CHANNEL_LIFT, at, width, swap), vec4(liftLightOf(panes.mLift + surfaceLiftAt(at, width, swap)), 1.0))
 
     // **The layers' half of the pane mask**, which the bounce's stages weigh against the whole
     // pixel's light: their own light, and how far apart they move from the surface behind them.
