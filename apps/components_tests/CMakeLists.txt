@@ -110,6 +110,7 @@ target_sources(
         resource/testresourcesystem.cpp
         rtx/support/allocations.cpp
         sceneutil/attach.cpp
+        sceneutil/glowupdater.cpp
         sceneutil/osgacontroller.cpp
         sceneutil/optimizer.cpp
         sceneutil/paintedtexture.cpp
