@@ -926,7 +926,10 @@ namespace MWRender
         mFrame.setMoonRed(false);
 
         notifyWorldSpaceChanged();
-        mGround->clear();
+        // Every worldspace's ground and not the current one's: what a script said in another
+        // worldspace holds no more than what it said in this one.
+        for (const auto& [worldspace, ground] : mGrounds)
+            ground->clear();
     }
 
     MWRender::Animation* RenderingManager::getAnimation(const MWWorld::Ptr& ptr)
@@ -1355,7 +1358,9 @@ namespace MWRender
     {
         if (!ptr.isInCell() || !ptr.getCell()->isExterior())
             return false;
-        return mGround->enableReference(type, ptr, enabled);
+        // The reference's own worldspace's ground, which is not the current one's after a switch of
+        // exterior worldspaces.
+        return getGround(ptr.getCell()->getCell()->getWorldSpace()).enableReference(type, ptr, enabled);
     }
     void RenderingManager::pagingBlacklistObject(std::int32_t type, const MWWorld::ConstPtr& ptr)
     {
@@ -1368,7 +1373,8 @@ namespace MWRender
             return;
         if (!from.getCellRef().getRefNum().hasContentFile())
             return;
-        mGround->blacklistReference(type, from, to);
+        // The worldspace the distance found the reference in, as for `pagingEnableObject`.
+        getGround(from.getCell()->getCell()->getWorldSpace()).blacklistReference(type, from, to);
     }
     void RenderingManager::setVisibilityGate(std::uint32_t gate, Terrain::GateState state)
     {
