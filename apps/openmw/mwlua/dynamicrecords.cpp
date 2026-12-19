@@ -50,7 +50,9 @@ namespace MWLua
 
         std::int32_t raiseExpiredRecordError(lua_State* state)
         {
-            return luaL_error(state, "Record no longer exists: it was created in a game that has ended");
+            // luaL_error's position prefix is empty for a C function, so the message alone is the same error.
+            lua_pushstring(state, "Record no longer exists: it was created in a game that has ended");
+            return lua_error(state);
         }
 
         std::int32_t expiredRecordToString(lua_State* state)
