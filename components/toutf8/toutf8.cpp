@@ -232,7 +232,7 @@ void StatelessUtf8Encoder::copyFromArray(std::uint8_t ch, char*& out) const
     }
 
     const std::int8_t* in = &mTranslationArray[static_cast<std::size_t>(ch) * 6];
-    const std::int32_t len = static_cast<std::uint8_t>(*(in++));
+    const std::int32_t len{ *(in++) };
     memcpy(out, in, static_cast<std::size_t>(len));
     out += len;
 }

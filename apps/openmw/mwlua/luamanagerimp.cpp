@@ -452,6 +452,7 @@ namespace MWLua
         mInputTriggers.clear();
         mQueuedAutoStartedScripts.clear();
         clearObjectCaches(mLua.unsafeState());
+        expireDynamicRecords(mLua.unsafeState());
         for (std::int32_t i = 0; i < 5; ++i)
             lua_gc(mLua.unsafeState(), LUA_GCCOLLECT, 0);
     }

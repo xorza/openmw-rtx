@@ -61,14 +61,14 @@ namespace
 
         for (sum = off = i = 0; i < l; i++)
         {
-            sum ^= ((static_cast<std::uint32_t>(name[i])) << (off & 0x1F));
+            sum ^= (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
             off += 8;
         }
         hash.mLow = sum;
 
         for (sum = off = 0; i < name.size(); i++)
         {
-            temp = ((static_cast<std::uint32_t>(name[i])) << (off & 0x1F));
+            temp = (static_cast<std::uint32_t>(static_cast<std::int8_t>(name[i])) << (off & 0x1F));
             sum ^= temp;
             n = temp & 0x1F;
             sum = std::rotr(sum, static_cast<std::int32_t>(n)); // binary "rotate right"
