@@ -1,5 +1,6 @@
 #include "protocol.hpp"
 
+#include <cctype>
 #include <cstdint>
 #include <iomanip>
 #include <sstream>
@@ -20,7 +21,7 @@ namespace NavMeshTool
             std::ostringstream stream;
             for (const char v : value)
             {
-                if (std::isprint(v) && !std::isspace(v))
+                if (std::isprint(static_cast<std::uint8_t>(v)) && !std::isspace(static_cast<std::uint8_t>(v)))
                     stream << '\'' << v << '\'';
                 else
                     stream << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2)

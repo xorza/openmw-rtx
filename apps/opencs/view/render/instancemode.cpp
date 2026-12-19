@@ -1,6 +1,7 @@
 #include "instancemode.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -356,11 +357,11 @@ CSVRender::InstanceMode::InstanceMode(
     connect(new CSMPrefs::Shortcut("scene-submode-rotate", worldspaceWidget),
         qOverload<>(&CSMPrefs::Shortcut::activated), this, [this] { mSubMode->setButton("rotate"); });
 
-    for (const char axis : "xyz")
+    for (const char axis : { 'x', 'y', 'z' })
         connect(new CSMPrefs::Shortcut(std::string("scene-axis-") + axis, worldspaceWidget),
             qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, axis] {
                 this->setDragAxis(axis);
-                std::string axisStr(1, static_cast<char>(toupper(axis)));
+                std::string axisStr(1, static_cast<char>(std::toupper(static_cast<std::uint8_t>(axis))));
                 switch (getSubMode())
                 {
                     case (Object::Mode_Move):

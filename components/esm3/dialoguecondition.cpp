@@ -23,8 +23,9 @@ namespace ESM
         }
         if (rule[4] < '0' || rule[4] > '5')
         {
-            Log(Debug::Warning) << "Found invalid SCVR comparison operator " << static_cast<std::int32_t>(rule[4])
-                                << " in INFO " << context;
+            Log(Debug::Warning) << "Found invalid SCVR comparison operator "
+                                << static_cast<std::int32_t>(static_cast<std::uint8_t>(rule[4])) << " in INFO "
+                                << context;
             return {};
         }
         DialogueCondition condition;
@@ -32,8 +33,8 @@ namespace ESM
             condition.mIndex = static_cast<std::uint8_t>(rule[0] - '0');
         else
         {
-            Log(Debug::Info) << "Found invalid SCVR index " << static_cast<std::int32_t>(rule[0]) << " in INFO "
-                             << context;
+            Log(Debug::Info) << "Found invalid SCVR index "
+                             << static_cast<std::int32_t>(static_cast<std::uint8_t>(rule[0])) << " in INFO " << context;
             condition.mIndex = 0;
         }
         if (rule[1] == '1')
@@ -115,7 +116,8 @@ namespace ESM
         }
         else
         {
-            Log(Debug::Warning) << "Found invalid SCVR function " << static_cast<std::int32_t>(rule[1]) << " in INFO "
+            Log(Debug::Warning) << "Found invalid SCVR function "
+                                << static_cast<std::int32_t>(static_cast<std::uint8_t>(rule[1])) << " in INFO "
                                 << context;
             return {};
         }

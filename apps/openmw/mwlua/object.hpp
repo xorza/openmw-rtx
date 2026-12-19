@@ -8,6 +8,8 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/esm3/cellref.hpp>
 
+#include "dynamicrecords.hpp"
+
 namespace MWLua
 {
     // ObjectId is a unique identifier of a game object.

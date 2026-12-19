@@ -351,6 +351,7 @@ target_sources(
         mwlua/coremwscriptbindings.cpp
         mwlua/debugbindings.cpp
         mwlua/dialoguebindings.cpp
+        mwlua/dynamicrecords.cpp
         mwlua/engineevents.cpp
         mwlua/factionbindings.cpp
         mwlua/inputbindings.cpp
@@ -420,6 +421,7 @@ target_sources(
                 mwlua/coremwscriptbindings.hpp
                 mwlua/debugbindings.hpp
                 mwlua/dialoguebindings.hpp
+                mwlua/dynamicrecords.hpp
                 mwlua/engineevents.hpp
                 mwlua/factionbindings.hpp
                 mwlua/globalscripts.hpp
