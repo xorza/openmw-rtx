@@ -1,5 +1,7 @@
 #include "dynamicrecords.hpp"
 
+#include <cstdint>
+
 namespace MWLua
 {
     namespace
@@ -46,12 +48,12 @@ namespace MWLua
             lua_setmetatable(state, -2);
         }
 
-        int raiseExpiredRecordError(lua_State* state)
+        std::int32_t raiseExpiredRecordError(lua_State* state)
         {
             return luaL_error(state, "Record no longer exists: it was created in a game that has ended");
         }
 
-        int expiredRecordToString(lua_State* state)
+        std::int32_t expiredRecordToString(lua_State* state)
         {
             lua_pushstring(state, "expired record");
             return 1;
@@ -69,7 +71,7 @@ namespace MWLua
         }
     }
 
-    void expireWhenGameEnds(lua_State* state, int recordIndex)
+    void expireWhenGameEnds(lua_State* state, std::int32_t recordIndex)
     {
         lua_pushvalue(state, recordIndex);
         pushRegistryTableOrCreate(state, sDynamicRecordsKey, pushNewWeakKeyedTable);
