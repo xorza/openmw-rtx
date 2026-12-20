@@ -363,10 +363,8 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
         targetsByCell[cellId].emplace_back(target);
     }
 
-    CSMWorld::IdTable& landTable
-        = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
-    CSMWorld::IdTable& ltexTable
-        = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_LandTextures);
+    auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
+    auto& ltexTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_LandTextures);
 
     const std::int32_t textureColumn = landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandTexturesIndex);
     CSMWorld::CommandMacro macro(document.getUndoStack(), "Drop land texture");
@@ -388,7 +386,7 @@ void CSVRender::TerrainTextureMode::dropEvent(QDropEvent* event)
         const QModelIndex modelIndex = landTable.getModelIndex(cellId, textureColumn);
         auto newTerrain = landTable.data(modelIndex).value<CSMWorld::LandTexturesColumn::DataType>();
         const auto cellCoordinates = CSMWorld::CellCoordinates::fromId(cellId).first;
-        const std::uint32_t texture = landTextures.getRecord(textureId).get().mIndex + 1;
+        const auto texture = static_cast<std::uint16_t>(landTextures.getRecord(textureId).get().mIndex + 1);
 
         for (const auto& [tileX, tileY] : cellTargets)
         {
