@@ -61,11 +61,16 @@ bool CSVRender::PagedWorldspaceWidget::adjustCells()
         // remove/update
         auto iter(mCells.begin());
 
+        auto* textureMode = dynamic_cast<TerrainTextureMode*>(getEditMode());
+
         while (iter != mCells.end())
         {
             if (!mSelection.has(iter->first))
             {
                 // remove
+                if (textureMode != nullptr)
+                    textureMode->removeCellFromSelection(iter->first);
+
                 delete iter->second;
                 mCells.erase(iter++);
 
@@ -481,6 +486,9 @@ void CSVRender::PagedWorldspaceWidget::removeCellFromScene(const CSMWorld::CellC
 
     if (iter != mCells.end())
     {
+        if (auto* textureMode = dynamic_cast<TerrainTextureMode*>(getEditMode()))
+            textureMode->removeCellFromSelection(coordinates);
+
         delete iter->second;
         mCells.erase(iter);
     }

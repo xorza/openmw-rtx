@@ -15,6 +15,7 @@
 #include "brushdraw.hpp"
 #include "editmode.hpp"
 
+class QDragLeaveEvent;
 class QDragMoveEvent;
 class QDropEvent;
 class QMouseEvent;
@@ -34,6 +35,8 @@ namespace CSMDoc
 
 namespace CSMWorld
 {
+    class CellCoordinates;
+    class CommandMacro;
     class IdTable;
 }
 
@@ -94,11 +97,16 @@ namespace CSVRender
 
         void dragAborted() override;
         void dragWheel(std::int32_t diff, double speedFactor) override;
+        void dragEnterEvent(QDragEnterEvent* event) override;
+        void dropEvent(QDropEvent* event) override;
         void dragMoveEvent(QDragMoveEvent* event) override;
+        void dragLeaveEvent(QDragLeaveEvent* event) override;
 
         void mouseMoveEvent(QMouseEvent* event) override;
 
         std::shared_ptr<TerrainSelection> getTerrainSelection();
+
+        void removeCellFromSelection(const CSMWorld::CellCoordinates& coordinates);
 
     private:
         /// \brief Handle brush mechanics, maths regarding worldspace hit etc.
@@ -115,7 +123,7 @@ namespace CSVRender
             CSMWorld::IdTable& landTable, const std::string& cellId);
 
         /// \brief Create new cell and land if needed
-        bool allowLandTextureEditing(const std::string& cellId);
+        bool allowLandTextureEditing(const std::string& cellId, CSMWorld::CommandMacro* macro = nullptr);
 
         std::string mCellId;
         ESM::RefId mBrushTexture;

@@ -91,6 +91,8 @@ void CSVRender::EditMode::dropEvent(QDropEvent* event) {}
 
 void CSVRender::EditMode::dragMoveEvent(QDragMoveEvent* event) {}
 
+void CSVRender::EditMode::dragLeaveEvent(QDragLeaveEvent* event) {}
+
 void CSVRender::EditMode::mouseMoveEvent(QMouseEvent* event) {}
 
 std::int32_t CSVRender::EditMode::getSubMode() const

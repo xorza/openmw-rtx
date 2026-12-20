@@ -1083,7 +1083,7 @@ namespace NifOsg
 
             void handleMaterialControllers(const Nif::NiProperty* materialProperty,
                 SceneUtil::CompositeStateSetUpdater* composite, std::int32_t animflags,
-                SceneUtil::Material* baseMaterial) const
+                SceneUtil::Material* baseMaterial, Nif::NiVertexColorProperty::LightMode lightmode) const
             {
                 for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
                 {
@@ -1119,6 +1119,10 @@ namespace NifOsg
                             continue;
                         if (mVersion <= Nif::NIFFile::VER_MW
                             && matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Specular)
+                            continue;
+                        if (lightmode == Nif::NiVertexColorProperty::LightMode::LightMode_Emissive
+                            && (matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Ambient
+                                || matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Diffuse))
                             continue;
                         if (!interp.empty() && interp->mRecordType != Nif::RC_NiPoint3Interpolator)
                         {
@@ -2830,6 +2834,7 @@ namespace NifOsg
 
                 auto lightmode = Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif;
 
+                const Nif::NiMaterialProperty* matprop = nullptr;
                 for (const Nif::NiProperty* property : properties)
                 {
                     switch (property->mRecordType)
@@ -2844,7 +2849,7 @@ namespace NifOsg
                         }
                         case Nif::RC_NiMaterialProperty:
                         {
-                            const auto* matprop = static_cast<const Nif::NiMaterialProperty*>(property);
+                            matprop = static_cast<const Nif::NiMaterialProperty*>(property);
 
                             mat->setDiffuse(osg::Vec4f(matprop->mDiffuse, matprop->mAlpha));
                             mat->setAmbient(osg::Vec4f(matprop->mAmbient, 1.f));
@@ -2854,17 +2859,14 @@ namespace NifOsg
                             mat->setSpecular(osg::Vec4f(matprop->mSpecular, 1.f));
                             mat->setShininess(matprop->mGlossiness);
 
-                            if (!matprop->mController.empty())
-                            {
-                                hasMatCtrl = true;
-                                handleMaterialControllers(matprop, composite, animflags, mat);
-                            }
-
+                            hasMatCtrl = !matprop->mController.empty();
                             break;
                         }
                         case Nif::RC_NiVertexColorProperty:
                         {
                             const auto* vertprop = static_cast<const Nif::NiVertexColorProperty*>(property);
+
+                            lightmode = vertprop->mLightingMode;
 
                             using VertexMode = Nif::NiVertexColorProperty::VertexMode;
                             switch (vertprop->mVertexMode)
@@ -2881,7 +2883,6 @@ namespace NifOsg
                                 }
                                 case VertexMode::VertMode_SrcAmbDif:
                                 {
-                                    lightmode = vertprop->mLightingMode;
                                     using LightMode = Nif::NiVertexColorProperty::LightMode;
                                     switch (lightmode)
                                     {
@@ -2967,6 +2968,8 @@ namespace NifOsg
                             break;
                     }
                 }
+                if (hasMatCtrl && matprop != nullptr) // the last matprop wins
+                    handleMaterialControllers(matprop, composite, animflags, mat, lightmode);
 
                 // While NetImmerse and Gamebryo support specular lighting, Morrowind has its support disabled.
                 if (mVersion <= Nif::NIFFile::VER_MW || !specEnabled)
