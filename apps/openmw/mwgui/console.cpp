@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <regex>
 
@@ -10,6 +11,7 @@
 #include <MyGUI_EditBox.h>
 #include <MyGUI_InputManager.h>
 #include <MyGUI_LayerManager.h>
+#include <MyGUI_TextIterator.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/luamanager.hpp>
@@ -24,6 +26,7 @@
 #include <components/compiler/lineparser.hpp>
 #include <components/compiler/locals.hpp>
 #include <components/compiler/scanner.hpp>
+#include <components/esm/defs.hpp>
 #include <components/files/conversion.hpp>
 #include <components/interpreter/interpreter.hpp>
 #include <components/misc/utf8stream.hpp>
@@ -810,7 +813,15 @@ namespace MWGui
         if (!mConsoleMode.empty())
             title = mConsoleMode + " " + title;
         if (!mPtr.isEmpty())
-            title.append(" (" + mPtr.getCellRef().getRefId().toDebugString() + ")");
+        {
+            if (ESM::isESM4Rec(static_cast<ESM::RecNameInts>(mPtr.getType())))
+            {
+                const std::string_view name = mPtr.getClass().getName(mPtr);
+                if (!name.empty())
+                    title += std::format(" \"{}\"", MyGUI::TextIterator::toTagsString(MyGUI::UString(name)).asUTF8());
+            }
+            title += std::format(" ({})", mPtr.getCellRef().getRefId().toDebugString());
+        }
         setTitle(title);
     }
 
