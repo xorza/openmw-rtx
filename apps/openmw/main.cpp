@@ -91,7 +91,7 @@ namespace
             engine.addArchive(archive);
         }
 
-        const StringsVector& content = variables["content"].as<StringsVector>();
+        const auto& content = variables["content"].as<StringsVector>();
         if (content.empty())
         {
             Log(Debug::Error) << "No content file given (esm/esp, nor omwgame/omwaddon). Aborting...";
