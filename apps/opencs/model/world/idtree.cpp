@@ -11,6 +11,8 @@
 #include "nestedcollection.hpp"
 #include "nestedtablewrapper.hpp"
 
+using NestedCell = CSMWorld::NestedCollection::NestedCell;
+
 // NOTE: parent class still needs idCollection
 CSMWorld::IdTree::IdTree(NestedCollection* nestedCollection, CollectionBase* idCollection, std::uint32_t features)
     : IdTable(idCollection, features)
@@ -102,7 +104,17 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
 
             mNestedCollection->setNestedData(
                 parentAddress.first, parentAddress.second, value, index.row(), index.column());
+
             emit dataChanged(index, index);
+
+            const NestedCell nestedCell = { parentAddress.second, index.row(), index.column() };
+            const std::int32_t linkedColumn = mNestedCollection->findLinkedColumn(parentAddress.first, nestedCell);
+
+            if (linkedColumn != -1)
+            {
+                const QModelIndex linked = this->index(parentAddress.first, linkedColumn);
+                emit dataChanged(linked, linked);
+            }
 
             // Modifying a value can also change the Modified status of a record.
             std::int32_t stateColumn = searchColumnIndex(Columns::ColumnId_Modification);
@@ -117,7 +129,17 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
         else
             return false;
     }
-    return IdTable::setData(index, value, role);
+    if (!IdTable::setData(index, value, role))
+        return false;
+
+    if (const auto cell = mNestedCollection->getLinkedCell(index.row(), index.column()))
+    {
+        const QModelIndex parent = this->index(index.row(), cell->mParentColumn);
+        const QModelIndex nested = this->index(cell->mRow, cell->mColumn, parent);
+        if (nested.isValid())
+            emit dataChanged(nested, nested);
+    }
+    return true;
 }
 
 Qt::ItemFlags CSMWorld::IdTree::flags(const QModelIndex& index) const
@@ -196,7 +218,7 @@ QModelIndex CSMWorld::IdTree::index(std::int32_t row, std::int32_t column, const
 
 QModelIndex CSMWorld::IdTree::getNestedModelIndex(const std::string& id, std::int32_t column) const
 {
-    return CSMWorld::IdTable::index(idCollection()->getIndex(ESM::RefId::stringRefId(id)), column);
+    return getModelIndex(id, column);
 }
 
 QModelIndex CSMWorld::IdTree::parent(const QModelIndex& index) const

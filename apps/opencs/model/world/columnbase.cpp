@@ -133,6 +133,11 @@ const CSMWorld::ColumnBase& CSMWorld::NestableColumn::nestedColumn(std::int32_t 
     return *mNestedColumns.at(static_cast<std::size_t>(subColumn));
 }
 
+std::int32_t CSMWorld::NestableColumn::nestedColumnCount() const
+{
+    return static_cast<std::int32_t>(mNestedColumns.size());
+}
+
 CSMWorld::NestableColumn::NestableColumn(
     std::int32_t columnId, CSMWorld::ColumnBase::Display displayType, std::int32_t flag)
     : CSMWorld::ColumnBase(columnId, displayType, flag)

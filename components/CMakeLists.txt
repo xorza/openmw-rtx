@@ -666,6 +666,7 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 esm4/actor.hpp
+                esm4/cellcommon.hpp
                 esm4/cellgrid.hpp
                 esm4/common.hpp
                 esm4/dialogue.hpp

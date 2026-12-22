@@ -45,6 +45,9 @@ namespace CSMWorld
 
         virtual const ColumnBase& getColumn(std::int32_t column) const = 0;
 
+        virtual const ColumnBase* getCellColumn(std::int32_t row, std::int32_t column) const;
+        ///< Cell-specific display and editability, or nullptr if the column does not apply to the row.
+
         virtual QVariant getData(std::int32_t index, std::int32_t column) const = 0;
 
         virtual void setData(std::int32_t index, std::int32_t column, const QVariant& data) = 0;

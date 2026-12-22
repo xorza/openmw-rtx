@@ -159,8 +159,6 @@ namespace RtxTool
             if (!game.mDataLocal.empty())
                 dataDirs.push_back(game.mDataLocal);
 
-            config.filterOutNonExistingPaths(dataDirs);
-
             // The keys exist where somebody plays the run (`VerbPolicy::mPlayed`), not wherever there is a
             // window: a bench shows one, and a key pressed there moved the clock, hour or weather under a
             // measurement that recorded none of it. A played run answers the brackets, comma, full stop, slash

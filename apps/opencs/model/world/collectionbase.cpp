@@ -13,6 +13,11 @@ std::int32_t CSMWorld::CollectionBase::getInsertIndex(
     return getAppendIndex(id, type);
 }
 
+const CSMWorld::ColumnBase* CSMWorld::CollectionBase::getCellColumn(std::int32_t, std::int32_t column) const
+{
+    return &getColumn(column);
+}
+
 std::int32_t CSMWorld::CollectionBase::searchColumnIndex(Columns::ColumnId id) const
 {
     std::int32_t columns = getColumns();

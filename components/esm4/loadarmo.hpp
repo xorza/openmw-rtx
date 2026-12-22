@@ -45,8 +45,8 @@ namespace ESM4
 
     struct Armor
     {
-        // WARN: TES4 Armorflags still has the general flags high bits
-        enum ArmorFlags : std::uint32_t
+        // WARN: TES4 Armorflags still has the general flags' high bits
+        enum ArmorFlagsTES4 : std::uint32_t
         {
             TES4_Head = 0x00000001,
             TES4_Hair = 0x00000002,
@@ -64,7 +64,10 @@ namespace ESM4
             TES4_Shield = 0x00002000,
             TES4_Torch = 0x00004000,
             TES4_Tail = 0x00008000,
-            //
+        };
+
+        enum ArmorFlagsFO3 : std::uint32_t // FO3, FNV
+        {
             FO3_Head = 0x00000001,
             FO3_Hair = 0x00000002,
             FO3_UpperBody = 0x00000004,
@@ -85,7 +88,10 @@ namespace ESM4
             FO3_BodyAddOn1 = 0x00020000,
             FO3_BodyAddOn2 = 0x00040000,
             FO3_BodyAddOn3 = 0x00080000,
-            //
+        };
+
+        enum ArmorFlagsTES5 : std::uint32_t
+        {
             TES5_Head = 0x00000001,
             TES5_Hair = 0x00000002,
             TES5_Body = 0x00000004,
@@ -118,7 +124,10 @@ namespace ESM4
             TES5_BodyAddOn16 = 0x20000000,
             TES5_BodyAddOn17 = 0x40000000,
             TES5_FX01 = 0x80000000,
-            //
+        };
+
+        enum ArmorFlagsFO4 : std::uint32_t
+        {
             FO4_HairTop = 0x00000001,
             FO4_HairLong = 0x00000002,
             FO4_FaceGenHead = 0x00000004,

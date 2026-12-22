@@ -1,5 +1,6 @@
 #include "opaqueblit.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 #include <osgUtil/RenderStage>
@@ -14,6 +15,18 @@ namespace MWRender
     {
         resolve(bin, renderInfo);
         bin->drawImplementation(renderInfo, previous);
+    }
+
+    void OpaqueColorBinCallback::releaseGLObjects(osg::State* state) const
+    {
+        for (std::size_t frameId = 0; frameId < mMultiviewResolve.size(); ++frameId)
+        {
+            osg::releaseGLObjects(mFbo[frameId], state);
+            osg::releaseGLObjects(mMsaaFbo[frameId], state);
+            osg::releaseGLObjects(mOpaqueFbo[frameId], state);
+            if (mMultiviewResolve[frameId])
+                mMultiviewResolve[frameId]->releaseGLObjects(state);
+        }
     }
 
     void OpaqueColorBinCallback::resolve(osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo)
