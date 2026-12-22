@@ -76,16 +76,16 @@ namespace CSVRender
     float TerrainStorage::getSumOfAlteredAndTrueHeight(
         std::int32_t cellX, std::int32_t cellY, std::int32_t inCellX, std::int32_t inCellY)
     {
-        float height = 0.f;
-
+        const auto& land = mData.getLand();
+        float height = ESM::Land::DEFAULT_HEIGHT;
         const std::int32_t index
-            = mData.getLand().searchId(ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellX, cellY)));
+            = land.searchId(ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellX, cellY)));
         if (index == -1) // no land!
             return height;
 
-        const ESM::Land::LandData* landData = mData.getLand().getRecord(index).get().getLandData(ESM::Land::DATA_VHGT);
-        height = landData->mHeights[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
-            + static_cast<std::size_t>(inCellX)];
+        if (const ESM::Land::LandData* landData = land.getRecord(index).get().getLandData(ESM::Land::DATA_VHGT))
+            height = landData->mHeights[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
+                + static_cast<std::size_t>(inCellX)];
         return mAlteredHeight[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
                    + static_cast<std::size_t>(inCellX)]
             + height;

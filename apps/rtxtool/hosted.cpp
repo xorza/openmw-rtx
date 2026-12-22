@@ -6,6 +6,7 @@
 #include <ostream>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -167,7 +168,7 @@ namespace RtxTool
             if (played)
                 dataDirs.push_back(keysDirectory());
 
-            engine.setDataDirs(dataDirs);
+            engine.setDataDirs(std::move(dataDirs));
 
             for (const std::string& archive : game.mFallbackArchives)
                 engine.addArchive(archive);
@@ -179,7 +180,7 @@ namespace RtxTool
             engine.addContentFile("builtin.omwscripts");
             if (played)
                 engine.addContentFile("rtxtool.omwscripts");
-            std::set<std::string> once{ "builtin.omwscripts" };
+            std::set<std::string_view> once{ "builtin.omwscripts" };
             for (const std::string& file : content)
             {
                 if (!once.insert(file).second)
