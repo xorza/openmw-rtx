@@ -81,8 +81,6 @@ namespace
         if (!local.empty())
             dataDirs.push_back(std::move(local));
 
-        cfgMgr.filterOutNonExistingPaths(dataDirs);
-
         // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
         engine.setResourceDir(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
         engine.setDataDirs(dataDirs);

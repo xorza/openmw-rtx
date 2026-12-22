@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "columns.hpp"
 
@@ -15,6 +16,15 @@ namespace CSMWorld
     {
 
     public:
+        struct NestedCell
+        {
+            std::int32_t mParentColumn;
+            std::int32_t mRow;
+            std::int32_t mColumn;
+
+            bool operator==(const NestedCell&) const = default;
+        };
+
         NestedCollection() = default;
         virtual ~NestedCollection() = default;
 
@@ -38,6 +48,10 @@ namespace CSMWorld
         virtual std::int32_t getNestedColumnsCount(std::int32_t row, std::int32_t column) const;
 
         virtual NestableColumn* getNestableColumn(std::int32_t column) = 0;
+
+        virtual std::optional<NestedCell> getLinkedCell(std::int32_t, std::int32_t) const { return std::nullopt; }
+
+        virtual std::int32_t findLinkedColumn(std::int32_t, const NestedCell&) const { return -1; }
 
         virtual std::int32_t searchNestedColumnIndex(std::int32_t parentColumn, Columns::ColumnId id);
         ///< \return the column index or -1 if the requested column wasn't found.

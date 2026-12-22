@@ -20,7 +20,7 @@ std::int32_t CSMWorld::NestedCollection::searchNestedColumnIndex(std::int32_t pa
 {
     // Assumed that the parentColumn is always a valid index
     const NestableColumn* parent = getNestableColumn(parentColumn);
-    std::int32_t nestedColumnCount = getNestedColumnsCount(0, parentColumn);
+    std::int32_t nestedColumnCount = parent->nestedColumnCount();
     for (std::int32_t i = 0; i < nestedColumnCount; ++i)
     {
         if (parent->nestedColumn(i).mColumnId == id)

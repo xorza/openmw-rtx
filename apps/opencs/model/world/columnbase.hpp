@@ -202,6 +202,8 @@ namespace CSMWorld
 
         const ColumnBase& nestedColumn(std::int32_t subColumn) const;
 
+        std::int32_t nestedColumnCount() const;
+
         bool hasChildren() const;
     };
 

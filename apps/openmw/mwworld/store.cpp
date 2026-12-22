@@ -98,6 +98,7 @@
 #include <components/esm4/loadotft.hpp>
 #include <components/esm4/loadrace.hpp>
 #include <components/esm4/loadrefr.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadscol.hpp>
 #include <components/esm4/loadsndr.hpp>
 #include <components/esm4/loadsopm.hpp>
@@ -1293,6 +1294,7 @@ template class MWWorld::TypedDynamicStore<ESM4::Npc>;
 template class MWWorld::TypedDynamicStore<ESM4::Outfit>;
 template class MWWorld::TypedDynamicStore<ESM4::Potion>;
 template class MWWorld::TypedDynamicStore<ESM4::Race>;
+template class MWWorld::TypedDynamicStore<ESM4::Region>;
 template class MWWorld::TypedDynamicStore<ESM4::Sound>;
 template class MWWorld::TypedDynamicStore<ESM4::SoundOutputModel>;
 template class MWWorld::TypedDynamicStore<ESM4::SoundReference>;

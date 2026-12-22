@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
@@ -68,7 +69,7 @@ namespace
 CSVRender::TerrainTextureMode::TerrainTextureMode(
     WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
     : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-texture"),
-          Mask_Terrain | Mask_Reference, "Terrain texture editing", parent)
+          Mask_Terrain | Mask_Reference, getTooltip(), parent)
     , mBrushSize(1)
     , mBrushShape(CSVWidget::BrushShape_Point)
     , mTextureBrushScenetool(nullptr)
@@ -76,6 +77,17 @@ CSVRender::TerrainTextureMode::TerrainTextureMode(
     , mParentNode(parentNode)
     , mIsEditing(false)
 {
+}
+
+QString CSVRender::TerrainTextureMode::getTooltip()
+{
+    return QString(
+        "Terrain texture editing"
+        "<ul><li>Press {scene-edit-primary} to paint terrain textures</li>"
+        "<li>Press {scene-edit-secondary} to apply the texture beneath the cursor to the brush</li>"
+        "<li>Press {scene-select-primary} and {scene-select-secondary} to select terrain tiles</li>"
+        "<li>Drag records from the Land Textures table to terrain tiles to apply textures to them</li>"
+        "<li>Drag records from the Land Textures table to the brush button to apply texture to the brush</li></ul>");
 }
 
 void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar)
@@ -164,6 +176,36 @@ void CSVRender::TerrainTextureMode::primaryEditPressed(const WorldspaceHitResult
         }
         undoStack.endMacro();
     }
+}
+
+void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResult& hit)
+{
+    if (!hit.hit || hit.tag != nullptr)
+        return;
+
+    const auto& worldData = getWorldspaceWidget().getDocument().getData();
+    const auto coords = CSMWorld::CellCoordinates::toTextureCoords(hit.worldPos);
+    const auto cellId = ESM::RefId::stringRefId(CSMWorld::CellCoordinates::textureGlobalToCellId(coords));
+    const std::int32_t landIndex = worldData.getLand().searchId(cellId);
+    if (landIndex == -1 || worldData.getLand().getRecord(landIndex).isDeleted())
+        return;
+
+    const auto& land = worldData.getLand().getRecord(landIndex).get();
+    const auto* landData = land.getLandData(ESM::Land::DATA_VTEX);
+    if (landData == nullptr)
+        return;
+
+    constexpr std::int32_t size = ESM::Land::LAND_TEXTURE_SIZE;
+    const std::int32_t x = (coords.first % size + size) % size;
+    const std::int32_t y = (coords.second % size + size) % size;
+    const std::size_t cell = static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x);
+    const std::uint16_t textureIndex = landData->mTextures[cell];
+    if (textureIndex == 0)
+        return;
+
+    const auto* texture = worldData.getLandTextures().searchRecord(textureIndex - 1, land.getPlugin());
+    if (texture != nullptr && !texture->isDeleted())
+        emit passBrushTexture(texture->get().mId);
 }
 
 void CSVRender::TerrainTextureMode::primarySelectPressed(const WorldspaceHitResult& hit)

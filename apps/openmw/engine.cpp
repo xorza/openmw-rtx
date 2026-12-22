@@ -412,8 +412,6 @@ OMW::Engine::~Engine()
 void OMW::Engine::setDataDirs(const Files::PathContainer& dataDirs)
 {
     mDataDirs = dataDirs;
-    mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
-    mFileCollections = Files::Collections(mDataDirs);
 }
 
 // Add BSA archive
@@ -489,8 +487,11 @@ void OMW::Engine::prepareEngine()
     osg::ref_ptr<osg::Group> rootNode(new osg::Group);
     mRenderer->setTraversalRoot(*rootNode);
 
-    mVFS = std::make_unique<VFS::Manager>();
+    mCfgMgr.filterOutNonExistingPaths(mDataDirs);
+    mDataDirs.insert(mDataDirs.begin(), mResDir / "vfs");
+    mFileCollections = Files::Collections(mDataDirs);
 
+    mVFS = std::make_unique<VFS::Manager>();
     VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
         &mEncoder.get()->getStatelessEncoder());
 
@@ -507,6 +508,63 @@ void OMW::Engine::prepareEngine()
     mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
     mUnrefQueue = std::make_unique<SceneUtil::UnrefQueue>();
 
+    mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
+    mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
+    mEnvironment.setL10nManager(*mL10nManager);
+
+    mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
+    mEnvironment.setLuaManager(*mLuaManager);
+
+    // Create sound system
+    mSoundManager = std::make_unique<MWSound::SoundManager>(mVFS.get(), mUseSound);
+    mEnvironment.setSoundManager(*mSoundManager);
+
+    // Create the world
+    mWorld = std::make_unique<MWWorld::World>(mResourceSystem.get(), mActivationDistanceOverride, mCellName,
+        mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath());
+    mEnvironment.setWorld(*mWorld);
+    mEnvironment.setWorldModel(mWorld->getWorldModel());
+    mEnvironment.setESMStore(mWorld->getStore());
+
+    const MWWorld::Store<ESM::GameSetting>* gmst = &mWorld->getStore().get<ESM::GameSetting>();
+    mL10nManager->setGmstLoader([gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
+                                    std::string_view gmstName) mutable -> const std::string* {
+        const ESM::GameSetting* res = gmst->search(gmstName);
+        if (res && res->mValue.getType() == ESM::VT_String)
+            return &res->mValue.getString();
+        if (misses.emplace(gmstName).second)
+            Log(Debug::Error) << "GMST " << gmstName << " not found";
+        return nullptr;
+    });
+
+    // Load translation data
+    mTranslationDataStorage.setEncoder(mEncoder.get());
+    for (auto& mContentFile : mContentFiles)
+        mTranslationDataStorage.loadTranslationData(mFileCollections, mContentFile);
+
+    Compiler::registerExtensions(mExtensions);
+
+    // Create script system
+    mScriptContext = std::make_unique<MWScript::CompilerContext>(MWScript::CompilerContext::Type_Full);
+    mScriptContext->setExtensions(&mExtensions);
+
+    mScriptManager = std::make_unique<MWScript::ScriptManager>(mWorld->getStore(), *mScriptContext, mWarningsMode);
+    mEnvironment.setScriptManager(*mScriptManager);
+
+    // Create game mechanics system
+    mMechanicsManager = std::make_unique<MWMechanics::MechanicsManager>();
+    mEnvironment.setMechanicsManager(*mMechanicsManager);
+
+    // Create dialog system
+    mJournal = std::make_unique<MWDialogue::Journal>();
+    mEnvironment.setJournal(*mJournal);
+
+    mDialogueManager = std::make_unique<MWDialogue::DialogueManager>(mExtensions, mTranslationDataStorage);
+    mEnvironment.setDialogueManager(*mDialogueManager);
+
+    mLuaManager->loadPermanentStorage(mCfgMgr.getUserConfigPath());
+    mLuaManager->initPreLoad();
+
     mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(mWorkQueue,
         new SceneUtil::WriteScreenshotToFileOperation(mCfgMgr.getScreenshotPath(),
             Settings::general().mScreenshotFormat,
@@ -515,14 +573,7 @@ void OMW::Engine::prepareEngine()
 
     mRenderer->setScreenshotWriter(*mScreenCaptureOperation);
 
-    mL10nManager = std::make_unique<L10n::Manager>(mVFS.get());
-    mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
-    mEnvironment.setL10nManager(*mL10nManager);
-
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mVFS.get(), mResDir / "lua_libs");
-    mEnvironment.setLuaManager(*mLuaManager);
-
-    // Create input and UI first to set up a bootstrapping environment for
+    // Create input and UI to set up a bootstrapping environment for
     // showing a loading screen and keeping the window responsive while doing so
 
     const auto keybinderUser = mCfgMgr.getUserConfigPath() / "input_v3.xml";
@@ -573,57 +624,7 @@ void OMW::Engine::prepareEngine()
         keybinderUserExists, userGameControllerdb, gameControllerdb);
     mEnvironment.setInputManager(*mInputManager);
 
-    // Create sound system
-    mSoundManager = std::make_unique<MWSound::SoundManager>(mVFS.get(), mUseSound);
-    mEnvironment.setSoundManager(*mSoundManager);
-
-    // Create the world
-    mWorld = std::make_unique<MWWorld::World>(mResourceSystem.get(), mActivationDistanceOverride, mCellName,
-        mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath());
-    mEnvironment.setWorld(*mWorld);
-    mEnvironment.setWorldModel(mWorld->getWorldModel());
-    mEnvironment.setESMStore(mWorld->getStore());
-
-    const MWWorld::Store<ESM::GameSetting>* gmst = &mWorld->getStore().get<ESM::GameSetting>();
-    mL10nManager->setGmstLoader([gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
-                                    std::string_view gmstName) mutable -> const std::string* {
-        const ESM::GameSetting* res = gmst->search(gmstName);
-        if (res && res->mValue.getType() == ESM::VT_String)
-            return &res->mValue.getString();
-        if (misses.emplace(gmstName).second)
-            Log(Debug::Error) << "GMST " << gmstName << " not found";
-        return nullptr;
-    });
-
     mWindowManager->setStore(mWorld->getStore());
-
-    // Load translation data
-    mTranslationDataStorage.setEncoder(mEncoder.get());
-    for (auto& mContentFile : mContentFiles)
-        mTranslationDataStorage.loadTranslationData(mFileCollections, mContentFile);
-
-    Compiler::registerExtensions(mExtensions);
-
-    // Create script system
-    mScriptContext = std::make_unique<MWScript::CompilerContext>(MWScript::CompilerContext::Type_Full);
-    mScriptContext->setExtensions(&mExtensions);
-
-    mScriptManager = std::make_unique<MWScript::ScriptManager>(mWorld->getStore(), *mScriptContext, mWarningsMode);
-    mEnvironment.setScriptManager(*mScriptManager);
-
-    // Create game mechanics system
-    mMechanicsManager = std::make_unique<MWMechanics::MechanicsManager>();
-    mEnvironment.setMechanicsManager(*mMechanicsManager);
-
-    // Create dialog system
-    mJournal = std::make_unique<MWDialogue::Journal>();
-    mEnvironment.setJournal(*mJournal);
-
-    mDialogueManager = std::make_unique<MWDialogue::DialogueManager>(mExtensions, mTranslationDataStorage);
-    mEnvironment.setDialogueManager(*mDialogueManager);
-
-    mLuaManager->loadPermanentStorage(mCfgMgr.getUserConfigPath());
-    mLuaManager->initPreLoad();
 
     Loading::Listener* listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
     Loading::AsyncListener asyncListener(*listener);
