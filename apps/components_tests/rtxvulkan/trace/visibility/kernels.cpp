@@ -170,7 +170,9 @@ namespace Rtx
         /// - A launch's stack at what each holds, every driver answering it: the most any driver reports, one
         ///   ceiling for every card. RADV's, measured on the integrated GPU, where NVIDIA's driver reported
         ///   none for three of the four launches and 48 bytes for the sprites' composite. AMD's driver reports
-        ///   a launch's registers as a stub of three; its spills show in the stack.
+        ///   a launch's registers as a stub of three; its spills show in the stack. The sprites' composite is the
+        ///   handheld's, under Mesa 26.2.0-devel: 608 bytes of its two ray queries and 17 registers spilled past
+        ///   the 128 a launch has, 676 rounded up to a multiple of 32. The drm-shim's Mesa 26.2.3 holds it at 672.
         TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling)
         {
             /// The tuples a row holds: those that agree with each constant it names, every tuple where it names
@@ -340,7 +342,7 @@ namespace Rtx
             constexpr std::array<std::pair<std::string_view, std::uint64_t>, 4> sStacks{ {
                 { "fog scatter", 320 },
                 { "fog depth", 320 },
-                { "sprite composite", 672 },
+                { "sprite composite", 704 },
                 { "sprite shelter", 320 },
             } };
 
