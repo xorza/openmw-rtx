@@ -23,6 +23,48 @@ class SpansTest(unittest.TestCase):
         self.assertEqual(code, "int a = 1'000; \nauto s = ; auto r = ;  char c = ;\nauto w = ; auto l = ;\n")
 
 
+class GuardsTest(unittest.TestCase):
+    HEADER = "apps/openmw/mwworld/thing.hpp"
+
+    def guards(self, text: str, name: str = HEADER) -> str:
+        return normalized(name, text, rules=["guards"])
+
+    def test_a_guard_round_the_whole_header_becomes_pragma_once(self):
+        body = "#include <vector>\n\n#if A\nint a;\n#else\nint b;\n#endif\n"
+        wanted = f"#pragma once\n\n{body}"
+        for before in (f"#ifndef THING_H\n#define THING_H\n\n{body}\n#endif\n",
+                       # No blank line after it, a name in the comment that closes it, and no last newline.
+                       f"#ifndef THING_H\n#define THING_H\n{body}#endif // THING_H",
+                       f"# ifndef THING_H\n# define THING_H /* once */\n\n\n{body}\n\n#endif /* THING_H */\n"):
+            with self.subTest(before=before):
+                self.assertEqual(self.guards(before), wanted)
+        self.assertEqual(self.guards(wanted), wanted)
+        # A comment ahead of the guard stays ahead.
+        self.assertEqual(self.guards("// Of #ifndef.\n#ifndef T\n#define T\nint a;\n#endif\n"),
+                         "// Of #ifndef.\n#pragma once\n\nint a;\n")
+
+    def test_what_is_no_guard_of_the_whole_header_stands(self):
+        for text in ("#ifndef T\n#define T\nint a;\n#endif\nint b;\n",
+                     "int b;\n#ifndef T\n#define T\nint a;\n#endif\n",
+                     "#ifndef T\n#define T\nint a;\n#else\nint b;\n#endif\n",
+                     "#ifndef T\n#define T\n#endif\n#ifndef U\n#define U\n#endif\n",
+                     "#ifndef T\n#define U\nint a;\n#endif\n",
+                     "#ifndef T\n#define T 1\nint a;\n#endif\n",
+                     "#ifndef T\n#define T\nint a;\n#endif /* over\ntwo lines */\n",
+                     "#ifdef T\n#define T\nint a;\n#endif\n",
+                     "int a;\n"):
+            with self.subTest(text=text):
+                self.assertEqual(self.guards(text), text)
+        guarded = "#ifndef T\n#define T\nint a;\n#endif\n"
+        # A source has no guard, and a header GLSL reads keeps the one GLSL needs.
+        for name in (NAME, "components/rtx/shaders/thing.h"):
+            self.assertEqual(self.guards(guarded, name), guarded)
+
+    def test_a_header_added_with_a_guard_takes_its_standard_header_after_the_pragma(self):
+        self.assertEqual(normalized(self.HEADER, "#ifndef T\n#define T\n\nint a;\n#endif\n"),
+                         "#pragma once\n\n#include <cstdint>\n\nstd::int32_t a;\n")
+
+
 class IntegersTest(unittest.TestCase):
     def test_every_spelling_becomes_its_fixed_width_and_the_rest_stand(self):
         cases = [

@@ -8,7 +8,7 @@ from unittest import mock
 
 from omw import lint
 from omw.lint import misnamed, unguarded
-from omw.system import Refusal
+from omw.system import Refusal, read_text
 
 
 class LintTest(unittest.TestCase):
@@ -42,6 +42,7 @@ class LintTest(unittest.TestCase):
               mock.patch.object(lint.deps, "mypy", return_value=["python", "-c", "mypy"]),
               mock.patch.object(lint.deps, "zizmor", return_value=Path("fetched/zizmor")),
               mock.patch.object(lint, "_containers", return_value=[]),
+              mock.patch.object(lint, "_agents", return_value=[]),
               mock.patch.object(lint, "_kept_deleted", return_value=[]),
               mock.patch.object(lint.subprocess, "run", side_effect=run)):
             self.assertEqual(lint._driver(), ["mypy for win32 exited with 3"])
@@ -78,15 +79,91 @@ class LintTest(unittest.TestCase):
             "          - container: almalinux:8@sha256:aa\n"
             "          - container: almalinux:8\n")
         (workflows / "deps.yml").write_text("jobs:\n  b:\n    container: almalinux:8@sha256:bb\n")
+        # A mapping's image, which nothing past the mapping is.
+        (workflows / "map.yml").write_text(
+            "jobs:\n"
+            "  c:\n"
+            "    container:\n"
+            "      # Why.\n"
+            "      options: --init\n"
+            "      image: almalinux:9\n"
+            "    services:\n"
+            "      db:\n"
+            "        image: postgres:18\n"
+            "  d:\n"
+            "    container:\n"
+            "      image: 'almalinux:8@sha256:aa'\n")
         # The bare tag and another digest are found; the expression and the matching entry are not.
         wanted = "is not env/release-base.Dockerfile's almalinux:8@sha256:aa"
         self.assertEqual(lint._containers(root), [
             f".github/workflows/ci.yml:8: container almalinux:8 {wanted}",
             f".github/workflows/deps.yml:3: container almalinux:8@sha256:bb {wanted}",
+            f".github/workflows/map.yml:6: container almalinux:9 {wanted}",
         ])
 
         # The tree's own workflows hold.
         self.assertEqual(lint._containers(lint.ROOT), [])
+
+    def test_no_job_runs_the_tree_its_agent_edited_and_the_one_that_does_names_no_secret(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        for action, runs in (("agent", "true"), ("tidy-up", "git add --all"), ("formats", "python3 omw format"),
+                             ("laid-out", "python3 omw format")):
+            (root / ".github" / "actions" / action).mkdir(parents=True)
+            (root / ".github" / "actions" / action / "action.yml").write_text(
+                f"# omw, said\nruns:\n  steps:\n    - run: {runs}\n")
+        workflows = root / ".github" / "workflows"
+        workflows.mkdir()
+        agent = ("            - uses: $/.github/actions/agent\n"
+                 "              with:\n"
+                 "                  token: ${{ secrets.AGENT }}\n"
+                 "                  prompt: |\n"
+                 "                      Then `omw format` runs, and a git merge.\n")
+        (workflows / "upstream.yml").write_text(
+            "on: push\n"
+            "jobs:\n"
+            "    sound:\n"
+            "        steps:\n"
+            "            - run: git merge upstream && python3 omw format\n"
+            f"{agent}"
+            "            # Not omw.\n"
+            "            - run: git merge-base a b\n"
+            "            - uses: $/.github/actions/tidy-up\n"
+            "    lays-out:\n"
+            "        steps:\n"
+            "            - uses: $/.github/actions/laid-out\n"
+            "    merges:\n"
+            "        steps:\n"
+            f"{agent}"
+            "            - run: git merge --quiet origin/master\n"
+            "    formats:\n"
+            "        steps:\n"
+            f"{agent}"
+            "            - uses: $/.github/actions/formats\n"
+            "    named:\n"
+            "        steps:\n"
+            "            - name: The agent\n"
+            "              uses: $/.github/actions/agent\n"
+            "            - run: python3 omw format\n"
+            "    trusts:\n"
+            "        steps:\n"
+            "            - uses: $/.github/actions/laid-out\n"
+            "              env:\n"
+            "                  TOKEN: ${{ secrets.AGENT }}\n")
+        where = ".github/workflows/upstream.yml"
+        self.assertEqual(lint._agents(root), [
+            f"{where}:24: merges runs the tree its agent edited",
+            f"{where}:32: formats runs the tree its agent edited",
+            f"{where}:37: named runs the tree its agent edited",
+            f"{where}:42: trusts lays out a tree an agent edited, and names a secret",
+        ])
+
+        # The tree's own workflows hold, and their agents' jobs are among what was read.
+        self.assertEqual(lint._agents(lint.ROOT), [])
+        jobs = lint._jobs(read_text(lint.ROOT / ".github" / "workflows" / "upstream.yml"))
+        self.assertEqual([name for name, lines in jobs.items()
+                          if any(line.strip().endswith("$/.github/actions/agent") for _, line in lines)],
+                         ["merge", "review", "fix"])
 
     def test_a_path_kept_deleted_is_out_of_the_tree_and_what_the_note_calls_kept_deleted_is_listed(self):
         root = Path(tempfile.mkdtemp())

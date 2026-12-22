@@ -201,6 +201,18 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   (`tidy.py`'s `CHECKPOINT_S`) and saved after a cancel too, so a cancelled run hands the next what it got through.
   The run prints each finding as the source that met it ends and how far it is at each write, so its log says what
   it found before it ends, and where a cancel stopped it.
+- **A merge of upstream starts master's CI itself** (`upstream.yml`'s `judge`), as GitHub starts none on what the
+  workflow's own token pushes: without it no merge refreshed the caches the next one's CI restores
+  (`research/2026-12-22-upstream-merges.md`). Refused: merging as the app that opens the pull request, by an
+  exchange no document describes.
+- **The job after an agent's lays its tree out, and the agent's own runs nothing of it.** `laid-out` formats every
+  file a merge changes, upstream's included, before CI sees one, and holds no secret, as the driver it runs is one an
+  agent edited; `omw lint workflows` holds both halves. GitHub's own pattern for
+  [untrusted code](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/). Refused:
+  - denying the agent the driver's files, since a formatter's configuration and upstream's own files carry code too;
+  - master's copy of the driver in the agent's job: its root is its own folder, and the formatter's configuration comes
+    from the tree it formats;
+  - holding a changed driver for a person: the merge itself edits `tools/omw/integration.py`.
 - **One compiler and linker on Linux: the pinned Clang 23 and its lld**, kernel.org's build for glibc 2.28, over GCC
   15's libstdc++ (`--gcc-install-dir`, as libstdc++'s C++20 half keeps no ABI across majors). No contraction
   (`-ffp-contract=off`), so arithmetic rounds as written. Refused: GCC, whose link-time optimisation broke the Qt

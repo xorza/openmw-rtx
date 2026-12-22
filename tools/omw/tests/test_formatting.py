@@ -78,6 +78,14 @@ class MergeFileTest(unittest.TestCase):
         self.assertEqual(paths[1].read_text(),
                          "std::int32_t a(10);\nstd::int32_t b(2);\nstd::uint32_t c(30);\n")
 
+        # Upstream's include beside its guard, where the fork has `#pragma once`.
+        paths = self.sides("#ifndef A\n#define A\n\nint a;\n#endif\n", "#pragma once\n\nint a;\n",
+                           "#ifndef A\n#define A\n\n#include <vector>\n\nint a;\n#endif\n")
+        with (mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter),
+              mock.patch.object(formatting.normalize, "ENABLED", ("guards",))):
+            self.assertEqual(formatting.merge_file([*map(str, paths), "7", "apps/x/a.hpp"]), 0)
+        self.assertEqual(paths[1].read_text(), "#pragma once\n\n#include <vector>\n\nint a;\n")
+
     def test_the_driver_is_handed_five_arguments(self):
         with self.assertRaises(formatting.Refusal):
             formatting.merge_file(["base", "ours", "theirs", "7"])

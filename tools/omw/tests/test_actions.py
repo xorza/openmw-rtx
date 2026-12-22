@@ -4,10 +4,12 @@ which the agent the action cages may have edited."""
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 
 from omw.system import ROOT, on_path, read_text
@@ -69,8 +71,7 @@ class ActionsTest(unittest.TestCase):
 
     def tree(self) -> Path:
         """A repository mid-merge as an agent leaves one: two files committed, one of them edited since, a file the
-        merge adds staged, one the agent wrote, one with a conflict's markers, and a driver that says what it was
-        asked to format."""
+        merge adds staged, one the agent wrote, one with a conflict's markers, and a driver whose run would show."""
         tree = self.folder()
 
         def git(*args: str) -> None:
@@ -80,10 +81,10 @@ class ActionsTest(unittest.TestCase):
         git("init", "--quiet", ".")
         (tree / "kept.txt").write_text("kept\n")
         (tree / "edited.cpp").write_text("int a;\n")
-        (tree / "omw").write_text("import sys\nopen('formatted.log', 'w').write('\\n'.join(sys.argv[1:]))\n")
+        (tree / "omw").write_text("open('ran.log', 'w')\n")
         git("add", "--all")
         git("commit", "--quiet", "--message", "base")
-        (tree / ".git" / "info" / "exclude").write_text("/.upstream-merge/\n/formatted.log\n")
+        (tree / ".git" / "info" / "exclude").write_text("/.upstream-merge/\n")
         (tree / "edited.cpp").write_text("int a = 1;\n")
         (tree / "added.cpp").write_text("int b;\n")
         git("add", "added.cpp")
@@ -106,9 +107,8 @@ class ActionsTest(unittest.TestCase):
         (tree / ".upstream-merge" / "removed.txt").write_text("added.cpp\n\nedited.cpp\nkept.txt\n../outside\n")
         done = ran(script("agent-edits"), tree, REMOVABLE="conflicts.txt added.txt")
         self.assertEqual(done.returncode, 0, done.stderr)
+        # The driver of the tree the agent edited never ran, or its log would be a file added.
         self.assertEqual(self.status(tree), ["D  edited.cpp", "A  marked.cpp", "A  written.cpp"])
-        # What the agent changed and left, but the file whose markers a format would reflow.
-        self.assertEqual(read_text(tree / "formatted.log").splitlines(), ["format", "written.cpp"])
 
     def test_a_list_that_does_not_name_a_removal_keeps_it_and_no_list_keeps_every_one(self):
         for removable, status in (("added.txt", ["M  edited.cpp", "A  marked.cpp", "A  written.cpp"]),
@@ -121,15 +121,89 @@ class ActionsTest(unittest.TestCase):
                 self.assertEqual(done.returncode, 0, done.stderr)
                 self.assertEqual(self.status(tree), status)
 
-    def test_a_tree_the_agent_never_touched_formats_nothing_and_stages_what_stands(self):
-        tree = self.tree()
-        for name in ("written.cpp", "marked.cpp"):
-            (tree / name).unlink()
-        subprocess.run(["git", "checkout", "--quiet", "--", "edited.cpp"], cwd=tree, check=True)
-        done = ran(script("agent-edits"), tree, REMOVABLE="added.txt")
+    def branch(self, driver: str) -> tuple[Path, dict[str, str], Callable[..., str]]:
+        """A checkout of master beside its remote, as the job that lays a branch out has one, with the branch's bundle
+        where the artifact puts it: the branch adds `added.cpp`, edits `edited.cpp`, deletes `gone.cpp` and leaves
+        markers in `marked.cpp`, and master moved on since, in `moved.txt`. With it the step's environment, git's
+        settings out of the workflow, and git in the checkout. `driver` is the tree's `omw`."""
+        folder = self.folder()
+        settings = dict(re.findall(r"(?m)^    (GIT_\w+): (.*)$", read_text(ROOT / ".github/workflows/upstream.yml")))
+        env = {name: value.strip('"') for name, value in settings.items()}
+        env |= {"RUNNER_TEMP": str(folder), "BRANCH": "upstream-merge/1", "PUSHED": ""}
+        self.assertEqual(env["GIT_CONFIG_COUNT"], str(sum(name.startswith("GIT_CONFIG_KEY_") for name in env)))
+        checkout = folder / "checkout"
+
+        def git(*args: str) -> str:
+            return subprocess.run(["git", *args], cwd=checkout, env={**os.environ, **env}, check=True,
+                                  capture_output=True, text=True).stdout
+
+        def commit(message: str, files: dict[str, str]) -> None:
+            for name, text in files.items():
+                (checkout / name).write_text(text)
+            git("add", "--all")
+            git("commit", "--quiet", "--message", message)
+
+        checkout.mkdir()
+        git("init", "--quiet", "--initial-branch=master", ".")
+        commit("base", {"omw": driver, "kept.cpp": "kept\n", "edited.cpp": "one\n", "gone.cpp": "gone\n",
+                        "marked.cpp": "one\n", "moved.txt": "one\n"})
+        git("checkout", "--quiet", "-b", env["BRANCH"])
+        (checkout / "gone.cpp").unlink()
+        commit("the merge", {"added.cpp": "raw\n", "edited.cpp": "raw\n",
+                             "marked.cpp": "<<<<<<< ours\nraw\n=======\n>>>>>>> theirs\n"})
+        (folder / "laid-out").mkdir()
+        git("bundle", "create", "--quiet", str(folder / "laid-out" / "branch.bundle"),
+            f"refs/heads/{env['BRANCH']}", "^master")
+        env["TIP"] = git("rev-parse", "HEAD").strip()
+        git("checkout", "--quiet", "master")
+        commit("master moved", {"moved.txt": "two\n"})
+        git("clone", "--quiet", "--bare", ".", str(folder / "remote.git"))
+        git("reset", "--quiet", "--hard", "HEAD~1")
+        git("remote", "add", "origin", str(folder / "remote.git"))
+        git("branch", "--quiet", "-D", env["BRANCH"])
+        return checkout, env, git
+
+    # A driver that lays a file out by writing `laid out` into it, and refuses nothing.
+    FORMATS = ("import pathlib, sys\nassert sys.argv[1] == 'format'\n"
+               "for name in sys.argv[2:]: pathlib.Path(name).write_text('laid out\\n')\n")
+
+    def test_every_file_the_branch_changes_is_laid_out_and_the_branch_stands_on_master_as_it_is(self):
+        checkout, env, git = self.branch(self.FORMATS)
+        done = ran(script("laid-out"), checkout, **env)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.status(tree), ["A  added.cpp"])
-        self.assertFalse((tree / "formatted.log").exists(), "the driver was started with nothing to format")
+        self.assertNotIn("::warning::", done.stdout)
+        bundle = str(Path(env["RUNNER_TEMP"]) / "laid-out" / "branch.bundle")
+        git("checkout", "--quiet", "master")
+        git("fetch", "--quiet", bundle, f"refs/heads/{env['BRANCH']}")
+        held = {name: git("show", f"FETCH_HEAD:{name}") for name in git(
+            "ls-tree", "-r", "--name-only", "FETCH_HEAD").splitlines() if name != "omw"}
+        self.assertEqual(held, {
+            # What the merge adds and what it edits, though no agent touched either; not the markers, which a format
+            # would reflow, and not what the merge left alone.
+            "added.cpp": "laid out\n", "edited.cpp": "laid out\n", "kept.cpp": "kept\n",
+            "marked.cpp": "<<<<<<< ours\nraw\n=======\n>>>>>>> theirs\n",
+            "moved.txt": "two\n"})
+        self.assertEqual(git("log", "--first-parent", "--format=%s|%an", "FETCH_HEAD").splitlines(), [
+            f"Merge remote-tracking branch 'origin/master' into {env['BRANCH']}|github-actions[bot]",
+            "Lay out the upstream merge|github-actions[bot]", "the merge|github-actions[bot]",
+            "base|github-actions[bot]"])
+
+    def test_a_pushed_branch_s_bundle_builds_on_the_commit_it_stands_at(self):
+        checkout, env, git = self.branch(self.FORMATS)
+        git("fetch", "--quiet", str(Path(env["RUNNER_TEMP"]) / "laid-out" / "branch.bundle"),
+            f"refs/heads/{env['BRANCH']}")
+        git("push", "--quiet", "origin", f"FETCH_HEAD:refs/heads/{env['BRANCH']}")
+        done = ran(script("laid-out"), checkout, **{**env, "PUSHED": env["TIP"]})
+        self.assertEqual(done.returncode, 0, done.stderr)
+        asked = git("bundle", "verify", str(Path(env["RUNNER_TEMP"]) / "laid-out" / "branch.bundle"))
+        self.assertIn(env["TIP"], asked.split("requires", 1)[1])
+
+    def test_a_format_that_fails_is_said_and_holds_up_no_branch(self):
+        checkout, env, git = self.branch("raise SystemExit(1)\n")
+        done = ran(script("laid-out"), checkout, **env)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("::warning::omw format failed", done.stdout)
+        self.assertEqual(git("log", "--first-parent", "--format=%s").splitlines()[1:], ["the merge", "base"])
 
     def stub_curl(self, folder: Path, answers: list[tuple[str, str | None]]) -> dict[str, str]:
         """A `curl` in `folder` that keeps the line of each call in `calls` and answers each in turn with a status

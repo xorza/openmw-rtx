@@ -52,20 +52,26 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Through the driver, which the gate runs too, so a tree the gate passes passes here.
+      # Through the driver, which the gate runs too, so a tree the gate passes passes here. Each step whatever the one
+      # before it found, as `omw lint` itself goes on: a guard that failed first kept a file's format out of the log,
+      # and a merge's fix learned of it a round of CI later.
       - name: File names and header guards
         run: python omw lint names pragmas
 
       - name: clang-format and gersemi
+        if: ${{ !cancelled() }}
         run: python omw format --check
 
       - name: The driver, linted and type-checked
+        if: ${{ !cancelled() }}
         run: python omw lint driver
 
       - name: The driver's own tests
+        if: ${{ !cancelled() }}
         run: python omw lint driver-tests
 
       - name: The workflows, audited
+        if: ${{ !cancelled() }}
         run: python omw lint workflows
 
   # The tree held to `.clang-tidy`, as the gate holds it (`omw tidy`), on each system CI builds: Windows compiles files

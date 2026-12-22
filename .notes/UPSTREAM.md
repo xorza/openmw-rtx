@@ -652,9 +652,9 @@ and upstream's two Lua storage tests writing there.
   `openmw-iniimporter` through `Platform::Process::commandLine` for its own `wmain`; `CS::Editor`'s pid file removed
   through an error code; `windowspath.cpp`'s registry read held to the string's size. Cost: a conflict with an upstream
   edit to the lines the fixes touched, and upstream code a merge brings that the checks refuse, which `omw tidy` names.
-- Every header of `apps/` and `components/` guarded by `#pragma once`, upstream's 1,400 guards among them, held by `omw
-  lint pragmas`; the headers GLSL reads keep their guards (`portable.h`). Cost: also a header upstream adds with a
-  guard, which the lint names.
+- Every header of `apps/` and `components/` guarded by `#pragma once`, upstream's 1,400 guards among them, written
+  by `omw format`, which a merge runs, and held by `omw lint pragmas`; the headers GLSL reads keep their guards
+  (`portable.h`). Cost: also a header upstream adds with a guard of another shape, which the lint names.
 - Every conditional the pinned set and the compiler floors decide, unwrapped or deleted (2026-11-17): FFmpeg 4's paths
   and `osg-ffmpeg-videoplayer`'s two version headers; Bullet before 3.25's heightfield copy and debug lines; Qt before
   6.7; MSVC before 19.44's `operator==` overloads; GCC's test workarounds; 32-bit Windows; `NO_LUAJIT`, `USE_OPENXR`'s

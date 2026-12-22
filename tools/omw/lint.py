@@ -147,9 +147,10 @@ UPSTREAM_NOTE = Path(".notes") / "UPSTREAM.md"
 
 
 def _workflows() -> list[str]:
-    """zizmor, offline, every workflow's container the release base's image, and the paths a merge keeps deleted:
-    a finding is a failure."""
-    return _containers(ROOT) + _kept_deleted(ROOT) + _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+    """zizmor, offline, every workflow's container the release base's image, what runs once an agent has edited the
+    tree, and the paths a merge keeps deleted: a finding is a failure."""
+    audited = _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
+    return _containers(ROOT) + _agents(ROOT) + _kept_deleted(ROOT) + audited
 
 
 def _kept_deleted(root: Path) -> list[str]:
@@ -180,17 +181,88 @@ def _kept_deleted(root: Path) -> list[str]:
 
 def _containers(root: Path) -> list[str]:
     """**Each `container:` a workflow names is the release base's image, digest and all**, so CI builds on the
-    image a desk's container does. One chosen by an expression is held where the matrix names it."""
+    image a desk's container does: the name beside it, or `image:` in the mapping under it. One chosen by an
+    expression is held where the matrix names it."""
     base = re.search(r"^FROM\s+(\S+)", read_text(root / RELEASE_BASE_FILE), re.MULTILINE)
     assert base is not None, f"{RELEASE_BASE_FILE} names no image"
     image = base.group(1)
     found = []
     for workflow in sorted((root / ".github" / "workflows").glob("*.yml")):
+        mapping = None  # the column of the `container:` whose mapping the line stands in
         for number, line in enumerate(read_text(workflow).splitlines(), 1):
-            named = re.match(r"\s*(?:-\s+)?container:\s*(\S+)\s*$", line)
-            if named and not named.group(1).startswith("${{") and named.group(1) != image:
-                found.append(f"{workflow.relative_to(root).as_posix()}:{number}: container {named.group(1)} "
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            named = re.match(r"(\s*(?:-\s+)?)(container|image):\s*([^\s#]*)", line)
+            column = len(named[1]) if named else len(line) - len(line.lstrip())
+            if mapping is not None and column <= mapping:
+                mapping = None
+            if named is None or (named[2] == "image" and mapping is None):
+                continue
+            if named[2] == "container" and not named[3]:
+                mapping = column
+            elif not named[3].startswith("${{") and named[3].strip("'\"") != image:
+                found.append(f"{workflow.relative_to(root).as_posix()}:{number}: container {named[3]} "
                              f"is not {RELEASE_BASE_FILE.as_posix()}'s {image}")
+    return found
+
+
+# A composite action of the repository's own, as a step names it.
+_OWN_ACTION = re.compile(r"uses:\s*\$/\.github/actions/([\w-]+)")
+# What runs a program out of the working tree: the driver, or a merge, whose driver for C++ it is.
+_RUNS_THE_TREE = re.compile(r"\bomw\b|\bgit merge\b(?!-)")
+
+
+def _jobs(text: str) -> dict[str, list[tuple[int, str]]]:
+    """A workflow's jobs by name, each the numbered lines under it that are no comment."""
+    jobs: dict[str, list[tuple[int, str]]] = {}
+    lines = [(number, line) for number, line in enumerate(text.splitlines(), 1)
+             if line.strip() and not line.lstrip().startswith("#")]
+    at = next((index for index, (_, line) in enumerate(lines) if line.rstrip() == "jobs:"), len(lines))
+    name, indent = "", None
+    for number, line in lines[at + 1:]:
+        column = len(line) - len(line.lstrip())
+        if column == 0:
+            break
+        indent = indent or column
+        if column == indent:
+            name = line.strip().rstrip(":")
+            jobs[name] = []
+        else:
+            jobs[name].append((number, line))
+    return jobs
+
+
+def _agents(root: Path) -> list[str]:
+    """**Nothing of the tree runs in a job once its agent has edited it, and no secret is named in the job that runs
+    it after**: the agent's job was handed its credential, and an edit to the driver would run beside it. So a job
+    runs neither `omw` nor a merge after its `agent` step, by itself or through an action, and a job that lays the
+    tree out (`laid-out`) names no secret."""
+    found = []
+    for workflow in sorted((root / ".github" / "workflows").glob("*.yml")):
+        where = workflow.relative_to(root).as_posix()
+        for job, lines in _jobs(read_text(workflow)).items():
+            used = [(index, action[1]) for index, (_, line) in enumerate(lines)
+                    if (action := _OWN_ACTION.search(line))]
+            if any(action == "laid-out" for _, action in used):
+                found += [f"{where}:{number}: {job} lays out a tree an agent edited, and names a secret"
+                          for number, line in lines if "secrets." in line]
+            caged = next((index for index, action in used if action == "agent"), None)
+            if caged is None:
+                continue
+            # The agent's own step, whose prompt may name anything, ends where the next step begins, at the dash of
+            # its own, which stands left of `uses:` on its line or on one before it.
+            column = lines[caged][1].index("uses:")
+            step = next(line[:line.index("- ") + 2] for _, line in reversed(lines[:caged + 1])
+                        if re.match(r"\s*- ", line) and line.index("- ") < column)
+            after = next((index for index in range(caged + 1, len(lines)) if lines[index][1].startswith(step)),
+                         len(lines))
+            for number, line in lines[after:]:
+                action = _OWN_ACTION.search(line)
+                runs = line if action is None else "\n".join(
+                    said for said in read_text(root / ".github" / "actions" / action[1] / "action.yml").splitlines()
+                    if not said.lstrip().startswith("#"))
+                if _RUNS_THE_TREE.search(runs):
+                    found.append(f"{where}:{number}: {job} runs the tree its agent edited")
     return found
 
 

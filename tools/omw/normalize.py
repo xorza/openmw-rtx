@@ -1,8 +1,9 @@
-"""**The tree's one spelling, made by rewriting and not by hand**: every integer type as `<cstdint>`'s fixed widths,
-`std::`-qualified, and every include of another folder spelled from the root, of the file's own folder quoted.
-Deterministic and idempotent, so `omw format` applies it, `omw format --check` fails a file it would change, and
-`omw merge-file` lays out the base and both sides with it before merging: an upstream edit arrives in the tree's
-spelling and conflicts only where it overlaps the fork's, as git's `merge.renormalize` does for line endings.
+"""**The tree's one spelling, made by rewriting and not by hand**: every header guarded by `#pragma once`, every
+integer type as `<cstdint>`'s fixed widths, `std::`-qualified, and every include of another folder spelled from the
+root, of the file's own folder quoted. Deterministic and idempotent, so `omw format` applies it, `omw format --check`
+fails a file it would change, and `omw merge-file` lays out the base and both sides with it before merging: an
+upstream edit arrives in the tree's spelling and conflicts only where it overlaps the fork's, as git's
+`merge.renormalize` does for line endings.
 
 **Outside strings, comments and the headers GLSL reads**, which spell their own: a rewrite that reached a string would
 change what the program prints, and one that reached a comment what it says."""
@@ -17,8 +18,8 @@ from omw.system import ROOT
 
 # The rules the tree is held to, each switched on by the commit that first runs it over the tree, so that
 # `omw format --check` never fails a file no commit has rewritten yet.
-ENABLED: tuple[str, ...] = ("includes", "integers")
-RULES = ("includes", "integers")
+ENABLED: tuple[str, ...] = ("guards", "includes", "integers")
+RULES = ("guards", "includes", "integers")
 
 # The headers GLSL reads as well, which spell C++ and GLSL alike (`shaders/portable.h`).
 GLSL_HEADERS = ("components/rtx/shaders/", "components/rtxvulkan/shaders/shared/")
@@ -120,6 +121,47 @@ _STRINGIFIED = re.compile(r"\b(?:Q_ARG|Q_RETURN_ARG|SIGNAL|SLOT)\s*\(")
 
 class Unnormalizable(Exception):
     """A file the rules cannot rewrite safely, with the reason; nothing of it is changed."""
+
+
+# A directive's line, its word and what follows, read where strings and comments are blanked.
+_DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(?P<word>\w+)[ \t]*(?P<rest>[^\n]*)$", re.MULTILINE)
+_OPENS = ("if", "ifdef", "ifndef")
+# A line's end after a directive's words: nothing, or a comment that ends on it.
+_LINE_END = re.compile(r"[ \t]*(?://[^\n]*|/\*[^\n]*?\*/[ \t]*)?(?:\n|\Z)")
+
+
+def _guards(name: str, text: str) -> str:
+    """A header whose whole text stands in one `#ifndef X`, `#define X` and `#endif`, guarded by `#pragma once`
+    instead. Any other shape is left as it stands, for `omw lint pragmas` to name."""
+    if not name.endswith((".hpp", ".h")):
+        return text
+    blanked = "".join(span.text if span.code else re.sub(r"[^\n]", " ", span.text) for span in spans(text))
+    directives = list(_DIRECTIVE.finditer(blanked))
+    if len(directives) < 3:
+        return text
+    opened, defined, closed = directives[0], directives[1], directives[-1]
+    guard = opened["rest"].strip()
+    if (opened["word"], defined["word"], closed["word"]) != ("ifndef", "define", "endif"):
+        return text
+    if not guard or defined["rest"].strip() != guard:
+        return text
+
+    depth = 0
+    for directive in directives[:-1]:
+        depth += directive["word"] in _OPENS
+        depth -= directive["word"] == "endif"
+        if depth == 0 or (depth == 1 and directive["word"].startswith("el")):
+            return text
+    if depth != 1:
+        return text
+
+    outside = blanked[:opened.start()] + blanked[opened.end():defined.start()] + blanked[closed.end():]
+    ends = [_LINE_END.match(text, directive.start() + len(directive[0].rstrip()))
+            for directive in (opened, defined, closed)]
+    if outside.strip() or not all(ends):
+        return text
+    _, body, after = (end.end() for end in ends if end is not None)
+    return (text[:opened.start()] + "#pragma once\n\n" + text[body:closed.start()].strip("\n") + "\n" + text[after:])
 
 
 def _spelled(match: re.Match[str]) -> str:
@@ -286,6 +328,8 @@ def normalized(name: str, text: str, rules: Iterable[str] | None = None, exists:
     chosen = set(ENABLED if rules is None else rules)
     unknown = chosen - set(RULES)
     assert not unknown, f"no rule is named {sorted(unknown)}"
+    if "guards" in chosen:
+        text = _guards(name, text)
     if "includes" in chosen:
         text = _includes(name, text, exists or Exists())
     if "integers" in chosen:

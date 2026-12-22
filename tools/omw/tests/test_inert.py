@@ -29,12 +29,44 @@ class NeutralTest(unittest.TestCase):
         # A number spelled around an invisible character is one once the character is out.
         self.assertEqual(neutral("Closes #​12", REPO, 100), "Closes ` #12 `")
         # A cross-reference's span stays whole though a number stands in it.
-        self.assertEqual(neutral("see a/b.#1 and x/y#2", REPO, 100), "see a/b.` #1 ` and ` x/y#2 `")
+        self.assertEqual(neutral("see a/b.#1 and x/y#2", REPO, 100), "see ` a/b.#1 ` and ` x/y#2 `")
 
     def test_code_stays_as_written(self):
         self.assertEqual(neutral("`@x <b>` and @y", REPO, 100), "`@x <b>` and ` @y `")
         fenced = "```\n@x <b> /cmd #3\n```"
         self.assertEqual(neutral(fenced, REPO, 100), fenced)
+
+    def test_code_is_what_github_reads_as_code_and_the_rest_is_inert(self):
+        cases = [
+            # Escaped backticks open no span.
+            ("\\`@x\\` hi", "\\` ` @x `\\` hi"),
+            ("\\\\`@x` @y", "\\\\`@x` ` @y `"),
+            # A span is a run to the next run as long, and one no run of its line closes is no span.
+            ("``@x` y`` @z", "``@x` y`` ` @z `"),
+            ("`a\n` @x `b`", "\\`a\n` @x `b\\`"),
+            # A shorter run, or one with words after it, closes no fence.
+            ("````\n```\n@x\n````\n@y", "````\n```\n@x\n````\n` @y `"),
+            ("```\n``` a\n@x\n```\n@y", "```\n``` a\n@x\n```\n` @y `"),
+            ("```\n~~~\n@x\n```\n@y", "```\n~~~\n@x\n```\n` @y `"),
+            # Four spaces in, a fence is one only inside a list: at the line's start it is one anywhere.
+            ("a\n    ```\n@x\n    ```\n@y", "a\n```\n@x\n```\n` @y `"),
+            # An info string with a backtick opens nothing.
+            ("``` a`b\n@x", "\\`\\`\\` a\\`b\n` @x `"),
+            # A fence behind a list's marker is none, and what stands under it is prose.
+            ("- ``` c\n  @x", "- \\`\\`\\` c\n  ` @x `"),
+            # A table parts a span at its bar; one with nothing live in it stands.
+            ("| `a | @x ` |", "| \\`a | ` @x ` \\` |"),
+            ("`a|b` @x", "`a|b` ` @x `"),
+            # A span beside a span stays its own.
+            ("`a`@x", "`a` ` @x `"),
+            # What is glued to a reference goes with it.
+            ("@a/b#1 and #1#2", "` @a/b#1 ` and ` #1#2 `"),
+        ]
+        for text, wanted in cases:
+            with self.subTest(text=text):
+                self.assertEqual(neutral(text, REPO, 200), wanted)
+                # Read again, nothing is left to change.
+                self.assertEqual(neutral(wanted, REPO, 200), wanted)
 
     def test_links(self):
         self.assertEqual(neutral("[a](javascript:alert(1))", REPO, 100), f"[a]({REMOVED}))")
@@ -67,8 +99,15 @@ class NeutralTest(unittest.TestCase):
         # A fence opened and never closed would swallow the template's footer into its block.
         self.assertEqual(cut("text\n```\ncode", 100), "text\n```\ncode\n```")
         self.assertEqual(cut("text\n~~~\ncode", 100), "text\n~~~\ncode\n~~~")
-        long = "x" * 200
-        done = cut(long, 100)
-        self.assertLessEqual(len(done), 100)
-        self.assertEqual(done, "x" * (100 - len(TRUNCATED) - 4) + TRUNCATED)
+        # At the end of the last line that fits, as half a code span is prose: of 100, the notice and room to close a
+        # fence of three leave the lines this many characters.
+        room = 100 - len(TRUNCATED) - 4
+        self.assertEqual(cut("x" * (room - 1) + "\n`@y`" + "z" * 100, 100), "x" * (room - 1) + TRUNCATED)
+        self.assertEqual(cut("x" * room + "\n" + "z" * 100, 100), "x" * room + TRUNCATED)
+        self.assertEqual(cut("x\n" + "y" * (room - 1) + "\n" + "z" * 100, 100), "x" + TRUNCATED)
+        # A fence cut open is closed, by as many as opened it.
+        fenced = cut("`````\n" + "x\n" * 100, 100)
+        self.assertTrue(fenced.startswith("`````\nx\n"), fenced)
+        self.assertTrue(fenced.endswith(TRUNCATED + "\n`````"), fenced)
+        self.assertLessEqual(len(fenced), 100)
         self.assertEqual(cut("x" * 100, 100), "x" * 100)

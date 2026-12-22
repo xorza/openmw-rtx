@@ -23,10 +23,10 @@ _INVISIBLE = re.compile("[­؜᠎​-‏‪-‮⁠-⁤⁦-⁯﻿"
                         "\U000e0000-\U000e007f]")
 # Control characters but the tab, the line feed and the carriage return.
 _CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-# A fenced block or an inline code span, which GitHub shows as written and links nothing in.
-_FENCE = re.compile(r"(?m)^[ \t]*(```|~~~)")
-# An inline span's backticks are a whole run, so a fence's three are never read as a span's one and one.
-_CODE = re.compile(r"(?ms)^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|(?<!`)(`+)(?!`)[^\n]*?(?<!`)\2(?!`)")
+# A fence's line: its run and, where it opens a block, its info string, which after backticks holds none.
+_FENCE = re.compile(r"[ \t]*(?P<run>`{3,}(?=[^`]*$)|~{3,})(?P<info>.*)$")
+# What an inline span is read by: an escaped character, or a whole run of backticks.
+_INLINE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
 # A URL GitHub links: a scheme and `//`, or a bare `www.`; and a Markdown link's target, which may name any scheme.
 _URL = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>()\[\]`]+")
 _TARGET = re.compile(r"\]\(\s*([^)\s]+)")
@@ -34,11 +34,14 @@ _SCHEMED = re.compile(r"(?i)[a-z][a-z0-9+.-]*:")
 _SAFE_TARGET = re.compile(r"(?i)(https://|mailto:)")
 # A page of another repository that GitHub would write a cross-reference into, were it linked.
 _REFERENCING = re.compile(r"/([^/]+/[^/]+)/(?:issues|pull|discussions|commit)/", re.IGNORECASE)
-_MENTION = re.compile(r"(?<![\w`@./+-])@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:/[A-Za-z0-9_.-]+)?")
-_CROSS_REFERENCE = re.compile(r"(?<![\w/`])[A-Za-z0-9][\w.-]*/[\w.-]+#[0-9]+\b")
-_COMMAND = re.compile(r"(?m)^([ \t]*)(/[A-Za-z][\w-]*)")
-# An item of this repository by its number, as GitHub links one: `#12` or `GH-12`. Not an HTML entity's digits.
-_NUMBER = re.compile(r"(?i)(?<![\w/`&#])(?:#|GH-)[0-9]+\b")
+# A reference glued to the one before it, which GitHub reads as one word with it and would link once parted from it.
+_TAIL = r"(?:[#@][\w-]+)*"
+# What GitHub links or notifies by its spelling: another repository's item, an account or a team, and an item of this
+# repository by its number, `#12` or `GH-12`, but not an HTML entity's digits.
+_REFERENCE = re.compile(rf"(?<![\w/])[A-Za-z0-9][\w.-]*/[\w.-]+#[0-9]+\b{_TAIL}"
+                        rf"|(?<![\w@./+-])@[A-Za-z0-9][A-Za-z0-9-]{{0,38}}(?:/[A-Za-z0-9_.-]+)?{_TAIL}"
+                        rf"|(?<![\w/&#])(?:#|(?i:GH-))[0-9]+\b{_TAIL}")
+_COMMAND = re.compile(r"^([ \t]*)(/[A-Za-z][\w-]*)")
 REMOVED = "[URL removed: not HTTPS]"
 TRUNCATED = "\n\n[Text cut at its length limit]"
 
@@ -67,16 +70,57 @@ def _code(text: str) -> str:
     return f"{fence} {text} {fence}"
 
 
+def _line(line: str, change: Callable[[str], str]) -> str:
+    """A line of prose with `change` applied outside its code spans, each a whole run of backticks to the next run
+    as long. **A run with no such match is escaped**, so GitHub pairs it with none on a later line, and every span is
+    one both read alike. A span over a `|` may be two cells of a table to GitHub, whose code is then none, so one
+    `change` would alter is prose."""
+    # Prose and code by turns, prose first and last: a rule reads the characters before what it matches, so each
+    # stretch of prose is whole before `change` has it.
+    pieces = [""]
+    at = 0
+    while (met := _INLINE.search(line, at)) is not None:
+        pieces[-1] += line[at:met.start()]
+        at = met.end()
+        if met[0].startswith("\\"):
+            pieces[-1] += met[0]
+            continue
+        close = re.compile(rf"(?<!`){met[0]}(?!`)").search(line, at)
+        span = "" if close is None else line[met.start():close.end()]
+        if close is None or ("|" in span and change(span) != span):
+            pieces[-1] += "\\`" * len(met[0])
+            continue
+        pieces += [span, ""]
+        at = close.end()
+    pieces[-1] += line[at:]
+    pieces[::2] = map(change, pieces[::2])
+
+    out = ""
+    for piece in pieces:
+        # A span `change` made beside another would join its run.
+        out += " " + piece if out.endswith("`") and piece.startswith("`") else piece
+    return out
+
+
 def _outside_code(text: str, change: Callable[[str], str]) -> str:
-    """`text` with `change` applied to what stands outside its code, which GitHub shows as written."""
-    spans = [match[0] for match in _CODE.finditer(text)]
-    # `split` returns the text between matches and then each match's two groups, so the prose is every third piece.
-    prose = _CODE.split(text)[::3]
-    assert len(prose) == len(spans) + 1
-    out = [change(prose[0])]
-    for span, piece in zip(spans, prose[1:], strict=True):
-        out += [span, change(piece)]
-    return "".join(out)
+    """`text` with `change` applied to what stands outside its code, which GitHub shows as written. **Where a reader
+    of CommonMark would need to know the list or quote a fence stands in, the text is written so that it need not**:
+    a fence goes to the line's start, where it is one whatever is open around it, and one never closed is closed."""
+    out = []
+    fence = ""
+    for line in re.split(r"\r\n?|\n", text):
+        met = _FENCE.match(line)
+        if fence:
+            closes = met is not None and met["run"].startswith(fence) and not met["info"].strip(" \t")
+            out.append(met["run"] if met is not None and closes else line)
+            if closes:
+                fence = ""
+        elif met is not None:
+            fence = met["run"]
+            out.append(fence + met["info"])
+        else:
+            out.append(_line(line, change))
+    return "\n".join([*out, fence] if fence else out)
 
 
 def _url(url: str, repository: str) -> str:
@@ -96,10 +140,7 @@ def _links(text: str, repository: str) -> str:
 
 
 def _inert(text: str) -> str:
-    """The numbers ahead of the other rules, whose code spans a number inside one would break out of."""
-    text = _NUMBER.sub(lambda match: _code(match[0]), text)
-    text = _MENTION.sub(lambda match: _code(match[0]), text)
-    text = _CROSS_REFERENCE.sub(lambda match: _code(match[0]), text)
+    text = _REFERENCE.sub(lambda match: _code(match[0]), text)
     text = _COMMAND.sub(lambda match: match[1] + _code(match[2]), text)
     return text.replace("<", "&lt;")
 
@@ -120,12 +161,9 @@ def neutral(text: str, repository: str, limit: int) -> str:
 
 def cut(text: str, limit: int) -> str:
     """`text` in at most `limit` characters, said where it was cut, with every fence closed, so nothing after it
-    in the comment is swallowed into its block."""
-    assert limit > len(TRUNCATED) + 4, limit
+    in the comment is swallowed into its block. **At a line's end**, as half a code span is prose."""
+    longest = max((len(met["run"]) for line in text.split("\n") if (met := _FENCE.match(line))), default=3)
     if len(text) > limit:
-        text = text[:limit - len(TRUNCATED) - 4] + TRUNCATED
-    # A closed fence is code, so one found in the prose is a fence that never closes.
-    unclosed = _FENCE.search("".join(_CODE.split(text)[::3]))
-    if unclosed is not None:
-        text += "\n" + unclosed[1]
-    return text
+        room = max(0, limit - len(TRUNCATED) - longest - 1)
+        text = text[:text.rfind("\n", 0, room + 1) + 1].rstrip("\n") + TRUNCATED
+    return _outside_code(text, lambda prose: prose)

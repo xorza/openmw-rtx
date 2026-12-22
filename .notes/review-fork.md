@@ -17,15 +17,13 @@ The debug suites pass, 13 of 13 in 11.3 s. No GPU or component test takes over a
    plan says a leg goes on from the leg before, and nobody asks whether that leg was flown.
 2. **One draw's odds stand for two quantities.** A glossy surface draws its lamp by diffuse light plus highlight, and the ray's answer is then
    read as the share of the diffuse light alone.
-3. **Code from the edited tree runs in a job that was handed a secret.** The cage holds the agent and not the steps after it, which format
-   and merge with the tree's own driver.
-4. **Shared places on a host have no owner.** `out/deps`, a remote host's GPU clock, its scheduled task and the libraries' staging folder are
+3. **Shared places on a host have no owner.** `out/deps`, a remote host's GPU clock, its scheduled task and the libraries' staging folder are
    each changed by several runs at once.
-5. **Absence and failure are written as ordinary values.** A stamp of nought, a hit share of nought, an SSH status of 255, a file name that
+4. **Absence and failure are written as ordinary values.** A stamp of nought, a hit share of nought, an SSH status of 255, a file name that
    matches nothing, an empty `perf` report: each reads as a normal answer.
-6. **One fact is written by hand in several places.** The bench header's two lists, the acceleration structure's size query, a chain's bytes,
+5. **One fact is written by hand in several places.** The bench header's two lists, the acceleration structure's size query, a chain's bytes,
    the help's list of findings, the opening of residency, and about forty doc comments that name what has since moved.
-7. **Some files hold several owners' work.** `device/`, `cells/held.hpp`, `benchrecord` and `remote.py`; the first is the backend's one real
+6. **Some files hold several owners' work.** `device/`, `cells/held.hpp`, `benchrecord` and `remote.py`; the first is the backend's one real
    folder cycle.
 
 The seam between the renderers, the core's independence of Vulkan, thread hand-overs and the light transport apart from cause 2 held up.
@@ -428,14 +426,6 @@ omw remote HOST VERB...
 ├─ RemoteEnded → fetch the outputs → remoterun.clear
 └─ Lost        → names the folder, exits 1
 
-upstream.yml
-├─ merge → review                     each holds the credential, and after its agent runs git alone: edited.txt, commit, bundle
-│  └─ laid-out → publish              no secret, contents: read; the review's bundle where there is one, else the merge's
-└─ fix                                as merge and review
-   └─ fix-laid-out → push             no secret, contents: read
-laid-out, fix-laid-out: one composite action
-└─ omw format of the files listed, those with conflict markers left → commit → merge of master → bundle
-
 Device::Device
 ├─ settleOptions(options, taken, given)                   then the feature chain, each structure once
 └─ checkVk(...)                                           the device words its own fault
@@ -478,17 +468,6 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   - drawing by the diffuse light alone, which makes a highlight a firefly;
   - a second lamp and ray on glossy pixels, exact and dearer: **the fallback, if `noise` shows the filtered scale at highlights' edges or `direct`
     grows its registers.**
-- **A job that ran an agent runs nothing of the tree.** GitHub's guidance is that a privileged workflow [must not check out untrusted
-  code](https://docs.github.com/en/actions/reference/security/secure-use), and the 2025 `changed-files` attack [read secrets out of the runner's
-  own process](https://www.sysdig.com/blog/detecting-and-mitigating-the-tj-actions-changed-files-supply-chain-attack-cve-2025-30066), so an earlier
-  step's secret is in reach of a later one. That this workflow's token can be read so was not tried. GitHub's own
-  [pattern](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/) is the same split: a job without privileges handles the
-  untrusted tree and hands its result on. Two such jobs do, as the review's bundle replaces the merge's. Refused:
-  - denying the agent the driver's files, since a formatter's configuration and upstream's own files can carry code too;
-  - running master's copy of the driver in the same job: its root is its own folder, and the formatter's configuration and definitions come from
-    the tree it formats;
-  - holding a changed driver for a person: the merge itself edits `tools/omw/integration.py` whenever upstream moves its example suite, and the
-    agent can change any file CI runs all the same.
 - **The end of a remote run is a file it writes last.** `ssh` answers [255 for its own failures](https://man.openbsd.org/ssh), so its status
   cannot tell a dropped link from an ended run. Refused: treating 255 alone as lost, which loses a run that did end.
 - **One harness a host is the kernel's to hold.** A lock on an open file [goes with its last
@@ -577,19 +556,6 @@ Test paths are under `apps/components_tests/`, those of batch 5 under its `rtxto
 - [ ] `gbuffer.h:266-271`, `solid.glsl:162-165`, `docs/architecture.md:1047`: say what the share is once it changes.
 - [ ] Verify: `kernels` before and after on `direct`; `noise` on content with specular maps, still, strafing and after a cut; vanilla pictures
   must not move. If either fails, the fallback in the decision.
-
-## 3. The merge workflow's agents
-
-`.github/workflows/upstream.yml`, `.github/actions/agent-edits/`, `.github/actions/laid-out/`, `tools/omw/inert.py`, `lint.py`
-
-- [ ] `agent-edits/action.yml:42`, `upstream.yml:371`, `:416`, `:562`, `:596`, `:992`, `:1038`: `omw format` and the merge driver run from the
-  tree the agent edited, in the job that was handed the token. That the code runs is confirmed; that it reaches the token was not tried. →
-  `merge`, `review` and `fix` commit what the agent left as it left it and bundle with git; `laid-out` and `fix-laid-out` format, merge master and
-  bundle, through one composite action; `publish` and `push` need them. The merge driver's configuration leaves `review` and `fix`.
-- [ ] `lint.py`: in a job that uses `.github/actions/agent`, no later step names `omw` or `git merge`, and a laid-out job names no `secrets.`.
-- [ ] `inert.py:27-29`, `:70-79`: a mention or `Fixes #12` stays live between escaped backticks, after a short run inside a longer fence, in a
-  fence indented four, or under an info string with a backtick. Shown by probe. → a line scanner by CommonMark's rules, table-tested.
-- [ ] `lint.py:181-194`: the mapping form of `container:` passes unchecked. → match `image:` under it.
 
 ## 4. Remote runs
 
