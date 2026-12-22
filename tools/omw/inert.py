@@ -27,6 +27,10 @@ _CONTROL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _FENCE = re.compile(r"[ \t]*(?P<run>`{3,}(?=[^`]*$)|~{3,})(?P<info>.*)$")
 # What an inline span is read by: an escaped character, or a whole run of backticks.
 _INLINE = re.compile(r"\\[!-/:-@\[-`{-~]|`+")
+# A line that goes on with the paragraph before it: no blank one, fence, list item, quote, heading or table row.
+_CONTINUES = re.compile(r"[ \t]*(?!```|~~~|[-*+>#|]|[0-9]+[.)])[^ \t]")
+# The most lines one code span is followed over.
+WRAPPED = 8
 # A URL GitHub links: a scheme and `//`, or a bare `www.`; and a Markdown link's target, which may name any scheme.
 _URL = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)[^\s<>()\[\]`]+")
 _TARGET = re.compile(r"\]\(\s*([^)\s]+)")
@@ -70,30 +74,40 @@ def _code(text: str) -> str:
     return f"{fence} {text} {fence}"
 
 
-def _line(line: str, change: Callable[[str], str]) -> str:
-    """A line of prose with `change` applied outside its code spans, each a whole run of backticks to the next run
-    as long. **A run with no such match is escaped**, so GitHub pairs it with none on a later line, and every span is
-    one both read alike. A span over a `|` may be two cells of a table to GitHub, whose code is then none, so one
-    `change` would alter is prose."""
-    # Prose and code by turns, prose first and last: a rule reads the characters before what it matches, so each
-    # stretch of prose is whole before `change` has it.
-    pieces = [""]
+def _spans(line: str) -> tuple[list[tuple[int, int]], bool]:
+    """Where the code spans of a line of prose begin and end, each a whole run of backticks to the next run as long;
+    and whether a run stands open, which no later one of the line closes."""
+    spans = []
+    is_open = False
     at = 0
     while (met := _INLINE.search(line, at)) is not None:
-        pieces[-1] += line[at:met.start()]
         at = met.end()
         if met[0].startswith("\\"):
-            pieces[-1] += met[0]
             continue
         close = re.compile(rf"(?<!`){met[0]}(?!`)").search(line, at)
-        span = "" if close is None else line[met.start():close.end()]
-        if close is None or ("|" in span and change(span) != span):
-            pieces[-1] += "\\`" * len(met[0])
-            continue
-        pieces += [span, ""]
-        at = close.end()
-    pieces[-1] += line[at:]
-    pieces[::2] = map(change, pieces[::2])
+        if close is None:
+            is_open = True
+        else:
+            at = close.end()
+            spans.append((met.start(), at))
+    return spans, is_open
+
+
+def _line(line: str, change: Callable[[str], str]) -> str:
+    """A line of prose with `change` applied outside its code spans. **A run that stands open is escaped**, so GitHub
+    pairs it with none on a later line, and every span is one both read alike. A span over a `|` may be two cells of
+    a table to GitHub, whose code is then none, so one `change` would alter is prose."""
+    # Prose and code by turns, prose first and last.
+    pieces = []
+    at = 0
+    for start, end in _spans(line)[0]:
+        span = line[start:end]
+        if "|" not in span or change(span) == span:
+            pieces += [line[at:start], span]
+            at = end
+    pieces.append(line[at:])
+    pieces[::2] = [change(_INLINE.sub(lambda met: met[0].replace("`", "\\`") if met[0][0] == "`" else met[0], prose))
+                   for prose in pieces[::2]]
 
     out = ""
     for piece in pieces:
@@ -104,11 +118,16 @@ def _line(line: str, change: Callable[[str], str]) -> str:
 
 def _outside_code(text: str, change: Callable[[str], str]) -> str:
     """`text` with `change` applied to what stands outside its code, which GitHub shows as written. **Where a reader
-    of CommonMark would need to know the list or quote a fence stands in, the text is written so that it need not**:
-    a fence goes to the line's start, where it is one whatever is open around it, and one never closed is closed."""
+    of CommonMark would need to know the block a line stands in, the text is written so that it need not**: a fence
+    goes to the line's start, where it is one whatever is open around it, and one never closed is closed; and a code
+    span wrapped over lines of a paragraph goes onto one, where GitHub shows it the same."""
     out = []
     fence = ""
-    for line in re.split(r"\r\n?|\n", text):
+    lines = re.split(r"\r\n?|\n", text)
+    at = 0
+    while at < len(lines):
+        line = lines[at]
+        at += 1
         met = _FENCE.match(line)
         if fence:
             closes = met is not None and met["run"].startswith(fence) and not met["info"].strip(" \t")
@@ -119,6 +138,13 @@ def _outside_code(text: str, change: Callable[[str], str]) -> str:
             fence = met["run"]
             out.append(fence + met["info"])
         else:
+            wrapped = line
+            end = at
+            while _spans(wrapped)[1] and end < min(len(lines), at + WRAPPED) and _CONTINUES.match(lines[end]):
+                wrapped = f"{wrapped.rstrip()} {lines[end].lstrip()}"
+                end += 1
+            if end > at and not _spans(wrapped)[1]:
+                line, at = wrapped, end
             out.append(_line(line, change))
     return "\n".join([*out, fence] if fence else out)
 

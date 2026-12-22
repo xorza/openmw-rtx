@@ -43,7 +43,15 @@ class NeutralTest(unittest.TestCase):
             ("\\\\`@x` @y", "\\\\`@x` ` @y `"),
             # A span is a run to the next run as long, and one no run of its line closes is no span.
             ("``@x` y`` @z", "``@x` y`` ` @z `"),
-            ("`a\n` @x `b`", "\\`a\n` @x `b\\`"),
+            ("`a\n@x", "\\`a\n` @x `"),
+            # One wrapped over a paragraph's lines goes onto one line, and what follows it is prose.
+            ("`a\n` @x `b`", "`a ` ` @x ` `b`"),
+            ("- so `T& a =\n  as<T>();` @x\nb", "- so `T& a = as<T>();` ` @x `\nb"),
+            ("`a\nb\n@x` c", "`a b @x` c"),
+            # Not past the paragraph, nor into the next item of a list or a fence.
+            ("`a\n\n@x`", "\\`a\n\n` @x `\\`"),
+            ("- `a\n- @x`", "- \\`a\n- ` @x `\\`"),
+            ("`a\n```\n@x`\n```", "\\`a\n```\n@x`\n```"),
             # A shorter run, or one with words after it, closes no fence.
             ("````\n```\n@x\n````\n@y", "````\n```\n@x\n````\n` @y `"),
             ("```\n``` a\n@x\n```\n@y", "```\n``` a\n@x\n```\n` @y `"),

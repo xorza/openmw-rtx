@@ -23,3 +23,14 @@ Every run of `upstream.yml` and every CI run of its pull requests, from their lo
 - **Replayed**: each of 23 of these merges as its agents left it, `omw format` over every file it changed. 9 failed
   `checks` before, none after.
 - **Tokens**: 25 merges, 24 reviews and 21 fixes came to $89 at list price: $50, $22 and $18.
+
+## The first merge laid out before CI and followed by master's
+
+Pull request 121, the same evening, on caches a run of master had just saved: 33 minutes from its start to master, 3
+commits of upstream and 2 conflicts, one round of fixes.
+
+- 6 minutes to the pull request, 19 seconds of them the layout, which found nothing to change.
+- CI took 12 minutes, twice. `checks` passed at once; clang-tidy linted 6 sources of 2,147.
+- The round was one `modernize-use-auto`, in a file the resolver had edited and the review had read. The review's
+  instructions name such findings since.
+- Master's CI began 3 seconds after the merge.
