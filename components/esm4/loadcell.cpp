@@ -189,7 +189,7 @@ void ESM4::Cell::load(ESM4::Reader& reader)
             }
             case ESM::fourCC("XCMT"): // TES4
             {
-                std::uint8_t type;
+                std::uint8_t type = 0;
                 reader.get(type);
                 mMusicType = static_cast<MusicType>(type);
                 break;

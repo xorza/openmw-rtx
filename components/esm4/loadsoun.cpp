@@ -95,7 +95,7 @@ bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const
 {
     const std::int32_t start = mData.mStartTime;
     const std::int32_t stop = mData.mStopTime;
-    const std::int32_t timeSlot = static_cast<std::int32_t>(hour * 256.f / 24.f);
+    const auto timeSlot = static_cast<std::int32_t>(hour * 256.f / 24.f);
 
     if (start == stop)
         return true;

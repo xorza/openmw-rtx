@@ -1,5 +1,4 @@
-#ifndef ESM4_CELLCOMMON_H
-#define ESM4_CELLCOMMON_H
+#pragma once
 
 #include <cstdint>
 
@@ -13,5 +12,3 @@ namespace ESM4
         MusicType_Unknown = 3,
     };
 }
-
-#endif // ESM4_CELLCOMMON_H

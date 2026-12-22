@@ -41,7 +41,7 @@ namespace
 {
     float getFloatOrDefault(ESM4::Reader& reader, float defaultValue)
     {
-        float value;
+        float value = defaultValue;
         reader.get(value);
         if (!std::isfinite(value))
             value = defaultValue;

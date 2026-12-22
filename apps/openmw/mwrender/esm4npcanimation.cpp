@@ -72,7 +72,8 @@ namespace
         {
             if (searchList[i].isZeroOrUnset())
                 continue;
-            if (std::find(searchList.begin(), searchList.begin() + i, searchList[i]) != searchList.begin() + i)
+            const auto seen = searchList.begin() + static_cast<std::ptrdiff_t>(i);
+            if (std::find(searchList.begin(), seen, searchList[i]) != seen)
                 continue;
             const ESM4::HeadPart* part = store.search(searchList[i]);
             if (part == nullptr)
@@ -387,7 +388,9 @@ namespace MWRender
             std::sort(armorAddons.begin(), armorAddons.end(),
                 [](auto x, auto y) { return x->mMalePriority > y->mMalePriority; });
 
-        std::uint32_t bodySlots, hairSlots, usedParts = 0;
+        std::uint32_t bodySlots = 0;
+        std::uint32_t hairSlots = 0;
+        std::uint32_t usedParts = 0;
         if (traits.mGameFormat == ESM::GameFormat::TES5)
         {
             bodySlots = ESM4::Armor::TES5_Body;

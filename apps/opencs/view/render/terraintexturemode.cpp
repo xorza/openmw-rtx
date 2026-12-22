@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <map>
@@ -197,7 +198,7 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
     constexpr std::int32_t size = ESM::Land::LAND_TEXTURE_SIZE;
     const std::int32_t x = (coords.first % size + size) % size;
     const std::int32_t y = (coords.second % size + size) % size;
-    const std::uint16_t textureIndex = landData->mTextures[y * size + x];
+    const std::uint16_t textureIndex = landData->mTextures[static_cast<std::size_t>(y * size + x)];
     if (textureIndex == 0)
         return;
 
