@@ -30,6 +30,7 @@ from omw.package import (
     os_release,
     pack_tarball,
     prune_empty,
+    release_container,
 )
 from omw.system import ROOT, WINDOWS, Refusal
 
@@ -128,6 +129,21 @@ class ReleaseBaseTest(unittest.TestCase):
                                  ["HOME=/tmp", f"CCACHE_DIR={CONTAINER_DIR / 'ccache'}"])
                 self.assertEqual(command[command.index("--workdir") + 1], str(ROOT))
                 self.assertEqual(command[-5:], [RELEASE_IMAGE, "python3", "omw", "archive", "v1"])
+
+    def test_every_folder_the_container_mounts_stands_before_docker_runs(self):
+        out = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, out)
+        with (patch("omw.package.CONTAINER_DIR", out / "container"), patch("omw.system.OUT", out),
+              patch("omw.package.require", return_value="docker"), patch("omw.package.run"),
+              patch("omw.package.user_and_group", return_value="1000:1000")):
+            # Twice, as every run after the first finds them there.
+            for _ in range(2):
+                command = release_container("release").command(["true"])
+                volumes = [command[at + 1] for at, word in enumerate(command) if word == "--volume"]
+                self.assertIn(f"{out / 'container' / 'release'}:{out / 'release'}", volumes)
+                folders = [folder for volume in volumes for folder in volume.split(":")]
+                self.assertEqual([folder for folder in folders if not Path(folder).is_dir()], [])
+                self.assertTrue((out / "container" / "ccache").is_dir(), "the compiler cache its environment names")
 
 
 class ArchiveTest(unittest.TestCase):

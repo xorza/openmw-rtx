@@ -171,11 +171,11 @@ class Container:
 
 def release_container(flavour: str) -> Container:
     """The release-base image made, a moment's work after the first, and the container's build of `flavour` given
-    a folder."""
+    a folder, and so the desk's own, which the mount covers: Docker makes a missing mount point as root's."""
     docker = require("docker", "a release is built on AlmaLinux 8, and on another system in a container: docker")
     run([docker, "build", "--tag", RELEASE_IMAGE, "--file", ROOT / "env" / "release-base.Dockerfile", ROOT / "env"])
-    for kept in (flavour, "ccache"):
-        (CONTAINER_DIR / kept).mkdir(parents=True, exist_ok=True)
+    for folder in (CONTAINER_DIR / flavour, CONTAINER_DIR / "ccache", build_dir(flavour)):
+        folder.mkdir(parents=True, exist_ok=True)
     return Container(docker, user_and_group(), flavour)
 
 
