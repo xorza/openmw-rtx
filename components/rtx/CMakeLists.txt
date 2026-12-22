@@ -482,6 +482,7 @@ openmw_rtx_layer(
         environment/atmospheremesh.cpp
         environment/cloudmesh.cpp
         environment/moonfaces.cpp
+        environment/sheetfit.cpp
         environment/skybuilder.cpp
         environment/skymesh.cpp
         environment/skysheet.cpp
@@ -492,6 +493,7 @@ openmw_rtx_layer(
         environment/atmospheremesh.hpp
         environment/cloudmesh.hpp
         environment/moonfaces.hpp
+        environment/sheetfit.hpp
         environment/skybuilder.hpp
         environment/skymesh.hpp
         environment/skysheet.hpp

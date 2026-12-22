@@ -273,7 +273,8 @@ namespace Rtx::Shaders
     /// stops keeping colour: a light read out of it would put a night at a thousandth of a day.
     const float MOON_ALBEDO = 0.30f;
 
-    /// What a texel of the star field is worth as radiance.
+    /// What a texel of the star field is worth as radiance, and of the constellations', whose stars the
+    /// content paints at the same level.
     ///
     /// **Morrowind puts a star at the top of the display range.** `paintAtmosphereNight` hands the
     /// sheet's own texel to a `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` blend, so a white texel at full
@@ -331,6 +332,15 @@ namespace Rtx::Shaders
     /// Thin cloud is not dragged down with it: how much sky a wisp replaces is its own alpha, which
     /// is `cloudDeck`'s coverage and not this.
     const float CLOUD_TRANSMISSION = 0.25f;
+
+    /// How much of the colour Morrowind paints a night's deck with the deck shows, over the light it is
+    /// lit by (`Rtx::nightCloudGlow`).
+    ///
+    /// **A lit deck alone cannot be seen at night** (GitHub #118): with no sun over it, all that reaches it
+    /// is the sky it hides, which gives it a level and no shape. The paint whole is eight times that sky in
+    /// light, and the night's exposure here lifts it further than the rasterizer showed it. Set by eye, over
+    /// Seyda Neen at midnight in clear weather and in cloudy.
+    const float CLOUD_NIGHT_GLOW = 0.5f;
 
     /// What a surface with no diffuse map reads: white, the rasterizer's `vec4(1.0)`, so its colour
     /// is its material's. A map that did not load reads the backend's grey stand-in instead.

@@ -34,6 +34,7 @@ target_sources(
         rtx/environment/atmospheremesh.cpp
         rtx/environment/cloudmesh.cpp
         rtx/environment/skybuilder.cpp
+        rtx/environment/sheetfit.cpp
         rtx/environment/starmesh.cpp
         rtx/world/wavecascade.cpp
         rtx/world/wavespectrum.cpp

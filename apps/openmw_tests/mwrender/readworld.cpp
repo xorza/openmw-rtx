@@ -31,6 +31,7 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/moon.hpp>
 #include <components/rtx/world/skycontent.hpp>
+#include <components/rtx/world/skylight.hpp>
 #include <components/settings/values.hpp>
 #include <components/sky/skyclock.hpp>
 #include <components/sky/sunglarefader.hpp>
@@ -173,6 +174,18 @@ namespace MWRender
             // the ground stops is what it hides, and every wall of a quasi-exterior is built.
             EXPECT_EQ(open.mDaylight.mFog.mEdge, sReach);
             EXPECT_EQ(air.mEdge, 0.0f);
+        }
+
+        /// A night's deck is handed the weather's own fog to be painted with, and noon's none.
+        TEST(RtxReadWorldTest, aNightsDeckIsPaintedWithTheWeathersFog)
+        {
+            Standing standing = standingIn(Location::Exterior);
+            standing.mSky.mWeather.mFogColor = osg::Vec4f(0.12f, 0.14f, 0.16f, 1.0f);
+            EXPECT_EQ(readFrom(standing).mDaylight.mCloudGlow, osg::Vec3f());
+
+            standing.mWorld.mGameHour = 0.0f;
+            EXPECT_EQ(
+                readFrom(standing).mDaylight.mCloudGlow, Rtx::nightCloudGlow(standing.mSky.mWeather.mFogColor, 0.0f));
         }
 
         /// Night-Eye leaves the ambient the world stated, to the bit: it lifts the picture in the tone pass and

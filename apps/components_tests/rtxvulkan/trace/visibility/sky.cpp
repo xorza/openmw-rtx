@@ -243,8 +243,9 @@ namespace Rtx::Testing
         /// A painted patch of the night sky adds its sheet where it stands, and nothing where its sheet stands
         /// in. One patch square to the camera's axis, forty-five degrees up, over a sky of nothing and under a
         /// star field faded full, which is what the patches are drawn under. A sheet of one white texel adds
-        /// `NEBULA_RADIANCE` at the middle of the patch; the stand-in's grey would add a quarter of it, and a
-        /// patch whose sheet stands in adds nothing.
+        /// the patch's own radiance at its middle; the stand-in's grey would add a quarter of it, and a patch
+        /// whose sheet stands in adds nothing. Nor does one whose mesh's coordinates stop short of the middle,
+        /// at 0.4 of the tile, or whose corner is nearer it than the ray.
         TEST_F(RtxVisibilityTest, aSkyPatchAddsItsSheetAndNothingWhereTheSheetStandsIn)
         {
             SceneIdentities identities;
@@ -268,9 +269,14 @@ namespace Rtx::Testing
             const float root = std::sqrt(0.5f);
             camera.mSkyPatches[0] = Shaders::SkyPatch{
                 .mDirection = osg::Vec3f(0.0f, root, root),
-                .mRight = osg::Vec3f(1.0f, 0.0f, 0.0f),
-                .mUp = osg::Vec3f(0.0f, -root, root),
-                .mLimb = 0.2f,
+                .mCosine = std::cos(0.2f),
+                .mAcross = osg::Vec3f(1.0f, 0.0f, 0.5f),
+                .mDown = osg::Vec3f(0.0f, -1.0f, 0.5f + osg::PI_4f),
+                .mLow = osg::Vec2f(),
+                .mHigh = osg::Vec2f(1.0f, 1.0f),
+                .mAzimuth = osg::PI_2f,
+                .mOverhead = 0u,
+                .mRadiance = 0.25f,
                 .mTexture = 0u,
             };
 
@@ -279,7 +285,13 @@ namespace Rtx::Testing
                 return frame.at(centre);
             };
 
-            EXPECT_NEAR(sky(), Shaders::NEBULA_RADIANCE, 1.0e-4f) << "the patch's sheet was not added";
+            EXPECT_NEAR(sky(), 0.25f, 1.0e-3f) << "the patch's sheet was not added";
+            camera.mSkyPatches[0].mHigh = osg::Vec2f(0.4f, 1.0f);
+            EXPECT_EQ(sky(), 0.0f) << "drawn past where the mesh's coordinates run";
+            camera.mSkyPatches[0].mHigh = osg::Vec2f(1.0f, 1.0f);
+            camera.mSkyPatches[0].mDirection = osg::Vec3f(0.0f, std::cos(1.0f), std::sin(1.0f));
+            EXPECT_EQ(sky(), 0.0f) << "drawn past the mesh's furthest corner";
+            camera.mSkyPatches[0].mDirection = osg::Vec3f(0.0f, root, root);
             sheet[0].mSource = TextureSource::StandIn;
             EXPECT_EQ(sky(), 0.0f) << "a patch whose sheet stands in was added";
         }
@@ -385,6 +397,11 @@ namespace Rtx::Testing
             EXPECT_NEAR(deck(0.5f), 0.6f, 1.0e-3f) << "twice the mean is a cloud in full sun";
             EXPECT_NEAR(deck(0.25f), 0.6f, 1.0e-3f) << "and four times over is held there";
             EXPECT_NEAR(deck(0.0f), 0.4f, 1.0e-3f) << "a sheet nobody could average took a ratio anyway";
+
+            // The night's paint is added by the texel itself, white here: `0.4 + 0.1`.
+            camera.mClouds.mGlow = osg::Vec3f(0.1f, 0.1f, 0.1f);
+            EXPECT_NEAR(deck(1.0f), 0.5f, 1.0e-3f) << "the night's paint was not added";
+            camera.mClouds.mGlow = osg::Vec3f();
 
             camera.mClouds.mNext = 1u;
             camera.mClouds.mBlend = 1.0f;

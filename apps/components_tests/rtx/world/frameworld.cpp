@@ -79,6 +79,7 @@ namespace Rtx
                     .mSkyHorizon = osg::Vec3f(0.21f, 0.22f, 0.23f),
                     .mSkyZenith = osg::Vec3f(0.31f, 0.32f, 0.33f),
                     .mStarFade = 1.0f,
+                    .mCloudGlow = osg::Vec3f(0.015f, 0.025f, 0.035f),
                     .mFog = { .mColour = osg::Vec3f(0.41f, 0.42f, 0.43f), .mExtinction = 1.5e-4f },
                 },
                 .mOutdoors = true,
@@ -362,6 +363,8 @@ namespace Rtx
             EXPECT_EQ(lifted.mFogColour, constants.mFogColour * 4.0f);
             EXPECT_EQ(lifted.mClouds.mLit, constants.mClouds.mLit * 4.0f);
             EXPECT_EQ(lifted.mClouds.mShadowed, constants.mClouds.mShadowed * 4.0f);
+            EXPECT_EQ(constants.mClouds.mGlow, osg::Vec3f(0.015f, 0.025f, 0.035f));
+            EXPECT_EQ(lifted.mClouds.mGlow, constants.mClouds.mGlow * 4.0f);
             EXPECT_EQ(lifted.mStars.mFade, constants.mStars.mFade * 4.0f);
             EXPECT_EQ(lifted.mStars.mGlow, constants.mStars.mGlow * 4.0f);
             for (std::size_t moon = 0; moon < read.mMoons.size(); ++moon)

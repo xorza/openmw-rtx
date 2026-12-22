@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include <osg/Vec2f>
 #include <osg/Vec3f>
 
 #include <components/rtx/common/index.hpp>
@@ -14,14 +15,25 @@ namespace Rtx
     /// Read at load rather than transcribed, because a replaced mesh would make a table silently wrong.
     struct NightSky
     {
-        /// One painted patch: a sheet laid once across a piece of the sky.
+        /// One painted patch: a sheet laid across a piece of the sky. The fields are
+        /// `Shaders::SkyPatch`'s, before the star sphere's turn.
         struct Patch
         {
             TextureIndex mTexture = sNoRow;
 
-            /// Where its middle points, and how far it reaches from there in radians.
+            /// Where its middle points, and how far its furthest corner reaches from there in radians.
             osg::Vec3f mDirection{ 0.0f, 0.0f, 1.0f };
             float mAngularRadius = 0.0f;
+
+            /// Which plane the sheet is laid straight in, and how.
+            bool mOverhead = false;
+            osg::Vec3f mAcross{};
+            osg::Vec3f mDown{};
+            osg::Vec2f mLow{};
+            osg::Vec2f mHigh{};
+
+            /// `Shaders::STAR_RADIANCE` of a constellation, `Shaders::NEBULA_RADIANCE` of a wash.
+            float mRadiance = 0.0f;
         };
 
         /// The field over the whole dome, and the sheet it is painted with.

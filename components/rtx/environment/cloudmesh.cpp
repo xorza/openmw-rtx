@@ -11,6 +11,7 @@
 #include <osg/Array>
 #include <osg/Geometry>
 #include <osg/NodeVisitor>
+#include <osg/Vec2f>
 #include <osg/Vec3f>
 
 #include <components/misc/result.hpp>
@@ -19,6 +20,7 @@
 #include <components/sky/vertexrules.hpp>
 #include <components/vfs/manager.hpp>
 
+#include "sheetfit.hpp"
 #include "skymesh.hpp"
 
 namespace Rtx
@@ -127,63 +129,18 @@ namespace Rtx
         /// How much sheet a unit of ground is worth, signed by which way up the sheet is laid, or
         /// nothing where the coordinates described no map: the determinant of the two-by-two the
         /// vertices describe, because a turned tiling is the same tiling.
-        std::optional<double> fitSheet(const std::vector<osg::Vec3f>& placed, const std::vector<osg::Vec2f>& coords)
+        std::optional<double> sheetRate(const std::vector<osg::Vec3f>& placed, const std::vector<osg::Vec2f>& coords)
         {
-            double middleX = 0.0;
-            double middleY = 0.0;
-            double middleU = 0.0;
-            double middleV = 0.0;
-            for (std::size_t i = 0; i < placed.size(); ++i)
-            {
-                middleX += static_cast<double>(placed[i].x());
-                middleY += static_cast<double>(placed[i].y());
-                middleU += static_cast<double>(coords[i].x());
-                middleV += static_cast<double>(coords[i].y());
-            }
+            std::vector<osg::Vec2f> ground;
+            ground.reserve(placed.size());
+            for (const osg::Vec3f& vertex : placed)
+                ground.emplace_back(vertex.x(), vertex.y());
 
-            const auto taken = static_cast<double>(placed.size());
-            middleX /= taken;
-            middleY /= taken;
-            middleU /= taken;
-            middleV /= taken;
-
-            double xx = 0.0;
-            double xy = 0.0;
-            double yy = 0.0;
-            double xu = 0.0;
-            double yu = 0.0;
-            double xv = 0.0;
-            double yv = 0.0;
-
-            for (std::size_t i = 0; i < placed.size(); ++i)
-            {
-                const double x = static_cast<double>(placed[i].x()) - middleX;
-                const double y = static_cast<double>(placed[i].y()) - middleY;
-                const double u = static_cast<double>(coords[i].x()) - middleU;
-                const double v = static_cast<double>(coords[i].y()) - middleV;
-
-                xx += x * x;
-                xy += x * y;
-                yy += y * y;
-                xu += x * u;
-                yu += y * u;
-                xv += x * v;
-                yv += y * v;
-            }
-
-            // The same conditioning test the surface makes, on the ground the sheet is laid over:
-            // vertices along one line say how far the sheet runs across it and nothing about the
-            // other axis.
-            const double spread = xx * yy - xy * xy;
-            if (!(spread > 1.0e-6 * xx * yy))
+            const std::optional<SheetFit> fit = fitSheet(ground, coords);
+            if (!fit.has_value())
                 return std::nullopt;
 
-            const double toU = (yy * xu - xy * yu) / spread;
-            const double alongU = (xx * yu - xy * xu) / spread;
-            const double toV = (yy * xv - xy * yv) / spread;
-            const double alongV = (xx * yv - xy * xv) / spread;
-
-            const double area = toU * alongV - alongU * toV;
+            const double area = fit->mAlongU.x() * fit->mAlongV.y() - fit->mAlongU.y() * fit->mAlongV.x();
             const double rate = std::sqrt(std::abs(area));
             if (!(rate > 0.0))
                 return std::nullopt;
@@ -219,8 +176,7 @@ namespace Rtx
         ShellReader read;
         const_cast<osg::Node&>(mesh).accept(read);
 
-        // Three vertices is the least a surface can be fitted to, and it is also what keeps
-        // `fitSheet`'s means from dividing by an empty mesh.
+        // Three vertices is the least a surface can be fitted to.
         if (read.mPlaced.size() < 3)
             return CloudShell{};
 
@@ -228,7 +184,7 @@ namespace Rtx
         if (!surface.has_value())
             return CloudShell{};
 
-        const std::optional<double> rate = fitSheet(read.mPlaced, read.mCoords);
+        const std::optional<double> rate = sheetRate(read.mPlaced, read.mCoords);
         if (!rate.has_value())
             return CloudShell{};
 

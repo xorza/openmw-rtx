@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -16,11 +17,14 @@
 #include <osg/StateSet>
 #include <osg/Texture2D>
 #include <osg/TriangleIndexFunctor>
+#include <osg/Vec2d>
 #include <osg/Vec2f>
+#include <osg/Vec3d>
+#include <osg/Vec3f>
 
 #include <components/misc/result.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/image/texels.hpp>
+#include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/mirror/statereading.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -29,6 +33,7 @@
 #include <components/sky/vertexrules.hpp>
 #include <components/vfs/manager.hpp>
 
+#include "sheetfit.hpp"
 #include "skymesh.hpp"
 #include "skysheet.hpp"
 
@@ -36,6 +41,15 @@ namespace Rtx
 {
     namespace
     {
+        /// How a sheet lies in one of the two planes `Shaders::SkyPatch` can lay it in.
+        struct Lay
+        {
+            SheetFit mFit;
+
+            /// Whether that is the plane about the zenith.
+            bool mOverhead = false;
+        };
+
         /// What one drawable of the night mesh came to, before it is sorted into a field or a patch.
         struct Layer
         {
@@ -45,10 +59,17 @@ namespace Rtx
             osg::Vec3f mDirection{ 0.0f, 0.0f, 1.0f };
             float mAngularRadius = 0.0f;
 
-            /// How far its texture coordinates run, along each axis separately, because what tells
+            /// Where its texture coordinates run from and to, along each axis separately, because what tells
             /// a field from a patch is that a field repeats in *both* directions: a constellation
             /// overshoots to one and a half tiles on its long axis, where the field runs four by two.
-            osg::Vec2f mUvSpan;
+            osg::Vec2f mUvLow;
+            osg::Vec2f mUvHigh;
+
+            /// Nothing where the vertices describe no map in either plane.
+            std::optional<Lay> mLay;
+
+            /// The solid angle its triangles cover, in steradians.
+            float mSolidAngle = 0.0f;
 
             /// Texture units of sheet per radian of sky, taken over every edge and reduced to the
             /// median so one degenerate triangle cannot speak for the mesh.
@@ -72,21 +93,39 @@ namespace Rtx
             bool mDefined = false;
         };
 
+        /// A difference of two azimuths round the short way, so the seam a dome closes on is one step and
+        /// not a whole turn.
+        float shortWay(const float turned)
+        {
+            return std::remainder(turned, 2.0f * osg::PIf);
+        }
+
+        /// The solid angle of the triangle between three unit directions (Van Oosterom and Strackee 1983).
+        float solidAngle(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c)
+        {
+            return 2.0f * std::abs(std::atan2(a * (b ^ c), 1.0f + a * b + b * c + c * a));
+        }
+
         /// How much sheet one radian is worth, along each edge of a drawable's triangles — against
         /// the two angles the unwrap is written in and not the arc between them, which shrinks as
         /// `cos(elevation)` and reads a fifth too large. Along a triangle's edges, because the rate
-        /// is local and two vertices across a dome are a wrap apart.
-        struct EdgeRates
+        /// is local and two vertices across a dome are a wrap apart. And the sky they cover between them.
+        struct TriangleReadings
         {
+            const std::vector<osg::Vec3f>* mDirections = nullptr;
             const osg::Vec2Array* mCoords = nullptr;
             const std::vector<Bearing>* mBearings = nullptr;
             std::vector<float> mRates;
+            float mSolidAngle = 0.0f;
 
             void operator()(std::uint32_t a, std::uint32_t b, std::uint32_t c)
             {
                 take(a, b);
                 take(b, c);
                 take(c, a);
+
+                if (std::max({ a, b, c }) < mDirections->size())
+                    mSolidAngle += solidAngle((*mDirections)[a], (*mDirections)[b], (*mDirections)[c]);
             }
 
             void take(std::uint32_t i, std::uint32_t j)
@@ -99,12 +138,7 @@ namespace Rtx
                 if (!from.mDefined || !to.mDefined)
                     return;
 
-                // Round the short way, so the seam a dome closes on is one step and not a whole turn.
-                float turned = to.mAzimuth - from.mAzimuth;
-                while (turned > osg::PIf)
-                    turned -= 2.0f * osg::PIf;
-                while (turned < -osg::PIf)
-                    turned += 2.0f * osg::PIf;
+                const float turned = shortWay(to.mAzimuth - from.mAzimuth);
 
                 const float apart = osg::Vec2f(turned, to.mElevation - from.mElevation).length();
                 const float across = ((*mCoords)[i] - (*mCoords)[j]).length();
@@ -169,7 +203,8 @@ namespace Rtx
                     highest.y() = std::max(highest.y(), coord.y());
                 }
 
-                layer.mUvSpan = highest - lowest;
+                layer.mUvLow = lowest;
+                layer.mUvHigh = highest;
 
                 // The rate the unwrap runs at, along the mesh's own edges: a span over an extent
                 // would be thrown by a dome's seam vertices, and an edge is the shortest baseline
@@ -181,7 +216,8 @@ namespace Rtx
                         .mElevation = std::asin(std::clamp(towards.z(), -1.0f, 1.0f)),
                         .mDefined = std::abs(towards.z()) < sPoleCosine });
 
-                osg::TriangleIndexFunctor<EdgeRates> edges;
+                osg::TriangleIndexFunctor<TriangleReadings> edges;
+                edges.mDirections = &directions;
                 edges.mCoords = coords;
                 edges.mBearings = &bearings;
                 geometry.accept(edges);
@@ -196,6 +232,8 @@ namespace Rtx
                     layer.mUvRate = edges.mRates[middle];
                 }
 
+                layer.mSolidAngle = edges.mSolidAngle;
+                layer.mLay = layFlat(bearings, *coords, layer.mDirection);
                 layer.mKeptFrom = keptFrom(geometry, directions);
                 mLayers.push_back(layer);
             }
@@ -205,6 +243,37 @@ namespace Rtx
         private:
             /// Each drawable's vertices placed and then turned to directions, refilled for each.
             std::vector<osg::Vec3f> mDirections;
+
+            /// Fits the sheet in both planes `Shaders::SkyPatch` can lay it in and keeps the straighter.
+            /// Along the horizon only where every vertex has a bearing: a corner at the pole has no
+            /// azimuth to be laid at.
+            static std::optional<Lay> layFlat(
+                const std::vector<Bearing>& bearings, const osg::Vec2Array& coords, const osg::Vec3f& direction)
+            {
+                const float middle = std::atan2(direction.y(), direction.x());
+                std::vector<osg::Vec2f> along;
+                std::vector<osg::Vec2f> about;
+                along.reserve(bearings.size());
+                about.reserve(bearings.size());
+                for (const Bearing& bearing : bearings)
+                {
+                    along.emplace_back(shortWay(bearing.mAzimuth - middle), bearing.mElevation);
+                    about.push_back(osg::Vec2f(std::cos(bearing.mAzimuth), std::sin(bearing.mAzimuth))
+                        * (osg::PI_2f - bearing.mElevation));
+                }
+
+                const std::vector<osg::Vec2f>& laid = coords.asVector();
+                const bool placed = std::all_of(
+                    bearings.begin(), bearings.end(), [](const Bearing& bearing) { return bearing.mDefined; });
+                const std::optional<SheetFit> horizon = placed ? fitSheet(along, laid) : std::nullopt;
+                const std::optional<SheetFit> zenith = fitSheet(about, laid);
+
+                if (zenith.has_value() && (!horizon.has_value() || zenith->mWorst < horizon->mWorst))
+                    return Lay{ .mFit = *zenith, .mOverhead = true };
+                if (horizon.has_value())
+                    return Lay{ .mFit = *horizon, .mOverhead = false };
+                return std::nullopt;
+            }
 
             /// The sheet on the first texture unit as the rasterizer's state stack resolves it down
             /// `path`, which ends at the drawable: the nearest state set that binds one, unless one
@@ -255,6 +324,13 @@ namespace Rtx
         /// its short axis and its field two whole ones.
         constexpr float sTiledSpan = 1.5f;
 
+        /// One coordinate as `Shaders::SkyPatch` spells its straight function: the slope and the value at
+        /// the plane's origin.
+        osg::Vec3f straight(const osg::Vec2d& slope, const double origin)
+        {
+            return osg::Vec3f(osg::Vec3d(slope.x(), slope.y(), origin));
+        }
+
         /// The sky one tile covers, in radians, from the unwrap's measured rate in tiles a radian.
         /// **A whole number of tiles around**, because a dome closes seamlessly only on one, and the
         /// field's `u` runs from the azimuth, which wraps at a half turn: Morrowind's measures
@@ -284,7 +360,8 @@ namespace Rtx
             if (slot == sNoRow)
                 continue;
 
-            if (std::min(layer.mUvSpan.x(), layer.mUvSpan.y()) > sTiledSpan)
+            const osg::Vec2f span = layer.mUvHigh - layer.mUvLow;
+            if (std::min(span.x(), span.y()) > sTiledSpan)
             {
                 // The first that looks like one and no more: a second is given back at once.
                 if (sky.mField != sNoRow)
@@ -305,7 +382,7 @@ namespace Rtx
                 continue;
             }
 
-            if (next >= sky.mPatches.size())
+            if (next >= sky.mPatches.size() || !layer.mLay.has_value())
             {
                 scene.drop(std::move(held));
                 continue;
@@ -313,17 +390,28 @@ namespace Rtx
 
             holds.push_back(std::move(held));
 
+            // **Stars reach solid and a wash never does**: the constellations' brightest texels are opaque,
+            // as the field's are, and the thickest nebula Morrowind and Bloodmoon ship stops at a third.
+            const ImageFacts& facts = thread.factsOf(*layer.mImage);
+            const float radiance = facts.mReachesSolid ? Shaders::STAR_RADIANCE : Shaders::NEBULA_RADIANCE;
+            const osg::Vec2d origin = layer.mLay->mFit.at(osg::Vec2d());
+
             sky.mPatches[next++] = NightSky::Patch{
                 .mTexture = slot,
                 .mDirection = layer.mDirection,
                 .mAngularRadius = layer.mAngularRadius,
+                .mOverhead = layer.mLay->mOverhead,
+                .mAcross = straight(layer.mLay->mFit.mAlongU, origin.x()),
+                .mDown = straight(layer.mLay->mFit.mAlongV, origin.y()),
+                .mLow = layer.mUvLow,
+                .mHigh = layer.mUvHigh,
+                .mRadiance = radiance,
             };
 
-            // A cap of half-angle `t` is `1 - cos(t)` of a hemisphere, which is the share of the
-            // sky's mean this patch speaks for. Overlaps are counted twice, which is the sky's mean
-            // to first order and spent out of the weather's own ambient either way.
-            sky.mGlow += thread.factsOf(*layer.mImage).mMean.mColour
-                * (Shaders::NEBULA_RADIANCE * (1.0f - std::cos(layer.mAngularRadius)));
+            // The share of the hemisphere its triangles cover is the share of the sky's mean this patch
+            // speaks for. Overlaps are counted twice, which is the sky's mean to first order and spent
+            // out of the weather's own ambient either way.
+            sky.mGlow += facts.mMean.mColour * (radiance * layer.mSolidAngle / (2.0f * osg::PIf));
         }
 
         return sky;

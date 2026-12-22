@@ -168,7 +168,8 @@ namespace Rtx
         ///
         /// **The engine paints its deck and this one lights it.** `SkyManager::setWeather` adds an eighth to a
         /// display-encoded fog, which read as light is eight times the sky at night, so a painted deck arrived at
-        /// midnight eight times the sky it covers. Lit, it is `CLOUD_TRANSMISSION` of whatever reaches it.
+        /// midnight eight times the sky it covers. Lit, it is `CLOUD_TRANSMISSION` of whatever reaches it, and what a
+        /// night shows of the paint is a term of its own (`nightCloudGlow`).
         ///
         /// A sun of 8, 4, 2 straight overhead, a sky mean of 0.4, 0.8, 1.2, and a moon a third of
         /// the way up delivering 0.4, 0.8, 1.2 to a face square to it:

@@ -481,6 +481,12 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   and what stands in the air, and the fog turns none of it toward the eye (GitHub #92), as Unreal takes a fill light
   out of its volumetric fog. Refused: such a lamp out of the air's field whole, which darkened a cave's crystal; every
   lamp out of the air; an even phase (`research/2026-12-04-lamps-with-no-body-in-the-air.md`).
+- **A night's cloud deck carries the content's own paint over its light** (`Rtx::nightCloudGlow`), by the user's
+  decision (GitHub #118), at a share set by eye. Refused: a deck that passes more light, which changes the day and
+  still shows no shape without a moon.
+- **A constellation or a nebula lies by its mesh's texture coordinates** (`Rtx::readNightSky`), straight along the
+  horizon or about the zenith. Refused: the mesh's triangles on the device, for sheets these two planes fit to a
+  sixtieth of a tile, and one to a thirteenth.
 
 ### Materials
 

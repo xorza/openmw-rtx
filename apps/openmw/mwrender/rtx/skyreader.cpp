@@ -198,6 +198,7 @@ namespace MWRender
                 // The engine's four-point `Stars` ramp at this hour, before the weather's glare is
                 // taken off it, and nothing by day.
                 .mStarFade = weather.mNight ? weather.mNightFade : 0.f,
+                .mCloudGlow = Rtx::nightCloudGlow(weather.mFogColor, reading.mSunShareAloft),
                 .mFog = air,
             },
             .mOutdoors = world.isOutdoors(),
