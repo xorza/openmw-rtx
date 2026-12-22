@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include <osg/Matrixf>
@@ -93,6 +94,10 @@ namespace Rtx
         /// Whether the lamp's model holds nothing drawn, as the game marks the light it hangs on one
         /// (`SceneUtil::isEmptyOfBody`): a lamp with no body (`Shaders::LIGHT_BODILESS`).
         bool mBodiless = false;
+
+        /// How wide what glows in the model is, in the model's own space (`SceneUtil::glowRadiusOf`), where it says:
+        /// as it stands in the world, the widest source the lamp's shadows open to.
+        std::optional<float> mGlowRadius = std::nullopt;
     };
 
     /// What a thread hands the frame for one cell: its ground, the references that page, reduced

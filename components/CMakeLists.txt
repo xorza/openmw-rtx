@@ -1236,6 +1236,7 @@ target_sources(
         sceneutil/extradata.cpp
         sceneutil/fog.cpp
         sceneutil/glextensions.cpp
+        sceneutil/lampglow.cpp
         sceneutil/lightcommon.cpp
         sceneutil/lightcontroller.cpp
         sceneutil/lightmanager.cpp
@@ -1290,6 +1291,7 @@ target_sources(
                 sceneutil/imageregion.hpp
                 sceneutil/keyframe.hpp
                 sceneutil/lampbody.hpp
+                sceneutil/lampglow.hpp
                 sceneutil/lightcommon.hpp
                 sceneutil/lightcontroller.hpp
                 sceneutil/lightmanager.hpp

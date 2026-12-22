@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -6,11 +7,13 @@
 
 #include <gtest/gtest.h>
 
+#include <osg/Array>
 #include <osg/BlendFunc>
 #include <osg/GL>
 #include <osg/Geometry>
 #include <osg/Group>
 #include <osg/Image>
+#include <osg/Material>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
 #include <osg/Matrixd>
@@ -434,6 +437,128 @@ namespace Rtx::Testing
             walk(*hung(papered));
             ASSERT_EQ(mScene.lights().size(), 1u);
             EXPECT_EQ(mScene.lights().front().mTraits, Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_STATIC));
+        }
+
+        /// **A lamp's shadows open to what glows in its model and no wider**, while its falloff keeps the sixteenth
+        /// of its radius: 512 is a source of 32. A lantern whose light hangs 30 up, in a glass 20 by 20 by 24 on a
+        /// pole 100 tall beside it, opens to half of 24.
+        TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel)
+        {
+            const auto box = [](const osg::Vec3f& middle, const osg::Vec3f& size, osg::StateAttribute* material) {
+                osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
+                for (const float z : { -0.5f, 0.5f })
+                    for (const float side : { -0.5f, 0.5f })
+                        corners->push_back(middle + osg::componentMultiply(size, osg::Vec3f(side, side, z)));
+                osg::ref_ptr<osg::Geometry> made = makeQuad();
+                made->setVertexArray(corners);
+                if (material != nullptr)
+                    made->getOrCreateStateSet()->setAttribute(material);
+                return made;
+            };
+            const auto painted = [](const float emission, const float multiplier) {
+                return new SceneUtil::Material(SceneUtil::MaterialConfig{
+                    .mEmission = osg::Vec4f(emission, 0.0f, 0.0f, 1.0f), .mEmissiveMult = multiplier });
+            };
+            // Its emission is its vertices' colours, whatever the material states beside them.
+            const auto byVertex
+                = [&box](const osg::Vec3f& at, const osg::Vec3f& size, osg::Array* colours, const float stated) {
+                      osg::ref_ptr<osg::Geometry> made = box(at, size,
+                          new SceneUtil::Material(
+                              SceneUtil::MaterialConfig{ .mEmission = osg::Vec4f(stated, stated, stated, 1.0f),
+                                  .mVertexColorMode = SceneUtil::VertexColorModes::Emission }));
+                      made->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
+                      return made;
+                  };
+            const auto oneLit = []<class Colours>(osg::ref_ptr<Colours> colours) {
+                colours->back().z() = 1;
+                return colours;
+            };
+            const osg::Vec3f middle(0.0f, 0.0f, 30.0f);
+            const osg::Vec3f glass(20.0f, 20.0f, 24.0f);
+
+            struct Hung
+            {
+                const char* mWhat;
+                float mOpens;
+                float mHangs = 30.0f;
+                osg::Vec3f mGlass{ 20.0f, 20.0f, 24.0f };
+                osg::ref_ptr<osg::Geometry> mBeside{};
+                float mOwnScale = 1.0f;
+                float mPlacedScale = 1.0f;
+                bool mLightGone = false;
+            };
+
+            osg::ref_ptr<osg::Geometry> hidden = box(middle, osg::Vec3f(4.0f, 4.0f, 4.0f), painted(1.0f, 1.0f));
+            hidden->setNodeMask(0);
+            osg::ref_ptr<osg::Material> plain = new osg::Material;
+            plain->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
+            const osg::Vec3f paper(6.0f, 6.0f, 16.0f);
+            // Off the light, or the paper would be the smallest shape round it and answer 8 either way.
+            const osg::Vec3f clear(0.0f, 0.0f, 40.0f);
+
+            const std::array rows{
+                Hung{ .mWhat = "the glass the light hangs in", .mOpens = 12.0f },
+                Hung{ .mWhat = "scaled where it is placed", .mOpens = 24.0f, .mPlacedScale = 2.0f },
+                Hung{ .mWhat = "scaled by its own root", .mOpens = 18.0f, .mOwnScale = 1.5f },
+                Hung{ .mWhat = "paper that glows", .mOpens = 8.0f, .mBeside = box(middle, paper, painted(1.0f, 1.0f)) },
+                Hung{ .mWhat = "and by the other material", .mOpens = 8.0f, .mBeside = box(middle, paper, plain) },
+                Hung{ .mWhat = "and by its vertices' colours",
+                    .mOpens = 8.0f,
+                    .mBeside = byVertex(middle + clear, paper, oneLit(osg::ref_ptr(new osg::Vec4Array(4))), 0.0f) },
+                Hung{ .mWhat = "and by those of a file that packs them into bytes",
+                    .mOpens = 8.0f,
+                    .mBeside = byVertex(middle + clear, paper, oneLit(osg::ref_ptr(new osg::Vec4ubArray(4))), 0.0f) },
+                Hung{ .mWhat = "vertices painted black, whatever the material states",
+                    .mOpens = 12.0f,
+                    .mBeside = byVertex(middle + clear, paper, new osg::Vec4Array(4), 1.0f) },
+                Hung{ .mWhat = "paper whose glow is multiplied away",
+                    .mOpens = 12.0f,
+                    .mBeside = box(middle + clear, paper, painted(1.0f, 0.0f)) },
+                Hung{ .mWhat = "a wider shape round the glass",
+                    .mOpens = 12.0f,
+                    .mBeside = box(middle, glass * 2.0f, nullptr) },
+                Hung{ .mWhat = "a flat sheet through the light",
+                    .mOpens = 12.0f,
+                    .mBeside = box(middle, osg::Vec3f(4.0f, 4.0f, 0.0f), nullptr) },
+                Hung{ .mWhat = "a shape the file hides", .mOpens = 12.0f, .mBeside = hidden },
+                Hung{ .mWhat = "a flame over its stand", .mOpens = 32.0f, .mHangs = 90.0f },
+                Hung{ .mWhat = "a glass wider than the flame", .mOpens = 32.0f, .mGlass = glass * 10.0f },
+                Hung{ .mWhat = "a marker whose light has gone", .mOpens = 32.0f, .mLightGone = true },
+            };
+            for (const Hung& row : rows)
+            {
+                SCOPED_TRACE(row.mWhat);
+                const osg::Vec3f own(row.mOwnScale, row.mOwnScale, row.mOwnScale);
+                osg::ref_ptr<osg::MatrixTransform> lantern = new osg::MatrixTransform(osg::Matrix::scale(own));
+                lantern->addChild(box(osg::Vec3f(40.0f, 0.0f, 50.0f), osg::Vec3f(8.0f, 8.0f, 100.0f), nullptr));
+                lantern->addChild(box(middle, row.mGlass, nullptr));
+                if (row.mBeside != nullptr)
+                    lantern->addChild(row.mBeside);
+                osg::ref_ptr<osg::MatrixTransform> attach
+                    = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, row.mHangs));
+                attach->setName("AttachLight");
+                lantern->addChild(attach);
+
+                ESM::Light record;
+                record.mData.mRadius = 512;
+                record.mData.mColor = 0x00FFFFFF;
+                record.mData.mFlags = 0;
+                SceneUtil::addLight(lantern.get(), SceneUtil::LightCommon(record), sLightMask, /*isExterior=*/false);
+                if (row.mLightGone)
+                {
+                    attach->removeChildren(0, attach->getNumChildren());
+                    attach->addChild(makeLightSource(512.0f, osg::Vec4f(1, 1, 1, 1)));
+                }
+
+                osg::ref_ptr<osg::MatrixTransform> placed = new osg::MatrixTransform(
+                    osg::Matrix::scale(row.mPlacedScale, row.mPlacedScale, row.mPlacedScale));
+                placed->addChild(lantern);
+                mScene.clearPlacement();
+                walk(*placed);
+                ASSERT_EQ(mScene.lights().size(), 1u);
+                EXPECT_EQ(mScene.lights().front().mSourceRadius, 32.0f) << "the falloff moved with the shadow";
+                EXPECT_FLOAT_EQ(mScene.lights().front().mShadowRadius, row.mOpens);
+            }
         }
 
         /// **A light's own model is a lamp body, and nothing else is** (`SceneUtil::LampBody`).

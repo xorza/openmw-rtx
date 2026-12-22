@@ -2700,6 +2700,7 @@ namespace Rtx::Testing
                     .mIntensity = osg::Vec3f(400000.0f, 400000.0f, 400000.0f),
                     .mReach = 10000.0f,
                     .mSourceRadius = 20.0f,
+                    .mShadowRadius = 20.0f,
                     .mClearance = 20.0f,
                 };
             }
@@ -2723,6 +2724,15 @@ namespace Rtx::Testing
                 << "and none of it clears one across the far side";
             EXPECT_NEAR(visible(sceneWith(lamp, sLampDepth, 0.0f), open, camera, 64), 0.5f, 0.05f)
                 << "and exactly half of it stands on the shadow's own edge";
+
+            // **The penumbra is the shadow's radius and not the flame's**, as a Light spell's lamp has two: a
+            // point's shadow at one unit across the edge is whole or none, whatever the falloff is softened by.
+            Light body = lamp;
+            body.mShadowRadius = 0.0f;
+            EXPECT_FLOAT_EQ(visible(sceneWith(body, sLampDepth, -1.0f), open, camera, 1), 1.0f)
+                << "the flame's size reached the shadow";
+            EXPECT_FLOAT_EQ(visible(sceneWith(body, sLampDepth, 1.0f), open, camera, 1), 0.0f)
+                << "the flame's size reached the shadow";
         }
 
         /// A fill's penumbra is as wide as its whole ball, because from outside it the ray is aimed anywhere
@@ -2737,6 +2747,7 @@ namespace Rtx::Testing
         {
             Light fill = makeLamp();
             fill.mSourceRadius = 200.0f;
+            fill.mShadowRadius = 200.0f;
             fill.mClearance = 200.0f;
             fill.mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, Shaders::MASK_EVERY_CLASS);
             const Shaders::VisibilityConstants camera = lookAtTheWall();
@@ -2785,6 +2796,7 @@ namespace Rtx::Testing
                     .mIntensity = osg::Vec3f(500000.0f, 500000.0f, 500000.0f),
                     .mReach = 1600.0f,
                     .mSourceRadius = 400.0f,
+                    .mShadowRadius = 400.0f,
                     .mClearance = 400.0f,
                     .mTraits
                     = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
@@ -2822,6 +2834,7 @@ namespace Rtx::Testing
                     .mIntensity = osg::Vec3f(600000.0f, 600000.0f, 600000.0f),
                     .mReach = 1600.0f,
                     .mSourceRadius = 400.0f,
+                    .mShadowRadius = 400.0f,
                     .mClearance = 400.0f,
                     .mTraits
                     = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
@@ -2853,6 +2866,7 @@ namespace Rtx::Testing
 
             Light point = lamp;
             point.mSourceRadius = 0.0f;
+            point.mShadowRadius = 0.0f;
             point.mClearance = 0.0f;
 
             // Its own open reading, and it has to be its own: a size softens the singularity in `falloffAt` as

@@ -30,6 +30,7 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
+#include <components/sceneutil/lampglow.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/sceneutil/lightutil.hpp>
 #include <components/sceneutil/visitor.hpp>
@@ -74,21 +75,20 @@ namespace Rtx
             return std::nullopt;
         }
 
-        /// Where `SceneUtil::addLight` attaches a lamp's light in the model at `root`: the first
-        /// node named `AttachLight` its visitor meets, or the root.
+        /// Where `SceneUtil::addLight` attaches a lamp's light in the model at `root`, under the root's own
+        /// transform: the first node named `AttachLight` its visitor meets, or the root.
         osg::Vec3f anchorIn(const osg::Node& root)
         {
-            // OSG's visitor API is non-const throughout, and neither walk writes anything.
-            auto& walked = const_cast<osg::Node&>(root);
+            // OSG's visitor API is non-const throughout, and the walk writes nothing.
             SceneUtil::FindByNameVisitor find("AttachLight");
-            walked.accept(find);
-            if (find.mFoundNode == nullptr)
-                return osg::Vec3f();
+            const_cast<osg::Node&>(root).accept(find);
+            return find.mFoundNode != nullptr ? SceneUtil::anchorUnder(root, *find.mFoundNode) : osg::Vec3f();
+        }
 
-            // A template's nodes have no parents outside it: the game's clone copies every node.
-            const osg::NodePathList paths = find.mFoundNode->getParentalNodePaths(&walked);
-            assert(!paths.empty() && "a node the walk found that no path leads to");
-            return osg::Vec3f() * osg::computeLocalToWorld(paths.front());
+        /// The transform `root` itself carries, which stands over everything measured under it.
+        osg::Matrixf ownTransform(const osg::Node& root)
+        {
+            return osg::Matrixf(osg::computeLocalToWorld(osg::NodePath{ const_cast<osg::Node*>(&root) }));
         }
 
         /// Whether the model at `root` holds nothing drawn, by the game's own rule for the light it hangs on one
@@ -202,12 +202,18 @@ namespace Rtx
         {
             const VFS::Path::Normalized& model = modelPathOf(lamp);
             const osg::ref_ptr<const osg::Node> node = model.empty() ? nullptr : mContent.getTemplate(model);
-            found = mLampModels
-                        .emplace(lamp,
-                            node != nullptr
-                                ? LampModel{ .mAnchor = anchorIn(*node), .mBodiless = holdsNothingDrawn(*node) }
-                                : LampModel{})
-                        .first;
+            LampModel read;
+            if (node != nullptr)
+            {
+                const osg::Matrixf own = ownTransform(*node);
+                const osg::Vec3f hung = anchorIn(*node);
+                read = LampModel{ .mAnchor = hung * own,
+                    .mBodiless = holdsNothingDrawn(*node),
+                    .mGlowRadius = SceneUtil::glowRadiusOf(*node, hung) };
+                if (read.mGlowRadius.has_value())
+                    *read.mGlowRadius *= placedScale(own);
+            }
+            found = mLampModels.emplace(lamp, read).first;
         }
 
         return found->second;
@@ -290,6 +296,7 @@ namespace Rtx
             .mGate = ref.mGate,
             .mRecord = *record,
             .mBodiless = model.mBodiless,
+            .mGlowRadius = model.mGlowRadius,
         });
         return CarriedLamp{ .mCarried = true, .mGivesLight = givesLight(*record) };
     }

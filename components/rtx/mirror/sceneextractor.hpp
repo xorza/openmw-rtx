@@ -344,8 +344,9 @@ namespace Rtx
         /// thing carrying it exists: a torch in an NPC's hand is no cell record.
         /// @param glows what the walk is inside, whose glow the light takes the place of.
         /// @param owner the class of the placement the light hangs under, which a view hides it with.
+        /// @param glowRadius how wide the glowing part of the light's model stands in the world, where it says.
         void addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place, double simulationTime,
-            WalkGlows& glows, InstanceClass owner);
+            WalkGlows& glows, InstanceClass owner, std::optional<float> glowRadius);
 
         /// Opens the glow of a magic effect the walk has entered (`Rtx::Glow`) and returns its index, which the walk
         /// carries down the effect's subtree. Not yet a lamp, because the effect's flames are read after the walk, with

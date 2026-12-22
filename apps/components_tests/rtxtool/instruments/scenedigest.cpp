@@ -437,6 +437,7 @@ namespace RtxTool
             Key,
             Stander,
             SourceRadius,
+            ShadowRadius,
             Clearance,
             Traits,
             Axis,
@@ -461,6 +462,7 @@ namespace RtxTool
             lamp.mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f);
             lamp.mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f);
             lamp.mSourceRadius = field == Field::SourceRadius ? 2.0f : 0.0f;
+            lamp.mShadowRadius = field == Field::ShadowRadius ? 2.0f : 0.0f;
             lamp.mClearance = field == Field::Clearance ? 2.0f : 0.0f;
             if (field == Field::Traits)
                 lamp.mTraits = 0;
@@ -479,9 +481,9 @@ namespace RtxTool
         }
 
         /// **Every field a frame draws by is the content, and who stood a placement is not**: a mirrored face, a
-        /// lantern's paper, the key a placement's draws are made by, a lamp's flame, its shadow's clearance and the
-        /// classes it lights, and a streak's length each move it and the layout column that holds the field; the
-        /// stander moves the instances column alone.
+        /// lantern's paper, the key a placement's draws are made by, a lamp's flame, its shadow's source and clearance
+        /// and the classes it lights, and a streak's length each move it and the layout column that holds the field;
+        /// the stander moves the instances column alone.
         TEST(RtxSceneDigestTest, everyFieldAFrameDrawsByIsTheContent)
         {
             const ScenePartDigests plain = partsWith(Field::None);
@@ -493,6 +495,7 @@ namespace RtxTool
                 std::pair{ Field::LampBody, std::vector{ ScenePart::Instances } },
                 std::pair{ Field::Key, std::vector{ ScenePart::Instances } },
                 std::pair{ Field::SourceRadius, std::vector{ ScenePart::Lights } },
+                std::pair{ Field::ShadowRadius, std::vector{ ScenePart::Lights } },
                 std::pair{ Field::Clearance, std::vector{ ScenePart::Lights } },
                 std::pair{ Field::Traits, std::vector{ ScenePart::Lights } },
                 std::pair{ Field::Axis, std::vector{ ScenePart::Sprites, ScenePart::Emitters } },

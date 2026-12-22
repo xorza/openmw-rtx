@@ -212,6 +212,9 @@ namespace Rtx
         /// down from the group the game marked (`SceneUtil::LampBody`) as the class is.
         bool mLampBody = false;
 
+        /// `SceneUtil::LampBody::getGlowRadius` of that model as it stands in the world, carried beside it.
+        std::optional<float> mGlowRadius;
+
         /// `WalkTold::mJumped`, borrowed from `begin` to `forgetTold`.
         std::span<const std::uint64_t> mJumped;
 
@@ -304,6 +307,7 @@ namespace Rtx
         mInside = {};
         mJumping = false;
         mLampBody = false;
+        mGlowRadius.reset();
         mFreezes = freezes;
         mChangeable = false;
 
@@ -392,7 +396,7 @@ namespace Rtx
         }
         else if (auto* source = as<SceneUtil::LightSource>(kind, NodeKind::LightSource, node))
         {
-            mExtractor.addLight(*source, placed(), mStamp->getSimulationTime(), mInside, mClass);
+            mExtractor.addLight(*source, placed(), mStamp->getSimulationTime(), mInside, mClass, mGlowRadius);
             mChangeable = true;
         }
         else if (stepParticles(node, kind))
@@ -429,6 +433,7 @@ namespace Rtx
         const std::optional<std::size_t> outerEffect = mInside.mEffect;
         const bool outerJumping = mJumping;
         const bool outerLampBody = mLampBody;
+        const std::optional<float> outerGlowRadius = mGlowRadius;
         mJumping = jumps(node);
 
         // **The model of a light, where the game hung one** (`SceneUtil::addLight`): every drawable
@@ -436,7 +441,13 @@ namespace Rtx
         // it. Asked of the record and not of this frame's flicker (`givesLight`), so a placement
         // keeps its answer for its life; a marker whose light has gone answers nothing.
         if (const SceneUtil::LampBody* marker = SceneUtil::LampBody::find(node))
-            mLampBody = marker->getLight() != nullptr && givesLight(*marker->getLight());
+        {
+            const SceneUtil::LightSource* const light = marker->getLight();
+            mLampBody = light != nullptr && givesLight(*light);
+            mGlowRadius = light != nullptr ? marker->getGlowRadius() : std::nullopt;
+            if (mGlowRadius.has_value())
+                *mGlowRadius *= placedScale(osg::Matrixf(placed()));
+        }
         // **A first-person root keeps its subtree whatever is marked inside it**: the rasterizer
         // draws everything under the arms at their field of view and over everything, a spell's
         // swirl on the hands included, and the arms' eye is what traces that class.
@@ -460,6 +471,7 @@ namespace Rtx
         mInside.mEffect = outerEffect;
         mJumping = outerJumping;
         mLampBody = outerLampBody;
+        mGlowRadius = outerGlowRadius;
         mPathHash = above;
         --mDepth;
         mShading.resize(held);
@@ -828,7 +840,7 @@ namespace Rtx
     }
 
     void SceneExtractor::addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place,
-        double simulationTime, WalkGlows& glows, const InstanceClass owner)
+        double simulationTime, WalkGlows& glows, const InstanceClass owner, const std::optional<float> glowRadius)
     {
         const osg::Vec3f position = mScene.getOrigin().about(Misc::WorldPosition(place.getTrans()));
 
@@ -858,6 +870,8 @@ namespace Rtx
             mGlows[*glow].mLit = true;
 
         Light lamp = *made.value();
+        if (glowRadius.has_value())
+            capShadow(lamp, *glowRadius);
         lamp.mTraits
             = Shaders::lightTraits(source.getEmpty() ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, classBit(owner));
         mScene.addLight(lamp);

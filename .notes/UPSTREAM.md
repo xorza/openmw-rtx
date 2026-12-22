@@ -68,7 +68,8 @@ conflict here resolves by keeping the seam:
   setting; and the terrain's height solved in double, so both grounds agree on every OSG build.
 - Stamps: `SceneUtil::StableIdentity` on every cell and reference root (`Objects::cellRootOf`), so the mirror tells
   roots apart without addresses; `SceneUtil::LampBody` on a light's group, so a lamp's model adds no glow its light
-  already delivers; `SceneUtil::EmbeddedImage` on an image a NIF carries inside it, which has no file to key by.
+  already delivers and its shadows open to what glows in it; `SceneUtil::EmbeddedImage` on an image a NIF carries
+  inside it, which has no file to key by.
 - `SceneUtil::StateSetUpdater::getGeneration`, which `reset` bumps, so the mirror's copy of a glow follows a reset.
 - `SceneUtil::GlowUpdater::getTextures` and `getTexUnit`, and `NifOsg::FlipController::getTexSlot` beside its
   `getTextures` (the user's yes, 2026-12-04): the mirror holds every frame a flipbook turns ahead of its turn

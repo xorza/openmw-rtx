@@ -662,7 +662,7 @@ RayAsk lampRowAsk(uint row, vec3 from, vec3 step, vec2 draw, bool nearest)
         return noRay();
 
     const vec3 axis = offset / distance;
-    const vec3 towards = coneDirection(axis, min(lamp.mSourceRadius / distance, 1.0), draw);
+    const vec3 towards = coneDirection(axis, min(lamp.mShadowRadius / distance, 1.0), draw);
 
     // How far along this direction the source stands beside it, which is where the ray is closest to
     // the lamp and so where the clearance has to be measured from.

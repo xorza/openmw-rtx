@@ -481,6 +481,13 @@ their templates, the lamps. A reader thread prepares cells and the frame adopts 
   and what stands in the air, and the fog turns none of it toward the eye (GitHub #92), as Unreal takes a fill light
   out of its volumetric fog. Refused: such a lamp out of the air's field whole, which darkened a cave's crystal; every
   lamp out of the air; an even phase (`research/2026-12-04-lamps-with-no-body-in-the-air.md`).
+- **A Light spell's shadows open to its bearer's size** (`Rtx::makeSpellLight`), by the user's decision (GitHub #117):
+  its falloff keeps the source its radius asks for. Refused: one smaller source for both, thirteen times the light at
+  the bearer's feet at a magnitude of 181.
+- **A lamp's shadows open to what glows in its model** (`SceneUtil::glowRadiusOf`), by the user's decision: the shapes
+  that state an emission, or else the smallest one the light stands inside, and never wider than the sixteenth of the
+  record's radius, which a flame of particles keeps. Refused: one cap for every lamp, which sharpens a brazier to a
+  lantern's edge.
 - **A night's cloud deck carries the content's own paint over its light** (`Rtx::nightCloudGlow`), by the user's
   decision (GitHub #118), at a share set by eye. Refused: a deck that passes more light, which changes the day and
   still shows no shape without a moon.

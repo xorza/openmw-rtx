@@ -60,7 +60,7 @@ SolidLook solidLookOf(Surface surface, Gloss gloss)
 /// ray's answer needs**, since they stand through every traversal of the direct stage: how much the stratum's lamps
 /// add as though the held lamp's ray got through, as a luminance, which its ray is weighed by in the lamps'
 /// fraction (`shadowedLamps`); the held lamp's lobe per unit of `specularModulation`, its share in; what the
-/// penumbra is made of — the held lamp's radius stretched as a penumbra on this surface stretches toward it, and
+/// penumbra is made of — the held lamp's shadow radius stretched as a penumbra on this surface stretches toward it, and
 /// whether its bit is drawn among its stratum's lamps (`drawnAmong`), its distance measured past the rays
 /// (`heldLampDistance`); and the held lamp's row of the light table, `LAMP_LIST_NONE` where it held none, which the ray
 /// is asked of at its turn (`heldLampRay`).
@@ -83,7 +83,7 @@ vec4 heldLampToward(Reservoir kept, vec3 position)
 
     const GpuLight lamp = lightAt(kept.mLamp);
     const vec3 toLamp = lamp.mPosition - position;
-    return vec4(normalize(toLamp), lamp.mSourceRadius / max(length(toLamp), lamp.mSourceRadius));
+    return vec4(normalize(toLamp), lamp.mShadowRadius / max(length(toLamp), lamp.mShadowRadius));
 }
 
 /// The stratum `kept` weighed on `surface` and its `gloss`: its unshadowed light less its share of what the
@@ -111,7 +111,7 @@ HeldLamps heldLampsOf(Reservoir kept, float stretch, vec3 darkening, vec3 unshad
     lamps.mStretchedRadius = 0.0;
     if (kept.mWeight > 0.0)
     {
-        lamps.mStretchedRadius = lightAt(kept.mLamp).mSourceRadius * stretch;
+        lamps.mStretchedRadius = lightAt(kept.mLamp).mShadowRadius * stretch;
         light *= relief;
         lobe *= relief;
     }

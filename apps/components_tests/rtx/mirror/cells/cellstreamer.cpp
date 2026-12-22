@@ -371,8 +371,8 @@ namespace Rtx::Testing
                 return root;
             }();
 
-            /// The model of the `flame` and the `dark` lamps: a fern's sheet, and its `AttachLight` 30 units up
-            /// under a transform 10 units along x — `sLanternAnchor`.
+            /// The model of the `flame` and the `dark` lamps: a sheet eight units across that glows, and its
+            /// `AttachLight` 30 units up under a transform 10 units along x — `sLanternAnchor`.
             osg::ref_ptr<osg::Group> mLantern = [this] {
                 osg::ref_ptr<osg::MatrixTransform> anchor
                     = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, 30.0f));
@@ -381,7 +381,11 @@ namespace Rtx::Testing
                     = new osg::MatrixTransform(osg::Matrix::translate(10.0f, 0.0f, 0.0f));
                 along->addChild(anchor);
 
-                osg::ref_ptr<osg::Group> root = makeSheet(20.0f, 5.0f);
+                osg::ref_ptr<osg::Material> glow = new osg::Material;
+                glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
+
+                osg::ref_ptr<osg::Group> root = makeSheet(4.0f, 5.0f);
+                root->getOrCreateStateSet()->setAttribute(glow);
                 root->addChild(along);
                 return root;
             }();
@@ -1337,6 +1341,8 @@ namespace Rtx::Testing
             EXPECT_EQ(stood.mIntensity, built->mIntensity);
             EXPECT_EQ(stood.mReach, built->mReach);
             EXPECT_EQ(stood.mSourceRadius, built->mSourceRadius);
+            EXPECT_EQ(built->mShadowRadius, 6.25f) << "100 / 16";
+            EXPECT_EQ(stood.mShadowRadius, 4.0f) << "half the glowing sheet's eight units";
 
             // **About the scene's origin, on each walk**: the lamp is held where it stands in the world, and from
             // the corner four tiles east of the world's own, 32,768, it stands 4,106 east and half a tile north.
@@ -1411,6 +1417,19 @@ namespace Rtx::Testing
             EXPECT_NEAR((stood - swung.mPosition).length(), sLanternAnchor.length(), 1e-3f);
             EXPECT_NEAR(stood.z(), swung.mPosition.z() + sLanternAnchor.z(), 1e-3f);
             EXPECT_GT((stood - (far + sLanternAnchor)).length(), 50.0f) << "where the content puts it";
+            EXPECT_EQ(mScene.lights().front().mShadowRadius, 4.0f) << "half the glowing sheet's eight units";
+
+            // Grown by half where it stands, its shadows open to `4 * 1.5`, under the record's `100 / 16 = 6.25`; and
+            // twice as large, to the record's.
+            for (const auto& [scale, opens] : { std::pair(1.5f, 6.0f), std::pair(2.0f, 6.25f) })
+            {
+                mRing.moveReference(ESM::RefNum{ 7, 0 },
+                    ReferencePlace{ .mPosition = swung.mPosition, .mRotation = {}, .mScale = scale },
+                    ReferenceStands::InItsCell);
+                walk(mWalked++);
+                ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
+                EXPECT_FLOAT_EQ(mScene.lights().front().mShadowRadius, opens) << scale;
+            }
 
             mRing.moveReference(ESM::RefNum{ 7, 0 }, swung, ReferenceStands::Away);
             const ExtractionStats away = walk(mWalked++);

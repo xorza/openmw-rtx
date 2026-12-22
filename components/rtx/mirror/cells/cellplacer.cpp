@@ -20,10 +20,8 @@
 
 #include <osg/Matrixd>
 #include <osg/Matrixf>
-#include <osg/Vec3d>
 
 #include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/rowspan.hpp>
 #include <components/rtx/common/runs.hpp>
@@ -424,13 +422,14 @@ namespace Rtx
             }
             assert(!held.mReferences[reference].mLight.has_value() && "a reference with two lamps");
             held.mReferences[reference].mLight = static_cast<std::uint32_t>(held.mLights.size());
-            held.mLights.push_back(HeldLight{
-                .mPosition = Misc::WorldPosition(osg::Vec3d(lamp.mAnchor) * osg::Matrixd(lamp.mTransform)),
+            HeldLight& stood = held.mLights.emplace_back(HeldLight{
                 .mAnchor = lamp.mAnchor,
                 .mRecord = lamp.mRecord,
                 .mReference = reference,
                 .mBodiless = lamp.mBodiless,
+                .mGlowRadius = lamp.mGlowRadius,
             });
+            stood.standAt(lamp.mTransform);
         }
         if (held.mReferences.size() != modelled)
             index();
@@ -461,7 +460,7 @@ namespace Rtx
             if (reference.mLight.has_value())
             {
                 HeldLight& lamp = cell.mLights[*reference.mLight];
-                lamp.mPosition = Misc::WorldPosition(osg::Vec3d(lamp.mAnchor) * osg::Matrixd(place));
+                lamp.standAt(place);
             }
 
             for (std::uint32_t slot = reference.mFirst; slot < reference.mFirst + reference.mCount; ++slot)
@@ -821,6 +820,8 @@ namespace Rtx
 
             // Of every class, as a light made by hand is: the ring stands under no node whose class a view hides.
             Light stood = *light.value();
+            if (lamp.mGlowRadius.has_value())
+                capShadow(stood, *lamp.mGlowRadius * lamp.mScale);
             stood.mTraits = Shaders::lightTraits(
                 lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
             mScene.addLight(stood);

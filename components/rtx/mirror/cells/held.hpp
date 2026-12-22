@@ -8,8 +8,10 @@
 #include <optional>
 #include <vector>
 
+#include <osg/Matrixd>
 #include <osg/Matrixf>
 #include <osg/Vec2i>
+#include <osg/Vec3d>
 #include <osg/Vec3f>
 
 #include <components/esm3/refnum.hpp>
@@ -21,6 +23,7 @@
 #include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/sceneutil/lightcommon.hpp>
@@ -159,9 +162,20 @@ namespace Rtx
     /// walk, and what the game says of the lamp.
     struct HeldLight
     {
-        /// Where the light stands now, in the world: `mAnchor` through the content's transform, or through the
-        /// game's where it moved the lamp. Composed in doubles, and narrowed about the scene's origin on each walk.
-        Misc::WorldPosition mPosition;
+        /// Stands the light where `place` stands its reference: the content's transform, or the game's where it
+        /// moved the lamp.
+        void standAt(const osg::Matrixf& place)
+        {
+            mPosition = Misc::WorldPosition(osg::Vec3d(mAnchor) * osg::Matrixd(place));
+            mScale = placedScale(place);
+        }
+
+        /// Where the light stands now, in the world. Composed in doubles, and narrowed about the scene's origin on
+        /// each walk.
+        Misc::WorldPosition mPosition{};
+
+        /// How large its reference stands now, which `mGlowRadius` stands in the world by.
+        float mScale = 1.0f;
 
         /// Where the model attaches the light in its own space (`PreparedLight::mAnchor`).
         osg::Vec3f mAnchor;
@@ -174,6 +188,9 @@ namespace Rtx
 
         /// `PreparedLight::mBodiless`.
         bool mBodiless = false;
+
+        /// `PreparedLight::mGlowRadius`.
+        std::optional<float> mGlowRadius = std::nullopt;
     };
 
     /// **What a held cell asks of one material it holds**: the finest footprint its placements wearing the material

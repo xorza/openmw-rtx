@@ -127,7 +127,7 @@ namespace Rtx
 
             // Ascending, and each row names only what it raises: everything else a `Light` carries
             // starts at nothing.
-            const std::array<Light, 9> ordered{
+            const std::array<Light, 10> ordered{
                 Light{},
                 Light{ .mPosition = { 0.0f, 0.0f, 1.0f } },
                 Light{ .mPosition = { 0.0f, 1.0f, 0.0f } },
@@ -136,7 +136,14 @@ namespace Rtx
                 Light{ .mPosition = one, .mIntensity = one },
                 Light{ .mPosition = one, .mIntensity = one, .mReach = 1.0f },
                 Light{ .mPosition = one, .mIntensity = one, .mReach = 1.0f, .mSourceRadius = 1.0f },
-                Light{ .mPosition = one, .mIntensity = one, .mReach = 1.0f, .mSourceRadius = 1.0f, .mClearance = 1.0f },
+                Light{
+                    .mPosition = one, .mIntensity = one, .mReach = 1.0f, .mSourceRadius = 1.0f, .mShadowRadius = 1.0f },
+                Light{ .mPosition = one,
+                    .mIntensity = one,
+                    .mReach = 1.0f,
+                    .mSourceRadius = 1.0f,
+                    .mShadowRadius = 1.0f,
+                    .mClearance = 1.0f },
             };
 
             // Handed over backwards, so a walk that did nothing at all would fail this.
@@ -154,6 +161,7 @@ namespace Rtx
                 EXPECT_EQ(made.mIntensity, ordered[at].mIntensity) << "intensity at " << at;
                 EXPECT_EQ(made.mReach, ordered[at].mReach) << "reach at " << at;
                 EXPECT_EQ(made.mSourceRadius, ordered[at].mSourceRadius) << "source radius at " << at;
+                EXPECT_EQ(made.mShadowRadius, ordered[at].mShadowRadius) << "shadow radius at " << at;
                 EXPECT_EQ(made.mClearance, ordered[at].mClearance) << "clearance at " << at;
             }
         }

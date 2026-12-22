@@ -54,6 +54,9 @@ namespace Rtx
     Result<std::optional<Light>, std::string_view> makeLight(
         const osg::Vec3f& colour, float radius, const osg::Vec3f& position);
 
+    /// Holds the source `lamp`'s shadows open to no wider than `radius`, and leaves its light as it is.
+    void capShadow(Light& lamp, float radius);
+
     /// Whether a light in the game's scene graph makes a lamp that gives light: a radius over nought, and its recorded
     /// colour (the diffuse and the ambient, before any flicker or fade) over nought in some channel and under it in
     /// none. What makes the light's model a lamp body (`SceneUtil::LampBody`): the lamp delivers what the model glows
@@ -78,7 +81,8 @@ namespace Rtx
     /// The lamp a Light spell's glow is: an ordinary lamp of the spell's radius, stood inside its
     /// bearer's body so the pool lights everything round the bearer and not the bearer, and its
     /// colour clamped at one as the rasterizer clamps its lighting — the spell's 1.5 is full light
-    /// there, and decoded it would be two and a half lamps. None where `makeLight` makes none.
+    /// there, and decoded it would be two and a half lamps. Its shadows open to a source no wider than
+    /// the body, however strong the spell. None where `makeLight` makes none.
     Result<std::optional<Light>, std::string_view> makeSpellLight(
         const osg::Vec3f& colour, float radius, const osg::Vec3f& position);
 

@@ -715,7 +715,8 @@ namespace Rtx::Testing
                 scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 60.0f),
                     .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
                     .mReach = 2000.0f,
-                    .mSourceRadius = 10.0f });
+                    .mSourceRadius = 10.0f,
+                    .mShadowRadius = 10.0f });
 
                 Frame last;
                 for (std::uint32_t at = 0; at < frames; ++at)

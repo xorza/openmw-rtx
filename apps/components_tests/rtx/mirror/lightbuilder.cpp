@@ -260,12 +260,22 @@ namespace Rtx
             EXPECT_EQ(spell->mIntensity, lamp->mIntensity);
             EXPECT_EQ(spell->mReach, lamp->mReach);
             EXPECT_EQ(spell->mSourceRadius, lamp->mSourceRadius);
+            EXPECT_EQ(spell->mShadowRadius, 27.5f) << "440 / 16, under the body's half";
             EXPECT_EQ(spell->mClearance, lamp->mClearance);
             EXPECT_EQ(Shaders::lightFill(spell->mTraits), 0.0f) << "the spell lights its bearer from every side";
 
             const std::optional<Light> faded
                 = makeSpellLight(osg::Vec3f(0.5f, 2.0f, 0.0f), 440.0f, osg::Vec3f(1, 2, 3)).value();
             EXPECT_EQ(faded->mIntensity, osg::componentMultiply(lamp->mIntensity, osg::Vec3f(0.5f, 1.0f, 0.0f)));
+
+            // **However strong the spell, its shadows open to the body and no wider** (GitHub #117), while its
+            // falloff and its light stay that lamp's: Light 181 is 3982 units, a sixteenth of which is 248.875.
+            const std::optional<Light> strong = makeSpellLight(full, 3982.0f, osg::Vec3f(1, 2, 3)).value();
+            const std::optional<Light> wide = makeLight(full, 3982.0f, osg::Vec3f(1, 2, 67)).value();
+            EXPECT_EQ(strong->mShadowRadius, 32.0f);
+            EXPECT_EQ(strong->mSourceRadius, 248.875f);
+            EXPECT_EQ(strong->mIntensity, wide->mIntensity);
+            EXPECT_EQ(wide->mShadowRadius, 248.875f) << "a record's lamp was held to a body it has not";
 
             EXPECT_TRUE(isNothing(makeSpellLight(full, 0.0f, osg::Vec3f()))) << "no size";
             EXPECT_TRUE(isRefused(makeSpellLight(osg::Vec3f(-1.0f, 1.0f, 1.0f), 440.0f, osg::Vec3f()))) << "negative";
@@ -399,6 +409,7 @@ namespace Rtx
             // units to the metre — a flame, and not the metre and a half the reach describes. Nothing
             // around it is kept clear: a shadow ray runs to the flame.
             EXPECT_FLOAT_EQ(light->mSourceRadius, 6.25f);
+            EXPECT_EQ(light->mShadowRadius, light->mSourceRadius);
             EXPECT_EQ(light->mClearance, 0.0f);
 
             // Doubling the radius quadruples the brightness, doubles the flame and rather less than
@@ -621,6 +632,7 @@ namespace Rtx
             EXPECT_FLOAT_EQ(lamp->mIntensity.z(), 0.0f);
             EXPECT_EQ(lamp->mPosition, osg::Vec3f(105.0f, 5.0f, 0.0f));
             EXPECT_FLOAT_EQ(lamp->mSourceRadius, 5.0f);
+            EXPECT_EQ(lamp->mShadowRadius, lamp->mSourceRadius);
             EXPECT_EQ(lamp->mClearance, lamp->mSourceRadius);
             EXPECT_FLOAT_EQ(lamp->mReach, 80.0f);
             EXPECT_EQ(Shaders::lightFill(lamp->mTraits), 1.0f);

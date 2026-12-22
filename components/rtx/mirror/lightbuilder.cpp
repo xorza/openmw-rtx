@@ -50,6 +50,12 @@ namespace Rtx
         /// and lights everything round it but the body itself, which faces away from it.
         constexpr float sSpellLightLift = 64.0f;
 
+        /// The widest source a Light spell's shadows open to: half of the 64 units or so Morrowind's people stand
+        /// across, since the lamp stands inside the body. A sixteenth of the radius (`sSourceFraction`) is a flame's
+        /// law and passes the body from Light 24 on: at 181 it is a ball 249 units in radius, and everything within
+        /// that of the bearer took its shadow ray over a whole hemisphere (GitHub #117).
+        constexpr float sSpellShadowMost = 32.0f;
+
         /// How much brighter a burst's lamp is than the shell and the discs it is derived from, and how far it reaches,
         /// in radii of its ball.
         ///
@@ -168,7 +174,8 @@ namespace Rtx
         Result<std::optional<Light>, std::string_view> finiteOnly(const Light& lamp)
         {
             if (!isFinite(lamp.mPosition) || !isFinite(lamp.mIntensity) || !std::isfinite(lamp.mReach)
-                || !std::isfinite(lamp.mSourceRadius) || !std::isfinite(lamp.mClearance))
+                || !std::isfinite(lamp.mSourceRadius) || !std::isfinite(lamp.mShadowRadius)
+                || !std::isfinite(lamp.mClearance))
                 return Err{ "a number it is made of is not finite" };
 
             return lamp;
@@ -199,6 +206,7 @@ namespace Rtx
             // A sixteenth is an estimate, and the paragraph above argues it is a good one — a
             // lamp that casts no penumbra at all is the worse answer.
             .mSourceRadius = radius * sSourceFraction,
+            .mShadowRadius = radius * sSourceFraction,
 
             // **No clearance: a lamp's shadow ray runs to the flame.** A quarter of the radius kept clear, so a ray
             // would not end among a lantern's own cage, cost every shadow a lamp stands on: `light_com_lantern_01` on a
@@ -212,7 +220,16 @@ namespace Rtx
         const osg::Vec3f& colour, const float radius, const osg::Vec3f& position)
     {
         const osg::Vec3f clamped(std::min(colour.x(), 1.0f), std::min(colour.y(), 1.0f), std::min(colour.z(), 1.0f));
-        return makeLight(clamped, radius, position + osg::Vec3f(0.0f, 0.0f, sSpellLightLift));
+        Result<std::optional<Light>, std::string_view> made
+            = makeLight(clamped, radius, position + osg::Vec3f(0.0f, 0.0f, sSpellLightLift));
+        if (made.isOk() && made.value().has_value())
+            capShadow(*made.value(), sSpellShadowMost);
+        return made;
+    }
+
+    void capShadow(Light& lamp, const float radius)
+    {
+        lamp.mShadowRadius = std::min(lamp.mShadowRadius, radius);
     }
 
     bool givesLight(const SceneUtil::LightSource& source)
@@ -338,6 +355,7 @@ namespace Rtx
             .mIntensity = intensity * sGlowGain,
             .mReach = radius * sGlowReachScale,
             .mSourceRadius = radius,
+            .mShadowRadius = radius,
             .mClearance = radius,
             .mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, mClasses),
         });
