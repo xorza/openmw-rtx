@@ -198,7 +198,8 @@ void CSVRender::TerrainTextureMode::secondaryEditPressed(const WorldspaceHitResu
     constexpr std::int32_t size = ESM::Land::LAND_TEXTURE_SIZE;
     const std::int32_t x = (coords.first % size + size) % size;
     const std::int32_t y = (coords.second % size + size) % size;
-    const std::uint16_t textureIndex = landData->mTextures[static_cast<std::size_t>(y * size + x)];
+    const std::size_t cell = static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x);
+    const std::uint16_t textureIndex = landData->mTextures[cell];
     if (textureIndex == 0)
         return;
 
