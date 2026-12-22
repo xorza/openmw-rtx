@@ -70,6 +70,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
             /wd4996 # Function was declared deprecated
             /wd5054 # Deprecated operations between enumerations of different types caused by Qt headers
             /w14855 # implicit capture of 'this' via '[=]' is deprecated in 'version'
+            # Unreachable code, which under link-time code generation is found at the link, for the one program
+            # linked: a library's function that program never reaches the end of is live in another. The debug
+            # flavour finds it source by source.
+            $<$<BOOL:${CMAKE_INTERPROCEDURAL_OPTIMIZATION}>:/wd4702>
     )
 else()
     target_compile_options(

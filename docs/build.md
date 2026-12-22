@@ -39,6 +39,11 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   `--fatal-warnings` or a gate that reads the link's output, since the ThinLTO cache replays no warning and a
   second link passes; `--no-warnings`, every warning of the link for one; a `noexcept` step, which the iterator's
   dereference forbids. Cost: nothing holds the next loop of this shape but a cold link's output.
+- **MSVC's unreachable code (C4702) is asked of the debug flavour alone.** Under link-time code generation the
+  linker finds it for the one program it links, so a library's function that another program runs whole fails the
+  build: the editor's tests open no window, and its views stopped their link. Refused: the warning off for the
+  editor's library, where the next program that uses part of a library meets it; link-time optimisation off for the
+  tests, which would then hold other code than the release's.
 - **A short root**: options in `cmake/Options.cmake`, install rules in `cmake/Install.cmake`, each folder's in its
   own file. Refused: CPack; the fork ships with `cmake --install`.
 - **A build is of a Git clone**: the set is named from Git and the version names its commit, which `get-version`
