@@ -430,6 +430,10 @@ and upstream's two Lua storage tests writing there.
   - `[Video] gamma` is the renderers' own (`PingPongCanvas`, the tone pass), as SDL3 has no gamma ramp, and `[Video]
     contrast` goes with it;
   - a controller's buttons are bound by place (`SDL_GAMEPAD_BUTTON_SOUTH`);
+  - a face button is named by the label its pad prints, in the settings and in `^` text as on its icon
+    (`SDLUtil::gamepadButtonLabel`);
+  - the mouse's relative motion is SDL's own, unscaled by the pixel density (`SDLUtil::packagePointerMotion`), so the
+    camera turns as far on a scaled display as on another;
   - a Lua cursor is sized in the frame's pixels (`Presentation::shownScale`);
   - where Wayland refuses relative mode and warps, the pointer goes unwrapped (`InputWrapper::mWarpMovesPointer`);
   - a hidden, minimized or occluded window draws nothing and pauses, read from the window's flags
@@ -511,7 +515,8 @@ and upstream's two Lua storage tests writing there.
 - **A digit typed on the keypad also moved the slider under the pointer** (upstream #8552, the user's yes,
   2026-11-21): a field takes a key that types text, and the test took a keypad key for none, as its keycode
   carries SDL's scancode mask; the key reached the look action it is bound to, which a menu turns into the wheel.
-  `SDLUtil::typesText` answers it, the keypad's digits typing with NumLock on as SDL's `hide_numpad` maps them.
+  `SDLUtil::typesText` answers it, the keypad's digits typing with NumLock on as SDL's `hide_numpad` maps them,
+  and any character's key typing, where `isprint` took `é` and its like for none and the key acted in the game too.
   Cost: a conflict with an upstream edit to `KeyboardManager::keyPressed`.
 - **The mouse's motion over a loading screen, a movie or a blocking message box came out as one frame's** (the
   user's yes, 2026-11-21, beside upstream #8483, which the fork's SDL3 does not show): SDL sums every motion until

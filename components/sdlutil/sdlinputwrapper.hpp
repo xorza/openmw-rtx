@@ -9,6 +9,11 @@
 namespace SDLUtil
 {
     class GraphicsListener;
+
+    /// The pointer's motion in a window of `density` pixels a point: its place in the window's pixels, and its relative
+    /// motion as SDL reports it, so that the mouse turns the camera as far at every density.
+    MouseMotionEvent packagePointerMotion(const SDL_MouseMotionEvent& motion, float density);
+
     /// \brief A wrapper around SDL's event queue, mostly used for handling input-related events.
     class InputWrapper
     {

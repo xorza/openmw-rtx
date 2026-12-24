@@ -24,6 +24,17 @@ namespace SDLUtil
         }
     }
 
+    MouseMotionEvent packagePointerMotion(const SDL_MouseMotionEvent& motion, float density)
+    {
+        MouseMotionEvent packed = {};
+        packed.x = motion.x * density;
+        packed.y = motion.y * density;
+        packed.xrel = motion.xrel;
+        packed.yrel = motion.yrel;
+        packed.type = SDL_EVENT_MOUSE_MOTION;
+        return packed;
+    }
+
     InputWrapper::InputWrapper(SDL_Window* window, GraphicsListener& graphics, bool grab)
         : mSDLWindow(window)
         , mGraphics(graphics)
@@ -501,15 +512,11 @@ namespace SDLUtil
     MouseMotionEvent InputWrapper::_packageMouseMotion(const SDL_Event& evt)
     {
         MouseMotionEvent packEvt = {};
-        packEvt.z = mMouseZ;
 
         if (evt.type == SDL_EVENT_MOUSE_MOTION)
         {
-            packEvt.x = evt.motion.x * mPixelDensity;
-            packEvt.y = evt.motion.y * mPixelDensity;
-            packEvt.xrel = evt.motion.xrel * mPixelDensity;
-            packEvt.yrel = evt.motion.yrel * mPixelDensity;
-            packEvt.type = SDL_EVENT_MOUSE_MOTION;
+            packEvt = packagePointerMotion(evt.motion, mPixelDensity);
+            packEvt.z = mMouseZ;
             if (mFirstMouseMove)
             {
                 // first event should be treated as non-relative, since there's no point of reference

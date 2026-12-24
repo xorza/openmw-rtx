@@ -1,3 +1,4 @@
+#include <array>
 #include <cstdint>
 #include <utility>
 #include <vector>
@@ -130,6 +131,26 @@ namespace SDLUtil
             input.capture(true);
             EXPECT_EQ(listener.mSized, (std::vector<std::pair<std::int32_t, std::int32_t>>{ { 100, 50 } }));
             EXPECT_EQ(listener.mResized, (std::vector<std::pair<std::int32_t, std::int32_t>>{ { 100, 50 } }));
+        }
+
+        /// **The mouse turns the camera as far at every density**: the pointer's place is scaled into the window's
+        /// pixels, 10 × 1.5 = 15 and 20 × 1.5 = 30, and its relative motion is not.
+        TEST(SDLUtilInputWrapperTest, aDensityScalesThePointersPlaceAndNotItsMotion)
+        {
+            SDL_MouseMotionEvent motion{};
+            motion.x = 10.f;
+            motion.y = 20.f;
+            motion.xrel = 3.f;
+            motion.yrel = -5.f;
+            for (const auto& [density, x, y] : { std::array{ 1.f, 10.f, 20.f }, std::array{ 1.5f, 15.f, 30.f } })
+            {
+                SCOPED_TRACE(density);
+                const MouseMotionEvent packed = packagePointerMotion(motion, density);
+                EXPECT_EQ(packed.x, x);
+                EXPECT_EQ(packed.y, y);
+                EXPECT_EQ(packed.xrel, 3.f);
+                EXPECT_EQ(packed.yrel, -5.f);
+            }
         }
     }
 }

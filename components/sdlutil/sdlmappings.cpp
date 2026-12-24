@@ -1,6 +1,5 @@
 #include "sdlmappings.hpp"
 
-#include <cctype>
 #include <cstdint>
 #include <map>
 
@@ -10,14 +9,39 @@
 
 namespace SDLUtil
 {
-    std::string sdlControllerButtonToString(std::int32_t button)
+    SDL_GamepadButtonLabel gamepadButtonLabel(SDL_Gamepad* gamepad, std::int32_t button)
     {
+        const auto gamepadButton = static_cast<SDL_GamepadButton>(button);
+        return gamepad != nullptr ? SDL_GetGamepadButtonLabel(gamepad, gamepadButton)
+                                  : SDL_GetGamepadButtonLabelForType(SDL_GAMEPAD_TYPE_STANDARD, gamepadButton);
+    }
+
+    std::string sdlControllerButtonToString(SDL_Gamepad* gamepad, std::int32_t button)
+    {
+        switch (gamepadButtonLabel(gamepad, button))
+        {
+            case SDL_GAMEPAD_BUTTON_LABEL_A:
+                return "A Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_B:
+                return "B Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_X:
+                return "X Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_Y:
+                return "Y Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_CROSS:
+                return "Cross Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_CIRCLE:
+                return "Circle Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_SQUARE:
+                return "Square Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_TRIANGLE:
+                return "Triangle Button";
+            case SDL_GAMEPAD_BUTTON_LABEL_UNKNOWN:
+                break;
+        }
+
         switch (button)
         {
-            case SDL_GAMEPAD_BUTTON_SOUTH:
-                return "A Button";
-            case SDL_GAMEPAD_BUTTON_EAST:
-                return "B Button";
             case SDL_GAMEPAD_BUTTON_BACK:
                 return "Back Button";
             case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
@@ -52,10 +76,6 @@ namespace SDLUtil
                 return "Start Button";
             case SDL_GAMEPAD_BUTTON_TOUCHPAD:
                 return "Touchpad";
-            case SDL_GAMEPAD_BUTTON_WEST:
-                return "X Button";
-            case SDL_GAMEPAD_BUTTON_NORTH:
-                return "Y Button";
             default:
                 return "Button " + std::to_string(button);
         }
@@ -265,11 +285,12 @@ namespace SDLUtil
             default:
                 break;
         }
-        if ((key & SDLK_SCANCODE_MASK) != 0)
+        // Without these bits, a key code is a Unicode code point.
+        if ((key & (SDLK_SCANCODE_MASK | SDLK_EXTENDED_MASK)) != 0)
             return false;
-        // A character past Latin-1 that has no key of MyGUI's is text; `isprint` is not trusted past ASCII's range.
-        return (key > 0xff && sdlKeyToMyGUI(key) == MyGUI::KeyCode::None)
-            || (key <= 0xff && std::isprint(static_cast<std::int32_t>(key)) != 0);
+
+        const bool isControlCharacter = key < 0x20 || (key >= 0x7f && key < 0xa0);
+        return !isControlCharacter;
     }
 
     SDL_Keycode myGuiKeyToSdl(MyGUI::KeyCode button)
