@@ -65,208 +65,6 @@ void openResidency(Arrivals arrivals, std::chrono::duration<double> step);
   neither hands one over early.
 - `openResidency`: `flush`, `awaitBlocks`, `openFrame`, in this order and nowhere else. `Awaited` empties both queues first.
 
-### Harness (causes 1, 5, 6)
-
-```cpp
-// apps/rtxtool/model/runphase.hpp: AwaitingStop gains `bool mAfterMeasured = false;`
-// RunSequence, public: whether the stop before the next was measured, neither failed nor passed over
-bool followsMeasured() const;
-
-// apps/rtxtool/session.hpp, private: `Already` only where the plan joins the stop to the one before and that one was measured
-WorldStands standsAt(const Stop& stop) const;
-
-// apps/rtxtool/verbs.hpp, replacing VerbPolicy::mMeasures
-enum class FrameUse : std::uint8_t { Looked, Filmed, Timed };
-
-// apps/rtxtool/model/premises.hpp, public
-enum class PremiseScope : std::uint8_t { Run, Switchable };     // the two sides of an A/B may not differ in a Run premise
-struct Premise
-{
-    std::string_view mKey;
-    std::string mValueJson;
-    std::string mShown;
-    PremiseScope mScope;
-};
-struct RunIdentity
-{
-    std::string mBuild;                 // the version's description
-    std::string mDevice;                // the card and its driver
-    std::string mShaders;
-    std::uint64_t mShadersDigest = 0;
-    bool mCensus = false;
-    std::vector<std::string> mContent;
-};
-/// Every premise once, in the report's order: the report and the record are both written from it.
-std::vector<Premise> premisesOf(const BenchHeader& header);
-
-// apps/rtxtool/toolline.hpp
-class LineRefused : public std::runtime_error { using std::runtime_error::runtime_error; };
-```
-
-- `WorldStands`, which the measuring window has already, says it for the whole stop: `Staging`, `Measurer::begin(stop, stands)` and
-  `TourWatch::begin(stop, stands)` take it, and only `standsAt` reads `Schedule::mContinues`. A tour's stops all name the cut's warm-up, which the
-  window drops where the world stands already.
-- `premisesOf` binds each settings struct whole by structured binding, so a new field does not compile until it has a place.
-- `BenchHeader` gains `RunIdentity mIdentity` and `FrameUse mUse`; `mHashed` becomes `mKeepsFrames`, true where a stop has `mHash` or `mFilm`.
-  What asked `mMeasures` for the radiance's width asks `mUse != FrameUse::Looked`.
-- `std::optional<double> BenchPlace::mHitPercentLeast` replaces `mHitPercent`: the least over the measured frames, nothing where none answered.
-- The record goes to version 3 and names its `Run` premises under `shared`.
-
-### Remote runs and the driver (causes 4, 5, 7)
-
-```python
-# tools/omw/remotehost.py
-@dataclass(frozen=True)
-class RemoteLine:      # today's of remote.py, with its first two fields new
-    verb: str
-    env: list[tuple[str, str]]
-    args: list[str]
-    outputs: list[Path]
-    inputs: list[Path]
-
-class RemoteHost(Protocol):
-    def prepare(self, build: Build) -> None: ...            # under the host's lock, which it lets go
-    def run(self, line: RemoteLine) -> RunEnd: ...          # the run's own script takes the lock
-
-# tools/omw/remoteended.py
-@dataclass(frozen=True)
-class Lost:            # the connection and not the run: nothing is fetched, nothing is cleared
-    folder: str
-RunEnd = RemoteEnded | Lost
-
-# tools/omw/remotelinux.py: class LinuxHost
-# tools/omw/remotewindows.py: class WindowsHost, today's with `prepare` and `run`; batch_quote, line_quote
-# tools/omw/system.py
-def tree_paths(names: list[str]) -> list[str]: ...      # refuses a name that is absent or outside the tree
-# tools/omw/deps.py
-def gersemi_dirs() -> list[Path]: ...                   # one a Python the pins list
-def mypy_dirs() -> list[Path]: ...
-def vcpkg_set(building: Path | None = None) -> Path: ...    # `building`: the build folder whose lock the caller holds
-```
-
-- A run has ended only where its folder holds `done`, which its script writes last with the harness's status. `remoterun.clear` takes a
-  `RemoteEnded` alone. `Lost` exits `FAILED`.
-- One harness a host, held by a file the kernel lets go when its last holder ends: `flock -n <runs>/lock` on Linux, taken before the clock is
-  read; on Windows a `9> lock` over the script's whole body, which a second script cannot open and the harness inherits. `prepare` takes the same
-  lock while it copies or checks out, so no build changes under a run, and lets it go before the script starts. Whoever slips in between holds the
-  host, and this run is refused.
-- `out/deps` is locked after a build folder's own lock and never before it. A switch of the set tries every other build folder's lock without
-  waiting and is refused where one is held, so no two wait on each other.
-
-### Content (causes 5, 6)
-
-```cpp
-// components/rtx/prepare/filestamps.hpp: `path`'s stamp, or nothing where it has none. Safe from any thread.
-virtual std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) = 0;
-
-// components/rtx/preprocess/texturehands.cpp, unnamed namespace
-class TexelsTurn                         // lets go of a file's texels as a hand's turn on it ends, whatever it came to
-{
-public:
-    explicit TexelsTurn(const osg::Image& file);
-    TexelsTurn(const TexelsTurn&) = delete;
-    TexelsTurn& operator=(const TexelsTurn&) = delete;
-    ~TexelsTurn();
-private:
-    const osg::Image& mFile;
-};
-struct FilePlan
-{
-    TextureFormat mFormat;
-    std::uint32_t mLevels;
-    std::size_t mLaidBytes;              // nought where it is uploaded as the file holds it
-};
-Result<FilePlan, FeedFailed> planFile(const osg::Image& file, TextureEncoding encoding);
-
-// components/rtx/image/textureformat.hpp, TexelLayout, public
-std::size_t chainBytes(std::uint32_t width, std::uint32_t height, std::uint32_t count) const;
-// components/rtx/preprocess/texture/chainpass.hpp, ChainPass, public
-static ChainForm formOfHeader(const Input& input);
-
-// components/rtx/prepare/contentpreparation.hpp, ContentPreparation, private
-void nameStood();                        // after the hands are joined, takes no lock, before dropUnnamed
-void fileWalked(Hand& hand);             // a job that stood never reaches it
-```
-
-- No `FeedDeferred` follows a file read: `make` compares `mLaidBytes` with the credit first.
-
-### Backend (causes 5, 6, 7)
-
-```cpp
-// components/rtxvulkan/device/requirements.hpp
-// OptionalExtensions gains `std::optional<DeviceOption> mYieldsTo;`, the spelling taken instead where both could be
-template <class Given>
-void settleOptions(std::span<const OptionalExtensions> options, std::span<bool> taken, Given&& given);
-
-// components/rtxvulkan/scene/structurebuild.hpp
-struct StructureSizes
-{
-    VkDeviceSize mStructure = 0;
-    VkDeviceSize mBuildScratch = 0;
-    VkDeviceSize mUpdateScratch = 0;
-};
-VkAccelerationStructureBuildGeometryInfoKHR describeBottomLevelBuild(
-    const VkAccelerationStructureGeometryKHR& geometry, StructureMotion motion);
-StructureSizes sizesOf(
-    const Device& device, const VkAccelerationStructureBuildGeometryInfoKHR& build, std::uint32_t primitives);
-
-// components/rtxvulkan/framering.hpp, FrameRing, private
-bool isPictureOwed(std::uint64_t frame) const;
-
-// components/rtxvulkan/upscale/upscalerhost.hpp
-class UpscalerHost                       // what the run's upscaler needs of the instance and the device before either is made
-{
-public:
-    UpscalerHost(UpscalerChoice choice, const HostFolders& folders);
-    UpscalerChoice getChoice() const;
-    std::vector<std::string> instanceExtensions() const;
-    std::vector<std::string> deviceExtensions(
-        VkInstance instance, VkPhysicalDevice device, const DriverProfile& driver) const;
-    DlssAvailability dlssOn(const DriverProfile& driver) const;
-    const Dlss::Application* getDlss() const;            // nothing where the run does not use it
-private:
-    UpscalerChoice mChoice;
-    DlssLibrary::Folders mFolders;
-    std::optional<Dlss::Application> mDlss;
-};
-// components/rtxvulkan/upscale/upscaler.hpp: Upscaler(const Device& device, const UpscalerHost& host);
-
-// components/rtxvulkan/device/memory/memory.hpp, defined in device/queue/graveyard.cpp as buryHandle is
-void buryMemory(const Device& device, DeviceMemory&& memory);
-// components/rtxvulkan/device/queue/imageread.hpp
-void readImage(const Device& device, const Image& image, VkImageLayout layout, GrowableBuffer& landing,
-    std::span<std::byte> pixels, std::uint32_t level = 0);
-void readImageFloats(const Device& device, const Image& image, VkImageLayout layout, std::vector<float>& values);
-Image makeStandIn(const Device& device, VkFormat format, VkImageUsageFlags usage, std::string_view name);
-```
-
-- `settleOptions` drops unmet needs first and only then the spelling that yields, and runs before the features are first chained: no two options
-  taken share a feature structure, since chaining one twice is a cycle in `pNext`. A spelling whose feature the query then refuses falls, and the
-  one that yielded to it stays dropped, as both name one feature.
-- `FrameRing::readPicture` asserts `!isPictureOwed(mFrame)`: a picture is written only when no queued report spans it.
-- `UpscalerHost` is declared before the instance and outlives the device, as NGX keeps its pointers.
-
-### Platform and mirror
-
-```cpp
-// components/platform/linuxtext.hpp
-struct ProcessStat
-{
-    char mState = 0;
-    std::uint32_t mParent = 0;
-    std::uint32_t mThreads = 0;
-    std::uint64_t mStartTicks = 0;
-};
-// Crash::ProcessStat keeps its Outcome and reads the text through LinuxText::processStat
-/// The process that traces this one, off its `status`: nought where none does, nothing where the text does not say.
-std::optional<std::uint32_t> tracerPid(std::string_view status);
-
-// components/rtx/mirror/cells/, members unchanged
-// stood.hpp: Stood        heldgrass.hpp: GrassPlacement, HeldGrass
-// heldcell.hpp: ReferenceState, HeldReference, Placement, TurnedPlacement, HeldLight, RingAsk, HeldGround, HeldCell
-// cellholds.hpp: CellHolds, AdoptedPart, HeldModel
-```
-
 ## Ownership
 
 ```
@@ -280,7 +78,6 @@ Game (main thread)
    │     └─ owns CellSupply             [thread: reader; crosses: PreparedCell, lent and given back]
    ├─ owns ViewQueue                    borrows View*, each of which leaves the list in its destructor
    ├─ owns ContentMemory → TextureHands [threads: hands; crosses: a job, held by one hand while InHand]
-   │  └─ TexelsTurn                     borrows the file's image for one turn
    └─ owns VulkanRenderer
       ├─ owns UpscalerHost              declared before the instance
       ├─ owns Instance
@@ -309,8 +106,6 @@ omw build, format, bootstrap
 
 | What | By |
 |---|---|
-| The mutex and condition in `ResourceSystem::arbitrate` | `Platform::sleepUnlessStopped` |
-| `mManifestMutex` taken exclusively for a model that stood | a slot a job, folded in after the join; the mutex stays for walked jobs |
 | `out/deps`, no lock | `omw-deps.lock` |
 | A remote host's clock, build, task, staging folder and bundle | the host's lock, a task and a folder named for the run |
 
@@ -390,18 +185,6 @@ Device::Device
 ## Module layout
 
 ```
-components/rtxvulkan/device/
-├─ bringup/      instance loaderlayers validation physicaldevice requirements extensionfilter driverprofile result handles owned
-│                device.hpp bindingtable formats timeline readstamp
-├─ memory/       memory memorybudget contentarena image buffer and the rest of today's folder
-├─ queue/        graveyard commands batch uploads stagingring slottable growablebuffer blockrun blocktable blockedbuffer
-│                joinedblocks frameslots imageread
-├─ diagnostics/  gputimer zonecounters faultreport buffermarkers markerring notfinitecensus pipelinecode pipelinetally
-│                pipelinereport pipelinecache
-└─ device.cpp    makes and owns the parts of all four
-Order: bringup → memory → queue → diagnostics → device.cpp, held by RtxSourceTreeTest.
-
-components/rtx/mirror/cells/   stood → heldcell → heldgrass → cellholds → cellplacer, cellstreamer; contentmemory.hpp moves in
 apps/rtxtool/model/            placefigures.hpp, premises.hpp, placereport.cpp (text), recordline.cpp (JSON)
 tools/omw/                     remotehost ← remotelinux, remotewindows ← remote
 ```
@@ -450,7 +233,10 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   host memory.
 - **`` `Type::member` `` in a doc comment is checked by `omw lint`.** A script over the whole fork checked 2,821 such names in 2 s, following bases
   and aliases, and 45 name nothing: two of them mean a template's parameter and one a library's type without its namespace, and are
-  reworded; the rest are out of date. Refused: a test, whose own limit is a second; and correcting them once, since moves will leave more.
+  reworded; the rest are out of date. Refused: a test, whose own limit is a second;
+  correcting them once, since moves will leave more; and Clang's
+  [`-Wdocumentation`](https://clang.llvm.org/docs/DiagnosticsReference.html#wdocumentation), which checks a parameter's name and no
+  backticked member.
 - **Two of the fork's own lines in upstream's files change** (the user's yes): `ResourceSystem::arbitrate`'s wait and `Platform::init`'s comment.
   Refused: leaving the wait written twice, and a comment that says less than `init` does.
 - **Fences and code spans are read by CommonMark's rules** ([0.31.2](https://spec.commonmark.org/0.31.2/)). Refused: neutralising text inside code
@@ -480,169 +266,28 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   `ShadowedLamps` or `lampedLight`. A scale a pixel is read by neighbours of other scales, and lights a lone lamp's shadow. The missing test
   reads the summed light of frames after a cut: over a still eye the tile's list leaves no draw to weigh, and a sum of squares over the
   frame hides a few dozen highlight pixels.
+- **The driver's dependency set** (batch 6): beside its lock, a set put in place dates its files now and every configure asks for it. Its
+  headers kept their archive's dates, so Ninja built nothing again after a switch, and a folder whose stamp stood built against another
+  flavour's set.
+- **Preparation (8).** The warm start waited on two locks, not one: with the models that stood named after the join, every thread spun on
+  `KeptStamps`' one mutex. Its table is kept in 64 shards too, and it answers the stamp kept where two threads race on a path. 0.34 s of a
+  warm start over 46,000 jobs became 0.05 s.
+- **The backend (10).** `UpscalerHost::getDlss` answers a reference, asserted, as a run that chose DLSS always has it; the queue is marked
+  idle in `~Device` and not before the first wait, which the mark would have made no wait at all; `drain()` stands for the loops alone, as
+  the asserts that a report came back are each a statement of their own.
+- **The device's folders (11).** `recordImageRead` left `Image` too, as it counts into the pool's traffic; the device answers `describeLoss`
+  and `describeStall`, one for each report `checkVk` and `checkVkWait` write. The tests of what the shaders' shared headers compute stay at
+  the root of the tests' `device/`.
+- **Comments, dead code and shared fixtures (12).** `addFourLamps` stood in the visibility fixture already, an earlier batch's.
+  `gpuwin32.cpp` keeps `<Windows.h>` and says why, as `userhomewin32.cpp` does.
+
+## Declined
+
+- **A card's sample counted once a process** (batch 5): with two processes on a card, the driver stamped each 200 ms sample for one of them
+  and none for both, so nothing is counted twice, and the other vendor's kernel keeps no samples.
+- **One owner for which system this is** (batch 6): `depsset.py` asks `/etc/os-release` in its own two lines, and is itself an input of the
+  set's digest, so merging them with `package.needs_container` would name a new dependency set, hours to build and publish.
 
 # Plan
 
-Whoever addresses an item deletes it. Each batch leaves the build and the tests green. **Upstream** marks an item in a file upstream also has:
-the user said yes to both, and each is recorded in `.notes/UPSTREAM.md` as it lands. Batches 1 to 9 do not need each other; 10 comes before
-11, and 12 is last.
-
-Test paths are under `apps/components_tests/`, those of batch 5 under its `rtxtool/`, unless they name their folder.
-
-## 5. What a tour and a record say
-
-`apps/rtxtool/`, `tools/omw/benchab.py`, `record.py`
-
-- [ ] `model/tour.cpp:564-573`, `session.cpp:262`, `:429`, `measurer.cpp:119`: a leg that goes on from one that failed or was passed over is never
-  staged, and its load is written down as its own hitches. → `followsMeasured`, `standsAt`. Test: a sequence whose stop before failed, was passed
-  over, was measured, and was probed.
-- [ ] `model/tourwatch.cpp:47-65`, `:145-147`: what pops in as a joined leg begins is not reported, though mid-leg it fails the tour. →
-  `TourWatch::begin(stop, stands)`. Earlier tours that passed do not cover this.
-- [ ] `model/benchrecord.cpp:88-102`, `:801-841`: the header leaves out the card, driver, build, shaders, upscaler, grass and content, so two
-  records of different machines read as an A/B. → `premises.hpp`, record version 3, `benchab.py` by `shared`; split `benchrecord` as the layout
-  says. `Rtx::Renderer` gains a one-line getter of the card and driver.
-- [ ] `verbs.hpp:113-116`: a film is reported as measured. → `FrameUse`, `mKeepsFrames`.
-- [ ] `standingnote.cpp:33-42`: a noted place loses `lamps` and `arms`, so the printed block reopens another picture. → copy the whole `Place`, then
-  clear what `take` fills; the printed command names what it cannot carry.
-- [ ] `model/runrecord.cpp:197-203`: the first place's compaction stalls fall inside the baseline. → a count in `Counters`.
-- [ ] `model/benchrecord.cpp:885-887`: a camera that faced nothing prints no hit line. → `mHitPercentLeast`.
-- [ ] `main.cpp:565-573`: a malformed value exits 1 where a usage error is 2. → `LineRefused`.
-- [ ] `options.cpp:730-732`, `:889-892`, `plans.cpp:281-285`: help names four of eleven costs and omits `pop`; `--repeat` promises a measurement;
-  `--accumulate` silently replaces `--repeat`. → `listFindingKinds(FindingVerdict)`; reword; refuse the pair.
-- [ ] `instruments/cardwatch.cpp:16-32`: a sample may be counted once a process. Plausible: print the stamps on a device first, then count distinct
-  stamps, or word the line as what it counts.
-- [ ] Duplicates: `FileWriter`'s append → `Platform::AppendFile`; `wholeNumber` → `numberOf`; the two keepers of the longest frames → one
-  `LongestKept`; `checkWeather` → `readWeather`.
-- [ ] Tests: the test `plans.cpp:110-114`, `:351-355` compute their expectation with the code under test; `:514` has a loose bound; split
-  `model/runrecord.cpp:155-475` (the test) and `plans.cpp:291-453` (the test); a `planTourOf` for the twelve copies.
-
-## 6. The driver
-
-`tools/omw/`, `docs/build.md`
-
-- [ ] `deps.py:490-524`: a container's bootstrap removes this machine's formatter and type checker. Seen on disk. → `gersemi_dirs`, `mypy_dirs`.
-- [ ] `fetch.py:41-50`, `deps.py:37-42`, `:233-253`, `:512-524`: `out/deps` has no lock. → `omw-deps.lock` around the fill, the hold, the switch and
-  the prune, looking again inside. The switch is refused while another flavour's lock is held (`vcpkg_set(building)`).
-- [ ] `formatting.py:26-43`, `tidy.py:169-173`: a name that matches nothing passes `format --check` and `tidy`. Shown by probe. → `tree_paths`.
-- [ ] `benchab.py:111-149`: a row only the second side has is left out, so a pass a switch adds is absent from its own A/B. Shown by probe. →
-  walk the union, and name what was left out.
-- [ ] `perf.py:113-115`, `:158-159`: a failed `perf report` gives empty reports and exit 0. → let it fail.
-- [ ] `build.py:272-279`: a new CMake pin does not configure again. → its folder's name in the digest.
-- [ ] Delete `fetch.seven_zip`, `unpack_7z` and `normalize.ENABLED`; one owner each for `GLSL_HEADERS` and "which system is this"; a lint line
-  holds `deps.yml`'s paths to `deps.SET_INPUTS`.
-- [ ] `docs/build.md:80` promises a build without `omw` that needs `OMW_VCPKG_SET` and `OMW_NINJA`: say so. `cmake/Checks.cmake:48-49` explains
-  `_UNICODE` by precompiled headers the tree does not use.
-
-## 7. The game's side and the platform
-
-`apps/openmw/mwscript/`, `apps/openmw/mwrender/rtx/`, `components/platform/`, `components/crashcatcher/`
-
-- [ ] `visibilityrun.hpp:40-44`: a long global is read through a `float`, so a script's change from 16777216 to 16777217 is missed and
-  2147483647 converts out of range. → return `double{ ... }` from each branch. Tests at both values; `FakeReads` answers `'l'`.
-- [ ] `rtxsupport.cpp:13-14`, `:54`, `docs/settings.md:174`: `cache expiry delay` is declared the rasterizer's alone, and the ray tracer obeys it. →
-  declare it honoured, delete `sChunkCache`, correct the document.
-- [ ] `processlinux.cpp:177-178`: the directory's iterator throws where the function promises an `optional`. → `listFolder`.
-- [ ] `linuxtext.cpp:327-356`, `crashimagelinux.cpp:193-212`, `crashpadmonitorposix.cpp:185-205`: three parsers of one file. → `ProcessStat::mParent`,
-  `tracerPid`; `valueOf` once. `readProcessStat` stays `noexcept` and free of allocation. It then wants the twenty fields the kernel always
-  writes, so `crashcatcher/crashimagelinux.cpp:56-92` (the test) states whole lines.
-- [ ] **Upstream** `resourcesystem.cpp:65-77`: `arbitrate` writes `Platform::sleepUnlessStopped` again. The function is the fork's, the file is
-  not. → `while (Platform::sleepUnlessStopped(stop, MemoryArbiter::sPeriod)) mArbiter.tick(...)`.
-- [ ] Tests: one `emptyscenes.hpp` for the four copies of an empty `SceneManager` and the two of `NoDistance`; assert `noexcept` for the ten seam
-  calls left out (`notePreloaded`, `poseForIntersection`, `windowResized`, `notifyWorldspaceChanged`, `awaitPresented`, `functionKey`,
-  `reloadShaders`, `setLiveShaderReload`, `getUpscalers`, `createGuiPlatform`).
-
-## 8. Content
-
-`components/rtx/preprocess/`, `prepare/`, `image/`, `components/contentstore/`
-
-- [ ] `texturehands.cpp:300-418`: a hand reads a whole file and then defers it, and a failed turn leaves the texels cached while memory is short. →
-  `TexelsTurn`, `planFile`. Test: a deferred request reads nothing, a failed one leaves nothing cached.
-- [ ] `store.cpp:509-522`: a store that cannot open an entry says nothing, and its chains are built again every session. → `noteReadFailure`
-  unless the file is gone; assert the note in `contentstore/storelinux.cpp:89`.
-- [ ] `filestamps.hpp:17-37`, `vfsstamps.cpp:15-19`, `headersources.cpp:33-36`: no stamp is a stamp of nought. → `std::optional`. The manifest still
-  adds nought for an absent file, so no stored one moves.
-- [ ] `texturehands.cpp:121-125`, `madelayout.cpp:15`, `chainpass.cpp:197`, `:236-242`, `conversionpass.cpp:313-319`, `nulldevice.cpp:42`: a chain's
-  form is derived twice and its bytes six times. → `formOfHeader`, `chainBytes`.
-- [ ] `contentpreparation.cpp:391-399`: a model that stood takes the manifest's exclusive lock. Profile a warm start with `--offcpu` first, and
-  drop this if the wait does not show. → `nameStood`, `fileWalked`.
-- [ ] `contentpreparation.cpp:575-577` tests one condition twice; `contentpreparation.hpp:20`, `:41` includes and declares `Image`.
-- [ ] Tests: one `makeImageOf` in `rtx/support/image.hpp` for fifteen hand-made images; `RtxImageFactCacheTest` and the tests of
-  `ChainAdmission`, `ContentCache` and `ChainPass` to files of their own; `BufferPool`, `KeptStamps` and `SourceIndex` from two threads.
-
-## 9. The mirror
-
-`components/rtx/mirror/`
-
-- [ ] `cellstreamer.cpp:445-458`, `cellplacer.cpp:546-575`: indoors, every frame walks every held cell and grass placement to drop nothing, about
-  2.9 MB a frame by the Repack's counts. Its time is not measured. → `dropSlots()` inside the `mAsked` block; `dropSlots(HeldGrass&)` returns where
-  nothing is shown. Test: grass stood, one indoor walk, back outside without a read.
-- [ ] `emitterresolver.cpp:99`: a sprite keeps its old wrap when only the wrap changes. Plausible: no content is known to do it. → `HeldSprite`
-  keeps one `TextureUse` and compares it whole.
-- [ ] `cells/held.hpp`: twelve types in one file. → the layout above; `tracedterrain.hpp` forward-declares `HeldCell`; `contentmemory.hpp` moves to
-  `cells/`; one `noteTurn` for the row written at `cellplacer.cpp:358-362` and `:532-536`.
-- [ ] `statesetanimator.cpp:122`: a branch that cannot be taken. → an assert. Four unused includes of `specularlayout.hpp`.
-- [ ] Tests: `support/fakecontent.hpp`, then `cells/cellstreamer.cpp` split by the type tested; one `fillRing`; `MaterialsAhead` with a read held on
-  a second thread.
-
-## 10. The backend
-
-`components/rtxvulkan/`, `components/rtx/renderer/rendereroptions.hpp`
-
-- [ ] `instance.cpp:134-138`, `device.cpp:107-108`, `:142`: where the loader and the driver spell the maintenance extensions differently, present
-  fences the device has are lost. No such pair is known. → every spelling the loader offers, then `settleOptions`. Test: nine rows over KHR, EXT
-  and both, for the instance and the device.
-- [ ] `framering.cpp:230-267`: a report nobody collected can span a picture being written. No caller reaches it. → `isPictureOwed`, asserted, with
-  `expectAssertDies`.
-- [ ] `contentarena.cpp:89-118`, `device.cpp:299-315`: a throw on exhausted memory ends in an assert that names itself. Debug only, plausible. →
-  give the untaken blocks back, and mark idle before the first wait.
-- [ ] `bottomlevelstore.cpp:72-99`, `:285-308`, `memorypricing.cpp:72-104`, `sceneacceleration.cpp:269`, `:470-507`: the size query is written four
-  times. → `sizesOf`, `describeBottomLevelBuild`.
-- [ ] `vulkanrenderer.cpp:123-192`: the root brings DLSS up by name. → `UpscalerHost`.
-- [ ] `rendereroptions.hpp:88-97`, `rtxrun.cpp:47`, `:97`: two diagnostics named for vendors in the core. → one `mBreadcrumbs`; the backend decides
-  that the cheap record is always on.
-- [ ] Delete: `Requirements::mOwn` and its query, `Image::getMemoryBytes`, `getMemoryAlignment`, `OwedGrowth::isUnowed`, `BlockRun::getStride`,
-  `TextureArray::getSideLimit`, `SceneAcceleration::getBottomLevel`; `TextureCost` becomes three functions.
-- [ ] `groundcompositepass.cpp:96`, `wavepass.cpp:88`: a transfer-destination usage nothing needs since the blits went.
-- [ ] Tests: `RendererTest` gives interface textures and view scenes back in `TearDown`, where a failed `ASSERT` now ends in an abort at teardown
-  that hides the rest; `drain()` for 22 copies; `forEachShippedModule` for five; `RtxTextureArrayTest` owns its set-up; `frames.cpp:239` asserts
-  three reports apart.
-
-## 11. The device's four folders
-
-`components/rtxvulkan/device/`, after 10
-
-- [ ] Three includes look unused: `buffer.cpp:8`, `:11`, `image.cpp:13`. One compile each settles it.
-- [ ] `result.cpp:13`: `checkVk` asks the device for its fault, so `result` names no diagnostics.
-- [ ] `memory.cpp:18` → `buryMemory`; `image.cpp:299`, `:379` → `readImage`, `readImageFloats` and `makeStandIn` in `queue/imageread`.
-- [ ] Move the files as the layout says, and add a `FolderOrder` to `rtx/sourcetree.cpp:625` with the reason `device.cpp` stands at the root.
-- [ ] Delete the entry in `.notes/todo.md`; `docs/architecture.md` takes the order and its reason.
-
-## 12. Comments, dead code and shared fixtures
-
-Last, once names have stopped moving
-
-- [ ] `tools/omw/lint.py`, a check `doc-names`: every `` `Type::member` `` in a comment of the fork's whose type `apps/` or `components/` declares
-  names a member of it, of a base or of what it aliases. Table-tested.
-- [ ] Correct what it finds, and what it cannot see. The lists stand in the source by place: `rtx/scene/mesh.hpp:206`, `view/offscreentrace.hpp:79`,
-  `renderer/framespend.hpp:20`, `:94`, `renderer/memoryreport.hpp:40`, `:79`, `rtx/shaders/gbuffer.h:83`, `scene.h:376`, `:1224`, `look.h:290`,
-  `:1171`, `visibility.h:172`; `mirror/shading.hpp:60`, `:68`, `chainkeys.hpp:43`, `chainkeys.cpp:37`, `sceneextractor.hpp:380`,
-  `sceneextractor.cpp:424`, `materialresolver.hpp:77`, `statesetanimator.hpp:196`, `:213`, `meshreader.hpp:46`, `cells/held.hpp:199`, `:228`,
-  `:350`, `cellplacer.hpp:273`; `rtxvulkan/device/requirements.hpp:41`, `:106`, `requirements.cpp:185`, `memory/contentarena.hpp:25`,
-  `owedgrowth.hpp:13`, `slottable.hpp:130` (an assert that does not stand there), `formats.hpp:179`; `texture/groundcompositepass.hpp:22-44`,
-  `texturearrival.hpp:50`, `:65`, `texture.hpp:177`, `:232`, `:343`, `memorypricing.hpp:11`, `frame/framestep.hpp:12`, `display/displaychain.hpp:118`,
-  `bloompass.hpp:71`, `gui/guitextures.hpp:51`, `:136`, `upscale/dlssupscaler.hpp:157`, `scene/sceneacceleration.hpp:308`;
-  `myguirtx/paintedmirror.hpp:24`, `slottexture.hpp:79`; `mwrender/rtx/rtxrun.hpp:106`; `platform/gpuwin32.cpp:5`; in `rtxtool`,
-  `model/benchrun.cpp:79`, `:106`, `measurewindow.hpp:55`, `benchrecord.hpp:227`, `:297`, `tourwatch.hpp:183`; in the tests,
-  `memory/memory.cpp:372`, `:595`, `frames.cpp:329`, and in rtxtool's own, `compare.cpp:214`, `:279`, `model/benchrecord.cpp:154`,
-  `options.cpp:485`; and by the script: `rtx/scene/refusal.hpp:46`, `rtxvulkan/display/bloompass.cpp:65`, `scene/bottomlevelstore.hpp:151`,
-  `shaders/lib/bindings.glsl:468`, `geometry.glsl:206`, `shaders/shared/tone.h:74`, `trace/denoise/atrouslevel.glsl:73`,
-  `texture/groundcompositepass.hpp:44`, `upscale/dlssupscaler.hpp:121`, `upscaler.hpp:84`; `rtxtool/cameradriver.cpp:415`, `session.cpp:490`,
-  `stopwriter.cpp:259`; reworded, `mwrender/rtx/viewschedule.hpp:68`, `:85`, `mirror/sceneextractor.cpp:56`; in the tests,
-  `rtx/mirror/cells/cellstreamer.cpp:1580`, `mirror/extractor/particles.cpp:483`, `rtx/scene/scenedesc.cpp:560`, `:2021`,
-  `rtx/support/fallbackseed.cpp:131`, `rtxvulkan/pipeline/tracepipeline.cpp:115`, `trace/visibility/fog.cpp:1420`.
-- [ ] **Upstream** `components/platform/platform.hpp:6`: `init` also tunes the heap, on both systems.
-- [ ] `lib/fog.glsl:85`, `:176`: `FogSources::mSunlit` is never read. → delete it.
-- [ ] `upscale/fsrcallbacks.glsl:407-414`: `LoadNewLocks` is compiled by no pass. → keep it, and say there that the file holds the SDK's whole set
-  so it can be compared with the next one.
-- [ ] Shader tests: `SpecularWall` in `light.cpp` for three copies (`:2197`, `:2278`, `:2367`); `addFourLamps` in the visibility fixture for
-  `specular.cpp:68`, `shadow.cpp:802` and `pane.cpp:62`.
+Every item is done, changed or declined, as said above.
