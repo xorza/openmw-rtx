@@ -2,7 +2,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <iterator>
 #include <memory>
 #include <random>
@@ -51,28 +50,16 @@ namespace Rtx
     namespace
     {
         /// One image of four texels, in the plain spelling the sky's own decks are stored in.
-        osg::ref_ptr<osg::Image> makeSheetImage(std::array<std::uint8_t, 16> bytes)
+        osg::ref_ptr<osg::Image> makeSheetImage(const std::array<std::uint8_t, 16>& bytes)
         {
-            osg::ref_ptr<osg::Image> image = Testing::makeImage("sheet.dds", 2, 2);
-
-            for (std::size_t at = 0; at < bytes.size(); ++at)
-                image->data()[at] = bytes[at];
-
-            return image;
+            return Testing::makeImageOf("sheet.dds", 2, 2, GL_RGBA, bytes);
         }
 
         /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four file of DX10 BC7 in
         /// `spelling`, as OpenSceneGraph hands one over.
         osg::ref_ptr<osg::Image> makeBc7Sheet(GLenum spelling = GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM)
         {
-            const std::array<std::byte, 16> block = Testing::sharedBc7Block();
-            auto* const data = new std::uint8_t[block.size()];
-            std::memcpy(data, block.data(), block.size());
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName("sheet.dds");
-            image->setImage(
-                4, 4, 1, static_cast<GLint>(spelling), spelling, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            return image;
+            return Testing::makeImageOf("sheet.dds", 4, 4, spelling, Testing::fileBytesOf(Testing::sharedBc7Block()));
         }
 
         /// A loose texel is read in the order its format states the colours, in either encoding: a

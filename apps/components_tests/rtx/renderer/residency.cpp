@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>
@@ -18,6 +20,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/common/holdtier.hpp>
@@ -48,23 +51,8 @@ namespace Rtx
         /// texel and sixteen a block, so it is priced as an RGBA8 one of half its side.
         osg::ref_ptr<osg::Image> chainOf(const std::string& name, const std::uint32_t side)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName(name);
-            osg::Image::MipmapDataType offsets;
-            std::uint64_t bytes = 0;
-            for (std::uint32_t level = 0; (side >> level) > 0; ++level)
-            {
-                if (level > 0)
-                    offsets.push_back(static_cast<std::uint32_t>(bytes));
-                const std::uint64_t blocks = std::max<std::uint64_t>((side >> level) / 4, 1);
-                bytes += blocks * blocks * 16;
-            }
-            auto* data = new std::uint8_t[bytes]{};
-            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_UNSIGNED_BYTE, data,
-                osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(offsets);
-            return image;
+            return Testing::makeBlockChain(name, side, side, static_cast<std::uint32_t>(std::bit_width(side)),
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
         }
 
         /// A scene residency plans for over a device with no card, and the holds a test takes on it.

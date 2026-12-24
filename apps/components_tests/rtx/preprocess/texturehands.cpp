@@ -1,4 +1,5 @@
-#include <algorithm>
+#include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -81,36 +82,8 @@ namespace Rtx
         /// a byte a texel and sixteen a block.
         osg::ref_ptr<osg::Image> standingChain(const std::string& name, const std::uint32_t side)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName(name);
-            osg::Image::MipmapDataType offsets;
-            std::uint32_t bytes = 0;
-            for (std::uint32_t level = 0; (side >> level) > 0; ++level)
-            {
-                if (level > 0)
-                    offsets.push_back(bytes);
-                const std::uint32_t blocks = std::max<std::uint32_t>((side >> level) / 4, 1);
-                bytes += blocks * blocks * 16;
-            }
-            auto* const data = new std::uint8_t[bytes]{};
-            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_UNSIGNED_BYTE, data,
-                osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(offsets);
-            return image;
-        }
-
-        /// A block file of `side` in `format`, sixteen bytes a block, with its finest level alone, under `name`: one
-        /// whose chain is made.
-        osg::ref_ptr<osg::Image> oneLevel(const std::string& name, const std::uint32_t side, const GLenum format)
-        {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName(name);
-            const std::size_t blocks = std::max<std::size_t>(side / 4, 1);
-            auto* const data = new std::uint8_t[blocks * blocks * 16]{};
-            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
-                static_cast<GLint>(format), format, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            return image;
+            return Testing::makeBlockChain(name, side, side, static_cast<std::uint32_t>(std::bit_width(side)),
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
         }
 
         /// Says which thread destroyed it: what a file's image carries to tell where its last hold went.
@@ -432,12 +405,12 @@ namespace Rtx
 
             const osg::ref_ptr<const osg::Image> diffuse = Testing::makeImage("textures/classic.tga", 8, 8);
             const osg::ref_ptr<const osg::Image> specular = Testing::makeImage("textures/classic_spec.tga", 8, 8);
-            const osg::ref_ptr<const osg::Image> normal
-                = oneLevel("textures/two_n.dds", 8, GL_COMPRESSED_RED_GREEN_RGTC2_EXT);
+            const osg::ref_ptr<const osg::Image> normal = Testing::makeBlockChain(
+                "textures/two_n.dds", 8, 8, 1, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, std::array<std::uint8_t, 16>{});
             const osg::ref_ptr<const osg::Image> widened
                 = Testing::makeImage("textures/widened.tga", 256, 256, GL_RGB, GL_UNSIGNED_BYTE);
-            const osg::ref_ptr<const osg::Image> block
-                = oneLevel("textures/block.dds", 8, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT);
+            const osg::ref_ptr<const osg::Image> block = Testing::makeBlockChain(
+                "textures/block.dds", 8, 8, 1, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
             const auto asking
                 = [](const osg::ref_ptr<const osg::Image>& file, const osg::ref_ptr<const osg::Image>& partner,
                       const TextureEncoding encoding, const std::uint32_t ticket) {

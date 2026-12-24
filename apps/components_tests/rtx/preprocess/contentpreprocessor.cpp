@@ -2,7 +2,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <optional>
@@ -72,11 +71,7 @@ namespace Rtx
         /// Two by two RGBA8, as a file would arrive.
         osg::ref_ptr<osg::Image> makeImage(const std::array<std::uint8_t, 16>& bytes, const char* name)
         {
-            osg::ref_ptr<osg::Image> image = Testing::makeImage(name, 2, 2);
-            for (std::size_t at = 0; at < bytes.size(); ++at)
-                image->data()[at] = bytes[at];
-
-            return image;
+            return Testing::makeImageOf(name, 2, 2, GL_RGBA, bytes);
         }
 
         const std::array<std::uint8_t, 16> sPaint{ 255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 255, 255, 255, 255 };
@@ -92,60 +87,25 @@ namespace Rtx
         }
 
         /// `width` by `height` of loose RGBA8, mid grey and opaque, with no chain.
-        osg::ref_ptr<osg::Image> makeLoose(std::int32_t width, std::int32_t height)
+        osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height)
         {
-            osg::ref_ptr<osg::Image> image = Testing::makeImage("textures/tx_loose.dds", width, height);
-            std::memset(image->data(), 128, image->getTotalSizeInBytes());
-            return image;
+            return Testing::makeFlatImage("textures/tx_loose.dds", width, height, 128);
         }
 
         /// `width` by `height` of BC1 with `levels` levels, every block a black opaque one, as a file lays
         /// its levels back to back.
         osg::ref_ptr<osg::Image> makeBc1(std::uint32_t width, std::uint32_t height, std::uint32_t levels)
         {
-            const TexelLayout layout = layoutOf(TextureFormat::Bc1RgbaSrgb);
-            osg::Image::MipmapDataType offsets;
-            std::size_t bytes = 0;
-            for (std::uint32_t level = 0; level < levels; ++level)
-            {
-                if (level > 0)
-                    offsets.push_back(static_cast<std::uint32_t>(bytes));
-                bytes += layout.levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
-            }
-            auto* data = new std::uint8_t[bytes]();
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
-                GL_COMPRESSED_RGB_S3TC_DXT1_EXT, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, GL_UNSIGNED_BYTE, data,
-                osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(offsets);
-            image->setFileName("textures/tx_block.dds");
-            return image;
+            return Testing::makeBlockChain("textures/tx_block.dds", width, height, levels,
+                GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{});
         }
 
         /// `width` by `height` of BC7 in its sRGB spelling with `levels` levels, every block the shared one
         /// (`Testing::sharedBc7Block`), as a file lays its levels back to back.
         osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels)
         {
-            const TexelLayout layout = layoutOf(TextureFormat::Bc7Srgb);
-            osg::Image::MipmapDataType offsets;
-            std::size_t bytes = 0;
-            for (std::uint32_t level = 0; level < levels; ++level)
-            {
-                if (level > 0)
-                    offsets.push_back(static_cast<std::uint32_t>(bytes));
-                bytes += layout.levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
-            }
-            const std::array<std::byte, 16> block = Testing::sharedBc7Block();
-            auto* data = new std::uint8_t[bytes];
-            for (std::size_t at = 0; at < bytes; ++at)
-                data[at] = std::to_integer<std::uint8_t>(block[at % block.size()]);
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
-                GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_UNSIGNED_BYTE, data,
-                osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(offsets);
-            image->setFileName("textures/tx_bc7.dds");
-            return image;
+            return Testing::makeBlockChain("textures/tx_bc7.dds", width, height, levels,
+                GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Testing::fileBytesOf(Testing::sharedBc7Block()));
         }
 
         /// **One rule names the form of every chain** (`ChainPass::formOf`), which a run and `shapeOfFile` both read.
@@ -673,14 +633,10 @@ namespace Rtx
         /// A 2x2 RGBA8 image of `sPaint` carrying a 1x1 second level of `second`.
         osg::ref_ptr<osg::Image> makeChained(const std::uint8_t second)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            auto* data = new std::uint8_t[20];
-            std::copy(sPaint.begin(), sPaint.end(), data);
-            std::fill_n(data + 16, 4, second);
-            image->setImage(2, 2, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(osg::Image::MipmapDataType{ 16 });
-            image->setFileName("painted.dds");
-            return image;
+            std::array<std::uint8_t, 20> bytes{};
+            std::ranges::copy(sPaint, bytes.begin());
+            std::fill_n(bytes.begin() + 16, 4, second);
+            return Testing::makeImageOf("painted.dds", 2, 2, GL_RGBA, bytes, { 16 });
         }
 
         /// **A file is keyed on its texels and not on its name** (`hashFile`): the same texels under another name

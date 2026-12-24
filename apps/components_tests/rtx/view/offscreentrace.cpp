@@ -1,6 +1,6 @@
 #include <algorithm>
+#include <array>
 #include <cstdint>
-#include <cstring>
 #include <numbers>
 #include <utility>
 #include <vector>
@@ -26,6 +26,7 @@
 #include <apps/components_tests/rtx/support/countingrenderer.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/mirror/released.hpp>
 #include <components/rtx/mirror/walkcontext.hpp>
@@ -360,12 +361,8 @@ namespace Rtx
             SceneIdentities identities;
             Released releasing;
 
-            const std::uint8_t bytes[] = { 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-            osg::ref_ptr<osg::Image> file = new osg::Image;
-            auto* data = new std::uint8_t[sizeof(bytes)];
-            std::memcpy(data, bytes, sizeof(bytes));
-            file->setImage(2, 2, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            file->setFileName("textures/tx_rain.dds");
+            const osg::ref_ptr<osg::Image> file = Testing::makeImageOf("textures/tx_rain.dds", 2, 2, GL_RGBA,
+                std::array<std::uint8_t, 16>{ 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
             osg::ref_ptr<osg::Geometry> subject = Testing::makeQuad();
             Testing::paint(*subject->getOrCreateStateSet(), *file);
 
