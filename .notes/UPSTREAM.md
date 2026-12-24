@@ -434,6 +434,8 @@ and upstream's two Lua storage tests writing there.
     (`SDLUtil::gamepadButtonLabel`);
   - the mouse's relative motion is SDL's own, unscaled by the pixel density (`SDLUtil::packagePointerMotion`), so the
     camera turns as far on a scaled display as on another;
+  - a change of window mode waits for the window to leave fullscreen, and a window holds a display mode in exclusive
+    fullscreen alone, never one of a display it left (`SDLUtil::setVideoMode`);
   - a Lua cursor is sized in the frame's pixels (`Presentation::shownScale`);
   - where Wayland refuses relative mode and warps, the pointer goes unwrapped (`InputWrapper::mWarpMovesPointer`);
   - a hidden, minimized or occluded window draws nothing and pauses, read from the window's flags
