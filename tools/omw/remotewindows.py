@@ -21,10 +21,9 @@ from xml.sax.saxutils import escape
 
 from omw import remoterun
 from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
+from omw.remotehost import SSH
 from omw.remoterun import RunFolder
 from omw.system import ROOT, Refusal, output, run, status
-
-SSH = ("-o", "BatchMode=yes")
 
 # Where the trees' clones stand on the host, from the user's profile: **a clone a tree of this desk, under its folder's
 # name**, so two trees' commits each build in a folder of their own and an A/B of them builds neither again.

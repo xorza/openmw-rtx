@@ -5,23 +5,20 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from unittest import mock
 
 from omw import remote as remote_module
-from omw.remote import (
-    EnvSplit,
+from omw import remotelinux, remoterun, remotewindows
+from omw.exitstatus import ExitStatus
+from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
+from omw.remote import EnvSplit, make_parents, remote_line, split_env
+from omw.remotelinux import (
     Staged,
     build_refusal,
     lacking,
     linked,
-    make_parents,
-    remote_line,
     remote_script,
     sonames,
-    split_env,
     sweep_script,
     through_bash,
 )
-from omw import remoterun, remotewindows
-from omw.exitstatus import ExitStatus
-from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
 from omw.remoterun import RunFolder, clear
 from omw.remotewindows import (
     WindowsRun,
@@ -262,10 +259,10 @@ class RemoteScriptTest(unittest.TestCase):
             build = mock.Mock(dir=root / "tree" / "out" / "release", flavour="release")
             with (mock.patch.object(remote_module, "require", side_effect=lambda name, _why: name),
                   mock.patch.object(remote_module.subprocess, "run", side_effect=subprocess_run),
-                  mock.patch.object(remote_module, "run", side_effect=run),
-                  mock.patch.object(remote_module, "output", side_effect=output),
-                  mock.patch.object(remote_module, "_build", return_value=Staged(root / "staged", None, "")),
-                  mock.patch.object(remote_module, "_stage_libraries"),
+                  mock.patch.object(remotelinux, "run", side_effect=run),
+                  mock.patch.object(remotelinux, "output", side_effect=output),
+                  mock.patch.object(remotelinux, "_build", return_value=Staged(root / "staged", None, "")),
+                  mock.patch.object(remotelinux, "_stage_libraries"),
                   mock.patch.object(remoterun.uuid, "uuid4", return_value=mock.Mock(hex="0123456789abcdef")),
                   mock.patch("builtins.print")):
                 code = remote_module.remote(build, ["deck@h", "shot", f"--out={root}/cand/shots",
