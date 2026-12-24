@@ -245,6 +245,10 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   after a minute is refused. Refused: asking `query user` or `tasklist` whether somebody is logged on, whose words are the host's language,
   whose answers took minutes there, and which know nothing of a battery setting.
 
+- **A member a header initializes is made by a named function, and the gate refuses a lambda there.** MSVC numbered the test content's lambdas
+  by the source that included the header, seen in the objects' symbols, and the linker kept one definition a number. Refused: the fixture
+  back in one source, which leaves the next header to find it again on Windows alone.
+
 ## Found and not planned
 
 - `BufferPool` may keep up to 256 MiB free after a burst of loading. No measurement shows that it matters, and letting go costs allocations while
@@ -280,6 +284,9 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   the root of the tests' `device/`.
 - **Comments, dead code and shared fixtures (12).** `addFourLamps` stood in the visibility fixture already, an earlier batch's.
   `gpuwin32.cpp` keeps `<Windows.h>` and says why, as `userhomewin32.cpp` does.
+
+- **The shared test content (9).** Its models are made by named functions, as two tests failed on Windows with the lambdas moved into a header
+  as they stood. The two other headers that made a member so, each with one lambda and no fault, changed with it.
 
 ## Declined
 
