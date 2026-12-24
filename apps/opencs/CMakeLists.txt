@@ -330,7 +330,9 @@ target_sources(
         view/widget/scenetoolvertexpaintbrush.cpp
         view/world/bodypartcreator.cpp
         view/world/cellcreator.cpp
+        view/world/checkableheaderview.cpp
         view/world/colordelegate.cpp
+        view/world/columnselectordialog.cpp
         view/world/creator.cpp
         view/world/datadisplaydelegate.cpp
         view/world/dialoguecreator.cpp
@@ -461,7 +463,9 @@ target_sources(
                 view/widget/scenetoolvertexpaintbrush.hpp
                 view/world/bodypartcreator.hpp
                 view/world/cellcreator.hpp
+                view/world/checkableheaderview.hpp
                 view/world/colordelegate.hpp
+                view/world/columnselectordialog.hpp
                 view/world/creator.hpp
                 view/world/datadisplaydelegate.hpp
                 view/world/dialoguecreator.hpp
