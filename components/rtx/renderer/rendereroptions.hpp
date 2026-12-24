@@ -86,15 +86,11 @@ namespace Rtx
         /// submit that never finished. Each costs the overlap of the CPU with the GPU.
         bool mWatchSubmits = false;
 
-        /// Whether the queue writes a buffer marker at each zone it passes, so a lost device names
-        /// the last zone each stage reached (AMD's markers, which RADV has too): two writes a zone,
-        /// which cost nothing a bench can see, so on in every build.
-        bool mMarkers = true;
-
-        /// The same through NVIDIA's checkpoints, which the driver keeps for every command buffer
-        /// that sets one: on where the build validates, and asked for by name in any other
-        /// (`OPENMW_RTX_BREADCRUMBS`), so a shipped build can report where its device was lost.
-        bool mCheckpoints = sValidationByDefault;
+        /// Whether the device records the zones it passes even where the record costs the frame, so a lost device
+        /// names the last zone each stage reached: on where the build validates, and asked for by name in any other
+        /// (`OPENMW_RTX_BREADCRUMBS`), so a shipped build can report where its device was lost. A record that costs
+        /// nothing a bench can see is kept whatever this says.
+        bool mBreadcrumbs = sValidationByDefault;
     };
 
     /// What a run decides once of how the renderer works: the knobs the frames are traced under,

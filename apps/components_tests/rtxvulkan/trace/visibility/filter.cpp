@@ -793,9 +793,7 @@ namespace Rtx::Testing
                         // host's work on one frame stands beside the device's on the one before.
                         mRenderer.collectFrame();
                     }
-                    while (mRenderer.finishFrame().has_value())
-                    {
-                    }
+                    drain();
                     mProbe.readComposite(mRead);
                     for (std::size_t pixel = 0; pixel < mSums.size(); ++pixel)
                     {

@@ -20,6 +20,7 @@ namespace Rtx
 {
     class Device;
     class GpuTimer;
+    class UpscalerHost;
 
     /// Whether a menu offers DLSS under `availability`: where it runs, or where every fact holds and
     /// nothing tried it.
@@ -37,11 +38,8 @@ namespace Rtx
     class Upscaler
     {
     public:
-        /// @param availability whether DLSS runs here, which the renderer looked for once.
-        /// @param application what NGX is told of the application, which outlives this; null in a
-        ///        run that never asked for DLSS.
-        Upscaler(const Device& device, UpscalerChoice choice, DlssAvailability availability,
-            const Dlss::Application* application);
+        /// @param host the run's choice and what its runtime was told, which outlives this.
+        Upscaler(const Device& device, const UpscalerHost& host);
 
         Upscaler(const Upscaler&) = delete;
         Upscaler& operator=(const Upscaler&) = delete;
@@ -120,8 +118,7 @@ namespace Rtx
     private:
         using Backend = std::variant<NoUpscaler, FsrUpscaler, DlssUpscaler>;
 
-        static Backend makeBackend(const Device& device, UpscalerChoice choice, DlssAvailability& availability,
-            const Dlss::Application* application);
+        static Backend makeBackend(const Device& device, const UpscalerHost& host, DlssAvailability& availability);
 
         /// Before the backend, which the constructor makes it Ready by.
         DlssAvailability mDlss;

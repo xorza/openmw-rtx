@@ -37,7 +37,6 @@ namespace Rtx
         /// @param usage what the blocks are for.
         BlockRun(const Device& device, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
             std::string_view name);
-        std::uint32_t getStride() const { return mStride; }
 
         /// Bytes one whole block occupies, which is what every block is made at.
         VkDeviceSize getBlockBytes() const { return VkDeviceSize{ mBlockSize } * mStride; }

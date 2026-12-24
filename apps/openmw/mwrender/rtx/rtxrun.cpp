@@ -39,13 +39,13 @@ namespace MWRender
         const Rtx::SamplingSwitches& sampling = run.mProfile.mReconstruction.mSampling;
         const MirrorKnobs& mirror = setup.mMirror;
         return std::format(
-            "backend {}, window {}, validation {}{}, markers {}, checkpoints {}, upscale {} by {}, {}, {}, "
+            "backend {}, window {}, validation {}{}, breadcrumbs {}, upscale {} by {}, {}, {}, "
             "distant statics {}, groundcover {}, {}, {}, environment maps {}, "
             "kernels {}, content store {}, video memory {}, resource caches {}, a build that {}validates by default",
             sRtxBackendNames.name(setup.mBackend), setup.mHeadless ? "hidden" : "shown",
             Rtx::sValidationNames.name(validation.mLevel), validation.mWatchSubmits ? " with every submit watched" : "",
-            validation.mMarkers ? "on" : "off", validation.mCheckpoints ? "on" : "off",
-            Rtx::sUpscaleNames.name(run.mProfile.mUpscale), Rtx::sUpscalerNames.name(run.mProfile.mUpscaler),
+            validation.mBreadcrumbs ? "on" : "off", Rtx::sUpscaleNames.name(run.mProfile.mUpscale),
+            Rtx::sUpscalerNames.name(run.mProfile.mUpscaler),
             describeIndirectLight(sampling.mIndirect, sampling.mBounceRays), describeReach(mirror.mReach),
             mirror.mDistantStatics ? std::format("on, min size {}", mirror.mMinSize) : std::string("off"),
             mirror.mGroundcoverReach > 0.0f
@@ -94,7 +94,7 @@ namespace MWRender
         if (askedFor("OPENMW_RTX_GPU_VALIDATION"))
             validation.mLevel = Rtx::ValidationLevel::Gpu;
         validation.mWatchSubmits = validation.mWatchSubmits || askedFor("OPENMW_RTX_WATCH_SUBMITS");
-        validation.mCheckpoints = validation.mCheckpoints || askedFor("OPENMW_RTX_BREADCRUMBS");
+        validation.mBreadcrumbs = validation.mBreadcrumbs || askedFor("OPENMW_RTX_BREADCRUMBS");
         return validation;
     }
 

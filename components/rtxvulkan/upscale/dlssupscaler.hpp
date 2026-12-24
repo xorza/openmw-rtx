@@ -64,9 +64,8 @@ namespace Rtx
         static DlssAvailability availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders);
 
         /// Throws `UpscalerRefused`, naming why, where the driver, the card or the library refuses.
-        /// @param application what NGX is told of the application, which outlives this; null in a
-        ///        run that never asked for DLSS, whose device is no candidate and is refused first.
-        DlssUpscaler(const Device& device, const Dlss::Application* application);
+        /// @param application what NGX is told of the application, which outlives this.
+        DlssUpscaler(const Device& device, const Dlss::Application& application);
         ~DlssUpscaler();
 
         /// What this backend is, and what the frame is told of it (`Upscaler`): it reads no mask of the trace's and
@@ -146,7 +145,7 @@ namespace Rtx
         /// after it stands less the stats before, so a feature standing beside it is not counted.
         VkDeviceSize makeAndMeasure(Upscale mode, VkExtent2D render, VkExtent2D output, std::unique_ptr<Targets>& into);
 
-        static std::unique_ptr<Context> makeContext(const Device& device, const Dlss::Application* application);
+        static std::unique_ptr<Context> makeContext(const Device& device, const Dlss::Application& application);
 
         const Device& mDevice;
 

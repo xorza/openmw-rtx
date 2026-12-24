@@ -161,13 +161,12 @@ namespace Rtx
                 .mExtensions = sPresentFences,
                 .mNeeds = sMaintainedSwapchain,
                 .mFeature = &sPresentFencesFeature },
-            // The same before its promotion, whose structures are the promoted ones under another
-            // name; `Device` takes it only where the promoted spelling is not offered, since both would
-            // chain the one feature structure twice.
+            // The same before its promotion, whose structures are the promoted ones under another name.
             OptionalExtensions{ .mOption = DeviceOption::PresentFencesExt,
                 .mExtensions = sPresentFencesExt,
                 .mNeeds = sMaintainedSwapchainExt,
-                .mFeature = &sPresentFencesFeature },
+                .mFeature = &sPresentFencesFeature,
+                .mYieldsTo = DeviceOption::PresentFences },
             // An id on each present, which is what a wait for one names. Read only for the wait.
             OptionalExtensions{ .mOption = DeviceOption::PresentIds,
                 .mExtensions = sPresentIds,

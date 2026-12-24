@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -41,6 +42,22 @@ namespace Rtx
         std::vector<ModuleBinding> bindingsOf(const char* module)
         {
             return interfaceOf(module).mBindings;
+        }
+
+        /// Calls `visit` with the name and the words of every module the build ships, which are some.
+        template <std::invocable<const std::string&, const std::vector<std::uint32_t>&> Visit>
+        void forEachShippedModule(Visit&& visit)
+        {
+            std::size_t modules = 0;
+            for (const std::filesystem::directory_entry& entry :
+                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
+            {
+                if (entry.path().extension() != ".spv")
+                    continue;
+                ++modules;
+                visit(Files::pathToUnicodeString(entry.path().filename()), readSpirv(entry.path()));
+            }
+            EXPECT_GT(modules, 0u) << "no module in " << OPENMW_RTX_SHADER_DIR;
         }
 
         /// **A module's bindings are read as its GLSL declares them**: the pane filter's seven images
@@ -87,15 +104,7 @@ namespace Rtx
             } };
 
             std::vector<std::string> found;
-            std::size_t modules = 0;
-            for (const std::filesystem::directory_entry& entry :
-                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
-            {
-                if (entry.path().extension() != ".spv")
-                    continue;
-
-                ++modules;
-                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+            forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
                 std::size_t sites = 0;
                 for (std::size_t at = 5; at < words.size(); at += words[at] >> 16)
                 {
@@ -104,16 +113,14 @@ namespace Rtx
                         ++sites;
                 }
 
-                const std::string name = Files::pathToUnicodeString(entry.path().filename());
                 std::size_t ceiling = 1;
                 for (const auto& [module, held] : sHeld)
                     if (name == module)
                         ceiling = held;
                 if (sites > ceiling)
                     found.push_back(name + ": " + std::to_string(sites) + " over " + std::to_string(ceiling));
-            }
+            });
 
-            ASSERT_GT(modules, 0u) << "no module in " << OPENMW_RTX_SHADER_DIR;
             for (const std::string& module : found)
                 ADD_FAILURE() << module << " places that start a ray query";
         }
@@ -127,13 +134,7 @@ namespace Rtx
         {
             std::uint32_t lanesMost = 0;
             std::uint64_t sharedMost = 0;
-            for (const std::filesystem::directory_entry& entry :
-                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
-            {
-                if (entry.path().extension() != ".spv")
-                    continue;
-
-                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+            forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
                 std::vector<std::uint64_t> bytes(words[3], 0);
                 std::vector<std::uint64_t> values(words[3], 0);
                 std::vector<std::uint32_t> pointees(words[3], 0);
@@ -173,7 +174,7 @@ namespace Rtx
                     }
                 });
                 sharedMost = std::max(sharedMost, shared);
-            }
+            });
 
             EXPECT_EQ(lanesMost, sWorkgroupLanesFloor);
             EXPECT_EQ(sharedMost, sSharedMemoryFloor);
@@ -216,13 +217,7 @@ namespace Rtx
             ASSERT_EQ(sSpelled.size(), sStorageFormats.size());
 
             std::array<bool, sStorageFormats.size()> stored{};
-            for (const std::filesystem::directory_entry& entry :
-                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
-            {
-                if (entry.path().extension() != ".spv")
-                    continue;
-
-                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+            forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
                 forEachDeclaration(words, [&](const Instruction& read) {
                     // After the result and the sampled type: `Dim`, depth, arrayed, multisampled, `Sampled`
                     // and the format.
@@ -232,12 +227,12 @@ namespace Rtx
                     const auto spelled
                         = std::ranges::find(sSpelled, static_cast<spv::ImageFormat>(read.operand(7)), &Spelled::mSpirv);
                     if (spelled == sSpelled.end())
-                        ADD_FAILURE() << Files::pathToUnicodeString(entry.path().filename())
-                                      << " stores an image in SPIR-V format " << read.operand(7) << ", which is no row";
+                        ADD_FAILURE() << name << " stores an image in SPIR-V format " << read.operand(7)
+                                      << ", which is no row";
                     else
                         stored[static_cast<std::size_t>(spelled->mStorage)] = true;
                 });
-            }
+            });
 
             for (const Shaders::StorageFormat undeclared : sStoredUndeclared)
             {
@@ -261,13 +256,7 @@ namespace Rtx
         {
             std::uint32_t most = 0;
             std::size_t accesses = 0;
-            for (const std::filesystem::directory_entry& entry :
-                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
-            {
-                if (entry.path().extension() != ".spv")
-                    continue;
-
-                const std::vector<std::uint32_t> words = readSpirv(entry.path());
+            forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
                 forEachInstruction(words, [&](const Instruction& read) {
                     // Where the memory operands start: after a load's type, result and pointer, and after a store's
                     // or a copy's two pointers. An `Aligned` mask's literal is the first that follows, as it is the
@@ -281,10 +270,9 @@ namespace Rtx
                         return;
                     ++accesses;
                     most = std::max(most, read.operand(mask + 1));
-                    EXPECT_LE(read.operand(mask + 1), sReferenceAlignment)
-                        << Files::pathToUnicodeString(entry.path().filename());
+                    EXPECT_LE(read.operand(mask + 1), sReferenceAlignment) << name;
                 });
-            }
+            });
 
             ASSERT_GT(accesses, 0u) << "no access by address in " << OPENMW_RTX_SHADER_DIR;
             EXPECT_EQ(most, sReferenceAlignment);
@@ -297,18 +285,13 @@ namespace Rtx
         TEST(RtxSpirvInterfaceTest, onlyTheTracesStagesBindItsStageImages)
         {
             std::vector<std::string> binding;
-            for (const std::filesystem::directory_entry& entry :
-                std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR))
-            {
-                if (entry.path().extension() != ".spv")
-                    continue;
-
-                const ModuleInterface read = readInterface(readSpirv(entry.path()));
+            forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
+                const ModuleInterface read = readInterface(words);
                 if (std::ranges::any_of(read.mBindings, [](const ModuleBinding& bound) {
                         return bound.mSet == Shaders::SET_CHANNELS && Shaders::isStageImage(bound.mBinding);
                     }))
-                    binding.push_back(Files::pathToUnicodeString(entry.path().filename()));
-            }
+                    binding.push_back(name);
+            });
             std::ranges::sort(binding);
 
             EXPECT_EQ(binding,

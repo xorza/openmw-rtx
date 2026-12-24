@@ -38,6 +38,13 @@ namespace Rtx
     /// no other.
     LayerAsk askOfLayer(const ValidationOptions& options);
 
+    /// What the device half of swapchain maintenance rests on, among what the loader offers: every spelling of the
+    /// surface's half it has, and the extended surface query both rest on, or nothing where it lacks either. A present
+    /// fence is the only thing that says the presentation engine has finished with an image. **Both spellings where it
+    /// has both**: the driver answers for its own, and one the loader has alone rests on nothing the device can take
+    /// (`settleOptions` takes one of them).
+    std::vector<const char*> surfaceMaintenanceAmong(std::span<const VkExtensionProperties> offered);
+
     /// A `VkInstance` and, when validation is on, the messenger and the log behind it.
     class Instance
     {

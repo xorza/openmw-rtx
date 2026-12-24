@@ -47,9 +47,6 @@ namespace Rtx
         /// Owes `bytes` from now on, in place of what was owed before; nothing where it owes to no allocator.
         void set(VkDeviceSize bytes) noexcept;
 
-        /// Whether it owes to no allocator, as made with nothing.
-        bool isUnowed() const { return mMemory == nullptr; }
-
     private:
         MemoryAllocator* mMemory = nullptr;
         VkDeviceSize mBytes = 0;

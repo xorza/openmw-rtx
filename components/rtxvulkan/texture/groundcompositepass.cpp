@@ -93,7 +93,7 @@ namespace Rtx
             ImageDescription{ .mWidth = extent,
                 .mHeight = extent,
                 .mFormat = gloss ? stored : withCurve(stored),
-                .mUsage = sWrittenTextureUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                 .mMipLevels = levelsTo1x1(extent, extent),
                 .mStorageFormat = stored },
             name);

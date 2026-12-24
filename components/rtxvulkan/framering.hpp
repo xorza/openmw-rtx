@@ -216,6 +216,9 @@ namespace Rtx
         /// after the one it was collected before.
         GrowableBuffer& pictureOf(std::uint64_t frame) { return mPictures[frame % mPictures.size()]; }
 
+        /// Whether a report nobody has taken spans the memory `frame`'s picture lands in.
+        bool isPictureOwed(std::uint64_t frame) const;
+
         /// Waits the oldest frame in flight out and puts what it came to in `mReports`.
         void finishOldest();
 

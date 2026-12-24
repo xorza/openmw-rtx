@@ -24,15 +24,20 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/channel.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/sprite.hpp>
 #include <components/rtx/shaders/visibility.h>
+#include <components/rtxvulkan/device/driverprofile.hpp>
+#include <components/rtxvulkan/device/instance.hpp>
+#include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
+#include <components/rtxvulkan/upscale/upscalerhost.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -414,7 +419,11 @@ namespace Rtx::Testing
         /// shown at, 320 by 180 at a shown 320 by 180. No device memory and no runtime of its own under either.
         TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone)
         {
-            const Upscaler none(getDevice(), UpscalerChoice::Off, DlssAvailability::NotInstalled, nullptr);
+            const DriverProfile& driver = getDevice().getPhysicalDevice().getDriver();
+            const DlssAvailability facts = driver.mNgx ? DlssAvailability::NotInstalled : DlssAvailability::NotNvidia;
+
+            const UpscalerHost off(UpscalerChoice::Off, HostFolders{});
+            const Upscaler none(getDevice(), off);
             EXPECT_EQ(none.getChoice(), UpscalerChoice::Off);
             EXPECT_EQ(none.getMasks(), UpscaleMasks::Skipped);
             EXPECT_EQ(none.getInput(), UpscalerInput::Filtered);
@@ -426,14 +435,24 @@ namespace Rtx::Testing
             const FrameExtents native = none.extentsFor(320, 180, Upscale::Off);
             EXPECT_EQ(native.mRenderWidth, 320u);
             EXPECT_EQ(native.mRenderHeight, 180u);
-            EXPECT_EQ(none.getDlss(), DlssAvailability::NotInstalled) << "no attempt made, the facts stand";
+            EXPECT_EQ(none.getDlss(), facts) << "no attempt made, the facts stand";
 
-            const Upscaler fsr(getDevice(), UpscalerChoice::Fsr, DlssAvailability::NotInstalled, nullptr);
+            const UpscalerHost chosen(UpscalerChoice::Fsr, HostFolders{});
+            const Upscaler fsr(getDevice(), chosen);
             EXPECT_EQ(fsr.getChoice(), UpscalerChoice::Fsr);
             EXPECT_EQ(fsr.getMasks(), UpscaleMasks::Written);
             EXPECT_EQ(fsr.getInput(), UpscalerInput::Filtered);
             EXPECT_EQ(fsr.getRuntimeResources(), std::nullopt);
             EXPECT_NE(fsr.describe(), none.describe());
+
+            for (const UpscalerHost* const host : { &off, &chosen })
+            {
+                EXPECT_TRUE(host->instanceExtensions().empty()) << "extensions asked for a runtime no run drives";
+                EXPECT_TRUE(
+                    host->deviceExtensions(
+                            mHarness.mInstance->getHandle(), getDevice().getPhysicalDevice().getHandle(), driver)
+                        .empty());
+            }
         }
     }
 }

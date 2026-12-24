@@ -174,8 +174,7 @@ namespace Rtx
         /// (`TEXTURE_WRAP_SHIFT`).
         TextureWrap getWrap() const { return mWrap; }
 
-        /// What the texture keeps on the device, its companion included: `TextureCost::standing` of what it was made
-        /// as.
+        /// What the texture keeps on the device, its companion included.
         VkDeviceSize getBytes() const { return mBytes; }
 
     private:
@@ -203,7 +202,7 @@ namespace Rtx
         TextureSourceBytes mBySource;
 
         /// The canvases the scene's composites are baked on and the blocks they are encoded through, beside the slots
-        /// (`priceCanvas`, `priceBlocks`): nought until the first composite stands.
+        /// (`canvasBytes`, `canvasBlockBytes`): nought until the first composite stands.
         VkDeviceSize mCanvasBytes = 0;
     };
 
@@ -291,9 +290,6 @@ namespace Rtx
 
         /// What the array actually stands.
         const TexturesHeld& getHeld() const { return mHeld; }
-
-        /// The most texels a side the device takes of every image a texture is made as.
-        std::uint32_t getSideLimit() const { return mSideLimit; }
 
     private:
         /// One slot of the array: the texture standing in it, or none, and it draws the stand-in, which stands once

@@ -148,9 +148,6 @@ namespace Rtx
         /// scene's report.
         std::uint64_t getRebuildCount() const { return mRebuildCount; }
 
-        /// The bottom levels. Read by the tests and by nothing else.
-        const BottomLevelStore& getBottomLevel() const { return mBottomLevel; }
-
         /// How many instance slots the rows hold, placed or not: every slot the scene ever handed
         /// out, which the top level's packing reads and its build does not.
         std::uint32_t getInstanceSlots() const { return static_cast<std::uint32_t>(mRowTable.size()); }

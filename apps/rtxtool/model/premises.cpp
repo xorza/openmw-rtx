@@ -217,11 +217,10 @@ namespace RtxTool
         {
             // `level` is said as the renderer answered it (`BenchHeader::mValidating`), which is what a frame pays for;
             // whether it was demanded and what an error does are the run's end and no frame's.
-            const auto& [level, shaders, abortOnError, demanded, watchSubmits, markers, checkpoints] = validation;
+            const auto& [level, shaders, abortOnError, demanded, watchSubmits, breadcrumbs] = validation;
             into.run("validatesShaders", std::format("{}", shaders == Rtx::ShaderValidation::Checked));
             into.run("watchSubmits", std::format("{}", watchSubmits), watchSubmits ? "every submit watched" : "");
-            into.run("markers", std::format("{}", markers));
-            into.run("checkpoints", std::format("{}", checkpoints));
+            into.run("breadcrumbs", std::format("{}", breadcrumbs));
         }
 
         void gather(const MWRender::MirrorKnobs& mirror, Gathered& into)

@@ -84,8 +84,8 @@ namespace Rtx
         , mSampler(makeContentSampler(device, "wave"))
         , mTwiddles(uploadTwiddles(device))
     {
-        constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
-            | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        constexpr VkImageUsageFlags usage
+            = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
         for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index)
         {

@@ -48,8 +48,8 @@
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/trace/tracemedia.hpp>
 #include <components/rtxvulkan/trace/tracepasses.hpp>
-#include <components/rtxvulkan/upscale/dlssapplication.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
+#include <components/rtxvulkan/upscale/upscalerhost.hpp>
 
 #include "framering.hpp"
 #include "frametracer.hpp"
@@ -186,9 +186,8 @@ namespace Rtx
         // Declaration order is destruction order reversed, and everything below the device is built
         // on it.
 
-        /// What NGX is told of the application, where the run may use DLSS: ahead of the instance,
-        /// whose extensions it is asked for, and outliving everything NGX is handed it with.
-        std::optional<Dlss::Application> mDlss;
+        /// Ahead of the instance, whose extensions it is asked for, and outliving the device.
+        UpscalerHost mUpscalerHost;
 
         Instance mInstance;
 

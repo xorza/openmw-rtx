@@ -111,10 +111,9 @@ namespace RtxTool
             run.mProfile.mStressOverlapMs = 8.0;
             run.mProfile.mSpecializeKernels = false;
             run.mProfile.mRadianceWidth = Rtx::RadianceWidth::Shown;
-            run.mValidation = Rtx::ValidationOptions{ .mShaders = Rtx::ShaderValidation::Skipped,
-                .mWatchSubmits = true,
-                .mMarkers = false,
-                .mCheckpoints = true };
+            run.mValidation = Rtx::ValidationOptions{
+                .mShaders = Rtx::ShaderValidation::Skipped, .mWatchSubmits = true, .mBreadcrumbs = true
+            };
             run.mMemoryBudget = 512ull * 1024 * 1024;
             run.mReservedUpscales = { Rtx::Upscale::Quality, Rtx::Upscale::Native };
             run.mPipelineCode = "code";
@@ -144,7 +143,7 @@ namespace RtxTool
         {
             constexpr std::string_view expected
                 = R"({"header": {"record": 3, "shared": ["asserts", "validation", "session", "use", "build", "device", )"
-                  R"("census", "content", "radiance", "validatesShaders", "watchSubmits", "markers", "checkpoints", )"
+                  R"("census", "content", "radiance", "validatesShaders", "watchSubmits", "breadcrumbs", )"
                   R"("backend", "standsAtChange", "steppedExpiry", "everyKernel", "maps", "hugePageShare"], )"
                   R"("asserts": true, "validation": true, "session": "remote", "use": "timed", "keepsFrames": true, )"
                   R"("turnsWeather": true, "suite": "near", "build": "OpenMW-RTX 1.0", )"
@@ -160,7 +159,7 @@ namespace RtxTool
                   R"("exposure": 1.5000, "variants": false, "holdMs": 8.000, "radiance": "shown", "landCells": 4.0, )"
                   R"("viewingDistance": 7168.0, "distantStatics": false, "minSize": 0.0125, "grassReach": 6144.0, )"
                   R"("grassDensity": 0.500, "grassLampLit": false, "digests": true, "validatesShaders": false, )"
-                  R"("watchSubmits": true, "markers": false, "checkpoints": true, "backend": "vulkan", )"
+                  R"("watchSubmits": true, "breadcrumbs": true, "backend": "vulkan", )"
                   R"("window": false, "windowPixels": [1920, 1080], "interface": false, "settled": false, )"
                   R"("standsAtChange": "shown", "memoryBudget": 536870912, "cacheBudget": 268435456, )"
                   R"("steppedExpiry": true, "contentStore": "store", "everyKernel": true, )"

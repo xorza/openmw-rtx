@@ -51,10 +51,10 @@ namespace Rtx
         /// driver offers them: `RunProfile::mZoneCounters`.
         bool mCounters = false;
 
-        /// Whether the queue marks each zone it passes with buffer markers, and with NVIDIA's
-        /// checkpoints: `ValidationOptions::mMarkers` and `mCheckpoints`.
-        bool mMarkers = false;
-        bool mCheckpoints = false;
+        /// Whether the queue keeps the record of the zones it passed that costs the driver a copy of every command
+        /// buffer, NVIDIA's checkpoints (`ValidationOptions::mBreadcrumbs`). The buffer markers, two writes a zone
+        /// that cost nothing a bench can see, are on wherever a driver has them.
+        bool mBreadcrumbs = false;
 
         /// The device extensions something besides the renderer needs of this device, asked once it is
         /// chosen and before it is made, since none can be enabled after: an upscaler's runtime. Each

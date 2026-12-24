@@ -62,6 +62,20 @@ namespace Rtx
         }
     }
 
+    std::vector<const char*> surfaceMaintenanceAmong(const std::span<const VkExtensionProperties> offered)
+    {
+        std::vector<const char*> taken;
+        if (!offers(offered, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME))
+            return taken;
+        for (const char* const spelling :
+            { VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME })
+            if (offers(offered, spelling))
+                taken.push_back(spelling);
+        if (!taken.empty())
+            taken.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
+        return taken;
+    }
+
     LayerAsk askOfLayer(const ValidationOptions& options)
     {
         LayerAsk ask;
@@ -123,25 +137,9 @@ namespace Rtx
                     [&](const char* held) { return std::strcmp(held, name.c_str()) == 0; }))
                 extensions.push_back(name.c_str());
 
-        // What the device half of swapchain maintenance rests on: a present fence is the only
-        // thing that says the presentation engine has finished with an image. Surface maintenance
-        // rests in turn on the extended surface query, and both are taken where the loader has
-        // both, so a driver without them presents as before: **in the promoted spelling where the
-        // loader has it, and in the one before its promotion where it has that alone**, as DXVK
-        // takes either.
-        if (!surfaceExtensions.empty() && offers(offered, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME))
-        {
-            const char* const maintenance = offers(offered, VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME)
-                ? VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME
-                : offers(offered, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME)
-                ? VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME
-                : nullptr;
-            if (maintenance != nullptr)
-            {
-                extensions.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
-                extensions.push_back(maintenance);
-            }
-        }
+        if (!surfaceExtensions.empty())
+            for (const char* const name : surfaceMaintenanceAmong(offered))
+                extensions.push_back(name);
 
         // Asked for wherever the loader offers it, which is every build: command-buffer labels are
         // what make a profile readable, and the release build is the one a profiler reads. Object

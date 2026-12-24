@@ -2,6 +2,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
+#include <optional>
 #include <set>
 #include <span>
 #include <string_view>
@@ -11,12 +13,20 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
 
 namespace Rtx
 {
     namespace
     {
+        VkExtensionProperties offeredAs(const std::string_view name)
+        {
+            VkExtensionProperties offered{};
+            std::ranges::copy(name, std::begin(offered.extensionName));
+            return offered;
+        }
+
         TEST(RtxRequirementsTest, versionStringSpellsThePackedVersion)
         {
             EXPECT_EQ(versionString(VK_MAKE_API_VERSION(0, 1, 4, 357)), "1.4.357");
@@ -211,7 +221,7 @@ namespace Rtx
             std::array<bool, sDeviceOptions> taken{};
             taken.fill(true);
             taken[index(DeviceOption::MemoryPriority)] = false;
-            dropUnmetNeeds(options, taken, [](const char*) { return false; });
+            settleOptions(options, taken, [](const char*) { return false; });
             EXPECT_FALSE(taken[index(DeviceOption::PresentFences)]);
             EXPECT_FALSE(taken[index(DeviceOption::PresentIds)]);
             EXPECT_FALSE(taken[index(DeviceOption::PresentWait)]);
@@ -223,7 +233,7 @@ namespace Rtx
             }
 
             taken.fill(true);
-            dropUnmetNeeds(options, taken, [](const char* name) {
+            settleOptions(options, taken, [](const char* name) {
                 return std::string_view(name) == VK_KHR_SWAPCHAIN_EXTENSION_NAME
                     || std::string_view(name) == VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME;
             });
@@ -235,18 +245,97 @@ namespace Rtx
             // **The wait falls with the id**, which a driver may offer without the wait.
             taken.fill(true);
             taken[index(DeviceOption::PresentIds)] = false;
-            dropUnmetNeeds(options, taken,
+            settleOptions(options, taken,
                 [](const char* name) { return std::string_view(name) == VK_KHR_SWAPCHAIN_EXTENSION_NAME; });
             EXPECT_FALSE(taken[index(DeviceOption::PresentWait)]);
 
             // **Uncached markers fall with the markers**, which a run that wants none leaves out.
             taken.fill(true);
             taken[index(DeviceOption::BufferMarkers)] = false;
-            dropUnmetNeeds(options, taken, [](const char*) { return false; });
+            settleOptions(options, taken, [](const char*) { return false; });
             EXPECT_FALSE(taken[index(DeviceOption::UncachedMarkers)]);
             taken.fill(true);
-            dropUnmetNeeds(options, taken, [](const char*) { return false; });
+            settleOptions(options, taken, [](const char*) { return false; });
             EXPECT_TRUE(taken[index(DeviceOption::UncachedMarkers)]);
+        }
+
+        /// **The present fences are taken in the one spelling the loader and the driver share, the promoted one where
+        /// they share both**, over what each offers: the surface's half from the loader, the swapchain's from the
+        /// driver. Two spellings taken would chain one feature structure twice, and a spelling the loader lacks took
+        /// the fences from a device that had them in the other. Settled again with the promoted spelling's feature
+        /// refused, the spelling that yielded to it stays out, as both name that one feature.
+        TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave)
+        {
+            struct Offer
+            {
+                bool mKhr = false;
+                bool mExt = false;
+            };
+            struct Row
+            {
+                Offer mLoader;
+                Offer mDriver;
+                std::optional<DeviceOption> mTaken;
+            };
+            constexpr Offer khr{ .mKhr = true, .mExt = false };
+            constexpr Offer ext{ .mKhr = false, .mExt = true };
+            constexpr Offer both{ .mKhr = true, .mExt = true };
+            constexpr DeviceOption promoted = DeviceOption::PresentFences;
+            constexpr DeviceOption before = DeviceOption::PresentFencesExt;
+            const std::array<Row, 9> rows{ {
+                { khr, khr, promoted },
+                { khr, ext, std::nullopt },
+                { khr, both, promoted },
+                { ext, khr, std::nullopt },
+                { ext, ext, before },
+                { ext, both, before },
+                { both, khr, promoted },
+                { both, ext, before },
+                { both, both, promoted },
+            } };
+
+            for (std::size_t at = 0; at < rows.size(); ++at)
+            {
+                SCOPED_TRACE(at);
+                const Row& row = rows[at];
+                std::vector<VkExtensionProperties> offered{ offeredAs(
+                    VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) };
+                if (row.mLoader.mKhr)
+                    offered.push_back(offeredAs(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME));
+                if (row.mLoader.mExt)
+                    offered.push_back(offeredAs(VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME));
+                const std::vector<const char*> enabled = surfaceMaintenanceAmong(offered);
+                EXPECT_EQ(enabled.size(), offered.size()) << "the query and every spelling the loader has";
+
+                std::array<bool, sDeviceOptions> taken{};
+                bool& takenKhr = taken[static_cast<std::size_t>(promoted)];
+                bool& takenExt = taken[static_cast<std::size_t>(before)];
+                takenKhr = row.mDriver.mKhr;
+                takenExt = row.mDriver.mExt;
+                const auto settle = [&] {
+                    settleOptions(getOptionalExtensions(), taken, [&](const std::string_view name) {
+                        return name == VK_KHR_SWAPCHAIN_EXTENSION_NAME
+                            || std::ranges::find(enabled, name) != enabled.end();
+                    });
+                };
+                settle();
+                EXPECT_EQ(takenKhr, row.mTaken == promoted);
+                EXPECT_EQ(takenExt, row.mTaken == before);
+
+                if (!takenKhr)
+                    continue;
+                takenKhr = false;
+                settle();
+                EXPECT_FALSE(takenExt) << "a spelling that yielded came back with the other's feature refused";
+            }
+
+            // Without the extended surface query, neither spelling may be enabled.
+            EXPECT_TRUE(
+                surfaceMaintenanceAmong(std::array{ offeredAs(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME) }).empty());
+            EXPECT_TRUE(
+                surfaceMaintenanceAmong(std::array{ offeredAs(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) })
+                    .empty())
+                << "the query taken for nothing";
         }
 
         /// The two directions of the table have to agree: what `requestRequiredFeatures` writes is

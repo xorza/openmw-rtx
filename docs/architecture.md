@@ -786,7 +786,8 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   tests' second devices would call through.
 - **The pipeline cache is a file named for the driver and the shaders**, checked by a header of its own before the
   driver sees it, written whole or not at all.
-- **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`).
+- **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`): the core asks for
+  breadcrumbs, and the backend keeps the record that costs nothing whatever it is asked.
 - **An owner of device objects buries them in one order, its destructor's**, and its move assignment is the destructor
   and then the move constructor (`takeOver`). Refused: a defaulted assignment, which ends members in the reverse order.
 - **`FrameRing` keeps two frames in flight.** The swapchain is made again once the drawable settles, and present fences

@@ -54,48 +54,14 @@ namespace Rtx
         }
     }
 
-    VkBuildAccelerationStructureFlagsKHR BottomLevelStore::buildFlagsOf(const StructureMotion motion)
-    {
-        // ALLOW_DATA_ACCESS is what lets a candidate's corners be fetched off the structure
-        // (`GL_EXT_ray_tracing_position_fetch`), for the test that takes or passes it.
-        constexpr VkBuildAccelerationStructureFlagsKHR every = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
-            | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_DATA_ACCESS_BIT_KHR;
-
-        // A mesh that deforms is refit, and an update has to be asked of the build that allows it. One that does
-        // not may be asked what it would come to tight, for a fraction of a per cent against the half it gives
-        // back; a refit writes back into the slack, so never both.
-        return every
-            | (motion == StructureMotion::Refit ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR
-                                                : VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
-    }
-
     ContentPrice BottomLevelStore::price(const Device& device, const StructureShape& shape)
     {
         assert(shape.mTriangles > 0 && "a structure priced over no triangles, which no structure is made of");
         const VkAccelerationStructureGeometryKHR geometry = describeCounts(shape.mVertices);
-        const VkAccelerationStructureBuildGeometryInfoKHR build{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-            .pNext = nullptr,
-            .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-            .flags = buildFlagsOf(shape.mRefits ? StructureMotion::Refit : StructureMotion::Still),
-            .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-            .srcAccelerationStructure = VK_NULL_HANDLE,
-            .dstAccelerationStructure = VK_NULL_HANDLE,
-            .geometryCount = 1,
-            .pGeometries = &geometry,
-            .ppGeometries = nullptr,
-            .scratchData = {},
-        };
-        VkAccelerationStructureBuildSizesInfoKHR sizes{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-            .pNext = nullptr,
-            .accelerationStructureSize = 0,
-            .updateScratchSize = 0,
-            .buildScratchSize = 0,
-        };
-        vkGetAccelerationStructureBuildSizesKHR(
-            device.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &shape.mTriangles, &sizes);
-        return ContentPrice{ .mBytes = sizes.accelerationStructureSize, .mAlignment = sStructureOffsetAlignment };
+        const VkAccelerationStructureBuildGeometryInfoKHR build
+            = describeBottomLevelBuild(geometry, shape.mRefits ? StructureMotion::Refit : StructureMotion::Still);
+        return ContentPrice{ .mBytes = sizesOf(device, build, shape.mTriangles).mStructure,
+            .mAlignment = sStructureOffsetAlignment };
     }
 
     VkDeviceSize BottomLevelStore::getRefitScratchBytes() const
@@ -281,32 +247,13 @@ namespace Rtx
                 : executing.mPositions.addressOf(mesh.mVertices.mOffset);
             mBuild.mGeometries[at]
                 = describeTriangles(mesh, vertices, executing.mIndices.addressOf(mesh.mIndices.mOffset));
-            mBuild.mBuilds[at] = VkAccelerationStructureBuildGeometryInfoKHR{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = buildFlagsOf(mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still),
-                .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-                .srcAccelerationStructure = VK_NULL_HANDLE,
-                .dstAccelerationStructure = VK_NULL_HANDLE,
-                .geometryCount = 1,
-                .pGeometries = &mBuild.mGeometries[at],
-                .ppGeometries = nullptr,
-                .scratchData = {},
-            };
+            mBuild.mBuilds[at] = describeBottomLevelBuild(
+                mBuild.mGeometries[at], mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still);
             const std::uint32_t triangles = mesh.getTriangleCount();
-            VkAccelerationStructureBuildSizesInfoKHR sizes{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-                .pNext = nullptr,
-                .accelerationStructureSize = 0,
-                .updateScratchSize = 0,
-                .buildScratchSize = 0,
-            };
-            vkGetAccelerationStructureBuildSizesKHR(mDevice.getHandle(),
-                VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &mBuild.mBuilds[at], &triangles, &sizes);
-            assert(sizes.accelerationStructureSize <= op.mBytes && "a structure larger than residency priced it at");
-            mBuilding[at].mSize = sizes.accelerationStructureSize;
-            mBuilding[at].mScratch = alignUp(sizes.buildScratchSize, scratchAlignment);
+            const StructureSizes sizes = sizesOf(mDevice, mBuild.mBuilds[at], triangles);
+            assert(sizes.mStructure <= op.mBytes && "a structure larger than residency priced it at");
+            mBuilding[at].mSize = sizes.mStructure;
+            mBuilding[at].mScratch = alignUp(sizes.mBuildScratch, scratchAlignment);
             mBuild.mRanges[at] = VkAccelerationStructureBuildRangeInfoKHR{
                 .primitiveCount = triangles, .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0
             };
@@ -315,8 +262,8 @@ namespace Rtx
             // build's own scratch beside it, for the rota that builds a refitted structure whole again.
             Row& row = mRows[op.mMesh];
             row.mUpdatable = mesh.mDeformed.has_value();
-            row.mUpdateScratch = row.mUpdatable ? sizes.updateScratchSize : 0;
-            row.mBuildScratch = sizes.buildScratchSize;
+            row.mUpdateScratch = row.mUpdatable ? sizes.mUpdateScratch : 0;
+            row.mBuildScratch = sizes.mBuildScratch;
             row.mRebuiltAt = executing.mPlacement;
         }
 

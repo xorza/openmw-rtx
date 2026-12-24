@@ -166,7 +166,7 @@ namespace Rtx
         PresentFences,
 
         /// The same as the extensions spelled before their promotion, which a driver of before it
-        /// offers alone: taken where the promoted spelling is not, as DXVK takes either.
+        /// offers alone: it yields to the promoted spelling, as DXVK takes either.
         PresentFencesExt,
         PresentIds,
         PresentWait,
@@ -239,6 +239,10 @@ namespace Rtx
 
         /// The feature the option is no use without, or nothing where its extensions are all it is.
         const OptionalFeature* mFeature = nullptr;
+
+        /// The other spelling of this option, taken in its place where both could be: the two name one feature
+        /// structure, and one chained twice is a cycle in `pNext`.
+        std::optional<DeviceOption> mYieldsTo{};
     };
 
     /// The push constants Vulkan 1.4 guarantees a device, which every push block is held to at
@@ -259,13 +263,15 @@ namespace Rtx
     std::span<const OptionalExtensions> getOptionalExtensions();
 
     /// Takes out of `taken` every option a need of which is neither `given` nor an extension of an
-    /// option still taken, until nothing more falls, whatever order the table lists them in.
-    /// `taken` is indexed as `options` is.
+    /// option still taken, until nothing more falls, whatever order the table lists them in, and only then every
+    /// option whose other spelling still stands (`OptionalExtensions::mYieldsTo`): a spelling whose needs are not
+    /// met takes nothing from the one whose are. `taken` is indexed as `options` is. Settled again after an option
+    /// fell, what rested on it falls too, and one that yielded stays out.
     ///
     /// @param given whether an extension is enabled whatever the options are: the instance's, and
     ///        the device's required ones.
     template <class Given>
-    void dropUnmetNeeds(const std::span<const OptionalExtensions> options, const std::span<bool> taken, Given&& given)
+    void settleOptions(const std::span<const OptionalExtensions> options, const std::span<bool> taken, Given&& given)
     {
         const auto enabled = [&](const char* const name) {
             const auto named = [&](const char* const held) { return std::string_view(held) == name; };
@@ -287,6 +293,10 @@ namespace Rtx
                 }
             }
         }
+
+        for (const OptionalExtensions& option : options)
+            if (option.mYieldsTo.has_value() && taken[static_cast<std::size_t>(*option.mYieldsTo)])
+                taken[static_cast<std::size_t>(option.mOption)] = false;
     }
 
     /// The table itself, so a test can prove its entries address distinct fields.

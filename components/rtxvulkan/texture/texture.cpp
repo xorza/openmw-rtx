@@ -314,7 +314,7 @@ namespace Rtx
         const std::array<VkBufferImageCopy, 1> regions{ wholeLevel(0, 0, VkExtent3D{ 1, 1, 1 }) };
         arrival.upload(batch.stage(std::as_bytes(std::span<const float>(texel)), StagedFor::Image), mImage, regions);
 
-        mBytes = priceColour().standing();
+        mBytes = colourBytes();
     }
 
     SetLayout TextureArray::describeLayout(const Device& device)
@@ -508,7 +508,7 @@ namespace Rtx
         if (!mCanvas.mBlocks.has_value())
         {
             mCanvas.mBlocks.emplace(GroundCompositePass::makeBlocks(mDevice, "composite blocks"));
-            mHeld.mCanvasBytes += priceBlocks().standing();
+            mHeld.mCanvasBytes += canvasBlockBytes();
         }
         const bool gloss = source == TextureSource::GroundGloss;
         std::optional<Image>& canvas = gloss ? mCanvas.mGloss : mCanvas.mAlbedo;
@@ -516,7 +516,7 @@ namespace Rtx
         {
             canvas.emplace(
                 GroundCompositePass::makeCanvas(mDevice, gloss, gloss ? "gloss canvas" : "composite canvas"));
-            mHeld.mCanvasBytes += priceCanvas().standing();
+            mHeld.mCanvasBytes += canvasBytes();
         }
     }
 

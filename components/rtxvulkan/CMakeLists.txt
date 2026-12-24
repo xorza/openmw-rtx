@@ -512,6 +512,7 @@ target_sources(
         upscale/fsrframe.cpp
         upscale/fsrupscaler.cpp
         upscale/upscaler.cpp
+        upscale/upscalerhost.cpp
         vulkanrenderer.cpp
     PUBLIC
         FILE_SET HEADERS
@@ -716,6 +717,7 @@ target_sources(
                 upscale/noupscaler.hpp
                 upscale/upscaleinputs.hpp
                 upscale/upscaler.hpp
+                upscale/upscalerhost.hpp
                 vulkanrenderer.hpp
 )
 

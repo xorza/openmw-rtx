@@ -236,8 +236,9 @@ namespace Rtx
             const std::optional<FrameResult> first = mRenderer.finishFrame();
             const std::optional<FrameResult> second = mRenderer.finishFrame();
             const std::optional<FrameResult> third = mRenderer.finishFrame();
-            ASSERT_TRUE(first.has_value() && second.has_value() && third.has_value())
-                << "three frames were in flight and fewer came back";
+            ASSERT_TRUE(first.has_value()) << "none of the three frames in flight came back";
+            ASSERT_TRUE(second.has_value()) << "one of the three frames in flight came back";
+            ASSERT_TRUE(third.has_value()) << "two of the three frames in flight came back";
             EXPECT_EQ(first->mHits, sEveryPixel) << "the wall the first frame was drawn against";
             EXPECT_EQ(second->mHits, 0u) << "the second, with the wall moved behind the eye";
             EXPECT_EQ(third->mHits, sEveryPixel) << "the third, with it moved back";
@@ -375,7 +376,7 @@ namespace Rtx
         /// of whichever frame's buffer it landed in.
         TEST_F(RtxFramesTest, aPictureInsideTheInterfaceIsNotCountedWithTheFrame)
         {
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
             mRenderer.reservePicture(sSize, sSize);
 
             mProbe.traceFrame(ahead(), FrameOptions{});
@@ -384,8 +385,6 @@ namespace Rtx
 
             EXPECT_EQ(finishedHits(), sEveryPixel) << "the frame before the picture";
             EXPECT_EQ(finishedHits(), sEveryPixel) << "the frame after it";
-
-            mRenderer.dropGuiTexture(texture);
         }
 
         /// A picture's copy arrives with the frame that carried it and never sooner, and a drain lands it at once.
@@ -394,7 +393,7 @@ namespace Rtx
         /// finished, and `finishGuiTraces` is the harness's way of not waiting for that.
         TEST_F(RtxFramesTest, aPicturesCopyArrivesWithTheFrameThatCarriedIt)
         {
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
             mRenderer.reservePicture(sSize, sSize);
             std::vector<std::uint8_t> copy(std::size_t{ sSize } * sSize * 4);
 
@@ -413,8 +412,6 @@ namespace Rtx
             EXPECT_FALSE(mRenderer.takeGuiCopy(texture, copy)) << "a new trace is a new wait";
             mRenderer.finishGuiTraces();
             EXPECT_TRUE(mRenderer.takeGuiCopy(texture, copy)) << "drained";
-
-            mRenderer.dropGuiTexture(texture);
         }
 
         /// A row appended while one copy of the rows was in flight reaches the other copy whole.
@@ -546,9 +543,7 @@ namespace Rtx
             EXPECT_EQ(still.y(), 0.0f);
             EXPECT_EQ(still.z(), 0.0f);
 
-            while (mRenderer.finishFrame().has_value())
-            {
-            }
+            drain();
         }
 
         /// **A body that arrives has not moved on its first frame**, whichever copy of the poses that frame traces:
@@ -586,9 +581,7 @@ namespace Rtx
                         << "copy " << copy << ", axis " << axis << ": the arrival moved from its bind pose";
             }
 
-            while (mRenderer.finishFrame().has_value())
-            {
-            }
+            drain();
         }
 
         /// **A pose turns a body's shading normal, read off the copy its frame posed, and a standing mesh beside it
@@ -651,9 +644,7 @@ namespace Rtx
             for (std::int32_t axis = 0; axis < 3; ++axis)
                 EXPECT_NEAR(standing[axis], leaningBack[axis], 1e-3f) << "the standing wall, axis " << axis;
 
-            while (mRenderer.finishFrame().has_value())
-            {
-            }
+            drain();
         }
 
         /// **The frame's reserve is the running mode's, and the world stays whatever it does.** Native upscaling keeps
@@ -771,10 +762,10 @@ namespace Rtx
                 return uses;
             };
 
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
             mRenderer.reservePicture(sSize, sSize);
             const auto cycle = [&] {
-                const SceneSlot doll = mRenderer.addViewScene();
+                const SceneSlot doll = addViewScene();
                 SceneDesc scene(identities);
                 scene.addInstance(MeshInstance{ .mMesh = Testing::addQuadMesh(scene, Testing::wallAt(300.0f)) });
                 const Testing::Model model = Testing::addModel(scene, VFS::Path::NormalizedView("textures/grey.dds"));
@@ -783,7 +774,7 @@ namespace Rtx
                 Testing::standerOf(mRenderer).setScene(mRenderer, doll, scene, std::span(&described, 1));
                 mProbe.tracePicture(texture, doll, ahead(), GuiTraceOptions{});
                 const std::size_t taken = memory.getLiveCount();
-                mRenderer.dropViewScene(doll);
+                dropViewScene(doll);
                 mRenderer.finishGuiTraces();
                 return taken;
             };
@@ -796,7 +787,6 @@ namespace Rtx
             EXPECT_GT(cycle(), live) << "the scene took nothing, so its release proves nothing";
             EXPECT_EQ(memory.getLiveCount(), live) << "a range outlived the scene";
             EXPECT_EQ(held(), before) << "a use held memory past the scene's release";
-            mRenderer.dropGuiTexture(texture);
         }
 
         /// A refitted structure is built whole again on a rota: the posed body built longest ago, on every placement
@@ -889,13 +879,13 @@ namespace Rtx
             SceneIdentities identities;
             // A scene of its own, because a picture's placements are deferred like its trace: the
             // world's placement would carry the picture on its own submit.
-            const SceneSlot doll = mRenderer.addViewScene();
+            const SceneSlot doll = addViewScene();
             SceneDesc scene(identities);
             const MeshIndex wall = Testing::addQuadMesh(scene, Testing::wallAt(200.0f));
             const PlacementIndex standing = scene.addInstance(MeshInstance{ .mMesh = wall });
             Testing::standerOf(mRenderer).setScene(mRenderer, doll, scene, {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
 
             mRenderer.reservePicture(sSize, sSize);
             std::vector<std::uint8_t> copy(std::size_t{ sSize } * sSize * 4);
@@ -916,9 +906,6 @@ namespace Rtx
             mRenderer.finishGuiTraces();
             ASSERT_TRUE(mRenderer.takeGuiCopy(texture, copy));
             EXPECT_EQ(copy[3], 255) << "the picture saw through the fade a later placement wrote into its copy";
-
-            mRenderer.dropGuiTexture(texture);
-            mRenderer.dropViewScene(doll);
         }
 
         /// A picture's scene is built on a batch that rides the next submit, as an arrival is:
@@ -928,7 +915,7 @@ namespace Rtx
         TEST_F(RtxFramesTest, aPictureSceneOpensWithoutASubmitAndKeepsAPictureOfTheOneItReplaced)
         {
             SceneIdentities identities;
-            const SceneSlot doll = mRenderer.addViewScene();
+            const SceneSlot doll = addViewScene();
             SceneDesc scene(identities);
             const MeshIndex wall = Testing::addQuadMesh(scene, Testing::wallAt(200.0f));
             scene.addInstance(MeshInstance{ .mMesh = wall });
@@ -938,7 +925,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(mRenderer, doll, scene, {});
             EXPECT_EQ(timeline.getNext(), opened) << "opening a picture's scene submitted";
 
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
 
             mRenderer.reservePicture(sSize, sSize);
             std::vector<std::uint8_t> copy(std::size_t{ sSize } * sSize * 4);
@@ -964,9 +951,6 @@ namespace Rtx
             mRenderer.finishGuiTraces();
             ASSERT_TRUE(mRenderer.takeGuiCopy(texture, copy));
             EXPECT_EQ(copy[3], 0) << "the replacement was not what the next picture traced";
-
-            mRenderer.dropGuiTexture(texture);
-            mRenderer.dropViewScene(doll);
         }
 
         /// A picture's scene given back is not drained: the picture recorded against it and not
@@ -976,13 +960,13 @@ namespace Rtx
         TEST_F(RtxFramesTest, aViewSceneGivenBackWithAPictureStillDeferredIsCarriedAndThenLetGo)
         {
             SceneIdentities identities;
-            const SceneSlot doll = mRenderer.addViewScene();
+            const SceneSlot doll = addViewScene();
             SceneDesc scene(identities);
             const MeshIndex wall = Testing::addQuadMesh(scene, Testing::wallAt(200.0f));
             scene.addInstance(MeshInstance{ .mMesh = wall });
             Testing::standerOf(mRenderer).setScene(mRenderer, doll, scene, {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(sSize, sSize);
+            const GuiSlot texture = addGuiTexture(sSize, sSize);
 
             mRenderer.reservePicture(sSize, sSize);
             std::vector<std::uint8_t> copy(std::size_t{ sSize } * sSize * 4);
@@ -994,7 +978,7 @@ namespace Rtx
             // Given back with the picture still deferred, and the world drawn on as if nothing
             // happened: three frames, which is more than the ring holds, so the scene's submit has
             // been waited out by the end of them and the scene has gone.
-            mRenderer.dropViewScene(doll);
+            dropViewScene(doll);
             for (std::int32_t frame = 0; frame < 3; ++frame)
             {
                 moveTo(-1000.0f + 100.0f * static_cast<float>(frame));
@@ -1006,11 +990,7 @@ namespace Rtx
             ASSERT_TRUE(mRenderer.takeGuiCopy(texture, copy)) << "the picture the drop left deferred never landed";
             EXPECT_EQ(copy[3], 255) << "the picture was traced against a scene that had gone";
 
-            while (mRenderer.finishFrame().has_value())
-            {
-            }
-
-            mRenderer.dropGuiTexture(texture);
+            drain();
         }
 
         /// **A frame a host asks for is its viewpoint with its world described over it, and its air carried on**: the

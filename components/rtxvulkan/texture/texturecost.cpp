@@ -25,22 +25,21 @@ namespace Rtx
         }
     }
 
-    TextureCost priceCanvas()
+    VkDeviceSize canvasBytes()
     {
-        return TextureCost{ .mImage = chainTexels(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT)
-                * texelBytes(TEXTURE_WRITTEN_FORMAT) };
+        return chainTexels(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT)
+            * texelBytes(TEXTURE_WRITTEN_FORMAT);
     }
 
-    TextureCost priceBlocks()
+    VkDeviceSize canvasBlockBytes()
     {
-        return TextureCost{ .mImage = BlockChain::of(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT,
-                                levelsTo1x1(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT),
-                                Shaders::BC7_BLOCK_BYTES)
-                                .mBytes };
+        return BlockChain::of(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT,
+            levelsTo1x1(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT), Shaders::BC7_BLOCK_BYTES)
+            .mBytes;
     }
 
-    TextureCost priceColour()
+    VkDeviceSize colourBytes()
     {
-        return TextureCost{ .mImage = sizeof(std::array<float, 4>) };
+        return sizeof(std::array<float, 4>);
     }
 }

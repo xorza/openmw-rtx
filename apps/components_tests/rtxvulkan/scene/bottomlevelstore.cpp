@@ -256,10 +256,12 @@ namespace Rtx
             constexpr VkBuildAccelerationStructureFlagsKHR every
                 = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
                 | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_DATA_ACCESS_BIT_KHR;
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Still),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Refit),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
+            const VkAccelerationStructureGeometryKHR geometry = describeTriangles(MeshRange{}, 0, 0);
+            const auto flagsOf
+                = [&](const StructureMotion motion) { return describeBottomLevelBuild(geometry, motion).flags; };
+            EXPECT_EQ(
+                flagsOf(StructureMotion::Still), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
+            EXPECT_EQ(flagsOf(StructureMotion::Refit), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
         }
 
         /// **A still structure is built loose where it is handed, answered tight, and copied tight where the copy is
