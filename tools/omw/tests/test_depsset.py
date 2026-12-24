@@ -11,7 +11,7 @@ from unittest import mock
 
 from omw import deps, depsset
 from omw.pins import Pin, PublishedSet
-from omw.system import Refusal
+from omw.system import BUILD_LOCK, Refusal, exclusive
 
 
 def _repository(files: dict[str, bytes]) -> Path:
@@ -214,7 +214,8 @@ class VcpkgSetTest(unittest.TestCase):
         def download(pin: Pin, file: Path) -> None:
             file.write_bytes(parts[int(pin.url[-1])])
 
-        with (mock.patch.object(deps, "DEPS", folder), mock.patch.object(deps.pins, "VCPKG_SET", published),
+        with (mock.patch.object(deps, "DEPS", folder), mock.patch.object(deps, "OUT", folder / "out"),
+              mock.patch.object(deps.pins, "VCPKG_SET", published),
               mock.patch.object(deps.fetch, "download_pin", side_effect=download) as fetched):
             # Inputs that moved since the pin, with no set of this desk's for them.
             with mock.patch.object(deps, "set_digest", return_value="b" * 16), self.assertRaisesRegex(
@@ -231,7 +232,7 @@ class VcpkgSetTest(unittest.TestCase):
             self.assertEqual(fetched.call_count, 0)
             self.assertTrue((held / deps.TRIPLET / "b").is_dir())
             self.assertEqual(deps.held_set(), "b" * 16)
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), ["vcpkg-set"])
+            self.assertEqual(sorted(path.name for path in folder.glob("vcpkg-set*")), ["vcpkg-set"])
 
             # The pinned set, its parts fetched in order, joined, unpacked, put at the one path, and the set
             # held before put back under its own digest.
@@ -242,7 +243,7 @@ class VcpkgSetTest(unittest.TestCase):
                 self.assertEqual(len((found / "installed" / deps.TRIPLET / "lib" / "z.lib").read_bytes()), 3000)
                 self.assertEqual([call.args[0].url[-1] for call in fetched.call_args_list], ["0", "1", "2"])
                 self.assertEqual(deps.held_set(), "a" * 16)
-                self.assertEqual(sorted(path.name for path in folder.iterdir()),
+                self.assertEqual(sorted(path.name for path in folder.glob("vcpkg-set*")),
                                  ["vcpkg-set", f"vcpkg-set-{'b' * 16}"], "a part stayed, or the old set went")
                 self.assertTrue((folder / f"vcpkg-set-{'b' * 16}" / deps.TRIPLET / "b").is_dir())
                 self.assertEqual(deps.vcpkg_set(), found)
@@ -263,6 +264,64 @@ class VcpkgSetTest(unittest.TestCase):
             with mock.patch.object(deps, "set_digest", return_value="b" * 16):
                 deps.vcpkg_set()
             self.assertTrue((held / deps.TRIPLET / "new").is_dir())
+
+    def test_a_set_put_in_place_is_newer_than_what_was_built_from_the_last(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        header = Path(deps.TRIPLET) / "include" / "zlib.h"
+        for digest in ("a" * 16, "b" * 16):
+            waiting = folder / f"vcpkg-set-{digest}" / header
+            waiting.parent.mkdir(parents=True)
+            waiting.write_text(digest)
+            os.utime(waiting, (1_000_000_000, 1_000_000_000))
+        if not deps.WINDOWS:
+            # A link that points nowhere is no file to date.
+            (folder / f"vcpkg-set-{'b' * 16}" / "libz.so").symlink_to("libz.so.1")
+        with mock.patch.object(deps, "DEPS", folder), mock.patch.object(deps, "OUT", folder / "out"):
+            for digest, now in (("a" * 16, 2_000_000_000.0), ("b" * 16, 2_000_000_100.0), ("a" * 16, 2_000_000_200.0)):
+                with (self.subTest(digest=digest, now=now), mock.patch.object(deps, "set_digest", return_value=digest),
+                      mock.patch.object(deps.time, "time", return_value=now)):
+                    held = deps.vcpkg_set().parent / header
+                    self.assertEqual(held.read_text(), digest)
+                    self.assertEqual(held.stat().st_mtime, now)
+
+    def test_the_set_stays_while_another_build_folder_is_written_and_the_callers_own_is_none(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        for digest in ("a" * 16, "b" * 16):
+            (folder / "deps" / f"vcpkg-set-{digest}" / deps.TRIPLET).mkdir(parents=True)
+        debug, release = folder / "debug", folder / "release"
+        for build in (debug, release):
+            build.mkdir()
+            (build / BUILD_LOCK).touch()
+        with mock.patch.object(deps, "DEPS", folder / "deps"), mock.patch.object(deps, "OUT", folder):
+            with mock.patch.object(deps, "set_digest", return_value="a" * 16):
+                deps.vcpkg_set()
+            with (exclusive(debug / BUILD_LOCK, "testing"),
+                  mock.patch.object(deps, "set_digest", return_value="b" * 16)):
+                for building in (None, release):
+                    with self.subTest(building=building), self.assertRaises(Refusal) as refused:
+                        deps.vcpkg_set(building)
+                    self.assertEqual(str(refused.exception),
+                                     f"another omw is at work in {debug}, so the dependency set it may be reading "
+                                     "cannot change: try again once it ends")
+                    self.assertEqual(deps.held_set(), "a" * 16)
+                deps.vcpkg_set(debug)
+                self.assertEqual(deps.held_set(), "b" * 16)
+                # A set built again for the held digest leaves the build that reads the held one its files, and
+                # takes its place once no build reads it.
+                export = folder / "export" / deps.TRIPLET
+                (export / "new").mkdir(parents=True)
+                deps.place_set(export, "b" * 16)
+                self.assertTrue((deps.held_set_dir() / deps.TRIPLET).is_dir())
+                with self.assertRaises(Refusal):
+                    deps.vcpkg_set()
+                self.assertTrue((deps.held_set_dir() / deps.TRIPLET).is_dir())
+                self.assertTrue((deps.vcpkg_set(debug) / "new").is_dir())
+            # The locks a switch took it let go.
+            with mock.patch.object(deps, "set_digest", return_value="a" * 16):
+                deps.vcpkg_set()
+            self.assertEqual(deps.held_set(), "a" * 16)
 
 
 class VcpkgRootTest(unittest.TestCase):
@@ -292,7 +351,8 @@ class VcpkgRootTest(unittest.TestCase):
             self.assertTrue((root / f"vcpkg{deps.EXE}").is_file())
             if not deps.WINDOWS:
                 self.assertTrue(os.access(root / "vcpkg", os.X_OK), "the tool cannot run")
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), [root.name], "the archive stayed")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()),
+                             sorted([deps.DEPS_LOCK, root.name]), "the archive stayed")
             self.assertEqual(deps.vcpkg_root(), root)
             self.assertEqual(fetched.call_count, 2, "a vcpkg already there was fetched again")
 

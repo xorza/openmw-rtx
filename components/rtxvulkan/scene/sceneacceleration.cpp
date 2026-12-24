@@ -14,14 +14,14 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
@@ -262,20 +262,15 @@ namespace Rtx
             // points at. An update, with the flags of the build that allowed one, or for the rota's
             // pick a build from nothing into the same handle.
             const bool whole = index == mRebuilt;
-            mRefit.mBuilds[i] = VkAccelerationStructureBuildGeometryInfoKHR{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = BottomLevelStore::buildFlagsOf(StructureMotion::Refit),
-                .mode = whole ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
-                              : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR,
-                .srcAccelerationStructure = whole ? VK_NULL_HANDLE : mBottomLevel.getStructure(index),
-                .dstAccelerationStructure = mBottomLevel.getStructure(index),
-                .geometryCount = 1,
-                .pGeometries = &mRefit.mGeometries[i],
-                .ppGeometries = nullptr,
-                .scratchData = { .deviceAddress = scratchAddress + scratchAt },
-            };
+            VkAccelerationStructureBuildGeometryInfoKHR& build = mRefit.mBuilds[i];
+            build = describeBottomLevelBuild(mRefit.mGeometries[i], StructureMotion::Refit);
+            if (!whole)
+            {
+                build.mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR;
+                build.srcAccelerationStructure = mBottomLevel.getStructure(index);
+            }
+            build.dstAccelerationStructure = mBottomLevel.getStructure(index);
+            build.scratchData.deviceAddress = scratchAddress + scratchAt;
 
             scratchAt = alignUp(scratchAt + refitScratchOf(index), scratchAlignment);
         }
@@ -497,31 +492,22 @@ namespace Rtx
             .scratchData = {},
         };
 
-        VkAccelerationStructureBuildSizesInfoKHR sizes{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-            .pNext = nullptr,
-            .accelerationStructureSize = 0,
-            .updateScratchSize = 0,
-            .buildScratchSize = 0,
-        };
-        vkGetAccelerationStructureBuildSizesKHR(
-            mDevice.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &mTopLevelBuild, &slots, &sizes);
+        const StructureSizes sizes = sizesOf(mDevice, mTopLevelBuild, slots);
 
         // The old structure goes before its storage grows, so the graveyard ends the handle before
         // the buffer it stands in.
         mTopLevel = AccelerationStructure();
 
-        mTopLevelBytes = sizes.accelerationStructureSize;
+        mTopLevelBytes = sizes.mStructure;
         mTopLevelSlots = slots;
 
         // Grown to the high-water mark and kept, both of them. A structure is created at offset zero
         // of whatever this holds and asks only that it be large enough.
-        mTopLevelStorage.ensure(sizes.accelerationStructureSize);
-        mTopLevelScratch.ensure(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
+        mTopLevelStorage.ensure(sizes.mStructure);
+        mTopLevelScratch.ensure(std::max(sizes.mBuildScratch, sizes.mUpdateScratch));
         mPlan.madeAnew();
 
-        mTopLevel = AccelerationStructure::topLevel(
-            mDevice, mTopLevelStorage.get(), sizes.accelerationStructureSize, "scene");
+        mTopLevel = AccelerationStructure::topLevel(mDevice, mTopLevelStorage.get(), sizes.mStructure, "scene");
 
         mTopLevelBuild.dstAccelerationStructure = mTopLevel.getHandle();
         mTopLevelBuild.scratchData.deviceAddress = mTopLevelScratch.get().addressFor();

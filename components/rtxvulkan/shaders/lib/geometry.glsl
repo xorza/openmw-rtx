@@ -203,7 +203,7 @@ vec3 tintOf(vec3 colour)
 
 /// The vertex colour interpolated across the triangle a hit landed on, in linear light, whole and as its tint.
 ///
-/// **White where the mesh brought none**: `MeshTable::writeVertices` fills an absent colour with ones.
+/// **White where the mesh brought none**: `MeshTable::writeArrival` fills an absent colour with ones.
 ///
 /// **Interpolated in light, and not between two stored bytes**: the host decodes each vertex once
 /// (`Rtx::MeshArrays::mColours`).

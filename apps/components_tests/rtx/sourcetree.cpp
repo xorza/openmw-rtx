@@ -622,7 +622,7 @@ namespace Rtx
             std::vector<std::string_view> mOrder;
         };
 
-        const std::array<FolderOrder, 8> sFolderOrders{
+        const std::array<FolderOrder, 9> sFolderOrders{
             FolderOrder{ "components/rtx",
                 { "shaders", "common", "image", "scene", "preprocess", "frame", "world", "renderer", "mirror",
                     "prepare", "environment", "view", "tables" } },
@@ -634,6 +634,10 @@ namespace Rtx
             FolderOrder{ "apps/openmw/mwrender/rtx", { "" } },
             FolderOrder{ "apps/rtxtool", { "instruments", "model", "" } },
             FolderOrder{ "apps/rtxbuild", { "" } },
+            // What a device is and how it is asked, what it holds, what it runs, and what it says of itself.
+            // `device.cpp` stands over the four, though the header everything includes is the first folder's: it
+            // makes the parts of all of them.
+            FolderOrder{ "components/rtxvulkan/device", { "bringup", "memory", "queue", "diagnostics", "" } },
             // The cell ring by the thread that owns a file: the reader's, the hand-over, the frame's.
             FolderOrder{ "components/rtx/mirror/cells", { "read", "supply", "" } },
         };

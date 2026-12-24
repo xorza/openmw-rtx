@@ -167,12 +167,12 @@ namespace Rtx
 
         /// The runs of indices meshes share (`MeshArrays::mSharedIndices`), by their digest, with how many meshes
         /// name each.
-        struct SharedIndices
+        struct HeldIndices
         {
             Run mRun;
             std::uint32_t mHolders = 0;
         };
-        SteadyMap<MeshKey, SharedIndices, MeshKeyHash> mSharedIndices;
+        SteadyMap<MeshKey, HeldIndices, MeshKeyHash> mSharedIndices;
 
         /// The shared runs a scene made with its room holds before the map grows: a ground's grid and its quad are
         /// the two the content brings, a worldspace's cell size another pair.

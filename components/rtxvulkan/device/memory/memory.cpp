@@ -14,10 +14,9 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 
 // The one translation unit that holds the library's body. Told the two entry points every other
 // function is looked up through, because no program links the loader: volk loads it, and its
@@ -244,13 +243,11 @@ namespace Rtx
         VmaAllocationInfo placed{};
         if (const VkResult result = vmaAllocateMemoryForBuffer(mLibrary.get(), buffer, &create, &allocation, &placed);
             result != VK_SUCCESS)
-            checkTaken(result, properties,
-                requirementsOf<vkGetBufferMemoryRequirements2>(
-                    VkBufferMemoryRequirementsInfo2{ .sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_REQUIREMENTS_INFO_2,
-                        .pNext = nullptr,
-                        .buffer = buffer })
-                    .mMemory.size,
-                use, name);
+        {
+            VkMemoryRequirements asked{};
+            vkGetBufferMemoryRequirements(mDevice.getHandle(), buffer, &asked);
+            checkTaken(result, properties, asked.size, use, name);
+        }
 
         return hold(
             allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use);
@@ -266,12 +263,11 @@ namespace Rtx
         VmaAllocationInfo placed{};
         if (const VkResult result = vmaAllocateMemoryForImage(mLibrary.get(), image, &create, &allocation, &placed);
             result != VK_SUCCESS)
-            checkTaken(result, properties,
-                requirementsOf<vkGetImageMemoryRequirements2>(
-                    VkImageMemoryRequirementsInfo2{
-                        .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_REQUIREMENTS_INFO_2, .pNext = nullptr, .image = image })
-                    .mMemory.size,
-                use, name);
+        {
+            VkMemoryRequirements asked{};
+            vkGetImageMemoryRequirements(mDevice.getHandle(), image, &asked);
+            checkTaken(result, properties, asked.size, use, name);
+        }
 
         return hold(
             allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use);
@@ -322,21 +318,6 @@ namespace Rtx
         gone.releaseNow();
     }
 
-    template <auto& Query, class Info>
-    MemoryAllocator::Requirements MemoryAllocator::requirementsOf(const Info& info) const
-    {
-        VkMemoryDedicatedRequirements dedicated{ .sType = VK_STRUCTURE_TYPE_MEMORY_DEDICATED_REQUIREMENTS,
-            .pNext = nullptr,
-            .prefersDedicatedAllocation = VK_FALSE,
-            .requiresDedicatedAllocation = VK_FALSE };
-        VkMemoryRequirements2 requirements{
-            .sType = VK_STRUCTURE_TYPE_MEMORY_REQUIREMENTS_2, .pNext = &dedicated, .memoryRequirements = {}
-        };
-        Query(mDevice.getHandle(), &info, &requirements);
-        return Requirements{ .mMemory = requirements.memoryRequirements,
-            .mOwn = dedicated.requiresDedicatedAllocation == VK_TRUE };
-    }
-
     DeviceMemory MemoryAllocator::hold(VmaAllocation_T* const allocation, const VkDeviceMemory handle,
         const VkDeviceSize offset, void* const mapped, const VkDeviceSize size, const std::uint32_t type,
         const MemoryUse use)
@@ -367,7 +348,7 @@ namespace Rtx
             memory.mBuried = true;
             mBuriedOwn[memory.mStanding.mHeap] += memory.mSize;
         }
-        mDevice.getGraveyard().bury(std::move(memory));
+        buryMemory(mDevice, std::move(memory));
     }
 
     void MemoryAllocator::give(DeviceMemory& memory)

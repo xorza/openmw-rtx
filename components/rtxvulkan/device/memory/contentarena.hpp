@@ -10,7 +10,7 @@
 #include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slotledger.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "chunksupply.hpp"
 #include "memory.hpp"
@@ -22,7 +22,7 @@ namespace Rtx
     /// **The device memory content stands in** (`docs/architecture.md`, "Device memory"): blocks of the memory types
     /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
     /// stands where. The arena maps a block to its memory and decides nothing; what its blocks come to is the
-    /// allocator's count of content (`MemoryAllocator::contentCap`).
+    /// allocator's count of content (`MemoryBudget::contentCap`).
     class ContentArena
     {
     public:

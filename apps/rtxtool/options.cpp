@@ -9,7 +9,6 @@
 #include <format>
 #include <limits>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,7 +18,7 @@
 #include <boost/program_options/value_semantic.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
@@ -32,6 +31,7 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
+#include <components/rtx/common/namedenum.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/surfaceview.hpp>
@@ -44,6 +44,7 @@
 
 #include "framed.hpp"
 #include "harnessfolder.hpp"
+#include "linerefused.hpp"
 #include "noise.hpp"
 #include "numbervalue.hpp"
 #include "verbs.hpp"
@@ -60,6 +61,17 @@ namespace RtxTool
         constexpr float sWarmupByDefault = 2.0f;
 
         using StringsVector = std::vector<std::string>;
+
+        /// The value of `names` that `--<option>` spells.
+        template <class Enum, std::size_t N>
+        Enum valueNamed(
+            const Rtx::NamedEnum<Enum, N>& names, const std::string_view option, const std::string_view spelling)
+        {
+            const std::optional<Enum> value = names.named(spelling);
+            if (!value.has_value())
+                throw LineRefused(std::format("--{} is \"{}\", and takes {}", option, spelling, names.list()));
+            return *value;
+        }
 
         /// How each of `sReconstructionSwitches` is written into a request, in that order: the one rule
         /// the line's switches and the one `--versus` names are both read by.
@@ -79,7 +91,7 @@ namespace RtxTool
                 [](const Value& value, Request& request) {
                     const auto& noise = value.as<std::string>();
                     request.mNoise
-                        = noise == "auto" ? Request{}.mNoise : Rtx::sNoiseSourceNames.require(noise, "a noise source");
+                        = noise == "auto" ? Request{}.mNoise : valueNamed(Rtx::sNoiseSourceNames, "noise", noise);
                 } },
             { "level-epsilon",
                 [](const Value& value, Request& request) { request.mLevelEpsilon = value.as<float>(); } },
@@ -100,7 +112,7 @@ namespace RtxTool
                 [](const Value& value, Request& request) {
                     const auto& dither = value.as<std::string>();
                     if (dither != "auto" && dither != "true" && dither != "false")
-                        throw std::runtime_error("--soft-edge-dither takes auto, true or false, not " + dither);
+                        throw LineRefused("--soft-edge-dither takes auto, true or false, not " + dither);
                     request.mSoftEdgeDither = dither == "auto" ? std::nullopt : std::optional(dither == "true");
                 } },
             { "water-interleave",
@@ -136,12 +148,12 @@ namespace RtxTool
         {
             const std::size_t cross = text.find('x');
             const std::optional<std::uint32_t> width
-                = cross != std::string_view::npos ? wholeNumber<std::uint32_t>(text.substr(0, cross)) : std::nullopt;
+                = cross != std::string_view::npos ? numberOf<std::uint32_t>(text.substr(0, cross)) : std::nullopt;
             const std::optional<std::uint32_t> height
-                = cross != std::string_view::npos ? wholeNumber<std::uint32_t>(text.substr(cross + 1)) : std::nullopt;
+                = cross != std::string_view::npos ? numberOf<std::uint32_t>(text.substr(cross + 1)) : std::nullopt;
 
             if (!width.has_value() || !height.has_value() || *width == 0 || *height == 0)
-                throw std::runtime_error(std::format("--size={} is not WIDTHxHEIGHT", text));
+                throw LineRefused(std::format("--size={} is not WIDTHxHEIGHT", text));
 
             return FrameSize{ .mWidth = *width, .mHeight = *height };
         }
@@ -152,9 +164,9 @@ namespace RtxTool
             if (text == "auto")
                 return Rtx::MeasuredExposure{};
 
-            const std::optional<float> value = wholeNumber<float>(text);
+            const std::optional<float> value = numberOf<float>(text);
             if (!value.has_value() || !(*value > 0.0f))
-                throw std::runtime_error(std::format("--exposure={} is neither auto nor a number over nought", text));
+                throw LineRefused(std::format("--exposure={} is neither auto nor a number over nought", text));
 
             return Rtx::FixedExposure{ *value };
         }
@@ -163,11 +175,10 @@ namespace RtxTool
         /// it where it is none of the ten.
         Rtx::Weather weatherNamed(const std::string_view option, const std::string_view weather)
         {
-            const std::optional<Rtx::Weather> named = Rtx::weatherNamed(weather);
-            if (!named.has_value())
-                throw std::runtime_error(
-                    std::format("--{}: \"{}\" {}: {}", option, weather, checkWeather(weather).error(), listWeathers()));
-            return *named;
+            const Result<Rtx::Weather, std::string_view> named = readWeather(weather);
+            if (!named.isOk())
+                throw LineRefused(std::format("--{}: \"{}\" {}: {}", option, weather, named.error(), listWeathers()));
+            return named.value();
         }
 
         /// The air `text` names, or nothing where it names none. Text that names no air is refused,
@@ -179,7 +190,7 @@ namespace RtxTool
 
             const std::optional<Rtx::AirClock> air = parseAir(text);
             if (!air.has_value())
-                throw std::runtime_error(
+                throw LineRefused(
                     std::format("--air is not the sky's seconds from nought, the deck's scroll "
                                 "from nought up to but not including four, and the drift's two "
                                 "coordinates, separated by commas: \"{}\"",
@@ -197,8 +208,7 @@ namespace RtxTool
 
             const std::optional<Misc::WorldPosition> point = parsePosition(text);
             if (!point.has_value())
-                throw std::runtime_error(
-                    std::format("--{} is not three numbers separated by commas: \"{}\"", name, text));
+                throw LineRefused(std::format("--{} is not three numbers separated by commas: \"{}\"", name, text));
 
             return point;
         }
@@ -254,7 +264,7 @@ namespace RtxTool
         void refuseReliefOfTheFullTuple(const bool variants, const Rtx::ReconstructionRequest& asked)
         {
             if (!variants && !asked.mSampling.mRelief)
-                throw std::runtime_error(
+                throw LineRefused(
                     "--relief=false takes the march out of a tuple's kernels, and "
                     "--variants=false runs the full tuple's alone, which march it: name one");
         }
@@ -270,7 +280,7 @@ namespace RtxTool
             std::string switches;
             for (const std::string_view known : sReconstructionSwitches)
                 switches += std::format("{}{}", switches.empty() ? "" : ", ", known);
-            throw std::runtime_error(
+            throw LineRefused(
                 std::format("--versus={} names no switch of the reconstruction, which are {}", asked, switches));
         }
 
@@ -285,7 +295,7 @@ namespace RtxTool
         }
         catch (const bpo::error& refused)
         {
-            throw std::runtime_error(std::format("--versus={}: {}", asked, refused.what()));
+            throw LineRefused(std::format("--versus={}: {}", asked, refused.what()));
         }
 
         Rtx::ReconstructionRequest request = played;
@@ -728,8 +738,9 @@ namespace RtxTool
             "loaded either side of them. `omw profile` passes this");
 
         option({ Verb::Shot }, "repeat", number(atLeast<std::uint32_t>(1))->default_value(8),
-            "trace the frame this many times and report the best. One submit times "
-            "the GPU's clock rather than the shader; a comparison worth making wants hundreds");
+            "trace the frame this many times, with a frame's noise and jitter each, and keep the last: what the "
+            "picture shows of a history is this many frames deep. Not beside --accumulate, which says how many "
+            "itself");
 
         option({ Verb::Scene }, "find", bpo::value<std::string>()->default_value(""),
             "print where every placement wearing a texture whose path contains this stands. A mesh "
@@ -887,9 +898,9 @@ namespace RtxTool
             "card flies a tour as fast as the card draws, the hardest the streaming is driven; real holds every frame "
             "to the step, so the world's second is the wall's and a slow frame is the limiter's and no finding");
         option({ Verb::Tour }, "fail-on", bpo::value<std::string>()->default_value(""),
-            "the costs that fail a tour beside its faults, comma separated: hitch, slow-frames, log-warning, growth. "
-            "A fault always fails it: a store not finite, a refusal, a failed check, an error in the log, an outrun "
-            "cell, a leg that failed");
+            std::format(
+                "the costs that fail a tour beside its faults, comma separated: {}. A fault always fails it: {}",
+                listFindingKinds(FindingVerdict::Cost), listFindingKinds(FindingVerdict::Fault)));
         option({ Verb::Tour }, "expected", bpo::value<std::string>()->default_value(""),
             "the content whose known findings fail no tour, by name: rtxtool/expected/<name>.cfg, sections each naming "
             "a finding's kind and its detail as the report spells them; a tour says which of them it never met");
@@ -1006,7 +1017,7 @@ namespace RtxTool
         // fails naming what is missing, because an empty log reads as a clean pass, while a build
         // that turned them on by default only warns.
         line.mValidation = Rtx::ValidationOptions{
-            .mLevel = Rtx::sValidationNames.require(text("validation"), "a validation level"),
+            .mLevel = valueNamed(Rtx::sValidationNames, "validation", text("validation")),
             .mDemanded = named("validation"),
         };
 
@@ -1018,9 +1029,9 @@ namespace RtxTool
         frame.mFieldOfView = real("fov");
         frame.mDay = { variables["day"].as<std::int32_t>(), named("day") };
         if (const Result<void, std::string_view> checked = checkDay(frame.mDay.mValue); !checked.isOk())
-            throw std::runtime_error(std::format("--day={} {}", frame.mDay.mValue, checked.error()));
-        frame.mUpscale = { Rtx::sUpscaleModeNames.require(text("upscale"), "an upscale mode"), named("upscale") };
-        frame.mUpscaler = { Rtx::sUpscalerNames.require(text("upscaler"), "an upscaler"), named("upscaler") };
+            throw LineRefused(std::format("--day={} {}", frame.mDay.mValue, checked.error()));
+        frame.mUpscale = { valueNamed(Rtx::sUpscaleModeNames, "upscale", text("upscale")), named("upscale") };
+        frame.mUpscaler = { valueNamed(Rtx::sUpscalerNames, "upscaler", text("upscaler")), named("upscaler") };
         if (named("grass"))
             frame.mGrass = on("grass");
         if (named("distant-cells"))
@@ -1038,17 +1049,17 @@ namespace RtxTool
         if (const std::string& pages = text("transparent-huge-pages"); pages == "off")
             frame.mTransparentHugePages = TransparentHugePages::Off;
         else if (pages != "system")
-            throw std::runtime_error("--transparent-huge-pages is system or off, and not \"" + pages + "\"");
+            throw LineRefused("--transparent-huge-pages is system or off, and not \"" + pages + "\"");
         frame.mPipelineCode = text("pipeline-code");
         if (const std::string& store = text("content-cache"); store == "off")
             frame.mContentCache = NoContentCache{};
         else if (store == "game")
             frame.mContentCache = GameContentCache{};
         else if (store.empty())
-            throw std::runtime_error("--content-cache names nothing: game, off or a directory");
+            throw LineRefused("--content-cache names nothing: game, off or a directory");
         else
             frame.mContentCache = std::filesystem::path(store);
-        frame.mShow = Rtx::sSurfaceViewNames.require(text("show"), "a surface view");
+        frame.mShow = valueNamed(Rtx::sSurfaceViewNames, "show", text("show"));
         frame.mExposure = parseExposure(text("exposure"));
         frame.mHold = { on("hold"), named("hold") };
         frame.mVariants = on("variants");
@@ -1073,7 +1084,7 @@ namespace RtxTool
         if (places.mViews.has_value())
             for (const char* place : { "cell", "view", "pos", "look" })
                 if (named(place))
-                    throw std::runtime_error(
+                    throw LineRefused(
                         std::format("--views takes its places from the file, and --{} names one beside them", place));
 
         ToolLine::Sky& sky = line.mSky;
@@ -1081,7 +1092,7 @@ namespace RtxTool
         {
             const float hour = real("hour");
             if (const Result<void, std::string_view> checked = checkHour(hour); !checked.isOk())
-                throw std::runtime_error(std::format("--hour={} {}", hour, checked.error()));
+                throw LineRefused(std::format("--hour={} {}", hour, checked.error()));
             sky.mHour = hour;
         }
         if (named("weather"))
@@ -1103,7 +1114,7 @@ namespace RtxTool
         bench.mFrames = count("frames");
         bench.mSeconds = real("seconds");
         if (bench.mFrames > 0 && named("seconds"))
-            throw std::runtime_error("--frames and --seconds each say how long a stop runs, so only one can be named");
+            throw LineRefused("--frames and --seconds each say how long a stop runs, so only one can be named");
         bench.mWarmup = real("warmup");
         bench.mWindow = on("window");
         bench.mCounters = on("counters");
@@ -1112,6 +1123,9 @@ namespace RtxTool
         bench.mPerfControl = text("perf-control");
         bench.mPictures = on("pictures");
 
+        if (count("accumulate") > 0 && named("repeat"))
+            throw LineRefused(
+                "--accumulate and --repeat each say how many frames a picture takes, so only one can be named");
         line.mShot = ToolLine::Shot{
             .mAccumulate = count("accumulate"),
             .mRepeat = count("repeat"),
@@ -1140,7 +1154,7 @@ namespace RtxTool
         if (named("length"))
         {
             if (named("speed"))
-                throw std::runtime_error("--length sets the speed, so --speed cannot be named beside it");
+                throw LineRefused("--length sets the speed, so --speed cannot be named beside it");
             pacing.mLength = FilmLength{ .mSeconds = real("length"), .mSource = FilmLengthSource::Named };
         }
         else if (!named("speed"))
@@ -1174,17 +1188,17 @@ namespace RtxTool
         tour.mFrameMs = real("frame-ms");
         const Result<LegSelection, std::string> legs = LegSelection::parse(text("legs"), count("every"));
         if (!legs.isOk())
-            throw std::runtime_error(legs.error());
+            throw LineRefused(legs.error());
         tour.mLegs = legs.value();
         if (const std::string& pace = text("pace"); pace == "real")
             tour.mPaced = true;
         else if (pace != "card")
-            throw std::runtime_error(std::format("--pace={} is neither card nor real", pace));
+            throw LineRefused(std::format("--pace={} is neither card nor real", pace));
         for (const std::string& kind : splitNames(text("fail-on")))
         {
             const std::optional<FindingKind> found = findingNamed(kind);
             if (!found.has_value())
-                throw std::runtime_error(std::format("--fail-on names no kind of finding called \"{}\"", kind));
+                throw LineRefused(std::format("--fail-on names no kind of finding called \"{}\"", kind));
             tour.mFailOn.push_back(*found);
         }
         if (const std::string& expected = text("expected"); !expected.empty())

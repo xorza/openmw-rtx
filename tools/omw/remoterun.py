@@ -37,6 +37,11 @@ class RunFolder(Generic[HostPath]):
     folder: HostPath
     paths: tuple[Path, ...]
 
+    @property
+    def done(self) -> HostPath:
+        """The file that says the run ended, by the harness's status in it: written last, and whole once it stands."""
+        return self.folder / "done"
+
     def mapped(self, path: Path) -> HostPath:
         """Where `path`, one the line names, stands on the host."""
         return self.folder / "files" / str(self.paths.index(path)) / path.name

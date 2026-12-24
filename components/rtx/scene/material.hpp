@@ -214,11 +214,14 @@ namespace Rtx
         /// `setMaterial` rewrites, and not on the instance. **A unit's own**, as `NifOsg::UVController` writes the
         /// matrix of the units reading the set it animates and no other (`texMat<unit>`), and a map reads its own
         /// unit's: a replacer's window scrolls a mask over its first set and leaves the pane on its third still.
-        std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> mUnitTransforms = [] {
+        std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> mUnitTransforms = identityTransforms();
+
+        static std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> identityTransforms()
+        {
             std::array<osg::Vec4f, Shaders::MATERIAL_UNITS> identity;
             identity.fill(osg::Vec4f(1.0f, 1.0f, 0.0f, 0.0f));
             return identity;
-        }();
+        }
 
         /// What the diffuse, and the companions read at its place, are read through.
         const osg::Vec4f& getTextureTransform() const { return mUnitTransforms[mDiffuseUnit]; }

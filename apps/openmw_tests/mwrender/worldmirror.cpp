@@ -18,6 +18,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/mirror/extractor/fixture.hpp>
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
@@ -32,13 +33,6 @@
 #include <components/contentstore/store.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/nifloader.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/resourcesystem.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
-#include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
@@ -46,7 +40,8 @@
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/testing/util.hpp>
-#include <components/vfs/manager.hpp>
+
+#include "nodistance.hpp"
 
 namespace MWRender
 {
@@ -57,24 +52,9 @@ namespace MWRender
         /// and the eye at the origin. Unstamped, so each is known by its place among its
         /// siblings, which is the one way a body's identity can move while the body stays.
         /// A ring that stands no ground past the loaded cells.
-        struct NoDistance final : StandingGround
-        {
-            bool standsGround(const osg::Vec2i&) const override { return false; }
-            const Rtx::HeldCell* heldCellAt(const osg::Vec2i&) const override { return nullptr; }
-            Rtx::PredictedBands& getPredictedBands() const override { return mBands; }
-
-            mutable Rtx::PredictedBands mBands;
-        };
-
         struct TwoBodyFrame
         {
-            VFS::Manager mVfs;
-            Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-            Resource::ImageManager mImages{ &mVfs, mBudget };
-            Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-            Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-            Resource::SptFileManager mTrees{ &mVfs, 0 };
-            Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+            Rtx::Testing::EmptyScenes mScenes;
 
             osg::ref_ptr<osg::Group> mRoot = new osg::Group;
             osg::ref_ptr<osg::MatrixTransform> mFirst = new osg::MatrixTransform(osg::Matrix::translate(1.0, 0.0, 0.0));
@@ -83,12 +63,12 @@ namespace MWRender
 
             osg::ref_ptr<osg::Group> mSkyRoot = new osg::Group;
             osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
-            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes };
+            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes.get() };
 
             Rtx::Testing::FakeLand mLand;
-            NoDistance mNoDistance;
+            Testing::NoDistance mNoDistance;
             osg::ref_ptr<osg::Group> mGroundRoot = new osg::Group;
-            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes, mNoDistance, Mask_Terrain,
+            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes.get(), mNoDistance, Mask_Terrain,
                 ESM::Cell::sDefaultWorldspaceId };
             ObjectStorage mObjects;
 

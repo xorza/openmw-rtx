@@ -83,6 +83,7 @@ target_sources(
                 "${PROJECT_SOURCE_DIR}"
             FILES
                 mwphysics/farroom.hpp
+                mwrender/nodistance.hpp
                 mwrender/shore.hpp
                 mwscript/testutils.hpp
                 settingscope.hpp

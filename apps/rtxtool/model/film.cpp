@@ -22,10 +22,10 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchrun.hpp"
 #include "benchspec.hpp"
 #include "blockfile.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {

@@ -200,6 +200,9 @@ namespace Rtx
         /// trace with.
         virtual std::string describeDevice() const = 0;
 
+        /// The card and its driver on one line, which a record of the renderer's figures is told apart by.
+        virtual std::string describeCard() const = 0;
+
         /// Which card the renderer runs on, for an instrument that reads that card's clock.
         virtual CardAddress getCardAddress() const = 0;
 

@@ -14,7 +14,7 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/common/emptying.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "imageuse.hpp"
 #include "memory.hpp"
@@ -24,7 +24,6 @@ namespace Rtx
     class Barriers;
     class Buffer;
     class Device;
-    class GrowableBuffer;
 
     /// What an image is, apart from its memory and its name, as the constructors take it: what
     /// making one and asking what one takes (`Image::bytesFor`) both read, so an owner that
@@ -159,29 +158,7 @@ namespace Rtx
         void copyTo(VkCommandBuffer commands, VkImageLayout layout, const Image& into, VkImageLayout intoLayout,
             VkExtent2D extent) const;
 
-        /// Copies one level to host memory, one texel's bytes per pixel, tightly packed, row by row,
-        /// into `pixels`, which holds `getReadBytes(level)`. Lands in `landing`, a read-back buffer
-        /// grown to hold the level and kept by the caller, so a read that repeats makes no buffer and
-        /// copies on the host once. Left in the layout it was handed. Submits and waits, so it
-        /// belongs to a screenshot rather than to a frame.
-        void read(
-            VkImageLayout layout, GrowableBuffer& landing, std::span<std::byte> pixels, std::uint32_t level = 0) const;
-
-        /// `read` through a landing of its own, into `pixels` sized to the level: for a read made
-        /// once, as a test makes it.
-        void read(VkImageLayout layout, std::vector<std::uint8_t>& pixels, std::uint32_t level = 0) const;
-
-        /// `read`, widened to one float a channel whatever the format stores — for a test that
-        /// reads what a pass wrote. A format with no decode recorded is `broken`.
-        void readFloats(VkImageLayout layout, std::vector<float>& values) const;
-
-        /// What `read` records: one level copied into `into`, a host-readable buffer of at least
-        /// `getReadBytes(level)`, ordered for the host, with the image met as `before` and left as
-        /// `after`. For a copy that rides a batch rather than a wait of its own.
-        void recordRead(VkCommandBuffer commands, const ImageUse& before, const ImageUse& after, const Buffer& into,
-            std::uint32_t level = 0) const;
-
-        /// How many bytes `read` and `recordRead` copy for `level`.
+        /// How many bytes a read of `level` copies, one texel's bytes per pixel, tightly packed, row by row.
         VkDeviceSize getReadBytes(std::uint32_t level = 0) const;
 
         /// How wide, how tall and how deep `level` is, which is the full size halved that many
@@ -192,20 +169,8 @@ namespace Rtx
         // Read by the tests and by nothing else.
         std::uint32_t getMipLevels() const { return mDescription->mMipLevels; }
 
-        /// What the image's memory holds of the range it was placed in, nought for an image bound into an arena's.
-        VkDeviceSize getMemoryBytes() const { return mMemory.getSize(); }
-
         /// The range the image was placed in, empty for an image bound into an arena's.
         const DeviceMemory& getMemory() const { return mMemory; }
-
-        /// The coarsest power of two its range starts at, its offset's lowest bit: what a texture waiting on room
-        /// matches its alignment against once this image's range is freed (`FitBytes::mAlignment`). The largest power
-        /// of two a size holds for a range at its block's start.
-        VkDeviceSize getMemoryAlignment() const
-        {
-            const VkDeviceSize offset = mMemory.getOffset();
-            return offset == 0 ? VkDeviceSize{ 1 } << 63 : offset & (~offset + 1);
-        }
 
     private:
         /// The handle alone, with no memory bound and no view: what the constructor begins with.
@@ -254,12 +219,6 @@ namespace Rtx
         const Image& mImage;
         ImageUse mLeftAs;
     };
-
-    /// A one-texel image for a binding a shader declares and a branch never reads, because a
-    /// descriptor has to point somewhere and the real thing would be sixteen bytes a pixel of the
-    /// frame. Laid out once by `usage` and never moved again. Submits and waits, so it belongs to a
-    /// pass's construction rather than to a frame.
-    Image makeStandIn(const Device& device, VkFormat format, VkImageUsageFlags usage, std::string_view name);
 
     /// All of one colour level, `extent` texels, against bytes packed tightly from `offset`: the
     /// region an upload or a read-back of a whole level names.

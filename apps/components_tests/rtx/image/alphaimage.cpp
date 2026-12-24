@@ -1,4 +1,3 @@
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -362,16 +361,8 @@ namespace Rtx
         osg::ref_ptr<osg::Image> makeBc7Image(
             std::uint32_t width, std::uint32_t height, const std::array<std::byte, 16>& block)
         {
-            auto* const data = new std::uint8_t[block.size()];
-            for (std::size_t at = 0; at < block.size(); ++at)
-                data[at] = std::to_integer<std::uint8_t>(block[at]);
-
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName("block.dds");
-            image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
-                static_cast<GLint>(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM), GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-                GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            return image;
+            return Testing::makeImageOf(
+                "block.dds", width, height, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Testing::fileBytesOf(block));
         }
 
         /// One block of `spelling`, `width` by `height` texels of it in the image — fewer than four
@@ -381,14 +372,7 @@ namespace Rtx
         osg::ref_ptr<osg::Image> makeBlockImage(
             GLenum spelling, std::uint32_t width, std::uint32_t height, std::initializer_list<std::uint8_t> bytes)
         {
-            auto* const data = new std::uint8_t[bytes.size()];
-            std::copy(bytes.begin(), bytes.end(), data);
-
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName("block.dds");
-            image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
-                static_cast<GLint>(spelling), spelling, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            return image;
+            return Testing::makeImageOf("block.dds", width, height, spelling, std::span(bytes.begin(), bytes.size()));
         }
 
         /// A block format answers a block at a time, and stops at the first solid one, so the

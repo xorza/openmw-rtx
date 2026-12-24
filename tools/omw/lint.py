@@ -1,7 +1,7 @@
 """`omw lint [check...]`: the checks CI runs besides the formatting, run by the gate through the same code: upstream's
-file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver, the driver's own tests
-and the audit of the workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so
-run in a leg that holds the set.
+file names and Qt translations, every header's `#pragma once`, the members the fork's comments cite, the fork's lint of
+the driver, the driver's own tests and the audit of the workflows. CI's `checks` job runs all but the translations,
+which take the vcpkg set's Qt and so run in a leg that holds the set.
 
 **Ruff, mypy and zizmor are the driver's own** (`deps`), fetched at the versions and digests `pins.py` names and
 never installed: one of each on every desk and CI, and no part of a check is whatever an index serves that day."""
@@ -16,7 +16,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from omw import deps
+from omw import deps, docnames, normalize
 from omw.system import CXX_SOURCES, OUT, ROOT, SYSTEMS, Refusal, read_text, report, working_tree_files
 
 NAMED = re.compile(r"/[a-z0-9]+\.(cpp|hpp|h)$")
@@ -32,8 +32,6 @@ def _names() -> list[str]:
     return misnamed(working_tree_files(*CXX_SOURCES))
 
 
-# The headers GLSL reads as well, which keep the guards `portable.h` says GLSL needs.
-GLSL_HEADERS = ("components/rtx/shaders/", "components/rtxvulkan/shaders/shared/")
 DIRECTIVE = re.compile(r"^\s*#")
 
 
@@ -49,9 +47,22 @@ def unguarded(headers: dict[str, str]) -> list[str]:
 
 
 def _pragmas() -> list[str]:
-    """Every header of apps/ and components/ but GLSL's guarded once (`unguarded`)."""
+    """Every header of apps/ and components/ guarded once (`unguarded`), but GLSL's, which keep the guards `portable.h`
+    says GLSL needs."""
     names = working_tree_files("apps/*.hpp", "apps/*.h", "components/*.hpp", "components/*.h")
-    return unguarded({name: read_text(ROOT / name) for name in names if not name.startswith(GLSL_HEADERS)})
+    return unguarded({name: read_text(ROOT / name) for name in names if not name.startswith(normalize.GLSL_HEADERS)})
+
+
+# What GLSL is written in besides the headers it shares.
+GLSL_SOURCES = ("*.glsl", "*.comp", "*.vert", "*.frag", "*.rgen", "*.rchit", "*.rahit", "*.rmiss")
+
+
+def _doc_names() -> list[str]:
+    """Every member a comment of the fork's cites, by its type (`docnames.misnamed_members`)."""
+    names = [name for name in working_tree_files(*CXX_SOURCES, *GLSL_SOURCES)
+             if name.startswith(("apps/", "components/"))]
+    return docnames.misnamed_members({name: read_text(ROOT / name) for name in names},
+                                     [name for name in names if name.startswith(docnames.FORK)])
 
 
 # The sources each set of translations is read out of.
@@ -148,9 +159,9 @@ UPSTREAM_NOTE = Path(".notes") / "UPSTREAM.md"
 
 def _workflows() -> list[str]:
     """zizmor, offline, every workflow's container the release base's image, what runs once an agent has edited the
-    tree, and the paths a merge keeps deleted: a finding is a failure."""
+    tree, the paths a merge keeps deleted, and those that start a dependency set: a finding is a failure."""
     audited = _ran("zizmor", [str(deps.zizmor()), "--offline", "."])
-    return _containers(ROOT) + _agents(ROOT) + _kept_deleted(ROOT) + audited
+    return _containers(ROOT) + _agents(ROOT) + _kept_deleted(ROOT) + _set_paths(ROOT) + audited
 
 
 def _kept_deleted(root: Path) -> list[str]:
@@ -177,6 +188,24 @@ def _kept_deleted(root: Path) -> list[str]:
         found += [f"{UPSTREAM_NOTE.as_posix()}: {path} is called kept deleted, and {name} does not list it"
                   for path in re.findall(r"`([^`]+)`", said) if not listed(path)]
     return found
+
+
+# The workflow that builds and publishes a dependency set.
+SETS_WORKFLOW = Path(".github") / "workflows" / "deps.yml"
+
+
+def _set_paths(root: Path) -> list[str]:
+    """**A push that moves an input of the dependency set starts the workflow that publishes it**: each of
+    `deps.SET_INPUTS` is a path it is started by, a git pathspec's `*`, which crosses folders, spelled `**`."""
+    lines = read_text(root / SETS_WORKFLOW).splitlines()
+    at = next((index for index, line in enumerate(lines) if line.strip() == "paths:"), len(lines))
+    paths = set()
+    for line in lines[at + 1:]:
+        if not line.strip().startswith("- "):
+            break
+        paths.add(line.strip().removeprefix("- ").strip("'\""))
+    return [f"{SETS_WORKFLOW.as_posix()}: a push of {wanted}, an input of the set, does not start it"
+            for wanted in (name.replace("*", "**") for name in deps.SET_INPUTS) if wanted not in paths]
 
 
 def _containers(root: Path) -> list[str]:
@@ -269,6 +298,7 @@ def _agents(root: Path) -> list[str]:
 CHECKS: dict[str, Callable[[], list[str]]] = {
     "names": _names,
     "pragmas": _pragmas,
+    "doc-names": _doc_names,
     "translations": _translations,
     "driver": _driver,
     "driver-tests": _driver_tests,

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -13,6 +14,9 @@ namespace Crash
 {
     /// What starts this executable as a monitor rather than as the game.
     inline constexpr std::string_view sMonitorSwitch = "--crash-monitor";
+
+    /// The value of `--name=value` in `argument`, `name` with its dashes, or nothing where it is not that option.
+    std::optional<std::string_view> optionValue(std::string_view argument, std::string_view name);
 
     /// **What the game tells its monitor**, on the command line it starts it with: both halves in
     /// one place, so what the game writes is what the monitor reads.

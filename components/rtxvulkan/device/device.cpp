@@ -1,5 +1,3 @@
-#include "device.hpp"
-
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -14,22 +12,22 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/extensionfilter.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
+#include <components/rtxvulkan/device/diagnostics/zonecounters.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
-
-#include "commands.hpp"
-#include "extensionfilter.hpp"
-#include "faultreport.hpp"
-#include "graveyard.hpp"
-#include "instance.hpp"
-#include "notfinitecensus.hpp"
-#include "pipelinecache.hpp"
-#include "pipelinereport.hpp"
-#include "requirements.hpp"
-#include "result.hpp"
-#include "timeline.hpp"
-#include "zonecounters.hpp"
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/graveyard.hpp>
 
 namespace Rtx
 {
@@ -93,10 +91,10 @@ namespace Rtx
             extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
 
         // **An option is taken whole or not at all**: where the device offers every extension of it, has
-        // the feature it is no use without, and every extension it needs is the instance's. Its feature
-        // is asked before anything is enabled and its needs are met after, so an option offered without
-        // its feature enables nothing and takes down what rests on it. What a driver offers is not what a
-        // device may enable: a present fence is offered to a device with no window, and rests on a
+        // the feature it is no use without, and every extension it needs is enabled. Its needs are settled before
+        // its feature is asked, so that no two options taken chain one structure, and again after, so an option
+        // offered without its feature enables nothing and takes down what rests on it. What a driver offers is not
+        // what a device may enable: a present fence is offered to a device with no window, and rests on a
         // swapchain it has none of.
         std::array<bool, sDeviceOptions> taken{};
         for (const OptionalExtensions& option : getOptionalExtensions())
@@ -104,11 +102,15 @@ namespace Rtx
                 = std::all_of(option.mExtensions.begin(), option.mExtensions.end(),
                     [&](const char* const name) { return mPhysicalDevice.hasOptionalExtension(name); });
         taken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= report.mCounters;
-        taken[static_cast<std::size_t>(DeviceOption::PresentFencesExt)]
-            &= !taken[static_cast<std::size_t>(DeviceOption::PresentFences)];
-        taken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mCheckpoints;
-        taken[static_cast<std::size_t>(DeviceOption::BufferMarkers)] &= report.mMarkers;
-        taken[static_cast<std::size_t>(DeviceOption::UncachedMarkers)] &= report.mMarkers;
+        taken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mBreadcrumbs;
+        const auto settle = [&] {
+            settleOptions(getOptionalExtensions(), taken, [&](const char* const name) {
+                return instance.hasExtension(name)
+                    || std::any_of(extensions.begin(), extensions.end(),
+                        [&](const char* const held) { return std::string_view(held) == name; });
+            });
+        };
+        settle();
         const auto has = [&](const DeviceOption option) { return taken[static_cast<std::size_t>(option)]; };
 
         // Only what is still taken is chained, into the query and into the creation alike.
@@ -138,12 +140,7 @@ namespace Rtx
         for (const OptionalExtensions& option : getOptionalExtensions())
             if (option.mFeature != nullptr && has(option.mOption) && option.mFeature->mField(optional) != VK_TRUE)
                 taken[static_cast<std::size_t>(option.mOption)] = false;
-
-        dropUnmetNeeds(getOptionalExtensions(), taken, [&](const char* const name) {
-            return instance.hasExtension(name)
-                || std::any_of(extensions.begin(), extensions.end(),
-                    [&](const char* const held) { return std::string_view(held) == name; });
-        });
+        settle();
 
         for (const OptionalExtensions& option : getOptionalExtensions())
             if (has(option.mOption))
@@ -268,6 +265,10 @@ namespace Rtx
         // a lost device carries: the raw call answered with a number nobody read. The members
         // then go in the order they are declared for.
         tearDown("the device would not finish before it was destroyed", [&] { waitIdle(); });
+
+        // Whatever the wait answered: a refusal was logged above, and the graveyard's own assert that the queue is
+        // idle would otherwise fire as the members go and name itself in its place.
+        mTimeline->markIdle();
     }
 
     MemoryAllocator& Device::getMemory() const
@@ -304,13 +305,8 @@ namespace Rtx
         if (const std::uint64_t submitted = mTimeline->getNext() - 1; submitted > 0)
             mTimeline->waitFor(submitted, "the queue going idle");
 
-        const VkResult result = vkDeviceWaitIdle(mHandle.get());
-
-        // Marked whatever the wait answered. A lost device ends the process below; any other
-        // refusal throws, and left unmarked, the graveyard's own assert that the queue is idle
-        // would fire in its destructor on the way out of that throw and name itself in its place.
+        checkVk(*this, vkDeviceWaitIdle(mHandle.get()), "vkDeviceWaitIdle");
         mTimeline->markIdle();
-        checkVk(*this, result, "vkDeviceWaitIdle");
         collect();
     }
 
@@ -324,6 +320,16 @@ namespace Rtx
     {
         mGraveyard->collectIdle();
         mPool->collectIdle();
+    }
+
+    std::string Device::describeLoss() const
+    {
+        return mFaults->describeFault() + describeInFlight();
+    }
+
+    std::string Device::describeStall() const
+    {
+        return mFaults->describeMarkers() + describeInFlight();
     }
 
     std::string Device::describeInFlight() const

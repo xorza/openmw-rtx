@@ -1,3 +1,4 @@
+import contextlib
 import io
 import json
 import os
@@ -57,7 +58,7 @@ class CMakeTest(unittest.TestCase):
               mock.patch.object(deps.fetch, "download_pin", side_effect=cut_off), self.assertRaises(KeyboardInterrupt)):
             deps.cmake()
         # A download cut off is inside the partial the next fetch clears, and nowhere else.
-        self.assertEqual([path.name for path in folder.iterdir()], [f"{pinned_folder('cmake', pin).name}.partial"])
+        self.assertEqual([path.name for path in folder.glob("cmake*")], [f"{pinned_folder('cmake', pin).name}.partial"])
 
         with (mock.patch.object(deps, "DEPS", folder), mock.patch.dict(deps.pins.CMAKE, {deps.SYSTEM: pin}),
               mock.patch.object(deps.fetch, "download_pin", side_effect=download) as fetched):
@@ -67,7 +68,8 @@ class CMakeTest(unittest.TestCase):
             self.assertTrue((found / "bin" / f"cmake{deps.EXE}").is_file())
             if not deps.WINDOWS:
                 self.assertTrue(os.access(found / "bin" / "cmake", os.X_OK), "the program lost its mode")
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), [found.name], "the archive stayed")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), [found.name, deps.DEPS_LOCK],
+                             "the archive stayed")
 
             self.assertEqual(deps.cmake(), found)
             self.assertEqual(fetched.call_count, 1, "a CMake already there was fetched again")
@@ -225,6 +227,13 @@ class PruneTest(unittest.TestCase):
             # Every getter's folder, the formatters' among them, which a prune once took.
             self.assertIn(deps.clang_format_dir().name, kept)
             self.assertIn(deps.gersemi_dir().name, kept)
+            # Another pinned Python's as well: the release container's bootstrap took the desk's.
+            self.assertEqual(len(set(deps.gersemi_dirs())), 4)
+            self.assertEqual(len(set(deps.mypy_dirs())), 4)
+            self.assertIn(deps.gersemi_dir(), deps.gersemi_dirs())
+            self.assertIn(deps.mypy_dir(), deps.mypy_dirs())
+            for of_a_python in (*deps.gersemi_dirs(), *deps.mypy_dirs()):
+                self.assertIn(of_a_python.name, kept)
             # And the lint's, which a bootstrap after a lint would otherwise take.
             for lint_tool in (deps.ruff_dir(), deps.zizmor_dir(), deps.mypy_dir()):
                 self.assertIn(lint_tool.name, kept)
@@ -234,10 +243,30 @@ class PruneTest(unittest.TestCase):
             (folder / "appimage").mkdir()
             (folder / f"{kept[0]}.partial").mkdir()
             (folder / "LLVM-14.0.6-win64.exe").write_bytes(b"left over")
+            stays = sorted([*kept, deps.DEPS_LOCK])
             deps.prune()
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), kept)
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), stays)
             deps.prune()
-            self.assertEqual(sorted(path.name for path in folder.iterdir()), kept, "a second prune took more")
+            self.assertEqual(sorted(path.name for path in folder.iterdir()), stays, "a second prune took more")
+
+
+class FetchedOnceTest(unittest.TestCase):
+    def test_a_folder_another_run_filled_while_this_one_waited_is_taken_as_it_stands(self):
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder)
+        tool = folder / "tool-0123"
+
+        @contextlib.contextmanager
+        def waited(_lock: Path, _what: str):
+            tool.mkdir()
+            yield
+
+        with mock.patch.object(deps, "DEPS", folder), mock.patch.object(deps, "exclusive", side_effect=waited) as lock:
+            self.assertEqual(deps._fetched_once(tool, mock.Mock(side_effect=AssertionError("filled twice"))), tool)
+            lock.assert_called_once_with(folder / deps.DEPS_LOCK, "filling out/deps")
+            # One already there is read without the lock.
+            self.assertEqual(deps._fetched_once(tool, mock.Mock(side_effect=AssertionError("filled again"))), tool)
+            self.assertEqual(lock.call_count, 1)
 
 
 class SetToolTest(unittest.TestCase):

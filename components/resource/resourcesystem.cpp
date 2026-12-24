@@ -1,8 +1,6 @@
 #include "resourcesystem.hpp"
 
 #include <chrono>
-#include <condition_variable>
-#include <mutex>
 #include <stop_token>
 
 #include <components/platform/heap.hpp>
@@ -66,14 +64,8 @@ namespace Resource
     {
         // **The system read once a tick, after the caches' evictions are destroyed** (`MemoryArbiter::tick`), off every
         // frame and every loader's queue.
-        std::mutex mutex;
-        std::condition_variable_any woken;
-        while (!stop.stop_requested())
-        {
-            std::unique_lock lock(mutex);
-            if (!woken.wait_for(lock, stop, MemoryArbiter::sPeriod, [] { return false; }) && !stop.stop_requested())
-                mArbiter.tick(std::chrono::steady_clock::now());
-        }
+        while (Platform::sleepUnlessStopped(stop, MemoryArbiter::sPeriod))
+            mArbiter.tick(std::chrono::steady_clock::now());
     }
 
     SceneManager* ResourceSystem::getSceneManager()

@@ -15,11 +15,11 @@
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/skinning.h>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 
 namespace Rtx
 {

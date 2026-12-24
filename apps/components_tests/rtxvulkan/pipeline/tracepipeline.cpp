@@ -14,12 +14,12 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/pipelinecache.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
@@ -112,7 +112,7 @@ namespace Rtx
         }
 
         /// **A launch's code is asked of its text forms alone**, and a form its driver will not give whole ends no
-        /// run (`Device::writeCode`): AMD's Windows driver answered `VK_INCOMPLETE` for a launch's binary forms
+        /// run (`PipelineReport::writeCode`): AMD's Windows driver answered `VK_INCOMPLETE` for a launch's binary forms
         /// whatever room they were given, which ended a run asked for its pipelines' code. A device of its own,
         /// writing its code to a folder; every file it writes stands under a form's heading.
         TEST_F(RtxTracePipelineTest, aLaunchsCodeIsAskedOfItsTextFormsAlone)

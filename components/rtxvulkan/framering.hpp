@@ -14,11 +14,11 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/frame/digestimages.hpp>
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
@@ -215,6 +215,9 @@ namespace Rtx
         /// With one more picture than slots, `FrameResult::mPixels` stands until the `renderFrame`
         /// after the one it was collected before.
         GrowableBuffer& pictureOf(std::uint64_t frame) { return mPictures[frame % mPictures.size()]; }
+
+        /// Whether a report nobody has taken spans the memory `frame`'s picture lands in.
+        bool isPictureOwed(std::uint64_t frame) const;
 
         /// Waits the oldest frame in flight out and puts what it came to in `mReports`.
         void finishOldest();

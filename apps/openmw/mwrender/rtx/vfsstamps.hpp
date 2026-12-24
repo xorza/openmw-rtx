@@ -21,7 +21,7 @@ namespace MWRender
         {
         }
 
-        Rtx::FileStamp stampOf(VFS::Path::NormalizedView path) override;
+        std::optional<Rtx::FileStamp> stampOf(VFS::Path::NormalizedView path) override;
 
     private:
         const VFS::Manager& mVfs;

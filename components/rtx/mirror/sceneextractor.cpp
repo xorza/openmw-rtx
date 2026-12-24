@@ -53,7 +53,7 @@ namespace Rtx
 
         /// Clears the one gate a renderer with no draw can only ever answer wrongly:
         /// `osgParticle` stops a system whose draw has not touched it for two frames, and
-        /// `ParticleSystem::_last_frame` moves in `drawImplementation` and nowhere else.
+        /// `osgParticle::ParticleSystem::_last_frame` moves in `drawImplementation` and nowhere else.
         void keepRunning(osgParticle::ParticleSystem& system)
         {
             if (system.getFreezeOnCull())
@@ -421,7 +421,7 @@ namespace Rtx
         ++mDepth;
 
         // **The node's own, or the mirror's copy of it a controller rewrites, and never both**
-        // (`MaterialResolver::animate`): the copy holds everything the node's own does, and a
+        // (`StateSetAnimator::animate`): the copy holds everything the node's own does, and a
         // `StateSetUpdater` swaps the node's own between two of its copies every update, which keyed
         // beneath the mirror's would be two keys no material reads, made again after every sweep.
         pushOwnShading(node.getStateSet(), mExtractor.animate(node, identity));

@@ -43,7 +43,10 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
-#include "held.hpp"
+#include "cellholds.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
+#include "stood.hpp"
 
 namespace Rtx
 {
@@ -70,6 +73,17 @@ namespace Rtx
 
         /// What the game says of a plant, which is nothing: no script names a reference of a groundcover file.
         constexpr ReferenceState sUnspoken{};
+
+        /// Notes that the placement `held`, a cell or its grass, holds next turns to the eye, where its part does.
+        template <class Held>
+        void noteTurn(Held& held, const PreparedModel& model, const PreparedPart& part, const PreparedRef& ref)
+        {
+            if (part.mTurns.has_value())
+                held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
+                    .mModel = &model,
+                    .mPart = &part,
+                    .mReference = ref.mTransform });
+        }
     }
 
     void CellPlacer::setReferenceEnabled(const ESM::RefNum refnum, const bool enabled)
@@ -355,11 +369,7 @@ namespace Rtx
             const auto first = static_cast<std::uint32_t>(held.mPlacements.size());
             forEachPartOf(model, holds.knownOf(model), ref, [&](const Stood& stood, const std::size_t at) {
                 const PreparedPart& part = model.mParts[at];
-                if (part.mTurns.has_value())
-                    held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
-                        .mModel = &model,
-                        .mPart = &part,
-                        .mReference = ref.mTransform });
+                noteTurn(held, model, part, ref);
                 assert(at < PreparedModel::sPartsMost && "a model of more parts than a placement names");
                 held.mPlacements.push_back(Placement{ .mStood = stood,
                     .mReference = reference,
@@ -529,11 +539,7 @@ namespace Rtx
             const PreparedModel& model = *grass.mModels[ref.mModel];
             forEachPartOf(model, holds.knownOf(model), ref, [&](const Stood& stood, const std::size_t at) {
                 const PreparedPart& part = model.mParts[at];
-                if (part.mTurns.has_value())
-                    held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
-                        .mModel = &model,
-                        .mPart = &part,
-                        .mReference = ref.mTransform });
+                noteTurn(held, model, part, ref);
                 held.mPlacements.push_back(GrassPlacement{ .mStood = stood, .mModes = part.mModes });
             });
         }
@@ -553,6 +559,9 @@ namespace Rtx
 
     void CellPlacer::dropSlots(HeldGrass& grass)
     {
+        if (!grass.mShown)
+            return;
+
         for (GrassPlacement& placement : grass.mPlacements)
             drop(placement.mStood, mGrassPlaced);
         grass.mShown = false;

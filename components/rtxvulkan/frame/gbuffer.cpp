@@ -13,10 +13,10 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>

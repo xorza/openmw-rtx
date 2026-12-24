@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <format>
 #include <iterator>
+#include <string>
 
 #include <apps/openmw/mwrender/renderer.hpp>
 
@@ -14,6 +15,13 @@ namespace MWRender
         /// How much frame time closes a second of the title. A second, so the figure moves as often
         /// as a clock's.
         constexpr double sSecondMs = 1000.0;
+    }
+
+    std::string FrameTimer::reserveTitle()
+    {
+        std::string title;
+        title.reserve(sTitleLengthMost);
+        return title;
     }
 
     bool FrameTimer::addFrame(const double frameMs)

@@ -17,12 +17,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/probekernel.hpp>
 #include <components/rtx/shaders/storageformat.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/shadow.h>
@@ -205,7 +206,7 @@ namespace Rtx
                 });
 
                 std::vector<std::uint8_t> texels;
-                history.read(VK_IMAGE_LAYOUT_GENERAL, texels);
+                readImage(getDevice(), history, VK_IMAGE_LAYOUT_GENERAL, texels);
                 std::vector<std::uint32_t> words(count);
                 std::memcpy(words.data(), texels.data(), count * sizeof(std::uint32_t));
                 return words;

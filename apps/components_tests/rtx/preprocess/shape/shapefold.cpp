@@ -17,6 +17,7 @@
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
+#include <apps/components_tests/rtx/support/doubledcard.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/shape/pockettree.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
@@ -38,18 +39,6 @@ namespace Rtx
             content.shape(ShapePass::Input{ .mPositions = positions, .mTriangles = named, .mSplits = true }, shaped);
             return shaped.mShape;
         }
-        /// A unit quad, and the same four positions again as the vertices its back was modelled
-        /// with — which is how the content spells a card: eight vertices, not four.
-        const std::array<osg::Vec3f, 8> sCard{
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 0.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f),
-        };
 
         const std::vector<std::uint32_t> sFront{ 0, 1, 2, 0, 2, 3 };
 
@@ -59,11 +48,11 @@ namespace Rtx
 
             // The back wound the other way, on the second set of vertices.
             std::vector<std::uint32_t> indices{ 0, 1, 2, 0, 2, 3, 6, 5, 4, 7, 6, 4 };
-            EXPECT_TRUE(foldInPlace(fold, sCard, indices).mSheet);
+            EXPECT_TRUE(foldInPlace(fold, Testing::sDoubledCard, indices).mSheet);
             EXPECT_EQ(indices, sFront) << "the copy the file wrote first is the one kept";
 
             // Folded again there is nothing left to pair, so a sheet is not a sheet twice.
-            EXPECT_FALSE(foldInPlace(fold, sCard, indices).mSheet);
+            EXPECT_FALSE(foldInPlace(fold, Testing::sDoubledCard, indices).mSheet);
             EXPECT_EQ(indices, sFront);
         }
 
@@ -77,13 +66,13 @@ namespace Rtx
                      std::array<std::uint32_t, 3>{ 6, 5, 4 }, std::array<std::uint32_t, 3>{ 5, 4, 6 } })
             {
                 std::vector<std::uint32_t> indices{ 0, 1, 2, back[0], back[1], back[2] };
-                EXPECT_TRUE(foldInPlace(fold, sCard, indices).mSheet);
+                EXPECT_TRUE(foldInPlace(fold, Testing::sDoubledCard, indices).mSheet);
                 EXPECT_EQ(indices, (std::vector<std::uint32_t>{ 0, 1, 2 }));
             }
 
             // And the same triangle again with the same winding is a second front, not a back.
             std::vector<std::uint32_t> twice{ 0, 1, 2, 4, 5, 6 };
-            EXPECT_FALSE(foldInPlace(fold, sCard, twice).mSheet);
+            EXPECT_FALSE(foldInPlace(fold, Testing::sDoubledCard, twice).mSheet);
             EXPECT_EQ(twice, (std::vector<std::uint32_t>{ 0, 1, 2, 4, 5, 6 }));
         }
 
@@ -107,7 +96,7 @@ namespace Rtx
             // and the shape is not a sheet — a leaf's stem is not lit through. It is folded all the
             // same, which is what keeps a ray that draws from culling the card the twin went from.
             std::vector<std::uint32_t> mixed{ 0, 1, 2, 2, 1, 0, 1, 2, 3 };
-            const FoldedShape part = foldInPlace(fold, sCard, mixed);
+            const FoldedShape part = foldInPlace(fold, Testing::sDoubledCard, mixed);
             EXPECT_FALSE(part.mSheet);
             EXPECT_TRUE(part.mFolded);
             EXPECT_EQ(mixed, (std::vector<std::uint32_t>{ 0, 1, 2, 1, 2, 3 }));
@@ -115,7 +104,7 @@ namespace Rtx
             EXPECT_FALSE(foldInPlace(fold, tetra, solid).mFolded) << "a solid the fold took nothing from";
 
             std::vector<std::uint32_t> none;
-            EXPECT_FALSE(foldInPlace(fold, sCard, none).mSheet);
+            EXPECT_FALSE(foldInPlace(fold, Testing::sDoubledCard, none).mSheet);
             EXPECT_TRUE(none.empty());
         }
 

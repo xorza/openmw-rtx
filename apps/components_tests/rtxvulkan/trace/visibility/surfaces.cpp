@@ -53,9 +53,9 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/tangent.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
 #include <components/rtxvulkan/scene/toplevelpackpass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>

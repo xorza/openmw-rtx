@@ -40,7 +40,7 @@ namespace Rtx
 
         /// The key of a chain keyed `above` — null where nothing on it stated anything yet — once
         /// `link` joins it: `link` itself where it is a controller's, which
-        /// `MaterialResolver::animate` keeps one of per placement, or the first link to state
+        /// `StateSetAnimator::animate` keeps one of per placement, or the first link to state
         /// anything; the pair of `above` and `link` where one stated before it; and `above` where
         /// `link` states nothing.
         const osg::StateSet* join(const osg::StateSet* above, const osg::StateSet& link, bool animated, bool states);

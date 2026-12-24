@@ -32,6 +32,8 @@ namespace MWRender
         Misc::CStringView writeTitle(std::string_view note);
 
     private:
+        static std::string reserveTitle();
+
         /// The second being counted.
         double mSummedMs = 0.0;
         double mWorstMs = 0.0;
@@ -42,10 +44,6 @@ namespace MWRender
         double mSecondWorstMs = 0.0;
 
         /// What the window's title is written into, once a second.
-        std::string mTitle = [] {
-            std::string title;
-            title.reserve(sTitleLengthMost);
-            return title;
-        }();
+        std::string mTitle = reserveTitle();
     };
 }

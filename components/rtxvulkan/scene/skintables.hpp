@@ -11,9 +11,9 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneroom.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <span>
 #include <utility>
@@ -84,8 +85,7 @@ namespace Rtx
 
         // The casts are taken when the chains change, not per frame. The entry remembers what it
         // found and what the chains looked like when it found it; a controller swapped, appended or
-        // removed under the walk changes the signature, and a node whose chains carry no updater
-        // keeps a null one.
+        // removed under the walk changes the signature.
         const auto [entry, arrived] = mAnimated.reach(Placement{ .mNode = &node, .mPath = placement });
         Animated& held = entry->second;
         const ChainShape chains = ChainShape::of(node);
@@ -119,8 +119,7 @@ namespace Rtx
 
         const std::span<const osg::ref_ptr<SceneUtil::StateSetUpdater>> updaters(
             held.mUpdaters.data(), held.mUpdaterCount);
-        if (updaters.empty())
-            return Animation{};
+        assert(!updaters.empty() && "a chain that carries an updater, and none of it found");
 
         for (std::size_t at = 0; at < updaters.size(); ++at)
             held.mSetUp = held.mSetUp && updaters[at]->getGeneration() == held.mGenerations[at];

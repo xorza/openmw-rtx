@@ -211,7 +211,7 @@ namespace RtxTool
 
         /// **Each rule on the four differences that tell them apart**: none, one level on one pixel
         /// (`sDenoiserNoiseLevels`, the card's under the wavelet), two levels (one past it), and no
-        /// reference. Exact takes only the first; Denoised takes the one level as well; Hashed is
+        /// reference. Denoised takes the first two; Hashed is
         /// measured and never judged, whatever the picture did.
         TEST(RtxCompareTest, eachPictureIsHeldToItsOwnRule)
         {
@@ -275,8 +275,8 @@ namespace RtxTool
         }
 
         /// **The exit status of `shot --against`, case by case**, over pictures a run kept and
-        /// references written to a directory, which the comparison reads. A picture moved by one level fails under
-        /// `Exact` and passes under `Denoised`; a hashed picture is measured and never fails; a
+        /// references written to a directory, which the comparison reads. A picture moved by one level passes under
+        /// `Denoised` and one moved by forty fails; a hashed picture is measured and never fails; a
         /// picture with no reference, or a reference with no picture, fails; one failure among
         /// passes fails the run; no reference directory passes without reading anything; and a
         /// comparison asked for over no pictures fails, because it compared nothing.

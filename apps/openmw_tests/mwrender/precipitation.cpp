@@ -5,16 +5,11 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/skyutil.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
-#include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWRender
@@ -53,20 +48,11 @@ namespace MWRender
         /// handed the nodes, the ray tracer drew the rain in every room entered from one.
         TEST(RtxPrecipitationTest, nothingFallsWhileTheSkyIsOffOrTheEyeIsUnderTheWater)
         {
-            VFS::Manager vfs;
-            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-            Resource::ImageManager images(&vfs, budget);
-            Resource::NifFileManager nifs(&vfs, budget, nullptr);
-            Resource::BgsmFileManager materials(&vfs, 0);
-            Resource::SptFileManager trees(&vfs, 0);
-            Resource::SceneManager scenes(&vfs, &images, &nifs, &materials, &trees, budget);
-
-            // The box's shaders are the rasterizer's, and an empty archive holds none of them.
-            scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
+            Rtx::Testing::EmptyScenes scenes;
 
             osg::ref_ptr<osg::Group> root = new osg::Group;
             osg::ref_ptr<osg::Camera> camera = new osg::Camera;
-            Precipitation precipitation(root, camera, &scenes);
+            Precipitation precipitation(root, camera, &scenes.get());
 
             const MWWorld::Weather record = rainRecord();
             precipitation.setWeather(rain(record));

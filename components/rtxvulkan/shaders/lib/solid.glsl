@@ -57,13 +57,12 @@ SolidLook solidLookOf(Surface surface, Gloss gloss)
 }
 
 /// One stratum of the lamps as a solid the eye found takes it, before its ray is answered, **in as few numbers as a
-/// ray's answer needs**, since they stand through every traversal of the direct stage: how much the stratum's lamps
-/// add as though the held lamp's ray got through, as a luminance, which its ray is weighed by in the lamps'
-/// fraction (`shadowedLamps`); the held lamp's lobe per unit of `specularModulation`, its share in; what the
-/// penumbra is made of — the held lamp's shadow radius stretched as a penumbra on this surface stretches toward it, and
-/// whether its bit is drawn among its stratum's lamps (`drawnAmong`), its distance measured past the rays
-/// (`heldLampDistance`); and the held lamp's row of the light table, `LAMP_LIST_NONE` where it held none, which the ray
-/// is asked of at its turn (`heldLampRay`).
+/// ray's answer needs**, since they stand through every traversal of the direct stage: how much light its ray takes off
+/// the lamps' where it is stopped, as a luminance (`shadowedLamps`); the held lamp's lobe per unit of
+/// `specularModulation`, its share in; what the penumbra is made of — the held lamp's shadow radius stretched as a
+/// penumbra on this surface stretches toward it, and whether its bit is drawn among its stratum's lamps
+/// (`drawnAmong`), its distance measured past the rays (`heldLampDistance`); and the held lamp's row of the light
+/// table, `LAMP_LIST_NONE` where it held none, which the ray is asked of at its turn (`heldLampRay`).
 struct HeldLamps
 {
     float mWeight;
@@ -117,6 +116,21 @@ HeldLamps heldLampsOf(Reservoir kept, float stretch, vec3 darkening, vec3 unshad
     }
     lamps.mWeight = dot(light, LUMINANCE_WEIGHTS);
     lamps.mLobe = lobe;
+
+    // **The stratum's light, times how many times its odds the held lamp's share of that light is**: a stopped ray
+    // takes off the light of a lamp the draw found that often, so the mean over the draws takes off what is stopped,
+    // whatever they were drawn by. One where the surface has no lobe, since the draw then weighs the lamps by this
+    // light, and one to the bit where the stratum is of one lamp.
+    //
+    // **The held lamp's share of its weight less its lobe's** (`surfaceCandidate`), and not of the light it was offered
+    // with, which nothing else reads past the draw: held to here for this, the kernel stood at 137 vector registers
+    // under Mesa's AMD driver for 126.
+    if (gloss.mGlossy && kept.mWeight < kept.mTotal)
+    {
+        const float spread = dot(kept.mUnshadowed * gloss.mDiffuse, LUMINANCE_WEIGHTS);
+        const float held = max(kept.mWeight - dot(kept.mSpecular, LUMINANCE_WEIGHTS), 0.0);
+        lamps.mWeight *= spread > 0.0 ? heldShare(kept) * (held / spread) : 1.0;
+    }
     return lamps;
 }
 
@@ -163,13 +177,33 @@ float widerPenumbra(float one, float other)
 /// stratum's ray's open half times what its translucent surfaces let through, by its stratum's share of the light.
 /// The ratio estimator a stratum, summed, which is an estimate of the same share of the same light whatever the list
 /// put in each stratum (`CHANNEL_LAMPED_SHARE`), and all of it where no lamp lights the surface.
+///
+/// **Counted by what was stopped where a surface can have a lobe**, over the light itself: a stratum then weighs what
+/// a stopped ray takes off and not its light, so the light's luminance is the whole.
 Shadowed shadowedLamps(vec3 light, HeldLamps rest, Passage restPassage, HeldLamps listed, Passage listedPassage,
     GatherRays rays, float footprint)
 {
-    const float whole = rest.mWeight + listed.mWeight;
-    const float seen = rest.mWeight * (restPassage.mOpen * restPassage.mThrough)
-        + listed.mWeight * (listedPassage.mOpen * listedPassage.mThrough);
-    return Shadowed(light, whole > 0.0 ? min(seen / whole, 1.0) : 1.0,
+    const float restThrough = restPassage.mOpen * restPassage.mThrough;
+    const float listedThrough = listedPassage.mOpen * listedPassage.mThrough;
+
+    float share = 1.0;
+    if (HAS_MAPS)
+    {
+        const float whole = dot(light, LUMINANCE_WEIGHTS);
+        const float stopped = rest.mWeight * (1.0 - restThrough) + listed.mWeight * (1.0 - listedThrough);
+        share = whole > 0.0 ? 1.0 - stopped / whole : 1.0;
+
+        // **Nought where both strata were stopped**, whose two luminances and their sum's round apart by six steps of
+        // a float at the most: the bit beside the share says whether any light got through.
+        share = abs(share) < 1.0 / 1048576.0 ? 0.0 : share;
+    }
+    else
+    {
+        const float whole = rest.mWeight + listed.mWeight;
+        const float seen = rest.mWeight * restThrough + listed.mWeight * listedThrough;
+        share = whole > 0.0 ? min(seen / whole, 1.0) : 1.0;
+    }
+    return Shadowed(light, share,
         widerPenumbra(strataPenumbra(rest, rays, restPassage, footprint),
             strataPenumbra(listed, rays, listedPassage, footprint)));
 }

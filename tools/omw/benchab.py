@@ -16,7 +16,7 @@ from pathlib import Path
 from omw.build import Build
 from omw.exitstatus import ExitStatus, worst
 from omw.noise import Side, sides_of
-from omw.record import Record, read_record
+from omw.record import VERSION, Record, read_record
 from omw.system import Refusal, Switches, fresh_folder, named_path, read_text
 
 # How many legs a side runs where the line names none: enough that the median of their medians is not one
@@ -28,9 +28,9 @@ DEFAULT_LEGS = 5
 HUGE_PAGE_SHARE = "hugePageShare"
 HUGE_PAGES = "huge pages"
 
-# What the two sides share whatever the switch: a build with asserts, a run under the validation layers, a remote
-# session and huge pages each cost frames of their own. The rest of a header is the switch's to change.
-SHARED_BY_SIDES = ("asserts", "validation", "session", HUGE_PAGES)
+# The header's own list of the premises no switch is about (`RtxTool::PremiseScope::Run`): the build, the card, the
+# session, the content. The rest of a header is the switch's to change.
+SHARED = "shared"
 
 
 @dataclass(frozen=True)
@@ -65,15 +65,16 @@ def plan(args: list[str]) -> Plan:
 
 def premise(header: dict) -> dict:
     """What a leg ran under, as two legs are compared by it: its record's header, the huge pages as whether any
-    stood."""
+    stood, which a system that does not say answers with none."""
     told = {key: value for key, value in header.items() if key != HUGE_PAGE_SHARE}
-    told[HUGE_PAGES] = float(header.get(HUGE_PAGE_SHARE, 0.0)) > 0.0
+    told[HUGE_PAGES] = float(header.get(HUGE_PAGE_SHARE) or 0.0) > 0.0
+    told[SHARED] = [HUGE_PAGES if key == HUGE_PAGE_SHARE else key for key in header[SHARED]]
     return told
 
 
 def refuse_unlike(sides: tuple[Side, Side], headers: tuple[list[dict], list[dict]]) -> None:
     """Raises `Refusal`, naming the premise, where two legs of one side ran under headers that differ in anything
-    (`premise`), or the two sides differ in what no switch is about (`SHARED_BY_SIDES`). A side's legs are held
+    (`premise`), or the two sides differ in what no switch is about (`SHARED`). A side's legs are held
     against its first, and the sides by their firsts, so every pair is covered once each side agrees with itself."""
     premises = tuple([premise(header) for header in legs] for legs in headers)
     for side, legs in zip(sides, premises, strict=True):
@@ -85,7 +86,7 @@ def refuse_unlike(sides: tuple[Side, Side], headers: tuple[list[dict], list[dict
     if not premises[0] or not premises[1]:
         return
     a, b = sides
-    for key in SHARED_BY_SIDES:
+    for key in premises[0][0][SHARED]:
         first, second = premises[0][0].get(key), premises[1][0].get(key)
         if first != second:
             raise Refusal(f"{a.label} and {b.label} ran under different `{key}`, {first!r} against {second!r}: "
@@ -108,44 +109,64 @@ def read_rows(record: Record) -> dict[str, dict[str, tuple[float, float]]]:
     return places
 
 
-def gather(legs: list[dict[str, dict[str, tuple[float, float]]]]) -> dict[str, dict[str, Row]]:
-    """A side's legs, row by row: a row met on fewer legs than all is left out, as no median of it is whole. **The
+@dataclass(frozen=True)
+class Gathered:
+    """A side's rows by place, and the names of those only some of its legs met, which have no figure."""
+
+    rows: dict[str, dict[str, Row]]
+    partial: dict[str, list[str]]
+
+
+def gather(legs: list[dict[str, dict[str, tuple[float, float]]]]) -> Gathered:
+    """A side's legs, row by row: a row met on fewer legs than all is `partial`, as no median of it is whole. **The
     lower median**, a figure some leg measured: between an even count's middle two, the mean is a time no leg ran
     at."""
     gathered: dict[str, dict[str, Row]] = {}
-    for place in legs[0]:
+    partial: dict[str, list[str]] = {}
+    for place in dict.fromkeys(place for leg in legs for place in leg):
         rows: dict[str, Row] = {}
-        for name in legs[0][place]:
+        for name in dict.fromkeys(name for leg in legs for name in leg.get(place, {})):
             figures = [leg[place][name] for leg in legs if place in leg and name in leg[place]]
             if len(figures) != len(legs):
+                partial.setdefault(place, []).append(name)
                 continue
             medians = [median for median, _ in figures]
             rows[name] = Row(statistics.median_low(medians), statistics.median_low(p99 for _, p99 in figures),
                              max(medians) - min(medians))
         gathered[place] = rows
-    return gathered
+    return Gathered(gathered, partial)
 
 
-def table(sides: tuple[Side, Side], first: dict[str, dict[str, Row]], second: dict[str, dict[str, Row]]) -> str:
-    """Each place's rows, the costliest first by the first side, each side's median, p99 and spread, and the
-    median's change; a change no larger than either side's spread is marked as within it."""
+def table(sides: tuple[Side, Side], first: Gathered, second: Gathered) -> str:
+    """Each place's rows, the costliest on either side first, each side's median, p99 and spread, and the median's
+    change; a change no larger than either side's spread is marked as within it. **A row one side alone has is a pass
+    its switch adds**, with that side's figures, and one only some of a side's legs met is named and left out."""
     a, b = sides
     lines = [f"{a.switch} against {b.switch}, ms"]
-    for place, rows in first.items():
-        other = second.get(place, {})
+    for place in dict.fromkeys([*first.rows, *second.rows]):
+        one, other = first.rows.get(place, {}), second.rows.get(place, {})
         lines.append(f"  {place}")
         lines.append(f"    {'':<20} {a.label + ' median':>14} {b.label + ' median':>14} {'change':>8} "
                      f"{'spreads':>15} {a.label + ' p99':>11} {b.label + ' p99':>11}")
-        for name in sorted(rows, key=lambda row: -rows[row].median):
-            x, y = rows[name], other.get(name)
-            if y is None:
-                lines.append(f"    {name:<20} measured on one side only")
-                continue
-            change = y.median - x.median
-            within = abs(change) <= max(x.spread, y.spread)
-            lines.append(f"    {name:<20} {x.median:>14.3f} {y.median:>14.3f} {change:>+8.3f} "
-                         f"{x.spread:>7.3f} {y.spread:>7.3f} {x.p99:>11.3f} {y.p99:>11.3f}"
-                         f"{'  within the spread' if within else ''}")
+        partial = first.partial.get(place, []), second.partial.get(place, [])
+        costs = {name: max(rows[name].median for rows in (one, other) if name in rows) for name in [*one, *other]}
+        for name in sorted(costs, key=lambda row: -costs[row]):
+            x, y = one.get(name), other.get(name)
+            if x is not None and y is not None:
+                change = y.median - x.median
+                within = abs(change) <= max(x.spread, y.spread)
+                lines.append(f"    {name:<20} {x.median:>14.3f} {y.median:>14.3f} {change:>+8.3f} "
+                             f"{x.spread:>7.3f} {y.spread:>7.3f} {x.p99:>11.3f} {y.p99:>11.3f}"
+                             f"{'  within the spread' if within else ''}")
+            elif x is not None and name not in partial[1]:
+                lines.append(f"    {name:<20} {x.median:>14.3f} {'-':>14} {'':>8} {x.spread:>7.3f} {'-':>7} "
+                             f"{x.p99:>11.3f} {'-':>11}  on {a.label} alone")
+            elif y is not None and name not in partial[0]:
+                lines.append(f"    {name:<20} {'-':>14} {y.median:>14.3f} {'':>8} {'-':>7} {y.spread:>7.3f} "
+                             f"{'-':>11} {y.p99:>11.3f}  on {b.label} alone")
+        for side, names in zip(sides, partial, strict=True):
+            if names:
+                lines.append(f"    left out, met on some of {side.label}'s legs alone: {', '.join(names)}")
     return "\n".join(lines)
 
 
@@ -177,6 +198,9 @@ def ab(build: Build, args: list[str]) -> int:
             if (failed := leg(side, f"{side.label}-{index}", record)) != ExitStatus.PASSED:
                 return failed
             written = read_record(read_text(record))
+            if written.header.get("record") != VERSION:
+                raise Refusal(f"{record} is a record of version {written.header.get('record', 1)}, and this reads "
+                              f"version {VERSION}: the harness is another build's")
             headers[at].append(written.header)
             refuse_unlike(asked.sides, headers)
             read[at].append(read_rows(written))

@@ -103,7 +103,7 @@ namespace MWRender
     std::string describe(const RunSetup& setup);
 
     /// The settings the game follows while it runs, as `describe` names them and as a change to one is said
-    /// (`RtxRenderer::processChangedSettings`): one spelling for both, so a log reads one way from start to end.
+    /// (`RtxRenderer::applyChangedSettings`): one spelling for both, so a log reads one way from start to end.
     std::string describeIndirectLight(bool indirect, std::uint32_t bounceRays);
     std::string describeReach(const Rtx::LandReach& reach);
     std::string describeAnisotropy(std::uint32_t anisotropy);

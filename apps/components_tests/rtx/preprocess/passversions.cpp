@@ -1,7 +1,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
+#include <span>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -13,6 +13,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/bc7block.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/pooledchain.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
@@ -69,45 +70,27 @@ namespace Rtx
         osg::ref_ptr<osg::Image> makeImage(
             const std::array<std::uint8_t, 16>& bytes, const std::vector<std::uint8_t>& second = {})
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            auto* data = new std::uint8_t[bytes.size() + second.size()];
-            std::memcpy(data, bytes.data(), bytes.size());
-            if (!second.empty())
-                std::memcpy(data + bytes.size(), second.data(), second.size());
-            image->setImage(2, 2, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            if (!second.empty())
-                image->setMipmapLevels(osg::Image::MipmapDataType{ static_cast<std::uint32_t>(bytes.size()) });
-            image->setFileName("textures/tx_guard.dds");
-            return image;
+            std::vector<std::uint8_t> both(bytes.begin(), bytes.end());
+            both.insert(both.end(), second.begin(), second.end());
+            return Testing::makeImageOf("textures/tx_guard.dds", 2, 2, GL_RGBA, both,
+                second.empty() ? osg::Image::MipmapDataType{} : osg::Image::MipmapDataType{ 16 });
         }
 
         /// A 4x4 BC1 image of two levels: its finest one block between (132, 130, 255) and black, its
         /// indices every one of the four, and its second level black.
         osg::ref_ptr<osg::Image> makeBlockImage()
         {
-            const std::uint8_t bytes[] = { 0x1f, 0x84, 0x00, 0x00, 0x1b, 0x6c, 0xb1, 0xe4, //
+            constexpr std::array<std::uint8_t, 16> bytes{ 0x1f, 0x84, 0x00, 0x00, 0x1b, 0x6c, 0xb1, 0xe4, //
                 0, 0, 0, 0, 0, 0, 0, 0 };
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            auto* data = new std::uint8_t[sizeof(bytes)];
-            std::memcpy(data, bytes, sizeof(bytes));
-            image->setImage(4, 4, 1, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, GL_UNSIGNED_BYTE,
-                data, osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(osg::Image::MipmapDataType{ 8 });
-            image->setFileName("textures/tx_guard_block.dds");
-            return image;
+            return Testing::makeImageOf(
+                "textures/tx_guard_block.dds", 4, 4, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, bytes, { 8 });
         }
 
         /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
         osg::ref_ptr<osg::Image> makeBc7Image()
         {
-            const std::array<std::byte, 16> block = Testing::sharedBc7Block();
-            auto* data = new std::uint8_t[block.size()];
-            std::memcpy(data, block.data(), block.size());
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setImage(4, 4, 1, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-                GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-            image->setFileName("textures/tx_shared_bc7.dds");
-            return image;
+            return Testing::makeImageOf("textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
+                Testing::fileBytesOf(Testing::sharedBc7Block()));
         }
 
         /// **Every stored pass's version is held to what it computes**: each runs over fixed inputs,

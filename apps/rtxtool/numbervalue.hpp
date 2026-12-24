@@ -10,7 +10,7 @@
 #include <boost/program_options/errors.hpp>
 #include <boost/program_options/value_semantic.hpp>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 
 namespace RtxTool
 {
@@ -67,7 +67,7 @@ namespace RtxTool
     }
 
     /// **The one rule for a number the line gives**: the whole text, read as
-    /// `wholeNumber` reads every number this tool takes — finite, nothing after
+    /// `numberOf` reads every number this tool takes — finite, nothing after
     /// it — and inside the range the option states, which the help prints where Boost prints `arg`.
     /// Boost's own reader takes `nan` and `inf`, and a range stated only in the help holds nothing.
     template <class T>
@@ -85,7 +85,7 @@ namespace RtxTool
         {
             namespace bpo = boost::program_options;
             const std::string& text = bpo::validators::get_single_string(tokens);
-            const std::optional<T> read = wholeNumber<T>(text);
+            const std::optional<T> read = numberOf<T>(text);
             if (!read.has_value() || !mRange.holds(*read))
                 // Boost's error, whose copy may throw as Boost wrote it.
                 // NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws)

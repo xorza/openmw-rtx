@@ -287,22 +287,19 @@ namespace RtxTool
         return found == views.end() ? nullptr : &*found;
     }
 
-    const View& requireView(const std::vector<View>& views, std::string_view name)
+    std::string describeUnknownView(const std::string_view name)
     {
-        const View* view = findView(views, name);
-        if (view == nullptr)
-            throw std::runtime_error(std::format("no view is called \"{}\"; --list-views prints them", name));
-
-        return *view;
+        return std::format("no view is called \"{}\"; --list-views prints them", name);
     }
 
-    std::vector<View> chooseViews(const std::vector<View>& views, const std::vector<std::string>& named)
+    Result<std::vector<View>, std::string> chooseViews(
+        const std::vector<View>& views, const std::vector<std::string>& named)
     {
         // "all" is a name nothing may take, and it means every view; `bench` reaches this through a suite as well,
         // so the word has to mean the same on either road in. A list that names nothing, `--views=,`, is refused
         // rather than read as every view.
         if (named.empty())
-            throw std::runtime_error("nothing to visit: no view was named");
+            return Err{ std::string("nothing to visit: no view was named") };
 
         if (named.size() == 1 && named.front() == "all")
         {
@@ -316,14 +313,16 @@ namespace RtxTool
         chosen.reserve(named.size());
         for (const std::string& name : named)
         {
-            const View& view = requireView(views, name);
+            const View* const view = findView(views, name);
+            if (view == nullptr)
+                return Err{ describeUnknownView(name) };
 
             // A view named twice is one place visited twice under one name, and every table the
             // run writes by name — the frame hashes first — refuses it once written.
             if (findView(chosen, name) != nullptr)
-                throw std::runtime_error("the view \"" + name + "\" is named twice");
+                return Err{ "the view \"" + name + "\" is named twice" };
 
-            chosen.push_back(view);
+            chosen.push_back(*view);
         }
 
         return chosen;

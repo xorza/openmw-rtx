@@ -112,7 +112,7 @@ namespace Rtx
         // What residency still owes the picture's scene, a texture still arriving, which a redraw stands once it has;
         // and for a picture of the world, what the world's shown content still waits on.
         if (mSubject == nullptr)
-            return !mHost.mResidency.isSettled(HoldTier::Shown);
+            return !mHost.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown);
         return mHost.mResidency.owes(mSubject->mSlot.get());
     }
 

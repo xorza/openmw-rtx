@@ -31,5 +31,5 @@ class ReadRecordTest(unittest.TestCase):
             read_record('{"header": {}}\n{"place": {"vi\n{"place": {"view": "leg-2"}}\n')
 
     def test_the_version_is_the_one_the_harness_writes(self):
-        text = read_text(ROOT / "apps" / "rtxtool" / "model" / "benchrecord.hpp")
+        text = read_text(ROOT / "apps" / "rtxtool" / "model" / "premises.hpp")
         self.assertEqual([int(version) for version in re.findall(r"sRecordVersion = (\d+);", text)], [VERSION])

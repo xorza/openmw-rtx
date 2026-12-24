@@ -3,7 +3,6 @@
 #include <span>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 
 #include "flipbook.hpp"
 #include "materialresolver.hpp"

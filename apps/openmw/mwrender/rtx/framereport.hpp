@@ -82,8 +82,7 @@ namespace MWRender
         /// did.
         std::optional<Rtx::CrossingHold> mHeldAtCrossing{};
 
-        /// What residency planned, issued and held as the world was handed over (`Rtx::Residency::getReport`): its
-        /// shown residents that stand nothing yet among it.
+        /// What residency planned, issued and held as the world was handed over (`Rtx::Residency::getReport`).
         Rtx::ResidencyReport mResidency{};
 
         /// Whether the world stood paused for this frame: the game's own flag, as the frame was
@@ -114,13 +113,13 @@ namespace MWRender
 
         WalkReport mWalked{};
 
-        /// What this frame lacked of the whole world: the cells left to stand, the images and meshes
-        /// still being made, and whether anything arrived (`Rtx::WorldLack`, which holds the rules).
+        /// What this frame lacked of the whole world: the cells left to stand, the images and meshes the world's own
+        /// hand-over left standing nothing, and whether anything arrived (`Rtx::WorldLack`, which holds the rules).
         Rtx::WorldLack lack() const
         {
             return Rtx::WorldLack{ .mCellsToStand = mCellsToStand,
-                .mMissing = mResidency.mMissingShown,
-                .mDeferred = mResidency.mDeferredTextures,
+                .mMissing = mUpload.mLack.mShown,
+                .mDeferred = mUpload.mLack.mDeferredTextures,
                 .mArriving = mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
         }
     };

@@ -29,12 +29,14 @@
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/instruments/reportfile.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
 #include <apps/rtxtool/model/counters.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
+#include <apps/rtxtool/model/placereport.hpp>
+#include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
@@ -104,7 +106,7 @@ namespace RtxTool
         mProgress.mGpu.reserve(longest);
     }
 
-    void Measurer::begin(const Stop& stop)
+    void Measurer::begin(const Stop& stop, const WorldStands stands)
     {
         assert(mClosed && "a stop begun over one neither finished nor left");
         mClosed = false;
@@ -114,9 +116,8 @@ namespace RtxTool
         assert(!stop.mSchedule.mHeld.has_value() && "a stop begun before the session settled its length");
 
         const float step = worldStep(mRequest.mStep);
-        mProgress.mWindow
-            = MeasureWindow(stop.mSchedule.mSpec.getWarmup(step), BenchSpan::seconds(sPauseSeconds).getFrames(step),
-                mRequest.mPlayed, stop.mSchedule.mContinues ? WorldStands::Already : WorldStands::Awaited);
+        mProgress.mWindow = MeasureWindow(stop.mSchedule.mSpec.getWarmup(step),
+            BenchSpan::seconds(sPauseSeconds).getFrames(step), mRequest.mPlayed, stands);
         // A failure ended the run before a stop could follow it, where it still does (`WhenAStopFails`).
         mFailure.clear();
         mProgress.mPlace.mView = stop.mPlace.mName;
@@ -150,7 +151,7 @@ namespace RtxTool
         });
         const MeasureWindow& window = mProgress.mWindow;
         // Every frame of the stop, its wait among them, which is where a residency's most stands.
-        mProgress.mPlace.mPeak.mResidency.take(report.mResidency);
+        mProgress.mPlace.mPeak.mResidency.take(report.mResidency, report.mUpload.mLack);
 
         if (taken.mOpened)
         {
@@ -280,7 +281,11 @@ namespace RtxTool
 
         const double traced = static_cast<double>(extents.mRenderWidth) * extents.mRenderHeight;
         if (traced > 0.0)
-            mProgress.mPlace.mHitPercent = static_cast<double>(finished.mHits) / traced * 100.0;
+        {
+            const double percent = static_cast<double>(finished.mHits) / traced * 100.0;
+            std::optional<double>& least = mProgress.mPlace.mHitPercentLeast;
+            least = std::min(least.value_or(percent), percent);
+        }
 
         if (stop.mActions.mHash)
             keepPicture(finished, extents);
@@ -468,6 +473,7 @@ namespace RtxTool
             header.mExtents = extents;
             header.mReconstruction = mProgress.mReconstruction;
             header.mValidating = renderer.isValidating();
+            header.mIdentity.mDevice = renderer.describeCard();
             header.mMeasured = stop.mSchedule.mSpec.getMeasured(step);
             header.mWarmup = stop.mSchedule.mSpec.getWarmup(step);
         }
@@ -523,6 +529,7 @@ namespace RtxTool
         place.mPeak.mSystemRead = arbiter.takeSlowestRead();
         place.mCounted = Counters{ .mProcess = Platform::Process::usage(),
             .mMachine = Platform::Process::machineStalls(),
+            .mCompactionStalls = Platform::Process::compactionStalls(),
             .mTexelReads = report.mWalked.mSession.getTexelReads(),
             .mResidency = context.mResidencyTotals,
             .mDevice = renderer.getTraffic(),

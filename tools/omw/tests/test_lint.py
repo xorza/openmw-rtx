@@ -205,6 +205,20 @@ class LintTest(unittest.TestCase):
         for path in ["files/logo/", "files/shaders/compatibility/logo.vert", "files/openmw.appdata.xml"]:
             self.assertIn(path, kept)
 
+    def test_a_push_of_each_input_of_the_set_starts_the_workflow_that_builds_it(self):
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        workflow = root / ".github" / "workflows" / "deps.yml"
+        workflow.parent.mkdir(parents=True)
+        # An input among another key's list is no path the push is held to.
+        workflow.write_text("on:\n  push:\n    paths:\n      - vcpkg.json\n      - \"vcpkg/**\"\n    tags:\n"
+                            "      - env/base\n")
+        with mock.patch.object(lint.deps, "SET_INPUTS", ("vcpkg.json", "vcpkg/*", "env/base", "ports/*")):
+            self.assertEqual(lint._set_paths(root), [
+                ".github/workflows/deps.yml: a push of env/base, an input of the set, does not start it",
+                ".github/workflows/deps.yml: a push of ports/**, an input of the set, does not start it"])
+        self.assertEqual(lint._set_paths(lint.ROOT), [])
+
     def test_lupdate_is_the_vcpkg_sets_and_nothing_on_the_path_or_in_the_environment(self):
         with mock.patch.object(lint.deps, "set_tool", return_value=Path("set/lupdate")) as tool, \
                 mock.patch.dict(lint.os.environ, {"LUPDATE": "elsewhere/lupdate"}), \

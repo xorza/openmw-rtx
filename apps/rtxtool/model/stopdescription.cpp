@@ -17,7 +17,7 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {
@@ -128,6 +128,12 @@ namespace RtxTool
 
         if (place.mSky.mAir.has_value())
             command += std::format(" --air={}", describeAir(*place.mSky.mAir));
+
+        // What the line has no option for, so a window it opens is known for another picture than the block's.
+        if (!place.mStand.mLamps)
+            command += " # the block alone says lamps = false";
+        if (!place.mStand.mArms.empty())
+            command += std::format(" # the block alone says arms = {}", place.mStand.mArms);
 
         command += '\n';
         return command;

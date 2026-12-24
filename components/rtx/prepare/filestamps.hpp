@@ -1,10 +1,12 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -31,14 +33,15 @@ namespace Rtx
     public:
         virtual ~FileStamps() = default;
 
-        /// `path`'s stamp, or nought where nothing stands at it. Safe from any thread.
-        virtual FileStamp stampOf(VFS::Path::NormalizedView path) = 0;
+        /// `path`'s stamp, or nothing where nothing stands at it. Safe from any thread.
+        virtual std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) = 0;
     };
 
     /// Another's stamps, each path's asked of it once and kept: a preparation names a file under many
     /// models — half a million names for a hundred thousand files on a large content list — and a
     /// stamp of the game's is a lookup, an archive's name and a file time. Bounded by the files the
-    /// content holds. Safe from any thread.
+    /// content holds. Safe from any thread, and **kept in shards, each under a lock of its own**: half a million asks
+    /// of one lock kept fifteen threads spinning on it for over half of a start where every model stands.
     class KeptStamps final : public FileStamps
     {
     public:
@@ -47,11 +50,22 @@ namespace Rtx
         {
         }
 
-        FileStamp stampOf(VFS::Path::NormalizedView path) override;
+        std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override;
 
     private:
+        /// The paths whose hash leads with the shard's index.
+        struct Shard
+        {
+            std::mutex mMutex;
+            std::unordered_map<std::string, std::optional<FileStamp>, NameHash, std::equal_to<>> mKept;
+        };
+
+        /// Several times the threads any machine prepares on, so two rarely ask one shard at once.
+        static constexpr std::size_t sShardCount = 64;
+
+        Shard& shardOf(std::string_view name);
+
         FileStamps& mSource;
-        std::mutex mMutex;
-        std::unordered_map<std::string, FileStamp, NameHash, std::equal_to<>> mKept;
+        std::array<Shard, sShardCount> mShards;
     };
 }

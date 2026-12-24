@@ -19,8 +19,8 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/world/fognoise.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 #include <components/rtxvulkan/trace/ripplepass.hpp>
 #include <components/rtxvulkan/trace/tracemedia.hpp>
@@ -98,8 +98,8 @@ namespace Rtx
             RipplePass ripples(getDevice());
             run(ripples, getPool(), {}, 10);
 
-            const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
-            const std::vector<float> curvature = Testing::readHalves(ripples.getCurvature(), 0);
+            const std::vector<float> surface = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
+            const std::vector<float> curvature = Testing::readHalves(getDevice(), ripples.getCurvature(), 0);
             ASSERT_EQ(surface.size(), std::size_t{ Shaders::RIPPLE_GRID } * Shaders::RIPPLE_GRID * 4);
 
             for (std::size_t at = 0; at < surface.size(); ++at)
@@ -134,8 +134,8 @@ namespace Rtx
                 .mAt = osg::Vec2d(middle, middle), .mSize = 12.0f } };
             run(ripples, getPool(), footfall, 60);
 
-            const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
-            const std::vector<float> curvature = Testing::readHalves(ripples.getCurvature(), 0);
+            const std::vector<float> surface = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
+            const std::vector<float> curvature = Testing::readHalves(getDevice(), ripples.getCurvature(), 0);
 
             // The eye's own texel: the impulse landed on the middle texel's centre, which the
             // window puts at the grid's middle.
@@ -205,7 +205,7 @@ namespace Rtx
                     frames.push_back(turns ? (at % 2 == 0 ? 0.75 : 1.25) : each);
                 RipplePass ripples(getDevice());
                 walk(ripples, getPool(), footfall, frames);
-                return Testing::readHalves(ripples.getSurface(), 0);
+                return Testing::readHalves(getDevice(), ripples.getSurface(), 0);
             };
 
             const std::vector<float> sixty = field(1.0, 60, false);
@@ -226,7 +226,7 @@ namespace Rtx
                 RipplePass ripples(getDevice());
                 const std::array<double, 2> frames{ sixtieths, 1.0 };
                 walk(ripples, getPool(), footfall, frames);
-                return Testing::readHalves(ripples.getSurface(), 0);
+                return Testing::readHalves(getDevice(), ripples.getSurface(), 0);
             };
 
             const std::vector<float> capped = field(static_cast<double>(Shaders::RIPPLE_FRAME_STEPS_MOST));
@@ -255,7 +255,7 @@ namespace Rtx
             impulses.push_back(RippleImpulse{ .mAt = osg::Vec2d(0.0, 0.0), .mSize = 12.0f });
             run(ripples, getPool(), impulses, 10);
 
-            const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
+            const std::vector<float> surface = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
             constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
             float near = 0.0f;
             float east = 0.0f;
@@ -293,7 +293,7 @@ namespace Rtx
                 SCOPED_TRACE(sixtieths);
                 RipplePass ripples(getDevice());
                 run(ripples, getPool(), footfall, sixtieths < 1.0 ? 2 : 1, sixtieths);
-                const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
+                const std::vector<float> surface = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
 
                 const double pulled = 1.0 - std::pow(0.8, sixtieths);
                 EXPECT_NEAR(surface[texelOf(centre + 4, centre) + 3], pulled * pulled, 2.0e-3 * pulled * pulled);
@@ -317,7 +317,7 @@ namespace Rtx
                         .mEye = osg::Vec2d(0.0, 0.0),
                         .mWaterSeconds = 2.0 * half });
             });
-            const std::vector<float> surface = Testing::readHalves(ripples.getSurface(), 0);
+            const std::vector<float> surface = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
             EXPECT_NEAR(surface[texelOf(centre + 4, centre) + 3], 0.04f, 2.0e-3f * 0.04f) << "two frames of a half";
         }
 
@@ -339,7 +339,7 @@ namespace Rtx
                         .mEye = osg::Vec2d(walked, 0.0),
                         .mWaterSeconds = 31.0 * sixtieth });
             });
-            const std::vector<float> after = Testing::readHalves(ripples.getSurface(), 0);
+            const std::vector<float> after = Testing::readHalves(getDevice(), ripples.getSurface(), 0);
 
             EXPECT_EQ(ripples.getOrigin().x(), double{ walked - 0.5f * RipplePass::getExtent() });
 
@@ -378,14 +378,15 @@ namespace Rtx
             run(far, getPool(), farOut, 30, 1.0, away);
 
             EXPECT_EQ(far.getOrigin(), near.getOrigin() + away);
-            const std::vector<float> surface = Testing::readHalves(near.getSurface(), 0);
+            const std::vector<float> surface = Testing::readHalves(getDevice(), near.getSurface(), 0);
             constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
             float largest = 0.0f;
             for (std::int32_t east = -40; east <= 40; ++east)
                 largest = std::max(largest, std::abs(surface[texelOf(centre + east, centre)]));
             ASSERT_GT(largest, 1.0e-3f) << "no ring to compare";
-            EXPECT_TRUE(Testing::readHalves(far.getSurface(), 0) == surface);
-            EXPECT_TRUE(Testing::readHalves(far.getCurvature(), 0) == Testing::readHalves(near.getCurvature(), 0));
+            EXPECT_TRUE(Testing::readHalves(getDevice(), far.getSurface(), 0) == surface);
+            EXPECT_TRUE(Testing::readHalves(getDevice(), far.getCurvature(), 0)
+                == Testing::readHalves(getDevice(), near.getCurvature(), 0));
         }
 
         /// **A placement's footfalls are pressed once, however many traces read it.** One placement
@@ -411,7 +412,7 @@ namespace Rtx
                     for (std::int32_t step = 2; step <= 31; ++step)
                         media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), step * sixtieth, nullptr);
                 });
-                return Testing::readHalves(media.getRipples().getSurface(), 0);
+                return Testing::readHalves(getDevice(), media.getRipples().getSurface(), 0);
             };
 
             const std::vector<float> once = field(1);
@@ -437,7 +438,7 @@ namespace Rtx
 
             RipplePass fresh(getDevice());
             run(fresh, getPool(), footfall, 30);
-            const std::vector<float> pressedOnce = Testing::readHalves(fresh.getSurface(), 0);
+            const std::vector<float> pressedOnce = Testing::readHalves(getDevice(), fresh.getSurface(), 0);
 
             RipplePass ripples(getDevice());
             run(ripples, getPool(), footfall, 1);
@@ -480,7 +481,7 @@ namespace Rtx
                 }
             });
             EXPECT_FALSE(ripples.isStill());
-            EXPECT_EQ(Testing::readHalves(ripples.getSurface(), 0), pressedOnce);
+            EXPECT_EQ(Testing::readHalves(getDevice(), ripples.getSurface(), 0), pressedOnce);
         }
     }
 }

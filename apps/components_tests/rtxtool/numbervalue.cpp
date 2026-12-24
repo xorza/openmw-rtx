@@ -12,7 +12,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/numbervalue.hpp>
 
 namespace RtxTool
@@ -45,14 +45,14 @@ namespace RtxTool
         /// after it, and still a finite one.
         TEST(RtxNumberValueTest, aNumberIsTheWholeTextOrNothing)
         {
-            EXPECT_EQ(wholeNumber<double>("1.5"), 1.5);
-            EXPECT_EQ(wholeNumber<double>("-2e3"), -2000.0);
+            EXPECT_EQ(numberOf<double>("1.5"), 1.5);
+            EXPECT_EQ(numberOf<double>("-2e3"), -2000.0);
             for (const std::string_view spelled : { "1.5x", "1e", "0x10", " 1", "1 ", "inf", "nan", "" })
-                EXPECT_EQ(wholeNumber<double>(spelled), std::nullopt) << spelled;
+                EXPECT_EQ(numberOf<double>(spelled), std::nullopt) << spelled;
 
-            EXPECT_EQ(wholeNumber<std::int32_t>("42"), 42);
-            EXPECT_EQ(wholeNumber<std::int32_t>("42px"), std::nullopt);
-            EXPECT_EQ(wholeNumber<std::uint32_t>("-1"), std::nullopt);
+            EXPECT_EQ(numberOf<std::int32_t>("42"), 42);
+            EXPECT_EQ(numberOf<std::int32_t>("42px"), std::nullopt);
+            EXPECT_EQ(numberOf<std::uint32_t>("-1"), std::nullopt);
         }
 
         /// **One rule for a number the line gives**: the whole text, a finite number, inside the range the

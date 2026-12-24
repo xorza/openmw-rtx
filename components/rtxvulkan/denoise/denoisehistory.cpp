@@ -8,8 +8,8 @@
 #include <string>
 #include <string_view>
 
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>

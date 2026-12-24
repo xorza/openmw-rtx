@@ -1,9 +1,9 @@
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <latch>
 #include <map>
@@ -28,6 +28,7 @@
 
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/cachebudget.hpp>
@@ -56,20 +57,12 @@ namespace Rtx
             {
                 // A normal map both models wear, carrying a chain whose second level is black, so
                 // its chain is made again.
-                mNormals = new osg::Image;
-                const std::uint8_t bytes[]
-                    = { 128, 128, 255, 0, 128, 136, 255, 0, 120, 128, 247, 100, 112, 128, 251, 200, 0, 0, 0, 0 };
-                auto* data = new std::uint8_t[sizeof(bytes)];
-                std::memcpy(data, bytes, sizeof(bytes));
-                mNormals->setImage(2, 2, 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
-                mNormals->setMipmapLevels(osg::Image::MipmapDataType{ 16 });
-                mNormals->setFileName("textures/tx_rock_n.dds");
+                constexpr std::array<std::uint8_t, 20> bytes{ 128, 128, 255, 0, 128, 136, 255, 0, 120, 128, 247, 100,
+                    112, 128, 251, 200, 0, 0, 0, 0 };
+                mNormals = Testing::makeImageOf("textures/tx_rock_n.dds", 2, 2, GL_RGBA, bytes, { 16 });
 
                 // A ground diffuse of one level, whose chain is made whole.
-                mGround = new osg::Image;
-                mGround->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-                std::memset(mGround->data(), 200, mGround->getTotalSizeInBytes());
-                mGround->setFileName("textures/tx_ground.dds");
+                mGround = Testing::makeFlatImage("textures/tx_ground.dds", 2, 2, 200);
 
                 mA = modelOf(Testing::makeQuad(), "textures/tx_a.dds");
                 osg::ref_ptr<osg::Geometry> raised = Testing::makeQuad();
@@ -109,7 +102,7 @@ namespace Rtx
                 return std::exchange(mLetGo, {});
             }
 
-            FileStamp stampOf(VFS::Path::NormalizedView path) override
+            std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override
             {
                 const auto found = mStamps.find(std::string(path.value()));
                 return FileStamp{ .mStamp = found != mStamps.end() ? found->second : 1 };
@@ -305,16 +298,6 @@ namespace Rtx
             EXPECT_EQ(prepare(data, both).mWalked, 2u);
         }
 
-        /// A loose image of one level, two texels a side, every byte `value`: one whose chain is made.
-        osg::ref_ptr<osg::Image> makeLoose(const char* file, const std::uint8_t value)
-        {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            std::memset(image->data(), value, image->getTotalSizeInBytes());
-            image->setFileName(file);
-            return image;
-        }
-
         /// **A flipbook's every frame is prepared as the map it turns.** A model whose diffuse a
         /// `NifOsg::FlipController` turns through two frames and a hole, neither the texture it states at rest, which
         /// was all a walk met: a frame's chain was made where play first asked it, and a frame's file moved walked
@@ -329,9 +312,9 @@ namespace Rtx
             const PreparationSetup setup{ .mContent = content, .mStamps = content, .mStore = store, .mHands = 2 };
 
             const std::vector<osg::ref_ptr<osg::Texture2D>> frames{
-                new osg::Texture2D(makeLoose("textures/tx_frame0.dds", 100)),
+                new osg::Texture2D(Testing::makeFlatImage("textures/tx_frame0.dds", 2, 2, 100)),
                 nullptr,
-                new osg::Texture2D(makeLoose("textures/tx_frame1.dds", 150)),
+                new osg::Texture2D(Testing::makeFlatImage("textures/tx_frame1.dds", 2, 2, 150)),
             };
             osg::ref_ptr<osg::Group> colour = new osg::Group;
             Testing::paint(*colour->getOrCreateStateSet(), "textures/tx_rest.dds");
@@ -457,6 +440,19 @@ namespace Rtx
             }
             store.flush();
             EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(hourly)).size(), 2u);
+
+            // Both stand on day 40, in a run let go before its `finish`: named as it went, they outlast day 60, and
+            // named on day nought they would be dropped by it.
+            PreparationSetup later = hourly;
+            later.mDay = 40;
+            {
+                ContentPreparation preparation(later, PreparationContent{ .mModels = both });
+                awaitDone(preparation);
+            }
+            store.flush();
+            PreparationManifest named = PreparationManifest::read(manifest, ContentPreparation::signatureOf(later));
+            named.dropUnnamed(60);
+            EXPECT_EQ(named.size(), 2u) << "a stopped run named the jobs it found standing";
         }
 
         /// **A ground layer is read as the ground reader reads it**: its diffuse of one level has its

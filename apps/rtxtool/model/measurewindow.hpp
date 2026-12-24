@@ -49,10 +49,10 @@ namespace RtxTool
     };
 
     /// Whether a stop waits for its world to stand whole before its warm-up, or takes it as standing: a flight that
-    /// goes on from the stop before (`Schedule::mContinues`), whose world is the one that stop flew through, is
+    /// goes on from the stop before (`Session::standsAt`), whose world is the one that stop flew through, is
     /// measured from its second frame, as a player's flight is not held up at a line nobody drew. **Not its first**:
     /// that one's wall time runs from the stop before's last frame, and holds what the session does between two stops
-    /// (`Session::advance`), its report of the host's memory among it.
+    /// (`Session::endStop`), its report of the host's memory among it.
     enum class WorldStands : std::uint8_t
     {
         Awaited,
@@ -115,7 +115,7 @@ namespace RtxTool
 
         MeasureWindow() = default;
 
-        /// @param warmup the frames to run after the world stood whole.
+        /// @param warmup the frames to run after the world stood whole, which a world that stands already ran before.
         /// @param pauseLimit the paused frames ahead of the measurement that fail the stop.
         /// @param played a session somebody plays: its pauses count as running, and its world stands from its first
         /// frame.
@@ -165,11 +165,15 @@ namespace RtxTool
         /// whether its last frame still brought something. What a stalled wait names.
         const Rtx::WorldLack& getUnstood() const { return mUnstood; }
 
+        /// What the window was opened with: whether the stop waited for its world.
+        WorldStands getStands() const { return mStands; }
+
         double getStalledMs() const { return mStalledMs; }
         std::uint32_t getWarmup() const { return mWarmup; }
         std::uint32_t getWarmedPaused() const { return mWarmedPaused; }
 
     private:
+        WorldStands mStands = WorldStands::Awaited;
         std::uint32_t mWarmup = 0;
         std::uint32_t mPauseLimit = 0;
         bool mPlayed = false;

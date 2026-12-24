@@ -1,5 +1,10 @@
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
+#include <latch>
 #include <optional>
+#include <thread>
 #include <utility>
 
 #include <gtest/gtest.h>
@@ -131,6 +136,40 @@ namespace Rtx
             ASSERT_TRUE(narrow.has_value());
             Testing::expectAssertDies([&] { std::ignore = std::move(*narrow).spend(100 * sKiB); },
                 "a buffer past the credit it is spent from");
+        }
+
+        /// **A buffer is given back from any thread, and no charge is lost or doubled**: two threads each reserve,
+        /// spend, write and give back 500 buffers of a pool with room for one 64 KiB class of them each, half of the
+        /// credits refunded and spent again. Every byte a thread wrote is its own when it reads it back; after both,
+        /// nothing is charged and the two buffers the pool made are all it holds.
+        TEST(RtxBufferPoolTest, twoThreadsSpendAndGiveBackAtOnce)
+        {
+            BufferPool pool(128 * sKiB);
+            std::latch both(2);
+            std::array<std::size_t, 2> whole{};
+            {
+                std::array<std::jthread, 2> threads;
+                for (std::size_t at = 0; at < 2; ++at)
+                    threads[at] = std::jthread([&, at] {
+                        both.arrive_and_wait();
+                        for (std::size_t round = 0; round < 500; ++round)
+                        {
+                            const std::byte mark{ static_cast<std::uint8_t>(2 * round + at) };
+                            std::optional<PoolCredit> credit = pool.reserve(64 * sKiB);
+                            if (!credit.has_value())
+                                continue;
+                            PooledBuffer buffer = std::move(*credit).spend(16);
+                            if (round % 2 == 0)
+                                buffer = std::move(buffer).refund().spend(16);
+                            std::ranges::fill(buffer.bytes(), mark);
+                            std::this_thread::yield();
+                            whole[at] += std::ranges::count(buffer.bytes(), mark) == 16;
+                        }
+                    });
+            }
+            EXPECT_EQ(whole, (std::array<std::size_t, 2>{ 500, 500 })) << "a reserve refused, or a buffer of two";
+            EXPECT_EQ(pool.getHeld().mCharged, 0u);
+            EXPECT_LE(pool.getHeld().mFree, 128 * sKiB);
         }
     }
 }

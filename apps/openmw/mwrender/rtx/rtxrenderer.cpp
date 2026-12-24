@@ -502,6 +502,21 @@ namespace MWRender
         return Rtx::since(began, std::chrono::steady_clock::now());
     }
 
+    RtxRenderer::Arrivals RtxRenderer::arrivalsOfRun() const
+    {
+        return mMirror.getRing().isSettled() ? Arrivals::Awaited : Arrivals::AsTheyCome;
+    }
+
+    void RtxRenderer::openResidency(const Arrivals arrivals, const std::chrono::duration<double> step)
+    {
+        if (arrivals == Arrivals::Awaited)
+        {
+            mContent.getHands().flush();
+            mRenderer->awaitBlocks();
+        }
+        mResidency->openFrame(*mRenderer, mContent.getHands(), step);
+    }
+
     void RtxRenderer::drawViewsAtStop()
     {
         mPhase.expect(Phase::Run);
@@ -511,10 +526,8 @@ namespace MWRender
         // arrives and stands before the redraw that reads it, as a frame would bring it.
         for (std::uint32_t drawn = 0; drawn < sStopDrawsMost && mViews.hasDeferred(); ++drawn)
         {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
             // No step: a stop holds the clock, and what a picture's readers stopped asking is not taken under it.
-            mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>::zero());
+            openResidency(Arrivals::Awaited, std::chrono::duration<double>::zero());
             mViews.draw(sWorldViewsPerFrame, getFrameStamp(), mMirror.getRing(), mPictureReleases);
             mMirror.release(mPictureReleases);
             mResidency->closeFrame(*mRenderer);
@@ -670,7 +683,7 @@ namespace MWRender
         // behind it extends every one, which it would wait out.
         const bool near = mSetup.mStandsAtChange == Rtx::HoldTier::Near;
         FrameReport report;
-        const auto missingOf = [&] { return near ? report.mResidency.mMissingNear : report.mResidency.mMissingShown; };
+        const auto missingOf = [&] { return near ? report.mUpload.mLack.mNear : report.mUpload.mLack.mShown; };
         const auto cover = [&] {
             advance(getFrameStamp().getSimulationTime());
             report = FrameReport{};
@@ -681,7 +694,7 @@ namespace MWRender
                     .mArriving = !near && report.mUpload.mKind != Rtx::SceneUpload::Kind::Placed },
                 .mNearLack
                 = { .mCellsToStand = near ? report.mCellsToShow : mMirror.getRing().getCellsToShow(Rtx::HoldTier::Near),
-                    .mMissing = report.mResidency.mMissingNear },
+                    .mMissing = report.mUpload.mLack.mNear },
             };
         };
 
@@ -741,13 +754,7 @@ namespace MWRender
     {
         mPhase.step(Phase::Walking, Phase::Between);
 
-        // As a frame opens residency's: a settled run waits for every texel and block asked.
-        if (mMirror.getRing().isSettled())
-        {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
-        }
-        mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>(getLoopClock().getStep()));
+        openResidency(arrivalsOfRun(), std::chrono::duration<double>(getLoopClock().getStep()));
         mWalked.mFound = mMirror.mirror(frame, view);
 
         mPhase.step(Phase::Placing, Phase::Walking);
@@ -1033,14 +1040,8 @@ namespace MWRender
         // the trace. The emitter clock stops too, so a plume resumes where it left off. A picture of a subject
         // is drawn all the same, on a scene no walk of the world feeds.
         // **Residency opens the frame before any scene is handed over and closes it after the last**: what the device
-        // finished and found, the cap and what the feed made in, blocks asked and given back out. A settled run waits
-        // for every texel and block asked, so two processes stand one image on one frame.
-        if (mMirror.getRing().isSettled())
-        {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
-        }
-        mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>(getLoopClock().getStep()));
+        // finished and found, the cap and what the feed made in, blocks asked and given back out.
+        openResidency(arrivalsOfRun(), std::chrono::duration<double>(getLoopClock().getStep()));
 
         if (!isWorldShown())
         {

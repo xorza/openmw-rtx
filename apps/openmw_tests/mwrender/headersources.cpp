@@ -1,6 +1,5 @@
 #include <chrono>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -13,6 +12,7 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/rtx/headersources.hpp>
 #include <apps/openmw/mwrender/rtx/keptsources.hpp>
 #include <components/contentstore/store.hpp>
@@ -70,9 +70,7 @@ namespace MWRender
             const std::unique_ptr<VFS::Manager> vfs
                 = TestingOpenMW::createTestVFS({ { known, &settled }, { written, &fresh } });
 
-            osg::ref_ptr<osg::Image> texels = new osg::Image;
-            texels->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            std::memset(texels->data(), 200, texels->getTotalSizeInBytes());
+            const osg::ref_ptr<osg::Image> texels = Rtx::Testing::makeFlatImage("", 2, 2, 200);
             const Resource::HeaderShape shape = Resource::shapeOf(*texels);
 
             ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);

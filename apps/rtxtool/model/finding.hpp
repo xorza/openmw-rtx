@@ -28,8 +28,23 @@ namespace RtxTool
     /// The kind called `name`, or nothing.
     std::optional<FindingKind> findingNamed(std::string_view name);
 
-    /// Whether `kind` fails the run on its own.
-    bool isFault(FindingKind kind);
+    /// What a finding of a kind does to the run it is met in.
+    enum class FindingVerdict : std::uint8_t
+    {
+        /// Fails it on its own.
+        Fault,
+
+        /// Is reported and ranked, and fails it where the line asks (`--fail-on`).
+        Cost,
+
+        /// Is the watcher's own word, and fails nothing.
+        Mark,
+    };
+
+    FindingVerdict verdictOf(FindingKind kind);
+
+    /// Every kind whose verdict is `verdict` as `--fail-on` spells it, comma separated: what its help lists.
+    std::string listFindingKinds(FindingVerdict verdict);
 
     /// Which of its meetings a finding of a kind is placed at.
     enum class FindingPlaced : std::uint8_t

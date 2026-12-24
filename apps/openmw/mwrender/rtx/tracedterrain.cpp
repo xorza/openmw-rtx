@@ -28,6 +28,7 @@
 
 #include <apps/openmw/mwrender/objectpaging.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
+#include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/riggeometry.hpp>

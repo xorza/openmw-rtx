@@ -24,18 +24,18 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 
 namespace Rtx
@@ -256,10 +256,12 @@ namespace Rtx
             constexpr VkBuildAccelerationStructureFlagsKHR every
                 = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
                 | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_DATA_ACCESS_BIT_KHR;
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Still),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Refit),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
+            const VkAccelerationStructureGeometryKHR geometry = describeTriangles(MeshRange{}, 0, 0);
+            const auto flagsOf
+                = [&](const StructureMotion motion) { return describeBottomLevelBuild(geometry, motion).flags; };
+            EXPECT_EQ(
+                flagsOf(StructureMotion::Still), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
+            EXPECT_EQ(flagsOf(StructureMotion::Refit), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
         }
 
         /// **A still structure is built loose where it is handed, answered tight, and copied tight where the copy is

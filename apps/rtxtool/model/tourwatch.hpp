@@ -97,8 +97,9 @@ namespace RtxTool
         /// @param expected what the content is known to meet, which fails no run (`--expected`).
         TourWatch(float stepSeconds, bool paced, Expectations expected);
 
-        /// A leg begins.
-        void begin(const Stop& stop);
+        /// A leg begins, over a world that is waited for or stands already, whose first frame is then as whole as the
+        /// last leg's last: what comes in where it is seen is a pop from there.
+        void begin(const Stop& stop, WorldStands stands);
 
         /// One frame of the leg begun. A hitch and a slow frame are judged on measured spans alone, as the frames
         /// ahead of them wait for the world, and a hitch is read in the span, which holds the work of the frame
@@ -180,7 +181,8 @@ namespace RtxTool
         std::vector<ColumnSeen> mColumns;
 
         /// The leg's measured frames that drew a stand-in, and where the first stood; the frames on end a shown
-        /// texture stood below its want, the longest run and where it ended.
+        /// texture stood below its want, the longest run, and where one passed
+        /// `sBelowWantFramesMost`.
         std::uint32_t mStandInFrames = 0;
         std::uint32_t mStandInsMost = 0;
         std::optional<FindingPlace> mStandInFirst;

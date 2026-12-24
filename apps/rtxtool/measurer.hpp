@@ -11,8 +11,8 @@
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/frame/frameextents.hpp>
@@ -66,7 +66,8 @@ namespace RtxTool
         void watchCard(const Rtx::CardAddress& card) { mCardWatch.watch(card); }
 
         /// Starts counting `stop`, with the player where the stager put them.
-        void begin(const Stop& stop);
+        /// @param stands whether the stop's world is waited for (`Session::standsAt`).
+        void begin(const Stop& stop, WorldStands stands);
 
         /// Frames traced since the stop began, those ahead of the measurement included: what the
         /// trace's sampler and the upscaler's jitter are walked by and what the hashes number their
@@ -81,6 +82,9 @@ namespace RtxTool
 
         /// `MeasureWindow::getWarmup` of the stop under way: the frames it runs after its world stood whole.
         std::uint32_t getWarmup() const { return mProgress.mWindow.getWarmup(); }
+
+        /// `MeasureWindow::getStands` of the stop under way.
+        WorldStands getStands() const { return mProgress.mWindow.getStands(); }
 
         /// `MeasureWindow::getSinceWhole` of the stop under way.
         std::optional<std::uint32_t> getSinceWhole() const { return mProgress.mWindow.getSinceWhole(); }

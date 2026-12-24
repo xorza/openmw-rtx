@@ -11,10 +11,10 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
@@ -62,7 +62,7 @@ namespace Rtx
         /// Level `level` of the pyramid over a frame `width` by `height`, each half the one before
         /// it, or nothing past the narrowest. `TRANSFER_SRC` because the levels are the whole of
         /// what this pass produces and so the only thing a reader can check it by —
-        /// `GBuffer::sReadable` carries the bit for the same reason, and it costs no memory either.
+        /// the G-buffer's readable channels carry the bit for the same reason, and it costs no memory either.
         std::optional<ImageDescription> levelDescription(
             const std::uint32_t level, const std::uint32_t width, const std::uint32_t height)
         {

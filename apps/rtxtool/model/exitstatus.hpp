@@ -20,8 +20,9 @@ namespace RtxTool
         /// Could not do what it was asked, or a check it asked failed.
         Failed = 1,
 
-        /// The line named what the tool does not have: a command nobody is called, an option nobody declared or
-        /// one the command does not read. 2, as POSIX's utilities and Python's argparse answer a usage error.
+        /// The line named what the tool does not have: a command nobody is called, an option nobody declared, one the
+        /// command does not read, or a value it does not take (`LineRefused`). 2, as POSIX's utilities and Python's
+        /// argparse answer a usage error.
         Refused = 2,
     };
 

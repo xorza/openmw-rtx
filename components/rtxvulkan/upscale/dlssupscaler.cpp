@@ -16,14 +16,14 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -385,7 +385,7 @@ namespace Rtx
     };
 
     std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
-        const Device& device, const Dlss::Application* application)
+        const Device& device, const Dlss::Application& application)
     {
         // **An NVIDIA card before NGX is opened**: a core the driver left in its DriverStore after
         // its card was taken out loads on any machine, and another vendor's device is not one to
@@ -394,12 +394,11 @@ namespace Rtx
         if (!device.getPhysicalDevice().getDriver().mNgx)
             throw UpscalerRefused(std::format("NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
                 device.getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
-        assert(application != nullptr && "a DLSS candidate in a run that never asked for DLSS");
 
         const Ngx::Api* const api = Ngx::api();
         if (api == nullptr)
             throw UpscalerRefused("NVIDIA DLSS needs the driver's NGX core, which this machine does not have");
-        return std::make_unique<Context>(*api, device, *application);
+        return std::make_unique<Context>(*api, device, application);
     }
 
     DlssAvailability DlssUpscaler::availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders)
@@ -411,7 +410,7 @@ namespace Rtx
         return DlssAvailability::Present;
     }
 
-    DlssUpscaler::DlssUpscaler(const Device& device, const Dlss::Application* application)
+    DlssUpscaler::DlssUpscaler(const Device& device, const Dlss::Application& application)
         : mDevice(device)
         , mContext([&] {
             const Crash::NoteScope noted("starting NVIDIA DLSS Ray Reconstruction");

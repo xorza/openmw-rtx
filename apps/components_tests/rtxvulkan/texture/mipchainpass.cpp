@@ -14,12 +14,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/halffloat.hpp>
 #include <components/rtx/shaders/colour.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
 namespace Rtx
@@ -58,15 +59,15 @@ namespace Rtx
             }
 
             /// `level` of `image`, its bytes row by row.
-            static std::vector<std::uint8_t> read(const Image& image, std::uint32_t level)
+            std::vector<std::uint8_t> read(const Image& image, std::uint32_t level)
             {
                 std::vector<std::uint8_t> bytes;
-                image.read(VK_IMAGE_LAYOUT_GENERAL, bytes, level);
+                readImage(getDevice(), image, VK_IMAGE_LAYOUT_GENERAL, bytes, level);
                 return bytes;
             }
 
             /// Channel `channel` of every texel of `level` of a chain of four halves a texel.
-            static std::vector<float> halvesAt(const Image& image, std::uint32_t level, std::size_t channel)
+            std::vector<float> halvesAt(const Image& image, std::uint32_t level, std::size_t channel)
             {
                 const std::vector<std::uint8_t> bytes = read(image, level);
                 std::vector<float> values(bytes.size() / 8);
@@ -143,7 +144,7 @@ namespace Rtx
                 { &single, std::as_bytes(std::span(singleTexels)) } });
 
             // `across` is the channel holding `x` at the first level, the other `y`.
-            const auto expectMeans = [](const Image& image, std::size_t across, const char* name) {
+            const auto expectMeans = [&](const Image& image, std::size_t across, const char* name) {
                 for (std::uint32_t level = 1; level < image.getMipLevels(); ++level)
                 {
                     const std::uint32_t side = image.getWidth() >> level;

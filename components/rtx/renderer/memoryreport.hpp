@@ -37,8 +37,7 @@ namespace Rtx
     };
 
     /// What the renderer holds of its video memory by what each part is for, in the order the room
-    /// is given in, and about what each kind of content may still take before it is refused. All
-    /// nought from a renderer that does not say.
+    /// is given in. All nought from a renderer that does not say.
     struct MemoryUses
     {
         /// The frame's targets, an upscaler's own memory among them where its runtime allocates it
@@ -76,9 +75,8 @@ namespace Rtx
     /// the renderer says, indented to sit under the place it belongs to.
     std::string describeMemory(const MemoryReport& report);
 
-    /// The uses as one line says them: what the frame holds of the room kept for it, what is essential and what
-    /// structures and textures hold, with the largest next growth one owner of the first two owes and the room the last
-    /// two may still take.
+    /// The uses as one line says them: what the frame holds of the room kept for it, what is essential, with
+    /// the largest next growth one owner of it owes, and what the content arena holds.
     std::string describeUses(const MemoryUses& uses);
 
     /// What the scene holds as one line says it: its instances, its structures and its textures. The harness

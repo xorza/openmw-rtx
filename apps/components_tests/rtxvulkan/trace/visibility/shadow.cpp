@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
-#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -795,22 +794,8 @@ namespace Rtx::Testing
                 SceneDesc scene(identities);
                 addQuad(scene, sheetAt(4000.0f, 0.0f));
                 if (blocked)
-                    addQuad(scene,
-                        std::array<osg::Vec3f, 4>{ osg::Vec3f(-30.0f, -30.0f, 30.0f), osg::Vec3f(30.0f, -30.0f, 30.0f),
-                            osg::Vec3f(30.0f, 30.0f, 30.0f), osg::Vec3f(-30.0f, 30.0f, 30.0f) });
-
-                const std::array<std::pair<osg::Vec2f, osg::Vec3f>, 4> lamps{ {
-                    { osg::Vec2f(-100.0f, -100.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f) },
-                    { osg::Vec2f(100.0f, -100.0f), osg::Vec3f(0.0f, 4000.0f, 0.0f) },
-                    { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
-                    { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
-                } };
-                for (const auto& [place, intensity] : lamps)
-                    scene.addLight(Light{
-                        .mPosition = osg::Vec3f(place.x(), place.y(), 60.0f),
-                        .mIntensity = intensity,
-                        .mReach = 500.0f,
-                    });
+                    addSquareUnderLamps(scene);
+                addFourLamps(scene, overTheFloor);
 
                 // The open floor's one frame is the reference, so a reference of four is as good as
                 // one of 128 and shorter.

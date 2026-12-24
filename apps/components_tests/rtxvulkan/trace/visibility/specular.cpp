@@ -8,7 +8,6 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Vec2f>
 #include <osg/Vec3f>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
@@ -20,7 +19,6 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/renderer/channel.hpp>
-#include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -52,7 +50,9 @@ namespace Rtx::Testing
             SceneIdentities mIdentities;
             SceneDesc mScene{ mIdentities };
 
-            explicit GlossyFloor(std::uint8_t roughness, std::uint8_t metal = 255, std::uint8_t open = 255)
+            /// @param lamps the lamps over it, as `addFourLamps` takes them.
+            explicit GlossyFloor(std::uint8_t roughness, std::uint8_t metal = 255, std::uint8_t open = 255,
+                std::uint32_t lamps = sFourLamps)
                 : mMapTexel{ metal, roughness, open, 255 }
                 , mTextures{ describeTexel(sBaseTexel, TextureIndex(0)), describeTexel(mMapTexel, TextureIndex(1)) }
             {
@@ -65,18 +65,7 @@ namespace Rtx::Testing
                 mScene.addInstance(MeshInstance{ .mMesh = mesh,
                     .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
 
-                const std::array<std::pair<osg::Vec2f, osg::Vec3f>, 4> lamps{ {
-                    { osg::Vec2f(-100.0f, -100.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f) },
-                    { osg::Vec2f(100.0f, -100.0f), osg::Vec3f(0.0f, 4000.0f, 0.0f) },
-                    { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
-                    { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
-                } };
-                for (const auto& [place, intensity] : lamps)
-                    mScene.addLight(Light{
-                        .mPosition = osg::Vec3f(place.x(), place.y(), 60.0f),
-                        .mIntensity = intensity,
-                        .mReach = 500.0f,
-                    });
+                addFourLamps(mScene, overTheFloor, lamps);
             }
         };
 
@@ -156,6 +145,81 @@ namespace Rtx::Testing
                 ASSERT_EQ(first[value], second[value]) << "value " << value << " moved between two frames";
             }
             ASSERT_GT(brightest, 0.0f) << "a floor the lamps leave dark proves nothing";
+        }
+
+        /// **A glossy floor's lamps are each shadowed by their own share of the light.** The dielectric floor with a
+        /// square over it that blocks each lamp somewhere, and every lamp drawn by its diffuse light and its highlight
+        /// together: a lamp whose highlight the eye stands in is drawn far past its share of the diffuse light, and its
+        /// ray read as that share left a lamp's shadow a third as deep as it is, or three times.
+        ///
+        /// Light adds, so the lamps' share of `CHANNEL_LAMPED` comes in the mean to the light of the four lamps alone,
+        /// where nothing is drawn between lamps and one frame is the answer. **Of the luminance**, which the share is
+        /// of: one share for the lamps' light together leaves a stopped lamp's colour in it. **And every frame after a
+        /// cut**, which holds no tile's list: a list holds the lamps a ray reached apart from the ones it did not, and
+        /// over a still eye leaves no draw between them to weigh.
+        ///
+        /// **Of the whole floor's light**, because each of the four highlights stands in the shadow of a lamp across
+        /// from it, `(±83, 50)` and `(±83, -117)` inside squares from 40 to 160 aside: where a lamp's odds stand for
+        /// its share, every one of them is too bright, and the errors add where the noise of thousands of pixels
+        /// cancels. The sum's deviation is the root of the pixels' variances over the frames, and the mean stands
+        /// within four.
+        TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheLight)
+        {
+            constexpr std::uint32_t frames = 512;
+            constexpr std::size_t pixels = std::size_t{ sSize } * sSize;
+            Shaders::VisibilityConstants camera = darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f));
+
+            struct Gathered
+            {
+                std::vector<double> mSum = std::vector<double>(pixels);
+                std::vector<double> mSquares = std::vector<double>(pixels);
+            };
+            const auto gather = [&](const std::uint32_t lamps, const std::uint32_t count) {
+                GlossyFloor floor(96, 0, 255, lamps);
+                addSquareUnderLamps(floor.mScene);
+
+                Gathered gathered;
+                std::vector<float> light;
+                std::vector<float> share;
+                for (std::uint32_t frame = 0; frame < count; ++frame)
+                {
+                    camera.mFrame = frame;
+                    shoot(floor.mScene, floor.mTextures, camera, sSize,
+                        { .mIndirect = false, .mLoss = HistoryLoss::Cut, .mSetScene = frame == 0 });
+                    mProbe.readChannel(Channel::Lamped, light);
+                    mProbe.readChannel(Channel::LampedShare, share);
+                    EXPECT_EQ(share.size(), pixels);
+                    for (std::size_t pixel = 0; pixel < pixels; ++pixel)
+                    {
+                        const osg::Vec3f whole(light[pixel * 4], light[pixel * 4 + 1], light[pixel * 4 + 2]);
+                        const double seen = double{ whole * Shaders::LUMINANCE_WEIGHTS }
+                            * Shaders::unpackLampedShare(share[pixel], true);
+                        gathered.mSum[pixel] += seen;
+                        gathered.mSquares[pixel] += seen * seen;
+                    }
+                }
+                return gathered;
+            };
+
+            const Gathered drawn = gather(sFourLamps, frames);
+            std::vector<double> alone(pixels);
+            for (std::uint32_t lamp = 0; lamp < 4; ++lamp)
+            {
+                const Gathered one = gather(1u << lamp, 1);
+                for (std::size_t pixel = 0; pixel < pixels; ++pixel)
+                    alone[pixel] += one.mSum[pixel];
+            }
+
+            double variance = 0.0;
+            double off = 0.0;
+            for (std::size_t pixel = 0; pixel < pixels; ++pixel)
+            {
+                const double mean = drawn.mSum[pixel] / frames;
+                variance += (drawn.mSquares[pixel] / frames - mean * mean) / (frames - 1);
+                off += mean - alone[pixel];
+            }
+            ASSERT_GT(variance, 0.0) << "four shadows drawn a lamp a pixel are noisy, or this proves nothing";
+            EXPECT_LT(std::abs(off), 4.0 * std::sqrt(variance)) << off / std::sqrt(variance) << " deviations";
         }
 
         /// A lobe keeps its history over a turn of the view as wide as the lobe, and no wider. Sixteen

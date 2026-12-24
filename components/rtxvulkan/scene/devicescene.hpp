@@ -20,7 +20,7 @@
 #include <components/rtx/scene/structurerevision.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 
 #include "sceneacceleration.hpp"

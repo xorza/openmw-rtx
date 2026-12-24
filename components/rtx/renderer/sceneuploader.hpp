@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "framespend.hpp"
+#include "missingresidents.hpp"
 #include "residency.hpp"
 #include "sceneholder.hpp"
 #include "slot.hpp"
@@ -38,6 +39,9 @@ namespace Rtx
 
         /// How many texture slots the scene gave back.
         std::size_t mDropped = 0;
+
+        /// What the scene lacked of what its rows want.
+        SceneLack mLack{};
     };
 
     /// What one hand-over is of.

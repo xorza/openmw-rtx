@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/texture/groundcompositepass.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>

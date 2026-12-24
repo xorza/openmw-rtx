@@ -5,7 +5,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/memory/formats.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/shaders/shared/tone.h>
 

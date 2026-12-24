@@ -2182,6 +2182,42 @@ namespace Rtx::Testing
             }
         }
 
+        /// The wall of the specular test, facing the eye along `-Y`: a grey metal at half roughness, whose lobe is all
+        /// it returns. Pinned: its textures point into it.
+        struct SpecularWall
+        {
+            SpecularWall()
+            {
+                const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
+                const std::array normals{ sNormal, sNormal, sNormal, sNormal };
+                const std::array tangents{ tangent, tangent, tangent, tangent };
+                const MeshIndex mesh = Testing::addMesh(mScene,
+                    MeshArrays{ .mPositions = sWallQuad,
+                        .mNormals = normals,
+                        .mTexCoords = sQuadUv,
+                        .mTangents = tangents,
+                        .mIndices = sQuadIndices });
+                const TextureIndex diffuse = mScene.textures().add(VFS::Path::NormalizedView("base.dds"));
+                const TextureIndex map = mScene.textures().add(
+                    VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+                mScene.addInstance(MeshInstance{ .mMesh = mesh,
+                    .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            }
+
+            SpecularWall(const SpecularWall&) = delete;
+            SpecularWall& operator=(const SpecularWall&) = delete;
+            ~SpecularWall() = default;
+
+            static inline const osg::Vec3f sNormal{ 0.0f, -1.0f, 0.0f };
+
+            std::array<std::uint8_t, 4> mBaseTexel{ 128, 128, 128, 255 };
+            std::array<std::uint8_t, 4> mMetalTexel{ 255, 128, 255, 255 };
+            std::array<TextureData, 2> mTextures{ describeTexel(mBaseTexel, TextureIndex(0)),
+                describeTexel(mMetalTexel, TextureIndex(1)) };
+            SceneIdentities mIdentities;
+            SceneDesc mScene{ mIdentities };
+        };
+
         /// A glossy surface holds its lamps by what they send back through the lobe, and a grey metal under two
         /// lamps is then sampled with no variance at all: its lobe is all it returns, so a lamp's weight is its
         /// term and whichever lamp is held the estimate is the two lobes summed. One frame is the host's sum,
@@ -2194,37 +2230,14 @@ namespace Rtx::Testing
         /// the second lamp's lobe is 0.8 of the first's, and at these directions it is more than the first's.
         TEST_F(RtxVisibilityTest, aMetalHoldsTheLampsItsLobeReturnsAndIsSampledWithNoNoise)
         {
-            SceneIdentities identities;
             constexpr std::uint32_t size = 33;
             constexpr std::size_t centre = centreValueOf(size);
-
-            constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
-            constexpr std::array<std::uint8_t, 4> sMetalTexel{ 255, 128, 255, 255 };
-            const std::array<TextureData, 2> textures{ describeTexel(sBaseTexel, TextureIndex(0)),
-                describeTexel(sMetalTexel, TextureIndex(1)) };
-
-            const osg::Vec3f normal(0.0f, -1.0f, 0.0f);
-            const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
-            const std::array normals{ normal, normal, normal, normal };
-            const std::array tangents{ tangent, tangent, tangent, tangent };
-
-            SceneDesc scene(identities);
-            const MeshIndex mesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sWallQuad,
-                    .mNormals = normals,
-                    .mTexCoords = sQuadUv,
-                    .mTangents = tangents,
-                    .mIndices = sQuadIndices });
-            const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
-            const TextureIndex map = scene.textures().add(
-                VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-            scene.addInstance(MeshInstance{
-                .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            SpecularWall wall;
 
             const osg::Vec3f toFirst(0.0f, -1.0f, 0.0f);
             const osg::Vec3f toSecond(-0.6f, -0.8f, 0.0f);
             for (const osg::Vec3f& towards : { toFirst, toSecond })
-                scene.addLight(Light{
+                wall.mScene.addLight(Light{
                     .mPosition = towards * 50.0f,
                     .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
                     .mReach = 500.0f,
@@ -2240,14 +2253,14 @@ namespace Rtx::Testing
             const auto lobe = [&](const osg::Vec3f& toLamp) {
                 osg::Vec3f halfway = toEye + toLamp;
                 halfway.normalize();
-                const float toLight = normal * toLamp;
-                const float eyeCosine = normal * toEye;
+                const float toLight = SpecularWall::sNormal * toLamp;
+                const float eyeCosine = SpecularWall::sNormal * toEye;
                 const float alpha = Shaders::ggxAlpha(roughness);
                 const osg::Vec2f table = specularAlbedoAt(eyeCosine, roughness);
                 const float fresnel = Shaders::fresnelSchlick(
                     reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway));
                 return irradiance * fresnel * Shaders::specularCompensation(reflectance, table.y())
-                    * Shaders::ggxDistribution(alpha, normal * halfway)
+                    * Shaders::ggxDistribution(alpha, SpecularWall::sNormal * halfway)
                     * Shaders::smithVisibility(alpha, eyeCosine, toLight) * toLight;
             };
 
@@ -2255,7 +2268,7 @@ namespace Rtx::Testing
             const float second = lobe(toSecond);
             ASSERT_GT(second, 0.8f * first) << "the directions no longer tell the two targets apart";
 
-            const Frame frame = shoot(scene, textures, camera, size);
+            const Frame frame = shoot(wall.mScene, wall.mTextures, camera, size);
             EXPECT_GT(frame.mHits, 0u);
             EXPECT_NEAR(frame.at(centre), first + second, (first + second) * 1e-4f);
         }
@@ -2275,32 +2288,9 @@ namespace Rtx::Testing
         /// `α′ = α + sine / 3`.
         TEST_F(RtxVisibilityTest, aMetalHoldsTheSkySourceItsLobeReturnsAndIsSampledWithNoNoise)
         {
-            SceneIdentities identities;
             constexpr std::uint32_t size = 33;
             constexpr std::size_t centre = centreValueOf(size);
-
-            constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
-            constexpr std::array<std::uint8_t, 4> sMetalTexel{ 255, 128, 255, 255 };
-            const std::array<TextureData, 2> textures{ describeTexel(sBaseTexel, TextureIndex(0)),
-                describeTexel(sMetalTexel, TextureIndex(1)) };
-
-            const osg::Vec3f normal(0.0f, -1.0f, 0.0f);
-            const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
-            const std::array normals{ normal, normal, normal, normal };
-            const std::array tangents{ tangent, tangent, tangent, tangent };
-
-            SceneDesc scene(identities);
-            const MeshIndex mesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sWallQuad,
-                    .mNormals = normals,
-                    .mTexCoords = sQuadUv,
-                    .mTangents = tangents,
-                    .mIndices = sQuadIndices });
-            const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
-            const TextureIndex map = scene.textures().add(
-                VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-            scene.addInstance(MeshInstance{
-                .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            SpecularWall wall;
 
             const osg::Vec3f toSun(0.0f, -1.0f, 0.0f);
             const osg::Vec3f toMoon(-0.6f, -0.8f, 0.0f);
@@ -2322,7 +2312,7 @@ namespace Rtx::Testing
             const float reflectance = 128.0f / 255.0f;
             const float roughness = 128.0f / 255.0f;
             const osg::Vec3f toEye = osg::Vec3f(1.0f, -1.0f, 0.0f) / std::numbers::sqrt2_v<float>;
-            const osg::Vec3f mirror = normal * (2.0f * (normal * toEye)) - toEye;
+            const osg::Vec3f mirror = SpecularWall::sNormal * (2.0f * (SpecularWall::sNormal * toEye)) - toEye;
             const auto lobe = [&](const osg::Vec3f& toCentre, float irradiance, float sine) {
                 const float cosine = std::sqrt(1.0f - sine * sine);
                 const float along = mirror * toCentre;
@@ -2334,14 +2324,14 @@ namespace Rtx::Testing
                     = (Shaders::ggxAlpha(roughness) / widened) * (Shaders::ggxAlpha(roughness) / widened);
                 osg::Vec3f halfway = toEye + toLight;
                 halfway.normalize();
-                const float toLightCosine = normal * toLight;
-                const float eyeCosine = normal * toEye;
+                const float toLightCosine = SpecularWall::sNormal * toLight;
+                const float eyeCosine = SpecularWall::sNormal * toEye;
                 const float alpha = Shaders::ggxAlpha(roughness);
                 const osg::Vec2f table = specularAlbedoAt(eyeCosine, roughness);
                 const float fresnel = Shaders::fresnelSchlick(
                     reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway));
                 return irradiance * fresnel * Shaders::specularCompensation(reflectance, table.y())
-                    * Shaders::ggxDistribution(alpha, normal * halfway)
+                    * Shaders::ggxDistribution(alpha, SpecularWall::sNormal * halfway)
                     * Shaders::smithVisibility(alpha, eyeCosine, toLightCosine) * toLightCosine * normalisation;
             };
 
@@ -2349,7 +2339,7 @@ namespace Rtx::Testing
             const float moon = lobe(toMoon, moonlight, std::sin(0.05f));
             ASSERT_GT(std::abs(moon / sun - 0.2f), 0.05f) << "the directions no longer tell the two targets apart";
 
-            const Frame frame = shoot(scene, textures, camera, size);
+            const Frame frame = shoot(wall.mScene, wall.mTextures, camera, size);
             EXPECT_GT(frame.mHits, 0u);
             EXPECT_NEAR(frame.at(centre), sun + moon, (sun + moon) * 1e-4f);
         }
@@ -2364,32 +2354,9 @@ namespace Rtx::Testing
         /// black to the bit. The same wall under a sky with no fill is what it is measured against.
         TEST_F(RtxVisibilityTest, aMetalsReflectionFindsTheSkyAnEyeSeesAndNotTheFill)
         {
-            SceneIdentities identities;
             constexpr std::uint32_t size = 33;
             constexpr std::size_t centre = centreValueOf(size);
-
-            constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
-            constexpr std::array<std::uint8_t, 4> sMetalTexel{ 255, 128, 255, 255 };
-            const std::array<TextureData, 2> textures{ describeTexel(sBaseTexel, TextureIndex(0)),
-                describeTexel(sMetalTexel, TextureIndex(1)) };
-
-            const osg::Vec3f normal(0.0f, -1.0f, 0.0f);
-            const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
-            const std::array normals{ normal, normal, normal, normal };
-            const std::array tangents{ tangent, tangent, tangent, tangent };
-
-            SceneDesc scene(identities);
-            const MeshIndex mesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sWallQuad,
-                    .mNormals = normals,
-                    .mTexCoords = sQuadUv,
-                    .mTangents = tangents,
-                    .mIndices = sQuadIndices });
-            const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
-            const TextureIndex map = scene.textures().add(
-                VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-            scene.addInstance(MeshInstance{
-                .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            SpecularWall wall;
 
             Shaders::VisibilityConstants camera = Testing::makeCamera(
                 osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
@@ -2400,7 +2367,7 @@ namespace Rtx::Testing
             camera.mAmbientFromSky = 1.0f;
             camera.mSkyFill = osg::Vec3f(1.0f, 1.0f, 1.0f);
 
-            const Frame frame = shoot(scene, textures, camera, size, { .mFrames = 16 });
+            const Frame frame = shoot(wall.mScene, wall.mTextures, camera, size, { .mFrames = 16 });
             EXPECT_GT(frame.mHits, 0u);
             EXPECT_EQ(frame.at(centre), 0.0f) << "a polished metal found the fill";
         }

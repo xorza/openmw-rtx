@@ -12,7 +12,7 @@
 
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/shaders/camera.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>

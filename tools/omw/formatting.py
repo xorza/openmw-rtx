@@ -7,24 +7,28 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from omw import deps, normalize
-from omw.system import CMAKE_SOURCES, CXX_SOURCES, ROOT, Refusal, jobs, output, working_tree_files
+from omw.system import CMAKE_SOURCES, CXX_SOURCES, ROOT, Refusal, jobs, output, tree_paths, working_tree_files
 
 
 def format_tree(args: list[str]) -> int:
-    """**Rewrites unless asked to check**, as `cargo fmt` does. Every C++ source and CMake file of the working tree,
-    or those of them named, so a caller can hand over every file it changed. **In batches of 64** on every core:
-    8.5 s a file at a time, 1 s so."""
+    """**Rewrites unless asked to check**, as `cargo fmt` does: the files named, or the whole tree."""
     check = "--check" in args
     named = [arg for arg in args if arg != "--check"]
     if any(arg.startswith("-") for arg in named):
         raise Refusal("format takes `--check` and the files to format, or nothing")
+    return format_files(tree_paths(named) if named else None, check)
+
+
+def format_files(named: list[str] | None, check: bool = False) -> int:
+    """Every C++ source and CMake file of the working tree, or those of them in `named`, paths from the root, so a
+    caller can hand over every file it changed. **In batches of 64** on every core: 8.5 s a file at a time, 1 s so."""
     mode = ["--dry-run", "-Werror"] if check else ["-i"]
     clang_format = str(deps.clang_format())
 
     sources = working_tree_files(*CXX_SOURCES)
     cmake = working_tree_files(*CMAKE_SOURCES)
-    if named:
-        wanted = {Path(name).as_posix().removeprefix("./") for name in named}
+    if named is not None:
+        wanted = set(named)
         sources = [source for source in sources if source in wanted]
         cmake = [file for file in cmake if file in wanted]
     failed = _normalize(sources, check)
@@ -52,8 +56,6 @@ def _read(path: Path) -> str:
 def _normalize(sources: list[str], check: bool) -> int:
     """**The tree's spellings ahead of clang-format**, which orders the includes they add: each source rewritten, or
     with `check` each one they would change named. The count of sources that fail."""
-    if not normalize.ENABLED:
-        return 0
     exists = normalize.Exists()
     failed = 0
     for name in filter(normalize.applies, sources):

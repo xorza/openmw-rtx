@@ -14,15 +14,16 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/halffloat.hpp>
 #include <components/rtx/shaders/storageformat.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/halfmean.h>
@@ -106,9 +107,9 @@ namespace Rtx
 
                 Converted converted;
                 std::vector<float> texels;
-                stored.readFloats(VK_IMAGE_LAYOUT_GENERAL, texels);
+                readImageFloats(getDevice(), stored, VK_IMAGE_LAYOUT_GENERAL, texels);
                 std::vector<std::uint8_t> pixels;
-                bytes.read(VK_IMAGE_LAYOUT_GENERAL, pixels);
+                readImage(getDevice(), bytes, VK_IMAGE_LAYOUT_GENERAL, pixels);
                 const auto* words = static_cast<const std::uint32_t*>(packed.map());
                 const auto* rounded = static_cast<const float*>(nearest.map());
                 for (std::uint32_t at = 0; at < count; ++at)
@@ -303,7 +304,7 @@ namespace Rtx
                 });
 
                 std::vector<float> texels;
-                history.readFloats(VK_IMAGE_LAYOUT_GENERAL, texels);
+                readImageFloats(getDevice(), history, VK_IMAGE_LAYOUT_GENERAL, texels);
                 double sum = 0.0;
                 for (std::uint32_t at = 0; at < count; ++at)
                     sum += static_cast<double>(texels[static_cast<std::size_t>(at) * 4]);

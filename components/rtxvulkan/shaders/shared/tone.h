@@ -71,7 +71,7 @@ namespace Rtx::Shaders
         uint64 mSpriteTileList;
         uint64 mSpritePresence;
 
-        /// The array's texel counts, `VisibilityInputs::mTextureTexels`, which say whether the star
+        /// The array's texel counts, `GpuTables::mTextureTexels`, which say whether the star
         /// field's sheet stands in.
         uint64 mTextureTexels;
 

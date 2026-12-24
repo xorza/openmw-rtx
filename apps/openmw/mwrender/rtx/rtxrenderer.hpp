@@ -328,6 +328,19 @@ namespace MWRender
         /// adopts on every one.
         void coverFrame(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
 
+        /// Whether a frame takes what the feed and the device have ready, or waits for every texel and block asked.
+        enum class Arrivals : std::uint8_t
+        {
+            AsTheyCome,
+            Awaited,
+        };
+
+        /// How the run's own frames take them: a settled run waits, so two processes stand one image on one frame.
+        Arrivals arrivalsOfRun() const;
+
+        /// **Opens residency's frame**, `step` on from the last, once what `arrivals` waits for is in.
+        void openResidency(Arrivals arrivals, std::chrono::duration<double> step);
+
         /// Waits the frame behind out and reads what the device answered for it, into the report.
         void finishBehind(FrameReport& report);
 

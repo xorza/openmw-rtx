@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
+#include <components/rtx/renderer/missingresidents.hpp>
 #include <components/rtx/renderer/residency.hpp>
 
 namespace RtxTool
@@ -40,16 +41,16 @@ namespace RtxTool
         /// How many frames it took.
         std::uint32_t mFrames = 0;
 
-        void take(const Rtx::ResidencyReport& report)
+        /// One frame's report, and what the world lacked at its hand-over.
+        void take(const Rtx::ResidencyReport& report, const Rtx::SceneLack& lack)
         {
             mOpsIssued = std::max(mOpsIssued, report.mOpsIssued);
             mBytesUploaded = std::max(mBytesUploaded, report.mBytesUploaded);
             mBytesCopied = std::max(mBytesCopied, report.mBytesCopied);
             mBelowWant = std::max(mBelowWant, report.mBelowWant);
-            const Rtx::MissingResidents& missing = report.mMissingShown;
-            mStandIns = std::max(mStandIns, missing.textures() + report.mDeferredTextures);
-            mDeferredTextures = std::max(mDeferredTextures, report.mDeferredTextures);
-            mMeshesMissing = std::max(mMeshesMissing, missing.mMeshes);
+            mStandIns = std::max(mStandIns, lack.mShown.textures() + lack.mDeferredTextures);
+            mDeferredTextures = std::max(mDeferredTextures, lack.mDeferredTextures);
+            mMeshesMissing = std::max(mMeshesMissing, lack.mShown.mMeshes);
             mStarvedTextures = std::max(mStarvedTextures, report.mStarvedTextures);
             mStarvedStructures = std::max(mStarvedStructures, report.mStarvedStructures);
             mSlotsLive = std::max(mSlotsLive, report.mSlots.mSlotsLive);

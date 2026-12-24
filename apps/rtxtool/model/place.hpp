@@ -166,4 +166,9 @@ namespace RtxTool
         Stand mStand{};
         PlaceSky mSky{};
     };
+
+    /// `place` with nothing in it that a frame says of where a run stands, its eye, its look and its sky, and all the
+    /// rest: what a note of a run begins from (`StandingNote`), whose eye before a frame stood would be a place no
+    /// frame was at.
+    Place unstood(Place place);
 }

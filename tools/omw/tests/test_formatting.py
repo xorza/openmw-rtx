@@ -71,8 +71,7 @@ class MergeFileTest(unittest.TestCase):
         ours = "std::int32_t a(10);\nstd::int32_t b(2);\nstd::uint32_t c(3);\n"
         theirs = "int a(  1 );\nint b(  2 );\nunsigned c(  30 );\n"
         paths = self.sides(base, ours, theirs)
-        with (mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter),
-              mock.patch.object(formatting.normalize, "ENABLED", ("integers",))):
+        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
             code = formatting.merge_file([*map(str, paths), "7", "apps/x/a.cpp"])
         self.assertEqual(code, 0)
         self.assertEqual(paths[1].read_text(),
@@ -81,10 +80,10 @@ class MergeFileTest(unittest.TestCase):
         # Upstream's include beside its guard, where the fork has `#pragma once`.
         paths = self.sides("#ifndef A\n#define A\n\nint a;\n#endif\n", "#pragma once\n\nint a;\n",
                            "#ifndef A\n#define A\n\n#include <vector>\n\nint a;\n#endif\n")
-        with (mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter),
-              mock.patch.object(formatting.normalize, "ENABLED", ("guards",))):
+        with mock.patch.object(formatting.deps, "clang_format", return_value=self.formatter):
             self.assertEqual(formatting.merge_file([*map(str, paths), "7", "apps/x/a.hpp"]), 0)
-        self.assertEqual(paths[1].read_text(), "#pragma once\n\n#include <vector>\n\nint a;\n")
+        self.assertEqual(paths[1].read_text(),
+                         "#pragma once\n\n#include <cstdint>\n#include <vector>\n\nstd::int32_t a;\n")
 
     def test_the_driver_is_handed_five_arguments(self):
         with self.assertRaises(formatting.Refusal):
@@ -109,13 +108,13 @@ class FormatTreeTest(unittest.TestCase):
               mock.patch.object(formatting.deps, "clang_format", return_value=Path("cf")),
               mock.patch.object(formatting.deps, "gersemi", return_value=["g"]),
               mock.patch.object(formatting.subprocess, "run", side_effect=run)):
-            named = ["./a.cpp", "c.h", "extern/x.cpp", "README.md", "CMakeLists.txt"]
-            self.assertEqual(formatting.format_tree(named), 0)
+            named = ["a.cpp", "c.h", "extern/x.cpp", "README.md", "CMakeLists.txt"]
+            self.assertEqual(formatting.format_files(named), 0)
             self.assertEqual(ran, [["cf", "-i", "a.cpp", "c.h"],
                                    ["g", "--in-place", "--no-cache", "--quiet", "CMakeLists.txt"]])
             ran.clear()
             # No CMake file named, no gersemi.
-            self.assertEqual(formatting.format_tree(["b.hpp"]), 0)
+            self.assertEqual(formatting.format_files(["b.hpp"]), 0)
             self.assertEqual(ran, [["cf", "-i", "b.hpp"]])
             ran.clear()
             self.assertEqual(formatting.format_tree(["--check"]), 0)
@@ -125,8 +124,13 @@ class FormatTreeTest(unittest.TestCase):
             # A CMake file out of its layout fails the check as a C++ source does.
             codes["g"] = 1
             self.assertEqual(formatting.format_tree(["--check"]), 1)
-            with self.assertRaises(formatting.Refusal):
-                formatting.format_tree(["--fix"])
+            ran.clear()
+            # What names nothing is refused, and none of the tree is taken for it.
+            for wrong in (["--fix"], ["--check", "apps/nonesuch.cpp"]):
+                with self.assertRaises(formatting.Refusal):
+                    formatting.format_tree(wrong)
+            self.assertEqual(formatting.format_files([]), 0)
+            self.assertEqual(ran, [])
 
 
 class SourcesTest(unittest.TestCase):

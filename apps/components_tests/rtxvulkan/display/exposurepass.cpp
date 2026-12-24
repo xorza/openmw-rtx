@@ -15,10 +15,10 @@
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/look.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/display/exposurepass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 

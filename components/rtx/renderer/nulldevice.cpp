@@ -36,10 +36,7 @@ namespace Rtx
             || shape.mLevels == 0)
             return std::nullopt;
         // The texels of every level, as a card charges them before its own granule.
-        const TexelLayout layout = layoutOf(shape.mFormat);
-        std::uint64_t bytes = 0;
-        for (std::uint8_t level = 0; level < shape.mLevels; ++level)
-            bytes += layout.levelBytes(std::max(shape.mWidth >> level, 1u), std::max(shape.mHeight >> level, 1u));
+        const std::uint64_t bytes = layoutOf(shape.mFormat).chainBytes(shape.mWidth, shape.mHeight, shape.mLevels);
         return ContentPrice{ .mBytes = roundUp(bytes, sAlignment), .mAlignment = sAlignment };
     }
 

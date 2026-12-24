@@ -1,11 +1,13 @@
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <variant>
 #include <vector>
@@ -18,12 +20,14 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/layers.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/slotledger.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/renderer/missingresidents.hpp>
 #include <components/rtx/renderer/nulldevice.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/residencyblocks.hpp>
@@ -47,23 +51,8 @@ namespace Rtx
         /// texel and sixteen a block, so it is priced as an RGBA8 one of half its side.
         osg::ref_ptr<osg::Image> chainOf(const std::string& name, const std::uint32_t side)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName(name);
-            osg::Image::MipmapDataType offsets;
-            std::uint64_t bytes = 0;
-            for (std::uint32_t level = 0; (side >> level) > 0; ++level)
-            {
-                if (level > 0)
-                    offsets.push_back(static_cast<std::uint32_t>(bytes));
-                const std::uint64_t blocks = std::max<std::uint64_t>((side >> level) / 4, 1);
-                bytes += blocks * blocks * 16;
-            }
-            auto* data = new std::uint8_t[bytes]{};
-            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_UNSIGNED_BYTE, data,
-                osg::Image::USE_NEW_DELETE);
-            image->setMipmapLevels(offsets);
-            return image;
+            return Testing::makeBlockChain(name, side, side, static_cast<std::uint32_t>(std::bit_width(side)),
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
         }
 
         /// A scene residency plans for over a device with no card, and the holds a test takes on it.
@@ -93,7 +82,7 @@ namespace Rtx
             void frame(const Residency::Shares& shares = Residency::Shares{})
             {
                 mResidency.openFrame(mDevice, mFeed, mStep);
-                std::ignore = mResidency.handOver(handing(shares));
+                mLack = mResidency.handOver(handing(shares)).mLack;
                 mResidency.closeFrame(mDevice);
                 mFeed.nextFrame();
             }
@@ -146,6 +135,9 @@ namespace Rtx
             SceneDesc mScene{ mIdentities };
             std::vector<osg::ref_ptr<osg::Image>> mImages;
             std::vector<TextureHold> mTextures;
+
+            /// What the scene lacked at its last `frame`.
+            SceneLack mLack;
 
             /// Holds beside each texture's own, which a test takes and gives back.
             std::vector<TextureHold> mExtra;
@@ -219,8 +211,7 @@ namespace Rtx
             world.frame();
             ASSERT_EQ(world.mFeed.getAsked().size(), 1u);
             EXPECT_EQ(world.mFeed.getAsked()[0].mTexture, free);
-            EXPECT_EQ(
-                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 1, .mUnaskedFiles = 2 }));
+            EXPECT_EQ(world.mLack.mShown, (MissingResidents{ .mAsked = 1, .mUnaskedFiles = 2 }));
 
             world.mFeed.setRoom(true);
             world.frame();
@@ -247,11 +238,10 @@ namespace Rtx
             EXPECT_EQ(world.mFeed.getAsked()[0].mLevel, 0u);
             EXPECT_EQ(world.mFeed.getAsked()[3].mTexture, hidden);
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u) << "a chunk asked one ahead";
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 3 }))
+            EXPECT_EQ(world.mLack.mShown, (MissingResidents{ .mAsked = 3 }))
                 << "three textures shown, asked of the feed, and standing nothing";
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingResidents{ .mAsked = 1 }))
-                << "of them the near one";
-            EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_EQ(world.mLack.mNear, (MissingResidents{ .mAsked = 1 })) << "of them the near one";
+            EXPECT_FALSE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             EXPECT_TRUE(world.mResidency.owes(SceneSlot::world()));
 
             world.frame();
@@ -269,9 +259,9 @@ namespace Rtx
                 EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mResidency.getReport().mBelowWant, 0u);
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingResidents{});
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
+            EXPECT_EQ(world.mLack.mShown, MissingResidents{});
+            EXPECT_EQ(world.mLack.mNear, MissingResidents{});
             EXPECT_FALSE(world.mResidency.owes(SceneSlot::world()));
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
         }
@@ -670,9 +660,8 @@ namespace Rtx
             const auto* arriving = std::get_if<TextureArriving>(&world.residentOf(shown).mStanding);
             ASSERT_NE(arriving, nullptr);
             EXPECT_EQ(arriving->mToLevel, 0u);
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{})
-                << "a raise on its way stands what is below it";
-            EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_EQ(world.mLack.mShown, MissingResidents{}) << "a raise on its way stands what is below it";
+            EXPECT_FALSE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             ASSERT_TRUE(arriving->mNow.has_value());
             EXPECT_EQ(arriving->mNow->mSlot, stood);
             EXPECT_EQ(arriving->mNow->mLevel, 1u);
@@ -820,7 +809,7 @@ namespace Rtx
             EXPECT_EQ(world.standingOf(other), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u);
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
         }
 
@@ -892,7 +881,7 @@ namespace Rtx
             world.frames(2);
             EXPECT_EQ(world.standingOf(wide), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.mDevice.getBlocksHeld(), 2u);
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
         }
 
         /// **A block that arrives frames late is asked once and waited for**: a card's thread answers when it has
@@ -908,7 +897,7 @@ namespace Rtx
             {
                 world.frame();
                 EXPECT_EQ(world.standingOf(texture), std::nullopt) << "frame " << frame;
-                EXPECT_EQ(world.mResidency.getReport().mMissingShown, (MissingResidents{ .mArrived = 1 }));
+                EXPECT_EQ(world.mLack.mShown, (MissingResidents{ .mArrived = 1 }));
                 EXPECT_EQ(world.mDevice.getBlocksAsked(), 1u) << "a block asked again while one is on its way";
             }
             world.frame();
@@ -997,8 +986,7 @@ namespace Rtx
             EXPECT_EQ(countOps<StandImage>(world.mDevice.getLastOps()), 0u) << "the layers' texels asked";
             EXPECT_EQ(world.planOf(under).mTier, HoldTier::Shown) << "a waiting composite's layer at its tier";
             EXPECT_EQ(world.planOf(over).mTier, HoldTier::Shown);
-            EXPECT_EQ(
-                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mAsked = 2, .mUnaskedComposites = 1 }))
+            EXPECT_EQ(world.mLack.mShown, (MissingResidents{ .mAsked = 2, .mUnaskedComposites = 1 }))
                 << "the layers on their way, the composite not yet asked";
 
             world.frame();
@@ -1069,7 +1057,7 @@ namespace Rtx
             const MeshIndex mesh = Testing::addQuadMesh(meshes.mScene);
             meshes.mMeshes.push_back(meshes.mScene.holdMesh(mesh, HoldTier::Hidden));
             meshes.frame();
-            EXPECT_EQ(meshes.mResidency.getReport().mMissingShown, MissingResidents{});
+            EXPECT_EQ(meshes.mLack.mShown, MissingResidents{});
             meshes.frame();
             EXPECT_EQ(countOps<BuildStructure>(meshes.mDevice.getLastOps()), 1u);
 
@@ -1103,13 +1091,11 @@ namespace Rtx
             const MeshIndex mesh = Testing::addQuadMesh(world.mScene);
             world.mMeshes.push_back(world.mScene.holdMesh(mesh, HoldTier::Near));
             world.frame();
-            EXPECT_EQ(
-                world.mResidency.getReport().mMissingShown, (MissingResidents{ .mMeshes = 1, .mMeshesForRoom = 1 }))
+            EXPECT_EQ(world.mLack.mShown, (MissingResidents{ .mMeshes = 1, .mMeshesForRoom = 1 }))
                 << "no room for it until the chunk asked comes";
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, (MissingResidents{ .mMeshes = 1 }))
-                << "the room's count the whole's alone";
+            EXPECT_EQ(world.mLack.mNear, (MissingResidents{ .mMeshes = 1 })) << "the room's count the whole's alone";
             world.frame();
-            EXPECT_EQ(world.mResidency.getReport().mMissingNear, MissingResidents{}) << "built on its second frame";
+            EXPECT_EQ(world.mLack.mNear, MissingResidents{}) << "built on its second frame";
             ASSERT_EQ(countOps<BuildStructure>(world.mDevice.getLastOps()), 1u);
             const auto& build = std::get<BuildStructure>(world.mDevice.getLastOps()[0]);
             EXPECT_EQ(build.mMesh, mesh);
@@ -1120,7 +1106,7 @@ namespace Rtx
             world.frame();
             const StructureResident& structure = world.mResidency.getStructure(SceneSlot::world(), mesh);
             EXPECT_TRUE(std::holds_alternative<StructureTight>(structure.mStanding));
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
         }
 
         /// **A structure a drain moves is copied tight a hand-over later, never in the one that moves it**: no
@@ -1283,7 +1269,7 @@ namespace Rtx
                 moved += moves;
                 mostInOne = std::max(mostInOne, moves);
                 ASSERT_TRUE(ledger.isConsistent()) << "frame " << frames;
-            } while (!world.mResidency.isSettled(HoldTier::Shown));
+            } while (!world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             // Seven slabs drained, two slots each, and a drain's two moved in one hand-over: the second move was once
             // issued again from the slot the first had left, a slot the device was handed back twice. Nine drained
             // where a slab whose two had moved named nothing to move, and the hand-over before its collect marked
@@ -1380,7 +1366,7 @@ namespace Rtx
                     }
                     world.mResidency.closeFrame(world.mDevice);
                     world.mFeed.nextFrame();
-                } while (!world.mResidency.isSettled(HoldTier::Shown));
+                } while (!world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
 
                 for (const TextureHold& small : world.mTextures)
                     EXPECT_TRUE(world.standingOf(small.get()).has_value());
@@ -1459,6 +1445,50 @@ namespace Rtx
             world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
         }
 
+        /// **A lack and a settled scene are one scene's**: the world and a view of one shown texture each, both asked
+        /// of the feed on the first frame, each hand-over lacking its own. On the second, both have come and the world
+        /// alone is handed over: its texture stands, it lacks nothing and is settled, though the view's texture has
+        /// come and stands nothing. Handed over, the view stands it and is settled too.
+        TEST(RtxResidencyTest, aLackIsOfTheSceneHandedOver)
+        {
+            World world(1024 * sMiB);
+            const SceneSlot viewSlot = SceneSlot::view(0);
+            world.mResidency.addScene(viewSlot);
+            SceneIdentities viewIdentities;
+            SceneDesc view{ viewIdentities };
+            const osg::ref_ptr<osg::Image> image = chainOf("textures/view.dds", 512);
+            TextureHold hold
+                = view.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView("textures/view.dds"), *image);
+            world.texture("textures/world.dds", 512, HoldTier::Near);
+            const auto handView = [&] {
+                return world.mResidency
+                    .handOver(Residency::HandOver{
+                        .mDevice = world.mDevice, .mSlot = viewSlot, .mScene = view, .mFeed = world.mFeed })
+                    .mLack;
+            };
+
+            world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
+            EXPECT_EQ(world.mResidency.handOver(world.handing()).mLack,
+                (SceneLack{ .mShown = { .mAsked = 1 }, .mNear = { .mAsked = 1 } }));
+            EXPECT_EQ(handView(), (SceneLack{ .mShown = { .mAsked = 1 } }));
+            world.mResidency.closeFrame(world.mDevice);
+            world.mFeed.nextFrame();
+
+            world.frame();
+            EXPECT_EQ(world.mLack, SceneLack{}) << "the view's texture was counted against the world";
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
+            EXPECT_FALSE(world.mResidency.isSettled(viewSlot, HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(viewSlot, HoldTier::Near)) << "the view holds nothing near";
+
+            world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
+            EXPECT_EQ(handView(), SceneLack{});
+            world.mResidency.closeFrame(world.mDevice);
+            EXPECT_TRUE(world.mResidency.isSettled(viewSlot, HoldTier::Shown));
+
+            view.drop(std::move(hold));
+            world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
+        }
+
         /// **Texels that fail make the texture failed, and what stood of it is given back**: stood a level down
         /// beside a 512² under a cap of a chunk, its raise under three asks the feed, which fails it. The texture is
         /// failed, planned at nothing, and the next hand-over drops its old slot; it is asked of the feed no more.
@@ -1517,16 +1547,16 @@ namespace Rtx
             EXPECT_FALSE(world.mResidency.hasFailed(SceneSlot::world(), texture));
             EXPECT_TRUE(world.mDevice.getLastOps().empty()) << "nothing dropped";
             EXPECT_EQ(world.mFeed.getAsked().size(), asked) << "passed on the tick it was deferred on";
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
-            EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, 0u) << "it stands a level";
-            EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_EQ(world.mLack.mShown, MissingResidents{});
+            EXPECT_EQ(world.mLack.mDeferredTextures, 0u) << "it stands a level";
+            EXPECT_FALSE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
 
             world.frame();
             EXPECT_EQ(world.mFeed.getAsked().size(), asked + 1) << "asked on the tick the wait ended";
             world.frame();
             EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(0));
             EXPECT_EQ(world.residentOf(texture).mDeferred, std::nullopt);
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
         }
 
         /// **A deferral waits twice the last, `ArenaBlocks::sAskAgainMost` at the most, and a row it leaves standing
@@ -1567,21 +1597,19 @@ namespace Rtx
                 if (world.standingOf(texture).has_value())
                     break;
                 const bool deferred = world.residentOf(texture).mDeferred.has_value();
-                EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, deferred ? 1u : 0u) << frame;
-                EXPECT_EQ(world.mResidency.getReport().mMissingShown,
-                    deferred ? MissingResidents{} : MissingResidents{ .mAsked = 1 })
-                    << frame;
+                EXPECT_EQ(world.mLack.mDeferredTextures, deferred ? 1u : 0u) << frame;
+                EXPECT_EQ(world.mLack.mShown, deferred ? MissingResidents{} : MissingResidents{ .mAsked = 1 }) << frame;
                 EXPECT_FALSE(world.mResidency.hasFailed(SceneSlot::world(), texture)) << frame;
-                EXPECT_FALSE(world.mResidency.isSettled(HoldTier::Shown)) << frame;
+                EXPECT_FALSE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown)) << frame;
             }
             std::vector<std::uint32_t> apart;
             for (std::size_t at = 1; at < askedAt.size(); ++at)
                 apart.push_back(askedAt[at] - askedAt[at - 1]);
             EXPECT_EQ(apart, (std::vector<std::uint32_t>{ 2, 3, 5, 9, 17, 33, 65, 129, 257, 257 }));
             EXPECT_EQ(world.residentOf(texture).mDeferred, std::nullopt);
-            EXPECT_EQ(world.mResidency.getReport().mDeferredTextures, 0u);
-            EXPECT_EQ(world.mResidency.getReport().mMissingShown, MissingResidents{});
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_EQ(world.mLack.mDeferredTextures, 0u);
+            EXPECT_EQ(world.mLack.mShown, MissingResidents{});
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
 
             // **A deferral lapses with the plan's want of the row**: deferred three times over seven frames, a wait
             // of four that ends at the eleventh tick. Under a cap of nothing the plan gives the row nothing and the
@@ -1635,7 +1663,7 @@ namespace Rtx
             world.texture("textures/b.dds", 128, HoldTier::Shown);
             world.mMeshes.push_back(world.mScene.holdMesh(Testing::addQuadMesh(world.mScene), HoldTier::Shown));
             world.frames(3);
-            ASSERT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            ASSERT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             // Two textures and the structure's tight copy, its loose slot retiring behind the copy.
             const SlotCounts stood = world.mResidency.getLedger().count();
             EXPECT_EQ(stood.mSlotsLive, 3u);
@@ -1649,7 +1677,7 @@ namespace Rtx
 
             world.mResidency.addScene(SceneSlot::world());
             world.frames(4);
-            EXPECT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             EXPECT_EQ(world.mResidency.getLedger().count().mSlotsLive, 3u);
             EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
         }
@@ -1716,7 +1744,7 @@ namespace Rtx
             for (std::uint32_t at = 0; at < 44; ++at)
                 narrow.push_back(world.texture("textures/narrow" + std::to_string(at) + ".dds", 1024, HoldTier::Shown));
             world.frames(8, Residency::Shares::whole());
-            ASSERT_TRUE(world.mResidency.isSettled(HoldTier::Shown));
+            ASSERT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
             ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
             ASSERT_EQ(world.mResidency.getLedger().count().mSlotsFree, 0u) << "a chunk not full";
 
@@ -1728,7 +1756,8 @@ namespace Rtx
                 ASSERT_LT(++frames, 100u) << "the lowerings never stood";
                 world.frame(Residency::Shares::whole());
                 blocksMost = std::max(blocksMost, world.mDevice.getBlocksHeld());
-            } while (!world.mResidency.isSettled(HoldTier::Shown) || world.mDevice.getBlocksHeld() > 1);
+            } while (
+                !world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown) || world.mDevice.getBlocksHeld() > 1);
 
             EXPECT_EQ(blocksMost, 3u) << "the two chunks and the one in transit";
             for (const TextureIndex texture : wide)
@@ -1859,7 +1888,7 @@ namespace Rtx
             extra.clear();
             world.mDevice.setCap(64 * sChunk);
             std::uint32_t frames = 0;
-            while (!world.mResidency.isSettled(HoldTier::Hidden))
+            while (!world.mResidency.isSettled(SceneSlot::world(), HoldTier::Hidden))
             {
                 ASSERT_LT(++frames, 200u) << "what is planned never stood";
                 world.frame(shares);

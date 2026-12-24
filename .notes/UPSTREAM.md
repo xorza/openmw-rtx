@@ -95,6 +95,7 @@ conflict here resolves by keeping the seam:
   traversals or the incremental compile's per-frame limits it saved and restored.
 - `SceneUtil::LightSource`'s copy constructor copies the source radius and takes the copy's own controller out of its
   cloned callback chain.
+- `components/platform/platform.hpp` says of `init` that it tunes the heap too, on both systems (2026-12-24).
 - `components/CMakeLists.txt` builds the platform's files for Windows and POSIX alone, and upstream's
   `components/platform/filestdio.cpp`, for any other system, is deleted: built by no target, it defined the `read`,
   `seek` and `tell` that `file.hpp` declares no more, and no `readAt`. Cost: a conflict where upstream edits the
@@ -155,8 +156,8 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
   inserting thread, the frame's among them, destroys nothing; and `BudgetedObjectCache::update` stamps the cache in runs of
   256 entries, the lock let go between them. Approved with item 10 of the tree and content memory plan (2026-11-17).
   The arbiter owns its sampler (`Resource::SystemSampler`), which `ResourceSystem`'s constructor hands the system's
-  two readings and ticks once before any thread is made; the arbiter's loop is the wait and the tick. Approved with
-  the renderer review's plan (2026-12-01).
+  two readings and ticks once before any thread is made; the arbiter's loop is the wait (`Platform::sleepUnlessStopped`) and
+  the tick. Approved with the renderer review's plan (2026-12-01), the wait with the fork review's (2026-12-24).
 - `Nif::Reader::parse` reads no file whole for a hash before it parses it (`Files::getHash`), and `Reader::mHash`,
   the reference it wrote the hash through, goes: every model was read twice for a value no code compares.
   `NIFFile::mHash` stands as upstream declares it and is never written, so a NIF's `BulletShape::mFileHash` and its

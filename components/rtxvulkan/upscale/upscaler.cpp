@@ -6,14 +6,19 @@
 #include <utility>
 #include <variant>
 
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+
+#include "upscalerhost.hpp"
+
 namespace Rtx
 {
-    Upscaler::Backend Upscaler::makeBackend(const Device& device, const UpscalerChoice choice,
-        DlssAvailability& availability, const Dlss::Application* application)
+    Upscaler::Backend Upscaler::makeBackend(
+        const Device& device, const UpscalerHost& host, DlssAvailability& availability)
     {
         // Each backend is made in place and returned as it is, which the backends, pinned to their
         // device, need: a prvalue initialises the member with no move.
-        switch (choice)
+        switch (host.getChoice())
         {
             case UpscalerChoice::Off:
                 return Backend(std::in_place_type<NoUpscaler>);
@@ -25,13 +30,12 @@ namespace Rtx
 
         // Said before the backend is made, since it is made in the return: a refusal throws past it.
         availability = DlssAvailability::Ready;
-        return Backend(std::in_place_type<DlssUpscaler>, device, application);
+        return Backend(std::in_place_type<DlssUpscaler>, device, host.getDlss());
     }
 
-    Upscaler::Upscaler(const Device& device, const UpscalerChoice choice, const DlssAvailability availability,
-        const Dlss::Application* application)
-        : mDlss(availability)
-        , mBackend(makeBackend(device, choice, mDlss, application))
+    Upscaler::Upscaler(const Device& device, const UpscalerHost& host)
+        : mDlss(host.dlssOn(device.getPhysicalDevice().getDriver()))
+        , mBackend(makeBackend(device, host, mDlss))
     {
     }
 

@@ -6,6 +6,8 @@
 #include <string_view>
 #include <vector>
 
+#include <components/misc/result.hpp>
+
 #include "benchrun.hpp"
 #include "blockfile.hpp"
 
@@ -76,13 +78,14 @@ namespace RtxTool
     /// The view called `name`, or null.
     const View* findView(const std::vector<View>& views, std::string_view name);
 
-    /// The view called `name`. Throws where there is none, in the one words every verb refuses an
-    /// unknown view with.
-    const View& requireView(const std::vector<View>& views, std::string_view name);
+    /// Why no view is called `name`, in the one words every verb refuses an unknown view with.
+    std::string describeUnknownView(std::string_view name);
 
     /// The views `named` asks for, in the order it names them; every one where it names "all", each of which the
-    /// content may lack and the run not fail (`WhenAbsent::Skips`). Throws naming a view that is not there, and for a
-    /// list that names none. One place, because `bench` reaches it through a suite and `shot` directly, and a run of
-    /// one has to be reproducible with the other.
-    std::vector<View> chooseViews(const std::vector<View>& views, const std::vector<std::string>& named);
+    /// content may lack and the run not fail (`WhenAbsent::Skips`). Or why none can be chosen: a view that is not there
+    /// or named twice, or a list that names none, which is the line's fault or a suite's, as the caller knows. One
+    /// place, because `bench` reaches it through a suite and `shot` directly, and a run of one has to be reproducible
+    /// with the other.
+    Result<std::vector<View>, std::string> chooseViews(
+        const std::vector<View>& views, const std::vector<std::string>& named);
 }

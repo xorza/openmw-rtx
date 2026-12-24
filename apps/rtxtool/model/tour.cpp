@@ -25,9 +25,9 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchspec.hpp"
 #include "cruise.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {
@@ -561,16 +561,15 @@ namespace RtxTool
             stop.mPlace.mSky.mDay = leg.mDay;
             stop.mSchedule.mClockTimes = plan.mPacing.mClock;
 
-            // A cut warms up the histories at the leg's first frame; a flight that goes on has them already. The
-            // first leg flown is always a cut, and so is one whose leg before was not flown just before it.
-            const bool continues = leg.mContinues && flownBefore.has_value() && *flownBefore + 1 == number;
+            // The first leg flown is always a cut, and so is one whose leg before was not flown just before it.
+            stop.mSchedule.mContinues = leg.mContinues && flownBefore.has_value() && *flownBefore + 1 == number;
             flownBefore = number;
-            stop.mSchedule.mSpec.mWarm = BenchSpan::frames(continues ? 0u : sHistoryFrames);
+            // A cut's, which a flight that goes on drops (`MeasureWindow`) and one whose stop before failed runs.
+            stop.mSchedule.mSpec.mWarm = BenchSpan::frames(sHistoryFrames);
             stop.mSchedule.mSpec.mRun = BenchSpan::frames(leg.getFrames());
             stop.mSchedule.mMotion.emplace<CameraTrack>(leg.mPath, leg.mTimings,
                 Cruise{ .mEase = double{ plan.mPacing.mEase } / double{ plan.mPacing.mStep } },
                 plan.skyRunFrom(leg.mFirstFrame));
-            stop.mSchedule.mContinues = continues;
             stop.mActions.mCovers = leg.mCells;
             if (leg.mKind == LegKind::Closing)
                 stop.mActions.mSoak = Actions::Soak::Again;

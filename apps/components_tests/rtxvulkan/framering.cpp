@@ -9,18 +9,19 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/framering.hpp>
 
 namespace Rtx
@@ -221,6 +222,43 @@ namespace Rtx
             // picture stood whatever the copy would do.
             EXPECT_TRUE(std::equal(came->mPixels.begin(), came->mPixels.end(), picture.begin()))
                 << "the frame that took the slot wrote over the picture";
+        }
+
+        /// **A picture is not written over one a report still spans**: the ring has a picture more than it has slots,
+        /// and frames that come back with no report leave an older one's untaken for as long as they follow each
+        /// other. The first frame's report is still held three frames on, where the picture's memory comes round
+        /// again; taken, the memory is the frame's to write.
+        TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans)
+        {
+            FrameRing ring(getDevice(), Reporting::Measured);
+            const Image target(MemoryUse::Essential, getDevice(),
+                ImageDescription{ .mWidth = 1,
+                    .mHeight = 1,
+                    .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
+                    .mUsage
+                    = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
+                "test target");
+            const auto read = [&](FrameRecord& frame) {
+                Recording world = ring.recordWorld(frame);
+                target.clear(world.get(), Use::sUndefined, VkClearColorValue{}, Use::sComputeWrite);
+                ring.readPicture(frame, world.get(), target);
+                ring.submit(frame, std::move(world));
+            };
+
+            read(ring.begin());
+            for (std::uint32_t empty = 0; empty < sFrameSlots; ++empty)
+            {
+                ring.begin();
+                ring.skip();
+            }
+
+            FrameRecord& frame = ring.begin();
+            Testing::expectAssertDies([&] { read(frame); }, "a picture written over one a report not yet taken spans");
+            const std::optional<FrameResult> first = ring.collectFrame();
+            ASSERT_TRUE(first.has_value());
+            EXPECT_EQ(first->mFrame, 0u);
+            read(frame);
+            ring.finishAll();
         }
 
         /// **An exception inside a frame's recordings reaches the caller, and leaves the pool no recording open.**

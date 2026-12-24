@@ -181,7 +181,7 @@ namespace Rtx::Testing
         /// A quad that hangs in the world hangs on the axis its own particle carries.
         ///
         /// **`osgParticle` turns both of a quad's axes by the angle the particle holds**, and
-        /// `Weather::RainShooter` leans a raindrop into the wind that way, setting the angle off the wind speed as
+        /// `MWRender::RainShooter` leans a raindrop into the wind that way, setting the angle off the wind speed as
         /// it fires each drop. An axis read from the system alone is the same for every drop.
         ///
         /// **And the placement turns that axis without scaling it**, because the sprite's radius already carries
@@ -480,8 +480,8 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.textures().getRows().size(), 3u) << "the sprite's path was added a second time";
 
             // **And the other way round, on the frame the sweep does not look at.** The stone comes back and then the
-            // emitter goes, taking no mesh and no material with it, the frame `SceneDesc::release` answers with two
-            // comparisons; the sprite's slot has to be given back by whatever was holding it.
+            // emitter goes, taking no mesh and no material with it; the sprite's slot has to be given back by whatever
+            // was holding it.
             mScene.clearPlacement();
             walk(*both);
             ASSERT_TRUE(mExtractor.retire().empty());
@@ -582,15 +582,16 @@ namespace Rtx::Testing
             {
             public:
                 osg::ref_ptr<osg::Image> mSheet;
+                osg::Texture::WrapMode mWrap = osg::Texture::REPEAT;
 
-                void setDefaults(osg::StateSet* stateset) override
-                {
-                    stateset->setTextureAttribute(0, new osg::Texture2D(mSheet), osg::StateAttribute::ON);
-                }
+                void setDefaults(osg::StateSet* stateset) override { apply(stateset, nullptr); }
 
                 void apply(osg::StateSet* stateset, osg::NodeVisitor*) override
                 {
-                    stateset->setTextureAttribute(0, new osg::Texture2D(mSheet), osg::StateAttribute::ON);
+                    osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(mSheet);
+                    texture->setWrap(osg::Texture::WRAP_S, mWrap);
+                    texture->setWrap(osg::Texture::WRAP_T, mWrap);
+                    stateset->setTextureAttribute(0, texture, osg::StateAttribute::ON);
                 }
             };
 
@@ -610,6 +611,18 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.textures().getRows().size(), 2u);
             for (const TextureRow& row : mScene.textures().getRows())
                 EXPECT_NE(pathOf(row), "textures/tx_fire_00.dds") << "the sprite an emitter stopped wearing was kept";
+
+            // **The same sheet under another wrap is another slot**: clamped by the controller where it repeated, it
+            // is taken anew as a clamped reading, and the repeated one goes back.
+            const auto wrapWorn
+                = [&] { return mScene.textures().getRows()[TextureIndex(mScene.emitters().front().mTexture)].mWrap; };
+            EXPECT_EQ(wrapWorn(), TextureWrap::Repeat);
+            controller->mWrap = osg::Texture::CLAMP_TO_EDGE;
+            mScene.clearPlacement();
+            walk(*plume.mRoot);
+            ASSERT_EQ(mScene.emitters().size(), 1u);
+            EXPECT_EQ(wrapWorn(), TextureWrap::Clamp) << "a sprite kept the wrap its chain no longer states";
+            EXPECT_EQ(mScene.textures().getRows().size(), 2u) << "the repeated reading was kept";
 
             // And a chain that animates to an image with no file is a system that draws nothing:
             // its slots go back once, on the frame it lost them, and the sweep after gives back

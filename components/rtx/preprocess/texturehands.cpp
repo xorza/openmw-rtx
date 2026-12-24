@@ -61,17 +61,43 @@ namespace Rtx
         /// What a hand answers a request whose texels are more than the pool's largest class holds.
         constexpr std::string_view sPastTheLargestBuffer = "its texels are more than a buffer of the pool holds";
 
-        /// What a file's own levels come to as its header states them, the bytes a completion holds where they are
-        /// uploaded as they stand.
-        std::size_t fileBytesOf(const osg::Image& file, const TextureFormat format)
+        /// **Lets go of a file's texels as a hand's turn on it ends, whatever it came to**: a turn that failed left
+        /// them in their manager's cache, where the system is short of memory for as long as they stood there.
+        class TexelsTurn
         {
-            const TexelLayout layout = layoutOf(format);
-            const auto width = static_cast<std::uint32_t>(std::max(file.s(), 1));
-            const auto height = static_cast<std::uint32_t>(std::max(file.t(), 1));
-            std::size_t bytes = 0;
-            for (std::uint32_t level = 0; level < std::max(levelCountOf(file), 1u); ++level)
-                bytes += layout.levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
-            return bytes;
+        public:
+            explicit TexelsTurn(const osg::Image& file)
+                : mFile(file)
+            {
+            }
+
+            TexelsTurn(const TexelsTurn&) = delete;
+            TexelsTurn& operator=(const TexelsTurn&) = delete;
+            ~TexelsTurn() { Resource::releaseTexels(mFile); }
+
+        private:
+            const osg::Image& mFile;
+        };
+
+        /// What a file's own texels are handed over as, from its header alone.
+        struct FilePlan
+        {
+            TextureFormat mFormat{};
+            std::uint32_t mLevels = 0;
+
+            /// What they are laid in, or nought where they are uploaded as the file holds them.
+            std::size_t mLaidBytes = 0;
+        };
+
+        /// `file`'s own texels read as `encoding`, or why the scene refuses them.
+        Result<FilePlan, std::string> planFile(const osg::Image& file, const TextureEncoding encoding)
+        {
+            if (Result<void, std::string> uploadable = checkUploadable(file, encoding); !uploadable.isOk())
+                return Err{ std::move(uploadable).error() };
+            const TextureFormat format = readFormat(file, encoding);
+            return FilePlan{
+                .mFormat = format, .mLevels = std::max(levelCountOf(file), 1u), .mLaidBytes = laidBytes(file, format)
+            };
         }
 
         ImageShape shapeOfTexels(const TextureData& texels)
@@ -118,11 +144,8 @@ namespace Rtx
                 ConversionPass::Input{ .mImage = file, .mPartner = *partner, .mEncoding = encoding }, ChainForm::Bc7);
         else
         {
-            // The form `ChainPass::run` takes, but for a cut, which only the texels tell.
             const ChainPass::Input input{ .mImage = file, .mEncoding = encoding };
-            const bool chainless = levelCountOf(file) <= 1;
-            const bool small = std::max(stands.mWidth, stands.mHeight) <= sLargestBc7ChainSide;
-            made = ChainPass::madeLayout(input, ChainPass::formOf(own, encoding, chainless, small, false));
+            made = ChainPass::madeLayout(input, ChainPass::formOfHeader(input));
         }
         return made.has_value() ? shapeOfLayout(*made, encoding) : stands;
     }
@@ -156,11 +179,14 @@ namespace Rtx
         {
             // The file as it stands: laid where its texels are not uploaded as it holds them, and held otherwise. One
             // the scene refuses is refused by its hand, and takes the least there is.
-            const TextureFormat format = readFormat(file, request.mEncoding);
-            if (!isUploadable(format) && !isWidened(format))
+            const Result<FilePlan, std::string> planned = planFile(file, request.mEncoding);
+            if (!planned.isOk())
                 return 0;
-            const std::size_t laid = laidBytes(file, format);
-            return laid > 0 ? laid : fileBytesOf(file, format);
+            const FilePlan& plan = planned.value();
+            return plan.mLaidBytes > 0 ? plan.mLaidBytes
+                                       : layoutOf(plan.mFormat)
+                                             .chainBytes(static_cast<std::uint32_t>(file.s()),
+                                                 static_cast<std::uint32_t>(file.t()), plan.mLevels);
         }
 
         std::size_t most = 0;
@@ -303,6 +329,7 @@ namespace Rtx
         // file, and a run reads its texels through the header.
         const osg::Image& file = *request.mFile;
         const TextureEncoding encoding = request.mEncoding;
+        const TexelsTurn turn(file);
         if (pooledBytesOf(request) > BufferPool::sClassMost)
             return FeedFailed{ .mCause = Refused::Texture, .mWhy = std::string(sPastTheLargestBuffer) };
 
@@ -356,14 +383,24 @@ namespace Rtx
             hand.mChain.mBytes = PooledBuffer();
             // **A slot whose texels the trace cannot read as the file holds them stands only as made**: a normal map
             // of two channels (`decodeNormal`) and a classic `_spec`, whose chain was not made.
-            const TextureFormat format = readFormat(file, encoding);
             if (encoding == TextureEncoding::ConvertedSpecular
-                || (encoding == TextureEncoding::Normal && format == TextureFormat::Bc5Unorm))
+                || (encoding == TextureEncoding::Normal && readFormat(file, encoding) == TextureFormat::Bc5Unorm))
             {
                 if (unadmitted)
                     return FeedDeferred{};
                 return FeedFailed{ .mCause = Refused::Texture, .mWhy = "its chain could not be made" };
             }
+            const Result<FilePlan, std::string> planned = planFile(file, encoding);
+            if (!planned.isOk())
+                return FeedFailed{ .mCause = Refused::Texture, .mWhy = planned.error() };
+            const FilePlan& plan = planned.value();
+            // A file whose chain was to be made has the chain's room, which its own laid texels may pass. **Said of the
+            // header, before a texel is read**: a file read whole to be deferred was read again at every ask, and its
+            // texels stood in the cache while the system was short of memory.
+            const bool fits = plan.mLaidBytes <= credit.getCharged();
+            if (!fits && unadmitted)
+                return FeedDeferred{};
+
             if (pixels == nullptr)
             {
                 const Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> read
@@ -372,35 +409,23 @@ namespace Rtx
                     return FeedFailed{ .mCause = Refused::Texture, .mWhy = std::string(describe(read.error())) };
                 pixels = read.value();
             }
-            if (const Result<void, std::string> uploadable = checkUploadable(*pixels, encoding); !uploadable.isOk())
-                return FeedFailed{ .mCause = Refused::Texture, .mWhy = uploadable.error() };
-            const std::uint32_t count = std::max(levelCountOf(*pixels), 1u);
-            if (count > sChainLevelsMost)
-                return FeedFailed{ .mCause = Refused::Texture, .mWhy = "it states more levels than a chain holds" };
-
-            // **The file as it stands, in the room its request was admitted with**: laid in a buffer of the pool where
-            // its texels are not uploaded as it holds them, and held itself, charged, where they are. A file whose
-            // chain was to be made and stands after all has the chain's room, which its laid texels may pass: refused
-            // then, where an unbounded buffer was made for it.
-            const std::size_t laid = laidBytes(*pixels, format);
-            if (laid > credit.getCharged())
-            {
-                if (unadmitted)
-                    return FeedDeferred{};
+            if (!fits)
                 return FeedFailed{ .mCause = Refused::Texture,
                     .mWhy = "its texels laid out take more room than its chain was asked" };
-            }
+
+            // **The file as it stands, in the room its request was admitted with**: laid in a buffer of the pool where
+            // its texels are not uploaded as it holds them, and held itself, charged, where they are.
             const auto describeInto = [&](const std::span<std::byte> into) -> std::optional<FeedFailed> {
                 Result<TextureData, std::string> described
-                    = describeImage(*pixels, format, encoding, made.layLevels(count), into);
+                    = describeImage(*pixels, plan.mFormat, encoding, made.layLevels(plan.mLevels), into);
                 if (!described.isOk())
                     return FeedFailed{ .mCause = Refused::Texture, .mWhy = described.error() };
                 made.mTexels = described.value();
                 return std::nullopt;
             };
-            if (laid > 0)
+            if (plan.mLaidBytes > 0)
             {
-                PooledBuffer buffer = std::move(credit).spend(laid);
+                PooledBuffer buffer = std::move(credit).spend(plan.mLaidBytes);
                 if (std::optional<FeedFailed> failed = describeInto(buffer.bytes()))
                     return std::move(*failed);
                 made.mHolds = std::move(buffer);
@@ -412,7 +437,6 @@ namespace Rtx
                 made.mHolds = HeldFile{ .mImage = pixels, .mCharge = std::move(credit) };
             }
         }
-        Resource::releaseTexels(file);
         made.mShape = shapeOfTexels(made.mTexels);
         return made;
     }

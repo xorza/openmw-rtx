@@ -10,18 +10,18 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/scene/mesh.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/scene/structurebuild.hpp>
 
@@ -78,31 +78,10 @@ namespace Rtx
             mesh.mVertices.mCount = triangles + 2;
             mesh.mIndices.mCount = 3 * triangles;
             const VkAccelerationStructureGeometryKHR geometry = describeTriangles(mesh, 0, 0);
-            const VkAccelerationStructureBuildGeometryInfoKHR build{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = BottomLevelStore::buildFlagsOf(StructureMotion::Still),
-                .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-                .srcAccelerationStructure = VK_NULL_HANDLE,
-                .dstAccelerationStructure = VK_NULL_HANDLE,
-                .geometryCount = 1,
-                .pGeometries = &geometry,
-                .ppGeometries = nullptr,
-                .scratchData = {},
-            };
-            VkAccelerationStructureBuildSizesInfoKHR sizes{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-                .pNext = nullptr,
-                .accelerationStructureSize = 0,
-                .updateScratchSize = 0,
-                .buildScratchSize = 0,
-            };
-            vkGetAccelerationStructureBuildSizesKHR(
-                device.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &triangles, &sizes);
-            prices.mStructures.push_back(StructurePrice{ .mTriangles = triangles,
-                .mBytes = sizes.accelerationStructureSize,
-                .mScratchBytes = sizes.buildScratchSize });
+            const StructureSizes sizes
+                = sizesOf(device, describeBottomLevelBuild(geometry, StructureMotion::Still), triangles);
+            prices.mStructures.push_back(StructurePrice{
+                .mTriangles = triangles, .mBytes = sizes.mStructure, .mScratchBytes = sizes.mBuildScratch });
         }
         return prices;
     }

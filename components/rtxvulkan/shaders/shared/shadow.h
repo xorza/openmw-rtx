@@ -162,7 +162,8 @@ namespace Rtx::Shaders
     /// `mPreviousFrame`); and one where the field has no history to reuse, the SDK's `IsFirstFrame`. **No eye**:
     /// which of a pixel's history taps are its surface is the accumulator's match (`ACCUMULATE_MATCH`), and this
     /// pass rebuilds no plane to ask it again. **And no field**: the module is the field's
-    /// (`SHADOW_TILES_SPEC_FRACTION`), the sky's or the lamps'.
+    /// (`SHADOW_TILES_SPEC_FRACTION`), the sky's or the lamps'. And one where a surface of the frame can have a lobe,
+    /// which the lamps' share is held by (`packLampedShare`).
     struct ShadowTilesConstants
     {
         uint mWidth;
@@ -170,6 +171,7 @@ namespace Rtx::Shaders
         uint mFrame;
         uint mPreviousFrame;
         uint mReset;
+        uint mLobed;
     };
 
     /// What a filter level reads that is not an image: the two eyes a pixel's ray can have left, so
@@ -239,7 +241,7 @@ namespace Rtx::Shaders
     // reads them are different compilers.
 #ifdef RTX_HOST
     static_assert(sizeof(ShadowMaskConstants) == 16, "ShadowMaskConstants must be scalar-packed on every side");
-    static_assert(sizeof(ShadowTilesConstants) == 20, "ShadowTilesConstants must be scalar-packed on every side");
+    static_assert(sizeof(ShadowTilesConstants) == 24, "ShadowTilesConstants must be scalar-packed on every side");
     static_assert(sizeof(ShadowFilterConstants) == 156, "ShadowFilterConstants must be scalar-packed on every side");
 #endif
 

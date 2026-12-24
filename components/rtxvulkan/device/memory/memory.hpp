@@ -174,6 +174,10 @@ namespace Rtx
         bool mBuried = false;
     };
 
+    /// Hands `memory` to `device`'s graveyard, which gives it back once every submit made so far, and the next, has
+    /// run: `buryHandle`'s twin, declared here and defined beside the graveyard, a later folder's.
+    void buryMemory(const Device& device, DeviceMemory&& memory);
+
     /// The video heap's budget for this process, which the driver states as what is free and what the process holds
     /// together, and what the process holds of the heap and keeps (`MemoryBudget::getVideoBudget`).
     struct VideoBudget
@@ -312,23 +316,10 @@ namespace Rtx
     private:
         friend class DeviceMemory;
 
-        /// What a resource needs of an allocation, and whether the driver binds it to nothing but an
-        /// allocation of its own, which the library would otherwise find out only inside a pool that
-        /// makes none.
-        struct Requirements
-        {
-            VkMemoryRequirements mMemory{};
-            bool mOwn = false;
-        };
-
         /// Throws what `take` throws where the library answered `result` for `bytes` as `use` for
         /// `name`, and returns where it placed them.
         void checkTaken(VkResult result, VkMemoryPropertyFlags properties, VkDeviceSize bytes, MemoryUse use,
             std::string_view name) const;
-
-        /// `Requirements` as `Query`, `vkGetBufferMemoryRequirements2` or its image's, answers `info`.
-        template <auto& Query, class Info>
-        Requirements requirementsOf(const Info& info) const;
 
         /// What the library placed, as a range counted for `use`.
         DeviceMemory hold(VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset, void* mapped,

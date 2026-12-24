@@ -39,11 +39,11 @@
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/gui/guitextures.hpp>
 #include <components/rtxvulkan/picturetracer.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
@@ -75,20 +75,10 @@ namespace Rtx
                 mRenderer.reservePicture(sPictureSide, sPictureSide);
             }
 
-            void TearDown() override
-            {
-                for (const GuiSlot texture : mHeld)
-                    mRenderer.dropGuiTexture(texture);
-                mHeld.clear();
-
-                Testing::RendererTest::TearDown();
-            }
-
             /// A one-texel texture of this colour, dropped when the test ends.
             GuiSlot makeTexel(std::array<std::uint8_t, 4> colour)
             {
-                const GuiSlot texture = mRenderer.addGuiTexture(1, 1);
-                mHeld.push_back(texture);
+                const GuiSlot texture = addGuiTexture(1, 1);
                 Testing::writeTexture(mRenderer, texture, GuiRegion{ 0, 0, 1, 1 }, colour);
                 return texture;
             }
@@ -151,7 +141,6 @@ namespace Rtx
                 return Testing::rgbaAt(mPixels, sExtent, x, y);
             }
 
-            std::vector<GuiSlot> mHeld;
             std::vector<std::uint8_t> mPixels;
         };
 
@@ -243,8 +232,7 @@ namespace Rtx
         TEST_F(RtxGuiDrawTest, aRegionWriteChangesItsRectangleAndNothingElse)
         {
             constexpr std::uint32_t side = 4;
-            const GuiSlot texture = mRenderer.addGuiTexture(side, side);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(side, side);
 
             std::array<std::uint8_t, static_cast<std::size_t>(side * side) * 4> red{};
             for (std::size_t at = 0; at < red.size(); at += 4)
@@ -285,17 +273,14 @@ namespace Rtx
         /// textures. A table that only ever grew would be a slow leak with a number on it.
         TEST_F(RtxGuiDrawTest, aSlotGivenBackIsTakenOverBeforeTheTableGrows)
         {
-            const GuiSlot first = mRenderer.addGuiTexture(1, 1);
-            const GuiSlot second = mRenderer.addGuiTexture(1, 1);
+            const GuiSlot first = addGuiTexture(1, 1);
+            const GuiSlot second = addGuiTexture(1, 1);
             EXPECT_NE(first, second);
 
-            mRenderer.dropGuiTexture(first);
+            dropGuiTexture(first);
 
-            const GuiSlot third = mRenderer.addGuiTexture(1, 1);
+            const GuiSlot third = addGuiTexture(1, 1);
             EXPECT_EQ(third, first) << "the freed slot, not a new one";
-
-            mRenderer.dropGuiTexture(second);
-            mRenderer.dropGuiTexture(third);
         }
 
         /// **A size no image takes is refused, and the slot is none**: nought on a side, or one past
@@ -304,14 +289,13 @@ namespace Rtx
         {
             const std::uint32_t side = mProbe.getDevice().getPhysicalDevice().getTextureSide();
 
-            EXPECT_TRUE(mRenderer.addGuiTexture(0, 4).isNone()) << "no width";
-            EXPECT_TRUE(mRenderer.addGuiTexture(4, 0).isNone()) << "no height";
-            EXPECT_TRUE(mRenderer.addGuiTexture(side + 1, 4).isNone()) << "past the side";
-            EXPECT_TRUE(mRenderer.addGuiTexture(4, side + 1).isNone()) << "past the side";
+            EXPECT_TRUE(addGuiTexture(0, 4).isNone()) << "no width";
+            EXPECT_TRUE(addGuiTexture(4, 0).isNone()) << "no height";
+            EXPECT_TRUE(addGuiTexture(side + 1, 4).isNone()) << "past the side";
+            EXPECT_TRUE(addGuiTexture(4, side + 1).isNone()) << "past the side";
 
-            const GuiSlot widest = mRenderer.addGuiTexture(side, 1);
+            const GuiSlot widest = addGuiTexture(side, 1);
             ASSERT_FALSE(widest.isNone()) << "the device's own side was refused";
-            mRenderer.dropGuiTexture(widest);
         }
 
         /// A texture the table has just handed out is blank rather than whatever the memory held.
@@ -320,8 +304,7 @@ namespace Rtx
         /// and submits nothing; this says it has run by the time a draw can name the slot.
         TEST_F(RtxGuiDrawTest, aTextureIsBlankBeforeItIsWritten)
         {
-            const GuiSlot texture = mRenderer.addGuiTexture(1, 1);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(1, 1);
 
             // Nothing times anything is nothing: transparent black leaves the blue underneath.
             const GuiSlot white = makeTexel({ 255, 255, 255, 255 });
@@ -357,8 +340,7 @@ namespace Rtx
             std::vector<std::uint8_t> rows;
             for (Written& one : written)
             {
-                one.mSlot = mRenderer.addGuiTexture(one.mSide, one.mSide);
-                mHeld.push_back(one.mSlot);
+                one.mSlot = addGuiTexture(one.mSide, one.mSide);
 
                 rows.clear();
                 rows.reserve(std::size_t{ one.mSide } * one.mSide * 4);
@@ -388,8 +370,7 @@ namespace Rtx
         {
             constexpr std::uint32_t side = 4;
 
-            const GuiSlot texture = mRenderer.addGuiTexture(side, side);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(side, side);
 
             const std::span<std::uint8_t> into = mRenderer.lendGuiTexture(texture, GuiRegion{ 0, 0, side, side });
             ASSERT_EQ(into.size(), std::size_t{ side } * side * 4);
@@ -434,8 +415,7 @@ namespace Rtx
             std::array<GuiSlot, frames> textures{};
             for (std::uint32_t frame = 0; frame < frames; ++frame)
             {
-                textures[frame] = mRenderer.addGuiTexture(1, 1);
-                mHeld.push_back(textures[frame]);
+                textures[frame] = addGuiTexture(1, 1);
 
                 const std::array<std::uint8_t, 4> colour = colourOf(frame);
                 const std::span<std::uint8_t> into = mRenderer.lendGuiTexture(textures[frame], GuiRegion{ 0, 0, 1, 1 });
@@ -456,7 +436,7 @@ namespace Rtx
         /// was recorded is submitted first.
         TEST_F(RtxGuiDrawTest, aTextureDroppedWithAWritePendingIsLetGoCleanly)
         {
-            const GuiSlot texture = mRenderer.addGuiTexture(2, 2);
+            const GuiSlot texture = addGuiTexture(2, 2);
 
             std::array<std::uint8_t, 2 * 2 * 4> red{};
             for (std::size_t at = 0; at < red.size(); at += 4)
@@ -466,11 +446,10 @@ namespace Rtx
             }
             Testing::writeTexture(mRenderer, texture, GuiRegion{ 0, 0, 2, 2 }, red);
 
-            mRenderer.dropGuiTexture(texture);
+            dropGuiTexture(texture);
 
-            const GuiSlot again = mRenderer.addGuiTexture(2, 2);
+            const GuiSlot again = addGuiTexture(2, 2);
             EXPECT_EQ(again, texture) << "the freed slot, not a new one";
-            mRenderer.dropGuiTexture(again);
         }
 
         /// **Two lends of one frame sit end to end in one run of staging**, and both copies land: a frame's writes
@@ -484,10 +463,8 @@ namespace Rtx
         {
             constexpr std::uint32_t side = 4;
             const GuiRegion whole{ 0, 0, side, side };
-            const GuiSlot red = mRenderer.addGuiTexture(side, side);
-            const GuiSlot green = mRenderer.addGuiTexture(side, side);
-            mHeld.push_back(red);
-            mHeld.push_back(green);
+            const GuiSlot red = addGuiTexture(side, side);
+            const GuiSlot green = addGuiTexture(side, side);
 
             std::array<std::uint8_t, static_cast<std::size_t>(side * side) * 4> redRows{};
             std::array<std::uint8_t, static_cast<std::size_t>(side * side) * 4> greenRows{};
@@ -513,8 +490,7 @@ namespace Rtx
 
             constexpr std::uint32_t large = 1536;
             static_assert(std::size_t{ large } * large * 4 > std::size_t{ 8 } * 1024 * 1024);
-            const GuiSlot wide = mRenderer.addGuiTexture(large, large);
-            mHeld.push_back(wide);
+            const GuiSlot wide = addGuiTexture(large, large);
 
             const std::span<std::uint8_t> big = mRenderer.lendGuiTexture(wide, GuiRegion{ 0, 0, large, large });
             ASSERT_EQ(big.size(), std::size_t{ large } * large * 4);
@@ -639,8 +615,7 @@ namespace Rtx
 
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
-            const GuiSlot texture = mRenderer.addGuiTexture(wider, room.height);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(wider, room.height);
             const VkDeviceSize before = memory.getHeld(heap, MemoryUse::Frame);
             mProbe.tracePicture(texture, SceneSlot::world(), makeMapCamera(sPictureSide), GuiTraceOptions{});
             mRenderer.finishGuiTraces();
@@ -679,10 +654,8 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot stated = mRenderer.addGuiTexture(extent, extent);
-            const GuiSlot written = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(stated);
-            mHeld.push_back(written);
+            const GuiSlot stated = addGuiTexture(extent, extent);
+            const GuiSlot written = addGuiTexture(extent, extent);
 
             const Viewpoint view = makeOrthographicCameraFromView(
                 osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f)),
@@ -722,8 +695,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -800,13 +772,11 @@ namespace Rtx
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 100.0f), {});
 
             SceneDesc doll = makeSheet(identities, 25.0f);
-            const SceneSlot slot = mRenderer.addViewScene();
+            const SceneSlot slot = addViewScene();
             Testing::standerOf(mRenderer).setScene(mRenderer, slot, doll, {});
 
-            const GuiSlot first = mRenderer.addGuiTexture(extent, extent);
-            const GuiSlot second = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(first);
-            mHeld.push_back(second);
+            const GuiSlot first = addGuiTexture(extent, extent);
+            const GuiSlot second = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -821,8 +791,6 @@ namespace Rtx
 
             EXPECT_EQ(inTexture(first, extent, 8, 8)[3], 255) << "the sheet where it stood when the first was traced";
             EXPECT_EQ(inTexture(second, extent, 8, 8)[3], 0) << "and gone by the second";
-
-            mRenderer.dropViewScene(slot);
         }
 
         /// The copy a trace leaves for the host is the texture, byte for byte, and only where one was
@@ -835,8 +803,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             std::vector<std::uint8_t> copy(std::size_t{ extent } * extent * 4, 1);
 
@@ -875,8 +842,7 @@ namespace Rtx
                 .mClass = InstanceClass::Actor });
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -914,8 +880,7 @@ namespace Rtx
             scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, puff);
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             const Shaders::VisibilityConstants camera = makeMapCamera(extent);
             const std::array<std::uint8_t, 4> lit = sheetLit();
@@ -934,11 +899,10 @@ namespace Rtx
             EXPECT_EQ(inTexture(texture, extent, 8, 8), lit) << "the sheet alone";
 
             // The same scene as a subject, binned into its own tables and not the frame's.
-            const SceneSlot subject = mRenderer.addViewScene();
+            const SceneSlot subject = addViewScene();
             Testing::standerOf(mRenderer).setScene(mRenderer, subject, scene, puff);
             mProbe.tracePicture(texture, subject, camera, GuiTraceOptions{});
             EXPECT_NE(inTexture(texture, extent, 8, 8), lit) << "the puff over the subject's sheet";
-            mRenderer.dropViewScene(subject);
         }
 
         /// A puff laid over nothing covers a picture as much as it covers anything, and a flame laid over nothing is
@@ -957,8 +921,7 @@ namespace Rtx
             constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
             const std::array<TextureData, 1> puff{ Testing::describeTexel(white) };
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             struct Laid
             {
@@ -1016,8 +979,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(filled);
             camera.mTransparentBackground = 1;
@@ -1050,11 +1012,10 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 100.0f), {});
 
-            const SceneSlot doll = mRenderer.addViewScene();
+            const SceneSlot doll = addViewScene();
             Testing::standerOf(mRenderer).setScene(mRenderer, doll, makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -1075,8 +1036,6 @@ namespace Rtx
 
             // The world is still the world afterwards: building one scene did not replace the other.
             EXPECT_EQ(covered(SceneSlot::world()), extent) << "the world, still there";
-
-            mRenderer.dropViewScene(doll);
         }
 
         /// A placement into a view scene reaches the picture traced from it afterwards.
@@ -1097,11 +1056,10 @@ namespace Rtx
 
             Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), world, {});
 
-            const SceneSlot slot = mRenderer.addViewScene();
+            const SceneSlot slot = addViewScene();
             Testing::standerOf(mRenderer).setScene(mRenderer, slot, doll, {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -1142,8 +1100,6 @@ namespace Rtx
 
             EXPECT_EQ(covered(slot), 4u) << "a placement brought it back";
             EXPECT_EQ(covered(SceneSlot::world()), extent) << "and none of it took the world with it";
-
-            mRenderer.dropViewScene(slot);
         }
 
         /// The picture the trace made is the picture the GUI draws with, which is the whole point of
@@ -1156,8 +1112,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants camera = makeMapCamera(extent);
             camera.mTransparentBackground = 1;
@@ -1219,8 +1174,7 @@ namespace Rtx
             Testing::standerOf(mRenderer).setScene(
                 mRenderer, Rtx::SceneSlot::world(), makeSheet(identities, 25.0f), {});
 
-            const GuiSlot texture = mRenderer.addGuiTexture(extent, extent);
-            mHeld.push_back(texture);
+            const GuiSlot texture = addGuiTexture(extent, extent);
 
             Shaders::VisibilityConstants picture = makeMapCamera(extent);
             picture.mTransparentBackground = 1;
@@ -1293,9 +1247,7 @@ namespace Rtx
         /// layers make.
         TEST_F(RtxGuiDrawTest, aTextureGivenBackOutlivesTheDrawItWasUsedIn)
         {
-            // Given back in the middle of the test rather than at the end of it, so it is not one
-            // of the fixture's to hold.
-            const GuiSlot closing = mRenderer.addGuiTexture(1, 1);
+            const GuiSlot closing = addGuiTexture(1, 1);
             Testing::writeTexture(mRenderer, closing, GuiRegion{ 0, 0, 1, 1 }, sWhite);
 
             // Two draws, neither waited for, which is both slots of the ring in flight at once.
@@ -1304,7 +1256,7 @@ namespace Rtx
 
             // The window closes, and the next one opens: making a texture and drawing with it must not
             // submit, wait for its own batch alone, and destroy the one above.
-            mRenderer.dropGuiTexture(closing);
+            dropGuiTexture(closing);
 
             const GuiSlot opening = makeTexel(sWhite);
             drawQuad(opening, -1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(0, 0, 255, 255));

@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
@@ -68,10 +68,11 @@ namespace Rtx
 
         const Device& mDevice;
 
-        /// The frame's own halving, which takes the Karis average, and every halving after it.
         /// The two halvings' layout, and the spread's, which binds no exposure.
         PipelineLayout mHalveLayout;
         PipelineLayout mSpreadLayout;
+
+        /// The frame's own halving, which takes the Karis average, and every halving after it.
         ComputePipeline<Shaders::BloomConstants> mFramePipeline;
         ComputePipeline<Shaders::BloomConstants> mHalvePipeline;
         ComputePipeline<Shaders::BloomConstants> mSpreadPipeline;

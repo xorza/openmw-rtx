@@ -14,7 +14,6 @@
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
@@ -24,8 +23,10 @@
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"
+#include "cellholds.hpp"
 #include "cellplacer.hpp"
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "materialsahead.hpp"
 #include "predictedbands.hpp"
 #include "worldaround.hpp"

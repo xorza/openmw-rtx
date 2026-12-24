@@ -22,7 +22,7 @@ from pathlib import Path
 
 from omw import deps, formatting, tidycache
 from omw.build import Build
-from omw.system import ROOT, Refusal, jobs, output
+from omw.system import ROOT, Refusal, jobs, output, tree_paths
 
 # The folders whose sources the tree's `.clang-tidy` holds to it; `extern/` is vendored, as `out/` is generated.
 LINTED = (ROOT / "apps", ROOT / "components")
@@ -146,6 +146,7 @@ def tidy(build: Build, args: list[str]) -> int:
         raise Refusal("tidy takes `--fix`, `--changed` and the files to lint, or nothing")
     if changed and named:
         raise Refusal("tidy lints the changed files or the files named, not both")
+    named = tree_paths(named)
 
     # Built first, as a source reads what the build generates: the headers Qt's uic writes of the forms. The whole
     # tree's lint reads nothing else of the build, so it builds what the sources wait on and none of their objects; a
@@ -267,5 +268,5 @@ def tidy(build: Build, args: list[str]) -> int:
     tidycache.save(store, kept | remembered_now | tidycache.remember(compiles, fresh, started_ns))
 
     if fix:
-        formatting.format_tree(formatting.changed_files())
+        formatting.format_files(formatting.changed_files())
     return 1 if seen or failed else 0

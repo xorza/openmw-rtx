@@ -18,11 +18,11 @@
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/shaders/digest.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/frame/digestimages.hpp>
 #include <components/rtxvulkan/frame/notfinitekeep.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>

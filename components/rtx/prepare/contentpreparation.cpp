@@ -76,8 +76,8 @@ namespace Rtx
         /// The paths the loader may let go of once this thread's job ends.
         std::vector<std::string> mLetGo;
 
-        /// The jobs that ended with this thread's: one that stood, or one walked whose last chain is made.
-        std::vector<std::size_t> mEnded;
+        /// The jobs walked that ended with this thread's, the last of their chains made.
+        std::vector<std::size_t> mWalksEnded;
 
         /// What this thread ran on a CPU while it served, written by it alone before it ends.
         std::chrono::nanoseconds mCpu{};
@@ -193,8 +193,9 @@ namespace Rtx
     {
         Platform::stopThenJoin(
             mHands, [](const std::unique_ptr<Hand>& hand) -> std::jthread& { return hand->mWorker; });
-        // What a stopped run filed since its last write. Nothing is dropped for its age: the jobs it never reached
-        // were not named today.
+        // What a stopped run filed since its last write, and the jobs it found standing. Nothing is dropped for its
+        // age: the jobs it never reached were not named today.
+        nameStood();
         if (mManifest.isChanged())
             mManifestWrites.hand(mManifest.serialise(mSignature));
     }
@@ -317,10 +318,10 @@ namespace Rtx
                     lock.unlock();
                     walkJob(hand, at);
                     lock.lock();
-                    // Filed once the last of its chains is made, and at once where it claimed none or stood.
+                    // Filed once the last of its chains is made, and at once where it claimed none.
                     mChainsLeft[at] = static_cast<std::uint32_t>(hand.mQueued.size());
-                    if (hand.mQueued.empty())
-                        hand.mEnded.push_back(at);
+                    if (hand.mQueued.empty() && !mStood[at].has_value())
+                        hand.mWalksEnded.push_back(at);
                     for (QueuedChain& queued : hand.mQueued)
                     {
                         [[maybe_unused]] const std::size_t chain
@@ -359,7 +360,7 @@ namespace Rtx
                     walkKeys.insert(walkKeys.end(), hand.mKeys.begin(), hand.mKeys.end());
                     assert(mChainsLeft[made.mWalk] > 0 && "a chain made for a walk that waits on none");
                     if (--mChainsLeft[made.mWalk] == 0)
-                        hand.mEnded.push_back(made.mWalk);
+                        hand.mWalksEnded.push_back(made.mWalk);
                     endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mImage)), hand.mLetGo);
                     if (made.mPartner != nullptr)
                         endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mPartner)), hand.mLetGo);
@@ -377,26 +378,20 @@ namespace Rtx
 
             lock.unlock();
             letGoOf(hand.mLetGo);
-            fileEnded(hand);
+            fileWalks(hand);
             lock.lock();
         }
     }
 
-    void ContentPreparation::fileEnded(Hand& hand)
+    void ContentPreparation::fileWalks(Hand& hand)
     {
-        if (hand.mEnded.empty())
+        if (hand.mWalksEnded.empty())
             return;
         std::optional<Misc::ByteBuffer> laid;
         {
             const std::unique_lock manifest(mManifestMutex);
-            bool walked = false;
-            for (const std::size_t at : hand.mEnded)
+            for (const std::size_t at : hand.mWalksEnded)
             {
-                if (mStood[at].has_value())
-                {
-                    mManifest.name(nameOf(at), *mStood[at], mDay);
-                    continue;
-                }
                 // Its walk's keys and every chain's, each once.
                 PreparationManifest::Entry& entry = *mWalked[at];
                 std::ranges::sort(entry.mKeys, {}, [](const StoredKey& key) { return key.mKey.mHash; });
@@ -405,16 +400,20 @@ namespace Rtx
                 mManifest.keep(nameOf(at), entry, mDay);
                 mWalked[at].reset();
                 ++mWalkedCount;
-                walked = true;
             }
-            // **A job that stood starts no write**: a day's first run names every job, and a file of every entry
-            // laid for that is a file a kill would cost nothing to lose.
-            if (walked && mManifestWrites.claim(std::chrono::steady_clock::now()))
+            if (mManifestWrites.claim(std::chrono::steady_clock::now()))
                 laid = mManifest.serialise(mSignature);
         }
-        hand.mEnded.clear();
+        hand.mWalksEnded.clear();
         if (laid.has_value())
             mManifestWrites.hand(std::move(*laid));
+    }
+
+    void ContentPreparation::nameStood()
+    {
+        for (std::size_t at = 0; at < mStood.size(); ++at)
+            if (mStood[at].has_value())
+                mManifest.name(nameOf(at), *mStood[at], mDay);
     }
 
     std::size_t ContentPreparation::jobOf(const std::size_t next) const
@@ -573,9 +572,10 @@ namespace Rtx
         const Result<osg::ref_ptr<const osg::Image>, std::string> diffuse
             = mContent.getImage(VFS::Path::NormalizedView(layer.mDiffuse.c_str()));
         if (diffuse.isOk() && diffuse.value() != nullptr)
+        {
             meet(hand, *diffuse.value());
-        if (diffuse.isOk() && diffuse.value() != nullptr)
             chain(hand, ChainPass::Input{ .mImage = *diffuse.value(), .mEncoding = TextureEncoding::Colour });
+        }
 
         if (layer.mNormal.empty())
             return;
@@ -643,10 +643,11 @@ namespace Rtx
             mTimes.mThreadsCpu += hand->mCpu;
         }
 
-        // Every job was filed or named as it ended; what no run named for a month goes now, every job of this
+        // Every job was filed as it ended or is named here; what no run named for a month goes now, every job of this
         // run named: another content list's models stand through a switch to this one and back.
         assert(std::ranges::all_of(mChainsLeft, [](const std::uint32_t left) { return left == 0; })
             && "a preparation finished with a walk still waiting on a chain");
+        nameStood();
         mManifest.dropUnnamed(mDay);
 
         // **Not written where nothing moved**: every model stood as it was, named today already, and

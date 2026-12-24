@@ -21,6 +21,7 @@
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/bc7block.hpp>
 #include <apps/components_tests/rtx/support/firsttexel.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
@@ -37,14 +38,9 @@ namespace Rtx
     {
         /// An image of `format` laid as `levels` back to back, from `bytes`, as a file's loader hands
         /// one over.
-        osg::ref_ptr<osg::Image> makeChained(GLenum format, GLenum pixel, std::uint32_t side,
-            const std::vector<std::size_t>& levels, const std::vector<std::uint8_t>& bytes)
+        osg::ref_ptr<osg::Image> makeChained(GLenum format, std::uint32_t side, const std::vector<std::size_t>& levels,
+            const std::vector<std::uint8_t>& bytes)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            auto* data = new std::uint8_t[bytes.size()];
-            std::memcpy(data, bytes.data(), bytes.size());
-            image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1,
-                static_cast<GLint>(format), pixel, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
             osg::Image::MipmapDataType offsets;
             std::size_t at = 0;
             for (std::size_t level = 0; level + 1 < levels.size(); ++level)
@@ -52,9 +48,7 @@ namespace Rtx
                 at += levels[level];
                 offsets.push_back(static_cast<std::uint32_t>(at));
             }
-            image->setMipmapLevels(offsets);
-            image->setFileName("textures/tx_test_nh.dds");
-            return image;
+            return Testing::makeImageOf("textures/tx_test_nh.dds", side, side, format, bytes, offsets);
         }
 
         TextureData describe(const osg::Image& image, TextureEncoding encoding, std::vector<MipLevel>& levels,
@@ -221,7 +215,7 @@ namespace Rtx
                 112, 128, 251, 200, //
                 0, 0, 0, 0 // the file's own second level: premultiplied black
             };
-            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA8, GL_RGBA, 2, { 16, 4 }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA, 2, { 16, 4 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Normal, levels, texels);
@@ -265,7 +259,7 @@ namespace Rtx
                 state = state * 1664525u + 1013904223u;
                 byte = static_cast<std::uint8_t>(state >> 24);
             }
-            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA8, GL_RGBA, side, { bytes.size() }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA, side, { bytes.size() }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Normal, levels, texels);
@@ -302,8 +296,7 @@ namespace Rtx
             bytes[17] = 191;
             bytes[24] = 128;
             bytes[25] = 128;
-            const osg::ref_ptr<osg::Image> two = makeChained(
-                GL_COMPRESSED_RED_GREEN_RGTC2_EXT, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, 4, { 16, 16 }, bytes);
+            const osg::ref_ptr<osg::Image> two = makeChained(GL_COMPRESSED_RED_GREEN_RGTC2_EXT, 4, { 16, 16 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*two, TextureEncoding::Normal, levels, texels);
@@ -327,7 +320,7 @@ namespace Rtx
             EXPECT_EQ(std::to_integer<std::uint32_t>(opaque[0]) & 0x7fu, 0x40u) << "mode 6 for a block with no height";
 
             const osg::ref_ptr<osg::Image> cancelling = makeChained(
-                GL_RGBA8, GL_RGBA, 2, { 16 }, { 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255 });
+                GL_RGBA, 2, { 16 }, { 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255 });
             chain.build(describe(*cancelling, TextureEncoding::Normal, levels, texels), 2);
             const std::span<const std::byte> up = chain.getTexels(1);
             EXPECT_EQ(std::to_integer<std::int32_t>(up[0]), 128);
@@ -347,7 +340,7 @@ namespace Rtx
                 255, 255, 255, 0, //
                 9, 9, 9, 9 //
             };
-            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA8, GL_BGRA, 2, { 16, 4 }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_BGRA, 2, { 16, 4 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Colour, levels, texels);
@@ -373,8 +366,7 @@ namespace Rtx
                 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0xff, 0xff, 0, 0, 0, 0, 0, 0, //
                 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0xff, 0xff, 0, 0, 0, 0, 0, 0 //
             };
-            const osg::ref_ptr<osg::Image> image
-                = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, 4, { 16, 16 }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT3_EXT, 4, { 16, 16 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Data, levels, texels);
@@ -410,8 +402,7 @@ namespace Rtx
             std::vector<std::uint8_t> bytes(32);
             rgbcx::encode_bc3(10, bytes.data(), solid.data());
             std::memset(bytes.data() + 16, 0, 16);
-            const osg::ref_ptr<osg::Image> image
-                = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, { 16, 16 }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, { 16, 16 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Data, levels, texels);
@@ -435,8 +426,8 @@ namespace Rtx
             for (std::size_t block = 0; block < 5; ++block)
                 for (const std::byte byte : shared)
                     bc7Bytes.push_back(std::to_integer<std::uint8_t>(byte));
-            const osg::ref_ptr<osg::Image> bc7Image = makeChained(
-                GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 8, { 64, 16 }, bc7Bytes);
+            const osg::ref_ptr<osg::Image> bc7Image
+                = makeChained(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 8, { 64, 16 }, bc7Bytes);
             std::vector<MipLevel> bc7Levels;
             std::vector<std::byte> bc7Texels;
             const TextureData bc7File = describe(*bc7Image, TextureEncoding::Colour, bc7Levels, bc7Texels);
@@ -526,8 +517,8 @@ namespace Rtx
         {
             const std::vector<std::uint8_t> blocks = paintBlocksOfEveryKind();
 
-            const osg::ref_ptr<osg::Image> bc1 = makeChained(
-                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 64, { blocks.size() }, blocks);
+            const osg::ref_ptr<osg::Image> bc1
+                = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 64, { blocks.size() }, blocks);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*bc1, TextureEncoding::Data, levels, texels);
@@ -575,8 +566,8 @@ namespace Rtx
             std::vector<std::uint8_t> withAlpha(256 * 16);
             for (std::size_t block = 0; block < 256; ++block)
                 std::memcpy(withAlpha.data() + block * 16 + 8, blocks.data() + block * 8, 8);
-            const osg::ref_ptr<osg::Image> bc3 = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT,
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 64, { withAlpha.size() }, withAlpha);
+            const osg::ref_ptr<osg::Image> bc3
+                = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 64, { withAlpha.size() }, withAlpha);
             std::vector<MipLevel> alphaLevels;
             std::vector<std::byte> alphaTexels;
             const TextureData alphaFile = describe(*bc3, TextureEncoding::Data, alphaLevels, alphaTexels);
@@ -659,7 +650,7 @@ namespace Rtx
                 SCOPED_TRACE(at);
                 const Made& made = every[at];
                 const osg::ref_ptr<osg::Image> image
-                    = makeChained(made.mFormat, made.mFormat, 64, { made.mBlocks->size() }, *made.mBlocks);
+                    = makeChained(made.mFormat, 64, { made.mBlocks->size() }, *made.mBlocks);
                 std::vector<MipLevel> levels;
                 std::vector<std::byte> texels;
                 const TextureData file = describe(*image, made.mEncoding, levels, texels);
@@ -713,8 +704,7 @@ namespace Rtx
             holed[13] = holed[5];
             holed[14] = holed[6];
             holed[15] = holed[7];
-            const osg::ref_ptr<osg::Image> cut
-                = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, { 8, 8 }, holed);
+            const osg::ref_ptr<osg::Image> cut = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, { 8, 8 }, holed);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*cut, TextureEncoding::Normal, levels, texels);
@@ -723,12 +713,10 @@ namespace Rtx
             chain.build(file, 2);
             EXPECT_TRUE(chain.holdsCut(file));
 
-            const osg::ref_ptr<osg::Image> single
-                = makeChained(GL_RGBA8, GL_RGBA, 2, { 16 }, std::vector<std::uint8_t>(16, 7));
+            const osg::ref_ptr<osg::Image> single = makeChained(GL_RGBA, 2, { 16 }, std::vector<std::uint8_t>(16, 7));
             EXPECT_TRUE(ChainBuild::rebuilds(describe(*single, TextureEncoding::Normal, levels, texels)));
 
-            const osg::ref_ptr<osg::Image> texel
-                = makeChained(GL_RGBA8, GL_RGBA, 1, { 4 }, std::vector<std::uint8_t>(4, 7));
+            const osg::ref_ptr<osg::Image> texel = makeChained(GL_RGBA, 1, { 4 }, std::vector<std::uint8_t>(4, 7));
             EXPECT_FALSE(ChainBuild::rebuilds(describe(*texel, TextureEncoding::Normal, levels, texels)));
         }
 
@@ -747,7 +735,7 @@ namespace Rtx
                         static_cast<std::uint8_t>(texel * 73 + 11), 255 });
             for (std::int32_t texel = 0; texel < 4; ++texel)
                 bytes.insert(bytes.end(), { 60, 120, 180, 255 });
-            const osg::ref_ptr<osg::Image> image = makeChained(GL_RGBA8, GL_BGRA, 4, { 64, 16 }, bytes);
+            const osg::ref_ptr<osg::Image> image = makeChained(GL_BGRA, 4, { 64, 16 }, bytes);
             std::vector<MipLevel> levels;
             std::vector<std::byte> texels;
             const TextureData file = describe(*image, TextureEncoding::Colour, levels, texels);

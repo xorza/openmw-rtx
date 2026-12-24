@@ -117,9 +117,7 @@ namespace Rtx::Testing
                         // either way, to the last bit of every figure the tests read.
                         mRenderer.collectFrame();
                     }
-                    while (mRenderer.finishFrame().has_value())
-                    {
-                    }
+                    drain();
 
                     // The rows the frame's edges leave alone, averaged per column.
                     mRenderer.readPixels(pixels);

@@ -395,49 +395,50 @@ target_sources(
     PRIVATE
         "${RTX_SHIPPED_SOURCE}"
         createrenderer.cpp
-        device/buffermarkers.cpp
-        device/commands.cpp
+        device/bringup/driverprofile.cpp
+        device/bringup/extensionfilter.cpp
+        device/bringup/formats.cpp
+        device/bringup/handles.cpp
+        device/bringup/instance.cpp
+        device/bringup/loaderlayers.cpp
+        device/bringup/physicaldevice.cpp
+        device/bringup/requirements.cpp
+        device/bringup/result.cpp
+        device/bringup/timeline.cpp
+        device/bringup/validation.cpp
         device/device.cpp
-        device/extensionfilter.cpp
-        device/faultreport.cpp
-        device/driverprofile.cpp
-        device/gputimer.cpp
-        device/graveyard.cpp
-        device/handles.cpp
-        device/instance.cpp
-        device/loaderlayers.cpp
-        device/notfinitecensus.cpp
+        device/diagnostics/buffermarkers.cpp
+        device/diagnostics/faultreport.cpp
+        device/diagnostics/gputimer.cpp
+        device/diagnostics/notfinitecensus.cpp
+        device/diagnostics/pipelinecache.cpp
+        device/diagnostics/pipelinecode.cpp
+        device/diagnostics/pipelinereport.cpp
+        device/diagnostics/pipelinetally.cpp
+        device/diagnostics/zonecounters.cpp
         device/memory/accelerationstructure.cpp
         device/memory/barriers.cpp
-        device/memory/batch.cpp
-        device/memory/blockedbuffer.cpp
-        device/memory/blockrun.cpp
-        device/memory/blocktable.cpp
         device/memory/buffer.cpp
-        device/memory/descriptorsets.cpp
-        device/memory/formats.cpp
-        device/memory/growablebuffer.cpp
-        device/memory/image.cpp
         device/memory/chunksupply.cpp
         device/memory/contentarena.cpp
+        device/memory/descriptorsets.cpp
+        device/memory/image.cpp
         device/memory/imagearena.cpp
-        device/memory/joinedblocks.cpp
+        device/memory/largestowed.cpp
         device/memory/memory.cpp
         device/memory/memorybudget.cpp
-        device/memory/largestowed.cpp
         device/memory/owedgrowth.cpp
-        device/memory/stagingring.cpp
-        device/memory/uploads.cpp
-        device/physicaldevice.cpp
-        device/pipelinecache.cpp
-        device/pipelinecode.cpp
-        device/pipelinereport.cpp
-        device/pipelinetally.cpp
-        device/requirements.cpp
-        device/result.cpp
-        device/timeline.cpp
-        device/zonecounters.cpp
-        device/validation.cpp
+        device/queue/batch.cpp
+        device/queue/blockedbuffer.cpp
+        device/queue/blockrun.cpp
+        device/queue/blocktable.cpp
+        device/queue/commands.cpp
+        device/queue/graveyard.cpp
+        device/queue/growablebuffer.cpp
+        device/queue/imageread.cpp
+        device/queue/joinedblocks.cpp
+        device/queue/stagingring.cpp
+        device/queue/uploads.cpp
         frame/digestimages.cpp
         frame/digestpass.cpp
         frame/notfinitekeep.cpp
@@ -512,6 +513,7 @@ target_sources(
         upscale/fsrframe.cpp
         upscale/fsrupscaler.cpp
         upscale/upscaler.cpp
+        upscale/upscalerhost.cpp
         vulkanrenderer.cpp
     PUBLIC
         FILE_SET HEADERS
@@ -519,60 +521,61 @@ target_sources(
                 "${PROJECT_SOURCE_DIR}"
             FILES
                 createrenderer.hpp
-                device/bindingtable.hpp
-                device/buffermarkers.hpp
-                device/commands.hpp
-                device/device.hpp
+                device/bringup/bindingtable.hpp
+                device/bringup/device.hpp
+                device/diagnostics/buffermarkers.hpp
+                device/queue/commands.hpp
                 upscale/dlssapplication.hpp
-                device/extensionfilter.hpp
-                device/faultreport.hpp
-                device/driverprofile.hpp
-                device/gputimer.hpp
-                device/graveyard.hpp
-                device/handles.hpp
-                device/instance.hpp
-                device/loaderlayers.hpp
-                device/markerring.hpp
-                device/notfinitecensus.hpp
+                device/bringup/driverprofile.hpp
+                device/bringup/extensionfilter.hpp
+                device/bringup/formats.hpp
+                device/bringup/handles.hpp
+                device/bringup/instance.hpp
+                device/bringup/loaderlayers.hpp
+                device/bringup/owned.hpp
+                device/bringup/physicaldevice.hpp
+                device/bringup/readstamp.hpp
+                device/bringup/requirements.hpp
+                device/bringup/result.hpp
+                device/bringup/timeline.hpp
+                device/bringup/validation.hpp
+                device/diagnostics/faultreport.hpp
+                device/diagnostics/gputimer.hpp
+                device/diagnostics/markerring.hpp
+                device/diagnostics/notfinitecensus.hpp
+                device/diagnostics/pipelinecache.hpp
+                device/diagnostics/pipelinecode.hpp
+                device/diagnostics/pipelinereport.hpp
+                device/diagnostics/pipelinetally.hpp
+                device/diagnostics/zonecounters.hpp
                 device/memory/accelerationstructure.hpp
                 device/memory/barriers.hpp
-                device/memory/batch.hpp
-                device/memory/blockedbuffer.hpp
-                device/memory/blockrun.hpp
-                device/memory/blocktable.hpp
                 device/memory/buffer.hpp
                 device/memory/bufferusage.hpp
-                device/memory/descriptorsets.hpp
-                device/memory/formats.hpp
-                device/memory/frameslots.hpp
-                device/memory/growablebuffer.hpp
-                device/memory/image.hpp
                 device/memory/chunksupply.hpp
                 device/memory/contentarena.hpp
                 device/memory/contentcap.hpp
+                device/memory/descriptorsets.hpp
+                device/memory/image.hpp
                 device/memory/imagearena.hpp
                 device/memory/imageuse.hpp
-                device/memory/joinedblocks.hpp
                 device/memory/largestowed.hpp
                 device/memory/memory.hpp
                 device/memory/memorybudget.hpp
                 device/memory/owedgrowth.hpp
                 device/memory/referencealignment.hpp
-                device/memory/slottable.hpp
-                device/memory/stagingring.hpp
-                device/memory/uploads.hpp
-                device/owned.hpp
-                device/physicaldevice.hpp
-                device/pipelinecache.hpp
-                device/pipelinecode.hpp
-                device/pipelinereport.hpp
-                device/pipelinetally.hpp
-                device/readstamp.hpp
-                device/requirements.hpp
-                device/result.hpp
-                device/timeline.hpp
-                device/zonecounters.hpp
-                device/validation.hpp
+                device/queue/batch.hpp
+                device/queue/blockedbuffer.hpp
+                device/queue/blockrun.hpp
+                device/queue/blocktable.hpp
+                device/queue/frameslots.hpp
+                device/queue/graveyard.hpp
+                device/queue/growablebuffer.hpp
+                device/queue/imageread.hpp
+                device/queue/joinedblocks.hpp
+                device/queue/slottable.hpp
+                device/queue/stagingring.hpp
+                device/queue/uploads.hpp
                 frame/digestimages.hpp
                 frame/digestpass.hpp
                 frame/notfinitekeep.hpp
@@ -716,6 +719,7 @@ target_sources(
                 upscale/noupscaler.hpp
                 upscale/upscaleinputs.hpp
                 upscale/upscaler.hpp
+                upscale/upscalerhost.hpp
                 vulkanrenderer.hpp
 )
 

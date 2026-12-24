@@ -17,21 +17,21 @@
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/memory/chunksupply.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/queue/graveyard.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {
@@ -369,7 +369,7 @@ namespace Rtx
         }
 
         /// **The arena's cap keeps room for the largest growth one essential owner owes, and the frame's reserve beyond
-        /// its targets** (`MemoryAllocator::getOwedOutside`, `ContentArena::capUnder`): a table made at a size owes
+        /// its targets** (`MemoryBudget::getOwedOutside`, `MemoryBudget::contentCap`): a table made at a size owes
         /// twice that, its next growth, and made again at twice it owes four times; let go of, it owes nothing. A
         /// reserve exactly the targets owes nothing past the largest growth, and one two blocks past them lowers the
         /// cap by those two blocks, nothing else moving.
@@ -592,7 +592,7 @@ namespace Rtx
             EXPECT_EQ(held()[0] - before[0], requirements.size);
 
             // Let go, the range is buried and stays counted until the graveyard gives it back. **What the heap holds
-            // moves by a buried block of its own, and by nothing else** (`MemoryAllocator::getVideoBudget`): this
+            // moves by a buried block of its own, and by nothing else** (`MemoryBudget::getVideoBudget`): this
             // megabyte stands in a block it shares, which the driver counts until the block goes, so its burial takes
             // nothing off what is held.
             const VkDeviceSize heldWith = budget.getVideoBudget().mHeld;

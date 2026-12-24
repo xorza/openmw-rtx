@@ -106,6 +106,7 @@ namespace Rtx
         // **What arrived appended, residency's operations done, and the scene placed: one submit.**
         const Residency::HandedOver handed = residency.handOver(Residency::HandOver{
             .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares });
+        done.mLack = handed.mLack;
         scene.refusals().refuse(handed.mRefused);
         for (const Residency::StandingChange& change : handed.mTextures)
             scene.standTexture(change.mTexture, change.mStands);

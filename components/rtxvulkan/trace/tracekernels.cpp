@@ -12,8 +12,8 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/parallel.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
 #include "tracesubject.hpp"

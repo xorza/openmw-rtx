@@ -17,11 +17,12 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/brdf.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
@@ -96,7 +97,7 @@ namespace Rtx
                 {
                     std::vector<std::vector<std::uint8_t>>& levels = read.mLevels.emplace_back(spread.getMipLevels());
                     for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level)
-                        spread.read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                        readImage(getDevice(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
                 }
 
                 const Buffer& means = arrival.getMeans();

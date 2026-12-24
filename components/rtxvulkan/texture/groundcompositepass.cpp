@@ -7,11 +7,12 @@
 
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bc7.h>
@@ -93,7 +94,7 @@ namespace Rtx
             ImageDescription{ .mWidth = extent,
                 .mHeight = extent,
                 .mFormat = gloss ? stored : withCurve(stored),
-                .mUsage = sWrittenTextureUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                 .mMipLevels = levelsTo1x1(extent, extent),
                 .mStorageFormat = stored },
             name);

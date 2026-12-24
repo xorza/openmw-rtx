@@ -26,14 +26,16 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchspec.hpp"
 #include "cameratrack.hpp"
 #include "exitstatus.hpp"
 #include "expectations.hpp"
 #include "findingkind.hpp"
+#include "frameuse.hpp"
 #include "pictureshelf.hpp"
 #include "place.hpp"
+#include "placefigures.hpp"
+#include "runidentity.hpp"
 #include "runpurpose.hpp"
 
 namespace RtxTool
@@ -230,7 +232,8 @@ namespace RtxTool
 
         /// Whether the stop's flight goes on from the stop before's last frame, so it restages nothing: no cell, no
         /// eye and no sky set, and no warm-up, as the world, the histories and the camera stand where the last stop
-        /// left them. A tour's turn between two rows (`TourLeg::mContinues`).
+        /// left them. A tour's turn between two rows (`TourLeg::mContinues`). The plan's word, which holds only where
+        /// the stop before was measured (`Session::standsAt`).
         bool mContinues = false;
     };
 
@@ -380,8 +383,11 @@ namespace RtxTool
         /// played game into a fixed-step run for good.
         std::optional<float> mStep;
 
-        /// Whether the command measures (`VerbPolicy::mMeasures`), which the report's header says.
-        bool mMeasures = false;
+        /// What the command draws its frames for (`VerbPolicy::mUse`), which the report's header says.
+        FrameUse mUse = FrameUse::Looked;
+
+        /// What the run is of, for the record's own header, but for the card, which the first stop adds.
+        RunIdentity mIdentity;
 
         /// Whether somebody plays the session (`VerbPolicy::mPlayed`): the menus are theirs to open
         /// and close, and a model's companion maps are named by the player's patterns. Otherwise the

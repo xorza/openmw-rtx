@@ -43,14 +43,14 @@ namespace Rtx
 {
     class ContentPreprocessor;
 
-    /// What of a drawable there is to mirror: the geometry its triangles and attributes are read
-    /// from, and what poses it. A skinned body's geometry is its source — the bind pose, which a
-    /// pose is computed from on the device — and so is a morphed face's, with the base target for
-    /// its positions. Neither is the double-buffered copy a cull writes, which nothing runs here.
     /// Why a drawable of lines or points stands nothing: an `NiLines`, or faces a wireframe draws as lines
     /// (`linesThrough`). The rasterizer draws them, and a ray has no width of theirs to meet.
     inline constexpr std::string_view sNoWidth = "its lines and points have no width a ray can meet";
 
+    /// What of a drawable there is to mirror: the geometry its triangles and attributes are read
+    /// from, and what poses it. A skinned body's geometry is its source — the bind pose, which a
+    /// pose is computed from on the device — and so is a morphed face's, with the base target for
+    /// its positions. Neither is the double-buffered copy a cull writes, which nothing runs here.
     struct DrawableRead
     {
         const osg::Geometry* mGeometry = nullptr;

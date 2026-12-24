@@ -366,7 +366,7 @@ openmw_rtx_layer(
         mirror/cells/cellplacer.cpp
         mirror/cells/cellstreamer.cpp
         mirror/cells/groundadopter.cpp
-        mirror/cells/held.cpp
+        mirror/cells/cellholds.cpp
         mirror/cells/materialsahead.cpp
         mirror/cells/predictedbands.cpp
         mirror/cells/read/cellgrid.cpp
@@ -402,11 +402,14 @@ openmw_rtx_layer(
     HEADERS
         mirror/billboardfacing.hpp
         mirror/cells/adoptionbacklog.hpp
+        mirror/cells/cellholds.hpp
         mirror/cells/cellplacer.hpp
         mirror/cells/cellrows.hpp
         mirror/cells/cellstreamer.hpp
+        mirror/cells/contentmemory.hpp
         mirror/cells/groundadopter.hpp
-        mirror/cells/held.hpp
+        mirror/cells/heldcell.hpp
+        mirror/cells/heldgrass.hpp
         mirror/cells/materialsahead.hpp
         mirror/cells/predictedbands.hpp
         mirror/cells/read/cellgrid.hpp
@@ -421,12 +424,12 @@ openmw_rtx_layer(
         mirror/cells/ringstanding.hpp
         mirror/cells/referenceword.hpp
         mirror/cells/ringasks.hpp
+        mirror/cells/stood.hpp
         mirror/cells/supply/cellreturns.hpp
         mirror/cells/supply/cellsupply.hpp
         mirror/cells/supply/celltable.hpp
         mirror/cells/worldaround.hpp
         mirror/chainkeys.hpp
-        mirror/contentmemory.hpp
         mirror/drawableposer.hpp
         mirror/emitterresolver.hpp
         mirror/extractionstats.hpp

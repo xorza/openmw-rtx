@@ -135,6 +135,9 @@ namespace Platform::LinuxText
         /// Its state's letter: `Z` a zombie, `X` dead, any other a process that runs or waits.
         char mState = 0;
 
+        /// The process that started it, or the one that took it over when that one ended (`ppid`).
+        std::uint32_t mParent = 0;
+
         /// Its threads, the first one included while it stands as a zombie (`num_threads`).
         std::uint32_t mThreads = 0;
 
@@ -146,9 +149,13 @@ namespace Platform::LinuxText
     };
 
     /// A process as its `stat` states it, read past its name, which may hold any character and ends at the last
-    /// parenthesis: the state, the twentieth field and the twenty-second (`proc_pid_stat(5)`). Nothing where the text
-    /// names no name, or stops before the start time, or a field read is not a number.
-    std::optional<ProcessStat> processStat(std::string_view stat);
+    /// parenthesis: the state, the fourth field, the twentieth and the twenty-second (`proc_pid_stat(5)`). Nothing
+    /// where the text names no name, or stops before the start time, or a field read is not a number.
+    std::optional<ProcessStat> processStat(std::string_view stat) noexcept;
+
+    /// The process that traces one, off its `/proc/<pid>/status` (`TracerPid`): nought where none does, and nothing
+    /// where the text does not say.
+    std::optional<std::uint32_t> tracerPid(std::string_view status);
 
     /// The PCI id a device's sysfs file states, `vendor` or `device`: four hexadecimal digits after
     /// `0x` and a line break, as the kernel writes them, or nothing where the text is not one.

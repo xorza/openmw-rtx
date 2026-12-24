@@ -28,11 +28,11 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/notfinitecensus.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
@@ -112,7 +112,7 @@ namespace Rtx::Testing
 
         harness->mDevice
             = std::make_unique<Device>(*harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
-                getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mMarkers = true, .mCheckpoints = true });
+                getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true });
         if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr)
             log->takeErrorsOnThisThread(harness->mMadeWith);
 
@@ -382,6 +382,13 @@ namespace Rtx::Testing
 
     void RendererTest::TearDown()
     {
+        for (const GuiSlot texture : mTextures)
+            mRenderer.dropGuiTexture(texture);
+        mTextures.clear();
+        for (const SceneSlot scene : mViewScenes)
+            mRenderer.dropViewScene(scene);
+        mViewScenes.clear();
+
         // The frames' first, which wait the frames out: the census read after them is then what
         // came after every frame.
         reportStores(mProbe.takeCountedStores(), "in frames of the test");
@@ -391,6 +398,38 @@ namespace Rtx::Testing
         // What the renderer kept of a frame that stored one, so the next test's keep starts empty: a test that
         // stored one on purpose has said what it asks of the stores.
         mRenderer.takeNotFiniteFrame();
+    }
+
+    GuiSlot RendererTest::addGuiTexture(const std::uint32_t width, const std::uint32_t height)
+    {
+        const GuiSlot texture = mRenderer.addGuiTexture(width, height);
+        if (!texture.isNone())
+            mTextures.push_back(texture);
+        return texture;
+    }
+
+    void RendererTest::dropGuiTexture(const GuiSlot texture)
+    {
+        std::erase(mTextures, texture);
+        mRenderer.dropGuiTexture(texture);
+    }
+
+    SceneSlot RendererTest::addViewScene()
+    {
+        return mViewScenes.emplace_back(mRenderer.addViewScene());
+    }
+
+    void RendererTest::dropViewScene(const SceneSlot scene)
+    {
+        std::erase(mViewScenes, scene);
+        mRenderer.dropViewScene(scene);
+    }
+
+    void RendererTest::drain()
+    {
+        while (mRenderer.finishFrame().has_value())
+        {
+        }
     }
 
     void RendererTest::forgetErrors(VulkanRenderer& renderer)

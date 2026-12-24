@@ -17,18 +17,18 @@
 #include <components/files/conversion.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/faultreport.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/loaderlayers.hpp>
-#include <components/rtxvulkan/device/notfinitecensus.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/pipelinecache.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/loaderlayers.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
 namespace Rtx
@@ -261,6 +261,13 @@ namespace Rtx
                 report.find(mHarness.mDevice->getPhysicalDevice().getProperties().mProperties2.properties.deviceName),
                 std::string::npos);
             EXPECT_NE(report.find("max primitive count"), std::string::npos);
+
+            // The card and its driver on one line, which a record tells two machines apart by.
+            const std::string card = Testing::getRenderer().describeCard();
+            EXPECT_TRUE(card.starts_with(
+                mHarness.mDevice->getPhysicalDevice().getProperties().mProperties2.properties.deviceName))
+                << card;
+            EXPECT_EQ(card.find('\n'), std::string::npos) << card;
 
             // **The renderer's description holds it and ends with its own last line**, which the game's log writes
             // under a heading and `info` ends itself: a newline after it was a blank line in every log.

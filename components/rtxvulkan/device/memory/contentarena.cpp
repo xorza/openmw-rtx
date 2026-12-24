@@ -9,12 +9,12 @@
 #include <vector>
 
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 
 #include "buffer.hpp"
 #include "bufferusage.hpp"
-#include "formats.hpp"
 #include "image.hpp"
 
 namespace Rtx
@@ -60,6 +60,11 @@ namespace Rtx
         for (std::optional<Block>& block : mBlocks)
             if (block.has_value())
                 mSupply.give(std::move(block->mMemory));
+
+        // What a `collect` that raised had taken and not yet stood.
+        for (BlockMade& made : mMade)
+            if (made.mMemory.has_value())
+                mSupply.give(std::move(*made.mMemory));
     }
 
     void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes)
@@ -98,6 +103,7 @@ namespace Rtx
                 continue;
             }
             Block& stood = mBlocks[made.mBlock].emplace(Block{ .mMemory = std::move(*made.mMemory), .mBuffer = {} });
+            made.mMemory.reset();
             // **A buffer over the whole block where structures stand in its arena**, a structure's slot a range of
             // it: making a buffer allocates nothing, so one a block costs a handle. Every block of the arena, since a
             // chunk's slabs may be of either kind where images and buffers share the arena.

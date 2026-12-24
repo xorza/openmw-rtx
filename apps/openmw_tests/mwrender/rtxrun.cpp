@@ -42,7 +42,7 @@ namespace MWRender
         /// **The environment raises the layers and never lowers them**: nothing asked leaves the
         /// build's options as they are, `0` and empty ask nothing, sync raises off to sync and keeps
         /// a higher level, the GPU-assisted level replaces either, and the submit watch and the
-        /// checkpoints are each turned on by their own name alone.
+        /// breadcrumbs are each turned on by their own name alone.
         TEST(RtxRunSetupTest, theEnvironmentRaisesTheLayersAndNeverLowersThem)
         {
             const EnvironmentFor sync("OPENMW_RTX_SYNC_VALIDATION", "");
@@ -54,7 +54,7 @@ namespace MWRender
             const Rtx::ValidationOptions kept = askedValidation(built);
             EXPECT_EQ(kept.mLevel, Rtx::ValidationLevel::Off);
             EXPECT_FALSE(kept.mWatchSubmits);
-            EXPECT_EQ(kept.mCheckpoints, built.mCheckpoints);
+            EXPECT_EQ(kept.mBreadcrumbs, built.mBreadcrumbs);
 
             {
                 const EnvironmentFor asked("OPENMW_RTX_SYNC_VALIDATION", "1");
@@ -74,7 +74,7 @@ namespace MWRender
             }
             {
                 const EnvironmentFor asked("OPENMW_RTX_BREADCRUMBS", "1");
-                EXPECT_TRUE(askedValidation({ .mCheckpoints = false }).mCheckpoints);
+                EXPECT_TRUE(askedValidation({ .mBreadcrumbs = false }).mBreadcrumbs);
             }
         }
 
@@ -106,12 +106,11 @@ namespace MWRender
         TEST(RtxRunSetupTest, theLogSaysEveryKnobOfTheRun)
         {
             RunSetup played;
-            played.mRun.mValidation.mMarkers = true;
-            played.mRun.mValidation.mCheckpoints = false;
+            played.mRun.mValidation.mBreadcrumbs = false;
             played.mMirror.mMinSize = 0.025f;
             const std::string build = Rtx::sValidationByDefault ? "" : "never ";
             EXPECT_EQ(describe(played),
-                "backend vulkan, window shown, validation off, markers on, checkpoints off, upscale off by fsr, "
+                "backend vulkan, window shown, validation off, breadcrumbs off, upscale off by fsr, "
                 "indirect light by 1 bounce ray, the world built to the viewing distance, 0 units, distant statics "
                 "on, min size 0.025, groundcover off, anisotropy 1, gamma 1, environment maps unlit, kernels drawing, "
                 "content store off, video memory as the device states it, resource caches as the system's memory "
@@ -123,8 +122,7 @@ namespace MWRender
             measured.mHeadless = true;
             measured.mRun.mValidation.mLevel = Rtx::ValidationLevel::Sync;
             measured.mRun.mValidation.mWatchSubmits = true;
-            measured.mRun.mValidation.mMarkers = false;
-            measured.mRun.mValidation.mCheckpoints = true;
+            measured.mRun.mValidation.mBreadcrumbs = true;
             measured.mRun.mProfile.mUpscale = Rtx::Upscale::Quality;
             measured.mRun.mProfile.mUpscaler = Rtx::UpscalerChoice::Dlss;
             measured.mRun.mProfile.mReconstruction.mSampling.mIndirect = false;
@@ -141,7 +139,7 @@ namespace MWRender
             measured.mRun.mMemoryBudget = std::uint64_t{ 4 } << 30;
             measured.mCacheBudget = std::uint64_t{ 512 } << 20;
             EXPECT_EQ(describe(measured),
-                "backend null, window hidden, validation sync with every submit watched, markers off, checkpoints "
+                "backend null, window hidden, validation sync with every submit watched, breadcrumbs "
                 "on, upscale quality by dlss, indirect light off, the world built 6 cells out, distant statics off, "
                 "groundcover to 3072 units at density 0.5, not lamp-lit, anisotropy 8, gamma 1.5, environment maps "
                 "lit, kernels every, content store on, video memory held to 4294967296 bytes, resource caches held to "

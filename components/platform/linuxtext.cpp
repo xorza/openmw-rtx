@@ -324,7 +324,7 @@ namespace Platform::LinuxText
         return bytes;
     }
 
-    std::optional<ProcessStat> processStat(std::string_view stat)
+    std::optional<ProcessStat> processStat(std::string_view stat) noexcept
     {
         const std::size_t named = stat.rfind(')');
         if (named == std::string_view::npos)
@@ -349,10 +349,19 @@ namespace Platform::LinuxText
             return !text.empty() && read.ec == std::errc{} && read.ptr == text.data() + text.size();
         };
         ProcessStat stated;
-        if (fields[0].size() != 1 || !number(fields[17], stated.mThreads) || !number(fields[19], stated.mStartTicks))
+        if (fields[0].size() != 1 || !number(fields[1], stated.mParent) || !number(fields[17], stated.mThreads)
+            || !number(fields[19], stated.mStartTicks))
             return std::nullopt;
         stated.mState = fields[0][0];
         return stated;
+    }
+
+    std::optional<std::uint32_t> tracerPid(std::string_view status)
+    {
+        const std::optional<std::uint64_t> stated = countField(status, "TracerPid:\t");
+        if (!stated.has_value() || !std::in_range<std::uint32_t>(*stated))
+            return std::nullopt;
+        return static_cast<std::uint32_t>(*stated);
     }
 
     std::optional<std::uint16_t> pciId(std::string_view text)

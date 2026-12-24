@@ -64,9 +64,8 @@ namespace Rtx
         static DlssAvailability availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders);
 
         /// Throws `UpscalerRefused`, naming why, where the driver, the card or the library refuses.
-        /// @param application what NGX is told of the application, which outlives this; null in a
-        ///        run that never asked for DLSS, whose device is no candidate and is refused first.
-        DlssUpscaler(const Device& device, const Dlss::Application* application);
+        /// @param application what NGX is told of the application, which outlives this.
+        DlssUpscaler(const Device& device, const Dlss::Application& application);
         ~DlssUpscaler();
 
         /// What this backend is, and what the frame is told of it (`Upscaler`): it reads no mask of the trace's and
@@ -117,8 +116,8 @@ namespace Rtx
         /// these extents, the most either measured (`FeatureBytes::at`).
         VkDeviceSize bytesAt(VkExtent2D render, VkExtent2D output) const;
 
-        /// What the feature that stands holds, which the allocator is told it holds outside itself
-        /// (`MemoryAllocator::holdOutside`): nought where none stands.
+        /// What the feature that stands holds, which the memory's budget is told of as held outside the allocator
+        /// (`MemoryBudget::holdOutside`): nought where none stands.
         VkDeviceSize getHeldOutside() const;
 
         /// Lets what `prepare` built go, the feature included.
@@ -146,7 +145,7 @@ namespace Rtx
         /// after it stands less the stats before, so a feature standing beside it is not counted.
         VkDeviceSize makeAndMeasure(Upscale mode, VkExtent2D render, VkExtent2D output, std::unique_ptr<Targets>& into);
 
-        static std::unique_ptr<Context> makeContext(const Device& device, const Dlss::Application* application);
+        static std::unique_ptr<Context> makeContext(const Device& device, const Dlss::Application& application);
 
         const Device& mDevice;
 
@@ -154,7 +153,7 @@ namespace Rtx
         /// runs FSR never constructs a DLSS upscaler and never loads the runtime.
         std::unique_ptr<Context> mContext;
 
-        /// Empty until `resize`, and after `release`. After the context, so a feature is released
+        /// Empty until `prepare`, and after `release`. After the context, so a feature is released
         /// before NGX shuts down.
         std::unique_ptr<Targets> mTargets;
 

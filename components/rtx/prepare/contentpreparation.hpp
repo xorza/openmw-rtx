@@ -36,11 +36,6 @@
 #include "preparationdispatcher.hpp"
 #include "preparationmanifest.hpp"
 
-namespace osg
-{
-    class Image;
-}
-
 namespace ContentStore
 {
     class Store;
@@ -216,9 +211,14 @@ namespace Rtx
         /// Walks job `at`, unless it stands as the last preparation found it, and claims its chains.
         void walkJob(Hand& hand, std::size_t at);
 
-        /// Files in the manifest each job that ended on `hand` (`Hand::mEnded`), and lays the manifest for the store's
-        /// thread where one was walked and a write is due. Outside the lock.
-        void fileEnded(Hand& hand);
+        /// Files in the manifest each walked job that ended on `hand` (`Hand::mWalksEnded`), and lays the manifest for
+        /// the store's thread where a write is due. Outside the lock.
+        void fileWalks(Hand& hand);
+
+        /// Names in the manifest every job that stood, once the threads are gone. **Not as each is found**: on a start
+        /// where every job stands, the threads that ask the manifest waited on whoever was naming one, five seconds
+        /// between them over a list of 46,000 jobs.
+        void nameStood();
 
         /// Makes `queued`, which the caller took out of `mChains` under the lock, and leaves its key in `hand.mKeys`
         /// whatever the making came to.

@@ -35,15 +35,16 @@ namespace RtxTool
             { Verb::View, "view", VerbPolicy{ .mPlayed = true } },
             { Verb::Bench, "bench",
                 VerbPolicy{ .mFliesRoutes = true,
-                    .mMeasures = true,
+                    .mUse = FrameUse::Timed,
                     .mShaders = VerbShaders::Shipped,
                     .mRestartsOnHugePages = true } },
             { Verb::Check, "check", VerbPolicy{ .mFreezes = true, .mFliesRoutes = true } },
             { Verb::Film, "film",
-                VerbPolicy{ .mFollowsTracks = true, .mMeasures = true, .mShaders = VerbShaders::Shipped } },
+                VerbPolicy{ .mFollowsTracks = true, .mUse = FrameUse::Filmed, .mShaders = VerbShaders::Shipped } },
             { Verb::Noise, "noise", VerbPolicy{ .mFreezes = true, .mRestartsOnHugePages = true } },
             { Verb::Tour, "tour",
-                VerbPolicy{ .mFollowsTracks = true, .mMeasures = true, .mStandsAtChange = Rtx::HoldTier::Shown } },
+                VerbPolicy{
+                    .mFollowsTracks = true, .mUse = FrameUse::Timed, .mStandsAtChange = Rtx::HoldTier::Shown } },
         } };
 
         /// The names, checked where they are declared: each command once, in enum order, no spelling shared.

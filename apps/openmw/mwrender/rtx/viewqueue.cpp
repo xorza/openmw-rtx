@@ -30,13 +30,13 @@ namespace MWRender
 
     void ViewQueue::handOverHolding(const osg::FrameStamp& posing, Rtx::Released& releasing)
     {
-        mSchedule.handOverHolding(mViews, posing, releasing);
+        mSchedule.handOverHolding(mViews, ViewSchedule<TracedView>::Follows::Nothing, posing, releasing);
     }
 
     void ViewQueue::draw(const std::uint32_t worldViews, const osg::FrameStamp& posing, const Rtx::CellStreamer& ring,
         Rtx::Released& releasing)
     {
-        handOverHolding(posing, releasing);
+        mSchedule.handOverHolding(mViews, ViewSchedule<TracedView>::Follows::Flush, posing, releasing);
         mSchedule.draw(worldViews, ring, posing, releasing);
     }
 

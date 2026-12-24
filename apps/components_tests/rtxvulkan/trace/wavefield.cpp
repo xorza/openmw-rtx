@@ -20,12 +20,12 @@
 #include <components/rtx/shaders/wave.h>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/wavecascade.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
@@ -162,8 +162,8 @@ namespace Rtx
                 dispatch(commands, columns, unpacking, unpacked, Groups{ .mX = sCount });
             });
 
-            const std::vector<float> heights = Testing::readHalves(surface);
-            const std::vector<float> curves = Testing::readHalves(curvature);
+            const std::vector<float> heights = Testing::readHalves(device, surface);
+            const std::vector<float> curves = Testing::readHalves(device, curvature);
 
             std::vector<Sampled> read(sCells);
             for (std::size_t at = 0; at < sCells; ++at)

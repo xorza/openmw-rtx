@@ -45,6 +45,11 @@ def build_dir(flavour: str) -> Path:
     return OUT / flavour
 
 
+# What a run holds while it writes a build directory (`Build._building`), and a switch of the dependency set holds of
+# every other's (`deps.vcpkg_set`).
+BUILD_LOCK = "omw-build.lock"
+
+
 def named_path(text: str) -> Path:
     """A folder a verb's switch names, as its `type`: **from the directory the driver was started in**, whole, since
     the programs a verb runs read a relative path from the build directory."""
@@ -196,6 +201,17 @@ def exclusive(lock_file: Path, what: str) -> Iterator[None]:
         yield
 
 
+@contextlib.contextmanager
+def all_exclusive(lock_files: list[Path], what: str) -> Iterator[None]:
+    """**Every one of `lock_files` held at once and none waited for**: refused, as `what` cannot be done, where another
+    process holds one. For a step that already holds a lock their holders may wait for."""
+    with contextlib.ExitStack() as held:
+        for lock_file in lock_files:
+            if not _take_lock(held.enter_context(lock_file.open("a+")), wait=False):
+                raise Refusal(f"another omw is at work in {lock_file.parent}, so {what}: try again once it ends")
+        yield
+
+
 def read_text(path: Path) -> str:
     """A file as text, **UTF-8 whatever the locale**, which is cp1252 on Windows; what does not decode is
     replaced, so a log a crash cut mid-character still reads."""
@@ -208,6 +224,21 @@ def working_tree_files(*pathspecs: str, root: Path = ROOT) -> list[str]:
     listed = output(["git", "-C", root, "ls-files", "--cached", "--others", "--exclude-standard", "--",
                      *pathspecs]).splitlines()
     return [name for name in listed if (root / name).is_file()]
+
+
+def tree_paths(names: list[str], root: Path = ROOT) -> list[str]:
+    """The files `names` name **from the directory the driver was started in**, as `named_path` reads a folder, each
+    from the root, `/`-separated. Refused where one is no file or stands outside the tree: a check of nothing
+    would pass."""
+    paths = []
+    for name in names:
+        path = named_path(name)
+        if not path.is_file():
+            raise Refusal(f"{name} names no file")
+        if not path.is_relative_to(root):
+            raise Refusal(f"{name} is outside the tree")
+        paths.append(path.relative_to(root).as_posix())
+    return paths
 
 
 def fetch_upstream(root: Path = ROOT, url: str = UPSTREAM_URL) -> None:

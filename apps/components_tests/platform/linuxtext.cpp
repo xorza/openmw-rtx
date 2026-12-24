@@ -250,24 +250,38 @@ namespace
     }
 
     /// **A process's stat is read past the last parenthesis**, so a name that holds one, a space and a state's letter
-    /// is still a name: the state, the twentieth field (`num_threads`) and the twenty-second (`starttime`), as
-    /// `proc_pid_stat(5)` numbers them from one. Anything else is not one: no name, a text that stops before the start
-    /// time, a state of two letters, a count that is not a number.
+    /// is still a name: the state, the fourth field (`ppid`), the twentieth field (`num_threads`) and the twenty-second
+    /// (`starttime`), as `proc_pid_stat(5)` numbers them from one. Anything else is not one: no name, a text that stops
+    /// before the start time, a state of two letters, a count that is not a number.
     TEST(RtxPlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName)
     {
         constexpr std::string_view running
             = "4242 (a) S 9) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456 1000 50 0 0\n";
         EXPECT_EQ(Platform::LinuxText::processStat(running),
-            (Platform::LinuxText::ProcessStat{ .mState = 'R', .mThreads = 7, .mStartTicks = 123456 }));
-        EXPECT_EQ(Platform::LinuxText::processStat("7 (zombie) Z 1 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99"),
-            (Platform::LinuxText::ProcessStat{ .mState = 'Z', .mThreads = 1, .mStartTicks = 99 }));
+            (Platform::LinuxText::ProcessStat{ .mState = 'R', .mParent = 1, .mThreads = 7, .mStartTicks = 123456 }));
+        EXPECT_EQ(Platform::LinuxText::processStat("7 (zombie) Z 42 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99"),
+            (Platform::LinuxText::ProcessStat{ .mState = 'Z', .mParent = 42, .mThreads = 1, .mStartTicks = 99 }));
 
         for (const std::string_view text : { "", "4242 a R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
                  "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0",
+                 "4242 (a) R x 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
                  "4242 (a) RS 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
                  "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 x 0 123456",
                  "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 -1" })
             EXPECT_EQ(Platform::LinuxText::processStat(text), std::nullopt) << '"' << text << '"';
+    }
+
+    /// **A tracer is named by the status's own line**, nought where none traces: not by a line that only holds the
+    /// name, one with no number, or one past what an id holds (2^32 = 4294967296).
+    TEST(RtxPlatformLinuxTextTest, aTracerIsWhatTheStatusNames)
+    {
+        EXPECT_EQ(Platform::LinuxText::tracerPid("Name:\ta\nPPid:\t1\nTracerPid:\t0\nUid:\t5\n"), 0u);
+        EXPECT_EQ(Platform::LinuxText::tracerPid("Name:\ta\nPPid:\t1\nTracerPid:\t4242\nUid:\t5\n"), 4242u);
+        EXPECT_EQ(Platform::LinuxText::tracerPid("TracerPid:\t4294967295"), 4294967295u);
+
+        for (const std::string_view text : { "", "PPid:\t1\n", "Name:\tTracerPid:\t7\n", "TracerPid:\t\n",
+                 "TracerPid:\tx\n", "TracerPid:\t4294967296\n" })
+            EXPECT_EQ(Platform::LinuxText::tracerPid(text), std::nullopt) << '"' << text << '"';
     }
 
     /// **A PCI id is `0x` and four hexadecimal digits, with the line break sysfs writes**: NVIDIA's

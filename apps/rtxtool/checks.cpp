@@ -28,8 +28,9 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
+#include <apps/rtxtool/model/placereport.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/constants.hpp>

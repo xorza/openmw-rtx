@@ -57,11 +57,15 @@ target_sources(
         rtx/mirror/cells/cellplacer.cpp
         rtx/mirror/cells/cellrows.cpp
         rtx/mirror/cells/cellstreamer.cpp
+        rtx/mirror/cells/heldcell.cpp
         rtx/mirror/cells/materialsahead.cpp
         rtx/mirror/cells/predictedbands.cpp
         rtx/mirror/cells/read/cellgrid.cpp
+        rtx/mirror/cells/read/cellreader.cpp
+        rtx/mirror/cells/read/cellworld.cpp
         rtx/mirror/cells/read/groundreader.cpp
         rtx/mirror/cells/referenceword.cpp
+        rtx/mirror/cells/supply/cellsupply.cpp
         rtx/mirror/cells/supply/celltable.cpp
         rtx/mirror/drawableposer.cpp
         rtx/mirror/extractor/frozen.cpp
@@ -82,17 +86,22 @@ target_sources(
         rtx/mirror/released.cpp
         rtx/mirror/shading.cpp
         rtx/mirror/statereading.cpp
+        rtx/mirror/templates/preparedmodel.cpp
         rtx/mirror/templates/templatewalk.cpp
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
+        rtx/preprocess/contentcache.cpp
         rtx/preprocess/contentpreprocessor.cpp
         rtx/preprocess/imagederivation.cpp
+        rtx/preprocess/imagefactcache.cpp
         rtx/preprocess/passversions.cpp
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
         rtx/preprocess/stampedrecords.cpp
+        rtx/preprocess/texture/chainadmission.cpp
+        rtx/preprocess/texture/chainpass.cpp
         rtx/preprocess/texturehands.cpp
         rtx/renderer/framedescriber.cpp
         rtx/renderer/frameimage.cpp
@@ -150,7 +159,6 @@ target_sources(
         rtxtool/instruments/resourcecaches.cpp
         rtxtool/instruments/scenedigest.cpp
         rtxtool/instruments/threadcounters.cpp
-        rtxtool/model/benchrecord.cpp
         rtxtool/model/benchrun.cpp
         rtxtool/model/benchspec.cpp
         rtxtool/model/blockfile.cpp
@@ -164,7 +172,12 @@ target_sources(
         rtxtool/model/logtally.cpp
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
+        rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/placefigures.cpp
+        rtxtool/model/placereport.cpp
+        rtxtool/model/premises.cpp
+        rtxtool/model/recordline.cpp
         rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
         rtxtool/model/scenereport.cpp
@@ -179,27 +192,27 @@ target_sources(
         rtxtool/picturemean.cpp
         rtxtool/plans.cpp
         rtxvulkan/denoise/temporalturns.cpp
-        rtxvulkan/device/buffermarkers.cpp
-        rtxvulkan/device/extensionfilter.cpp
-        rtxvulkan/device/faultreport.cpp
-        rtxvulkan/device/instance.cpp
+        rtxvulkan/device/bringup/extensionfilter.cpp
+        rtxvulkan/device/bringup/formats.cpp
+        rtxvulkan/device/bringup/instance.cpp
+        rtxvulkan/device/bringup/physicaldevice.cpp
+        rtxvulkan/device/bringup/requirements.cpp
+        rtxvulkan/device/bringup/result.cpp
+        rtxvulkan/device/bringup/validation.cpp
+        rtxvulkan/device/diagnostics/buffermarkers.cpp
+        rtxvulkan/device/diagnostics/faultreport.cpp
+        rtxvulkan/device/diagnostics/pipelinecacheblob.cpp
+        rtxvulkan/device/diagnostics/pipelinecode.cpp
+        rtxvulkan/device/diagnostics/pipelinetally.cpp
+        rtxvulkan/device/diagnostics/zonecounters.cpp
         rtxvulkan/device/memory/contentcap.cpp
-        rtxvulkan/device/memory/formats.cpp
-        rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp
         rtxvulkan/device/memory/largestowed.cpp
         rtxvulkan/device/memory/memorypriority.cpp
         rtxvulkan/device/memory/memorytypes.cpp
-        rtxvulkan/device/memory/uploads.cpp
-        rtxvulkan/device/physicaldevice.cpp
-        rtxvulkan/device/pipelinecacheblob.cpp
-        rtxvulkan/device/pipelinecode.cpp
-        rtxvulkan/device/pipelinetally.cpp
-        rtxvulkan/device/requirements.cpp
-        rtxvulkan/device/result.cpp
-        rtxvulkan/device/stagingfit.cpp
-        rtxvulkan/device/validation.cpp
-        rtxvulkan/device/zonecounters.cpp
+        rtxvulkan/device/queue/grownwithin.cpp
+        rtxvulkan/device/queue/stagingfit.cpp
+        rtxvulkan/device/queue/uploads.cpp
         rtxvulkan/frame/gbufferstages.cpp
         rtxvulkan/frametracer.cpp
         rtxvulkan/pipeline/dispatch.cpp
@@ -255,6 +268,7 @@ set(RTX_TEST_SUPPORT_HEADERS
     rtx/support/death.hpp
     rtx/support/derivedheaders.hpp
     rtx/support/displaycurve.hpp
+    rtx/support/emptyscenes.hpp
     rtx/support/fakeland.hpp
     rtx/support/firsttexel.hpp
     rtx/support/geometry.hpp
@@ -338,20 +352,20 @@ target_sources(
         main.cpp
         rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
-        rtxvulkan/device/commands.cpp
+        rtxvulkan/device/bringup/readstamp.cpp
         rtxvulkan/device/device.cpp
-        rtxvulkan/device/gputimer.cpp
-        rtxvulkan/device/graveyard.cpp
+        rtxvulkan/device/diagnostics/gputimer.cpp
+        rtxvulkan/device/diagnostics/pipelinecache.cpp
         rtxvulkan/device/halfstore.cpp
         rtxvulkan/device/memory/barriers.cpp
         rtxvulkan/device/memory/buffer.cpp
         rtxvulkan/device/memory/image.cpp
         rtxvulkan/device/memory/imagearenadevice.cpp
         rtxvulkan/device/memory/memory.cpp
-        rtxvulkan/device/memory/slottable.cpp
-        rtxvulkan/device/pipelinecache.cpp
         rtxvulkan/device/probe.cpp
-        rtxvulkan/device/readstamp.cpp
+        rtxvulkan/device/queue/commands.cpp
+        rtxvulkan/device/queue/graveyard.cpp
+        rtxvulkan/device/queue/slottable.cpp
         rtxvulkan/device/share.cpp
         rtxvulkan/device/sharedexponent.cpp
         rtxvulkan/device/unormround.cpp

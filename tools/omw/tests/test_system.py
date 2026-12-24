@@ -21,6 +21,7 @@ from omw.system import (
     refuse_unsupported,
     report,
     resolved,
+    tree_paths,
 )
 
 
@@ -31,6 +32,22 @@ class SystemTest(unittest.TestCase):
             self.assertEqual(report([]), 0)
             self.assertEqual(report(["a.cpp:1: one", "b.cpp:2: two"]), 1)
         self.assertEqual(said.getvalue(), "a.cpp:1: one\nb.cpp:2: two\n")
+
+    def test_a_named_file_is_read_from_where_the_driver_started_and_one_that_is_none_is_refused(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve() / "tree"
+            (root / "apps").mkdir(parents=True)
+            (root / "apps" / "a.cpp").write_text("")
+            (root / "b.cpp").write_text("")
+            (root.parent / "outside.cpp").write_text("")
+            with contextlib.chdir(root / "apps"):
+                self.assertEqual(tree_paths(["a.cpp", "../b.cpp", str(root / "b.cpp")], root),
+                                 ["apps/a.cpp", "b.cpp", "b.cpp"])
+                for name, why in (("apps/a.cpp", "apps/a.cpp names no file"), ("../apps", "../apps names no file"),
+                                  ("../../outside.cpp", "../../outside.cpp is outside the tree")):
+                    with self.subTest(name=name), self.assertRaises(Refusal) as refused:
+                        tree_paths([name], root)
+                    self.assertEqual(str(refused.exception), why)
 
     def test_the_forks_files_are_the_working_trees_that_upstreams_tree_lacks_at_the_merge_base(self):
         with tempfile.TemporaryDirectory() as folder:

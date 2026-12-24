@@ -139,6 +139,7 @@ namespace MWRender
         /// its draw, which hands it over itself; the first is neither.
         TEST(ViewScheduleTest, aViewThatHoldsRoomIsHandedOverThoughNothingDrawsIt)
         {
+            using Follows = ViewSchedule<FakeView>::Follows;
             ViewSchedule<FakeView> schedule;
             FakeView still;
             FakeView idle{ .mHolds = true };
@@ -147,7 +148,7 @@ namespace MWRender
             schedule.redraw(queued);
 
             std::vector<const FakeView*> handed;
-            schedule.handOverHolding(alive, handed);
+            schedule.handOverHolding(alive, Follows::Flush, handed);
             EXPECT_EQ(handed, (std::vector<const FakeView*>{ &idle }));
             std::vector<const FakeView*> drawn;
             schedule.draw(4, sGround, drawn);
@@ -156,11 +157,38 @@ namespace MWRender
             // The flush drew the queued one: it holds room still and nothing asks for it, so the next frame hands it
             // over; the idle one no longer holds any.
             idle.mHolds = false;
-            schedule.handOverHolding(alive, handed);
+            schedule.handOverHolding(alive, Follows::Flush, handed);
             EXPECT_EQ(handed, (std::vector<const FakeView*>{ &idle, &queued }));
             EXPECT_EQ(still.mHanded, 0);
             EXPECT_EQ(idle.mHanded, 1);
             EXPECT_EQ(queued.mHanded, 1);
+        }
+
+        /// **A frame with no flush behind it hands a queued view over too**, which stays queued for its picture: one
+        /// that holds room and is queued, one that holds room and is not, and one queued that holds none, which is
+        /// left.
+        TEST(ViewScheduleTest, aFrameWithNoFlushHandsAQueuedViewOverAndKeepsItQueued)
+        {
+            using Follows = ViewSchedule<FakeView>::Follows;
+            ViewSchedule<FakeView> schedule;
+            FakeView queued{ .mHolds = true };
+            FakeView idle{ .mHolds = true };
+            FakeView queuedStill;
+            const std::vector<FakeView*> alive{ &queued, &idle, &queuedStill };
+            schedule.redraw(queued);
+            schedule.redraw(queuedStill);
+
+            std::vector<const FakeView*> handed;
+            schedule.handOverHolding(alive, Follows::Flush, handed);
+            EXPECT_EQ(handed, (std::vector<const FakeView*>{ &idle }));
+
+            handed.clear();
+            schedule.handOverHolding(alive, Follows::Nothing, handed);
+            EXPECT_EQ(handed, (std::vector<const FakeView*>{ &queued, &idle }));
+
+            std::vector<const FakeView*> drawn;
+            schedule.draw(4, sGround, drawn);
+            EXPECT_EQ(drawn, (std::vector<const FakeView*>{ &queued, &queuedStill }));
         }
 
         /// **Leaving the scene gives up the world's pictures and keeps the subjects'.**

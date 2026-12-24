@@ -89,26 +89,25 @@ namespace Rtx
         const Result<const osg::Image*, std::string_view> read = readSprite(shading, described);
         if (!read.isOk())
             mScene.refusals().refuse(Refused::Emitter, particles.getName(), read.error());
-        const osg::Image* sprite = read.isOk() ? read.value() : nullptr;
+        const TextureUse sprite = read.isOk() && read.value() != nullptr ? use : TextureUse{};
 
-        held.mUntextured = read.isOk() && sprite == nullptr;
+        held.mUntextured = read.isOk() && read.value() == nullptr;
         held.mBlend = described.mBlend;
         held.mVertexColour = described.mVertexColour;
         held.mDiffuseColour = decodeColour(described.mDiffuseColour);
         held.mOpacity = described.mOpacity;
-        if (sprite == held.mSprite.get())
+        if (sprite == held.mSprite)
             return;
 
-        // The image changed under a controller, which no shipped system does but a chain that
+        // The image or its wrap changed under a controller, which no shipped system does but a chain that
         // animates may: the slots for the old one go back and the new one's are taken. Unnamed
         // in between, or `retire` would give a slot back twice for a system that lost its sprite.
         releaseSprite(held);
-        mLetGo.keep(held.mSprite);
+        mLetGo.keep(held.mSprite.mImage);
         held.mSprite = sprite;
-        held.mWrap = use.mWrap;
         held.mFacts = nullptr;
         held.mRefused = RefusedTakes();
-        if (sprite != nullptr)
+        if (sprite.get() != nullptr)
             takeSprite(particles, held);
     }
 
@@ -121,7 +120,7 @@ namespace Rtx
         // Held, because nothing else can name them. An emitter is a placement and is thrown
         // away every frame, so this entry is the only lasting thing that says the sprite is in
         // use; the scene frees the slots when the sweep lets go of them.
-        held.mSlot = mScene.takeReading(mThread.pathOf(*held.mSprite), *held.mSprite, held.mWrap);
+        held.mSlot = mScene.takeReading(mThread.pathOf(*held.mSprite.get()), *held.mSprite.get(), held.mSprite.mWrap);
         if (held.mSlot.empty())
         {
             held.mRefused.refuse(sSpriteTake, room);
@@ -181,15 +180,15 @@ namespace Rtx
             }
             held.mKey = key;
         }
-        else if (held.mSprite != nullptr && held.mSlot.empty())
+        else if (held.mSprite.get() != nullptr && held.mSlot.empty())
             takeSprite(particles, held);
-        else if (held.mSprite != nullptr && held.mLighting.empty())
+        else if (held.mSprite.get() != nullptr && held.mLighting.empty())
             takeLighting(held);
 
         // No image it can draw, or an image the texture table had no room for: a slot the shader
         // reads the sprite out of is what an emitter is drawn with, and it has none.
         // `describeSprite` said which. A surface that names no image draws with the white texel.
-        if (!held.mUntextured && (held.mSprite == nullptr || held.mSlot.empty()))
+        if (!held.mUntextured && (held.mSprite.get() == nullptr || held.mSlot.empty()))
             return;
 
         // Noted now and read when the walk is over. Whether this system has been integrated
@@ -365,7 +364,7 @@ namespace Rtx
             else
             {
                 if (held.mFacts == nullptr)
-                    held.mFacts = &mThread.factsOf(*held.mSprite);
+                    held.mFacts = &mThread.factsOf(*held.mSprite.get());
 
                 glows[*pending.mGlow].addSprites(emitter, mSpriteScratch, meanUnder(held.mFacts->mMean, held.mBlend));
             }
@@ -383,7 +382,7 @@ namespace Rtx
         released.keepAll(mLetGo);
         const std::uint32_t systemsGone = mHeld.retire(released, [&](HeldSprite& gone) {
             releaseSprite(gone);
-            released.keep(gone.mSprite);
+            released.keep(gone.mSprite.mImage);
             released.keep(gone.mKey);
         });
         return std::exchange(mKeysLetGo, 0u) + systemsGone;

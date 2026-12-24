@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include <components/rtxvulkan/device/notfinitecensus.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
 namespace Rtx::Testing

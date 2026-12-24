@@ -16,9 +16,6 @@ from pathlib import Path, PurePosixPath
 
 from omw.system import ROOT
 
-# The rules the tree is held to, each switched on by the commit that first runs it over the tree, so that
-# `omw format --check` never fails a file no commit has rewritten yet.
-ENABLED: tuple[str, ...] = ("guards", "includes", "integers")
 RULES = ("guards", "includes", "integers")
 
 # The headers GLSL reads as well, which spell C++ and GLSL alike (`shaders/portable.h`).
@@ -320,12 +317,12 @@ def applies(name: str) -> bool:
             and not name.startswith(GLSL_HEADERS))
 
 
-def normalized(name: str, text: str, rules: Iterable[str] | None = None, exists: Exists | None = None) -> str:
-    """`text`, the file `name`, rewritten by `rules`, the tree's own (`ENABLED`) unless named; `text` itself where they
+def normalized(name: str, text: str, rules: Iterable[str] = RULES, exists: Exists | None = None) -> str:
+    """`text`, the file `name`, rewritten by `rules`, every one unless named; `text` itself where they
     change nothing or do not reach it. Raises `Unnormalizable` for a file a rule cannot rewrite safely."""
     if not applies(name):
         return text
-    chosen = set(ENABLED if rules is None else rules)
+    chosen = set(rules)
     unknown = chosen - set(RULES)
     assert not unknown, f"no rule is named {sorted(unknown)}"
     if "guards" in chosen:

@@ -17,12 +17,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/gui/guipass.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
@@ -111,7 +112,7 @@ namespace Rtx
                     mPass->record(commands, target, buffer, shifted);
                 });
 
-                target.read(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, pixels);
+                readImage(*mHarness.mDevice, target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, pixels);
                 ASSERT_EQ(pixels.size(), std::size_t{ sExtent } * sExtent * 4);
             }
 

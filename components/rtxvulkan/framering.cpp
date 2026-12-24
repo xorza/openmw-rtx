@@ -15,12 +15,13 @@
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
-#include <components/rtxvulkan/device/notfinitecensus.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
@@ -106,13 +107,25 @@ namespace Rtx
     void FrameRing::readPicture(FrameRecord& frame, const VkCommandBuffer commands, const Image& target)
     {
         frame.mState.expect(FrameState::Begun);
+        assert(!isPictureOwed(mFrame) && "a picture written over one a report not yet taken spans");
 
         // Grown here and not at a resize, because most frames never ask.
         const VkDeviceSize bytes = target.getReadBytes();
         GrowableBuffer& picture = pictureOf(mFrame);
         picture.ensure(bytes);
-        target.recordRead(commands, PresentTarget::sResting, PresentTarget::sResting, picture.get());
+        recordImageRead(mDevice, commands, target, PresentTarget::sResting, PresentTarget::sResting, picture.get());
         frame.mReadBackBytes = bytes;
+    }
+
+    bool FrameRing::isPictureOwed(const std::uint64_t frame) const
+    {
+        for (std::uint32_t at = 0; at < mReportCount; ++at)
+        {
+            const FrameResult& report = mReports[(mReportsFirst + at) % sFrameSlots];
+            if (!report.mPixels.empty() && report.mFrame % mPictures.size() == frame % mPictures.size())
+                return true;
+        }
+        return false;
     }
 
     void FrameRing::readDigest(FrameRecord& frame, const VkCommandBuffer commands, const DigestImages& images,

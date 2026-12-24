@@ -225,14 +225,14 @@ void main()
         // Every pixel's answer is exact, and the neighbours' filter levels may read it.
         const float value = noReceiver ? 0.0
             : allLit                   ? 1.0
-            : allShadowed              ? 0.0
+            : allShadowed              ? (SHADOW_FRACTION ? packLampedShare(0.0, frame.mLobed != 0u) : 0.0)
                                        : (receiver ? imageLoad(share, stored).r : 0.0);
         if (gl_LocalInvocationIndex == 0u)
             RTX_STORE_COUNTED(tiles, ivec2(gl_WorkGroupID.xy), vec4(1.0, reach, 0.0, 0.0))
         if (inFrame)
         {
-            // Its value, and moments of it with no spread: nought or one for every tile but an exact one,
-            // which every rounding keeps, and a share the unorm already holds.
+            // Its value, and moments of it with no spread: a share of nought or one for every tile but an exact one,
+            // which the word keeps, and a share the unorm already holds.
             RTX_STORE_WORDS(reprojected, stored,
                 uvec4(packShadowWord(vec2(value, receiver ? 0.0 : SHADOW_NO_RECEIVER), UNORM16_NEAREST), 0u, 0u, 0u))
             RTX_STORE_WORDS(

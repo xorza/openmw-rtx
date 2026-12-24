@@ -45,8 +45,8 @@ if(WIN32)
             WIN32_LEAN_AND_MEAN
             NOMB # name conflict with MWGui::MessageBox
             NOGDI # name conflict with osgAnimation::MorphGeometry::RELATIVE
-            # Win32's UTF-16 API, which Qt 6's targets ask for: one setting for every target, so that each
-            # can reuse another's precompiled headers.
+            # Win32's UTF-16 API, which Qt 6's targets ask for: one setting for every target, so that a header
+            # both read names one function.
             _UNICODE
             UNICODE
     )

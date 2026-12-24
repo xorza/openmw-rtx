@@ -15,6 +15,7 @@ from pathlib import Path
 
 from omw import deps, presets
 from omw.system import (
+    BUILD_LOCK,
     EXE,
     ROOT,
     SYSTEM,
@@ -40,8 +41,6 @@ DEFAULT_TARGETS = ("all",)
 
 # The file a directory keeps the digest it was last configured from in.
 CONFIGURED_FROM = "omw-preset.sha256"
-# What a run holds while it writes a build directory (`Build._building`).
-BUILD_LOCK = "omw-build.lock"
 
 # 2000-01-02 UTC, the time `build.ninja` takes where it was dated after the clock: before every input a checkout has,
 # and a day past the epoch Ninja counts from on Windows, so the time is not negative there.
@@ -268,8 +267,13 @@ class Build:
     def _configure(self, stdout) -> None:
         self._remove_outputs_ahead()
         env = self.env
-        # The set's digest beside the presets': a cache configured from another set keeps its library paths.
-        digest = f"{presets.digest(env)} {deps.set_digest()}"
+        # Asked for whether or not the stamp stands: another flavour's build may have switched the set since.
+        deps.vcpkg_set(self.dir)
+        if WINDOWS:
+            deps.vulkan_loader()
+        # The set's digest and the CMake's beside the presets': a cache keeps the library paths and what one CMake
+        # found, and `--fresh` alone forgets them.
+        digest = f"{presets.digest(env)} {deps.set_digest()} {deps.cmake_dir().name}"
         if configured_digest(self.dir) == digest:
             self._redate_manifest_inputs()
             # What CMake wrote brought up to date, so what is asked of it before a build is no stale answer.
@@ -277,10 +281,6 @@ class Build:
                 stdout=subprocess.DEVNULL)
             self._configured = True
             return
-
-        deps.vcpkg_set()
-        if WINDOWS:
-            deps.vulkan_loader()
 
         # The stamp says a configure succeeded: removed as one starts and written once it has.
         stamp = self.dir / CONFIGURED_FROM

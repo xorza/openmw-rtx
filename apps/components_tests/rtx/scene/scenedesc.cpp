@@ -557,7 +557,7 @@ namespace Rtx
 
             // 8 positions at 12 bytes, 8 colours at 8 and 8 texture coordinates at 8, 8 normals, 8
             // tangents and 12 indices at 4. The mesh brought neither normal, coordinate, colour nor
-            // tangent and the buffers hold one apiece regardless — `MeshTable::writeVertices` says why.
+            // tangent and the buffers hold one apiece regardless — `MeshTable::writeArrival` says why.
             EXPECT_EQ(scene.meshes().getGeometryBytes(), 8u * 12u + 8u * 8u + 8u * 8u + 8u * 4u + 8u * 4u + 12u * 4u);
 
             // **The triangles are the standing meshes'**, and not the index buffer's length: one
@@ -2018,8 +2018,8 @@ namespace Rtx
 
             // **The last word wins.** Freed and then taken over inside one frame, the slot is an
             // arrival and not a departure; arrived and then freed inside one frame, it is a
-            // departure the backend is told of a slot it never built — `BottomLevelStore::release`
-            // takes that as nothing, and the hand-over relies on it.
+            // departure the backend is told of a slot it never built, which it takes as nothing
+            // (`SlotChanges`).
             scene.compact();
             EXPECT_EQ(sorted(scene.meshes().getArrived()), (std::vector{ slot }));
             EXPECT_TRUE(scene.meshes().getFreed().empty()) << "a slot taken over was still reported gone";
@@ -2410,13 +2410,15 @@ namespace Rtx
             EXPECT_EQ(runs(scene.materials().getArrivedRuns().mMasks),
                 (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } }));
 
-            // **A mask let go of before its hand-over is staged by none**: its room is the next arrival's, which two
-            // copies into one range would race for.
+            // **A mask and a layer run let go of before their hand-over are staged by none**: their room is the next
+            // arrival's, which two copies into one range would race for.
             const std::array again{ Testing::layerOf(sNoRow, Rtx::Run{ .mOffset = 0, .mCount = 4 }, 2, 2) };
             const MaterialIndex gone = scene.addMaterial(
                 Material{ .mKind = MaterialKind::Terrain, .mLayers = scene.materials().addLayers(again) });
             Testing::letGoMaterial(scene, gone);
             EXPECT_TRUE(scene.materials().getArrivedRuns().mMasks.empty()) << "a mask let go of was left to be staged";
+            EXPECT_TRUE(scene.materials().getArrivedRuns().mLayers.empty())
+                << "a layer run let go of was left to be staged";
             const std::array<float, 4> other{ 0.25f, 0.25f, 0.25f, 0.25f };
             EXPECT_EQ(scene.materials().addMask(other), (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
             const ArrivedRuns& arrived = scene.materials().getArrivedRuns();

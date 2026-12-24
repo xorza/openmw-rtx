@@ -10,8 +10,8 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/bindingtable.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
 #include "computepipeline.hpp"

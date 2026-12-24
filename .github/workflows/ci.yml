@@ -55,8 +55,8 @@ jobs:
       # Through the driver, which the gate runs too, so a tree the gate passes passes here. Each step whatever the one
       # before it found, as `omw lint` itself goes on: a guard that failed first kept a file's format out of the log,
       # and a merge's fix learned of it a round of CI later.
-      - name: File names and header guards
-        run: python omw lint names pragmas
+      - name: File names, header guards and the names comments cite
+        run: python omw lint names pragmas doc-names
 
       - name: clang-format and gersemi
         if: ${{ !cancelled() }}

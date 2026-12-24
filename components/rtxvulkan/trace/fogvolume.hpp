@@ -8,7 +8,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/world/fognoise.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/descriptorsets.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>

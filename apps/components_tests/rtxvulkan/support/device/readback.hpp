@@ -9,7 +9,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 
 namespace Rtx::Testing
@@ -32,9 +32,9 @@ namespace Rtx::Testing
     }
 
     /// Every channel of one level of a half-float image, decoded, row major. **Left in the layout it was found in**,
-    /// which `Image::read` promises. Several passes keep their output in halves, so this is the read-back beside the
+    /// which `readImage` promises. Several passes keep their output in halves, so this is the read-back beside the
     /// decoder rather than one copy per suite.
-    std::vector<float> readHalves(const Image& image, std::uint32_t level = 0);
+    std::vector<float> readHalves(const Device& device, const Image& image, std::uint32_t level = 0);
 
     /// An image a pass can be handed as its frame: written as storage, sampled, and copied both
     /// ways, so a test can fill it and read it back. One level.

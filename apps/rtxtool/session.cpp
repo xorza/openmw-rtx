@@ -22,8 +22,9 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/finding.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
+#include <apps/rtxtool/model/placereport.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -45,7 +46,8 @@ namespace RtxTool
         if (!mRequest.mAgainst.empty())
             mRecord.readReference(mRequest.mAgainst);
 
-        mRecord.begin(mRequest, Platform::Process::machineStalls());
+        mRecord.begin(
+            mRequest, Counters::atStart(Platform::Process::machineStalls(), Platform::Process::compactionStalls()));
         // Where the stops are first known: here for a run that states them, so what an earlier run left at their
         // paths is gone before the engine starts, and where the world stands for a tour (`beginStop`).
         if (!mRequest.mPlanWhereTheWorldStands)
@@ -197,6 +199,11 @@ namespace RtxTool
         return world != nullptr && !world->getPlayerPtr().isEmpty();
     }
 
+    WorldStands Session::standsAt(const Stop& stop) const
+    {
+        return stop.mSchedule.mContinues && mSequence.followsMeasured() ? WorldStands::Already : WorldStands::Awaited;
+    }
+
     void Session::beginStop()
     {
         // Before the first stop is staged, because staging moves the clock: the game's own speed is
@@ -248,10 +255,6 @@ namespace RtxTool
         const std::size_t at = mSequence.getAt();
         const Stop& stop = mStops[at];
 
-        // **A place the content does not hold is passed over, and the run goes on**: under `Morrowind.esm` alone a
-        // run of every view ended at Mournhold and drew none of the seven after it. Whether the run fails for it is
-        // the stop's (`WhenAbsent`). A flight that goes on from the stop before is staged by nothing: its world,
-        // its sky and its camera are where that stop left them.
         // A stop that failed while its world arrived left it held, scripts off among it: let go of before the next stop
         // begins, which would read the scripts as off and never run them again.
         if (mHold.has_value())
@@ -259,7 +262,13 @@ namespace RtxTool
             Staging::releaseHold(*mHold);
             mHold.reset();
         }
-        if (!stop.mSchedule.mContinues)
+
+        // **A place the content does not hold is passed over, and the run goes on**: under `Morrowind.esm` alone a
+        // run of every view ended at Mournhold and drew none of the seven after it. Whether the run fails for it is
+        // the stop's (`WhenAbsent`). A flight that goes on from the stop before is staged by nothing: its world,
+        // its sky and its camera are where that stop left them.
+        const WorldStands stands = standsAt(stop);
+        if (stands == WorldStands::Awaited)
         {
             const Result<Staging::Hold, std::string> staged = Staging::stage(stop, mRequest);
             if (!staged.isOk())
@@ -282,9 +291,9 @@ namespace RtxTool
 
         mCamera.begin(stop, *mOwnTimeScale);
         mNote.begin(stop.mPlace);
-        mMeasurer.begin(stop);
+        mMeasurer.begin(stop, stands);
         if (mWatch.has_value())
-            mWatch->begin(stop);
+            mWatch->begin(stop, stands);
 
         mSequence.began();
 
@@ -426,7 +435,7 @@ namespace RtxTool
         // stager resets because a teleport is a discontinuity and its frames are drawn on a screen; this because the
         // wait's frames are not the stop's. A flight that goes on from the stop before keeps all three as they stand.
         const std::optional<std::uint32_t> sinceWhole = mMeasurer.getSinceWhole();
-        if (sinceWhole.value_or(0) == 0 && !stop.mSchedule.mContinues)
+        if (sinceWhole.value_or(0) == 0 && mMeasurer.getStands() == WorldStands::Awaited)
             Staging::forgetHistory();
 
         // **The clock runs from there** (`Staging::stage` holds it from the move), and never where the stop is frozen:
@@ -487,7 +496,7 @@ namespace RtxTool
         // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
         // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
         // the frame, the note would be a camera one update behind the picture. The last one taken is what
-        // `RunRecord::describe` publishes. Every frame only where somebody plays the run, which is where the title
+        // `RunRecord::conclude` publishes. Every frame only where somebody plays the run, which is where the title
         // shows the note and the Home key reads it: work here lands in the next frame's time, so a measured run
         // takes the note once, at each stop's end.
         if (mRequest.mPlayed)

@@ -16,12 +16,13 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
@@ -171,7 +172,7 @@ namespace Rtx::Testing
         if (mRenderer.mGui.isPrepared())
             mRenderer.mGui.submit(mRenderer.mTarget.getPicture(), mRenderer.mTarget.getShown());
 
-        mRenderer.mTarget.getShown().read(VK_IMAGE_LAYOUT_GENERAL, pixels);
+        readImage(mRenderer.mDevice, mRenderer.mTarget.getShown(), VK_IMAGE_LAYOUT_GENERAL, pixels);
     }
 
     void RendererProbe::readGuiTexture(const GuiSlot texture, std::vector<std::uint8_t>& pixels)
@@ -224,7 +225,7 @@ namespace Rtx::Testing
     void RendererProbe::readFramed(const Image& image, const bool fielded, std::vector<float>& values) const
     {
         std::vector<float> stored;
-        image.readFloats(VK_IMAGE_LAYOUT_GENERAL, stored);
+        readImageFloats(mRenderer.mDevice, image, VK_IMAGE_LAYOUT_GENERAL, stored);
 
         // The frame's extent: an image stored in fields is a column wider where it is odd. Its fields
         // lie as the last frame traced left them, which is the camera the next reprojects against.

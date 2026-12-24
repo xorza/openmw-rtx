@@ -70,8 +70,8 @@ const bool STORES_LEVEL = true;
 /// luminance: the accumulator's clamp's for the first level, and what the last level's average left of it
 /// for every level after.
 ///
-/// **A sampled image and not a storage one, on every input this pass only reads.** `AtrousPass::sBindings`
-/// carries the measurement. A sampled declaration states no format, which is why these three name none.
+/// **A sampled image and not a storage one, on every input this pass only reads**: the bindings
+/// in `atrouspass.cpp` carry the measurement. A sampled declaration states no format, which is why these three name none.
 layout(set = SET_PASS, binding = ATROUS_BIND_SOURCE) uniform texture2D source;
 
 /// Where this level puts what it made of it, rounded to the half it holds: at random at the first

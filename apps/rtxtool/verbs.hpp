@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 
+#include <apps/rtxtool/model/frameuse.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -110,10 +111,10 @@ namespace RtxTool
         /// Whether a film's track moves the eye, the clock and the sky.
         bool mFollowsTracks = false;
 
-        /// Whether the frames are measured or filmed, which runs them without the layers unless the
-        /// line asks for some: `Rtx::sValidationByDefault` is a debugging build's, and a number or a
-        /// frame taken under instrumentation is not the build's.
-        bool mMeasures = false;
+        /// What the frames are drawn for. Timed or filmed, they run without the layers unless the line asks for some:
+        /// `Rtx::sValidationByDefault` is a debugging build's, and a number or a frame taken under instrumentation is
+        /// not the build's.
+        FrameUse mUse = FrameUse::Looked;
 
         /// Whether every measured frame is hashed, whatever the line asks.
         bool mHashes = false;
@@ -146,7 +147,7 @@ namespace RtxTool
         /// are not.
         Rtx::RadianceWidth radianceWidth() const
         {
-            return mMeasures || mPlayed ? Rtx::RadianceWidth::Shown : Rtx::RadianceWidth::Summed;
+            return mUse != FrameUse::Looked || mPlayed ? Rtx::RadianceWidth::Shown : Rtx::RadianceWidth::Summed;
         }
     };
 

@@ -23,15 +23,15 @@
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
-#include <components/rtxvulkan/device/memory/stagingring.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/stagingring.hpp>
 #include <components/rtxvulkan/shaders/shared/ground.h>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
@@ -314,7 +314,7 @@ namespace Rtx
         const std::array<VkBufferImageCopy, 1> regions{ wholeLevel(0, 0, VkExtent3D{ 1, 1, 1 }) };
         arrival.upload(batch.stage(std::as_bytes(std::span<const float>(texel)), StagedFor::Image), mImage, regions);
 
-        mBytes = priceColour().standing();
+        mBytes = colourBytes();
     }
 
     SetLayout TextureArray::describeLayout(const Device& device)
@@ -508,7 +508,7 @@ namespace Rtx
         if (!mCanvas.mBlocks.has_value())
         {
             mCanvas.mBlocks.emplace(GroundCompositePass::makeBlocks(mDevice, "composite blocks"));
-            mHeld.mCanvasBytes += priceBlocks().standing();
+            mHeld.mCanvasBytes += canvasBlockBytes();
         }
         const bool gloss = source == TextureSource::GroundGloss;
         std::optional<Image>& canvas = gloss ? mCanvas.mGloss : mCanvas.mAlbedo;
@@ -516,7 +516,7 @@ namespace Rtx
         {
             canvas.emplace(
                 GroundCompositePass::makeCanvas(mDevice, gloss, gloss ? "gloss canvas" : "composite canvas"));
-            mHeld.mCanvasBytes += priceCanvas().standing();
+            mHeld.mCanvasBytes += canvasBytes();
         }
     }
 

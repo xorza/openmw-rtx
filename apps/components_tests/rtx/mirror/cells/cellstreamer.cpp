@@ -5,7 +5,6 @@
 #include <initializer_list>
 #include <limits>
 #include <map>
-#include <memory>
 #include <optional>
 #include <semaphore>
 #include <set>
@@ -18,14 +17,9 @@
 
 #include <gtest/gtest.h>
 
-#include <osg/Array>
-#include <osg/FrontFace>
 #include <osg/GL>
-#include <osg/Geometry>
 #include <osg/Group>
-#include <osg/Image>
 #include <osg/LOD>
-#include <osg/Material>
 #include <osg/Math>
 #include <osg/Matrix>
 #include <osg/MatrixTransform>
@@ -37,27 +31,21 @@
 #include <osg/Vec2i>
 #include <osg/Vec3d>
 #include <osg/Vec3f>
-#include <osg/Vec4f>
 #include <osg/Vec4i>
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/allocations.hpp>
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/death.hpp>
+#include <apps/components_tests/rtx/support/fakecontent.hpp>
 #include <apps/components_tests/rtx/support/fakeland.hpp>
-#include <apps/components_tests/rtx/support/geometry.hpp>
-#include <apps/components_tests/rtx/support/graph.hpp>
-#include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
-#include <components/esm3/loadligh.hpp>
 #include <components/esm3/refnum.hpp>
-#include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/result.hpp>
-#include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/alpharange.hpp>
@@ -70,18 +58,12 @@
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/groundcoversource.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
-#include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/cells/read/preparedground.hpp>
-#include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/mirror/cells/ringstanding.hpp>
-#include <components/rtx/mirror/cells/supply/cellsupply.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/lightbuilder.hpp>
 #include <components/rtx/mirror/sceneextractor.hpp>
-#include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
-#include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentstats.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
@@ -98,11 +80,8 @@
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/sceneutil/extradata.hpp>
-#include <components/sceneutil/lightcommon.hpp>
 #include <components/sceneutil/material.hpp>
-#include <components/sceneutil/morphgeometry.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>
-#include <components/terrain/objectstorage.hpp>
 #include <components/terrain/pagedcellref.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -120,335 +99,6 @@ namespace Rtx::Testing
 
     namespace
     {
-        constexpr float sCellSize = static_cast<float>(Constants::CellSizeInUnits);
-
-        /// One reference a storage stands.
-        struct Placed
-        {
-            osg::Vec2i mCell;
-            const char* mModel = nullptr;
-            ESM::RefNum mRefNum{};
-            osg::Vec3f mPosition{};
-            osg::Vec3f mRotation{};
-            float mScale = 1.0f;
-
-            /// A tree's model scale (its `BNAM`), which the paging multiplies into `mScale` per axis.
-            osg::Vec3f mModelScale{ 1.0f, 1.0f, 1.0f };
-
-            std::uint32_t mGate = Terrain::sNoGate;
-        };
-
-        /// One `LIGH` reference a storage stands, and the record it names. The id is the record's
-        /// own, so two lamps with two records are two ids.
-        struct Lit
-        {
-            osg::Vec2i mCell;
-            const char* mRecord = nullptr;
-            ESM::RefNum mRefNum;
-            osg::Vec3f mPosition{};
-            std::uint32_t mGate = Terrain::sNoGate;
-        };
-
-        /// A `LIGH` record reduced the way the engine reduces one: a white lamp of radius 100,
-        /// carrying `flags`.
-        SceneUtil::LightCommon describeLamp(std::int32_t flags)
-        {
-            ESM::Light record;
-            record.mData.mRadius = 100;
-            record.mData.mColor = 0x00FFFFFF;
-            record.mData.mFlags = flags;
-            return SceneUtil::LightCommon(record);
-        }
-
-        /// A storage of a handful of statics and lamps, each in a cell of its own choosing. One
-        /// walk of a cell answers both kinds, as the game's does, and a lamp is a reference whose
-        /// record `getLight` knows.
-        class FewStatics final : public Terrain::ObjectStorage
-        {
-        public:
-            std::vector<Placed> mPlaced;
-            std::vector<Lit> mLit;
-
-            /// Whether a walk of a cell throws, which is a reader that fails on its own thread.
-            bool mThrows = false;
-
-            /// The records the lamps name: `lit` burns where it stands, `unlit` is off by default,
-            /// `flame` flickers and `dark` takes light away.
-            std::map<std::string, SceneUtil::LightCommon> mRecords{
-                { "lit", describeLamp(0) },
-                { "unlit", describeLamp(ESM::Light::OffDefault) },
-                { "flame", describeLamp(ESM::Light::Flicker) },
-                { "dark", describeLamp(ESM::Light::Negative) },
-            };
-
-            std::unique_ptr<Terrain::RefCollector> makeCollector() const override
-            {
-                return std::make_unique<Terrain::RefCollector>();
-            }
-
-            void collect(float, const osg::Vec2i& startCell, ESM::RefId, Terrain::RefKinds kinds,
-                Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override
-            {
-                mCollected.fetch_add(1);
-                mCollected.notify_all();
-                if (mThrows)
-                    throw std::runtime_error("a storage that cannot be read");
-
-                into.clear();
-
-                if (Terrain::holds(kinds, Terrain::RefKinds::Paged))
-                    for (const Placed& placed : mPlaced)
-                        if (placed.mCell == startCell)
-                            into.push_back(Terrain::PagedCellRef{
-                                .mRefId = ESM::RefId::stringRefId(placed.mModel),
-                                .mRefNum = placed.mRefNum,
-                                .mPosition = placed.mPosition,
-                                .mRotation = placed.mRotation,
-                                .mScale = osg::componentMultiply(
-                                    osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale),
-                                .mGate = placed.mGate,
-                            });
-
-                if (Terrain::holds(kinds, Terrain::RefKinds::Lit))
-                    for (const Lit& lamp : mLit)
-                        if (lamp.mCell == startCell)
-                            into.push_back(Terrain::PagedCellRef{
-                                .mRefId = ESM::RefId::stringRefId(lamp.mRecord),
-                                .mRefNum = lamp.mRefNum,
-                                .mPosition = lamp.mPosition,
-                                .mGate = lamp.mGate,
-                            });
-            }
-
-            std::optional<SceneUtil::LightCommon> getLight(const ESM::RefId& id) const override
-            {
-                const auto found = mRecords.find(id.getRefIdString());
-                return found != mRecords.end() ? std::optional(found->second) : std::nullopt;
-            }
-
-            /// The record's id doubles as its model here.
-            VFS::Path::Normalized getModel(const ESM::RefId& id) const override
-            {
-                ++mModelsAsked;
-                return VFS::Path::Normalized(id.getRefIdString());
-            }
-
-            /// How many times `getModel` was asked, which a reader asks once a record.
-            mutable std::int32_t mModelsAsked = 0;
-
-            /// How many walks of a cell the reading thread began, which it begins once the cell
-            /// before is handed over.
-            mutable std::atomic<std::size_t> mCollected{ 0 };
-        };
-
-        /// One plant a groundcover file places, a `grass` each.
-        struct Grown
-        {
-            osg::Vec2i mCell;
-            osg::Vec3f mPosition{};
-            std::uint32_t mIndex = 0;
-        };
-
-        /// Groundcover of a handful of plants, each in a cell of its own choosing. The record
-        /// `grass` names the fern's model, under `meshes/` as the store corrects it.
-        class FewPlants final : public GroundcoverSource
-        {
-        public:
-            std::vector<Grown> mGrown;
-
-            std::unique_ptr<Terrain::RefCollector> makeCollector() const override
-            {
-                return std::make_unique<Terrain::RefCollector>();
-            }
-
-            void collect(
-                const osg::Vec2i& cell, Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override
-            {
-                for (const Grown& grown : mGrown)
-                    if (grown.mCell == cell)
-                        into.push_back(Terrain::PagedCellRef{
-                            .mRefId = ESM::RefId::stringRefId("grass"),
-                            .mRefNum = ESM::RefNum{ grown.mIndex, 0 },
-                            .mPosition = grown.mPosition,
-                        });
-            }
-
-            VFS::Path::NormalizedView modelOf(const ESM::RefId& record) const override
-            {
-                return record == ESM::RefId::stringRefId("grass") ? VFS::Path::NormalizedView(mFern)
-                                                                  : VFS::Path::NormalizedView();
-            }
-
-            bool lampLit() const override { return mLampLit; }
-
-            /// `[Groundcover] point lighting`.
-            bool mLampLit = true;
-
-        private:
-            VFS::Path::Normalized mFern{ "meshes/fern.nif" };
-        };
-
-        /// Templates by name — square sheets of a radius the size rule can be asked about, each
-        /// lifted under a transform of its own — and an image for every path the ground asks.
-        class FewContent final : public ContentSource
-        {
-        public:
-            /// By the corrected path, which is what a reader asks for: `correctMeshPath` puts
-            /// every model under `meshes/`.
-            osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override
-            {
-                if (path.value() == "meshes/tree.nif")
-                    return mTree;
-                if (path.value() == "meshes/fern.nif")
-                    return mFern;
-                if (path.value() == "meshes/mirrored.nif")
-                    return mMirrored;
-                if (path.value() == "meshes/window.nif")
-                    return mWindow;
-                if (path.value() == "meshes/glow.nif")
-                    return mGlow;
-                if (path.value() == "meshes/ember.nif")
-                    return mEmber;
-                if (path.value() == "meshes/panel.nif")
-                    return mPanel;
-                if (path.value() == "meshes/flame" || path.value() == "meshes/dark")
-                    return mLantern;
-                if (path.value() == "meshes/broken.nif")
-                {
-                    ++mBrokenAsked;
-                    return mBroken;
-                }
-                const auto more = mMore.find(path.value());
-                return more != mMore.end() ? more->second : nullptr;
-            }
-
-            Result<osg::ref_ptr<const osg::Image>, std::string> getImage(const VFS::Path::NormalizedView path) override
-            {
-                return mImages.get(path);
-            }
-
-            ImagesByPath mImages;
-
-            /// A four-by-four grey with one level, which is an image the ring has a chain to build
-            /// for and a shading to estimate.
-            osg::ref_ptr<osg::Image> mBark = [] {
-                osg::ref_ptr<osg::Image> image = Testing::makeImage("textures/bark.dds", 4, 4);
-                std::fill_n(image->data(), image->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
-                return image;
-            }();
-
-            osg::ref_ptr<osg::Group> mTree = makeSheet(300.0f, 5.0f);
-            osg::ref_ptr<osg::Group> mFern = makeSheet(20.0f, 5.0f);
-
-            /// A tree's sheet under a clockwise front, as a content file's `NiStencilProperty` states one.
-            osg::ref_ptr<osg::Group> mMirrored = [this] {
-                osg::ref_ptr<osg::Group> root = makeSheet(300.0f, 5.0f);
-                root->getOrCreateStateSet()->setAttribute(new osg::FrontFace(osg::FrontFace::CLOCKWISE));
-                return root;
-            }();
-
-            /// A sheet 512 units square laid with its texture once, (0,0) to (1,1): each triangle spans twice an area
-            /// of 512² = 2^18 units and of 1 in its coordinates, so its UV density is 2^-18 and its footprint, half the
-            /// log of that, -9.
-            osg::ref_ptr<osg::Group> mPanel = [this] {
-                osg::ref_ptr<osg::Group> root = makeSheet(256.0f, 0.0f);
-                osg::Geometry& sheet = *root->getChild(0)->asGroup()->getChild(0)->asGeometry();
-                osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
-                for (const osg::Vec2f corner :
-                    { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
-                    coords->push_back(corner);
-                sheet.setTexCoordArray(0, coords, osg::Array::BIND_PER_VERTEX);
-                return root;
-            }();
-
-            /// A fern's sheet that glows, which the size rule never thins.
-            osg::ref_ptr<osg::Group> mEmber = [this] {
-                osg::ref_ptr<osg::Material> glow = new osg::Material;
-                glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
-
-                osg::ref_ptr<osg::Group> root = makeSheet(20.0f, 5.0f);
-                root->getOrCreateStateSet()->setAttribute(glow);
-                return root;
-            }();
-
-            /// The model of the `flame` and the `dark` lamps: a sheet eight units across that glows, and its
-            /// `AttachLight` 30 units up under a transform 10 units along x — `sLanternAnchor`.
-            osg::ref_ptr<osg::Group> mLantern = [this] {
-                osg::ref_ptr<osg::MatrixTransform> anchor
-                    = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, 30.0f));
-                anchor->setName("AttachLight");
-                osg::ref_ptr<osg::MatrixTransform> along
-                    = new osg::MatrixTransform(osg::Matrix::translate(10.0f, 0.0f, 0.0f));
-                along->addChild(anchor);
-
-                osg::ref_ptr<osg::Material> glow = new osg::Material;
-                glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
-
-                osg::ref_ptr<osg::Group> root = makeSheet(4.0f, 5.0f);
-                root->getOrCreateStateSet()->setAttribute(glow);
-                root->addChild(along);
-                return root;
-            }();
-
-            /// A `NightDaySwitch` of two sheets, the day's lifted five units and the night's seven,
-            /// whose file opens on the night's.
-            osg::ref_ptr<osg::Group> mWindow = [this] {
-                osg::ref_ptr<osg::Switch> branches = new osg::Switch;
-                branches->setName(Constants::NightDayLabel);
-                branches->addChild(makeSheet(300.0f, 5.0f), false);
-                branches->addChild(makeSheet(300.0f, 7.0f), true);
-
-                osg::ref_ptr<osg::Group> root = new osg::Group;
-                root->addChild(branches);
-                return root;
-            }();
-
-            /// A lantern's glow card: a sheet lifted 20 units in the frame of a billboard 60 units up, which turns the
-            /// lift with it, so where the sheet stands says where the billboard faces.
-            osg::ref_ptr<osg::Group> mGlow = [this] {
-                osg::ref_ptr<NifOsg::AutoTransform> billboard = new NifOsg::AutoTransform;
-                billboard->setScale(1.0f);
-                billboard->setRotation(osg::Quat());
-                billboard->setTranslation(osg::Vec3f(0.0f, 0.0f, 60.0f));
-                billboard->addChild(makeSheet(40.0f, 20.0f));
-
-                osg::ref_ptr<osg::Group> root = new osg::Group;
-                root->addChild(billboard);
-                return root;
-            }();
-
-            /// A template whose triangles name a vertex it does not have, and how often it was
-            /// asked for.
-            osg::ref_ptr<osg::Group> mBroken = [] {
-                osg::ref_ptr<osg::Group> root = new osg::Group;
-                root->addChild(makeIndexPastItsVertices());
-                return root;
-            }();
-            std::uint32_t mBrokenAsked = 0;
-
-            /// What a test stands beside the models above, by the corrected path.
-            std::map<std::string, osg::ref_ptr<osg::Group>, std::less<>> mMore;
-
-            /// A square sheet `extent` to a side, painted with the bark and lifted `lift` under a transform of its
-            /// own, under a root.
-            osg::ref_ptr<osg::Group> makeSheet(float extent, float lift) const
-            {
-                osg::ref_ptr<osg::Geometry> sheet = new osg::Geometry;
-                const auto corners = sheetAt(extent, 0.0f);
-                sheet->setVertexArray(makePositions({ corners[0], corners[1], corners[2], corners[3] }));
-                sheet->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3 }));
-                paint(*sheet->getOrCreateStateSet(), *mBark);
-
-                osg::ref_ptr<osg::MatrixTransform> lifted
-                    = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, lift));
-                lifted->addChild(sheet);
-
-                osg::ref_ptr<osg::Group> root = new osg::Group;
-                root->addChild(lifted);
-                return root;
-            }
-        };
-
         /// Where the `flame` lamp's model attaches its light — `FewContent::mLantern`.
         const osg::Vec3f sLanternAnchor(10.0f, 0.0f, 30.0f);
 
@@ -570,13 +220,21 @@ namespace Rtx::Testing
                 return stats;
             }
 
+            /// Whether a fill keeps what arrived for the test to read, or forgets it after each walk, as the hand-over
+            /// that reads it forgets it each frame.
+            enum class Arrivals
+            {
+                Kept,
+                Forgotten,
+            };
+
             /// Walks until the ring has adopted every cell the band wants, and answers what those walks came to.
             ///
             /// **A walk adopts one cell, settled or not**, so a band of `sPreparedCells` is that many walks
             /// (`CellStreamer::setSettled` says why the settled rule is the wait and not the count). What a walk added
             /// is summed, and what stands is the last walk's: summing the standing counts would count the whole
             /// ring once for every walk it took to build.
-            ExtractionStats fill()
+            ExtractionStats fill(const Arrivals arrivals = Arrivals::Kept)
             {
                 ExtractionStats total;
                 ExtractionStats last;
@@ -591,6 +249,8 @@ namespace Rtx::Testing
                         break;
                     }
                     last = walk(mWalked++);
+                    if (arrivals == Arrivals::Forgotten)
+                        mScene.clearArrivals();
                     total += last;
                 } while (last.mMeshesAdded > 0);
 
@@ -1577,7 +1237,7 @@ namespace Rtx::Testing
         }
 
         /// **A held cell asks each material it holds at the footprint its distance makes of it**, the band one nearer
-        /// than its own (`CellPlacer::askByDistance`). The panel's footprint is -9 (`FewContent::mPanel`), its radius
+        /// than its own (`RingAsks::askByDistance`). The panel's footprint is -9 (`FewContent::mPanel`), its radius
         /// 256√2 = 362.04 how far it reaches past cell 3's square. The eye half a cell in stands 2.5 cells from that
         /// square: 20480 - 362.04 = 20117.96 units, 2.46 cells, in the band from 2 to 4, so the ring asks at the near
         /// edge of the band before it, one cell, 8192 units. A pixel opening by 2^-10 is 8 units wide there, a level
@@ -2225,8 +1885,7 @@ namespace Rtx::Testing
             EXPECT_EQ(mRing.getCellsToShow(HoldTier::Near), 8u);
             EXPECT_EQ(mRing.getCellsToShow(HoldTier::Shown), sPlacedCells - 1);
 
-            while (mRing.getCellsToStand() > 0 && mWalked < 1000)
-                walk(mWalked++);
+            fill();
             ASSERT_EQ(mRing.getHeldCellCount(), sPreparedCells);
 
             // **The ground stands to the reach and no further**, which is what the trace draws: the
@@ -2461,9 +2120,8 @@ namespace Rtx::Testing
         /// **A moving eye's walk and a warm crossing reach the heap no more than a still one.** An eye that moves
         /// under its share of a cell keeps the target it asked, so its walk is the steady walk; one that crosses
         /// ten cells east and comes back, twice, lets go of cells and adopts them again into the rows, the slots
-        /// and the lists the first crossing grew. What arrived is forgotten after each walk, as the hand-over that
-        /// reads it forgets it each frame: a band's masks left to gather pass what the weights keep of their room
-        /// (`ArrivedRuns::sKeptBytes`), which the room is then cut back to.
+        /// and the lists the first crossing grew. A band's masks left to gather would pass what the weights keep of
+        /// their room (`ArrivedRuns::sKeptBytes`), which the room is then cut back to, so each walk's are forgotten.
         TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore)
         {
             const osg::Vec3f home = mAround.mEye;
@@ -2480,21 +2138,11 @@ namespace Rtx::Testing
             }
             EXPECT_EQ(moving, 0u);
 
-            const auto stand = [&] {
-                for (std::size_t walks = 0; walks < 4 * sPreparedCells + 16; ++walks)
-                {
-                    const ExtractionStats walked = walk(mWalked++);
-                    mScene.clearArrivals();
-                    if (walked.mMeshesAdded == 0)
-                        return;
-                }
-                ADD_FAILURE() << "the ring still adopted cells";
-            };
             const auto cross = [&] {
                 around(home + osg::Vec3f(10.0f * sCellSize, 0.0f, 0.0f), grid + osg::Vec4i(10, 0, 10, 0));
-                stand();
+                fill(Arrivals::Forgotten);
                 around(home, grid);
-                stand();
+                fill(Arrivals::Forgotten);
             };
             cross();
             const std::size_t held = mRing.getHeldCellCount();
@@ -2568,6 +2216,24 @@ namespace Rtx::Testing
             EXPECT_TRUE(cut.mLampLit);
             EXPECT_TRUE(cut.mGroundcover) << "lit as upstream's groundcover";
             EXPECT_FALSE(mScene.materials().getRows()[fern].mGroundcover) << "the static lit as before";
+
+            // A room stands none of it and keeps it held, on the walk that comes in and on the next, and the land's
+            // first walk back stands all of it again with nothing read.
+            const std::size_t read = plants.mCollected.load();
+            const std::size_t grown = mRing.getHeldGrassCount();
+            mAround.mExterior = false;
+            for (std::int32_t indoors = 0; indoors < 2; ++indoors)
+            {
+                const ExtractionStats room = walk(mWalked++);
+                EXPECT_EQ(room.mGroundcover, 0u);
+                EXPECT_EQ(room.mDistantStatics, 0u);
+                EXPECT_EQ(placed(), 0u);
+                EXPECT_EQ(mRing.getHeldGrassCount(), grown);
+            }
+            mAround.mExterior = true;
+            EXPECT_EQ(walk(mWalked++).mGroundcover, 3u);
+            EXPECT_EQ(lifted(), (std::vector<float>{ 105.0f, 205.0f, 305.0f, 405.0f }));
+            EXPECT_EQ(plants.mCollected.load(), read) << "a cell of grass read again on the way out";
 
             // Ten cells east, past every plant: the grass goes with its cells, and the band there
             // holds cells of none.
@@ -2644,137 +2310,6 @@ namespace Rtx::Testing
                 "a call out of its turn");
         }
 
-        /// Content whose one template is a morph the reader refuses: three vertices over a base
-        /// target of two, which `MeshReader::read` throws on.
-        class ShortMorph final : public ContentSource
-        {
-        public:
-            osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView) override { return mFace; }
-            Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView) override
-            {
-                return Err{ "no image reads from the file" };
-            }
-
-            osg::ref_ptr<osg::Group> mFace = [] {
-                osg::ref_ptr<osg::Geometry> source = new osg::Geometry;
-                source->setVertexArray(makePositions({ sUnitTriangle[0], sUnitTriangle[1], sUnitTriangle[2] }));
-                source->addPrimitiveSet(makeTriangles({ 0, 1, 2 }));
-
-                osg::ref_ptr<SceneUtil::MorphGeometry> morph = new SceneUtil::MorphGeometry;
-                morph->setSourceGeometry(source);
-                morph->addMorphTarget(new osg::Vec3Array(2), 1.0f);
-                morph->addMorphTarget(new osg::Vec3Array(3), 0.0f);
-
-                osg::ref_ptr<osg::Group> root = new osg::Group;
-                root->addChild(morph);
-                return root;
-            }();
-        };
-
-        /// A record's model path is built once, however many references name it and however often the cell is
-        /// read. **Two strings a static reference, on every read of every cell**, is what asking the storage and
-        /// correcting the path came to: a town is a few hundred references to a few dozen models. Three
-        /// references to one record, read three times: asked once.
-        TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt)
-        {
-            FakeLand land;
-            FewStatics storage;
-            for (std::uint32_t at = 0; at < 3; ++at)
-                storage.mPlaced.push_back(
-                    Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ at, 0 } });
-            ShortMorph content;
-
-            CellReader reader(CellWorld{ .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
-            for (std::int32_t pass = 0; pass < 3; ++pass)
-                reader.giveBack(reader.read(osg::Vec2i(0, 0), {}));
-
-            EXPECT_EQ(storage.mModelsAsked, 1) << "the storage was asked for a record's model more than once";
-        }
-
-        /// **A layer holds the image the content answers for its file, for as long as its cell is lent.** Two cells
-        /// of grass and rock ask for three files each and are answered one image a file, which the content's cache
-        /// keeps while anything holds it; given back, a cell lets go of every one. The rock's `_nh` carries a
-        /// height, which is its format's to say, and the grass asks for none. A file that no longer reads keeps its
-        /// layer and its path, for the texture table to stand in and refuse.
-        TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent)
-        {
-            FakeLand land;
-            land.mWithData = { osg::Vec2i(0, 0), osg::Vec2i(1, 0) };
-            FewStatics storage;
-            FewContent content;
-            osg::ref_ptr<osg::Image> looseGrass = Testing::makeImage("", 4, 4, GL_RGB, GL_UNSIGNED_BYTE);
-            content.mImages.put("textures/grass.dds", looseGrass);
-            const std::int32_t unheld = looseGrass->referenceCount();
-            CellReader reader(CellWorld{ .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
-
-            PreparedCell& west = reader.read(osg::Vec2i(0, 0), {});
-            EXPECT_EQ(content.mImages.getOpened(), 3u) << "grass, rock and the rock's normal map";
-            PreparedCell& east = reader.read(osg::Vec2i(1, 0), {});
-            EXPECT_EQ(content.mImages.getOpened(), 6u) << "each layer of each cell asks the content";
-
-            ASSERT_EQ(east.mGround.mLayers.size(), 2u);
-            const PreparedLayer& grass = east.mGround.mLayers[0];
-            const PreparedLayer& rock = east.mGround.mLayers[1];
-            EXPECT_EQ(grass.mPath, "textures/grass.dds");
-            EXPECT_EQ(rock.mPath, "textures/rock_diffusespec.dds");
-            EXPECT_EQ(rock.mNormalPath, "textures/rock_nh.dds");
-            EXPECT_EQ(grass.mImage, looseGrass) << "the file is held as it was read";
-            EXPECT_EQ(grass.mImage, west.mGround.mLayers[0].mImage) << "one image of one file";
-            EXPECT_EQ(looseGrass->referenceCount(), unheld + 2) << "a hold a cell";
-            ASSERT_NE(rock.mNormalImage, nullptr);
-            EXPECT_EQ(rock.mNormalImage->getFileName(), "textures/rock_nh.dds");
-            ASSERT_TRUE(rock.mRelief.has_value()) << "an `_nh` of four channels carries a height";
-            EXPECT_EQ(*rock.mRelief, (AlphaRange{ .mLow = 128, .mHigh = 128 })) << "the grey every texel holds";
-            EXPECT_FALSE(grass.mRelief.has_value());
-            EXPECT_TRUE(grass.mNormalPath.empty());
-            EXPECT_EQ(grass.mNormalImage, nullptr);
-
-            reader.giveBack(west);
-            EXPECT_EQ(looseGrass->referenceCount(), unheld + 1);
-            reader.giveBack(east);
-            EXPECT_EQ(looseGrass->referenceCount(), unheld) << "a cell given back still holds its layers' images";
-
-            content.mImages.lose("textures/grass.dds");
-            PreparedCell& again = reader.read(osg::Vec2i(0, 0), {});
-            EXPECT_EQ(content.mImages.getOpened(), 9u);
-            ASSERT_EQ(again.mGround.mLayers.size(), 2u);
-            EXPECT_EQ(again.mGround.mLayers[0].mImage, nullptr);
-            EXPECT_EQ(again.mGround.mLayers[0].mPath, "textures/grass.dds");
-            reader.giveBack(again);
-        }
-
-        /// Content whose first image is held until the test lets it go, which holds the reading
-        /// thread inside the first cell of its list.
-        class HeldContent final : public ContentSource
-        {
-        public:
-            osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView) override { return nullptr; }
-
-            Result<osg::ref_ptr<const osg::Image>, std::string> getImage(const VFS::Path::NormalizedView path) override
-            {
-                if (!mHeldOnce)
-                {
-                    mHeldOnce = true;
-                    mEntered.release();
-                    EXPECT_TRUE(mLetGo.try_acquire_for(Testing::sHandOverPatience)) << "the read was never let go";
-                }
-                return mImages.get(path);
-            }
-
-            ImagesByPath mImages;
-            std::binary_semaphore mEntered{ 0 };
-            std::binary_semaphore mLetGo{ 0 };
-
-            /// The reading thread's alone.
-            bool mHeldOnce = false;
-        };
-
         /// **A room between two walks at one eye forgets the ask the band was counted by**, with the
         /// counts it zeroed. The reader is held inside the band's first cell, so nothing is taken
         /// between the three walks and the third asks exactly what the first did: kept, the ask
@@ -2815,26 +2350,6 @@ namespace Rtx::Testing
             held.mLetGo.release();
             mRing.follow(WorldAround{});
         }
-
-        /// A land whose next cell asked of it is held until the test lets it go, which holds the reading thread
-        /// inside a cell of a band already standing.
-        class ArmedLand final : public Testing::FakeLand
-        {
-        public:
-            bool hasData(const ESM::ExteriorCellLocation cell) override
-            {
-                if (mArmed.exchange(false))
-                {
-                    mEntered.release();
-                    EXPECT_TRUE(mLetGo.try_acquire_for(Testing::sHandOverPatience)) << "the read was never let go";
-                }
-                return FakeLand::hasData(cell);
-            }
-
-            std::atomic<bool> mArmed{ false };
-            std::binary_semaphore mEntered{ 0 };
-            std::binary_semaphore mLetGo{ 0 };
-        };
 
         /// **A world changed with cells held and a read in flight stands the new world alone.** The band stands,
         /// the eye goes ten cells east and the reader is held inside the first cell it reads there; then the world
@@ -2894,293 +2409,6 @@ namespace Rtx::Testing
 
             // Joined while the land it reads still stands.
             mRing.follow(WorldAround{});
-        }
-
-        /// **What the frame gives back is handed at once, into room the reader made when it lent it.** A cell given
-        /// back while the reader waits with nothing to read lands in the list its read was filed beside. Two more
-        /// are read and adopted and the reader is then held inside a third: each is handed by its own publish, the
-        /// second while the reader has not taken the first, into the list that changed places with that one. No
-        /// publish reaches the heap: a list grown where it is handed grew by how far the reader lagged. Nothing is
-        /// lost on the way: the two reads after are made in the two cells given back, and in no new one.
-        TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade)
-        {
-            ArmedLand land;
-            FewStatics storage;
-            FewContent content;
-            CellSupply supply;
-            supply.follow(CellWorld{
-                .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
-                .mMask = ~0u,
-            });
-
-            // A band of the eye's cell alone, the eye `column` cells east.
-            CellsDropped dropped;
-            std::vector<PreparedCell*> read;
-            std::vector<PreparedGrass*> grass;
-            const auto ask = [&](const std::int32_t column) {
-                supply.retarget(
-                    CellTarget{ .mGrid = CellGrid(sCellSize),
-                        .mEye = osg::Vec3f((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
-                        .mBand = 0.25f * sCellSize,
-                        .mKept = 1.25f * sCellSize,
-                        .mGrassBand = 0.0f,
-                        .mGrassKept = 0.0f,
-                        .mPredicted = {},
-                        .mActiveGrid = {} },
-                    dropped);
-            };
-            const auto adopt = [&]() -> PreparedCell* {
-                if (!supply.awaitFiledFor(
-                        std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)))
-                    return nullptr;
-                read.clear();
-                supply.collectFiled(read, grass);
-                return supply.adoptCell();
-            };
-
-            ask(-10);
-            PreparedCell* const early = adopt();
-            ASSERT_NE(early, nullptr);
-            supply.giveBack().mCells.push_back(early);
-            EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
-
-            ask(0);
-            PreparedCell* const first = adopt();
-            ask(10);
-            PreparedCell* const second = adopt();
-            ASSERT_NE(first, nullptr);
-            ASSERT_NE(second, nullptr);
-            ASSERT_NE(first, second);
-
-            land.mArmed = true;
-            ask(20);
-            ASSERT_TRUE(land.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
-
-            for (PreparedCell* const lent : { first, second })
-            {
-                supply.giveBack().mCells.push_back(lent);
-                EXPECT_EQ(Testing::allocationsIn([&] { supply.publish(); }), 0u);
-                EXPECT_TRUE(supply.giveBack().empty()) << "a cell given back waited for the reader";
-            }
-
-            land.mLetGo.release();
-            PreparedCell* const third = adopt();
-            ASSERT_NE(third, nullptr);
-            EXPECT_NE(third, first) << "read into a cell the reader had not been given back";
-            EXPECT_NE(third, second);
-
-            ask(30);
-            PreparedCell* const fourth = adopt();
-            ask(40);
-            PreparedCell* const fifth = adopt();
-            ASSERT_NE(fourth, nullptr);
-            ASSERT_NE(fifth, nullptr);
-            EXPECT_EQ((std::set<PreparedCell*>{ fourth, fifth }), (std::set<PreparedCell*>{ first, second }))
-                << "a cell given back was lost on its way";
-
-            for (PreparedCell* const lent : { third, fourth, fifth })
-                supply.giveBack().mCells.push_back(lent);
-            supply.publish();
-        }
-
-        /// **A world made again names what moved**: nothing for one world, and each field that moved in its order,
-        /// the worldspace and the mask here.
-        TEST(RtxCellWorldTest, aChangeNamesWhatMoved)
-        {
-            CellWorld from;
-            EXPECT_EQ(describeChange(from, from), "");
-            CellWorld to = from;
-            to.mWorldspace = ESM::RefId::stringRefId("sys::default");
-            to.mMask = 1u;
-            EXPECT_EQ(describeChange(from, to), "the worldspace, the mask");
-        }
-
-        /// **A read no band keeps as it ends is given back and never handed, and the reader reads on.** The thread is
-        /// held inside the eye's cell while the eye leaves for a cell ten away, past what the band keeps; let go, it
-        /// files the new band's cell and nothing of the old one.
-        TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn)
-        {
-            FakeLand land;
-            FewStatics storage;
-            HeldContent content;
-            CellSupply supply;
-            supply.follow(CellWorld{
-                .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
-                .mMask = ~0u,
-            });
-
-            // A band of the eye's cell alone.
-            const auto at = [&](const osg::Vec2i& cell) {
-                return CellTarget{ .mGrid = CellGrid(sCellSize),
-                    .mEye = osg::Vec3f((static_cast<float>(cell.x()) + 0.5f) * sCellSize,
-                        (static_cast<float>(cell.y()) + 0.5f) * sCellSize, 0.0f),
-                    .mBand = 0.25f * sCellSize,
-                    .mKept = 1.25f * sCellSize,
-                    .mGrassBand = 0.0f,
-                    .mGrassKept = 0.0f,
-                    .mPredicted = {},
-                    .mActiveGrid = {} };
-            };
-            CellsDropped dropped;
-            EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(0))) << "nothing asked, nothing on its way";
-            supply.retarget(at(osg::Vec2i(0, 0)), dropped);
-            ASSERT_TRUE(content.mEntered.try_acquire_for(Testing::sHandOverPatience)) << "the reader never read";
-            EXPECT_FALSE(supply.awaitFiledFor(std::chrono::milliseconds(1))) << "a read in hand, and none filed yet";
-            supply.retarget(at(osg::Vec2i(10, 0)), dropped);
-            EXPECT_TRUE(dropped.mCells.empty());
-            content.mLetGo.release();
-
-            // **A frame that waits is woken by the read it waits for**, well inside its patience.
-            EXPECT_TRUE(supply.awaitFiledFor(
-                std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
-            supply.awaitOwed(ReadKind::Cell);
-            std::vector<PreparedCell*> read;
-            std::vector<PreparedGrass*> grass;
-            supply.collectFiled(read, grass);
-            ASSERT_EQ(read.size(), 1u) << "the cell in hand was handed";
-            EXPECT_EQ(read[0]->mCell, osg::Vec2i(10, 0));
-            EXPECT_TRUE(grass.empty());
-            EXPECT_EQ(supply.adoptCell(), read[0]);
-            supply.giveBack().mCells.push_back(read[0]);
-            supply.publish();
-        }
-
-        /// **A model's room is counted where it stands: lent to a cell, then spare, never both.**
-        /// `reuse` keeps the buffers, so the room the tree grew to leaves the lent figure and
-        /// reappears whole in the spare one when its one holder gives it back.
-        /// **A filled model keeps the room it fills at least half of, and shrinks the rest to what it holds; a spare
-        /// keeps what the model left.** Hand-counted on the chains: a hundred reserved and a hundred held is kept;
-        /// fifty in the same hundred is exactly half and kept; forty is less than half and shrinks to forty, which is
-        /// what stops a model lent from holding the room of the largest model its spare ever held.
-        TEST(RtxPreparedModelTest, aFilledModelKeepsItsRoomOnlyWhereItFillsHalfOfIt)
-        {
-            for (const auto& [held, kept] : { std::pair{ 100u, 100u }, std::pair{ 50u, 100u }, std::pair{ 40u, 40u } })
-            {
-                PreparedModel model;
-                model.mChains.reserve(100);
-                model.mChains.resize(held);
-                ASSERT_EQ(model.mChains.capacity(), 100u) << "the room this starts from";
-                model.trimSlack();
-                EXPECT_EQ(model.mChains.size(), held) << "what it holds, kept";
-                EXPECT_EQ(model.mChains.capacity(), kept) << held << " of a hundred";
-
-                model.reuse();
-                EXPECT_TRUE(model.mChains.empty());
-                EXPECT_EQ(model.mChains.capacity(), kept) << "the spare keeps the room the trim left";
-            }
-        }
-
-        /// **A held cell reused for the next cell is that cell's from its first field**: every
-        /// scalar back at its default, every list empty with the room it grew, so a field added to
-        /// `HeldCell` is reset with no line of its own.
-        TEST(RtxHeldCellTest, aReusedCellKeepsItsRoomAndNothingOfTheLastCell)
-        {
-            HeldCell held;
-            held.mCell = osg::Vec2i(3, -2);
-            held.mShown = 5;
-            held.mLights.reserve(8);
-
-            held.reuse();
-            EXPECT_EQ(held.mCell, osg::Vec2i());
-            EXPECT_EQ(held.mShown, 0u);
-            EXPECT_TRUE(held.mLights.empty());
-            EXPECT_EQ(held.mLights.capacity(), 8u) << "the room the list grew was given back";
-        }
-
-        /// And a model the walk refused, which no cell holds, is counted as filed and never as lent.
-        /// **A model whose every reference stands at no number is not read at all**: the fern's one reference is
-        /// refused by its path before its model is asked for, where the model was read, filed with its parts and,
-        /// lent to no cell, never given back.
-        TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth)
-        {
-            FakeLand land;
-            FewStatics storage;
-            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
-            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
-            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0),
-                .mModel = "fern.nif",
-                .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) });
-            FewContent content;
-            CellReader reader(CellWorld{ .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
-
-            const ReaderMemory none = reader.measure();
-            EXPECT_EQ(none.mLentModels + none.mSpareModels, 0u);
-            EXPECT_EQ(none.mLentBytes + none.mSpareBytes, 0u);
-
-            PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
-            ASSERT_EQ(cell.mModels.size(), 1u);
-            ASSERT_EQ(cell.mRefusals.size(), 2u) << "the broken model, and the fern at no number";
-            EXPECT_EQ(cell.mRefusals[1].mName, "meshes/fern.nif");
-            EXPECT_EQ(cell.mRefusals[1].mWhy,
-                "a reference of it stands at a position, a rotation or a scale that is not a number");
-            PreparedModel& tree = *cell.mModels.front();
-            ASSERT_FALSE(tree.mParts.empty()) << "the sheet was read";
-            const std::size_t positions = tree.readingOf(tree.mParts.front()).mPositions.size();
-            ASSERT_GT(positions, 0u);
-
-            const ReaderMemory lent = reader.measure();
-            EXPECT_EQ(lent.mLentModels, 1u);
-            EXPECT_EQ(lent.mSpareModels, 0u);
-            EXPECT_EQ(lent.mFiledModels, 1u) << "the broken model, which no cell holds, and never the fern";
-            EXPECT_EQ(lent.mLentBytes, tree.getRoomBytes());
-            EXPECT_EQ(lent.mSpareBytes, 0u);
-            // What it fills of the room: its positions among it, and never past the room.
-            EXPECT_EQ(lent.mLentContentBytes, tree.getContentBytes());
-            EXPECT_GE(lent.mLentContentBytes, positions * sizeof(osg::Vec3f));
-            EXPECT_LE(lent.mLentContentBytes, lent.mLentBytes);
-            EXPECT_LE(lent.mFiledContentBytes, lent.mFiledBytes);
-
-            reader.giveBack(tree);
-            reader.giveBack(cell);
-
-            const ReaderMemory spare = reader.measure();
-            EXPECT_EQ(spare.mLentModels, 0u);
-            EXPECT_EQ(spare.mSpareModels, 1u);
-            EXPECT_EQ(spare.mFiledModels, 1u);
-            EXPECT_EQ(spare.mFiledBytes, lent.mFiledBytes);
-            EXPECT_EQ(spare.mLentBytes, 0u);
-            EXPECT_EQ(spare.mSpareBytes, lent.mLentBytes) << "the spare keeps the room the lent model grew to";
-            EXPECT_EQ(spare.mLentContentBytes, 0u) << "a spare holds no model";
-            EXPECT_EQ(spare.mFiledContentBytes, lent.mFiledContentBytes);
-        }
-
-        /// **A model the walk refuses costs the reader nothing it keeps.** The reference is left
-        /// out and named, as `CellReader::read` promises, and the spare the attempt was made in
-        /// goes back to the pool: read again, the cell takes no second spare and the template is
-        /// held by nothing. Before `Spares::take` took the fill, every read of a cell naming such a
-        /// model lost one spare, each holding the template.
-        TEST(RtxCellReaderTest, aModelTheWalkRefusesLeavesNoSpareTakenAndNoTemplateHeld)
-        {
-            FakeLand land;
-            FewStatics storage;
-            storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face" });
-            ShortMorph content;
-
-            CellReader reader(CellWorld{ .mStorage = &storage,
-                .mGround = &land,
-                .mContent = &content,
-                .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
-
-            const std::int32_t held = content.mFace->referenceCount();
-            for (std::int32_t pass = 0; pass < 3; ++pass)
-            {
-                PreparedCell& cell = reader.read(osg::Vec2i(0, 0), {});
-                EXPECT_TRUE(cell.mModels.empty()) << "a model the walk refused was named";
-                EXPECT_TRUE(cell.mRefs.empty());
-                reader.giveBack(cell);
-
-                EXPECT_EQ(content.mFace->referenceCount(), held)
-                    << "read " << pass + 1 << " kept a hold on the template";
-            }
         }
     }
 }

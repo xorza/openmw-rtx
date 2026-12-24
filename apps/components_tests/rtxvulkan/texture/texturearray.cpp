@@ -3,6 +3,7 @@
 #include <bit>
 #include <chrono>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -26,17 +27,18 @@
 #include <components/rtx/renderer/residencyop.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/stagingring.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
+#include <components/rtxvulkan/device/queue/stagingring.hpp>
 #include <components/rtxvulkan/texture/groundcompositepass.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
@@ -47,8 +49,72 @@ namespace Rtx
 {
     namespace
     {
-        struct RtxTextureArrayTest : Testing::DeviceTest
+        class RtxTextureArrayTest : public Testing::DeviceTest
         {
+        protected:
+            /// What every array of a test is made over, made before it and gone after it.
+            struct Ground
+            {
+                explicit Ground(Device& device)
+                    : mLayout(TextureArray::describeLayout(device))
+                    , mPasses(device)
+                    , mRooms(device)
+                    , mArena(device)
+                    , mStander(mArena)
+                {
+                }
+
+                Ground(const Ground&) = delete;
+                Ground& operator=(const Ground&) = delete;
+                ~Ground() = default;
+
+                SetLayout mLayout;
+                TexturePasses mPasses;
+                TextureArrival mRooms;
+                Testing::ArenaDevice mArena;
+                Testing::SceneStander mStander;
+            };
+
+            void SetUp() override
+            {
+                Testing::DeviceTest::SetUp();
+                mGround.emplace(getDevice());
+            }
+
+            void TearDown() override
+            {
+                mGround.reset();
+                Testing::DeviceTest::TearDown();
+            }
+
+            /// An array of `count` slots, its first writes run.
+            std::unique_ptr<TextureArray> makeArray(const std::uint32_t count, const std::uint32_t anisotropy = 1)
+            {
+                Batch setup(getPool());
+                auto made = std::make_unique<TextureArray>(
+                    getDevice(), setup, mGround->mLayout, mGround->mPasses, mGround->mRooms, count, anisotropy);
+                setup.flush();
+                return made;
+            }
+
+            /// The operations that stand `arrived` in the world's scene, valid until the next call.
+            std::span<const ResidencyOp> operationsFor(const std::span<const TextureData> arrived)
+            {
+                return mGround->mStander.operationsFor(mGround->mArena, SceneSlot::world(), arrived);
+            }
+
+            /// Records `ops` on `textures` into `batch`, which rides the next submit.
+            void execute(TextureArray& textures, Batch& batch, const std::span<const ResidencyOp> ops)
+            {
+                textures.execute(TextureArray::Executing{ .mBatch = batch,
+                                     .mPasses = mGround->mPasses,
+                                     .mArrival = mGround->mRooms,
+                                     .mArena = getDevice().getContent() },
+                    ops);
+                mGround->mStander.handedOver(DeviceEpoch{ .mValue = getDevice().getTimeline().getNext() });
+            }
+
+            std::optional<Ground> mGround;
         };
 
         /// Pays what `slot`'s set owes, its texel words through a batch flushed here.
@@ -69,21 +135,8 @@ namespace Rtx
             Device& device = getDevice();
             CommandPool& pool = getPool();
 
-            const SetLayout layout = TextureArray::describeLayout(device);
-            const TexturePasses passes(device);
-            TextureArrival rooms(device);
-            Batch setup(pool);
-            Testing::ArenaDevice arena(device);
-            Testing::SceneStander stander(arena);
-            TextureArray textures(device, setup, layout, passes, rooms, 2);
-            setup.flush();
-            const auto stand = [&](Batch& batch, const TextureData& arrived) {
-                textures.execute(
-                    TextureArray::Executing{
-                        .mBatch = batch, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-                    stander.operationsFor(arena, SceneSlot::world(), std::span(&arrived, 1)));
-                stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
-            };
+            const std::unique_ptr<TextureArray> held = makeArray(2);
+            TextureArray& textures = *held;
 
             // An arrival, owed to every set and paid before either is bound: a set is handed out
             // only once `sync` has written what it owes. Ahead of the hold, because a flush behind
@@ -91,7 +144,7 @@ namespace Rtx
             const std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
             const TextureData arrived = Testing::describeTexel(white, TextureIndex(0));
             Batch arrival(pool);
-            stand(arrival, arrived);
+            execute(textures, arrival, operationsFor(std::span(&arrived, 1)));
             arrival.flush();
             Testing::expectAssertDies([&] { static_cast<void>(textures.getSet(FrameSlot{ 0 })); },
                 "a texture set sampled before `sync` paid what it owes");
@@ -107,7 +160,7 @@ namespace Rtx
             // write once that set is free. Deferred, so it rides ahead of the held submit.
             const TextureData second = Testing::describeTexel(white, TextureIndex(1));
             Batch secondArrival(pool);
-            stand(secondArrival, second);
+            execute(textures, secondArrival, operationsFor(std::span(&second, 1)));
             secondArrival.defer();
             const std::uint64_t bound = hold.submit(std::move(binding));
 
@@ -136,12 +189,8 @@ namespace Rtx
             Device& device = getDevice();
             CommandPool& pool = getPool();
 
-            const SetLayout layout = TextureArray::describeLayout(device);
-            const TexturePasses passes(device);
-            TextureArrival rooms(device);
-            Batch setup(pool);
-            TextureArray textures(device, setup, layout, passes, rooms, 1, 1);
-            setup.flush();
+            const std::unique_ptr<TextureArray> held = makeArray(1);
+            TextureArray& textures = *held;
             syncSet(textures, pool, FrameSlot{ 0 });
             syncSet(textures, pool, FrameSlot{ 1 });
 
@@ -168,15 +217,9 @@ namespace Rtx
         {
             Device& device = getDevice();
             CommandPool& pool = getPool();
-            const SetLayout layout = TextureArray::describeLayout(device);
-            const TexturePasses passes(device);
-            TextureArrival rooms(device);
             constexpr std::uint32_t sFiles = 6;
-            Batch setup(pool);
-            Testing::ArenaDevice arena(device);
-            Testing::SceneStander stander(arena);
-            TextureArray textures(device, setup, layout, passes, rooms, sFiles);
-            setup.flush();
+            const std::unique_ptr<TextureArray> held = makeArray(sFiles);
+            TextureArray& textures = *held;
             device.waitIdle();
             const std::uint64_t finished = device.getTimeline().getKnownFinished();
             pool.getStaging().releaseThrough(finished, finished);
@@ -189,15 +232,11 @@ namespace Rtx
             for (std::uint32_t slot = 0; slot < sFiles; ++slot)
                 arrived[slot].mSlot = TextureIndex(slot);
 
-            const std::span<const ResidencyOp> ops = stander.operationsFor(arena, SceneSlot::world(), arrived);
+            const std::span<const ResidencyOp> ops = operationsFor(arrived);
             const std::size_t blocks = pool.getStaging().getBlockCount();
             Batch arrival(pool);
-            textures.execute(
-                TextureArray::Executing{
-                    .mBatch = arrival, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-                ops);
+            execute(textures, arrival, ops);
             arrival.flush();
-            stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
             EXPECT_EQ(textures.getHeld().mCount, sFiles);
             EXPECT_LE(pool.getStaging().getBlockCount() - blocks, 4u) << "the load's staging grew past the kept size";
         }
@@ -230,7 +269,7 @@ namespace Rtx
         {
             Device& device = getDevice();
             CommandPool& pool = getPool();
-            const TexturePasses passes(device);
+            const TexturePasses& passes = mGround->mPasses;
             Testing::TestTexture file;
             Testing::paintLevels(file, 64, 64, 7, "normal map");
             for (std::size_t at = 0; at < file.mBytes.size(); at += 4)
@@ -247,10 +286,11 @@ namespace Rtx
                 arrival.record(batch, passes, nullptr);
                 batch.flush();
             };
-            const auto spreadOf = [](const Texture& texture) {
+            const auto spreadOf = [&](const Texture& texture) {
                 std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
                 for (std::uint32_t level = 0; level < levels.size(); ++level)
-                    texture.getCompanion().read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                    readImage(
+                        device, texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
                 return levels;
             };
 
@@ -304,22 +344,12 @@ namespace Rtx
         {
             Device& device = getDevice();
             CommandPool& pool = getPool();
-            const SetLayout layout = TextureArray::describeLayout(device);
-            const TexturePasses passes(device);
-            TextureArrival rooms(device);
-            Batch setup(pool);
-            Testing::ArenaDevice arena(device);
-            Testing::SceneStander stander(arena);
-            TextureArray textures(device, setup, layout, passes, rooms, 1);
-            setup.flush();
-            const auto execute = [&](std::span<const ResidencyOp> ops) {
-                Batch batch(pool);
-                textures.execute(
-                    TextureArray::Executing{
-                        .mBatch = batch, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-                    ops);
+            const std::unique_ptr<TextureArray> held = makeArray(1);
+            TextureArray& textures = *held;
+            const auto run = [&](const std::span<const ResidencyOp> ops) {
+                Batch batch(getPool());
+                execute(textures, batch, ops);
                 batch.flush();
-                stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
             };
 
             EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
@@ -333,14 +363,13 @@ namespace Rtx
             Testing::paintLevels(file, 64, 64, 7, "file");
             file.mData.mSlot = TextureIndex(0);
             file.mData.mWant = 1;
-            const std::span<const ResidencyOp> arrived
-                = stander.operationsFor(arena, SceneSlot::world(), std::span(&file.mData, 1));
+            const std::span<const ResidencyOp> arrived = operationsFor(std::span(&file.mData, 1));
             ASSERT_EQ(arrived.size(), 1u);
             StandImage tight = std::get<StandImage>(arrived[0]);
             tight.mBytes = Texture::price(device, Texture::shapeOf(file.mData, 1))->mBytes - 1;
             Testing::expectAssertDies(
-                [&] { execute(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives");
-            execute(arrived);
+                [&] { run(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives");
+            run(arrived);
             EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(32, 32));
             EXPECT_EQ(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
             EXPECT_EQ(textures.getHeld().mCount, 1u);
@@ -354,18 +383,17 @@ namespace Rtx
             ASSERT_GT(bytesFrom(1), bytesFrom(2));
 
             // A lowering names the slot it stood in, and copies on the device into another.
-            const std::span<const ResidencyOp> stood = stander.operationsFor(arena, SceneSlot::world(), {});
+            const std::span<const ResidencyOp> stood = operationsFor({});
             ASSERT_TRUE(stood.empty());
             TextureData lowered = file.mData;
             lowered.mWant = 2;
-            const std::span<const ResidencyOp> restood
-                = stander.operationsFor(arena, SceneSlot::world(), std::span(&lowered, 1));
+            const std::span<const ResidencyOp> restood = operationsFor(std::span(&lowered, 1));
             ASSERT_EQ(restood.size(), 1u);
             StandImage lowering = std::get<StandImage>(restood[0]);
             lowering.mFromLevel = 1;
             lowering.mLevel = 2;
             lowering.mTexels = nullptr;
-            execute(std::span<const ResidencyOp>(std::vector<ResidencyOp>{ lowering }));
+            run(std::span<const ResidencyOp>(std::vector<ResidencyOp>{ lowering }));
             EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(16, 16));
             EXPECT_EQ(textures.getHeld().mCount, 1u);
             EXPECT_EQ(textures.getHeld().mBytes, bytesFrom(2));
@@ -373,11 +401,10 @@ namespace Rtx
 
             const std::vector<ResidencyOp> elsewhere{ DropImage{
                 .mTexture = TextureIndex(0), .mFrom = *lowering.mFrom } };
-            Testing::expectAssertDies(
-                [&] { execute(elsewhere); }, "a texture dropped from another slot than it stands in");
+            Testing::expectAssertDies([&] { run(elsewhere); }, "a texture dropped from another slot than it stands in");
             const std::vector<ResidencyOp> drop{ DropImage{
                 .mTexture = TextureIndex(0), .mFrom = lowering.mTo.mSlot } };
-            execute(drop);
+            run(drop);
             EXPECT_NE(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
             EXPECT_EQ(textures.getHeld().mCount, 0u);
             EXPECT_EQ(textures.getHeld().mBytes, 0u);
@@ -401,22 +428,22 @@ namespace Rtx
                     .mHeight = extent,
                     .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) })
                                                     ->mBytes;
-            const VkDeviceSize canvasBytes = priceCanvas().standing() + priceBlocks().standing();
-            execute(stander.operationsFor(arena, SceneSlot::world(), std::span(&composite, 1)));
+            const VkDeviceSize canvas = canvasBytes() + canvasBlockBytes();
+            run(operationsFor(std::span(&composite, 1)));
             EXPECT_EQ(textures.getHeld().mCount, 1u);
             EXPECT_EQ(textures.getHeld().mBytes, compositeBytes);
             EXPECT_EQ(textures.getHeld().mBySource.mGroundComposites, compositeBytes);
             EXPECT_EQ(textures.getHeld().mBySource.mGroundGloss, 0u);
-            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvasBytes);
+            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvas);
 
             constexpr std::array<TextureIndex, 1> gone{ TextureIndex(1) };
-            execute(stander.operationsFor(arena, SceneSlot::world(), {}, gone));
+            run(mGround->mStander.operationsFor(mGround->mArena, SceneSlot::world(), {}, gone));
             EXPECT_EQ(textures.getHeld().mCount, 0u);
             EXPECT_EQ(textures.getHeld().mBySource.mGroundComposites, 0u);
-            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvasBytes);
+            EXPECT_EQ(textures.getHeld().mCanvasBytes, canvas);
 
             syncSet(textures, pool, FrameSlot{});
-            const GroundCompositePass ground(device, layout);
+            const GroundCompositePass ground(device, mGround->mLayout);
             Batch bake(pool);
             EXPECT_FALSE(
                 textures.bakeComposites(bake.getCommands(), ground, FrameSlot{}, Shaders::GpuTables{}, nullptr));

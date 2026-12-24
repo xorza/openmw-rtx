@@ -11,10 +11,10 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/pipelinecache.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 
 #include "rendererprobe.hpp"
 
@@ -235,6 +235,17 @@ namespace Rtx::Testing
 
         void TearDown() override;
 
+        /// A texture of the interface and a picture's scene, **given back as the test ends**, however it ends: the
+        /// binary's renderer outlives the test and asserts as it goes that it holds none, which hid every failure
+        /// after a test that ended before its drop. Dropped here by a test that asks what the drop does.
+        GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height);
+        void dropGuiTexture(GuiSlot texture);
+        SceneSlot addViewScene();
+        void dropViewScene(SceneSlot scene);
+
+        /// Waits every frame in flight out and lets its report go.
+        void drain();
+
         /// Drops whatever `renderer` is holding, so a test starts with nothing against it.
         ///
         /// **For a fixture with a renderer of its own**: each one owns its instance and so its own
@@ -250,5 +261,7 @@ namespace Rtx::Testing
     private:
         RunProfile mMade;
         std::vector<std::string> mErrors;
+        std::vector<GuiSlot> mTextures;
+        std::vector<SceneSlot> mViewScenes;
     };
 }

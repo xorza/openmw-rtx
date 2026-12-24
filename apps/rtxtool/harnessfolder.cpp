@@ -4,8 +4,9 @@
 #include <string_view>
 
 #include <components/files/conversion.hpp>
-#include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
+
+#include "linerefused.hpp"
 
 namespace RtxTool
 {
@@ -41,9 +42,9 @@ namespace RtxTool
         if (!named.empty())
         {
             if (source)
-                throw Rtx::InputError("--shaders names a set, and --shader-source the build's own with its source");
+                throw LineRefused("--shaders names a set, and --shader-source the build's own with its source");
             if (census)
-                throw Rtx::InputError(
+                throw LineRefused(
                     "--shaders names a set that counts nothing, and this verb reads the census's modules");
             mName = Files::pathToUnicodeString(named.filename());
             mFolder.emplace(named, false);

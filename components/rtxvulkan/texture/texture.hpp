@@ -27,14 +27,14 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/readstamp.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/descriptorsets.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
-#include <components/rtxvulkan/device/readstamp.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 
 #include "texturearrival.hpp"
 
@@ -174,8 +174,7 @@ namespace Rtx
         /// (`TEXTURE_WRAP_SHIFT`).
         TextureWrap getWrap() const { return mWrap; }
 
-        /// What the texture keeps on the device, its companion included: `TextureCost::standing` of what it was made
-        /// as.
+        /// What the texture keeps on the device, its companion included.
         VkDeviceSize getBytes() const { return mBytes; }
 
     private:
@@ -203,7 +202,7 @@ namespace Rtx
         TextureSourceBytes mBySource;
 
         /// The canvases the scene's composites are baked on and the blocks they are encoded through, beside the slots
-        /// (`priceCanvas`, `priceBlocks`): nought until the first composite stands.
+        /// (`canvasBytes`, `canvasBlockBytes`): nought until the first composite stands.
         VkDeviceSize mCanvasBytes = 0;
     };
 
@@ -229,7 +228,8 @@ namespace Rtx
         TextureArray(const Device& device, Batch& batch, const SetLayout& layout, const TexturePasses& passes,
             TextureArrival& arrival, std::uint32_t slots, std::uint32_t anisotropy = 1);
 
-        /// The shape of every set an array here holds: three bindless arrays, partially bound and updated after bind.
+        /// The shape of every set an array here holds: the bindless array and its companions', partially bound and
+        /// updated after bind.
         static SetLayout describeLayout(const Device& device);
 
         /// What one `execute` is of: the batch and the arrival it records into, the arena whose memory the slots
@@ -292,9 +292,6 @@ namespace Rtx
         /// What the array actually stands.
         const TexturesHeld& getHeld() const { return mHeld; }
 
-        /// The most texels a side the device takes of every image a texture is made as.
-        std::uint32_t getSideLimit() const { return mSideLimit; }
-
     private:
         /// One slot of the array: the texture standing in it, or none, and it draws the stand-in, which stands once
         /// beside the array for every slot that does.
@@ -339,8 +336,6 @@ namespace Rtx
         static void queueWrite(VkDescriptorSet set, std::uint32_t binding, std::uint32_t element, VkDescriptorType type,
             const VkDescriptorImageInfo& image, std::vector<VkDescriptorImageInfo>& images,
             std::vector<VkWriteDescriptorSet>& writes);
-
-        /// Grows the array to reach `slot`, and refuses one past what the binding holds.
 
         const Device& mDevice;
 

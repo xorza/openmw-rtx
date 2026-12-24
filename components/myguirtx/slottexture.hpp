@@ -77,9 +77,9 @@ namespace MyGUIRtx
         Rtx::GuiRegion whole() const;
 
         /// Sends `image`, the slot's size, as the whole of it at four bytes a pixel. One `memcpy`
-        /// where the image already is that, and a pixel at a time where it is not:
-        /// `osg::Image::getColor` is the only thing that reads every format OpenSceneGraph loads,
-        /// and it is a virtual call and a `Vec4f` per pixel.
+        /// where the image already is that; by its bytes, its widened texels or its blocks, as the core reads them,
+        /// where it is a format the core knows; and by `osg::Image::getColor`, a virtual call and a `Vec4f` a pixel,
+        /// for what is left.
         void sendImage(const osg::Image& image);
 
         Rtx::GuiRenderer& mRenderer;

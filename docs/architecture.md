@@ -253,6 +253,9 @@ What of the content stands on the device, decided in the core (`Rtx::Residency`)
 - **A texture slot is room the content never reaches, and not a budget** (`TEXTURE_SLOTS`), by the user's decision:
   memory is residency's, and the array holds seven times the most a Repack-sized land names
   (`research/2026-11-24-texture-slots-by-reach.md`). Refused: 8192, which that land overflows.
+- **A lack belongs to the hand-over of one scene** (`SceneLack`), and a picture waits on its own scene's alone
+  (`Residency::isSettled`): a covered world waited on what the inventory doll lacked, which that wait never hands over.
+  Refused: one count over every scene, filtered by each reader that remembers to.
 - **A sprite's light bake is planned as one with its source**. Refused: the bake planned after its source, which
   starved it.
 - **Texels come from a feed, taken in the order asked** (`TextureFeed`, `TextureHands`), so two processes stand one
@@ -754,7 +757,7 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 |-------------|-------------------------------------------------------------------------------------------------------|
 | `shaders/`  | the GLSL, by the folder of the pass that dispatches it; `lib/` shared, `shared/` the backend's headers |
 | `spirv/`    | the pinning and the kernel digest, a library the build runs                                           |
-| `device/`   | the instance, the device, the timeline, the graveyard; `memory/` for buffers and images               |
+| `device/`   | the device in four folders: `bringup/`, `memory/`, `queue/` and `diagnostics/`, in that order         |
 | `pipeline/` | compute, graphics and ray tracing pipelines, and how a dispatch is sized                              |
 | `frame/`    | the G-buffer a frame is traced into, its steps, and the digests and kept texels a test reads          |
 | `texture/`  | the bindless array and the passes a texture is made with as it arrives                                |
@@ -768,6 +771,11 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 
 ### The device
 
+- **The device's folders have an order of their own**: what it is and how it is asked, the memory it holds, what the
+  queue runs and lets go of, and what it says of itself. `Device` is declared in the first, over parts it names by
+  forward declaration alone, and defined over all four, in `device.cpp`: everything holds the device, and it makes the
+  parts of every folder. What a lower folder needs of a later one is a free function it declares and the later one
+  defines, as a handle's burial is. Refused: one folder, whose memory and queue included each other.
 - **The device holds the queue, the command pool, the `Timeline` and the `Graveyard`.** The timeline is the one clock,
   never read by the host on the frame path; the graveyard keeps what a submit may still read until the timeline passes
   it. Refused: a destroyer thread, its destroys measured cheap (`research/2026-10-22-crossing-worst-frames.md`).
@@ -786,11 +794,15 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
   tests' second devices would call through.
 - **The pipeline cache is a file named for the driver and the shaders**, checked by a header of its own before the
   driver sees it, written whole or not at all.
-- **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`).
+- **Buffer markers in every build, NVIDIA's checkpoints on request** (`OPENMW_RTX_BREADCRUMBS`): the core asks for
+  breadcrumbs, and the backend keeps the record that costs nothing whatever it is asked.
 - **An owner of device objects buries them in one order, its destructor's**, and its move assignment is the destructor
   and then the move constructor (`takeOver`). Refused: a defaulted assignment, which ends members in the reverse order.
 - **`FrameRing` keeps two frames in flight.** The swapchain is made again once the drawable settles, and present fences
-  are taken in either spelling of the extension, never both, as DXVK takes them.
+  are taken in either spelling of the extension, never both, as DXVK takes them. Each spelling needs its own instance
+  half ([EXT](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_swapchain_maintenance1.html),
+  [KHR](https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_swapchain_maintenance1.html)), so the instance
+  enables both where it can and the device settles on one.
 
 ### Device memory
 
@@ -1047,6 +1059,11 @@ the composite. Every ray is a ray query.
 - **The lamps' draw is two strata, their visibility one fraction**: the lamps the tile's rays reached most the frame
   before and the rest, as Unreal's MegaLights guides its samples, weighed by Heitz et al. 2018's ratio estimator.
   Refused: a bit field a stratum; ReSTIR's reuse with visibility (`research/2026-11-13-lamp-strata.md`).
+- **A held lamp's ray counts by its share of the light over its odds** (`HeldLamps::mWeight`): a glossy surface draws
+  a lamp by its highlight too, and what the ray found stopped is of the diffuse light alone. A draw's share may so stand
+  below nought, held over one span a frame (`packLampedShare`). Refused: the share clamped a draw, biased; a scale a
+  pixel, which the denoiser's neighbours read by their own and light a lone lamp's shadow with; the diffuse light alone
+  as the odds, whose highlights are fireflies; a second lamp and ray, dearer.
 - **8x4 invocations at 32 lanes**, AMD's advice for ray queries on RDNA.
 - **Every store of an image or float goes through the census** (`lib/census.glsl`): the harness's modules count each
   NaN or infinity a module stores, which `check` asserts away; the game's modules carry none.
@@ -1182,6 +1199,11 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   session and standing of huge pages, and takes the lower median of its legs, a figure some leg measured
   ([`statistics.median_low`](https://docs.python.org/3/library/statistics.html#statistics.median_low)). Refused: every
   leg tabled as one switch's difference; the mean of the middle two.
+- **A run's record carries its premises, and `benchab.py` refuses two sides that differ in one**, as Google Benchmark
+  writes a run's [context](https://github.com/google/benchmark/blob/main/docs/user_guide.md) beside its results; the
+  refusal is ours. Refused: the report and the record each listing them by hand, which came apart.
+- **A stop goes on from the one before only where that one was measured** (`RunSequence::followsMeasured`). Refused: the
+  plan's word for it, which says nothing of a leg that was not flown.
 - **A tour's column is covered by a frame that lacks nothing, whether or not content arrived on it**
   (`Rtx::WorldLack`), by the user's decision. Refused: the frame a stop measures after, which a column whose stream
   never idled never showed (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).

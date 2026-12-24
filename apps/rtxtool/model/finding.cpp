@@ -15,7 +15,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
+#include "hourdescription.hpp"
+#include "placefigures.hpp"
 #include "stopdescription.hpp"
 
 namespace RtxTool
@@ -26,29 +27,29 @@ namespace RtxTool
         {
             FindingKind mKind;
             std::string_view mName;
-            bool mFault;
+            FindingVerdict mVerdict;
             FindingPlaced mPlaced;
         };
 
         constexpr std::array<KindRow, static_cast<std::size_t>(FindingKind::Count)> sKinds{ {
-            { FindingKind::NotFinite, "not-finite", true, FindingPlaced::First },
-            { FindingKind::Refused, "refused", true, FindingPlaced::First },
-            { FindingKind::CheckFailed, "check", true, FindingPlaced::First },
-            { FindingKind::LogError, "log-error", true, FindingPlaced::First },
-            { FindingKind::Outrun, "outrun", true, FindingPlaced::First },
-            { FindingKind::LegFailed, "leg-failed", true, FindingPlaced::First },
-            { FindingKind::Hitch, "hitch", false, FindingPlaced::Worst },
-            { FindingKind::SlowFrames, "slow-frames", false, FindingPlaced::Worst },
-            { FindingKind::LogWarning, "log-warning", false, FindingPlaced::First },
-            { FindingKind::Growth, "growth", false, FindingPlaced::First },
-            { FindingKind::Starved, "starved", false, FindingPlaced::First },
-            { FindingKind::StandInDrawn, "stand-in", false, FindingPlaced::First },
-            { FindingKind::BelowWant, "below-want", false, FindingPlaced::First },
-            { FindingKind::Pop, "pop", true, FindingPlaced::First },
-            { FindingKind::LateStand, "late-stand", false, FindingPlaced::First },
-            { FindingKind::LevelStep, "level-step", false, FindingPlaced::First },
-            { FindingKind::HeldAtCrossing, "held-at-crossing", false, FindingPlaced::Worst },
-            { FindingKind::Mark, "mark", false, FindingPlaced::First },
+            { FindingKind::NotFinite, "not-finite", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::Refused, "refused", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::CheckFailed, "check", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::LogError, "log-error", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::Outrun, "outrun", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::LegFailed, "leg-failed", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::Hitch, "hitch", FindingVerdict::Cost, FindingPlaced::Worst },
+            { FindingKind::SlowFrames, "slow-frames", FindingVerdict::Cost, FindingPlaced::Worst },
+            { FindingKind::LogWarning, "log-warning", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::Growth, "growth", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::Starved, "starved", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::StandInDrawn, "stand-in", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::BelowWant, "below-want", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::Pop, "pop", FindingVerdict::Fault, FindingPlaced::First },
+            { FindingKind::LateStand, "late-stand", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::LevelStep, "level-step", FindingVerdict::Cost, FindingPlaced::First },
+            { FindingKind::HeldAtCrossing, "held-at-crossing", FindingVerdict::Cost, FindingPlaced::Worst },
+            { FindingKind::Mark, "mark", FindingVerdict::Mark, FindingPlaced::First },
         } };
 
         static_assert(
@@ -99,9 +100,18 @@ namespace RtxTool
         return std::nullopt;
     }
 
-    bool isFault(const FindingKind kind)
+    FindingVerdict verdictOf(const FindingKind kind)
     {
-        return rowOf(kind).mFault;
+        return rowOf(kind).mVerdict;
+    }
+
+    std::string listFindingKinds(const FindingVerdict verdict)
+    {
+        std::string list;
+        for (const KindRow& row : sKinds)
+            if (row.mVerdict == verdict)
+                list += std::format("{}{}", list.empty() ? "" : ", ", row.mName);
+        return list;
     }
 
     FindingPlaced placedOf(const FindingKind kind)
@@ -124,7 +134,7 @@ namespace RtxTool
 
     bool FindingTable::hasRoom(const FindingKind kind) const
     {
-        const std::size_t held = isFault(kind) ? mFaults : mFindings.size() - mFaults;
+        const std::size_t held = verdictOf(kind) == FindingVerdict::Fault ? mFaults : mFindings.size() - mFaults;
         return held < sMost;
     }
 
@@ -154,7 +164,7 @@ namespace RtxTool
             mDropped[static_cast<std::size_t>(kind)] += met.mTimes;
             return;
         }
-        mFaults += isFault(kind) ? 1 : 0;
+        mFaults += verdictOf(kind) == FindingVerdict::Fault ? 1 : 0;
         mIndex[static_cast<std::size_t>(kind)].emplace(detail, static_cast<std::uint32_t>(mFindings.size()));
         mFindings.push_back(Finding{ .mKind = kind,
             .mDetail = std::string(detail),
@@ -181,7 +191,8 @@ namespace RtxTool
     {
         for (const KindRow& row : sKinds)
         {
-            const bool fails = row.mFault || std::ranges::find(failOn, row.mKind) != failOn.end();
+            const bool fails
+                = row.mVerdict == FindingVerdict::Fault || std::ranges::find(failOn, row.mKind) != failOn.end();
             const bool met = getDropped(row.mKind) > 0 || std::ranges::any_of(mFindings, [&](const Finding& finding) {
                 return finding.mKind == row.mKind && !finding.mExpected;
             });
@@ -254,7 +265,7 @@ namespace RtxTool
         {
             if (finding.mExpected)
                 return 2;
-            return isFault(finding.mKind) ? 0 : 1;
+            return verdictOf(finding.mKind) == FindingVerdict::Fault ? 0 : 1;
         }
     }
 

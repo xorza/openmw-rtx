@@ -16,8 +16,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 
 #include "presentfence.hpp"
 #include "surface.hpp"

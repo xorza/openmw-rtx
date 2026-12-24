@@ -16,9 +16,9 @@ namespace Rtx
         std::uint32_t mCellsToStand = 0;
         MissingResidents mMissing{};
 
-        /// Shown textures the feed deferred that stand nothing (`ResidencyReport::mDeferredTextures`): a stand-in
-        /// drawn, which a frame's report and a stop's wait count, and a change of cells leaves at nought, since no
-        /// wait of its brings memory.
+        /// Shown textures the feed deferred that stand nothing (`SceneLack::mDeferredTextures`): a stand-in drawn,
+        /// which a frame's report and a stop's wait count, and a change of cells leaves at nought, since no wait of its
+        /// brings memory.
         std::uint32_t mDeferred = 0;
 
         /// The hand-over brought something to the device (`SceneUpload::Kind`), which a still world's does not.
