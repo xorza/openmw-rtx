@@ -18,6 +18,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/files/conversion.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
@@ -104,7 +105,7 @@ namespace ContentStore
             testing::internal::CaptureStdout();
             EXPECT_FALSE(store.open(sKey, 0, 1).has_value());
             const std::string said = testing::internal::GetCapturedStdout();
-            EXPECT_NE(said.find(path.filename().string()), std::string::npos) << said;
+            EXPECT_NE(said.find(Files::pathToUnicodeString(path.filename())), std::string::npos) << said;
             EXPECT_TRUE(std::filesystem::exists(path));
             EXPECT_EQ(store.getStats().mRefused, 0u);
             EXPECT_EQ(store.getStats().mMissed, 2u);
