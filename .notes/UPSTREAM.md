@@ -520,6 +520,10 @@ and upstream's two Lua storage tests writing there.
   `SDLUtil::typesText` answers it, the keypad's digits typing with NumLock on as SDL's `hide_numpad` maps them,
   and any character's key typing, where `isprint` took `é` and its like for none and the key acted in the game too.
   Cost: a conflict with an upstream edit to `KeyboardManager::keyPressed`.
+- **A key's `symbol` in Lua was a stray byte past ASCII, and nothing past Latin-1** (the user's yes, 2026-12-24): a
+  script's `key.symbol == 'ö'` was never true, and Czech's `č` came empty, where `input.lua` promises any symbol that
+  can be represented. `SDLUtil::keySymbol` spells the character in UTF-8; an ASCII key's symbol is as it was. Cost: a
+  conflict with an upstream edit to `symbol` in `inputbindings.cpp`.
 - **The mouse's motion over a loading screen, a movie or a blocking message box came out as one frame's** (the
   user's yes, 2026-11-21, beside upstream #8483, which the fork's SDL3 does not show): SDL sums every motion until
   `SDL_GetRelativeMouseState` reads it, whatever events were flushed, and `MouseManager::update` read it only

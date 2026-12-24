@@ -33,5 +33,10 @@ namespace SDLUtil
     /// stand for the arrows and the keys around them (SDL's `hide_numpad`, `SDL_ConvertNumpadKeycode`). The keypad's
     /// operators type whatever NumLock says.
     bool typesText(SDL_Keycode key, SDL_Keymod mod);
+
+    /// The character `key` stands for with no modifier held, in UTF-8, or nothing for a key that stands for none, as an
+    /// arrow or a key of the keypad.
+    std::string keySymbol(SDL_Keycode key);
+
     SDL_Keycode myGuiKeyToSdl(MyGUI::KeyCode button);
 }

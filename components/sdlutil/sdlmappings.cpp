@@ -1,11 +1,14 @@
 #include "sdlmappings.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 
 #include <MyGUI_MouseButton.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_stdinc.h>
 
 namespace SDLUtil
 {
@@ -260,6 +263,16 @@ namespace SDLUtil
         return kc;
     }
 
+    namespace
+    {
+        /// Whether `key` is the Unicode code point of its character: SDL marks every other key code with one of the two
+        /// bits.
+        bool isCodePoint(SDL_Keycode key)
+        {
+            return (key & (SDLK_SCANCODE_MASK | SDLK_EXTENDED_MASK)) == 0;
+        }
+    }
+
     bool typesText(SDL_Keycode key, SDL_Keymod mod)
     {
         switch (key)
@@ -285,12 +298,22 @@ namespace SDLUtil
             default:
                 break;
         }
-        // Without these bits, a key code is a Unicode code point.
-        if ((key & (SDLK_SCANCODE_MASK | SDLK_EXTENDED_MASK)) != 0)
+        if (!isCodePoint(key))
             return false;
 
         const bool isControlCharacter = key < 0x20 || (key >= 0x7f && key < 0xa0);
         return !isControlCharacter;
+    }
+
+    std::string keySymbol(SDL_Keycode key)
+    {
+        if (key == SDLK_UNKNOWN || !isCodePoint(key))
+            return {};
+
+        // The most bytes a code point takes in UTF-8.
+        std::array<char, 4> bytes{};
+        const char* const end = SDL_UCS4ToUTF8(key, bytes.data());
+        return std::string(bytes.data(), static_cast<std::size_t>(end - bytes.data()));
     }
 
     SDL_Keycode myGuiKeyToSdl(MyGUI::KeyCode button)

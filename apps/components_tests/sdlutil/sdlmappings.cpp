@@ -63,6 +63,39 @@ namespace SDLUtil
             }
         }
 
+        /// **A key's symbol is its character in UTF-8**: one byte up to 0x7f, two up to 0x7ff, three up to 0xffff and
+        /// four past it, and nothing for a key that stands for no character.
+        TEST(SDLUtilMappingsTest, aKeysSymbolIsItsCharacterInUtf8)
+        {
+            struct Case
+            {
+                std::string_view mName;
+                SDL_Keycode mKey;
+                std::string_view mSymbol;
+            };
+            constexpr std::array cases{
+                Case{ "a", SDLK_A, "a" },
+                Case{ "Return", SDLK_RETURN, "\r" },
+                Case{ "Delete, 0x7f", SDLK_DELETE, "\x7f" },
+                Case{ "first of two bytes", 0x80, "\xc2\x80" },
+                Case{ "o with a diaeresis", 0xf6, "\xc3\xb6" },
+                Case{ "last Latin-1 character", 0xff, "\xc3\xbf" },
+                Case{ "c with a caron", 0x10d, "\xc4\x8d" },
+                Case{ "last of two bytes", 0x7ff, "\xdf\xbf" },
+                Case{ "first of three bytes", 0x800, "\xe0\xa0\x80" },
+                Case{ "first of four bytes", 0x10000, "\xf0\x90\x80\x80" },
+                Case{ "unknown", SDLK_UNKNOWN, "" },
+                Case{ "arrow up", SDLK_UP, "" },
+                Case{ "keypad 8", SDLK_KP_8, "" },
+                Case{ "left tab", SDLK_LEFT_TAB, "" },
+            };
+            for (const Case& expected : cases)
+            {
+                SCOPED_TRACE(expected.mName);
+                EXPECT_EQ(keySymbol(expected.mKey), expected.mSymbol);
+            }
+        }
+
         using FaceButtons = std::array<std::string, 4>;
 
         FaceButtons faceButtonNames(SDL_Gamepad* gamepad)
