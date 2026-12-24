@@ -18,8 +18,8 @@
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/platform/process.hpp>
+#include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
-#include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/preprocess/texelreads.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/framespend.hpp>

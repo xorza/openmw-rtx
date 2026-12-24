@@ -27,12 +27,15 @@
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+#include "cellholds.hpp"
 #include "cellrows.hpp"
 #include "groundadopter.hpp"
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "referenceword.hpp"
 #include "ringasks.hpp"
 #include "ringstanding.hpp"
+#include "stood.hpp"
 #include "worldaround.hpp"
 
 namespace Rtx

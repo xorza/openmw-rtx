@@ -57,11 +57,15 @@ target_sources(
         rtx/mirror/cells/cellplacer.cpp
         rtx/mirror/cells/cellrows.cpp
         rtx/mirror/cells/cellstreamer.cpp
+        rtx/mirror/cells/heldcell.cpp
         rtx/mirror/cells/materialsahead.cpp
         rtx/mirror/cells/predictedbands.cpp
         rtx/mirror/cells/read/cellgrid.cpp
+        rtx/mirror/cells/read/cellreader.cpp
+        rtx/mirror/cells/read/cellworld.cpp
         rtx/mirror/cells/read/groundreader.cpp
         rtx/mirror/cells/referenceword.cpp
+        rtx/mirror/cells/supply/cellsupply.cpp
         rtx/mirror/cells/supply/celltable.cpp
         rtx/mirror/drawableposer.cpp
         rtx/mirror/extractor/frozen.cpp
@@ -82,6 +86,7 @@ target_sources(
         rtx/mirror/released.cpp
         rtx/mirror/shading.cpp
         rtx/mirror/statereading.cpp
+        rtx/mirror/templates/preparedmodel.cpp
         rtx/mirror/templates/templatewalk.cpp
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp

@@ -14,7 +14,6 @@
 #include <osg/ref_ptr>
 
 #include <components/esm/refid.hpp>
-#include <components/rtx/mirror/cells/held.hpp>
 #include <components/terrain/buffercache.hpp>
 #include <components/terrain/world.hpp>
 
@@ -39,6 +38,7 @@ namespace Resource
 
 namespace Rtx
 {
+    struct HeldCell;
     class PredictedBands;
 }
 

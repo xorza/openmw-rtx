@@ -18,9 +18,9 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
+#include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
-#include <components/rtx/mirror/contentmemory.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>
 #include <components/rtx/mirror/mirrorpass.hpp>
 #include <components/rtx/mirror/pastroom.hpp>

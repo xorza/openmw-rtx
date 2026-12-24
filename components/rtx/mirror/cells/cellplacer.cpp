@@ -43,7 +43,10 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
-#include "held.hpp"
+#include "cellholds.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
+#include "stood.hpp"
 
 namespace Rtx
 {

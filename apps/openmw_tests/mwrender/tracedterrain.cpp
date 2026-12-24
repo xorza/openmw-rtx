@@ -33,6 +33,7 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/resource/sptfilemanager.hpp>
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/sceneutil/morphgeometry.hpp>

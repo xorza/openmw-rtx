@@ -16,53 +16,18 @@
 
 #include <components/esm3/refnum.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/common/runs.hpp>
 #include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/common/steadymap.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
-#include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-namespace osg
-{
-    class Drawable;
-    class StateSet;
-}
+#include "stood.hpp"
 
 namespace Rtx
 {
-    /// One thing the ring may stand in the top level: what it is, where, and the slot it holds
-    /// while it stands. The one shape a static and a cell's ground share, so one call stands
-    /// either and one call drops it.
-    struct Stood
-    {
-        MeshIndex mMesh = sNoRow;
-        MaterialIndex mMaterial = sNoRow;
-        WorldTransform mTransform;
-
-        /// Whether it is the model of a lamp that gives light, which the bounce takes no glow from
-        /// (`MeshInstance::mLampBody`).
-        bool mLampBody = false;
-
-        /// Whether it shows the face wound clockwise (`MeshInstance::mClockwise`).
-        bool mClockwise = false;
-
-        /// What it is in every run of the same content (`MeshInstance::mKey`): its reference and part, or its
-        /// cell for a ground.
-        std::uint32_t mKey = 0;
-
-        /// The slot it stands in, or none while the size rule, a script or the ring keeps it out.
-        PlacementIndex mSlot = sNoRow;
-
-        bool isStanding() const { return mSlot != sNoRow; }
-    };
-
     /// What the game says of one reference the ring holds, which the content files cannot: one a reference
     /// (`HeldReference::mState`), so its every placement and its lamp's light hear one word —
     /// `ReferenceWord::standsBy`.
@@ -135,16 +100,6 @@ namespace Rtx
 
     static_assert(
         sizeof(Placement) == 96, "a placement grew: tens of thousands stand a cell ring, held for the flight");
-
-    /// One part of a plant the ring may stand. No reference's word reaches it: no script names a reference of a
-    /// groundcover file, and the game moves none.
-    struct GrassPlacement
-    {
-        Stood mStood;
-
-        /// The modes its part is shown in — `PreparedPart::mModes`.
-        NightDayModes mModes;
-    };
 
     /// A placement whose part stands under a billboard (`PreparedPart::mTurns`), which `CellPlacer::place` turns to the
     /// eye on every walk: its slot in its cell's placements, the model and the part its transform is made again from
@@ -311,120 +266,5 @@ namespace Rtx
             reuseKeeping(*this, &HeldCell::mReferences, &HeldCell::mPlacements, &HeldCell::mTurned, &HeldCell::mModels,
                 &HeldCell::mLights, &HeldCell::mByRefNum, &HeldCell::mByGate, &HeldCell::mGround, &HeldCell::mAsks);
         }
-    };
-
-    /// A cell's groundcover the frame has adopted: a placement a part of a plant, stood all
-    /// together while the cell is within the groundcover's reach and dropped all together past it.
-    /// No size rule, no gate and no script: a plant is small everywhere, and no script names a
-    /// reference of a groundcover file. Its vectors are kept when it is dropped, as a cell's are.
-    struct HeldGrass
-    {
-        osg::Vec2i mCell;
-
-        std::vector<GrassPlacement> mPlacements;
-
-        /// Its placements that turn to the eye, by their slot ascending.
-        std::vector<TurnedPlacement> mTurned;
-
-        /// The materials its placements wear, each once, which it asks at the finest footprint for as long as it is
-        /// held: a plant stands within the groundcover's reach, which is near.
-        std::vector<MaterialAsk> mAsked;
-
-        std::vector<PreparedModel*> mModels;
-
-        /// Whether `mPlacements` stand, which `CellPlacer::place` decides on every walk.
-        bool mShown = false;
-
-        /// Empties it for the next cell, keeping the room every list grew.
-        void reuse()
-        {
-            assert(std::none_of(mPlacements.begin(), mPlacements.end(), [](const GrassPlacement& placement) {
-                return placement.mStood.isStanding();
-            }) && "a cell's grass reused with something still standing");
-
-            assert(mAsked.empty() && "a cell's grass reused with its asks still standing");
-            reuseKeeping(*this, &HeldGrass::mPlacements, &HeldGrass::mTurned, &HeldGrass::mModels, &HeldGrass::mAsked);
-        }
-    };
-
-    /// What the frame holds of the models and the images the reader lent it, and what it adopted
-    /// them as — the bookkeeping half of the cell ring. The count here is the frame's, and the
-    /// reader keeps one of its own, because it lends to cells the frame has not seen yet.
-    class CellHolds
-    {
-    public:
-        /// One part of a model as the scene holds it, and what it was adopted under — kept here
-        /// rather than read off the model at release, because a world that is detached lets go of
-        /// its models before the walk that could release them runs. Raw, because the identity maps
-        /// own both for as long as the holds stand.
-        struct AdoptedPart
-        {
-            MeshIndex mMesh = sNoRow;
-            MaterialIndex mMaterial = sNoRow;
-
-            const osg::Drawable* mDrawable = nullptr;
-            const osg::StateSet* mKey = nullptr;
-        };
-
-        /// A model the frame knows of: named by a cell it holds or by one the reader has handed
-        /// over and it has not adopted. The frame forgets a model when no cell of either kind
-        /// names it.
-        struct HeldModel
-        {
-            PreparedModel* mModel = nullptr;
-
-            /// Empty until the first cell naming the model is adopted.
-            std::vector<AdoptedPart> mParts;
-
-            /// Cells that name it, adopted or handed over and waiting.
-            std::uint32_t mNamed = 0;
-
-            /// Empties it for the next model, keeping the room its parts grew.
-            void reuse() { reuseKeeping(*this, &HeldModel::mParts); }
-        };
-
-        /// Room for every model a ring of cells names, made once.
-        CellHolds();
-
-        /// The entry for `model`, made where the frame knows of none. Good until the next model
-        /// the frame learns of, which may move every entry.
-        HeldModel& know(PreparedModel& model);
-
-        /// The entry for a model the frame knows of.
-        HeldModel& knownOf(const PreparedModel& model);
-
-        /// Adopts a model's parts into the scene, where a cell first stands it. One hold per part on
-        /// the mesh and on the material, which `release` gives back.
-        void adoptParts(HeldModel& held, SceneAdopter& into);
-
-        /// Counts one cell of `model` off, and forgets the model where none is left: its parts'
-        /// holds go back on the next `releaseParts`.
-        void release(PreparedModel& model);
-
-        /// Gives the holds of every part `release` and `forget` let go of back to the walk,
-        /// deferred because a release can happen outside one and only the walk can reach the
-        /// resolvers. Run at both ends of a walk.
-        void releaseParts(SceneAdopter& into);
-
-        /// Lets go of every model, keeping their parts' holds for `releaseParts`. What the reader
-        /// lent dies with it, so nothing is given back here.
-        void forget();
-
-        /// `Kept::getPastRoom`, of the models.
-        std::uint32_t getPastRoom() const { return mPastRoom; }
-
-    private:
-        /// By the model, unordered: a sorted run of rows that each own a vector moved every row
-        /// after a new model, on the frame a cell lands. Reserved at the budget, so no landing
-        /// rehashes it; only `forget` walks it, and in no order it needs.
-        SteadyMap<const PreparedModel*, HeldModel> mModels;
-        std::uint32_t mPastRoom = 0;
-
-        /// A model's row taken back out is room the next one refills rather than a heap call on
-        /// the frame a cell lands.
-        Recycled<HeldModel> mSpareModels;
-
-        /// Parts let go of and not yet released to the walk. See `releaseParts`.
-        std::vector<AdoptedPart> mReleasing;
     };
 }

@@ -3,7 +3,8 @@
 #include <cstdint>
 
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
-#include <components/rtx/mirror/cells/ringstanding.hpp>
+
+#include "ringstanding.hpp"
 
 namespace Rtx
 {

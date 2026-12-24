@@ -24,8 +24,10 @@
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"
+#include "cellholds.hpp"
 #include "cellplacer.hpp"
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "materialsahead.hpp"
 #include "predictedbands.hpp"
 #include "worldaround.hpp"

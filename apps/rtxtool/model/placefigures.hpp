@@ -16,7 +16,7 @@
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/mirror/contentmemory.hpp>
+#include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>

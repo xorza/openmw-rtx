@@ -20,8 +20,9 @@
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/misc/constants.hpp>
+#include <components/rtx/mirror/cells/cellholds.hpp>
 #include <components/rtx/mirror/cells/cellplacer.hpp>
-#include <components/rtx/mirror/cells/held.hpp>
+#include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
