@@ -17,7 +17,6 @@
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/common/slots.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/extractionstats.hpp>

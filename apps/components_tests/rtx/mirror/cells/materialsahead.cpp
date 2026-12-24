@@ -1,7 +1,9 @@
 #include <cstddef>
 #include <cstdint>
+#include <semaphore>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -10,9 +12,11 @@
 #include <osg/Group>
 #include <osg/MatrixTransform>
 #include <osg/Node>
+#include <osg/NodeVisitor>
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -308,6 +312,57 @@ namespace Rtx::Testing
             EXPECT_EQ(ahead().count().mModelsWaiting, 3u) << "the three told longest ago, read anew";
             walk();
             EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1024, .mMaterialsHeld = 1024 }));
+        }
+
+        /// **A read in flight holds no walk up, and one the world moved on under holds nothing**: the preload worker is
+        /// held inside a model while the frame walks and adopts another told before it. Let go under the same world,
+        /// the model waits and the next walk adopts it. Held again inside a second while the world moves to another
+        /// state above, what it read is keyed under a state that is gone, and none of it waits.
+        TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorldMovedOn)
+        {
+            struct HeldModel final : osg::Group
+            {
+                void accept(osg::NodeVisitor& visitor) override
+                {
+                    mEntered.release();
+                    EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
+                    osg::Group::accept(visitor);
+                }
+                std::binary_semaphore mEntered{ 0 };
+                std::binary_semaphore mLetGo{ 0 };
+            };
+            const auto heldModel = [] {
+                osg::ref_ptr<HeldModel> model = new HeldModel;
+                paint(*model->getOrCreateStateSet(), "textures/held.dds");
+                model->addChild(makeQuad());
+                return model;
+            };
+
+            follow(*mRoot);
+            const osg::ref_ptr<osg::Group> before = modelOf("textures/one.dds");
+            const osg::ref_ptr<HeldModel> stays = heldModel();
+            ahead().read(*before);
+            {
+                const std::jthread worker([&] { ahead().read(*stays); });
+                ASSERT_TRUE(stays->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+                walk();
+                EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1 }));
+                stays->mLetGo.release();
+            }
+            EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1, .mModelsWaiting = 1 }));
+            walk();
+            EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 2, .mMaterialsHeld = 2 }));
+
+            osg::ref_ptr<osg::Group> other = new osg::Group;
+            other->getOrCreateStateSet();
+            const osg::ref_ptr<HeldModel> gone = heldModel();
+            {
+                const std::jthread worker([&] { ahead().read(*gone); });
+                ASSERT_TRUE(gone->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+                follow(*other);
+                gone->mLetGo.release();
+            }
+            EXPECT_EQ(ahead().count(), Counts{}) << "read under a world that moved on";
         }
 
         /// **What is told past what waits is dropped and counted, a world that moves lets go of every model, and one

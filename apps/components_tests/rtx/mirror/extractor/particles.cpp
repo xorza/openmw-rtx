@@ -582,15 +582,16 @@ namespace Rtx::Testing
             {
             public:
                 osg::ref_ptr<osg::Image> mSheet;
+                osg::Texture::WrapMode mWrap = osg::Texture::REPEAT;
 
-                void setDefaults(osg::StateSet* stateset) override
-                {
-                    stateset->setTextureAttribute(0, new osg::Texture2D(mSheet), osg::StateAttribute::ON);
-                }
+                void setDefaults(osg::StateSet* stateset) override { apply(stateset, nullptr); }
 
                 void apply(osg::StateSet* stateset, osg::NodeVisitor*) override
                 {
-                    stateset->setTextureAttribute(0, new osg::Texture2D(mSheet), osg::StateAttribute::ON);
+                    osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(mSheet);
+                    texture->setWrap(osg::Texture::WRAP_S, mWrap);
+                    texture->setWrap(osg::Texture::WRAP_T, mWrap);
+                    stateset->setTextureAttribute(0, texture, osg::StateAttribute::ON);
                 }
             };
 
@@ -610,6 +611,18 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.textures().getRows().size(), 2u);
             for (const TextureRow& row : mScene.textures().getRows())
                 EXPECT_NE(pathOf(row), "textures/tx_fire_00.dds") << "the sprite an emitter stopped wearing was kept";
+
+            // **The same sheet under another wrap is another slot**: clamped by the controller where it repeated, it
+            // is taken anew as a clamped reading, and the repeated one goes back.
+            const auto wrapWorn
+                = [&] { return mScene.textures().getRows()[TextureIndex(mScene.emitters().front().mTexture)].mWrap; };
+            EXPECT_EQ(wrapWorn(), TextureWrap::Repeat);
+            controller->mWrap = osg::Texture::CLAMP_TO_EDGE;
+            mScene.clearPlacement();
+            walk(*plume.mRoot);
+            ASSERT_EQ(mScene.emitters().size(), 1u);
+            EXPECT_EQ(wrapWorn(), TextureWrap::Clamp) << "a sprite kept the wrap its chain no longer states";
+            EXPECT_EQ(mScene.textures().getRows().size(), 2u) << "the repeated reading was kept";
 
             // And a chain that animates to an image with no file is a system that draws nothing:
             // its slots go back once, on the frame it lost them, and the sweep after gives back

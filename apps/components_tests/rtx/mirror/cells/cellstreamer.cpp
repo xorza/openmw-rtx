@@ -220,13 +220,21 @@ namespace Rtx::Testing
                 return stats;
             }
 
+            /// Whether a fill keeps what arrived for the test to read, or forgets it after each walk, as the hand-over
+            /// that reads it forgets it each frame.
+            enum class Arrivals
+            {
+                Kept,
+                Forgotten,
+            };
+
             /// Walks until the ring has adopted every cell the band wants, and answers what those walks came to.
             ///
             /// **A walk adopts one cell, settled or not**, so a band of `sPreparedCells` is that many walks
             /// (`CellStreamer::setSettled` says why the settled rule is the wait and not the count). What a walk added
             /// is summed, and what stands is the last walk's: summing the standing counts would count the whole
             /// ring once for every walk it took to build.
-            ExtractionStats fill()
+            ExtractionStats fill(const Arrivals arrivals = Arrivals::Kept)
             {
                 ExtractionStats total;
                 ExtractionStats last;
@@ -241,6 +249,8 @@ namespace Rtx::Testing
                         break;
                     }
                     last = walk(mWalked++);
+                    if (arrivals == Arrivals::Forgotten)
+                        mScene.clearArrivals();
                     total += last;
                 } while (last.mMeshesAdded > 0);
 
@@ -1875,8 +1885,7 @@ namespace Rtx::Testing
             EXPECT_EQ(mRing.getCellsToShow(HoldTier::Near), 8u);
             EXPECT_EQ(mRing.getCellsToShow(HoldTier::Shown), sPlacedCells - 1);
 
-            while (mRing.getCellsToStand() > 0 && mWalked < 1000)
-                walk(mWalked++);
+            fill();
             ASSERT_EQ(mRing.getHeldCellCount(), sPreparedCells);
 
             // **The ground stands to the reach and no further**, which is what the trace draws: the
@@ -2111,9 +2120,8 @@ namespace Rtx::Testing
         /// **A moving eye's walk and a warm crossing reach the heap no more than a still one.** An eye that moves
         /// under its share of a cell keeps the target it asked, so its walk is the steady walk; one that crosses
         /// ten cells east and comes back, twice, lets go of cells and adopts them again into the rows, the slots
-        /// and the lists the first crossing grew. What arrived is forgotten after each walk, as the hand-over that
-        /// reads it forgets it each frame: a band's masks left to gather pass what the weights keep of their room
-        /// (`ArrivedRuns::sKeptBytes`), which the room is then cut back to.
+        /// and the lists the first crossing grew. A band's masks left to gather would pass what the weights keep of
+        /// their room (`ArrivedRuns::sKeptBytes`), which the room is then cut back to, so each walk's are forgotten.
         TEST_F(RtxCellStreamerTest, aMovingEyesWalkAndAWarmCrossingReachTheHeapNoMore)
         {
             const osg::Vec3f home = mAround.mEye;
@@ -2130,21 +2138,11 @@ namespace Rtx::Testing
             }
             EXPECT_EQ(moving, 0u);
 
-            const auto stand = [&] {
-                for (std::size_t walks = 0; walks < 4 * sPreparedCells + 16; ++walks)
-                {
-                    const ExtractionStats walked = walk(mWalked++);
-                    mScene.clearArrivals();
-                    if (walked.mMeshesAdded == 0)
-                        return;
-                }
-                ADD_FAILURE() << "the ring still adopted cells";
-            };
             const auto cross = [&] {
                 around(home + osg::Vec3f(10.0f * sCellSize, 0.0f, 0.0f), grid + osg::Vec4i(10, 0, 10, 0));
-                stand();
+                fill(Arrivals::Forgotten);
                 around(home, grid);
-                stand();
+                fill(Arrivals::Forgotten);
             };
             cross();
             const std::size_t held = mRing.getHeldCellCount();
@@ -2218,6 +2216,24 @@ namespace Rtx::Testing
             EXPECT_TRUE(cut.mLampLit);
             EXPECT_TRUE(cut.mGroundcover) << "lit as upstream's groundcover";
             EXPECT_FALSE(mScene.materials().getRows()[fern].mGroundcover) << "the static lit as before";
+
+            // A room stands none of it and keeps it held, on the walk that comes in and on the next, and the land's
+            // first walk back stands all of it again with nothing read.
+            const std::size_t read = plants.mCollected.load();
+            const std::size_t grown = mRing.getHeldGrassCount();
+            mAround.mExterior = false;
+            for (std::int32_t indoors = 0; indoors < 2; ++indoors)
+            {
+                const ExtractionStats room = walk(mWalked++);
+                EXPECT_EQ(room.mGroundcover, 0u);
+                EXPECT_EQ(room.mDistantStatics, 0u);
+                EXPECT_EQ(placed(), 0u);
+                EXPECT_EQ(mRing.getHeldGrassCount(), grown);
+            }
+            mAround.mExterior = true;
+            EXPECT_EQ(walk(mWalked++).mGroundcover, 3u);
+            EXPECT_EQ(lifted(), (std::vector<float>{ 105.0f, 205.0f, 305.0f, 405.0f }));
+            EXPECT_EQ(plants.mCollected.load(), read) << "a cell of grass read again on the way out";
 
             // Ten cells east, past every plant: the grass goes with its cells, and the band there
             // holds cells of none.

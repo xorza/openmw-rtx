@@ -14,7 +14,6 @@
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>

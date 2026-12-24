@@ -198,6 +198,7 @@ namespace Rtx::Testing
         void collect(
             const osg::Vec2i& cell, Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override
         {
+            mCollected.fetch_add(1);
             for (const Grown& grown : mGrown)
                 if (grown.mCell == cell)
                     into.push_back(Terrain::PagedCellRef{
@@ -212,6 +213,9 @@ namespace Rtx::Testing
             return record == ESM::RefId::stringRefId("grass") ? VFS::Path::NormalizedView(mFern)
                                                               : VFS::Path::NormalizedView();
         }
+
+        /// How many cells the reading thread asked for.
+        mutable std::atomic<std::size_t> mCollected{ 0 };
 
         bool lampLit() const override { return mLampLit; }
 

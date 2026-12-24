@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <span>
 #include <utility>
@@ -119,8 +120,7 @@ namespace Rtx
 
         const std::span<const osg::ref_ptr<SceneUtil::StateSetUpdater>> updaters(
             held.mUpdaters.data(), held.mUpdaterCount);
-        if (updaters.empty())
-            return Animation{};
+        assert(!updaters.empty() && "a chain that carries an updater, and none of it found");
 
         for (std::size_t at = 0; at < updaters.size(); ++at)
             held.mSetUp = held.mSetUp && updaters[at]->getGeneration() == held.mGenerations[at];

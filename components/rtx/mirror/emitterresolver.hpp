@@ -13,7 +13,6 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/scene/rowhold.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sprite.hpp>
@@ -23,6 +22,7 @@
 #include "mirroridentity.hpp"
 #include "mirrorpass.hpp"
 #include "released.hpp"
+#include "surfacedescription.hpp"
 
 namespace osg
 {
@@ -118,11 +118,11 @@ namespace Rtx
             osg::Vec3f mDiffuseColour{ 1.0f, 1.0f, 1.0f };
             float mOpacity = 1.0f;
 
-            /// The image the sprites are drawn with, or null for a system nothing described a
-            /// sprite for, which draws nothing and is refused, and for one whose surface names no
-            /// image (`mUntextured`). What a rewrite is told apart by, and what the census names
-            /// once per emitter.
-            osg::ref_ptr<const osg::Image> mSprite;
+            /// The image the sprites are drawn with and how it is addressed past its edges, or no image for a system
+            /// nothing described a sprite for, which draws nothing and is refused, and for one whose surface names
+            /// none (`mUntextured`). What a rewrite is told apart by, both being the slot's it takes, and what the
+            /// census names once per emitter.
+            TextureUse mSprite;
 
             /// The material key of the chain the sprite was last described off, held so its
             /// address stays this chain's: a state set swapped above the system with no controller
@@ -132,9 +132,6 @@ namespace Rtx
             /// Whether the system's surface names no image: drawn with the white texel, coloured
             /// by its particles, as the rasterizer draws an untextured particle system.
             bool mUntextured = false;
-
-            /// How the image is addressed past its edges, which is part of the slot it takes.
-            TextureWrap mWrap = TextureWrap::Repeat;
 
             /// Whether the table refused the image a slot, which is asked again once it makes room.
             RefusedTakes mRefused;

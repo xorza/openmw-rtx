@@ -445,14 +445,15 @@ namespace Rtx
         if (!mAround.mExterior)
         {
             // **Indoors the land rests**: its grounds held `Kept`, which the plan keeps while they fit and gives to the
-            // room where they do not.
+            // room where they do not. Once, by the walk that came in: nothing stands in a room, so the walks after it
+            // read no held cell.
             if (mAsked.has_value())
             {
                 mSupply.withdraw();
                 mPlacer.retierGrounds([](const osg::Vec2i&) { return HoldTier::Kept; });
+                mPlacer.dropSlots();
             }
             standNothing();
-            mPlacer.dropSlots();
             mSupply.publish();
             return;
         }
