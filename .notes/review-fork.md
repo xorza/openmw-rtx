@@ -455,6 +455,9 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   Refused: leaving the wait written twice, and a comment that says less than `init` does.
 - **Fences and code spans are read by CommonMark's rules** ([0.31.2](https://spec.commonmark.org/0.31.2/)). Refused: neutralising text inside code
   as well, which shows the marks to a reader.
+- **A run on Windows says that it started.** Its task's script writes a file before anything else, and a run whose host answers and has none
+  after a minute is refused. Refused: asking `query user` or `tasklist` whether somebody is logged on, whose words are the host's language,
+  whose answers took minutes there, and which know nothing of a battery setting.
 
 ## Found and not planned
 
@@ -485,29 +488,6 @@ the user said yes to both, and each is recorded in `.notes/UPSTREAM.md` as it la
 11, and 12 is last.
 
 Test paths are under `apps/components_tests/`, those of batch 5 under its `rtxtool/`, unless they name their folder.
-
-## 4. Remote runs
-
-`tools/omw/remote*.py`, `main.py`, their tests
-
-- [ ] `remote.py:253-264`: a dropped link reads as the run's end, and the folder of a harness that may still run is deleted. → `done`, `Lost`,
-  `RunEnd`; `ServerAliveInterval` in the shared options.
-- [ ] `remote.py:161-179`, `:235-253`: a second run takes the first's pinned clock for its own, loses it midway, and leaves it pinned for good; its
-  copy changes the build the first runs. → the host's lock, in `prepare` and in the script before the clock is read.
-- [ ] `remotewindows.py:34`, `:229-244`: ending the driver leaves the harness on the card, and two runs share one task name and one clone. → a task
-  named for the run, its process tree ended before the task is deleted, and the lock. Try first on the host that a second `9> lock` is refused and
-  that the harness holds the first once its shell is gone.
-- [ ] `remotewindows.py:103-118`: the task leaves out `DisallowStartIfOnBatteries`, whose [default is
-  true](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskschedulerschema-disallowstartifonbatteries-settingstype-element), so a laptop
-  off its charger may start nothing and be waited on for four hours. Not tried. → false, and `StopIfGoingOnBatteries` with it.
-- [ ] `remote.py:184-265`: the Linux flow stands inside `remote()`. → `RemoteHost`, `LinuxHost`, `WindowsHost`, `RemoteLine`; `SSH` once; one
-  `FakeHost` in the tests.
-- [ ] `remote.py:235`: a shader or resource removed here stays on the host. → `--delete --exclude=*-driver-cache` for `resources/` and
-  `rtxtool/`; a plain `--delete` would cost a cold compile a run.
-- [ ] `remote.py:231`, `:326-348`, `remotewindows.py:189`: two hosts share one staging folder and one bundle. → a temporary one a run.
-- [ ] `remotewindows.py:53-58`, `:92`, `:170`: `%` is lost in a batch file's `--env`, and a quote in a path breaks the PowerShell line. →
-  `batch_quote`, `line_quote`, `_powershell_literal`.
-- [ ] `main.py:292-295`: a failed captured command prints no reason. → print its `stderr`.
 
 ## 5. What a tour and a record say
 

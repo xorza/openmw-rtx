@@ -1,4 +1,5 @@
-"""What a run on another machine came to: the harness's status there, and what became of each file the line named.
+"""What a run on another machine came to: the harness's status there, and what became of each file the line named, or
+nothing known of it where the connection was lost first.
 A copy that failed is the run's failure, since what stands here in its place is no output of this run."""
 
 import enum
@@ -52,6 +53,22 @@ class RemoteEnded:
         if self.code() != self.status:
             lines.append("remote: the run passed there and fails here, for what it wrote and this machine lacks")
         return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class Lost:
+    """The connection's end and not the run's, which may go on: nothing was fetched and nothing cleared."""
+    folder: str
+
+    def code(self) -> int:
+        return ExitStatus.FAILED
+
+    def said(self) -> str:
+        return ("remote: the link dropped before the run said it ended, and it may still run there; what it writes "
+                f"stands in {self.folder} for a day")
+
+
+RunEnd = RemoteEnded | Lost
 
 
 def remove_files(outputs: list[Path]) -> None:

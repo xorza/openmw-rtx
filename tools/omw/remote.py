@@ -7,11 +7,12 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from omw import noise, remotelinux, remotewindows
+from omw import noise, remotewindows
 from omw.build import Build
-from omw.remoteended import RemoteEnded
-from omw.remotehost import SSH, RemoteLine
-from omw.system import ROOT, WINDOWS, Refusal, output, require
+from omw.remotehost import SSH, SSH_FAILED, RemoteHost, RemoteLine
+from omw.remotelinux import LinuxHost
+from omw.remotewindows import WindowsHost
+from omw.system import WINDOWS, Refusal, require
 
 # The harness's switches that name what a run writes, and what it reads.
 OUTPUTS = ("json", "frame-times", "out", "pipeline-code")
@@ -21,10 +22,10 @@ INPUTS = ("against", "keys", "shaders")
 LOCAL = ("perf-control",)
 
 
-def remote_line(args: list[str], verb: str, here: Path) -> RemoteLine:
+def remote_line(args: list[str], verb: str, env: list[tuple[str, str]], here: Path) -> RemoteLine:
     """`args` with every path `OUTPUTS` and `INPUTS` name made absolute against `here`, as `--name=value` or `--name
     value`, and a bench told `--window=false` where it says nothing of a window."""
-    line = RemoteLine(args=[])
+    line = RemoteLine(verb, env)
     at = 0
     while at < len(args):
         word = args[at]
@@ -87,7 +88,7 @@ def remote(build: Build, args: list[str], harness_verbs: tuple[str, ...]) -> int
                       "<verb> [args]`")
     host = args[0]
     split = split_env(args[1:])
-    env, words = split.env, split.words
+    words = split.words
     if not words:
         raise Refusal("remote: no verb follows the environment")
     verb, rest = words[0], words[1:]
@@ -101,24 +102,22 @@ def remote(build: Build, args: list[str], harness_verbs: tuple[str, ...]) -> int
         raise Refusal("remote runs the harness's own noise, and an A/B is the driver's: run each side there")
 
     # Read before anything is built or copied, so a line that cannot run there is refused at once.
-    line = remote_line(rest, verb, Path.cwd())
+    line = remote_line(rest, verb, split.env, Path.cwd())
     if absent := [str(path) for path in line.inputs if not path.exists()]:
         raise Refusal(f"remote: nothing here to copy there: {', '.join(absent)}")
     make_parents(line.outputs)
     ssh = require("ssh", "it is what reaches the other machine: ssh")
     probe = subprocess.run([ssh, *SSH, host, "echo %OS%"], capture_output=True, text=True, check=False)
-    if probe.returncode == 255:
+    if probe.returncode == SSH_FAILED:
         raise Refusal(f"remote: ssh reached no shell on {host}: {probe.stderr.strip()}")
+    there: RemoteHost
     if remotewindows.is_windows(probe.stdout):
-        scp = require("scp", "it is what copies the commit there and the files back: scp")
-        return _answer(remotewindows.remote_windows(
-            ssh, scp, host, build.flavour, verb, line.args, env, line.outputs, line.inputs,
-            lambda command: output(["git", "-C", str(ROOT), *command])))
-    rsync = require("rsync", "it is what copies the build there and the files back: rsync")
-    return _answer(remotelinux.remote_linux(ssh, rsync, host, build, verb, line, env))
+        there = WindowsHost(ssh, require("scp", "it is what copies the commit there and the files back: scp"), host)
+    else:
+        there = LinuxHost(ssh, require("rsync", "it is what copies the build there and the files back: rsync"), host)
 
-
-def _answer(ended: RemoteEnded) -> int:
+    there.prepare(build)
+    ended = there.run(build, line)
     if said := ended.said():
         print(said, flush=True)
     return ended.code()

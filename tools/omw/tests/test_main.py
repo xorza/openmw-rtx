@@ -1,6 +1,7 @@
 import contextlib
 import io
 import re
+import subprocess
 import unittest
 from unittest import mock
 
@@ -130,6 +131,15 @@ class ParseTest(unittest.TestCase):
                                ("their timing", "clang-tidy"), ("their timing", "the release compile")):
             with self.subTest(earlier=earlier, later=later):
                 self.assertLess(steps.index(earlier), steps.index(later))
+
+    def test_a_failed_command_says_the_reason_it_was_captured_with(self):
+        for reason, said in (("fatal: no such ref\n", ["fatal: no such ref"]), (b"bytes\n", ["bytes"]), (None, [])):
+            failed = subprocess.CalledProcessError(128, ["git", "fetch"], stderr=reason)
+            errors = io.StringIO()
+            with (self.subTest(reason=reason), mock.patch("omw.main.dispatch", side_effect=failed),
+                  contextlib.redirect_stderr(errors)):
+                self.assertEqual(main(["help"]), 1)
+            self.assertEqual(errors.getvalue().splitlines(), ["omw: `git fetch` exited with 128", *said])
 
     def test_the_harness_verbs_are_the_harness_own(self):
         text = read_text(ROOT / "apps" / "rtxtool" / "verbs.cpp")

@@ -8,21 +8,25 @@ import base64
 import shlex
 import subprocess
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path, PurePosixPath
 
 from omw import remoterun
 from omw.build import Build
+from omw.exitstatus import ExitStatus
 from omw.package import (
     CONTAINER_DIR,
     Container,
     needs_container,
     prepare_container,
 )
-from omw.remoteended import Fetched, RemoteEnded, fetched, remove_files
-from omw.remotehost import SSH, RemoteLine
+from omw.remoteended import Fetched, RunEnd, fetched, remove_files
+from omw.remotehost import HELD, LOCK, SSH, SSH_FAILED, TAKEN, RemoteLine, held, settle
 from omw.remoterun import RunFolder
-from omw.system import Refusal, output, run, status
+from omw.system import Refusal, output, run
 
 # What the run reads from the build: the binary, the configuration and the defaults beside it, and
 # the folders of the resources and of the harness, its shader sets among them.
@@ -69,20 +73,36 @@ def lacking(libraries: dict[str, str], offered: set[str]) -> dict[str, str]:
     return {name: libraries[name] for name in sorted(libraries) if name not in offered}
 
 
-def remote_script(folder: Path, verb: str, args: list[str], measured: bool,
-                  env: list[tuple[str, str]] | None = None) -> str:
-    """What runs on the other machine, as bash: the harness's `verb` in `folder`, under its libraries and the
-    environment the line names. **Not exec'd**, so the clock a measured run held is put back however the run ends."""
-    libraries = shlex.quote(str(folder / LIBRARIES))
+def holds_clock(line: RemoteLine) -> bool:
+    """Whether the line's figures are quoted. **Not a `--counters` run's**: RADV holds the kernel's profiling clock
+    under it whatever is set."""
+    return line.verb in MEASURED and not any(word == "--counters" or word.startswith("--counters=")
+                                             for word in line.args)
+
+
+def remote_script(build: Path, files: RunFolder[PurePosixPath], line: RemoteLine) -> str:
+    """What runs on the other machine, as bash: the harness's verb of the build at `build`, under its libraries and the
+    environment the line names, **the host's lock taken before anything is read of it**: a second run would take the
+    first's held clock for the machine's own, and put it back as that. The harness inherits the lock, so it holds the
+    host however its shell went.
+
+    **Not exec'd**, so the clock a measured run held is put back however the run ends, and its status stands in `done`
+    after that."""
+    libraries = shlex.quote(str(build / LIBRARIES))
+    done = shlex.quote(str(files.done))
     lines = [
         "set -u",
-        f"cd {shlex.quote(str(folder))}",
+        "release() { :; }",
+        f"trap 'code=$?; release; echo $code > {done}.part && mv {done}.part {done}' EXIT",
+        "trap 'exit 130' INT TERM HUP",
+        f"exec 9> {shlex.quote(str(files.folder.parent / LOCK))}",
+        f"flock -n 9 || {{ echo {shlex.quote(TAKEN)} >&2; exit {ExitStatus.REFUSED.value}; }}",
+        f"cd {shlex.quote(str(build))}",
         f"export LD_LIBRARY_PATH={libraries} OPENMW_CRASH_DIALOG=0",
         SESSION,
-        "trap 'exit 130' INT TERM",
     ]
-    lines += [f"export {name}={shlex.quote(value)}" for name, value in env or []]
-    if measured:
+    lines += [f"export {name}={shlex.quote(value)}" for name, value in line.env]
+    if holds_clock(line):
         lines += [
             f'gpu() {{ busctl --user "$1" {GPU_LEVEL} "${{@:2}}"; }}',
             "if level=$(gpu get-property GpuPerformanceLevel 2>/dev/null); then",
@@ -90,8 +110,8 @@ def remote_script(folder: Path, verb: str, args: list[str], measured: bool,
             "  clock=$(gpu get-property ManualGpuClock); clock=${clock#u }",
             "  top=$(gpu get-property ManualGpuClockMax); top=${top#u }",
             # The clock a level other than manual neither holds nor takes: steamos-manager refuses it.
-            ("  trap 'gpu set-property GpuPerformanceLevel s \"$level\"; [ \"$level\" = manual ] "
-             "&& gpu set-property ManualGpuClock u \"$clock\"' EXIT"),
+            ("  release() { gpu set-property GpuPerformanceLevel s \"$level\"; [ \"$level\" = manual ] "
+             "&& gpu set-property ManualGpuClock u \"$clock\"; }"),
             # Said only where both were set: the script goes on past a line that failed, and a clock said held
             # and left free is a figure quoted from another machine.
             "  if gpu set-property GpuPerformanceLevel s manual && gpu set-property ManualGpuClock u \"$top\"; then",
@@ -101,58 +121,80 @@ def remote_script(folder: Path, verb: str, args: list[str], measured: bool,
             "  fi",
             "fi",
         ]
-    lines.append(shlex.join(["./openmw-rtxtool", verb, *args]))
+    lines.append(shlex.join(["./openmw-rtxtool", line.verb, *files.args(line.args)]))
     return "\n".join(lines) + "\n"
 
 
-def remote_linux(ssh: str, rsync: str, host: str, build: Build, verb: str, line: RemoteLine,
-                 env: list[tuple[str, str]]) -> RemoteEnded:
-    """The run on a Linux host, of this desk's build."""
-    folder = build.dir
-    # Made first, as a run's other folders are: a tree first run there has none, under a folder its user may own.
-    parent = shlex.quote(str(folder.parent))
-    probed = subprocess.run([ssh, *SSH, host, f"mkdir -p {parent} 2>/dev/null; test -w {parent}"], check=False)
-    if refused := build_refusal(host, folder.parent, probed.returncode):
-        raise Refusal(refused)
+class LinuxHost:
+    """A Linux host reached over SSH, whose login shell may be fish: a line it reads itself is one bash and fish read
+    alike, and any other goes to bash whole (`through_bash`)."""
 
-    staged = _build(build)
-    offered = sonames(output([ssh, *SSH, host, "ldconfig -p"]))
-    missing = lacking(linked(staged.ldd), offered)
-    _stage_libraries(staged, missing)
-    print(f"remote: {len(missing)} libraries {host} lacks go beside the binary", flush=True)
+    def __init__(self, ssh: str, rsync: str, host: str):
+        self.ssh, self.rsync, self.host = ssh, rsync, host
 
-    run([ssh, *SSH, host, f"mkdir -p {shlex.quote(str(folder / LIBRARIES))}"])
-    run([rsync, "-a", *(staged.folder / name for name in SHIPPED), f"{host}:{folder}/"])
-    run([rsync, "-a", "--delete", f"{staged.libraries}/", f"{host}:{folder / LIBRARIES}/"])
+    def line(self, script: str) -> list[str]:
+        return [self.ssh, *SSH, self.host, script]
 
-    # Asked of the host, whose login shell may be fish: both expand `$HOME` in an echo.
-    runs = PurePosixPath(output([ssh, *SSH, host, "echo $HOME"]).strip()).joinpath(*remoterun.RUNS)
-    subprocess.run([ssh, *SSH, host, through_bash(sweep_script(runs))], check=False)
-    files = RunFolder(runs / remoterun.new_name(), (*line.outputs, *line.inputs))
-    run([ssh, *SSH, host, through_bash(shlex.join(["mkdir", "-p", *map(str, files.folders())]))])
-    for path in line.inputs:
-        trailing = "/" if path.is_dir() else ""
-        run([rsync, "-a", f"{path}{trailing}", f"{host}:{files.mapped(path)}{trailing}"])
+    def call(self, script: str) -> int:
+        return subprocess.run(self.line(through_bash(script)), check=False).returncode
 
-    # Not a `--counters` run: RADV holds the kernel's profiling clock under it whatever is set.
-    held = verb in MEASURED and not any(word == "--counters" or word.startswith("--counters=") for word in line.args)
-    script = remote_script(folder, verb, files.args(line.args), held, env)
-    # A terminal where this one has one, so Ctrl-C stops the run there and not only the connection.
-    terminal = ["-tt"] if sys.stdin.isatty() else []
-    remove_files(line.outputs)
-    ran = subprocess.run([ssh, *SSH, *terminal, host, through_bash(script)], check=False)
+    def copy(self, *args: str) -> None:
+        run([self.rsync, "-a", "-e", shlex.join([self.ssh, *SSH]), *args])
 
-    def fetch(path: Path) -> Fetched:
-        there_at = files.mapped(path)
-        there = subprocess.run([ssh, *SSH, host, through_bash(shlex.join(["test", "-e", str(there_at)]))],
-                               check=False).returncode
-        return fetched(there, lambda: subprocess.run([rsync, "-a", f"{host}:{there_at}", str(path.parent) + "/"],
-                                                     check=False).returncode)
+    @cached_property
+    def runs(self) -> PurePosixPath:
+        # Both shells expand `$HOME` in an echo.
+        return PurePosixPath(output(self.line("echo $HOME")).strip()).joinpath(*remoterun.RUNS)
 
-    ended = RemoteEnded(status(ran.returncode), tuple((path, fetch(path)) for path in line.outputs))
-    remoterun.clear(ended, f"{files.folder} on {host}", lambda: subprocess.run(
-        [ssh, *SSH, host, through_bash(shlex.join(["rm", "-rf", str(files.folder)]))], check=False).returncode)
-    return ended
+    def prepare(self, build: Build) -> None:
+        # Made first, as a run's other folders are: a tree first run there has none, under a folder its user may own.
+        parent = shlex.quote(str(build.dir.parent))
+        probed = subprocess.run(self.line(f"mkdir -p {parent} 2>/dev/null; test -w {parent}"), check=False)
+        if refused := build_refusal(self.host, build.dir.parent, probed.returncode):
+            raise Refusal(refused)
+
+        staged = _build(build)
+        missing = lacking(linked(staged.ldd), sonames(output(self.line("ldconfig -p"))))
+        print(f"remote: {len(missing)} libraries {self.host} lacks go beside the binary", flush=True)
+
+        beside = build.dir / LIBRARIES
+        run(self.line(shlex.join(["mkdir", "-p", str(beside), str(self.runs)])))
+        holder = self.line(shlex.join(["flock", "-n", str(self.runs / LOCK), "sh", "-c",
+                                       f"echo {HELD}; cat > /dev/null"]))
+        with _staged_libraries(staged, missing) as libraries, held(holder, self.host):
+            # What a folder of the build no longer holds goes there too; its driver caches are the host's own, and one
+            # lost is a cold compile.
+            self.copy("--delete", "--exclude=*-driver-cache", *(str(staged.folder / name) for name in SHIPPED),
+                      f"{self.host}:{build.dir}/")
+            self.copy("--delete", f"{libraries}/", f"{self.host}:{beside}/")
+
+    def run(self, build: Build, line: RemoteLine) -> RunEnd:
+        self.call(sweep_script(self.runs))
+        files = RunFolder(self.runs / remoterun.new_name(), (*line.outputs, *line.inputs))
+        run(self.line(through_bash(shlex.join(["mkdir", "-p", *map(str, files.folders())]))))
+        for path in line.inputs:
+            trailing = "/" if path.is_dir() else ""
+            self.copy(f"{path}{trailing}", f"{self.host}:{files.mapped(path)}{trailing}")
+
+        # A terminal where this one has one, so Ctrl-C stops the run there and not only the connection.
+        terminal = ["-tt"] if sys.stdin.isatty() else []
+        remove_files(line.outputs)
+        subprocess.run([self.ssh, *SSH, *terminal, self.host, through_bash(remote_script(build.dir, files, line))],
+                       check=False)
+        return settle(self._done(files), line, files, self.host, lambda path: self._fetch(files.mapped(path), path),
+                      lambda: self.call(shlex.join(["rm", "-rf", str(files.folder)])))
+
+    def _done(self, files: RunFolder[PurePosixPath]) -> int | None:
+        """The harness's status, or nothing where the run has not said it ended or the host could not be asked. **Never
+        ssh's own**, whose 255 is a dropped link's and may be a run's."""
+        asked = subprocess.run(self.line(shlex.join(["cat", str(files.done)])), capture_output=True, text=True,
+                               check=False)
+        return int(asked.stdout) if asked.returncode == 0 else None
+
+    def _fetch(self, there: PurePosixPath, path: Path) -> Fetched:
+        return fetched(self.call(shlex.join(["test", "-e", str(there)])), lambda: subprocess.run(
+            [self.rsync, "-a", "-e", shlex.join([self.ssh, *SSH]), f"{self.host}:{there}", f"{path.parent}/"],
+            check=False).returncode)
 
 
 def through_bash(script: str) -> str:
@@ -177,7 +219,7 @@ def build_refusal(host: str, parent: Path, status: int) -> str | None:
     it can. **255 is ssh's own failure**, a host it cannot reach among them; `test` answers 0 or 1."""
     if status == 0:
         return None
-    if status == 255:
+    if status == SSH_FAILED:
         return f"remote: ssh reached no shell on {host}, as it says above"
     return (f"{host} cannot write {parent}, where the build goes: make it once there with "
             f"`sudo mkdir -p {parent} && sudo chown $USER: {parent}`")
@@ -195,11 +237,6 @@ class Staged:
         """`command` where the build was made, since the paths it names are that system's."""
         return self.container.command(command) if self.container is not None else command
 
-    @property
-    def libraries(self) -> Path:
-        """Where the libraries the other machine lacks are gathered, beside the build."""
-        return self.folder.parent / f"{self.folder.name}-{LIBRARIES}"
-
 
 def _build(build: Build) -> Staged:
     if not needs_container():
@@ -212,9 +249,15 @@ def _build(build: Build) -> Staged:
     return Staged(CONTAINER_DIR / build.flavour, container, ldd)
 
 
-def _stage_libraries(staged: Staged, missing: dict[str, str]) -> None:
-    """Copies each of `missing` under its soname into `staged.libraries`, emptied first."""
-    target = staged.libraries
-    copies = [f"rm -rf {shlex.quote(str(target))}", f"mkdir -p {shlex.quote(str(target))}"]
+@contextmanager
+def _staged_libraries(staged: Staged, missing: dict[str, str]) -> Iterator[Path]:
+    """A folder beside the build holding each of `missing` under its soname, gone after the block: one a run, since two
+    hosts lack different ones."""
+    target = staged.folder.parent / f"{staged.folder.name}-{LIBRARIES}-{remoterun.new_name()}"
+    copies = [f"mkdir -p {shlex.quote(str(target))}"]
     copies += [f"cp -L {shlex.quote(path)} {shlex.quote(str(target / name))}" for name, path in missing.items()]
-    run(staged.inside(["bash", "-c", " && ".join(copies)]))
+    try:
+        run(staged.inside(["bash", "-c", " && ".join(copies)]))
+        yield target
+    finally:
+        run(staged.inside(["rm", "-rf", str(target)]))

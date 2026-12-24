@@ -292,6 +292,12 @@ def main(argv: list[str]) -> int:
     except subprocess.CalledProcessError as failed:
         command = failed.cmd if isinstance(failed.cmd, str) else " ".join(str(part) for part in failed.cmd)
         print(f"omw: `{command}` exited with {failed.returncode}", file=sys.stderr)
+        # A captured command's reason is said nowhere else; one that wrote to the terminal has none here.
+        reason = failed.stderr or ""
+        if isinstance(reason, bytes):
+            reason = reason.decode(errors="replace")
+        if reason := reason.strip():
+            print(reason, file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130
