@@ -88,7 +88,7 @@ target_sources(
                 instruments/reportfile.hpp
                 instruments/scenedigest.hpp
                 instruments/threadcounters.hpp
-                instruments/wholenumber.hpp
+                instruments/numberof.hpp
                 model/residencymost.hpp
                 model/runidentity.hpp
                 model/benchrun.hpp

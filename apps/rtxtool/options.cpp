@@ -18,7 +18,7 @@
 #include <boost/program_options/value_semantic.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
@@ -148,9 +148,9 @@ namespace RtxTool
         {
             const std::size_t cross = text.find('x');
             const std::optional<std::uint32_t> width
-                = cross != std::string_view::npos ? wholeNumber<std::uint32_t>(text.substr(0, cross)) : std::nullopt;
+                = cross != std::string_view::npos ? numberOf<std::uint32_t>(text.substr(0, cross)) : std::nullopt;
             const std::optional<std::uint32_t> height
-                = cross != std::string_view::npos ? wholeNumber<std::uint32_t>(text.substr(cross + 1)) : std::nullopt;
+                = cross != std::string_view::npos ? numberOf<std::uint32_t>(text.substr(cross + 1)) : std::nullopt;
 
             if (!width.has_value() || !height.has_value() || *width == 0 || *height == 0)
                 throw LineRefused(std::format("--size={} is not WIDTHxHEIGHT", text));
@@ -164,7 +164,7 @@ namespace RtxTool
             if (text == "auto")
                 return Rtx::MeasuredExposure{};
 
-            const std::optional<float> value = wholeNumber<float>(text);
+            const std::optional<float> value = numberOf<float>(text);
             if (!value.has_value() || !(*value > 0.0f))
                 throw LineRefused(std::format("--exposure={} is neither auto nor a number over nought", text));
 

@@ -12,7 +12,7 @@
 
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
@@ -55,8 +55,8 @@ namespace RtxTool
                 return false;
 
             const std::string_view spelled = name;
-            const std::optional<std::uint64_t> started = wholeNumber<std::uint64_t>(spelled.substr(0, dash));
-            const std::optional<std::uint32_t> process = wholeNumber<std::uint32_t>(spelled.substr(dash + 1));
+            const std::optional<std::uint64_t> started = numberOf<std::uint64_t>(spelled.substr(0, dash));
+            const std::optional<std::uint32_t> process = numberOf<std::uint32_t>(spelled.substr(dash + 1));
             return started.has_value() && process.has_value() && Platform::Process::isRunning(*process);
         }
     }

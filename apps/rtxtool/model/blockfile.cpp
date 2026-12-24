@@ -12,7 +12,7 @@
 #include <string>
 #include <utility>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/platform/wholefile.hpp>
@@ -55,7 +55,7 @@ namespace RtxTool
         {
             // **No further than a float reaches**: the game stands a body there in floats, and a number past
             // their last is no place to it.
-            const std::optional<double> value = wholeNumber<double>(pieces[axis]);
+            const std::optional<double> value = numberOf<double>(pieces[axis]);
             if (!value.has_value() || std::abs(*value) > double{ std::numeric_limits<float>::max() })
                 return std::nullopt;
 
@@ -71,10 +71,10 @@ namespace RtxTool
         if (!splitExactly(text, pieces))
             return std::nullopt;
 
-        const std::optional<double> seconds = wholeNumber<double>(pieces[0]);
-        const std::optional<float> scroll = wholeNumber<float>(pieces[1]);
-        const std::optional<double> x = wholeNumber<double>(pieces[2]);
-        const std::optional<double> y = wholeNumber<double>(pieces[3]);
+        const std::optional<double> seconds = numberOf<double>(pieces[0]);
+        const std::optional<float> scroll = numberOf<float>(pieces[1]);
+        const std::optional<double> x = numberOf<double>(pieces[2]);
+        const std::optional<double> y = numberOf<double>(pieces[3]);
         if (!seconds.has_value() || !scroll.has_value() || !x.has_value() || !y.has_value())
             return std::nullopt;
 
@@ -191,7 +191,7 @@ namespace RtxTool
 
     float BlockFile::number(const BlockField& field) const
     {
-        const std::optional<float> value = wholeNumber<float>(field.mValue);
+        const std::optional<float> value = numberOf<float>(field.mValue);
         if (!value.has_value())
             refuseValue(field, "is not a number");
 
@@ -302,7 +302,7 @@ namespace RtxTool
 
     std::int32_t BlockFile::day(const BlockField& field) const
     {
-        const std::optional<std::int32_t> value = wholeNumber<std::int32_t>(field.mValue);
+        const std::optional<std::int32_t> value = numberOf<std::int32_t>(field.mValue);
         if (!value.has_value())
             refuseValue(field, "is not a whole number of days");
         if (const Result<void, std::string_view> checked = checkDay(*value); !checked.isOk())

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 
 namespace RtxTool
 {
@@ -48,12 +48,12 @@ namespace RtxTool
             }
 
             const std::size_t dash = item.find('-');
-            const std::optional<std::size_t> first = wholeNumber<std::size_t>(item.substr(0, dash));
+            const std::optional<std::size_t> first = numberOf<std::size_t>(item.substr(0, dash));
             const std::string_view after
                 = dash == std::string_view::npos ? item : item.substr(std::min(dash + 1, item.size()));
             const std::optional<std::size_t> last = dash == std::string_view::npos
                 ? first
-                : (after.empty() ? std::nullopt : wholeNumber<std::size_t>(after));
+                : (after.empty() ? std::nullopt : numberOf<std::size_t>(after));
             if (!first.has_value() || (dash != std::string_view::npos && !after.empty() && !last.has_value()))
                 return Err{ std::format(
                     "--legs names \"{}\", which is no land, rooms or closing, no leg's number and no run of them",

@@ -15,7 +15,7 @@ namespace RtxTool
     /// anything but the number is in it, as a value somebody typed for one field is read, and a
     /// floating-point number only where it is finite.
     template <typename T>
-    std::optional<T> wholeNumber(std::string_view text)
+    std::optional<T> numberOf(std::string_view text)
     {
         T result{};
         const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), result);
@@ -28,7 +28,7 @@ namespace RtxTool
     /// The integer the whole of `text` spells in `base`, in that base's digits and nothing else: no
     /// sign an unsigned type cannot hold, no prefix, and nothing after the last digit.
     template <std::integral T>
-    std::optional<T> wholeNumber(std::string_view text, std::int32_t base)
+    std::optional<T> numberOf(std::string_view text, std::int32_t base)
     {
         T result{};
         const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), result, base);
