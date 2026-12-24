@@ -477,19 +477,16 @@ namespace DetourNavigator
         const std::int32_t maxDistanceToPlayer = mSettings.get().mWaitUntilMinDistanceToPlayer;
         if (maxDistanceToPlayer <= 0)
             return;
-        const std::size_t initialJobsLeft = getTotalJobs();
-        std::size_t maxProgress = initialJobsLeft;
-        std::size_t prevJobsLeft = initialJobsLeft;
-        std::size_t jobsDone = 0;
-        std::size_t jobsLeft = 0;
         const TilePosition playerPosition = *mPlayerTile.lockConst();
         // **A wait takes what it stands on out of its delay** (`docs/architecture.md`, "A wait takes the navigator
         // jobs it stands on out of their delay"): the update interval bounds how often a worker builds a tile
-        // again, and held a waiting frame for as long with the worker idle.
+        // again, and held a waiting frame for as long with the worker idle. The progress counts the jobs the wait
+        // stands on, each of a tile the mesh lacks.
+        std::size_t tilesLeft = 0;
         const auto isDone = [&] {
-            jobsLeft = mJobs.size();
-            if (std::ranges::none_of(
-                    mJobs, [&](const Job& job) { return isRequired(job, playerPosition, maxDistanceToPlayer); }))
+            tilesLeft = static_cast<std::size_t>(std::ranges::count_if(
+                mJobs, [&](const Job& job) { return isRequired(job, playerPosition, maxDistanceToPlayer); }));
+            if (tilesLeft == 0)
                 return true;
             if (mWaiting.flush(playerPosition))
                 mHasJob.notify_all();
@@ -505,25 +502,18 @@ namespace DetourNavigator
             mDone.wait(lock, isDone);
             return;
         }
+        std::size_t prevTilesLeft = tilesLeft;
         const Loading::ScopedLoad load(listener);
         listener->setLabel("#{OMWEngine:BuildingNavigationMesh}");
-        listener->setProgressRange(maxProgress);
+        listener->setProgressRange(tilesLeft);
         while (!mDone.wait_for(lock, std::chrono::milliseconds(20), isDone))
         {
-            if (maxProgress < jobsLeft)
-            {
-                maxProgress = jobsLeft;
-                listener->setProgressRange(maxProgress);
-                listener->setProgress(jobsDone);
-            }
-            else if (jobsLeft < prevJobsLeft)
-            {
-                const std::size_t newJobsDone = prevJobsLeft - jobsLeft;
-                jobsDone += newJobsDone;
-                prevJobsLeft = jobsLeft;
-                listener->increaseProgress(newJobsDone);
-            }
+            if (prevTilesLeft <= tilesLeft)
+                continue;
+            listener->increaseProgress(prevTilesLeft - tilesLeft);
+            prevTilesLeft = tilesLeft;
         }
+        listener->increaseProgress(prevTilesLeft);
     }
 
     void AsyncNavMeshUpdater::waitUntilAllJobsDone()
@@ -873,12 +863,6 @@ namespace DetourNavigator
                           << job.mChangedTile << ")";
         if (locked->empty())
             mProcessed.notify_all();
-    }
-
-    std::size_t AsyncNavMeshUpdater::getTotalJobs() const
-    {
-        const std::scoped_lock lock(mMutex);
-        return mJobs.size();
     }
 
     void AsyncNavMeshUpdater::cleanupLastUpdates() noexcept
