@@ -86,13 +86,17 @@ target_sources(
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
+        rtx/preprocess/contentcache.cpp
         rtx/preprocess/contentpreprocessor.cpp
         rtx/preprocess/imagederivation.cpp
+        rtx/preprocess/imagefactcache.cpp
         rtx/preprocess/passversions.cpp
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
         rtx/preprocess/stampedrecords.cpp
+        rtx/preprocess/texture/chainadmission.cpp
+        rtx/preprocess/texture/chainpass.cpp
         rtx/preprocess/texturehands.cpp
         rtx/renderer/framedescriber.cpp
         rtx/renderer/frameimage.cpp
