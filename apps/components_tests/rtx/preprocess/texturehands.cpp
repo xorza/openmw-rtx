@@ -464,6 +464,47 @@ namespace Rtx
             EXPECT_EQ(std::get<FeedMade>(roomy[3].mOutcome).mTexels.mLevels.size(), 4u) << "its chain made";
         }
 
+        /// **A request deferred reads nothing of its file, and one that failed leaves its texels in no cache**: a
+        /// 256-square file of three bytes a texel, on disk 196,626 bytes with its header of 18, whose chain an arbiter
+        /// that read nothing left does not admit. It is deferred with no byte read, where it was read whole at every
+        /// ask. Asked with room and its file replaced by one of another size, it fails, and the image manager's cache
+        /// holds what it held before the ask.
+        TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexels)
+        {
+            ReplacedFile file(Testing::tga24(256, 256, 0x55));
+            constexpr VFS::Path::NormalizedView path("textures/widened.tga");
+            const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
+            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
+            Resource::ImageManager images(vfs.get(), budget);
+            const Testing::DerivedHeaders derived(images);
+            const osg::ref_ptr<const osg::Image> header = images.getModelImage(path);
+            ASSERT_TRUE(Resource::isHeader(*header));
+            Resource::releaseTexels(*header);
+            const std::uint64_t held = budget.getHeld();
+
+            Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+            memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
+            BufferPool pool(TextureHands::sPoolBytes);
+            TextureHands hands(nullptr, pool, 1, &memory);
+            const auto outcomeOf = [&](const std::uint32_t ticket) {
+                EXPECT_EQ(hands.ask(requestOf(header, ticket, 0), FeedRoom::Open), FeedAdmission::Admitted);
+                hands.flush();
+                std::vector<FeedArrival> taken = takeAll(hands);
+                return std::move(taken.at(0).mOutcome);
+            };
+
+            file.replace("no image");
+            EXPECT_TRUE(std::holds_alternative<FeedDeferred>(outcomeOf(1)))
+                << "a file read to be deferred, which this one would have failed";
+            EXPECT_EQ(budget.getHeld(), held);
+
+            memory.take(Resource::SystemReading{ .mAvailable = std::uint64_t{ 10 } << 30, .mHeapFree = 0, .mAt = {} });
+            file.replace(Testing::tga24(128, 128, 0x55));
+            EXPECT_TRUE(std::holds_alternative<FeedFailed>(outcomeOf(2)));
+            EXPECT_EQ(budget.getHeld(), held) << "the texels of a file that failed left in the cache";
+            EXPECT_EQ(pool.getHeld().mCharged, 0u);
+        }
+
         /// **A file whose texels are more than the pool's largest buffer fails its request, with no room taken**: a
         /// header of 32,768 a side in four bytes a texel stands as it is, since no chain is built at that side, and
         /// lays four gibibytes where the largest class is one. The size is the content's, read off the file's

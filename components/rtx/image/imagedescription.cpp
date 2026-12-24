@@ -228,11 +228,11 @@ namespace Rtx
 
     namespace
     {
-        /// What a level `across` by `down` of `format` takes once laid into the caller's texels:
-        /// four bytes a texel where the format is one this widens, its own size otherwise.
-        std::size_t laidLevelBytes(const TextureFormat format, const std::uint32_t across, const std::uint32_t down)
+        /// How `format` lies once laid into the caller's texels: four bytes a texel where it is one this widens, its
+        /// own layout otherwise.
+        TexelLayout laidLayoutOf(const TextureFormat format)
         {
-            return isWidened(format) ? std::size_t{ across } * down * 4 : layoutOf(format).levelBytes(across, down);
+            return isWidened(format) ? TexelLayout{ .mSide = 1, .mBytes = 4 } : layoutOf(format);
         }
 
         /// `laidBytes` for the first `count` levels, which is what `describeLevels` lays.
@@ -243,14 +243,8 @@ namespace Rtx
             if (image.s() <= 0 || image.t() <= 0)
                 return 0;
 
-            const auto width = static_cast<std::uint32_t>(image.s());
-            const auto height = static_cast<std::uint32_t>(image.t());
-
-            std::size_t bytes = 0;
-            for (std::uint32_t level = 0; level < count; ++level)
-                bytes += laidLevelBytes(format, std::max(width >> level, 1u), std::max(height >> level, 1u));
-
-            return bytes;
+            return laidLayoutOf(format).chainBytes(
+                static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()), count);
         }
     }
 
@@ -304,9 +298,7 @@ namespace Rtx
             //
             // **A level's offset is 32 bits**, which neither the bound on what is read nor the copy holds: RGBA8 of
             // 32768 on a side lays four gigabytes at its finest, and widening multiplies an eight-bit source by four.
-            std::size_t laidTotal = 0;
-            for (std::uint32_t level = 0; level < count; ++level)
-                laidTotal += laidLevelBytes(format, std::max(width >> level, 1u), std::max(height >> level, 1u));
+            const std::size_t laidTotal = laidLayoutOf(format).chainBytes(width, height, count);
             if (laidTotal > std::numeric_limits<std::uint32_t>::max())
                 return Err{ "its levels laid out are " + std::to_string(laidTotal)
                     + " bytes, past what a level's 32-bit offset reaches" };
@@ -363,7 +355,7 @@ namespace Rtx
                 const std::size_t bytes = layout.levelBytes(laidOut.mWidth, laidOut.mHeight);
                 const std::span<const std::byte> source(data + image.getMipmapOffset(level), bytes);
                 const std::span<std::byte> target
-                    = into.subspan(at, laidLevelBytes(format, laidOut.mWidth, laidOut.mHeight));
+                    = into.subspan(at, laidLayoutOf(format).levelBytes(laidOut.mWidth, laidOut.mHeight));
                 if (widened)
                     widen(format, source, target);
                 else

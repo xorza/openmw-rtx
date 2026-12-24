@@ -8,6 +8,7 @@
 #include <iterator>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -85,7 +86,8 @@ namespace ContentStore
         }
 
         /// **A file the system will not open is a miss, and stays**: the fault is no fault of the entry's, which a
-        /// refusal would delete for a play to compute again.
+        /// refusal would delete for a play to compute again. The log says which file, as it does of one that would not
+        /// read, and nothing of an entry that is not there.
         TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays)
         {
             if (geteuid() == 0)
@@ -96,10 +98,16 @@ namespace ContentStore
             std::filesystem::permissions(path, std::filesystem::perms::none);
 
             Store store(folder, sPolicy);
+            testing::internal::CaptureStdout();
+            EXPECT_FALSE(store.open(Key{ { 1, 1 } }, 0, 1).has_value());
+            EXPECT_EQ(testing::internal::GetCapturedStdout(), "") << "an entry that is not there is a miss as any is";
+            testing::internal::CaptureStdout();
             EXPECT_FALSE(store.open(sKey, 0, 1).has_value());
+            const std::string said = testing::internal::GetCapturedStdout();
+            EXPECT_NE(said.find(path.filename().string()), std::string::npos) << said;
             EXPECT_TRUE(std::filesystem::exists(path));
             EXPECT_EQ(store.getStats().mRefused, 0u);
-            EXPECT_EQ(store.getStats().mMissed, 1u);
+            EXPECT_EQ(store.getStats().mMissed, 2u);
 
             std::filesystem::permissions(path, std::filesystem::perms::owner_all);
             EXPECT_TRUE(store.open(sKey, 0, 1).has_value()) << "the entry stands for the next ask";

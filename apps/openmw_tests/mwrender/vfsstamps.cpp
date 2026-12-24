@@ -41,10 +41,10 @@ namespace MWRender
             VfsStamps stamps(vfs);
             constexpr VFS::Path::NormalizedView path("textures/wall.dds");
 
-            const Rtx::FileStamp first = stamps.stampOf(path);
+            const Rtx::FileStamp first = stamps.stampOf(path).value();
             EXPECT_NE(first.mStamp, 0u);
             EXPECT_EQ(first.mModified, std::filesystem::last_write_time(file));
-            EXPECT_EQ(stamps.stampOf(path).mStamp, first.mStamp);
+            EXPECT_EQ(stamps.stampOf(path).value().mStamp, first.mStamp);
 
             // Made again while the system's clock gives the change the reading it gave the file before
             // (`PlatformFileStatTest`).
@@ -55,13 +55,13 @@ namespace MWRender
             {
                 write(file, "two");
                 std::filesystem::last_write_time(file, first.mModified);
-                second = stamps.stampOf(path);
+                second = stamps.stampOf(path).value();
                 ++writes;
             } while (second.mStamp == first.mStamp && writes < writesMost);
             EXPECT_EQ(second.mModified, first.mModified);
             EXPECT_NE(second.mStamp, first.mStamp);
 
-            EXPECT_EQ(stamps.stampOf(VFS::Path::NormalizedView("textures/none.dds")).mStamp, 0u);
+            EXPECT_FALSE(stamps.stampOf(VFS::Path::NormalizedView("textures/none.dds")).has_value());
         }
     }
 }

@@ -1,12 +1,15 @@
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <latch>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -131,7 +134,7 @@ namespace Rtx
         {
             struct Counted final : FileStamps
             {
-                FileStamp stampOf(VFS::Path::NormalizedView path) override
+                std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override
                 {
                     ++mAsked;
                     return FileStamp{ .mStamp = path.value().size() + 40 };
@@ -140,11 +143,55 @@ namespace Rtx
             };
             Counted source;
             KeptStamps kept(source);
-            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds")).mStamp, 54u);
-            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds")).mStamp, 54u);
-            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("meshes/b.nif")).mStamp, 52u);
-            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds")).mStamp, 54u);
+            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
+            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
+            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("meshes/b.nif"))->mStamp, 52u);
+            EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
             EXPECT_EQ(source.mAsked, 2u);
+        }
+
+        /// **Every thread has one answer for a path, whichever asked first**: two threads ask 200 paths at once of a
+        /// source that never answers alike twice, as a file written between the two asks. Each path is one stamp on
+        /// both, asked of the source twice at the most, and nothing on both for the path no file stands at.
+        TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath)
+        {
+            struct Moving final : FileStamps
+            {
+                std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override
+                {
+                    const std::uint64_t asked = mAsked.fetch_add(1, std::memory_order_relaxed);
+                    std::this_thread::yield();
+                    if (path.value() == "textures/7.dds")
+                        return std::nullopt;
+                    return FileStamp{ .mStamp = asked + 1 };
+                }
+                std::atomic<std::uint64_t> mAsked{ 0 };
+            };
+            Moving source;
+            KeptStamps kept(source);
+            constexpr std::size_t paths = 200;
+            std::latch both(2);
+            std::array<std::vector<std::uint64_t>, 2> stamps;
+            {
+                std::array<std::jthread, 2> threads;
+                for (std::size_t at = 0; at < 2; ++at)
+                    threads[at] = std::jthread([&, at] {
+                        both.arrive_and_wait();
+                        for (std::size_t index = 0; index < paths; ++index)
+                        {
+                            const std::string path = "textures/" + std::to_string(index) + ".dds";
+                            const std::optional<FileStamp> stamp
+                                = kept.stampOf(VFS::Path::NormalizedView(path.c_str()));
+                            stamps[at].push_back(stamp.has_value() ? stamp->mStamp : 0);
+                        }
+                    });
+            }
+            EXPECT_EQ(stamps[0], stamps[1]);
+            ASSERT_EQ(stamps[0].size(), paths);
+            EXPECT_EQ(std::ranges::count(stamps[0], std::uint64_t{ 0 }), 1);
+            EXPECT_EQ(stamps[0][7], 0u);
+            EXPECT_GE(source.mAsked.load(), paths);
+            EXPECT_LE(source.mAsked.load(), 2 * paths);
         }
 
         /// **A file that claims more than it holds reads as empty**, though its digest holds: a count of names, or of
@@ -222,7 +269,10 @@ namespace Rtx
         /// Every file stamped `mStamp`, which a test moves to say a file changed.
         struct FixedStamps final : FileStamps
         {
-            FileStamp stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+            std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override
+            {
+                return FileStamp{ .mStamp = mStamp };
+            }
             std::uint64_t mStamp = 5;
         };
 
@@ -273,7 +323,10 @@ namespace Rtx
         {
             struct Install final : FileStamps
             {
-                FileStamp stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+                std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override
+                {
+                    return FileStamp{ .mStamp = mStamp };
+                }
                 std::uint64_t mStamp = 0;
             };
             Install stamps;

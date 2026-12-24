@@ -35,6 +35,21 @@ namespace Rtx::Testing
         return bytes;
     }
 
+    /// The bytes of an uncompressed 24-bit TGA file of `width` by `height`, every byte of its texels `fill`.
+    inline std::string tga24(std::uint32_t width, std::uint32_t height, std::uint8_t fill)
+    {
+        std::string bytes(18, '\0');
+        const auto put = [&](std::size_t at, std::uint32_t value) { bytes[at] = static_cast<char>(value & 0xffu); };
+        put(2, 2); // true colour, not packed
+        put(12, width);
+        put(13, width >> 8);
+        put(14, height);
+        put(15, height >> 8);
+        put(16, 24);
+        bytes.append(std::size_t{ width } * height * 3, static_cast<char>(fill));
+        return bytes;
+    }
+
     /// The bytes of a DX10 DDS file in BC7 of `width` by `height`, multiples of four, carrying `levels` levels, its
     /// format `dxgi`: 98, `DXGI_FORMAT_BC7_UNORM`, or 99, its `_SRGB`. Every block of every level is `block`.
     inline std::string ddsBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels, std::uint32_t dxgi,

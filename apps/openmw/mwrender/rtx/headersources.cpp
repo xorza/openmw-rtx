@@ -28,15 +28,15 @@ namespace MWRender
         // stamp it had, which the next session's moves past. And a file written too lately for its stamp to stand
         // for it (`SourceIndex::isSettled`) is read, and what is derived of it filed under nothing.
         const std::filesystem::file_time_type stamped = std::filesystem::file_time_type::clock::now();
-        const Rtx::FileStamp stamp = mStamps.stampOf(path);
-        if (!Rtx::SourceIndex::isSettled(stamp.mModified, stamped))
+        const std::optional<Rtx::FileStamp> stamp = mStamps.stampOf(path);
+        if (!stamp.has_value() || !Rtx::SourceIndex::isSettled(stamp->mModified, stamped))
             return Resource::HeaderLookup{};
-        const std::optional<Rtx::SourceRecord> record = mKept->find(path.value(), stamp.mStamp);
+        const std::optional<Rtx::SourceRecord> record = mKept->find(path.value(), stamp->mStamp);
         if (!record.has_value())
-            return Resource::HeaderLookup{ .mFound = std::nullopt, .mStamp = stamp.mStamp };
+            return Resource::HeaderLookup{ .mFound = std::nullopt, .mStamp = stamp->mStamp };
         return Resource::HeaderLookup{ .mFound
             = Resource::HeaderFound{ .mShape = record->mShape, .mDerived = new Rtx::HeaderDerived(record->mFacts) },
-            .mStamp = stamp.mStamp };
+            .mStamp = stamp->mStamp };
     }
 
     osg::ref_ptr<const osg::Referenced> HeaderSources::derive(const Read& read)

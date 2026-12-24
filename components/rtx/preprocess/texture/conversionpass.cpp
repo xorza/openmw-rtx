@@ -306,18 +306,10 @@ namespace Rtx
         scratch.setBuild(build);
 
         // Whole in BC7, or whole in the diffuse's block format, the larger.
-        const TexelLayout bc7 = layoutOf(bc7FormatOf(input.mEncoding));
         const TexelLayout own = layoutOf(diffuseFormat);
-        std::size_t asBc7 = 0;
-        std::size_t asOwn = 0;
-        for (std::uint32_t level = 0; level < levels; ++level)
-        {
-            const std::uint32_t across = std::max(ownWidth >> level, 1u);
-            const std::uint32_t down = std::max(ownHeight >> level, 1u);
-            asBc7 += bc7.levelBytes(across, down);
-            asOwn += own.levelBytes(across, down);
-        }
-        scratch[ChainBuffer::Made] = std::max(asBc7, colour && own.isBlocked() ? asOwn : 0) + 1;
+        const std::size_t asBc7 = layoutOf(bc7FormatOf(input.mEncoding)).chainBytes(ownWidth, ownHeight, levels);
+        const std::size_t asOwn = colour && own.isBlocked() ? own.chainBytes(ownWidth, ownHeight, levels) : 0;
+        scratch[ChainBuffer::Made] = std::max(asBc7, asOwn) + 1;
         return scratch;
     }
 

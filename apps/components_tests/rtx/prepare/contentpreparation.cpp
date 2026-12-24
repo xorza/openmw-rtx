@@ -102,7 +102,7 @@ namespace Rtx
                 return std::exchange(mLetGo, {});
             }
 
-            FileStamp stampOf(VFS::Path::NormalizedView path) override
+            std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override
             {
                 const auto found = mStamps.find(std::string(path.value()));
                 return FileStamp{ .mStamp = found != mStamps.end() ? found->second : 1 };
@@ -440,6 +440,19 @@ namespace Rtx
             }
             store.flush();
             EXPECT_EQ(PreparationManifest::read(manifest, ContentPreparation::signatureOf(hourly)).size(), 2u);
+
+            // Both stand on day 40, in a run let go before its `finish`: named as it went, they outlast day 60, and
+            // named on day nought they would be dropped by it.
+            PreparationSetup later = hourly;
+            later.mDay = 40;
+            {
+                ContentPreparation preparation(later, PreparationContent{ .mModels = both });
+                awaitDone(preparation);
+            }
+            store.flush();
+            PreparationManifest named = PreparationManifest::read(manifest, ContentPreparation::signatureOf(later));
+            named.dropUnnamed(60);
+            EXPECT_EQ(named.size(), 2u) << "a stopped run named the jobs it found standing";
         }
 
         /// **A ground layer is read as the ground reader reads it**: its diffuse of one level has its

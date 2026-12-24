@@ -454,5 +454,17 @@ namespace Rtx
             for (std::size_t at = 0; at < met.size(); ++at)
                 EXPECT_TRUE(met[at]) << "format " << at << " is in no case above";
         }
+
+        /// **A chain is its levels back to back, each in whole blocks**: BC1 of 10 by 6 is 3 by 2 blocks of 8 bytes,
+        /// then 5 by 3 texels in 2 by 1, 2 by 1 in one and 1 by 1 in one, 48 + 16 + 8 + 8 = 80 bytes in four levels,
+        /// 48 in one and none in none; RGBA8 of the same is (60 + 15 + 2 + 1) x 4 = 312.
+        TEST(RtxTexelLayoutTest, aChainIsItsLevelsBackToBackInWholeBlocks)
+        {
+            const TexelLayout bc1 = layoutOf(TextureFormat::Bc1RgbaSrgb);
+            EXPECT_EQ(bc1.chainBytes(10, 6, 0), 0u);
+            EXPECT_EQ(bc1.chainBytes(10, 6, 1), 48u);
+            EXPECT_EQ(bc1.chainBytes(10, 6, 4), 80u);
+            EXPECT_EQ(layoutOf(TextureFormat::Rgba8Srgb).chainBytes(10, 6, 4), 312u);
+        }
     }
 }

@@ -1,10 +1,12 @@
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -122,6 +124,41 @@ namespace Rtx
             EXPECT_FALSE(std::equal(base->mBytes.begin(), base->mBytes.begin() + 64,
                 reinterpret_cast<const std::byte*>(file->data()))) // the file's bytes as bytes
                 << "a base colour converted, and not the diffuse as it stands";
+        }
+
+        /// **A header tells the form its run will make**, a cut aside, which only the texels tell: a loose colour and a
+        /// normal map in BC7, a chainless BC1 whole in BC7 where it is small, one block past `sLargestBc7ChainSide` in
+        /// its own format, one with its chain as it stands, and a chainless BC7 under its own finest. Each run of the
+        /// opaque files says the same of its texels.
+        TEST(RtxChainPassTest, aHeaderTellsTheFormItsRunWillMake)
+        {
+            struct Case
+            {
+                osg::ref_ptr<osg::Image> mImage;
+                TextureEncoding mEncoding;
+                ChainForm mForm;
+            };
+            const auto bc1 = [](const std::uint32_t side, const std::uint32_t levels) {
+                return Testing::makeBlockChain("textures/tx_block.dds", side, 4, levels,
+                    GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{});
+            };
+            const std::vector<Case> cases{
+                { makeLoose(8, 4), TextureEncoding::Colour, ChainForm::Bc7 },
+                { makeLoose(8, 4), TextureEncoding::Normal, ChainForm::Bc7 },
+                { bc1(sLargestBc7ChainSide, 1), TextureEncoding::Colour, ChainForm::Bc7 },
+                { bc1(sLargestBc7ChainSide + 4, 1), TextureEncoding::Colour, ChainForm::Own },
+                { bc1(8, 4), TextureEncoding::Colour, ChainForm::Stands },
+                { makeBc7(8, 8, 1), TextureEncoding::Colour, ChainForm::Own },
+            };
+            for (std::size_t at = 0; at < cases.size(); ++at)
+            {
+                const ChainPass::Input input{ .mImage = *cases[at].mImage, .mEncoding = cases[at].mEncoding };
+                EXPECT_EQ(ChainPass::formOfHeader(input), cases[at].mForm) << at;
+                ContentPreprocessor content(nullptr);
+                const std::optional<MadeChain> made = Testing::chainOf(content, input);
+                ASSERT_TRUE(made.has_value()) << at;
+                EXPECT_EQ(made->mForm, cases[at].mForm) << at;
+            }
         }
     }
 }

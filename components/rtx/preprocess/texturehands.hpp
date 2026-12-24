@@ -138,7 +138,8 @@ namespace Rtx
 
         /// What a hand makes of `request` with the room `credit` reserved. **A chain not admitted is the file as it
         /// stands wherever the trace reads the file so**, and deferred where it does not: a classic `_spec`, a normal
-        /// map of two channels, a file whose laid texels pass the room its chain was asked.
+        /// map of two channels, a file whose laid texels pass the room its chain was asked. A request deferred reads
+        /// nothing of its file, and whatever it came to, the file's texels are let go of.
         FeedOutcome make(Hand& hand, const FeedRequest& request, PoolCredit credit);
 
         Job& jobAt(std::size_t age) { return mJobs[(mFront + age) % mJobs.size()]; }
