@@ -18,6 +18,9 @@ namespace Rtx
     /// **The fill a flag of its own, and no images**: it stands in the accumulator's, which hold its
     /// count alone on a frame with no bounce. The accumulator keeps running through such a frame, and a
     /// bounce traced after one has a mean with no fill to read (`Step::accumulatorFresh`).
+    ///
+    /// **The lamps' shadow is held by whether a surface can have a lobe** (`packLampedShare`), which is when the glossy
+    /// filter runs: a frame on which that one starts or stops reads no history of it.
     enum class Temporal : std::uint8_t
     {
         Accumulate,
@@ -58,7 +61,8 @@ namespace Rtx
             std::size_t mNow = 1;
 
             /// Which filters run this frame, and which of them have no history to read: the first
-            /// run after a construction, a `reset`, or a frame the filter did not run on.
+            /// run after a construction, a `reset`, or a frame the filter did not run on, and the lamps' shadow where
+            /// the glossy filter ran on one of this frame and the last alone.
             TemporalFlags mRuns;
             TemporalFlags mFresh;
 
@@ -77,6 +81,10 @@ namespace Rtx
         /// Turns to the other half for the frame being recorded, number `frame`, on which `runs` run.
         Step next(const TemporalFlags& runs, const std::uint32_t frame)
         {
+            const bool lobedBefore = !mFresh[Temporal::Specular];
+            if (lobedBefore != runs[Temporal::Specular])
+                mFresh[Temporal::LampShadow] = true;
+
             const Step step{ .mBefore = mNow,
                 .mNow = 1 - mNow,
                 .mRuns = runs,

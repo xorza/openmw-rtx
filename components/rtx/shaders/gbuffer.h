@@ -100,8 +100,9 @@
 #define GBUFFER_STAGE_LAMPS_SEEN STORAGE_RG32UI
 
 // **The share of the lamps' light that got through, a fraction and not a bit** (`CHANNEL_LAMPED_SHARE`): a
-// sixteen-bit unorm, which holds one and nought exactly and a share's steps at 1/65535, past every share a pixel of
-// a frame can tell from its neighbour.
+// sixteen-bit unorm, which holds one and nought exactly (`packLampedShare`) and a share's steps at 1/65535, or at
+// `LAMPED_SHARE_SPAN` of them where a surface can have a lobe, past every share a pixel of a frame can tell from its
+// neighbour.
 #define GBUFFER_LAMPED_SHARE STORAGE_R16
 
 // Which binding of `SET_CHANNELS` each channel is, named so that the shader's layout qualifiers and
@@ -263,12 +264,13 @@ namespace Rtx::Shaders
     /// for the lamps, which the shadow denoiser filters as a field of its own beside the sky's.
     const uint CHANNEL_LAMPED = 18;
 
-    /// How much of `CHANNEL_LAMPED`'s light got through, from nought to one: Heitz et al. 2018's ratio estimator
-    /// over two strata, the lamps on the tile's list and the rest, a ray each, each stratum's visibility weighed by
-    /// its share of the light (`weighLampStrata`). **One fraction and not a bit a stratum**: the fraction estimates
-    /// the same share of the same light whatever the list holds, so the shadow denoiser blends neighbours and
-    /// frames whose lists differ (`docs/architecture.md`, "The lamps' draw is two strata, their visibility one
-    /// fraction").
+    /// How much of `CHANNEL_LAMPED`'s light got through, as `packLampedShare` holds it: Heitz et al. 2018's ratio
+    /// estimator over two strata, the lamps on the tile's list and the rest, a ray each, each stratum's visibility
+    /// weighed by its share of the light (`weighLampStrata`), and by what the held lamp's share of the diffuse light
+    /// is to its odds, one where the surface has no lobe (`HeldLamps::mWeight`). **One fraction and not a bit a
+    /// stratum**: the fraction estimates the same share of the same light whatever the list holds, so the shadow
+    /// denoiser blends neighbours and frames whose lists differ (`docs/architecture.md`, "The lamps' draw is two
+    /// strata, their visibility one fraction").
     const uint CHANNEL_LAMPED_SHARE = 19;
 
     /// How many channels the set declares, which is the last of them and one more.
@@ -455,6 +457,35 @@ namespace Rtx::Shaders
     RTX_SHADER float surfaceDistance(float packed)
     {
         return abs(packed);
+    }
+
+    /// How far `CHANNEL_LAMPED_SHARE` reaches in a frame where a surface can have a lobe
+    /// (`VisibilityConstants::mLobed`): from one down to one less this.
+    ///
+    /// **Below nought, because a share drawn with a highlight is**: a lamp is drawn by its diffuse light and its
+    /// highlight together, so one the draw found stopped, that carries `r` times the diffuse light its odds say,
+    /// takes `r` off the share, and the mean over the draws is the share that got through, exactly while `r` is no
+    /// more than this. Fifteen holds a lamp drawn beside a highlight fourteen times the light the lamps spread, which
+    /// is `F0 / (4 alpha² albedo)` at a lobe's middle: a perceptual roughness of 0.24 on a dielectric of an albedo of
+    /// 0.22. A sharper one's few pixels keep a little of the light a lamp behind something would add. **A divisor of
+    /// 65535, so nought is a step of the unorm** as one is, and a shadow stays black.
+    ///
+    /// **One scale a frame and not a pixel's own**: the shadow denoiser averages a pixel's share with its neighbours',
+    /// and what a highlight's pixel kept in a scale of its own its neighbours read by theirs, which lit a lone lamp's
+    /// shadow around where its highlight would stand.
+    const float LAMPED_SHARE_SPAN = 15.0f;
+
+    /// The lamps' share as its channel and the shadow denoiser hold it, in `[0, 1]`, and back.
+    ///
+    /// @param lobed whether a surface of the frame can have a lobe. Where none can the share is its own.
+    RTX_SHADER float packLampedShare(float share, bool lobed)
+    {
+        return lobed ? (share + (LAMPED_SHARE_SPAN - 1.0f)) / LAMPED_SHARE_SPAN : share;
+    }
+
+    RTX_SHADER float unpackLampedShare(float held, bool lobed)
+    {
+        return lobed ? 1.0f - (1.0f - held) * LAMPED_SHARE_SPAN : held;
     }
 
     /// A shadow channel's alpha: `penumbra`, never below nought, with `open` in its sign — clear where

@@ -141,9 +141,6 @@ void main()
         resolved = taken > 0.0 ? splitBlended(resolved, other, taken) : resolved;
     }
 
-    if (UPSCALE_MASKS)
-        storeUpscaleMasks(at, storedAt(at, frame.mWidth, fieldSwapOf(frame.mFrame)), resolved);
-
     // In linear, which is what everything downstream of here now works in. Summing an encoded frame
     // would add up rounded numbers and clip every sample past the display's range to the same value
     // — losing exactly the fireflies a reference is wanted to measure.
@@ -153,6 +150,13 @@ void main()
         RTX_STORE_COUNTED(sum, at, vec4(total, 1.0))
         resolved = total / float(frame.mAccumulate);
     }
+
+    // **No light below nought**, which a raw share of the lamps' can leave a pixel at (`resolvedLight`), floored past
+    // the sum, whose mean needs it. A component that is no number is kept, for the census to count.
+    resolved = mix(resolved, vec3(0.0), lessThan(resolved, vec3(0.0)));
+
+    if (UPSCALE_MASKS)
+        storeUpscaleMasks(at, storedAt(at, frame.mWidth, fieldSwapOf(frame.mFrame)), resolved);
 
     // The alpha is the puffs' composite's to write, and the curve's to read only where it did.
     RTX_STORE_COUNTED(composed, at, vec4(resolved, 1.0))

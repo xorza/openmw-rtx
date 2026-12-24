@@ -1047,6 +1047,11 @@ the composite. Every ray is a ray query.
 - **The lamps' draw is two strata, their visibility one fraction**: the lamps the tile's rays reached most the frame
   before and the rest, as Unreal's MegaLights guides its samples, weighed by Heitz et al. 2018's ratio estimator.
   Refused: a bit field a stratum; ReSTIR's reuse with visibility (`research/2026-11-13-lamp-strata.md`).
+- **A held lamp's ray counts by its share of the light over its odds** (`HeldLamps::mWeight`): a glossy surface draws
+  a lamp by its highlight too, and what the ray found stopped is of the diffuse light alone. A draw's share may so stand
+  below nought, held over one span a frame (`packLampedShare`). Refused: the share clamped a draw, biased; a scale a
+  pixel, which the denoiser's neighbours read by their own and light a lone lamp's shadow with; the diffuse light alone
+  as the odds, whose highlights are fireflies; a second lamp and ray, dearer.
 - **8x4 invocations at 32 lanes**, AMD's advice for ray queries on RDNA.
 - **Every store of an image or float goes through the census** (`lib/census.glsl`): the harness's modules count each
   NaN or infinity a module stores, which `check` asserts away; the game's modules carry none.

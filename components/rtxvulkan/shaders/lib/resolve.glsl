@@ -40,8 +40,12 @@ vec3 composedLight(vec3 direct, vec3 albedo, vec3 indirect, vec3 ambientAlbedo, 
 /// The picture at the pixel stored at `stored`: `directLight` with the bounce and its fill multiplied back by
 /// their albedos, each shadowed source by what got through (the shadow denoiser's answer where its field ran,
 /// `COMPOSITE_SHADOWED_*` in `shadowedFields`, else the sky's ray's own bit and the lamps' own share,
-/// `CHANNEL_LAMPED_SHARE`), the lobe's light where a surface can
-/// have one (`lobed`), the layers', and Night-Eye's lift.
+/// `CHANNEL_LAMPED_SHARE`), the lobe's light where a surface can have one (`lobed`), the layers', and Night-Eye's
+/// lift.
+///
+/// **The lamps' share is floored at nought where it was filtered and kept as it was drawn where not**, whose mean is
+/// the light only with what a draw put below nought: a picture shown off one floors the pixel's whole light
+/// (`composite.comp`).
 vec3 resolvedLight(ivec2 stored, vec3 directLight, vec3 bounce, vec3 fillShare, uint shadowedFields, uint lobed)
 {
     const vec4 sky = imageLoad(shadowed, stored);
@@ -49,8 +53,8 @@ vec3 resolvedLight(ivec2 stored, vec3 directLight, vec3 bounce, vec3 fillShare, 
     const float skySeen = (shadowedFields & COMPOSITE_SHADOWED_SKY) != 0u ? uintBitsToFloat(imageLoad(shadow, stored).r)
                                                                           : float(shadowOpen(sky.a));
     const float lampSeen = (shadowedFields & COMPOSITE_SHADOWED_LAMPS) != 0u
-        ? uintBitsToFloat(imageLoad(lampShadow, stored).r)
-        : imageLoad(lampedShare, stored).r;
+        ? max(unpackLampedShare(uintBitsToFloat(imageLoad(lampShadow, stored).r), lobed != 0u), 0.0)
+        : unpackLampedShare(imageLoad(lampedShare, stored).r, lobed != 0u);
     const vec3 lobe = lobed != 0u ? imageLoad(specular, stored).rgb * imageLoad(specularAlbedo, stored).rgb : vec3(0.0);
     return composedLight(directLight, imageLoad(albedo, stored).rgb, bounce, imageLoad(ambientAlbedo, stored).rgb,
         fillShare,

@@ -12,6 +12,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -40,6 +41,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -500,6 +502,45 @@ namespace Rtx::Testing
         /// moves between two frames rather than what a run of them averages to.
         std::function<void(const Frame&)> mEachFrame{};
     };
+
+    /// Every one of `addFourLamps`' lamps, a bit each.
+    inline constexpr std::uint32_t sFourLamps = 0b1111;
+
+    /// Adds four lamps of four colours, a hundred units aside from the middle each way, `at` turning a lamp's place
+    /// across that square into its place in the world: one drawn a pixel by its luminance, whose draw is a frame's
+    /// whole noise where nothing else lights it.
+    ///
+    /// @param which the lamps to add, a bit each, in this order: `sFourLamps` for all.
+    template <class Place>
+    void addFourLamps(SceneDesc& scene, const Place& at, std::uint32_t which = sFourLamps)
+    {
+        const std::array<std::pair<osg::Vec2f, osg::Vec3f>, 4> lamps{ {
+            { osg::Vec2f(-100.0f, -100.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f) },
+            { osg::Vec2f(100.0f, -100.0f), osg::Vec3f(0.0f, 4000.0f, 0.0f) },
+            { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
+            { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
+        } };
+        for (std::size_t lamp = 0; lamp < lamps.size(); ++lamp)
+            if ((which & (1u << lamp)) != 0u)
+                scene.addLight(Light{
+                    .mPosition = at(lamps[lamp].first),
+                    .mIntensity = lamps[lamp].second,
+                    .mReach = 500.0f,
+                });
+    }
+
+    /// Where `addFourLamps` stands its lamps over a floor at nought: sixty units up.
+    inline osg::Vec3f overTheFloor(const osg::Vec2f& across)
+    {
+        return osg::Vec3f(across.x(), across.y(), 60.0f);
+    }
+
+    /// The square sixty units across, thirty over a floor at nought, that casts four overlapping shadows of the four
+    /// lamps `overTheFloor`.
+    inline void addSquareUnderLamps(SceneDesc& scene)
+    {
+        addQuad(scene, sheetAt(30.0f, 30.0f));
+    }
 
     /// A run of `frames` filtered frames with the history let build from nothing, each frame standing on its
     /// own.

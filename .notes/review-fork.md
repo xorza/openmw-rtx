@@ -65,41 +65,6 @@ void openResidency(Arrivals arrivals, std::chrono::duration<double> step);
   neither hands one over early.
 - `openResidency`: `flush`, `awaitBlocks`, `openFrame`, in this order and nowhere else. `Awaited` empties both queues first.
 
-### The lamps' share (cause 2)
-
-```glsl
-// components/rtxvulkan/shaders/lib/solid.glsl
-struct HeldLamps
-{
-    float mWeight;          // W'k = Lk * Wk / Dk: the stratum's light, scaled by its draw weight over its diffuse light
-    float mDiffuseOdds;     // o = d / w of the held lamp, in [0, 1]; one where the surface has no lobe
-    vec3 mLobe;             // the rest as today
-    float mStretchedRadius;
-    bool mDrawn;
-    uint mRow;
-};
-// components/rtxvulkan/shaders/lib/shadowed.glsl; the sky keeps `Shadowed`
-struct ShadowedLamps
-{
-    vec3 mLight;            // sum(Lk), unshadowed
-    float mShare;           // f = 1 - sum((W'k / W') * (1 - Vk) * ok), in [0, 1]
-    float mInverseScale;    // 1 / S, S = W' / sum(Lk) >= 1; one where no lamp lights the surface
-    float mPenumbra;
-};
-ShadowedLamps noShadowedLamps();                                    // no light, a share and a scale of one
-ShadowedLamps dimmed(ShadowedLamps part, vec3 transmittance);       // the light alone
-/// The lamps' light that got through, off the filtered share and the pixel's own scale.
-vec3 lampedLight(vec3 light, float share, float inverseScale);   // light * clamp(1 - (1 - share) / inverseScale, 0, 1)
-```
-
-- `Lk` is the stratum's light after relief and darkening, `Dk` its diffuse light before both, with the albedo the draw's weight uses, `Wk` the
-  sum of the weights and `Vk` what the ray let through. `Dk` of nought (a metal) gives the stratum no weight.
-- With no lobe `o` and `S` are one, and the share is today's to the bit.
-- `components/rtx/shaders/storageformat.h` gains `Rg16` (`STORAGE_RG16`), `GBUFFER_LAMPED_SHARE` becomes it, and the mask and tile passes go on
-  reading `.r`. `mInverseScale` is stored as at least one step, so nothing divides by nought. Sixteen bits hold it to 1.5 % at a scale of 1000,
-  where the lamps' diffuse light is a thousandth of what the ray was drawn for.
-- The shadow filter's "open" bit is `mShare > 0`, as today.
-
 ### Harness (causes 1, 5, 6)
 
 ```cpp
@@ -395,15 +360,6 @@ RtxRenderer::drawFrame
    ├─ ViewSchedule::handOverHolding(alive, Follows::Flush, handed...)
    └─ ViewSchedule::draw                                  → OffscreenTrace::awaitsImages -> isSettled(its scene, Shown)
 
-direct.comp                                               (a surface the eye found)
-├─ weighLamps(...) -> Reservoir, a stratum
-├─ heldLampsOf(...) -> HeldLamps                          works out mDiffuseOdds and mWeight
-├─ heldLampRay -> [trace] -> Passage                      a stratum, as today
-└─ shadowedLamps(...) -> ShadowedLamps → dimmed           → mShare, mInverseScale into GBUFFER_LAMPED_SHARE
-shadowtiles, shadowmask → shadow filter                   read .r
-composite.comp | atrouslevel.glsl
-└─ lampedLight(light, filtered share, the pixel's own .g)
-
 Session::beginStop
 ├─ standsAt(stop) -> WorldStands
 │  └─ RunSequence::followsMeasured()
@@ -460,14 +416,15 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   scene, which no caller means.
 - **A stop joins only a stop that was measured, said by the type the window has.** Refused: a second enum beside `WorldStands` with the same two
   answers; and handing `RunSequence` the schedule, as it knows no stop.
-- **The lamps' share stores what was blocked, with a scale a pixel.** Its mean is exact: every draw of random two-stratum cases was enumerated,
-  twice and separately, with an error of 4e-16, where today's estimate is off by about 0.1 on average over the same kind of cases. The
-  ratio estimator the design follows keeps one shadow term over the light it is weighted by ([Heitz, Hill and McGuire
-  2018](https://research.nvidia.com/publication/2018-05_Combining-Analytic-Direct)); here its weights and its light had come apart. Refused:
-  - weighing the ray's answer and clamping it to one, which is as biased as today;
+- **A held lamp's ray takes its share of the light over its odds off the lamps' share, which a draw may put below nought.** The mean over the
+  draws is then the ratio estimator's one shadow term ([Heitz, Hill and McGuire
+  2018](https://research.nvidia.com/publication/2018-05_Combining-Analytic-Direct)) whatever weights drew the lamp. The channel stays sixteen bits,
+  over a span of fifteen on a frame whose surfaces can have a lobe. Refused:
+  - a bounded share with a scale a pixel, this plan's first design: the shadow filter averages neighbours whose scales differ, so a lone lamp's
+    shadow is lit around where its highlight would stand;
+  - weighing the ray's answer and clamping it to one, which is as biased as before;
   - drawing by the diffuse light alone, which makes a highlight a firefly;
-  - a second lamp and ray on glossy pixels, exact and dearer: **the fallback, if `noise` shows the filtered scale at highlights' edges or `direct`
-    grows its registers.**
+  - a second lamp and ray on glossy pixels, exact and dearer, which nothing measured asked for.
 - **The end of a remote run is a file it writes last.** `ssh` answers [255 for its own failures](https://man.openbsd.org/ssh), so its status
   cannot tell a dropped link from an ended run. Refused: treating 255 alone as lost, which loses a run that did end.
 - **One harness a host is the kernel's to hold.** A lock on an open file [goes with its last
@@ -514,6 +471,13 @@ Elsewhere the folders run in the order `docs/architecture.md` lists. The edge th
   stands beside its use.
 - `blockdecode.cpp` floors a colour's thirds: under one step of 255, in the interface alone.
 
+## Changed
+
+- **The lamps' shadows on glossy surfaces** (batch 2): the share itself is held, over one span a frame, and no scale a pixel, so no `Rg16`,
+  `ShadowedLamps` or `lampedLight`. A scale a pixel is read by neighbours of other scales, and lights a lone lamp's shadow. The missing test
+  reads the summed light of frames after a cut: over a still eye the tile's list leaves no draw to weigh, and a sum of squares over the
+  frame hides a few dozen highlight pixels.
+
 # Plan
 
 Whoever addresses an item deletes it. Each batch leaves the build and the tests green. **Upstream** marks an item in a file upstream also has:
@@ -521,21 +485,6 @@ the user said yes to both, and each is recorded in `.notes/UPSTREAM.md` as it la
 11, and 12 is last.
 
 Test paths are under `apps/components_tests/`, those of batch 5 under its `rtxtool/`, unless they name their folder.
-
-## 2. The lamps' shadows on glossy surfaces
-
-`components/rtxvulkan/shaders/lib/`, `trace/direct.comp`, `trace/denoise/`, `components/rtx/shaders/gbuffer.h`, `storageformat.h`
-
-- [ ] First, the missing test in `rtxvulkan/trace/visibility/specular.cpp`: `GlossyFloor` as a dielectric with the blocking square of
-  `shadow.cpp:795-801`. Four runs of one lamp each, summed, against the raw mean of many frames with all four, over `Channel::Lamped` times
-  `Channel::LampedShare`, put together as the composite does. It fails today. The bound comes from the frames' own spread.
-- [ ] `lib/solid.glsl:91-118`, `:166-175`: the lamp is drawn by diffuse light plus highlight, and its ray read as the share of the diffuse
-  light. Two equal lamps, the eye in A's highlight at four times A's diffuse light: with B blocked the share reads 0.83 for 0.50, with A
-  blocked 0.17. Only surfaces with a specular map, mostly within a tile of a lamp's shadow edge. Confirmed by derivation and by script, not
-  seen in a picture. → `HeldLamps`, `ShadowedLamps`, `lampedLight`, `Rg16`; `direct.comp:64`, `:173`, `:182-183` and the two readers follow.
-- [ ] `gbuffer.h:266-271`, `solid.glsl:162-165`, `docs/architecture.md:1047`: say what the share is once it changes.
-- [ ] Verify: `kernels` before and after on `direct`; `noise` on content with specular maps, still, strafing and after a cut; vanilla pictures
-  must not move. If either fails, the fallback in the decision.
 
 ## 4. Remote runs
 
