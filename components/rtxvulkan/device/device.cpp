@@ -324,6 +324,16 @@ namespace Rtx
         mPool->collectIdle();
     }
 
+    std::string Device::describeLoss() const
+    {
+        return mFaults->describeFault() + describeInFlight();
+    }
+
+    std::string Device::describeStall() const
+    {
+        return mFaults->describeMarkers() + describeInFlight();
+    }
+
     std::string Device::describeInFlight() const
     {
         return Rtx::describeInFlight(mTimeline->getNext() - 1, mTimeline->getKnownFinished(), mMemory->reportHeaps());

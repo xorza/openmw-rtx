@@ -15,7 +15,6 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/device/result.hpp>
 
@@ -349,7 +348,7 @@ namespace Rtx
             memory.mBuried = true;
             mBuriedOwn[memory.mStanding.mHeap] += memory.mSize;
         }
-        mDevice.getGraveyard().bury(std::move(memory));
+        buryMemory(mDevice, std::move(memory));
     }
 
     void MemoryAllocator::give(DeviceMemory& memory)

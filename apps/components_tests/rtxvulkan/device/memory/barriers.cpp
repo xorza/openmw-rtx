@@ -14,6 +14,7 @@
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 
 namespace Rtx
 {
@@ -167,7 +168,7 @@ namespace Rtx
             });
 
             std::vector<std::uint8_t> bytes;
-            image.read(VK_IMAGE_LAYOUT_GENERAL, bytes);
+            readImage(device, image, VK_IMAGE_LAYOUT_GENERAL, bytes);
             ASSERT_EQ(bytes.size(), std::size_t{ 4 } * 3 * 4);
             for (std::size_t at = 0; at < bytes.size(); at += 4)
             {

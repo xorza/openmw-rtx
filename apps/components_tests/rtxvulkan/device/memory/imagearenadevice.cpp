@@ -13,6 +13,7 @@
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 
 namespace Rtx
 {
@@ -77,9 +78,9 @@ namespace Rtx
                 });
 
                 std::vector<std::uint8_t> second;
-                arena.get(1).read(VK_IMAGE_LAYOUT_GENERAL, second);
+                readImage(getDevice(), arena.get(1), VK_IMAGE_LAYOUT_GENERAL, second);
                 std::vector<std::uint8_t> beside;
-                arena.get(2).read(VK_IMAGE_LAYOUT_GENERAL, beside);
+                readImage(getDevice(), arena.get(2), VK_IMAGE_LAYOUT_GENERAL, beside);
                 ASSERT_EQ(second.size(), std::size_t{ 8 * 8 * 4 });
                 ASSERT_EQ(beside.size(), second.size());
                 for (std::size_t at = 0; at < second.size(); at += 4)

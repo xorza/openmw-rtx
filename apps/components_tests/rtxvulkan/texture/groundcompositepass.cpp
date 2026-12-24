@@ -34,6 +34,7 @@
 #include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/uploads.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
 #include <components/rtxvulkan/shaders/shared/ground.h>
@@ -140,9 +141,9 @@ namespace Rtx
 
                 Baked baked;
                 if (albedo.has_value())
-                    albedo->read(VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
+                    readImage(getDevice(), *albedo, VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
                 if (gloss.has_value())
-                    gloss->read(VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
+                    readImage(getDevice(), *gloss, VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
                 return baked;
             }
 

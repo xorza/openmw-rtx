@@ -418,6 +418,7 @@ target_sources(
         device/memory/formats.cpp
         device/memory/growablebuffer.cpp
         device/memory/image.cpp
+        device/queue/imageread.cpp
         device/memory/chunksupply.cpp
         device/memory/contentarena.cpp
         device/memory/imagearena.cpp
@@ -548,6 +549,7 @@ target_sources(
                 device/memory/frameslots.hpp
                 device/memory/growablebuffer.hpp
                 device/memory/image.hpp
+                device/queue/imageread.hpp
                 device/memory/chunksupply.hpp
                 device/memory/contentarena.hpp
                 device/memory/contentcap.hpp

@@ -19,6 +19,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 
 namespace Rtx
@@ -175,7 +176,7 @@ namespace Rtx
         Copy& copy = mEntries[slot.at()].mCopy;
         copy.mBuffer.ensure(bytes);
 
-        image.recordRead(commands, Use::sFragmentSample, Use::sFragmentSample, copy.mBuffer.get());
+        recordImageRead(mDevice, commands, image, Use::sFragmentSample, Use::sFragmentSample, copy.mBuffer.get());
 
         copy.mRides = mDevice.getTimeline().getNext();
     }
@@ -201,7 +202,7 @@ namespace Rtx
         // its own copy — so the bytes it takes off the device are the ones just written.
         handOver();
 
-        mEntries[slot.at()].mImage.read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, pixels);
+        readImage(mDevice, mEntries[slot.at()].mImage, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, pixels);
     }
 
     VkImageView GuiTextures::getView(const GuiSlot slot) const

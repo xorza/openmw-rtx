@@ -59,6 +59,7 @@
 #include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/device/pipelinecache.hpp>
 #include <components/rtxvulkan/device/pipelinereport.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/device/result.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
@@ -1118,7 +1119,7 @@ namespace Rtx
 
         const Image& picture = mTarget.getPicture();
         pixels.resize(picture.getReadBytes());
-        picture.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
+        readImage(mDevice, picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
     }
 
     std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame()
@@ -1132,6 +1133,6 @@ namespace Rtx
         const VkDeviceSize bytes = deep.getReadBytes();
         assert(bytes % sizeof(std::uint16_t) == 0 && "a deep picture of a texel no whole number of samples");
         samples.resize(bytes / sizeof(std::uint16_t));
-        deep.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
+        readImage(mDevice, deep, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
     }
 }

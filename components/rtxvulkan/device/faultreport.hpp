@@ -57,8 +57,8 @@ namespace Rtx
 
         /// Marks the queue's progress with `checkpoint`, which the queue reports as the last one each stage passed
         /// if the device is lost: NVIDIA's checkpoints or AMD's buffer markers, whichever the driver offers, where
-        /// the run asked for them (`DeviceReport::mCheckpoints`, `mMarkers`). Nothing where it did not, or where
-        /// the driver offers neither. On the one thread that records. **Named to the queue by a number and kept
+        /// the run asked for them (`DeviceReport::mBreadcrumbs`). Nothing where it did not, or where the driver
+        /// offers neither. On the one thread that records. **Named to the queue by a number and kept
         /// here by value** (`MarkerRing`), on both vendors: what set it may reuse its own storage at once, as a
         /// picture's timer does for the picture after.
         void checkpoint(VkCommandBuffer commands, const Checkpoint& checkpoint);

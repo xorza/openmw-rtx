@@ -162,8 +162,8 @@ namespace Rtx
                 dispatch(commands, columns, unpacking, unpacked, Groups{ .mX = sCount });
             });
 
-            const std::vector<float> heights = Testing::readHalves(surface);
-            const std::vector<float> curves = Testing::readHalves(curvature);
+            const std::vector<float> heights = Testing::readHalves(device, surface);
+            const std::vector<float> curves = Testing::readHalves(device, curvature);
 
             std::vector<Sampled> read(sCells);
             for (std::size_t at = 0; at < sCells; ++at)

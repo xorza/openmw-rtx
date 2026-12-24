@@ -20,6 +20,7 @@
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
@@ -112,7 +113,7 @@ namespace Rtx
         const VkDeviceSize bytes = target.getReadBytes();
         GrowableBuffer& picture = pictureOf(mFrame);
         picture.ensure(bytes);
-        target.recordRead(commands, PresentTarget::sResting, PresentTarget::sResting, picture.get());
+        recordImageRead(mDevice, commands, target, PresentTarget::sResting, PresentTarget::sResting, picture.get());
         frame.mReadBackBytes = bytes;
     }
 

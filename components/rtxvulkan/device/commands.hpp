@@ -80,7 +80,7 @@ namespace Rtx
 
         /// **What crossed between the host and the device since the pool was made**, added to at the one call each
         /// way passes: where a batch stages (`Batch::reserve`), and where an image's read is recorded
-        /// (`Image::recordRead`).
+        /// (`recordImageRead`).
         DeviceTraffic& getTraffic() { return mTraffic; }
         const DeviceTraffic& getTraffic() const { return mTraffic; }
 

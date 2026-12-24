@@ -87,7 +87,7 @@ namespace Rtx
                     [&](VkCommandBuffer commands) { mBloom.record(commands, mFrame, mExposure, nullptr); });
 
                 const Image* pyramid = mBloom.getPyramid();
-                return pyramid != nullptr ? Testing::readHalves(*pyramid) : std::vector<float>();
+                return pyramid != nullptr ? Testing::readHalves(device, *pyramid) : std::vector<float>();
             }
         };
 

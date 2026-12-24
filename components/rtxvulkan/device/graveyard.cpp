@@ -16,6 +16,11 @@ namespace Rtx
         device.getGraveyard().bury(end, handle);
     }
 
+    void buryMemory(const Device& device, DeviceMemory&& memory)
+    {
+        device.getGraveyard().bury(std::move(memory));
+    }
+
     Graveyard::Graveyard(const Device& device)
         : mDevice(device)
     {

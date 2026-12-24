@@ -262,11 +262,18 @@ namespace Rtx
         /// drain and a teardown — which both assert.
         void collectIdle() const;
 
-        /// The submits the queue had not finished as far as the host knew, and every heap
-        /// (`describeInFlight`), for the report of a lost device or a wait that ran out.
-        std::string describeInFlight() const;
+        /// What the report of a lost device says after the call that met it: the driver's account of the fault, and
+        /// what was in flight.
+        std::string describeLoss() const;
+
+        /// What the report of a wait that ran out says after the wait: where the queue's markers stand, and what was
+        /// in flight.
+        std::string describeStall() const;
 
     private:
+        /// The submits the queue had not finished as far as the host knew, and every heap (`describeInFlight`).
+        std::string describeInFlight() const;
+
         /// What every wait ends with: the graveyard's burials and the pool's finished command
         /// buffers, let go of as far as the clock now reaches.
         void collect() const;

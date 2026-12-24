@@ -37,6 +37,7 @@
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/stagingring.hpp>
 #include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/device/timeline.hpp>
 #include <components/rtxvulkan/texture/groundcompositepass.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
@@ -285,10 +286,11 @@ namespace Rtx
                 arrival.record(batch, passes, nullptr);
                 batch.flush();
             };
-            const auto spreadOf = [](const Texture& texture) {
+            const auto spreadOf = [&](const Texture& texture) {
                 std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
                 for (std::uint32_t level = 0; level < levels.size(); ++level)
-                    texture.getCompanion().read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                    readImage(
+                        device, texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
                 return levels;
             };
 

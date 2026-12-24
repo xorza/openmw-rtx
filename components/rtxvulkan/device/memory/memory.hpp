@@ -174,6 +174,10 @@ namespace Rtx
         bool mBuried = false;
     };
 
+    /// Hands `memory` to `device`'s graveyard, which gives it back once every submit made so far, and the next, has
+    /// run: `buryHandle`'s twin, declared here and defined beside the graveyard, a later folder's.
+    void buryMemory(const Device& device, DeviceMemory&& memory);
+
     /// The video heap's budget for this process, which the driver states as what is free and what the process holds
     /// together, and what the process holds of the heap and keeps (`MemoryBudget::getVideoBudget`).
     struct VideoBudget
