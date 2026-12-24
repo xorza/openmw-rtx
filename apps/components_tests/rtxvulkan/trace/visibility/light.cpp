@@ -3472,6 +3472,162 @@ namespace Rtx::Testing
                 << "a metal reflected a lamp's model beside its lamp";
         }
 
+        /// A lamp's own model is not lit past what its flame is worth to whoever looks (`lampHeld`, GitHub #123), and
+        /// its foot is lit as what it stands on is.
+        ///
+        /// A lamp of a source ten across, `2000 pi` in the red and half that in the green, `d` straight over a sheet
+        /// brings it `u = 2000 / (d^2 + 10^2)` of red per unit albedo, its window one to a float at a reach of ten
+        /// thousand. The flame fills `10^2 / (d^2 + 10^2)` of the view there, and the sheet keeps
+        /// `1 / sqrt(1 + (u * filled / white)^2)` of `u`:
+        ///
+        /// - at ten over, `u = 10` and half the view: `5 / white`, over the white of the exposure the frame is shown
+        /// at,
+        ///   `3.202` at one and `0.8005` at four, keeps 0.539 and 0.158;
+        /// - at a hundred over, `u = 0.198` and a 101st of the view: under two parts in ten million are taken at one.
+        TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsItsTable)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 33;
+            constexpr std::size_t centre = centreValueOf(size);
+
+            // A solid, a metal, whose light is its lobe's, and a pane, which the layers' stage lights and not the
+            // direct one.
+            enum class Wears
+            {
+                Solid,
+                Metal,
+                Pane,
+            };
+            constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
+            constexpr std::array<std::uint8_t, 4> metalTexel{ 255, 128, 255, 255 };
+            const std::array<TextureData, 2> metalTextures{ describeTexel(white, TextureIndex(0)),
+                describeTexel(metalTexel, TextureIndex(1)) };
+
+            struct Case
+            {
+                Wears mWears = Wears::Solid;
+                bool mLampBody = false;
+                float mHeight = 10.0f;
+                float mExposure = 1.0f;
+                std::uint32_t mKind = Shaders::LIGHT_LAMP;
+            };
+            const auto seen = [&](const Case& at) {
+                SceneDesc scene(identities);
+                Material worn;
+                std::span<const TextureData> textures;
+                if (at.mWears == Wears::Metal)
+                {
+                    worn.mDiffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
+                    worn.mSpecular = scene.textures().add(
+                        VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+                    textures = metalTextures;
+                }
+                else if (at.mWears == Wears::Pane)
+                {
+                    worn.mOpacity = 0.5f;
+                    worn.mAlphaMode = AlphaMode::Blend;
+                }
+                scene.addInstance(MeshInstance{
+                    .mMesh = Testing::addMesh(scene,
+                        MeshArrays{
+                            .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
+                    .mMaterial = scene.addMaterial(worn),
+                    .mLampBody = at.mLampBody });
+                const float red = 2000.0f * Shaders::PI;
+                scene.addLight(Light{
+                    .mPosition = osg::Vec3f(0.0f, 0.0f, at.mHeight),
+                    .mIntensity = osg::Vec3f(red, red / 2.0f, 0.0f),
+                    .mReach = 10000.0f,
+                    .mSourceRadius = 10.0f,
+                    .mTraits = Shaders::lightTraits(at.mKind, Shaders::MASK_EVERY_CLASS),
+                });
+
+                Shaders::VisibilityConstants camera
+                    = Testing::makeCamera(osg::Vec3f(0.0f, -50.0f, 50.0f), osg::Vec3f(), 60.0f, size, size, 100000.0f);
+                camera.mSkyHorizon = osg::Vec3f();
+                camera.mSkyZenith = osg::Vec3f();
+                camera.mSun.mIrradiance = osg::Vec3f();
+                camera.mAmbient = osg::Vec3f();
+                const Frame frame = shoot(scene, textures, camera, size, { .mExposure = at.mExposure });
+                return osg::Vec2f(frame.at(centre), frame.at(centre + 1));
+            };
+
+            for (const Wears wears : { Wears::Solid, Wears::Metal, Wears::Pane })
+            {
+                SCOPED_TRACE(static_cast<std::int32_t>(wears));
+                const osg::Vec2f whole = seen({ .mWears = wears });
+                ASSERT_GT(whole.y(), 0.0f) << "the lamp lights the sheet";
+
+                for (const float exposure : { 1.0f, 4.0f })
+                {
+                    SCOPED_TRACE(exposure);
+                    EXPECT_EQ(seen({ .mWears = wears, .mExposure = exposure }), whole)
+                        << "a table's light moved with the exposure";
+
+                    const float over = 5.0f / Shaders::shownWhiteAt(exposure);
+                    const float share = 1.0f / std::sqrt(1.0f + over * over);
+                    const osg::Vec2f held = seen({ .mWears = wears, .mLampBody = true, .mExposure = exposure });
+                    EXPECT_NEAR(held.x() / whole.x(), share, 1e-3f) << "the wax at the wick";
+                    EXPECT_NEAR(held.y() / whole.y(), share, 1e-3f) << "the light's hue moved";
+                }
+
+                const float table = seen({ .mWears = wears, .mHeight = 100.0f }).x();
+                EXPECT_NEAR(seen({ .mWears = wears, .mLampBody = true, .mHeight = 100.0f }).x() / table, 1.0f, 1e-5f)
+                    << "the foot of a candlestick";
+            }
+
+            // **A light with no model is no model's flame**: beside a Light spell or in a glow a candlestick is lit as
+            // its table is.
+            for (const std::uint32_t kind : { Shaders::LIGHT_BODILESS, Shaders::LIGHT_FILL })
+            {
+                SCOPED_TRACE(kind);
+                EXPECT_EQ(seen({ .mLampBody = true, .mExposure = 4.0f, .mKind = kind }),
+                    seen({ .mExposure = 4.0f, .mKind = kind }));
+            }
+        }
+
+        /// A bounce lands on a lamp's own model at the flame's worth to a bounce, `SUNLIT_WHITE`, whatever the
+        /// exposure, as it carries an added texel (`GatherRun::mFlameWhite`).
+        ///
+        /// A ceiling over a small floor, lit from ten thousand under it by a lamp a million across: the flame fills all
+        /// of every landing's view and stands straight under it, so the whole ceiling is lit by one `u`, set to twice
+        /// `SUNLIT_WHITE`, and keeps `1 / sqrt(1 + 2^2) = 0.4472` of it. The floor faces away from the lamp and holds
+        /// that bounce alone, off the same rays in both frames.
+        TEST_F(RtxVisibilityTest, aBounceLandsOnALampsOwnModelAtItsFlamesWorth)
+        {
+            SceneIdentities identities;
+            constexpr std::uint32_t size = 32;
+
+            const auto floorUnder = [&](const bool lampBody, const float exposure) {
+                SceneDesc scene(identities);
+                addQuad(scene, sheetAt(60.0f, 0.0f));
+                scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, sheetAt(4000.0f, 100.0f)),
+                    .mMaterial = scene.addMaterial(Material{ .mTwoSided = true }),
+                    .mLampBody = lampBody });
+                constexpr float source = 1.0e6f;
+                const float intensity = 2.0f * Shaders::SUNLIT_WHITE * Shaders::PI * source * source;
+                scene.addLight(Light{
+                    .mPosition = osg::Vec3f(0.0f, 0.0f, -10000.0f),
+                    .mIntensity = osg::Vec3f(intensity, intensity, intensity),
+                    .mReach = 1.0e8f,
+                    .mSourceRadius = source,
+                });
+
+                Shaders::VisibilityConstants camera
+                    = Testing::makeCamera(osg::Vec3f(0.0f, -10.0f, 50.0f), osg::Vec3f(), 60.0f, size, size, 100000.0f);
+                camera.mSkyHorizon = osg::Vec3f();
+                camera.mSkyZenith = osg::Vec3f();
+                camera.mSun.mIrradiance = osg::Vec3f();
+                camera.mAmbient = osg::Vec3f();
+                return shoot(scene, {}, camera, size, { .mFrames = 4, .mExposure = exposure });
+            };
+            const Frame held = floorUnder(true, 1.0f);
+            const float whole = floorUnder(false, 1.0f).mean();
+            ASSERT_GT(whole, 0.01f) << "the ceiling lights the floor";
+            EXPECT_NEAR(held.mean() / whole, 1.0f / std::sqrt(5.0f), 5e-3f);
+            EXPECT_EQ(floorUnder(true, 4.0f).mRadiance, held.mRadiance) << "a bounce took the eye's white";
+        }
+
         /// A bounce is drawn by the cosine, and a half is the number that says so: the one property of the
         /// estimator a uniform sky cannot show. Every other test here fills the sky with one radiance so a
         /// single sample carries no variance, which leaves `cosineDirection` unmeasured; a sky that runs from

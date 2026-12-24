@@ -188,6 +188,11 @@ struct GatherRun
     /// (`STREAM_SUN_DISC`), and its sky's pick (`STREAM_SKY_PICK`).
     bool mSplit;
 
+    /// What a flame is worth to whoever the light is for, which a lamp's own model is lit under (`lampHeld`): the eye's
+    /// `shownWhite`, and a bounce's `SUNLIT_WHITE`, which carries an added texel at the scene's own scale whatever the
+    /// exposure.
+    float mFlameWhite;
+
     /// The sky's sources as the start weighed them, in one shape either way (`SkyTerm`): unsplit, their
     /// estimate under the one ray; split, every source's light as though the ray got through. And how far a
     /// penumbra on this surface stretches toward the drawn source (`GatherRays::mSkyPicked`).
@@ -208,13 +213,14 @@ struct GatherRun
     GatherRays mRays;
 };
 
-GatherRun gatherRunOf(uint key, uint lamps, uint path, bool split)
+GatherRun gatherRunOf(uint key, uint lamps, uint path, bool split, float flameWhite)
 {
     GatherRun run;
     run.mKey = key;
     run.mLamps = lamps;
     run.mPath = path;
     run.mSplit = split;
+    run.mFlameWhite = flameWhite;
     run.mSky = SkyTerm(vec3(0.0), vec3(0.0), vec3(0.0));
     run.mSkyStretch = 1.0;
     run.mKept = noLamps();
@@ -297,13 +303,15 @@ void startGather(inout GatherRun run, Surface surface, Gloss gloss, uvec2 pixel,
     // cosine was.
     Reservoir kept = noLamps();
     Reservoir listed = noLamps();
+    const bool lampBody = (instanceAt(surface.mInstance).mClass & INSTANCE_LAMP_BODY) != 0u;
+    const float perWhite = lampBody ? 1.0 / run.mFlameWhite : 0.0;
     // **Every lamp at a split hit, a stratum each, whose unshadowed sums must be exact, and a fixed count of
     // candidates everywhere else** (`VisibilityConstants::mLampCandidates`): a path's far end and a pane cost what
     // a lamp-dense cell costs only where it is seen.
     if (split)
-        weighLampStrata(listed, kept, state, position, facing, gloss, surface.mLampLit, list);
+        weighLampStrata(listed, kept, state, position, facing, gloss, surface.mLampLit, perWhite, list);
     else
-        weighLamps(kept, state, position, facing, gloss, surface.mLampLit, frame.mLampCandidates);
+        weighLamps(kept, state, position, facing, gloss, surface.mLampLit, perWhite, frame.mLampCandidates);
     // The held lamp's point where a path end's ray leaves from (`pathEndLightOf`), made here and not there: made
     // past the sky's terms, it took NVIDIA's landing from 384 bytes of shared memory to 1152. A stage's strata lift
     // theirs at their turns (`heldLampRay`). Its row read only where one was held: a picture no lamp lights may

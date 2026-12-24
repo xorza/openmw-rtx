@@ -690,6 +690,13 @@ namespace Rtx::Shaders
         return 1.0f - float((traits & LIGHT_BODILESS) / LIGHT_BODILESS);
     }
 
+    /// One for a lamp with a model of its own, which stands about its flame, and nought for a fill and a lamp with no
+    /// body: a factor on how near a flame a lamp's model stands (`lampHeld`).
+    RTX_SHADER float lightBodied(uint traits)
+    {
+        return (traits & (LIGHT_FILL | LIGHT_BODILESS)) == 0u ? 1.0f : 0.0f;
+    }
+
     /// One where a view with the ray mask `rayMask` shows a class the light answers to, and nought
     /// where it hides every one: a factor on the light's intensity, so a hidden lamp weighs nothing
     /// and no walk branches on it.

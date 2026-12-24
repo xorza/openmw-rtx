@@ -197,8 +197,8 @@ void addOccludedFill(inout PathEndLight light, Surface surface, uint seed)
 ///
 /// @param lamps the `SEED_` the lamp reservoir draws from with the pixel's key.
 /// @param indirect the `SEED_` whether the gather runs is drawn from (`indirectGatherDrawn`).
-/// @param path as `GatherRun` takes it.
-PathEndLight pathEndLightOf(Surface surface, uvec2 pixel, uint lamps, uint indirect, uint path)
+/// @param path,flameWhite as `GatherRun` takes them.
+PathEndLight pathEndLightOf(Surface surface, uvec2 pixel, uint lamps, uint indirect, uint path, float flameWhite)
 {
     const uint key = pixelKey(pixel);
     PathEndLight light;
@@ -213,7 +213,7 @@ PathEndLight pathEndLightOf(Surface surface, uvec2 pixel, uint lamps, uint indir
     // **The rate drawn before anything else and out of a sequence of its own**: the ordering in
     // `startGather` is what keeps a lamp arriving in the next cell from moving the penumbra of the one
     // already there, and a draw taken from that sequence would move every one of them.
-    GatherRun gather = gatherRunOf(key, lamps, path, false);
+    GatherRun gather = gatherRunOf(key, lamps, path, false, flameWhite);
     light.mRays.mGather = gather.mRays;
     light.mRays.mLamp = LAMP_LIST_NONE;
     light.mRays.mLeaving = vec3(0.0);
@@ -295,7 +295,8 @@ PathEndSeen pathEndSeenOf(PathEndRays rays)
 /// path's end with a lamp sequence of its own (`paneAmbientSeed`, `paneSeed`).
 PathEndLight paneLightOf(Surface surface, uvec2 pixel, uint layer)
 {
-    PathEndLight light = pathEndLightOf(surface, pixel, paneSeed(layer), SEED_INDIRECT_LIGHT, PATH_SEEN);
+    PathEndLight light
+        = pathEndLightOf(surface, pixel, paneSeed(layer), SEED_INDIRECT_LIGHT, PATH_SEEN, shownWhite());
     addOccludedFill(light, surface, pixelKey(pixel) + paneAmbientSeed(layer));
     return light;
 }

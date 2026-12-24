@@ -30,6 +30,9 @@ namespace Rtx::Shaders
             EXPECT_EQ(lightSeenInAir(lightTraits(LIGHT_LAMP, MASK_EVERY_CLASS)), 1.0f);
             EXPECT_EQ(lightSeenInAir(lightTraits(LIGHT_FILL, MASK_EVERY_CLASS)), 1.0f);
             EXPECT_EQ(lightFill(lightTraits(LIGHT_BODILESS, MASK_EVERY_CLASS)), 0.0f);
+            EXPECT_EQ(lightBodied(lightTraits(LIGHT_LAMP, MASK_EVERY_CLASS)), 1.0f);
+            EXPECT_EQ(lightBodied(lightTraits(LIGHT_FILL, MASK_EVERY_CLASS)), 0.0f);
+            EXPECT_EQ(lightBodied(lightTraits(LIGHT_BODILESS, MASK_EVERY_CLASS)), 0.0f);
             EXPECT_EQ(lightShown(lightTraits(LIGHT_BODILESS, MASK_STATIC), withoutStatics), 0.0f);
             EXPECT_EQ(lightShown(lightTraits(LIGHT_BODILESS, MASK_ACTOR), withoutStatics), 1.0f);
 

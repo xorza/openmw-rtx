@@ -457,6 +457,24 @@ void considerLamp(inout Reservoir kept, inout uint state, LightCandidate candida
     }
 }
 
+/// What share of a lamp's `unshadowed` light, per unit albedo, a lamp's own model keeps: at the flame no more than the
+/// flame is worth, and all of it where the flame fills little of its view.
+///
+/// **A lamp has two scales**: it lights a room at what the room needs, and its flame is shown at the original's one. Its
+/// model stands in both, and all at the flame's a candle's dish is dark on the table it lights
+/// (`docs/architecture.md`, "A lamp's own model is lit at the flame's scale near the flame").
+///
+/// By the brightest channel, so the light keeps its hue.
+///
+/// @param filled the share of the point's view the flame fills, `r^2 / (d^2 + r^2)`: one at its middle.
+/// @param perWhite one over what the flame is worth to whoever looks, and nought on any other surface, which keeps all
+///        of the light to the bit.
+float lampHeld(vec3 unshadowed, float filled, float perWhite)
+{
+    const float over = max(unshadowed.r, max(unshadowed.g, unshadowed.b)) * filled * perWhite;
+    return inversesqrt(1.0 + over * over);
+}
+
 /// The light at `row` of the table, its intensity nought where this frame's view hides every class
 /// it answers to: the one read of a lamp every walk makes, so no walk can forget the class.
 /// `GpuLight::mTraits` says why a hidden lamp is dark.
@@ -480,7 +498,8 @@ GpuLight shownLightAt(uint row)
 ///
 /// @param gloss the surface's specular half, with its diffuse albedo, which weigh a lamp as `surfaceCandidate`
 ///        says.
-LightCandidate lampCandidateAt(uint row, vec3 from, Facing facing, Gloss gloss)
+/// @param perWhite as `lampHeld` takes it.
+LightCandidate lampCandidateAt(uint row, vec3 from, Facing facing, Gloss gloss, float perWhite)
 {
     const GpuLight held = shownLightAt(row);
     const Lamp lamp = lampAt(held, from);
@@ -490,8 +509,12 @@ LightCandidate lampCandidateAt(uint row, vec3 from, Facing facing, Gloss gloss)
         ? lightFill(held.mTraits) * clamp(1.0 - lamp.mDistance / held.mSourceRadius, 0.0, 1.0)
         : 0.0;
     const float cosine = mix(faced, 1.0, depth);
-    const vec3 unshadowed = held.mIntensity * (cosine * lamp.mReaching * INV_PI);
-    return surfaceCandidate(unshadowed, dot(unshadowed, LUMINANCE_WEIGHTS), held.mIntensity * lamp.mReaching,
+    const vec3 whole = held.mIntensity * (cosine * lamp.mReaching * INV_PI);
+    // **Of a lamp with a model alone**: a Light spell's ball and a glow's are as wide as a room, and no model's flame.
+    const float flame = lampSoftening(held.mSourceRadius) * lightBodied(held.mTraits);
+    const float kept = lampHeld(whole, lamp.mReaching * flame * flame, perWhite);
+    const vec3 unshadowed = whole * kept;
+    return surfaceCandidate(unshadowed, dot(unshadowed, LUMINANCE_WEIGHTS), held.mIntensity * (lamp.mReaching * kept),
         lamp.mTowards,
         held.mSourceRadius > 0.0 ? held.mSourceRadius / max(lamp.mDistance, held.mSourceRadius) : 0.0, gloss, facing);
 }
@@ -509,9 +532,10 @@ vec3 unshadowedOf(LightCandidate candidate)
 ///
 /// @param facing,gloss as `lampCandidateAt` takes them.
 /// @param lampLit whether the lamps light the surface at all — `Surface::mLampLit`.
+/// @param perWhite as `lampHeld` takes it.
 /// @param candidates how many lamps to draw where the cell holds more, and nought for every one.
-void weighLamps(
-    inout Reservoir kept, inout uint state, vec3 from, Facing facing, Gloss gloss, bool lampLit, uint candidates)
+void weighLamps(inout Reservoir kept, inout uint state, vec3 from, Facing facing, Gloss gloss, bool lampLit,
+    float perWhite, uint candidates)
 {
     const uvec2 near = lampRunOf(lampsReaching(from), lampLit);
 
@@ -525,7 +549,7 @@ void weighLamps(
     {
         const uint i = near.x + (sampled ? min(uint(randomNext(state) * float(count)), count - 1u) : step);
         const uint row = lightListAt(i);
-        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss);
+        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss, perWhite);
 
         kept.mUnshadowed += unshadowedOf(candidate);
         considerLamp(kept, state, candidate, row);
@@ -590,16 +614,16 @@ bool listedIn(LampList list, uint row)
 /// before it draws, so a lamp steps the sequence once whichever stratum it is in, and the walk has one path. With
 /// no list every lamp is the rest's, and the rest is `weighLamps`' reservoir of every lamp to the bit.
 ///
-/// @param facing,gloss,lampLit as `weighLamps` takes them; every lamp, and never a fixed count, since each
+/// @param facing,gloss,lampLit,perWhite as `weighLamps` takes them; every lamp, and never a fixed count, since each
 ///        stratum's sum must be exact.
 void weighLampStrata(inout Reservoir listed, inout Reservoir rest, inout uint state, vec3 from, Facing facing,
-    Gloss gloss, bool lampLit, LampList list)
+    Gloss gloss, bool lampLit, float perWhite, LampList list)
 {
     const uvec2 near = lampRunOf(lampsReaching(from), lampLit);
     for (uint i = near.x; i < near.y; ++i)
     {
         const uint row = lightListAt(i);
-        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss);
+        const LightCandidate candidate = lampCandidateAt(row, from, facing, gloss, perWhite);
         const float on = listedIn(list, row) ? 1.0 : 0.0;
 
         LightCandidate onList = candidate;

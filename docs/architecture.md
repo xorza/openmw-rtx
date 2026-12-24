@@ -915,6 +915,11 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 - **What the eye sees of a glow, a sheet and an additive blend is shown at one value whatever the exposure**
   (`SHOWN_WHITE`), by the user's decision, as Unity HDRP's emission at an exposure weight of nought (GitHub #80).
   Refused: an exposure weight between nought and one, a number chosen by eye.
+- **A lamp's own model is lit at the flame's scale near the flame and at the room's away from it** (`lampHeld`), by the
+  share of its view the flame fills, the flame worth `SHOWN_WHITE` to the eye and `SUNLIT_WHITE` to a bounce, as a glow
+  is (GitHub #123). Unity HDRP's light layers light a bulb apart from its fixture's light too. Refused: the flame's scale
+  over the whole model, which darkened a candle's dish on a lit table; the model left out of its lamp's light, which
+  leaves the wax dark. A light with no model, a spell's or a glow's, is no model's flame.
 - **Night-Eye's lift is light the composite adds before the upscaler, at the glow's white** (`liftLightOf`), by the
   user's decision, and the meter takes it back so no exposure adapts it away (GitHub #106). Refused: the lift laid over
   the picture after the curve, which no upscaler reconstructed and which showed its jitter; vanilla's lift kept exact on

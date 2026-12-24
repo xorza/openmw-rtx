@@ -258,7 +258,7 @@ struct SolidLight
 SolidLight solidLightOf(Surface surface, Gloss gloss, uvec2 pixel, LampList list)
 {
     // A path the eye sees, which no rate draws (`GatherRun::mPath`).
-    GatherRun gather = gatherRunOf(pixelKey(pixel), SEED_LAMPS_EYE, PATH_SEEN, true);
+    GatherRun gather = gatherRunOf(pixelKey(pixel), SEED_LAMPS_EYE, PATH_SEEN, true, shownWhite());
     startGather(gather, surface, gloss, pixel, list);
 
     SolidLight light;
