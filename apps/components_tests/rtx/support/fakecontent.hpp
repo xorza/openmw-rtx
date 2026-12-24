@@ -269,99 +269,37 @@ namespace Rtx::Testing
 
         /// A four-by-four grey with one level, which is an image the ring has a chain to build
         /// for and a shading to estimate.
-        osg::ref_ptr<osg::Image> mBark = [] {
-            osg::ref_ptr<osg::Image> image = makeImage("textures/bark.dds", 4, 4);
-            std::fill_n(image->data(), image->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
-            return image;
-        }();
+        osg::ref_ptr<osg::Image> mBark = makeBark();
 
         osg::ref_ptr<osg::Group> mTree = makeSheet(300.0f, 5.0f);
         osg::ref_ptr<osg::Group> mFern = makeSheet(20.0f, 5.0f);
 
         /// A tree's sheet under a clockwise front, as a content file's `NiStencilProperty` states one.
-        osg::ref_ptr<osg::Group> mMirrored = [this] {
-            osg::ref_ptr<osg::Group> root = makeSheet(300.0f, 5.0f);
-            root->getOrCreateStateSet()->setAttribute(new osg::FrontFace(osg::FrontFace::CLOCKWISE));
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mMirrored = makeMirrored();
 
         /// A sheet 512 units square laid with its texture once, (0,0) to (1,1): each triangle spans twice an area
         /// of 512² = 2^18 units and of 1 in its coordinates, so its UV density is 2^-18 and its footprint, half the
         /// log of that, -9.
-        osg::ref_ptr<osg::Group> mPanel = [this] {
-            osg::ref_ptr<osg::Group> root = makeSheet(256.0f, 0.0f);
-            osg::Geometry& sheet = *root->getChild(0)->asGroup()->getChild(0)->asGeometry();
-            osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
-            for (const osg::Vec2f corner :
-                { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
-                coords->push_back(corner);
-            sheet.setTexCoordArray(0, coords, osg::Array::BIND_PER_VERTEX);
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mPanel = makePanel();
 
         /// A fern's sheet that glows, which the size rule never thins.
-        osg::ref_ptr<osg::Group> mEmber = [this] {
-            osg::ref_ptr<osg::Material> glow = new osg::Material;
-            glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
-
-            osg::ref_ptr<osg::Group> root = makeSheet(20.0f, 5.0f);
-            root->getOrCreateStateSet()->setAttribute(glow);
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mEmber = makeEmber();
 
         /// The model of the `flame` and the `dark` lamps: a sheet eight units across that glows, and its
         /// `AttachLight` 30 units up under a transform 10 units along x — `sLanternAnchor`.
-        osg::ref_ptr<osg::Group> mLantern = [this] {
-            osg::ref_ptr<osg::MatrixTransform> anchor
-                = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, 30.0f));
-            anchor->setName("AttachLight");
-            osg::ref_ptr<osg::MatrixTransform> along
-                = new osg::MatrixTransform(osg::Matrix::translate(10.0f, 0.0f, 0.0f));
-            along->addChild(anchor);
-
-            osg::ref_ptr<osg::Material> glow = new osg::Material;
-            glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
-
-            osg::ref_ptr<osg::Group> root = makeSheet(4.0f, 5.0f);
-            root->getOrCreateStateSet()->setAttribute(glow);
-            root->addChild(along);
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mLantern = makeLantern();
 
         /// A `NightDaySwitch` of two sheets, the day's lifted five units and the night's seven,
         /// whose file opens on the night's.
-        osg::ref_ptr<osg::Group> mWindow = [this] {
-            osg::ref_ptr<osg::Switch> branches = new osg::Switch;
-            branches->setName(Constants::NightDayLabel);
-            branches->addChild(makeSheet(300.0f, 5.0f), false);
-            branches->addChild(makeSheet(300.0f, 7.0f), true);
-
-            osg::ref_ptr<osg::Group> root = new osg::Group;
-            root->addChild(branches);
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mWindow = makeWindow();
 
         /// A lantern's glow card: a sheet lifted 20 units in the frame of a billboard 60 units up, which turns the
         /// lift with it, so where the sheet stands says where the billboard faces.
-        osg::ref_ptr<osg::Group> mGlow = [this] {
-            osg::ref_ptr<NifOsg::AutoTransform> billboard = new NifOsg::AutoTransform;
-            billboard->setScale(1.0f);
-            billboard->setRotation(osg::Quat());
-            billboard->setTranslation(osg::Vec3f(0.0f, 0.0f, 60.0f));
-            billboard->addChild(makeSheet(40.0f, 20.0f));
-
-            osg::ref_ptr<osg::Group> root = new osg::Group;
-            root->addChild(billboard);
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mGlow = makeGlow();
 
         /// A template whose triangles name a vertex it does not have, and how often it was
         /// asked for.
-        osg::ref_ptr<osg::Group> mBroken = [] {
-            osg::ref_ptr<osg::Group> root = new osg::Group;
-            root->addChild(makeIndexPastItsVertices());
-            return root;
-        }();
+        osg::ref_ptr<osg::Group> mBroken = makeBroken();
         std::uint32_t mBrokenAsked = 0;
 
         /// What a test stands beside the models above, by the corrected path.
@@ -383,6 +321,95 @@ namespace Rtx::Testing
 
             osg::ref_ptr<osg::Group> root = new osg::Group;
             root->addChild(lifted);
+            return root;
+        }
+
+    private:
+        // Named, and no lambda beside each member: MSVC numbers a header's lambdas by the source that includes it, and
+        // the linker, which keeps one definition a number, then hands a member another's.
+        static osg::ref_ptr<osg::Image> makeBark()
+        {
+            osg::ref_ptr<osg::Image> image = makeImage("textures/bark.dds", 4, 4);
+            std::fill_n(image->data(), image->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
+            return image;
+        }
+
+        osg::ref_ptr<osg::Group> makeMirrored() const
+        {
+            osg::ref_ptr<osg::Group> root = makeSheet(300.0f, 5.0f);
+            root->getOrCreateStateSet()->setAttribute(new osg::FrontFace(osg::FrontFace::CLOCKWISE));
+            return root;
+        }
+
+        osg::ref_ptr<osg::Group> makePanel() const
+        {
+            osg::ref_ptr<osg::Group> root = makeSheet(256.0f, 0.0f);
+            osg::Geometry& sheet = *root->getChild(0)->asGroup()->getChild(0)->asGeometry();
+            osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
+            for (const osg::Vec2f corner :
+                { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
+                coords->push_back(corner);
+            sheet.setTexCoordArray(0, coords, osg::Array::BIND_PER_VERTEX);
+            return root;
+        }
+
+        osg::ref_ptr<osg::Group> makeEmber() const
+        {
+            osg::ref_ptr<osg::Material> glow = new osg::Material;
+            glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
+
+            osg::ref_ptr<osg::Group> root = makeSheet(20.0f, 5.0f);
+            root->getOrCreateStateSet()->setAttribute(glow);
+            return root;
+        }
+
+        osg::ref_ptr<osg::Group> makeLantern() const
+        {
+            osg::ref_ptr<osg::MatrixTransform> anchor
+                = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, 30.0f));
+            anchor->setName("AttachLight");
+            osg::ref_ptr<osg::MatrixTransform> along
+                = new osg::MatrixTransform(osg::Matrix::translate(10.0f, 0.0f, 0.0f));
+            along->addChild(anchor);
+
+            osg::ref_ptr<osg::Material> glow = new osg::Material;
+            glow->setEmission(osg::Material::FRONT_AND_BACK, osg::Vec4f(1.0f, 0.5f, 0.0f, 1.0f));
+
+            osg::ref_ptr<osg::Group> root = makeSheet(4.0f, 5.0f);
+            root->getOrCreateStateSet()->setAttribute(glow);
+            root->addChild(along);
+            return root;
+        }
+
+        osg::ref_ptr<osg::Group> makeWindow() const
+        {
+            osg::ref_ptr<osg::Switch> branches = new osg::Switch;
+            branches->setName(Constants::NightDayLabel);
+            branches->addChild(makeSheet(300.0f, 5.0f), false);
+            branches->addChild(makeSheet(300.0f, 7.0f), true);
+
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            root->addChild(branches);
+            return root;
+        }
+
+        osg::ref_ptr<osg::Group> makeGlow() const
+        {
+            osg::ref_ptr<NifOsg::AutoTransform> billboard = new NifOsg::AutoTransform;
+            billboard->setScale(1.0f);
+            billboard->setRotation(osg::Quat());
+            billboard->setTranslation(osg::Vec3f(0.0f, 0.0f, 60.0f));
+            billboard->addChild(makeSheet(40.0f, 20.0f));
+
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            root->addChild(billboard);
+            return root;
+        }
+
+        static osg::ref_ptr<osg::Group> makeBroken()
+        {
+            osg::ref_ptr<osg::Group> root = new osg::Group;
+            root->addChild(makeIndexPastItsVertices());
             return root;
         }
     };
