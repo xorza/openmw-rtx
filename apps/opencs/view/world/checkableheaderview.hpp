@@ -1,5 +1,6 @@
-#ifndef OPENMW_APPS_OPENCS_VIEW_WORLD_CHECKABLEHEADERVIEW_HPP
-#define OPENMW_APPS_OPENCS_VIEW_WORLD_CHECKABLEHEADERVIEW_HPP
+#pragma once
+
+#include <cstdint>
 
 #include <QHeaderView>
 
@@ -12,9 +13,9 @@ namespace CSVWorld
     {
         QCheckBox* mCheckBox;
 
-        int headerMargin() const;
+        std::int32_t headerMargin() const;
 
-        int sectionLabelOffset(int margin) const;
+        std::int32_t sectionLabelOffset(std::int32_t margin) const;
 
         void updateCheckBoxGeometry();
 
@@ -26,10 +27,8 @@ namespace CSVWorld
     protected:
         void updateGeometries() override;
 
-        QSize sectionSizeFromContents(int logicalIndex) const override;
+        QSize sectionSizeFromContents(std::int32_t logicalIndex) const override;
 
-        void paintSection(QPainter* painter, const QRect& rect, int logicalIndex) const override;
+        void paintSection(QPainter* painter, const QRect& rect, std::int32_t logicalIndex) const override;
     };
 }
-
-#endif

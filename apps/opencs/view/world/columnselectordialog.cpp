@@ -1,7 +1,7 @@
 #include "columnselectordialog.hpp"
 
-#include "checkableheaderview.hpp"
-#include "table.hpp"
+#include <algorithm>
+#include <cstdint>
 
 #include <QAbstractItemModel>
 #include <QAction>
@@ -24,12 +24,12 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <apps/opencs/model/world/columnbase.hpp>
+#include <apps/opencs/model/world/columns.hpp>
 #include <components/misc/scalableicon.hpp>
 
-#include <algorithm>
-
-#include "../../model/world/columnbase.hpp"
-#include "../../model/world/columns.hpp"
+#include "checkableheaderview.hpp"
+#include "table.hpp"
 
 namespace
 {
@@ -68,13 +68,13 @@ namespace
         {
             QTreeWidget::resizeEvent(event);
 
-            const int rowHeight = sizeHintForRow(0);
+            const std::int32_t rowHeight = sizeHintForRow(0);
             if (rowHeight <= 0)
                 return;
 
             QMargins margins = viewportMargins();
-            const int availableHeight = availableViewportHeight();
-            const int remainder = availableHeight % rowHeight;
+            const std::int32_t availableHeight = availableViewportHeight();
+            const std::int32_t remainder = availableHeight % rowHeight;
             if (margins.bottom() != remainder)
             {
                 margins.setBottom(remainder);
@@ -96,10 +96,10 @@ namespace
             mRowRemainder->setAutoFillBackground(true);
         }
 
-        int availableViewportHeight() const { return viewport()->height() + viewportMargins().bottom(); }
+        std::int32_t availableViewportHeight() const { return viewport()->height() + viewportMargins().bottom(); }
     };
 
-    QString columnTypeName(const QAbstractItemModel& model, int column)
+    QString columnTypeName(const QAbstractItemModel& model, std::int32_t column)
     {
         using CSMWorld::ColumnBase;
         using enum ColumnBase::Display;
@@ -177,9 +177,9 @@ namespace CSVWorld
         columnsHeader->setStretchLastSection(true);
         layout->addWidget(mColumns);
 
-        QList<QPair<QString, int>> columns;
+        QList<QPair<QString, std::int32_t>> columns;
         columns.reserve(table.model()->columnCount());
-        for (int columnIndex = 0; columnIndex < table.model()->columnCount(); ++columnIndex)
+        for (std::int32_t columnIndex = 0; columnIndex < table.model()->columnCount(); ++columnIndex)
         {
             if (!table.isColumnAvailable(columnIndex))
                 continue;
@@ -258,7 +258,7 @@ namespace CSVWorld
         });
     }
 
-    void ColumnSelectorDialog::columnSelectionChanged(QTreeWidgetItem*, int column)
+    void ColumnSelectorDialog::columnSelectionChanged(QTreeWidgetItem*, std::int32_t column)
     {
         if (column == 0)
             updateSelection();
@@ -266,10 +266,10 @@ namespace CSVWorld
 
     void ColumnSelectorDialog::updateSelection()
     {
-        int checkedCount = 0;
-        int visibleItemCount = 0;
-        int visibleCheckedCount = 0;
-        for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+        std::int32_t checkedCount = 0;
+        std::int32_t visibleItemCount = 0;
+        std::int32_t visibleCheckedCount = 0;
+        for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i)
         {
             const QTreeWidgetItem* item = mColumns->topLevelItem(i);
             const bool checked = item->checkState(0) == Qt::Checked;
@@ -301,7 +301,7 @@ namespace CSVWorld
 
     void ColumnSelectorDialog::filterColumns(const QString& text)
     {
-        for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+        for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i)
         {
             QTreeWidgetItem* item = mColumns->topLevelItem(i);
             const bool hasMatch = item->text(0).contains(text, Qt::CaseInsensitive);
@@ -320,7 +320,7 @@ namespace CSVWorld
         {
             // Block itemChanged() signal call for every setCheckState()
             const QSignalBlocker blocker(mColumns);
-            for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+            for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i)
             {
                 QTreeWidgetItem* item = mColumns->topLevelItem(i);
                 if (!item->isHidden())
@@ -334,11 +334,11 @@ namespace CSVWorld
     void ColumnSelectorDialog::resetColumnVisibility()
     {
         const QSignalBlocker blocker(mColumns);
-        for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+        for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i)
         {
             auto* item = mColumns->topLevelItem(i);
-            const int column = item->data(0, Qt::UserRole).toInt();
-            const int flags
+            const std::int32_t column = item->data(0, Qt::UserRole).toInt();
+            const std::int32_t flags
                 = mTable.model()->headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags).toInt();
 
             const bool visible = flags & CSMWorld::ColumnBase::Flag_Table;
@@ -350,10 +350,10 @@ namespace CSVWorld
 
     void ColumnSelectorDialog::applyColumnVisibility()
     {
-        for (int i = 0; i < mColumns->topLevelItemCount(); ++i)
+        for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i)
         {
             const auto* item = mColumns->topLevelItem(i);
-            const int column = item->data(0, Qt::UserRole).toInt();
+            const std::int32_t column = item->data(0, Qt::UserRole).toInt();
             const bool hidden = item->checkState(0) != Qt::Checked;
             if (mTable.isColumnHidden(column) != hidden)
                 mTable.setColumnHidden(column, hidden);
@@ -362,18 +362,18 @@ namespace CSVWorld
         accept();
     }
 
-    void ColumnSelectorDialog::fitToWholeRows(int rowCount)
+    void ColumnSelectorDialog::fitToWholeRows(std::int32_t rowCount)
     {
         layout()->activate();
-        const int rowHeight = mColumns->sizeHintForRow(0);
+        const std::int32_t rowHeight = mColumns->sizeHintForRow(0);
         if (rowHeight <= 0)
             return;
 
-        const int viewportHeight = static_cast<ColumnTreeWidget*>(mColumns)->availableViewportHeight();
+        const std::int32_t viewportHeight = static_cast<ColumnTreeWidget*>(mColumns)->availableViewportHeight();
         if (rowCount <= 0)
             rowCount = std::max(1, (viewportHeight + rowHeight / 2) / rowHeight);
 
-        const int heightAdjustment = rowCount * rowHeight - viewportHeight;
+        const std::int32_t heightAdjustment = rowCount * rowHeight - viewportHeight;
         if (heightAdjustment == 0)
             return;
 

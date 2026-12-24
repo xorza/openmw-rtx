@@ -1,5 +1,7 @@
 #include "checkableheaderview.hpp"
 
+#include <cstdint>
+
 #include <QCheckBox>
 #include <QPainter>
 #include <QStyle>
@@ -19,12 +21,12 @@ namespace
 
 namespace CSVWorld
 {
-    int CheckableHeaderView::headerMargin() const
+    std::int32_t CheckableHeaderView::headerMargin() const
     {
         return style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, this);
     }
 
-    int CheckableHeaderView::sectionLabelOffset(int margin) const
+    std::int32_t CheckableHeaderView::sectionLabelOffset(std::int32_t margin) const
     {
         return margin + mCheckBox->sizeHint().width()
             + mCheckBox->style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing, nullptr, mCheckBox);
@@ -58,7 +60,7 @@ namespace CSVWorld
         updateCheckBoxGeometry();
     }
 
-    QSize CheckableHeaderView::sectionSizeFromContents(int logicalIndex) const
+    QSize CheckableHeaderView::sectionSizeFromContents(std::int32_t logicalIndex) const
     {
         QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
         if (logicalIndex == 0)
@@ -67,7 +69,7 @@ namespace CSVWorld
         return size;
     }
 
-    void CheckableHeaderView::paintSection(QPainter* painter, const QRect& rect, int logicalIndex) const
+    void CheckableHeaderView::paintSection(QPainter* painter, const QRect& rect, std::int32_t logicalIndex) const
     {
         if (logicalIndex < 0)
             return;
@@ -81,7 +83,7 @@ namespace CSVWorld
         option.rect = rect;
         if (logicalIndex == 0)
         {
-            const int margin = headerMargin();
+            const std::int32_t margin = headerMargin();
             option.rect.adjust(sectionLabelOffset(margin), 0, -margin, 0);
         }
 

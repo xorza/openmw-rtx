@@ -1,5 +1,6 @@
-#ifndef OPENMW_APPS_OPENCS_VIEW_WORLD_COLUMNSELECTORDIALOG_HPP
-#define OPENMW_APPS_OPENCS_VIEW_WORLD_COLUMNSELECTORDIALOG_HPP
+#pragma once
+
+#include <cstdint>
 
 #include <QDialog>
 
@@ -22,13 +23,13 @@ namespace CSVWorld
         QPushButton* mOkButton = nullptr;
         bool mInitialShow = true;
 
-        void columnSelectionChanged(QTreeWidgetItem*, int column);
+        void columnSelectionChanged(QTreeWidgetItem*, std::int32_t column);
         void updateSelection();
         void filterColumns(const QString& text);
         void toggleAllColumns();
         void resetColumnVisibility();
         void applyColumnVisibility();
-        void fitToWholeRows(int rowCount = 0);
+        void fitToWholeRows(std::int32_t rowCount = 0);
 
     protected:
         void showEvent(QShowEvent* event) override;
@@ -37,5 +38,3 @@ namespace CSVWorld
         explicit ColumnSelectorDialog(Table& table, QWidget* parent = nullptr);
     };
 }
-
-#endif
