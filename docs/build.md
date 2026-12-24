@@ -143,6 +143,23 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   unused, which ships whatever upstream adds next; the AppStream metadata, which an AppImage does not need.
 - **One portable layout**, every file beside the programs. Refused: the system-install branch.
 
+- **A remote run has ended when the file it writes last is there**, since `ssh` answers
+  [255 for its own failures](https://man.openbsd.org/ssh) and a dropped link looks like an ended run. A run on Windows
+  writes one first as well, and is refused where none came within a minute. Refused: 255 alone read as lost; asking
+  Windows who is logged on, in words of the host's language.
+- **One harness a host, by a lock on an open file**, which
+  [goes with its last holder](https://man7.org/linux/man-pages/man1/flock.1.html): the build there holds it, and then
+  the run's own script; the dependency set has one of its own. Refused: `schtasks`' status, a word in the host's language; a lock around
+  the run alone, under which another run changes the build.
+- **A run on Windows is ended by its process tree**, as `schtasks /end`
+  [stops only the program the task started](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/schtasks-end).
+- **A comment's `Type::member` is looked up by a script over the text** (`omw lint doc-names`), erring to silence.
+  Refused: Clang's [`-Wdocumentation`](https://clang.llvm.org/docs/DiagnosticsReference.html#wdocumentation), which
+  checks a parameter's name and no member.
+- **A member a header initializes is made by a named function, and the gate refuses a lambda there**: MSVC numbers a
+  class's lambdas by the source that includes the header, and the linker keeps one definition a number, so a member was
+  made by another's. Refused: a rule nobody checks, broken again on Windows alone.
+
 ## Formatting
 
 - **clang-format 23.1.5, exactly**, from its PyPI wheel, as its layout moves between versions

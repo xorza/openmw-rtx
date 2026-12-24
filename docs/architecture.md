@@ -253,6 +253,9 @@ What of the content stands on the device, decided in the core (`Rtx::Residency`)
 - **A texture slot is room the content never reaches, and not a budget** (`TEXTURE_SLOTS`), by the user's decision:
   memory is residency's, and the array holds seven times the most a Repack-sized land names
   (`research/2026-11-24-texture-slots-by-reach.md`). Refused: 8192, which that land overflows.
+- **A lack belongs to the hand-over of one scene** (`SceneLack`), and a picture waits on its own scene's alone
+  (`Residency::isSettled`): a covered world waited on what the inventory doll lacked, which that wait never hands over.
+  Refused: one count over every scene, filtered by each reader that remembers to.
 - **A sprite's light bake is planned as one with its source**. Refused: the bake planned after its source, which
   starved it.
 - **Texels come from a feed, taken in the order asked** (`TextureFeed`, `TextureHands`), so two processes stand one
@@ -796,7 +799,10 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 - **An owner of device objects buries them in one order, its destructor's**, and its move assignment is the destructor
   and then the move constructor (`takeOver`). Refused: a defaulted assignment, which ends members in the reverse order.
 - **`FrameRing` keeps two frames in flight.** The swapchain is made again once the drawable settles, and present fences
-  are taken in either spelling of the extension, never both, as DXVK takes them.
+  are taken in either spelling of the extension, never both, as DXVK takes them. Each spelling needs its own instance
+  half ([EXT](https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_swapchain_maintenance1.html),
+  [KHR](https://docs.vulkan.org/refpages/latest/refpages/source/VK_KHR_swapchain_maintenance1.html)), so the instance
+  enables both where it can and the device settles on one.
 
 ### Device memory
 
@@ -1193,6 +1199,11 @@ and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
   session and standing of huge pages, and takes the lower median of its legs, a figure some leg measured
   ([`statistics.median_low`](https://docs.python.org/3/library/statistics.html#statistics.median_low)). Refused: every
   leg tabled as one switch's difference; the mean of the middle two.
+- **A run's record carries its premises, and `benchab.py` refuses two sides that differ in one**, as Google Benchmark
+  writes a run's [context](https://github.com/google/benchmark/blob/main/docs/user_guide.md) beside its results; the
+  refusal is ours. Refused: the report and the record each listing them by hand, which came apart.
+- **A stop goes on from the one before only where that one was measured** (`RunSequence::followsMeasured`). Refused: the
+  plan's word for it, which says nothing of a leg that was not flown.
 - **A tour's column is covered by a frame that lacks nothing, whether or not content arrived on it**
   (`Rtx::WorldLack`), by the user's decision. Refused: the frame a stop measures after, which a column whose stream
   never idled never showed (`research/2026-12-02-arena-deadlocks-at-the-cap.md`).
