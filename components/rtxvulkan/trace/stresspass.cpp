@@ -7,9 +7,9 @@
 #include <limits>
 
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/stress.h>
 

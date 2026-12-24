@@ -6,7 +6,7 @@
 
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/memory/formats.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/shaders/shared/bc7.h>
 
 #include "blockchain.hpp"

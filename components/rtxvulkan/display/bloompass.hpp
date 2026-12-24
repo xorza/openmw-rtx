@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>

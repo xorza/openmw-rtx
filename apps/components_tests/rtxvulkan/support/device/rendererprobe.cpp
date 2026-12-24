@@ -16,13 +16,13 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/scene/devicescene.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>

@@ -27,14 +27,14 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/readstamp.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/descriptorsets.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
-#include <components/rtxvulkan/device/readstamp.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 
 #include "texturearrival.hpp"
 

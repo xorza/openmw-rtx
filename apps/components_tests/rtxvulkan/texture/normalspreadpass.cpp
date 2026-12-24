@@ -17,11 +17,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/brdf.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 #include <components/rtxvulkan/texture/texturearrival.hpp>

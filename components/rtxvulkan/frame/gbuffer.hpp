@@ -11,10 +11,10 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/shaders/gbuffer.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/descriptorsets.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>

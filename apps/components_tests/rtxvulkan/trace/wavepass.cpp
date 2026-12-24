@@ -16,9 +16,9 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/wavecascade.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/trace/wavepass.hpp>
 
 namespace Rtx

@@ -14,7 +14,7 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/common/emptying.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "imageuse.hpp"
 #include "memory.hpp"

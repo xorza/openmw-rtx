@@ -10,8 +10,8 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/sunglare.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 #include "bloompass.hpp"
 #include "exposurepass.hpp"

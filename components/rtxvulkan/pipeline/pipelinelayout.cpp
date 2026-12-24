@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
 namespace Rtx

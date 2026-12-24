@@ -9,12 +9,12 @@
 #include <vector>
 
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 
 #include "buffer.hpp"
 #include "bufferusage.hpp"
-#include "formats.hpp"
 #include "image.hpp"
 
 namespace Rtx

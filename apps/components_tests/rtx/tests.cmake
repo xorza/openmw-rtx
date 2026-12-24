@@ -192,27 +192,27 @@ target_sources(
         rtxtool/picturemean.cpp
         rtxtool/plans.cpp
         rtxvulkan/denoise/temporalturns.cpp
-        rtxvulkan/device/buffermarkers.cpp
-        rtxvulkan/device/extensionfilter.cpp
-        rtxvulkan/device/faultreport.cpp
-        rtxvulkan/device/instance.cpp
+        rtxvulkan/device/bringup/extensionfilter.cpp
+        rtxvulkan/device/bringup/formats.cpp
+        rtxvulkan/device/bringup/instance.cpp
+        rtxvulkan/device/bringup/physicaldevice.cpp
+        rtxvulkan/device/bringup/requirements.cpp
+        rtxvulkan/device/bringup/result.cpp
+        rtxvulkan/device/bringup/validation.cpp
+        rtxvulkan/device/diagnostics/buffermarkers.cpp
+        rtxvulkan/device/diagnostics/faultreport.cpp
+        rtxvulkan/device/diagnostics/pipelinecacheblob.cpp
+        rtxvulkan/device/diagnostics/pipelinecode.cpp
+        rtxvulkan/device/diagnostics/pipelinetally.cpp
+        rtxvulkan/device/diagnostics/zonecounters.cpp
         rtxvulkan/device/memory/contentcap.cpp
-        rtxvulkan/device/memory/formats.cpp
-        rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp
         rtxvulkan/device/memory/largestowed.cpp
         rtxvulkan/device/memory/memorypriority.cpp
         rtxvulkan/device/memory/memorytypes.cpp
-        rtxvulkan/device/memory/uploads.cpp
-        rtxvulkan/device/physicaldevice.cpp
-        rtxvulkan/device/pipelinecacheblob.cpp
-        rtxvulkan/device/pipelinecode.cpp
-        rtxvulkan/device/pipelinetally.cpp
-        rtxvulkan/device/requirements.cpp
-        rtxvulkan/device/result.cpp
-        rtxvulkan/device/stagingfit.cpp
-        rtxvulkan/device/validation.cpp
-        rtxvulkan/device/zonecounters.cpp
+        rtxvulkan/device/queue/grownwithin.cpp
+        rtxvulkan/device/queue/stagingfit.cpp
+        rtxvulkan/device/queue/uploads.cpp
         rtxvulkan/frame/gbufferstages.cpp
         rtxvulkan/frametracer.cpp
         rtxvulkan/pipeline/dispatch.cpp
@@ -352,20 +352,20 @@ target_sources(
         main.cpp
         rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
-        rtxvulkan/device/commands.cpp
+        rtxvulkan/device/bringup/readstamp.cpp
         rtxvulkan/device/device.cpp
-        rtxvulkan/device/gputimer.cpp
-        rtxvulkan/device/graveyard.cpp
+        rtxvulkan/device/diagnostics/gputimer.cpp
+        rtxvulkan/device/diagnostics/pipelinecache.cpp
         rtxvulkan/device/halfstore.cpp
         rtxvulkan/device/memory/barriers.cpp
         rtxvulkan/device/memory/buffer.cpp
         rtxvulkan/device/memory/image.cpp
         rtxvulkan/device/memory/imagearenadevice.cpp
         rtxvulkan/device/memory/memory.cpp
-        rtxvulkan/device/memory/slottable.cpp
-        rtxvulkan/device/pipelinecache.cpp
         rtxvulkan/device/probe.cpp
-        rtxvulkan/device/readstamp.cpp
+        rtxvulkan/device/queue/commands.cpp
+        rtxvulkan/device/queue/graveyard.cpp
+        rtxvulkan/device/queue/slottable.cpp
         rtxvulkan/device/share.cpp
         rtxvulkan/device/sharedexponent.cpp
         rtxvulkan/device/unormround.cpp

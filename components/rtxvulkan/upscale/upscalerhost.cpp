@@ -6,7 +6,7 @@
 
 #include <components/dlss/dlss.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
 namespace Rtx
 {

@@ -7,8 +7,8 @@
 #include <components/misc/result.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
 
 namespace Rtx::Testing
 {

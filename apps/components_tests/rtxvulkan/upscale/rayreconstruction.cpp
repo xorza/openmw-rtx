@@ -29,7 +29,7 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/frame/rendererfilter.hpp>

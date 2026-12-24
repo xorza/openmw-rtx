@@ -12,14 +12,14 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/wave.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
 namespace Rtx

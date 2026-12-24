@@ -14,11 +14,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/shaderset.hpp>
-#include <components/rtxvulkan/device/bindingtable.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/pipeline/pipelinelayout.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>

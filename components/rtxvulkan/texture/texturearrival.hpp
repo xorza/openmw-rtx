@@ -7,9 +7,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {

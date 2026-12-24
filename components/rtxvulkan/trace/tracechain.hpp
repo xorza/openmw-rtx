@@ -12,10 +12,10 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtxvulkan/denoise/denoisehistory.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>

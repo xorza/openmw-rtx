@@ -31,12 +31,12 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/display/displaychain.hpp>
 #include <components/rtxvulkan/gui/guidrawer.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>

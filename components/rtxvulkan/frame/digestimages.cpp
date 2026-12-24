@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/memory/formats.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
 

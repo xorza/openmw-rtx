@@ -14,12 +14,12 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
+#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 
 #include "bottomlevelstore.hpp"
 #include "structurebuild.hpp"

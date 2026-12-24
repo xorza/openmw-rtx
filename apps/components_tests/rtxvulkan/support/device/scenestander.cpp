@@ -17,9 +17,9 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 

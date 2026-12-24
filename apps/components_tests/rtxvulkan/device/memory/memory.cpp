@@ -17,21 +17,21 @@
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/memory/chunksupply.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/queue/graveyard.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {

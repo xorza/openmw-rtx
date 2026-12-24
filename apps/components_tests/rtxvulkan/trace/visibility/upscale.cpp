@@ -30,9 +30,9 @@
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/sprite.hpp>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/driverprofile.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/shaders/shared/fsr.h>
 #include <components/rtxvulkan/trace/tracechain.hpp>

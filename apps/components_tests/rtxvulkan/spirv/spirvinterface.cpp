@@ -19,9 +19,9 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/storageformat.h>
-#include <components/rtxvulkan/device/memory/formats.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/memory/referencealignment.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>

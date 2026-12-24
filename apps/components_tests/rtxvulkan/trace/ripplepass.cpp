@@ -19,8 +19,8 @@
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/world/fognoise.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/shaders/shared/ripple.h>
 #include <components/rtxvulkan/trace/ripplepass.hpp>
 #include <components/rtxvulkan/trace/tracemedia.hpp>

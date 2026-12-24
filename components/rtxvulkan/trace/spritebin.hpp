@@ -11,7 +11,7 @@
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/scene/spritesource.hpp>
 
 namespace Rtx::Testing

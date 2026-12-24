@@ -10,7 +10,7 @@
 #include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/common/rowvector.hpp>
 #include <components/rtx/common/slotledger.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "chunksupply.hpp"
 #include "memory.hpp"

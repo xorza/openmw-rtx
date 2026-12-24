@@ -754,7 +754,7 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 |-------------|-------------------------------------------------------------------------------------------------------|
 | `shaders/`  | the GLSL, by the folder of the pass that dispatches it; `lib/` shared, `shared/` the backend's headers |
 | `spirv/`    | the pinning and the kernel digest, a library the build runs                                           |
-| `device/`   | the instance, the device, the timeline, the graveyard; `memory/` for buffers and images               |
+| `device/`   | the device in four folders: `bringup/`, `memory/`, `queue/` and `diagnostics/`, in that order         |
 | `pipeline/` | compute, graphics and ray tracing pipelines, and how a dispatch is sized                              |
 | `frame/`    | the G-buffer a frame is traced into, its steps, and the digests and kept texels a test reads          |
 | `texture/`  | the bindless array and the passes a texture is made with as it arrives                                |
@@ -768,6 +768,11 @@ order. The folders keep the core's rule, in this order, with `VulkanRenderer` an
 
 ### The device
 
+- **The device's folders have an order of their own**: what it is and how it is asked, the memory it holds, what the
+  queue runs and lets go of, and what it says of itself. `Device` is declared in the first, over parts it names by
+  forward declaration alone, and defined over all four, in `device.cpp`: everything holds the device, and it makes the
+  parts of every folder. What a lower folder needs of a later one is a free function it declares and the later one
+  defines, as a handle's burial is. Refused: one folder, whose memory and queue included each other.
 - **The device holds the queue, the command pool, the `Timeline` and the `Graveyard`.** The timeline is the one clock,
   never read by the host on the frame path; the graveyard keeps what a submit may still read until the timeline passes
   it. Refused: a destroyer thread, its destroys measured cheap (`research/2026-10-22-crossing-worst-frames.md`).

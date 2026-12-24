@@ -24,8 +24,8 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/scene/spritesource.hpp>
 #include <components/rtxvulkan/shaders/shared/spritebin.h>
 #include <components/rtxvulkan/shaders/shared/spriteshade.h>

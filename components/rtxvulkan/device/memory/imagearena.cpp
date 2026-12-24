@@ -4,7 +4,7 @@
 #include <numeric>
 
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 
 namespace Rtx
 {

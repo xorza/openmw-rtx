@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
 
 namespace Rtx
 {

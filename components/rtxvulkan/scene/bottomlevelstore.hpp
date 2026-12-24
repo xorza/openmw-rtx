@@ -15,10 +15,10 @@
 #include <components/rtx/renderer/residencyop.hpp>
 #include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/renderer/structuretightness.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 #include "structurebuild.hpp"
 

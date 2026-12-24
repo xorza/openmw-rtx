@@ -10,7 +10,7 @@
 #include <components/rtx/shaders/wave.h>
 #include <components/rtx/world/wavecascade.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>

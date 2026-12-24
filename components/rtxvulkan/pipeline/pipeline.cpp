@@ -3,10 +3,10 @@
 #include <cassert>
 #include <cstddef>
 
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/notfinitecensus.hpp>
-#include <components/rtxvulkan/device/pipelinereport.hpp>
-#include <components/rtxvulkan/device/pipelinetally.hpp>
+#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 
 namespace Rtx
