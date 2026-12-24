@@ -150,7 +150,7 @@ namespace RtxTool
         });
         const MeasureWindow& window = mProgress.mWindow;
         // Every frame of the stop, its wait among them, which is where a residency's most stands.
-        mProgress.mPlace.mPeak.mResidency.take(report.mResidency);
+        mProgress.mPlace.mPeak.mResidency.take(report.mResidency, report.mUpload.mLack);
 
         if (taken.mOpened)
         {

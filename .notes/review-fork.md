@@ -522,26 +522,6 @@ the user said yes to both, and each is recorded in `.notes/UPSTREAM.md` as it la
 
 Test paths are under `apps/components_tests/`, those of batch 5 under its `rtxtool/`, unless they name their folder.
 
-## 1. The wait for the world
-
-`components/rtx/renderer/`, `components/rtx/scene/materialtable.cpp`, `meshtable.hpp`, `apps/openmw/mwrender/rtx/`,
-`apps/rtxtool/model/residencymost.hpp`
-
-- [ ] `residency.cpp:1269-1321`, `rtxrenderer.cpp:658-768`: the lack is counted over every scene, so a doll whose texture has not stood holds the
-  loading screen for up to 10 s. Confirmed by reading; how often it is met is not measured. → `SceneLack` on `HandedOver` and `SceneUpload`; the
-  report loses its three counts; `lack()`, `standWhole` and `ResidencyMost::take` (`measurer.cpp:153`) read the upload's; the docs of `WorldLack`,
-  `MissingResidents` and `framereport.hpp:119-124` follow. Test: two scenes, the view's texture arrived and not handed over, and the world's
-  hand-over lacks nothing.
-- [ ] `residency.cpp:1377-1390`, asked at `offscreentrace.cpp:115`: a map tile is redrawn until every scene has settled, the doll's among them. →
-  `isSettled(SceneSlot, HoldTier)`. Test: a view's texture on its way, and the world settled.
-- [ ] `viewschedule.hpp:67-78`, called at `rtxrenderer.cpp:763`: a covered frame skips a queued view for a flush that does not come. →
-  `Follows`, on `ViewSchedule` alone. Test: a queued view that holds room, both ways, in `apps/openmw_tests/mwrender/viewschedule.cpp:140`.
-- [ ] `rtxrenderer.cpp:514-517`, `:745-750`, `:1038-1043`: residency is opened by three copies of one sequence. → `openResidency`. The first
-  always waits and hands no step.
-- [ ] `materialtable.cpp:395-412`: a dropped material's layer run stays in `mArrived.mLayers`, so one range can be copied twice. The bytes agree,
-  so no picture is wrong. → `std::erase` it before the release, asserted beside the mask's in `rtx/scene/scenedesc.cpp`.
-- [ ] `meshtable.hpp:170`: a private `SharedIndices` hides `Rtx::SharedIndices`, used at `:82`. → `HeldIndices`.
-
 ## 2. The lamps' shadows on glossy surfaces
 
 `components/rtxvulkan/shaders/lib/`, `trace/direct.comp`, `trace/denoise/`, `components/rtx/shaders/gbuffer.h`, `storageformat.h`

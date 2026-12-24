@@ -396,8 +396,8 @@ namespace Rtx
         // terrain chunk, so without this what accumulates is a blend map per chunk walked past; the
         // runs are variable length, which is why they are given back to an allocator rather than to
         // a list of slots.
-        // A mask given back before its hand-over is staged by none: its room may be the next arrival's, which two
-        // copies into one range would race for.
+        // A run given back before its hand-over, the layers' or a mask's, is staged by none: its room may be the next
+        // arrival's, which two copies into one range would race for.
         // A layer that covers its chunk whole has no mask, a run of nothing at whatever offset it holds.
         for (const MaterialLayer& layer : going.mLayers.in(getLayers()))
         {
@@ -409,6 +409,7 @@ namespace Rtx
             mMaskDigests.erase(mask.mOffset);
         }
 
+        std::erase(mArrived.mLayers, going.mLayers);
         mLayers.release(going.mLayers);
 
         going = Material{};

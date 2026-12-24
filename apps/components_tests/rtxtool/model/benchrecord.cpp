@@ -20,6 +20,7 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/framespend.hpp>
+#include <components/rtx/renderer/missingresidents.hpp>
 #include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -221,7 +222,6 @@ namespace RtxTool
             first.mBytesUploaded = 2 * sMiB;
             first.mBytesCopied = 4 * sMiB;
             first.mCapBytes = 900 * sMiB;
-            first.mMissingShown = Rtx::MissingResidents{ .mAsked = 3, .mArrived = 2 };
             first.mSlots.mSlotsLive = 70;
             first.mSlots.mBytesHeld = 512 * sMiB;
             first.mSlots.mBytesInSlots = 500 * sMiB;
@@ -230,8 +230,6 @@ namespace RtxTool
             second.mBytesUploaded = 16 * sMiB;
             second.mBytesUploadedAgain = 6 * sMiB;
             second.mCapBytes = 800 * sMiB;
-            second.mMissingShown = Rtx::MissingResidents{ .mMeshes = 1 };
-            second.mDeferredTextures = 6;
             second.mStarvedTextures = 2;
             second.mSlots.mSlotsRetiring = 6;
             second.mSlots.mBytesHeld = 256 * sMiB;
@@ -241,11 +239,11 @@ namespace RtxTool
             third.mCapBytes = 900 * sMiB;
             third.mSlots.mBytesHeld = 512 * sMiB;
             third.mSlots.mBytesInSlots = 505 * sMiB;
-            most.take(first);
+            most.take(first, Rtx::SceneLack{ .mShown = { .mAsked = 3, .mArrived = 2 } });
             EXPECT_EQ(most.mBytesUnusedAtMost, 12 * sMiB);
-            most.take(second);
+            most.take(second, Rtx::SceneLack{ .mShown = { .mMeshes = 1 }, .mDeferredTextures = 6 });
             EXPECT_EQ(most.mBytesUnusedAtMost, 12 * sMiB) << "a frame that held less";
-            most.take(third);
+            most.take(third, Rtx::SceneLack{});
             EXPECT_EQ(most.mFrames, 3u);
             EXPECT_EQ(describeResidency(most),
                 "  residency at most   ops 30   uploaded 16.0 MiB   copied 4.0 MiB   below want 0   stand-ins 6, 6 of "
@@ -642,8 +640,6 @@ namespace RtxTool
             residency.mBytesUploadedAgain = 67;
             residency.mBytesCopied = 83;
             residency.mBelowWant = 84;
-            residency.mMissingShown = Rtx::MissingResidents{ .mAsked = 85, .mMeshes = 86 };
-            residency.mDeferredTextures = 8;
             residency.mStarvedTextures = 87;
             residency.mStarvedStructures = 88;
             residency.mSlots.mSlotsLive = 89;
@@ -651,7 +647,8 @@ namespace RtxTool
             residency.mSlots.mBytesHeld = 91;
             residency.mSlots.mBytesInSlots = 60;
             residency.mCapBytes = 92;
-            place.mPeak.mResidency.take(residency);
+            place.mPeak.mResidency.take(
+                residency, Rtx::SceneLack{ .mShown = { .mAsked = 85, .mMeshes = 86 }, .mDeferredTextures = 8 });
             place.mPeak.mSystemRead = std::chrono::microseconds(2500);
             place.mSampleMs = 1.25;
             place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };

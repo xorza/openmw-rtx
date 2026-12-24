@@ -65,15 +65,29 @@ namespace MWRender
             mDrawing.clear();
         }
 
-        /// Hands over every view of `alive` whose scene holds room up (`View::holdsRoom`) and that the next flush
-        /// does not draw, which hands it over itself: once a frame, before the flush, each handed `handed`. A view
-        /// is handed over while it holds a slot a drain waits to move, whether or not anything shows it.
+        /// What the frame does after the hand-over of the views that hold room.
+        enum class Follows : std::uint8_t
+        {
+            /// A flush, which hands a queued view over itself.
+            Flush,
+
+            /// None: a frame that covers. A queued view is handed over here, and stays queued for its picture.
+            Nothing,
+        };
+
+        /// Hands over every view of `alive` whose scene holds room up (`View::holdsRoom`), but those the flush that
+        /// `follows` hands over: once a frame, each handed `handed`. A view is handed over while it holds a slot a
+        /// drain waits to move, whether or not anything shows it.
         template <class Alive, class... Handed>
-        void handOverHolding(const Alive& alive, Handed&... handed)
+        void handOverHolding(const Alive& alive, const Follows follows, Handed&... handed)
         {
             assert(!isDrawing() && "a hand-over inside a flush");
+            const auto flushed = [&](View* const view) {
+                return follows == Follows::Flush
+                    && std::find(mDeferred.begin(), mDeferred.end(), view) != mDeferred.end();
+            };
             for (View* view : alive)
-                if (view->holdsRoom() && std::find(mDeferred.begin(), mDeferred.end(), view) == mDeferred.end())
+                if (view->holdsRoom() && !flushed(view))
                     view->handOver(handed...);
         }
 

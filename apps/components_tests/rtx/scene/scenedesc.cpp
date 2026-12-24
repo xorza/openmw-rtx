@@ -2410,13 +2410,15 @@ namespace Rtx
             EXPECT_EQ(runs(scene.materials().getArrivedRuns().mMasks),
                 (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } }));
 
-            // **A mask let go of before its hand-over is staged by none**: its room is the next arrival's, which two
-            // copies into one range would race for.
+            // **A mask and a layer run let go of before their hand-over are staged by none**: their room is the next
+            // arrival's, which two copies into one range would race for.
             const std::array again{ Testing::layerOf(sNoRow, Rtx::Run{ .mOffset = 0, .mCount = 4 }, 2, 2) };
             const MaterialIndex gone = scene.addMaterial(
                 Material{ .mKind = MaterialKind::Terrain, .mLayers = scene.materials().addLayers(again) });
             Testing::letGoMaterial(scene, gone);
             EXPECT_TRUE(scene.materials().getArrivedRuns().mMasks.empty()) << "a mask let go of was left to be staged";
+            EXPECT_TRUE(scene.materials().getArrivedRuns().mLayers.empty())
+                << "a layer run let go of was left to be staged";
             const std::array<float, 4> other{ 0.25f, 0.25f, 0.25f, 0.25f };
             EXPECT_EQ(scene.materials().addMask(other), (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
             const ArrivedRuns& arrived = scene.materials().getArrivedRuns();

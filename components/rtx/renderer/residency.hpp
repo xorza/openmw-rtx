@@ -191,18 +191,6 @@ namespace Rtx
         /// Shown textures planned coarser than their want (`PlanResult::mBelowWant`).
         std::uint32_t mBelowWant = 0;
 
-        /// Residents of `HoldTier::Shown` and above the plan gives something that stand nothing yet, by why: what a
-        /// frame shows the world without, and a tour's change of cells waits on. What is held hidden is not among it.
-        MissingResidents mMissingShown;
-
-        /// Of those, the residents of `HoldTier::Near` and above: what a change of cells waits on but in a tour. The
-        /// room's counts (`MissingResidents::mMeshesForRoom`) are the whole's alone.
-        MissingResidents mMissingNear;
-
-        /// Shown textures the feed deferred that stand nothing: apart from the missing, so no change of cells waits
-        /// for what only the system's memory can bring, and counted, so a frame that drew their stand-in says so.
-        std::uint32_t mDeferredTextures = 0;
-
         /// Textures of `HoldTier::Shown` and above the frame's hand-overs so far raised from a level that stood to a
         /// finer one: each sharpened in view, where it was drawn.
         std::uint32_t mLevelSteps = 0;
@@ -383,6 +371,9 @@ namespace Rtx
 
             std::span<const StandingChange> mTextures;
             std::span<const StructureStandingChange> mMeshes;
+
+            /// What the scene lacks with these operations done.
+            SceneLack mLack;
         };
 
         /// Takes in what moved in the scene's rows, plans where an input moved, and hands the device the scene's
@@ -409,8 +400,8 @@ namespace Rtx
         /// through a whole flight.
         bool holdsRoom(SceneSlot slot) const;
 
-        /// Whether nothing is queued or on its way for a resident of `atLeast` or a more protected tier.
-        bool isSettled(HoldTier atLeast) const;
+        /// Whether nothing is queued or on its way for a resident of the scene of `atLeast` or a more protected tier.
+        bool isSettled(SceneSlot slot, HoldTier atLeast) const;
 
         /// Whether `texture` stands from `level` or finer: what a composite asks of its layers.
         bool standsFrom(SceneSlot slot, TextureIndex texture, std::uint8_t level) const;
@@ -512,6 +503,10 @@ namespace Rtx
 
         /// Whether a drain has a slot of `scene`'s to move.
         bool movesNext(const Scene& scene) const;
+
+        /// What `scene` lacks as its hand-over ends, whose refusals for room it counts. A composite's layers are told
+        /// apart by `described`, the scene's own rows.
+        SceneLack lackOf(const Scene& scene, const SceneDesc& described) const;
 
         void issueDrops(Scene& scene, TextureFeed& feed);
         void issueLowerings(Scene& scene, TextureFeed& feed, const Shares& shares);

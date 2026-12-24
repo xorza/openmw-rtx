@@ -1266,62 +1266,60 @@ namespace Rtx
             structure.mStoodReported = stands;
         }
 
-        MissingResidents missing;
-        MissingResidents missingNear;
-        std::uint32_t deferred = 0;
-        for (const Scene& each : mScenes)
-        {
-            for (const TextureIndex row : everyRow<TextureIndex>(each.mTextures.size()))
-            {
-                // **What is shown, and nothing held hidden**: a predicted band's ground and what is asked ahead of a
-                // cell (`MaterialsAhead`) stand nothing in nobody's sight, and counted, a crossing waited for them and
-                // a frame that drew every texture in view was told as one that drew stand-ins.
-                const TexturePlanRow& plan = each.mTexturePlans[row];
-                if (!isShown(plan.mTier) || !plan.mPlanned.has_value() || plan.mStanding.has_value())
-                    continue;
-                const TextureResident& texture = each.mTextures[row];
-                if (texture.mDeferred.has_value())
-                {
-                    ++deferred;
-                    continue;
-                }
-                const auto* const arriving = std::get_if<TextureArriving>(&texture.mStanding);
-                const auto why = [&]() -> std::uint32_t MissingResidents::* {
-                    if (arriving != nullptr)
-                        return arriving->mMade.has_value() ? &MissingResidents::mArrived : &MissingResidents::mAsked;
-                    if (plan.mBakedFrom != sNoRow)
-                        return each.mTexturePlans[plan.mBakedFrom].mStanding == plan.mPlanned
-                            ? &MissingResidents::mUnaskedForRoom
-                            : &MissingResidents::mUnaskedBakes;
-                    // The layers are told apart in the scene handed over alone, whose description this has.
-                    if (texture.mGroundOf != sNoRow)
-                        return &each == &scene && layersStand(each.mTexturePlans, handing.mScene, texture.mGroundOf)
-                            ? &MissingResidents::mUnaskedForRoom
-                            : &MissingResidents::mUnaskedComposites;
-                    return &MissingResidents::mUnaskedFiles;
-                }();
-                ++(missing.*why);
-                if (plan.mTier <= HoldTier::Near)
-                    ++(missingNear.*why);
-            }
-            for (const StructurePlanRow& structure : each.mStructurePlans)
-            {
-                if (!isShown(structure.mTier) || !structure.mPlanned || structure.mStands)
-                    continue;
-                ++missing.mMeshes;
-                if (structure.mTier <= HoldTier::Near)
-                    ++missingNear.mMeshes;
-            }
-        }
         mReport.mLevelSteps += levelSteps;
-        missing.mMeshesForRoom = mStructuresRoomless;
-        missing.mMeshesForRoomLarge = mStructuresRoomlessLarge;
-        mReport.mMissingShown = missing;
-        mReport.mMissingNear = missingNear;
-        mReport.mDeferredTextures = deferred;
-        return HandedOver{
-            .mEpoch = epoch, .mRefused = mRefused, .mTextures = mStandingChanges, .mMeshes = mStructureStandingChanges
-        };
+        return HandedOver{ .mEpoch = epoch,
+            .mRefused = mRefused,
+            .mTextures = mStandingChanges,
+            .mMeshes = mStructureStandingChanges,
+            .mLack = lackOf(scene, handing.mScene) };
+    }
+
+    SceneLack Residency::lackOf(const Scene& scene, const SceneDesc& described) const
+    {
+        SceneLack lack;
+        for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size()))
+        {
+            // **What is shown, and nothing held hidden**: a predicted band's ground and what is asked ahead of a
+            // cell (`MaterialsAhead`) stand nothing in nobody's sight, and counted, a crossing waited for them and
+            // a frame that drew every texture in view was told as one that drew stand-ins.
+            const TexturePlanRow& plan = scene.mTexturePlans[row];
+            if (!isShown(plan.mTier) || !plan.mPlanned.has_value() || plan.mStanding.has_value())
+                continue;
+            const TextureResident& texture = scene.mTextures[row];
+            if (texture.mDeferred.has_value())
+            {
+                ++lack.mDeferredTextures;
+                continue;
+            }
+            const auto* const arriving = std::get_if<TextureArriving>(&texture.mStanding);
+            const auto why = [&]() -> std::uint32_t MissingResidents::* {
+                if (arriving != nullptr)
+                    return arriving->mMade.has_value() ? &MissingResidents::mArrived : &MissingResidents::mAsked;
+                if (plan.mBakedFrom != sNoRow)
+                    return scene.mTexturePlans[plan.mBakedFrom].mStanding == plan.mPlanned
+                        ? &MissingResidents::mUnaskedForRoom
+                        : &MissingResidents::mUnaskedBakes;
+                if (texture.mGroundOf != sNoRow)
+                    return layersStand(scene.mTexturePlans, described, texture.mGroundOf)
+                        ? &MissingResidents::mUnaskedForRoom
+                        : &MissingResidents::mUnaskedComposites;
+                return &MissingResidents::mUnaskedFiles;
+            }();
+            ++(lack.mShown.*why);
+            if (plan.mTier <= HoldTier::Near)
+                ++(lack.mNear.*why);
+        }
+        for (const StructurePlanRow& structure : scene.mStructurePlans)
+        {
+            if (!isShown(structure.mTier) || !structure.mPlanned || structure.mStands)
+                continue;
+            ++lack.mShown.mMeshes;
+            if (structure.mTier <= HoldTier::Near)
+                ++lack.mNear.mMeshes;
+        }
+        lack.mShown.mMeshesForRoom = mStructuresRoomless;
+        lack.mShown.mMeshesForRoomLarge = mStructuresRoomlessLarge;
+        return lack;
     }
 
     void Residency::closeFrame(ResidencyDevice& device)
@@ -1374,19 +1372,16 @@ namespace Rtx
         });
     }
 
-    bool Residency::isSettled(const HoldTier atLeast) const
+    bool Residency::isSettled(const SceneSlot slot, const HoldTier atLeast) const
     {
-        for (const Scene& scene : mScenes)
-        {
-            if (std::ranges::any_of(scene.mTexturePlans,
-                    [&](const TexturePlanRow& texture) { return texture.mTier <= atLeast && textureWaits(texture); }))
-                return false;
-            if (std::ranges::any_of(scene.mStructurePlans, [&](const StructurePlanRow& structure) {
-                    return structure.mTier <= atLeast && structureWaits(structure);
-                }))
-                return false;
-        }
-        return true;
+        const Scene* const scene = findScene(slot);
+        if (scene == nullptr)
+            return true;
+        return std::ranges::none_of(scene->mTexturePlans, [&](const TexturePlanRow& texture) {
+            return texture.mTier <= atLeast && textureWaits(texture);
+        }) && std::ranges::none_of(scene->mStructurePlans, [&](const StructurePlanRow& structure) {
+            return structure.mTier <= atLeast && structureWaits(structure);
+        });
     }
 
     bool Residency::standsFrom(const SceneSlot slot, const TextureIndex texture, const std::uint8_t level) const

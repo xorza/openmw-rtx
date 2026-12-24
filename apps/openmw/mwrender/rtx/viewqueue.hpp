@@ -47,13 +47,12 @@ namespace MWRender
         /// Queues `view` for the next flush. Asked twice in one frame is drawn once.
         void redraw(TracedView& view);
 
-        /// Hands over every view that holds room up and is not about to be drawn (`handOverHolding`), then draws the
-        /// pictures asked for since the last flush: every subject's and up to
-        /// `worldViews` of the world's, the rest waiting for the next. A fresh load asks for nine
-        /// map tiles at once and a cell crossing for a row of three; a picture of a subject is
-        /// never held back. A picture of the world whose ground `ring` has not stood yet waits for
-        /// it — `TracedView::waitsForGround`. A subject is posed at `posing`, and what its sweep lets
-        /// go of goes into `releasing` — `TracedView::draw`.
+        /// Hands over every view that holds room up and is not about to be drawn, then draws the pictures asked for
+        /// since the last flush: every subject's and up to `worldViews` of the world's, the rest waiting for the next.
+        /// A fresh load asks for nine map tiles at once and a cell crossing for a row of three; a picture of a subject
+        /// is never held back. A picture of the world whose ground `ring` has not stood yet waits for it —
+        /// `TracedView::waitsForGround`. A subject is posed at `posing`, and what its sweep lets go of goes into
+        /// `releasing` — `TracedView::draw`.
         void draw(std::uint32_t worldViews, const osg::FrameStamp& posing, const Rtx::CellStreamer& ring,
             Rtx::Released& releasing);
 
@@ -62,9 +61,11 @@ namespace MWRender
 
         bool hasDeferred() const { return mSchedule.hasDeferred(); }
 
-        /// Whether a view alive holds room up (`TracedView::holdsRoom`), and the hand-over of every such view the
-        /// next flush does not draw: once on every frame that hands the world over, drawn or covered.
+        /// Whether a view alive holds room up (`TracedView::holdsRoom`).
         bool holdsRoom() const;
+
+        /// Hands over every such view, a queued one among them: once on every covered frame, which hands the world over
+        /// and draws no view.
         void handOverHolding(const osg::FrameStamp& posing, Rtx::Released& releasing);
 
         /// The game has left the scene every picture of the world asked so far shows: the last of
