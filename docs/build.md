@@ -77,8 +77,9 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
 
 ## Presets and the driver
 
-- **A preset for every step**: `cmake --workflow --preset debug-linux` builds and tests a clone without `omw`, which
-  adds only what CMake has no step for (formatting, the listing check, the harness's verbs).
+- **A preset for every step**: `cmake --workflow --preset debug-linux` builds and tests a tree, given the dependency
+  set's folder in `OMW_VCPKG_SET` and a Ninja in `OMW_NINJA`, which `omw bootstrap` fetches and `omw` names. `omw` adds
+  only what CMake has no step for: the fetching, the formatting, the listing check, the harness's verbs.
 - **Everything the driver writes is under `out/`**: a build folder a flavour, the release container's, the pinned
   tools and the dependency set (`deps`), the archives (`dist`), as Visual Studio's CMake presets template writes
   `out/build/<preset>` and Cargo its `target/`. Refused: the system's temporary folder, which a reboot empties of an

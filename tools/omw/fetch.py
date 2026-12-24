@@ -5,7 +5,6 @@ import contextlib
 import hashlib
 import http.client
 import shutil
-import subprocess
 import sys
 import tarfile
 import time
@@ -17,7 +16,7 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 from omw.pins import Pin
-from omw.system import WINDOWS, Refusal, on_path, run
+from omw.system import WINDOWS, Refusal
 
 
 class _HttpsOnly(urllib.request.HTTPRedirectHandler):
@@ -86,19 +85,6 @@ def settle(partial: Path, file: Path, url: str, *, sha256: str | None = None) ->
 
 def download_pin(pin: Pin, file: Path) -> None:
     download(pin.url, file, sha256=pin.sha256)
-
-
-def seven_zip() -> Path:
-    """7-Zip for a .7z, from the PATH or where its installer puts it."""
-    found = on_path("7z")
-    path = Path(found) if found else Path(r"C:\Program Files\7-Zip\7z.exe")
-    if not path.is_file():
-        raise Refusal("the set is a .7z, and there is no 7-Zip: `winget install 7zip.7zip`")
-    return path
-
-
-def unpack_7z(archive: Path, into: Path) -> None:
-    run([seven_zip(), "x", "-y", f"-o{into}", archive], stdout=subprocess.DEVNULL)
 
 
 @contextlib.contextmanager

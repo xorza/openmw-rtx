@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from omw import tidy
-from omw.system import ROOT
+from omw.system import ROOT, Refusal
 from omw.tidy import Source
 from omw.tidycache import Compile
 
@@ -161,7 +161,7 @@ class FixTest(unittest.TestCase):
               mock.patch.object(tidy.deps, "clang_apply_replacements", return_value=Path("apply")),
               mock.patch.object(tidy.subprocess, "run") as applied,
               mock.patch.object(tidy.formatting, "changed_files", return_value=[]),
-              mock.patch.object(tidy.formatting, "format_tree") as formatted,
+              mock.patch.object(tidy.formatting, "format_files") as formatted,
               contextlib.redirect_stdout(io.StringIO())):
             self.assertEqual(tidy.tidy(build, ["--fix"]), 0)
         # The whole tree's lint builds what its sources wait on alone, and none of their objects.
@@ -188,10 +188,21 @@ class FixTest(unittest.TestCase):
                 mock.patch.object(tidy.deps, "clang_tidy", return_value=Path("clang-tidy")), \
                 mock.patch.object(tidy, "output", return_value="") as deps_log, \
                 contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(tidy.tidy(build, [str(one)]), 0)
+            with mock.patch.object(tidy, "tree_paths", return_value=["apps/one/main.cpp"]) as named:
+                self.assertEqual(tidy.tidy(build, [str(one)]), 0)
+            named.assert_called_once_with([str(one)])
         build.build_default.assert_called_once_with()
         build.build_generated.assert_not_called()
         self.assertEqual(deps_log.call_args.args[0][-2:], ["-t", "deps"])
+
+
+class NamedTest(unittest.TestCase):
+    def test_a_name_no_file_has_is_refused_before_anything_is_built(self):
+        build = mock.Mock(side_effect=AssertionError("built"))
+        with self.assertRaises(Refusal) as refused:
+            tidy.tidy(build, ["apps/nonesuch.cpp"])
+        self.assertEqual(str(refused.exception), "apps/nonesuch.cpp names no file")
+        self.assertEqual(build.mock_calls, [])
 
 
 class RememberedTest(unittest.TestCase):

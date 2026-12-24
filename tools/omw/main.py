@@ -160,7 +160,7 @@ def _build(build: Build, args: list[str]) -> int:
     """The files changed against `HEAD` formatted first, and not the whole tree, whose 4.6 s came to every build;
     not on CI, whose checks job checks the whole tree once. After the build, `listing.check`."""
     changed = [] if CI else formatting.changed_files()
-    if changed and formatting.format_tree(changed) != 0:
+    if changed and formatting.format_files(changed) != 0:
         return 1
     targets = [arg for arg in args if arg != "--without-device"]
     if targets:

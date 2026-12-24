@@ -1,14 +1,16 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from typing import cast
+from unittest import mock
 
 from omw.build import Build
-from omw.perf import Measured, _record_offcpu, measured_window, profile
+from omw.perf import Measured, _record_offcpu, _report, measured_window, profile
 from omw.record import Record
 from omw.system import WINDOWS, Refusal, on_path
 from omw.tests.fixtures import Asked, AskedBuild
@@ -40,6 +42,25 @@ class ProfileOutTest(unittest.TestCase):
             self.assertIn(f"--json={here / 'mine' / 'bench.jsonl'}", asked.exception.args)
             self.assertIn(f"--perf-control={here / 'mine' / 'control.fifo'}", asked.exception.args)
             self.assertEqual([path.name for path in (here / "mine").iterdir()], [], "the fifo, taken away again")
+
+
+@unittest.skipIf(WINDOWS, "profile is Linux's")
+class ReportTest(unittest.TestCase):
+    def test_a_report_perf_failed_at_ends_the_verb_and_leaves_no_older_one(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            perf = out / "perf"
+            perf.write_text("#!/bin/sh\necho 'incompatible file format' >&2\nexit 129\n")
+            perf.chmod(0o755)
+            (out / "bench.jsonl").write_text('{"header": {}}\n{"place": {"frames": 1, "wallSeconds": 1.0}}\n')
+            for stale in ("cpu-self.txt", "cpu.folded", "cpu.svg", "blocked-self.txt"):
+                (out / stale).write_text("the last run's")
+            with (mock.patch.dict(os.environ, {"PATH": f"{out}{os.pathsep}{os.environ['PATH']}"}),
+                  self.assertRaises(subprocess.CalledProcessError) as failed):
+                _report(out / "cpu.data", out, "cpu", False)
+            self.assertEqual(failed.exception.returncode, 129)
+            self.assertEqual(failed.exception.stderr, "incompatible file format\n")
+            self.assertEqual(sorted(path.name for path in out.iterdir()), ["bench.jsonl", "blocked-self.txt", "perf"])
 
 
 @unittest.skipIf(WINDOWS, "profile is Linux's")

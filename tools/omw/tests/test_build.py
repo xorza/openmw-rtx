@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest import mock
 
 from omw import build
+from omw import build as build_module
 from omw.build import (
     BUILD_LOCK,
     CONFIGURED_FROM,
@@ -82,6 +83,37 @@ class ConfiguredDigestTest(unittest.TestCase):
                 (folder / missing).unlink()
                 self.assertIsNone(configured_digest(folder))
                 (folder / missing).write_text(content)
+
+
+class ConfigureTest(unittest.TestCase):
+    def test_a_configured_directory_asks_for_its_set_and_is_configured_afresh_under_another_cmake(self):
+        build = temporary_build(self, "debug")
+        build._env = {"OMW_NINJA": "/pinned/ninja"}
+        for name in ("CMakeCache.txt", "build.ninja"):
+            (build.dir / name).write_text("")
+        ran: list[str] = []
+        folder = Path("/deps/cmake-1")
+
+        def configured() -> list[str]:
+            ran.clear()
+            build._configured = False
+            with (mock.patch.object(build_module.deps, "vcpkg_set") as held,
+                  mock.patch.object(build_module.deps, "vulkan_loader"),
+                  mock.patch.object(build_module.deps, "set_digest", return_value="a" * 16),
+                  mock.patch.object(build_module.deps, "cmake_dir", return_value=folder),
+                  mock.patch.object(build_module, "output", return_value=""),
+                  mock.patch.object(build_module, "run", side_effect=lambda command, **_: ran.append(
+                      "afresh" if "--fresh" in command else "brought up to date"))):
+                build.configure()
+            # Whatever the stamp says: another flavour's build may have switched the set.
+            held.assert_called_once_with(build.dir)
+            return list(ran)
+
+        self.assertEqual(configured(), ["afresh"])
+        self.assertEqual(configured(), ["brought up to date"])
+        folder = Path("/deps/cmake-2")
+        self.assertEqual(configured(), ["afresh"])
+        self.assertEqual(configured(), ["brought up to date"])
 
 
 class OutputsAheadTest(unittest.TestCase):

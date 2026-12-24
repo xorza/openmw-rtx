@@ -112,7 +112,7 @@ def measured_window(record: Record) -> Measured:
 
 def _perf_report(*args: str) -> str:
     return subprocess.run(["perf", "report", *args], capture_output=True, encoding="utf-8", errors="replace",
-                          check=False).stdout
+                          check=True).stdout
 
 
 def _narrow(line: str, width: int = 86) -> str:
@@ -128,6 +128,10 @@ def _report(data: Path, out: Path, slug: str, blocked: bool) -> None:
     """The reports, every figure per second of what the run said it measured, which the recording is bounded to.
     **`--no-inline` throughout**: perf resolves the inline stack at a return address, which lands in whatever was
     inlined after the call and names the wrong thing."""
+    # The last run's reports go first, so none is read as part of this profile, one that fails among them.
+    for stale in [*out.glob(f"{slug}-*.txt"), out / f"{slug}.folded", out / f"{slug}.svg"]:
+        stale.unlink(missing_ok=True)
+
     measured = measured_window(read_record(read_text(out / "bench.jsonl")))
     frames, wall = measured.frames, measured.seconds
 
@@ -135,10 +139,6 @@ def _report(data: Path, out: Path, slug: str, blocked: bool) -> None:
     summary = _perf_report(*common, "-g", "none", "--sort", "dso")
     lost = next((line.split()[-1] for line in summary.splitlines() if "Total Lost Samples" in line), None)
     nanoseconds = next((line.split()[-1] for line in summary.splitlines() if "Event count" in line), None)
-
-    # The last run's reports go first, so none is read as part of this profile.
-    for stale in [*out.glob(f"{slug}-*.txt"), out / f"{slug}.folded", out / f"{slug}.svg"]:
-        stale.unlink(missing_ok=True)
 
     reports = {
         "libraries": summary,
@@ -156,7 +156,7 @@ def _report(data: Path, out: Path, slug: str, blocked: bool) -> None:
     folder = next((pair for pair in folders if on_path(pair[0])), None)
     if folder is not None:
         script = subprocess.run(["perf", "script", "-i", str(data), "--no-inline"], capture_output=True,
-                                check=False).stdout
+                                check=True).stdout
         folded = subprocess.run([folder[0]], input=script, capture_output=True, check=True).stdout
         (out / f"{slug}.folded").write_bytes(folded)
         graph = subprocess.run([folder[1], "--title", slug], input=folded, capture_output=True, check=True).stdout

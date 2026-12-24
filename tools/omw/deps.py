@@ -2,26 +2,33 @@
 stands in a folder named after its pins (`pinned_folder`), so a bump fetches anew and an unchanged pin fetches
 nothing."""
 
+import contextlib
 import functools
 import hashlib
 import io
+import os
 import shutil
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
 from omw import fetch, pins
 from omw.system import (
+    BUILD_LOCK,
     DEPS,
     EXE,
+    OUT,
     ROOT,
     SYSTEM,
     WINDOWS,
     Refusal,
+    all_exclusive,
     environment_key,
+    exclusive,
     prepend_path,
     working_tree_files,
 )
@@ -34,11 +41,22 @@ def pinned_folder(name: str, *pinned: pins.Pin) -> Path:
     return DEPS / f"{name}-{digest}"
 
 
+# What a run holds while it fills out/deps/, switches the set or prunes. **Taken after a build directory's lock and
+# never before it**, so no two runs wait on each other; what a filled folder is read under takes none.
+DEPS_LOCK = "omw-deps.lock"
+
+
+def _changing_deps() -> contextlib.AbstractContextManager[None]:
+    return exclusive(DEPS / DEPS_LOCK, "filling out/deps")
+
+
 def _fetched_once(folder: Path, fill: Callable[[Path], None], within: str = "") -> Path:
     """`folder`, filled by `fill` the first time it is asked for, `within` it taking the name (`fetch.build_beside`).
     **Downloads land inside the partial folder** `fill` is handed, so a run cut off leaves nothing a prune must find."""
     if not folder.is_dir():
-        fetch.build_beside(folder, fill, within)
+        with _changing_deps():
+            if not folder.is_dir():
+                fetch.build_beside(folder, fill, within)
     return folder
 
 
@@ -89,13 +107,17 @@ def zizmor() -> Path:
     return _wheel_program(zizmor_dir(), "zizmor", pins.ZIZMOR[SYSTEM])
 
 
-def _for_interpreter(name: str, wheels: dict[tuple[str, str], pins.Pin],
-                     minor: int = sys.version_info.minor) -> pins.Pin:
-    """The wheel of `wheels` for this system and CPython 3.`minor`, the one running the driver, whose ABI the wheel's
-    compiled part is built for; refused, naming the ones `pins.py` has, where it names none."""
+def _pinned_minors(wheels: dict[tuple[str, str], pins.Pin]) -> list[int]:
+    """The CPython 3 minors `wheels` has one for on this system, in order."""
+    return sorted(int(tag.removeprefix("cp3")) for system, tag in wheels if system == SYSTEM)
+
+
+def _for_interpreter(name: str, wheels: dict[tuple[str, str], pins.Pin], minor: int) -> pins.Pin:
+    """The wheel of `wheels` for this system and CPython 3.`minor`, whose ABI the wheel's compiled part is built for;
+    refused, naming the ones `pins.py` has, where it names none."""
     pin = wheels.get((SYSTEM, f"cp3{minor}"))
     if pin is None:
-        minors = sorted(int(tag.removeprefix("cp3")) for system, tag in wheels if system == SYSTEM)
+        minors = _pinned_minors(wheels)
         raise Refusal(f"pins.py names no {name} wheel for Python 3.{minor} on {SYSTEM}: "
                       f"CPython 3.{minors[0]} to 3.{minors[-1]}")
     return pin
@@ -117,13 +139,18 @@ def _unpack_wheels(partial: Path, wheels: list[pins.Pin]) -> None:
         wheel.unlink()
 
 
-def gersemi_pin() -> pins.Pin:
-    return _for_interpreter("gersemi", pins.GERSEMI)
+def gersemi_pin(minor: int = sys.version_info.minor) -> pins.Pin:
+    return _for_interpreter("gersemi", pins.GERSEMI, minor)
 
 
-def gersemi_dir() -> Path:
-    """Where this interpreter's gersemi stands: another Python's is another folder, as its wheel is."""
-    return pinned_folder("gersemi", gersemi_pin(), pins.PYYAML)
+def gersemi_dir(minor: int = sys.version_info.minor) -> Path:
+    """Where the gersemi of CPython 3.`minor` stands, this interpreter's unless named."""
+    return pinned_folder("gersemi", gersemi_pin(minor), pins.PYYAML)
+
+
+def gersemi_dirs() -> list[Path]:
+    """Every pinned Python's gersemi (`gersemi_dir`): a desk's and the release container's fill one out/deps/."""
+    return [gersemi_dir(minor) for minor in _pinned_minors(pins.GERSEMI)]
 
 
 def gersemi() -> list[str]:
@@ -144,15 +171,20 @@ def gersemi() -> list[str]:
     return _module_command(_fetched_once(gersemi_dir(), fill), "gersemi.__main__", "main")
 
 
-def mypy_pins() -> list[pins.Pin]:
-    """mypy's wheel for this system and interpreter, and those of everything it imports."""
-    return [_for_interpreter("mypy", pins.MYPY), _for_interpreter("librt", pins.LIBRT), pins.AST_SERIALIZE[SYSTEM],
-            *pins.MYPY_PURE]
+def mypy_pins(minor: int = sys.version_info.minor) -> list[pins.Pin]:
+    """mypy's wheel for this system and CPython 3.`minor`, and those of everything it imports."""
+    return [_for_interpreter("mypy", pins.MYPY, minor), _for_interpreter("librt", pins.LIBRT, minor),
+            pins.AST_SERIALIZE[SYSTEM], *pins.MYPY_PURE]
 
 
-def mypy_dir() -> Path:
-    """Where this interpreter's mypy stands: another Python's is another folder, as its wheels are."""
-    return pinned_folder("mypy", *mypy_pins())
+def mypy_dir(minor: int = sys.version_info.minor) -> Path:
+    """Where the mypy of CPython 3.`minor` stands, this interpreter's unless named."""
+    return pinned_folder("mypy", *mypy_pins(minor))
+
+
+def mypy_dirs() -> list[Path]:
+    """Every pinned Python's mypy, as `gersemi_dirs`."""
+    return [mypy_dir(minor) for minor in _pinned_minors(pins.MYPY)]
 
 
 def mypy() -> list[str]:
@@ -212,45 +244,69 @@ def held_set() -> str | None:
     return held.read_text(encoding="utf-8").strip() if held.is_file() else None
 
 
-def vcpkg_set() -> Path:
+def vcpkg_set(building: Path | None = None) -> Path:
     """**The libraries this tree builds against**, vcpkg's export for this system's triplet: the set `omw deps-set`
     built here for the inputs as they stand, or else the one `pins.py` names, fetched. Refused where the inputs
-    moved since the pinned set and this desk built none for them."""
+    moved since the pinned set and this desk built none for them, and where the set would change under another build
+    (`_no_build_reads`). `building` is the build folder whose lock the caller holds."""
     digest = set_digest()
     if held_set() != digest:
-        waiting = vcpkg_set_dir(digest)
-        if not waiting.is_dir():
-            if digest != pins.VCPKG_SET.digest:
-                raise Refusal(f"vcpkg.json or its overlays moved since the set pins.py names "
-                              f"(deps-{pins.VCPKG_SET.digest}): `omw deps-set` builds deps-{digest} here, and the "
-                              "Dependency sets workflow publishes it for pins.py, on master's push or a branch's "
-                              "dispatch")
-            fetch.build_beside(waiting, _fill_set)
-        _hold(waiting, digest)
+        with _changing_deps():
+            if held_set() != digest:
+                _switch(digest, building)
     return held_set_dir() / TRIPLET
+
+
+def _no_build_reads(building: Path | None) -> contextlib.AbstractContextManager[None]:
+    """Every build folder's lock but `building`'s, **tried and never waited for**: a build that holds one may be
+    waiting for out/deps's, which the caller holds."""
+    locks = sorted(lock for lock in OUT.glob(f"*/{BUILD_LOCK}") if lock.parent != building)
+    return all_exclusive(locks, "the dependency set it may be reading cannot change")
+
+
+def _switch(digest: str, building: Path | None) -> None:
+    waiting = vcpkg_set_dir(digest)
+    if not waiting.is_dir():
+        if digest != pins.VCPKG_SET.digest:
+            raise Refusal(f"vcpkg.json or its overlays moved since the set pins.py names "
+                          f"(deps-{pins.VCPKG_SET.digest}): `omw deps-set` builds deps-{digest} here, and the "
+                          "Dependency sets workflow publishes it for pins.py, on master's push or a branch's "
+                          "dispatch")
+        fetch.build_beside(waiting, _fill_set)
+    with _no_build_reads(building):
+        _hold(waiting, digest)
 
 
 def _hold(waiting: Path, digest: str) -> None:
     """`waiting`, the set of `digest`, put at `held_set_dir`, and the set held before put back under its own
-    digest: a rename each way and the digest written last, so a switch cut off leaves no set taken for another."""
+    digest: a rename each way and the digest written last, so a switch cut off leaves no set taken for another.
+    **Every file takes the time now**: at one path, with the time its archive gave it, a header another set changed is
+    older than the objects that read the last one's, and Ninja builds none of them again."""
     held = held_set()
     if held is not None:
         held_set_dir().rename(vcpkg_set_dir(held))
     else:
         shutil.rmtree(held_set_dir(), ignore_errors=True)
     waiting.rename(held_set_dir())
+    now = time.time()
+    for folder, _, files in os.walk(held_set_dir()):
+        for path in (Path(folder) / file for file in files):
+            if not path.is_symlink():
+                os.utime(path, (now, now))
     (held_set_dir() / SET_HELD).write_text(digest + "\n", encoding="utf-8")
 
 
 def place_set(export: Path, digest: str) -> None:
     """**A set this desk built, as the one of `digest`**: `export`, a triplet's folder of vcpkg's export, waits
-    under its digest, and the held set gives way where it held the same digest."""
-    waiting = vcpkg_set_dir(digest)
-    shutil.rmtree(waiting, ignore_errors=True)
-    waiting.mkdir(parents=True)
-    export.replace(waiting / TRIPLET)
-    if held_set() == digest:
-        shutil.rmtree(held_set_dir())
+    under its digest, and a held set of the same digest is one of none from here on, which the next switch clears
+    (`_hold`): a build that reads it now reads on."""
+    with _changing_deps():
+        if held_set() == digest:
+            (held_set_dir() / SET_HELD).unlink()
+        waiting = vcpkg_set_dir(digest)
+        shutil.rmtree(waiting, ignore_errors=True)
+        waiting.mkdir(parents=True)
+        export.replace(waiting / TRIPLET)
 
 
 def _fill_set(partial: Path) -> None:
@@ -490,9 +546,9 @@ def vulkan_environment(env: dict[str, str]) -> None:
 def pinned_names() -> set[str]:
     """Every name in out/deps/ that the pins give this system, through the functions that name each getter's folder,
     so pruning cannot take what a getter fetched."""
-    kept = [cmake_dir(), ninja_dir(), clang_format_dir(), gersemi_dir(), ruff_dir(), zizmor_dir(), mypy_dir(),
-            vcpkg_root_dir(),
-            appimage_tools_dir(), llvm_dir(), VCPKG_BINARY_CACHE, VCPKG_DOWNLOADS, VCPKG_WORK, VCPKG_SETS,
+    kept = [cmake_dir(), ninja_dir(), clang_format_dir(), *gersemi_dirs(), ruff_dir(), zizmor_dir(),
+            *mypy_dirs(), vcpkg_root_dir(), appimage_tools_dir(), llvm_dir(), VCPKG_BINARY_CACHE, VCPKG_DOWNLOADS,
+            VCPKG_WORK, VCPKG_SETS,
             held_set_dir(), vcpkg_set_dir(set_digest()), vcpkg_set_dir(pins.VCPKG_SET.digest)]
     kept += [crash_tool_dir(name) for name, system in pins.CRASH_TOOLS if system == SYSTEM]
     if WINDOWS:
@@ -514,14 +570,15 @@ def prune() -> None:
     a cache restored from an older run sheds it."""
     if not DEPS.is_dir():
         return
-    keep = pinned_names()
-    stale = [entry for entry in DEPS.iterdir() if entry.name not in keep]
-    for entry in stale:
-        print(f"removing {entry.relative_to(DEPS)}, which no pin names", file=sys.stderr)
-        if entry.is_dir() and not entry.is_symlink():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
+    with _changing_deps():
+        keep = pinned_names() | {DEPS_LOCK}
+        stale = [entry for entry in DEPS.iterdir() if entry.name not in keep]
+        for entry in stale:
+            print(f"removing {entry.relative_to(DEPS)}, which no pin names", file=sys.stderr)
+            if entry.is_dir() and not entry.is_symlink():
+                shutil.rmtree(entry)
+            else:
+                entry.unlink()
 
 
 def bootstrap() -> None:
