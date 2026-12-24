@@ -155,9 +155,12 @@ if(WIN32)
 else()
     target_sources(openmw-test-platform PRIVATE rtx/support/testplatformposix.cpp)
 endif()
+# SDL ahead of Qt: each static library defines Wayland's colour management tables, the linker keeps the first, and SDL
+# binds at the version 2 of its own, where Qt's are version 1.
 target_link_libraries(
     components-tests
     PRIVATE
+        SDL3::SDL3
         openmw-test-platform
         openmw-test-options
 )

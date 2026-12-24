@@ -733,6 +733,9 @@ or the install, which the merge places in this layout:
   `openmw_add_test`), `file(GLOB)` and the hand-made unity build (`enable_unity_build`, `OPENMW_UNITY_BUILD`); keyword
   links; Qt's resources through `AUTORCC`; `openmw-navmeshtool` without its library; the platform folder's own list for
   Windows and Linux alone. `add_subdirectory(rtx)` adds the fork's benchmarks beside upstream's.
+- `components-tests` links SDL ahead of Qt (`apps/components_tests/CMakeLists.txt`): each static library defines
+  Wayland's colour management tables, and with Qt's version 1 linked SDL's Wayland driver crashed at its start under a
+  compositor that sends version 2's event.
 - Every setting on a target: imported targets carrying headers and definitions, sol3 a target, Windows's trims and
   MSVC's options one interface target, in place of directory-wide includes, definitions and options.
 - Every option and cache entry named `OPENMW_*` (`BUILD_OPENMW` is `OPENMW_BUILD_GAME`): GitLab's pipeline, the names'
