@@ -24,6 +24,7 @@
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/derivedheaders.hpp>
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/heldimages.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
@@ -664,24 +665,18 @@ namespace Rtx
         TEST(RtxSkyBuilderTest, aSkyMeshTheArchivesDoNotHoldIsNamedAndTheSkyGoesOnWithoutIt)
         {
             SceneIdentities identities;
-            VFS::Manager vfs;
-            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-            Resource::ImageManager images(&vfs, budget);
-            Resource::NifFileManager nifs(&vfs, budget, nullptr);
-            Resource::BgsmFileManager materials(&vfs, 0);
-            Resource::SptFileManager trees(&vfs, 0);
-            Resource::SceneManager scenes(&vfs, &images, &nifs, &materials, &trees, budget);
+            Testing::EmptyScenes scenes;
             SceneDesc scene(identities);
             ThreadContent thread;
             std::vector<ReadingHold> holds;
 
             const Result<NightSky, std::string> night
-                = readNightSky(scene, scenes, VFS::Path::NormalizedView("meshes/sky_night_02.nif"),
+                = readNightSky(scene, scenes.get(), VFS::Path::NormalizedView("meshes/sky_night_02.nif"),
                     VFS::Path::NormalizedView("meshes/sky_night_01.nif"), thread, holds);
             ASSERT_FALSE(night.isOk()) << "a missing star dome was read as no stars";
             EXPECT_EQ(night.error(), "the archives hold neither it nor \"meshes/sky_night_01.nif\"");
 
-            const SkyContent content = addSkyContent(scene, scenes, sources(), thread, holds);
+            const SkyContent content = addSkyContent(scene, scenes.get(), sources(), thread, holds);
 
             EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 5u)
                 << "the cloud cap, the atmosphere, the star dome, and the Clear and Overcast decks the sources name";

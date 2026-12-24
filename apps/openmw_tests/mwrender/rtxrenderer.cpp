@@ -1,4 +1,5 @@
 #include <cstdint>
+#include <filesystem>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -43,13 +44,17 @@ namespace MWRender
         static_assert(noexcept(std::declval<RtxRenderer&>().createSceneRoot()));
         static_assert(noexcept(std::declval<RtxRenderer&>().listAssetsToPreload(
             std::declval<std::vector<VFS::Path::Normalized>&>(), std::declval<std::vector<VFS::Path::Normalized>&>())));
+        static_assert(noexcept(std::declval<RtxRenderer&>().notePreloaded(std::declval<const osg::Node&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().addCell(nullptr)));
+        static_assert(noexcept(std::declval<RtxRenderer&>().poseForIntersection(std::declval<osg::Drawable&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().createGround(std::declval<const GroundSpec&>())));
         static_assert(noexcept(std::declval<RtxRenderer&>().getGroundReach()));
         static_assert(noexcept(std::declval<RtxRenderer&>().getWindow()));
+        static_assert(noexcept(std::declval<RtxRenderer&>().windowResized(0, 0, 0, 0)));
         static_assert(noexcept(std::declval<RtxRenderer&>().advance(0.0)));
         static_assert(noexcept(std::declval<RtxRenderer&>().updateTraversal()));
         static_assert(noexcept(std::declval<RtxRenderer&>().notifyCut()));
+        static_assert(noexcept(std::declval<RtxRenderer&>().notifyWorldspaceChanged()));
         static_assert(noexcept(std::declval<RtxRenderer&>().createWorldView(std::declval<const OffscreenViewSpec&>())));
         static_assert(
             noexcept(std::declval<RtxRenderer&>().createSubjectView(std::declval<const OffscreenViewSpec&>())));
@@ -59,6 +64,13 @@ namespace MWRender
         static_assert(noexcept(std::declval<RtxRenderer&>().capture(std::declval<osg::Image&>(), 0, 0)));
         static_assert(noexcept(std::declval<RtxRenderer&>().saveScreenshot()));
         static_assert(noexcept(std::declval<RtxRenderer&>().setVSync(std::declval<SDLUtil::VSyncMode>())));
+        static_assert(noexcept(std::declval<RtxRenderer&>().awaitPresented()));
+        static_assert(noexcept(std::declval<RtxRenderer&>().functionKey(0, std::declval<SDLUtil::KeyChange>())));
+        static_assert(noexcept(std::declval<RtxRenderer&>().reloadShaders()));
+        static_assert(noexcept(std::declval<RtxRenderer&>().setLiveShaderReload(false)));
+        static_assert(noexcept(std::declval<const RtxRenderer&>().getUpscalers()));
+        static_assert(noexcept(std::declval<RtxRenderer&>().createGuiPlatform(
+            1.0f, std::declval<VFS::Path::NormalizedView>(), std::declval<const std::filesystem::path&>())));
         static_assert(noexcept(std::declval<const RtxRenderer&>().support()));
         static_assert(noexcept(std::declval<RtxRenderer&>().getStartTick()));
         // Called where the cells change, inside the engine's update, whose catch would log a throw and repeat the

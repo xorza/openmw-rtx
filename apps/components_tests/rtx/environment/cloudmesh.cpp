@@ -16,16 +16,11 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <components/misc/result.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
 #include <components/rtx/environment/cloudmesh.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/cloudshell.hpp>
-#include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx
@@ -293,16 +288,10 @@ namespace Rtx
         /// reason is the reader's and the name the caller's, which `addSkyContent` supplies.
         TEST(RtxCloudShellTest, aCloudMeshTheArchivesDoNotHoldIsRefused)
         {
-            VFS::Manager vfs;
-            Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-            Resource::ImageManager images(&vfs, budget);
-            Resource::NifFileManager nifs(&vfs, budget, nullptr);
-            Resource::BgsmFileManager materials(&vfs, 0);
-            Resource::SptFileManager trees(&vfs, 0);
-            Resource::SceneManager scenes(&vfs, &images, &nifs, &materials, &trees, budget);
+            Testing::EmptyScenes scenes;
 
             const Result<CloudShell, std::string> shell
-                = readCloudShell(scenes, VFS::Path::NormalizedView("meshes/sky_clouds_01.nif"));
+                = readCloudShell(scenes.get(), VFS::Path::NormalizedView("meshes/sky_clouds_01.nif"));
             ASSERT_FALSE(shell.isOk()) << "a missing cloud mesh was read as no deck";
             EXPECT_EQ(shell.error(), "the archives hold no such file");
         }

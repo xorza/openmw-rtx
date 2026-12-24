@@ -11,6 +11,7 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/openmw/mwrender/rtx/skyreader.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
@@ -20,11 +21,6 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/constants.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/fogbuilder.hpp>
@@ -35,7 +31,6 @@
 #include <components/settings/values.hpp>
 #include <components/sky/skyclock.hpp>
 #include <components/sky/sunglarefader.hpp>
-#include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWRender
@@ -93,22 +88,10 @@ namespace MWRender
         /// weather that rains.
         struct Falling
         {
-            VFS::Manager mVfs;
-            Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-            Resource::ImageManager mImages{ &mVfs, mBudget };
-            Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-            Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-            Resource::SptFileManager mTrees{ &mVfs, 0 };
-            Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+            Rtx::Testing::EmptyScenes mScenes;
             osg::ref_ptr<osg::Group> mRoot = new osg::Group;
             osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
-            Precipitation mPrecipitation{ mRoot, mCamera, &mScenes };
-
-            Falling()
-            {
-                // The box's shaders are the rasterizer's, and an empty archive holds none of them.
-                mScenes.setModelPrograms(Resource::ModelPrograms::Omitted);
-            }
+            Precipitation mPrecipitation{ mRoot, mCamera, &mScenes.get() };
         };
 
         /// A reader at the reach the assertions below count on, with the sky and the moons it

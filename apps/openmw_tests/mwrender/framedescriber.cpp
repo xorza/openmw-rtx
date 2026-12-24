@@ -18,6 +18,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/death.hpp>
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwrender/fogmanager.hpp>
 #include <apps/openmw/mwrender/framedescriber.hpp>
@@ -34,17 +35,10 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadnpc.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/cachebudget.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
-#include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/sceneutil/lightmanager.hpp>
 #include <components/sceneutil/stableidentity.hpp>
-#include <components/vfs/manager.hpp>
 
+#include "nodistance.hpp"
 #include "shore.hpp"
 
 namespace MWRender
@@ -90,27 +84,11 @@ namespace MWRender
             }
         }
 
-        /// A ring that stands no ground past the loaded cells.
-        struct NoDistance final : StandingGround
-        {
-            bool standsGround(const osg::Vec2i&) const override { return false; }
-            const Rtx::HeldCell* heldCellAt(const osg::Vec2i&) const override { return nullptr; }
-            Rtx::PredictedBands& getPredictedBands() const override { return mBands; }
-
-            mutable Rtx::PredictedBands mBands;
-        };
-
         /// What `RenderingManager` owns of a frame's sources, with no world stood and no environment: a describer
         /// that reached for either would end the test.
         struct Owned
         {
-            VFS::Manager mVfs;
-            Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-            Resource::ImageManager mImages{ &mVfs, mBudget };
-            Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-            Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-            Resource::SptFileManager mTrees{ &mVfs, 0 };
-            Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+            Rtx::Testing::EmptyScenes mScenes;
 
             osg::ref_ptr<osg::Group> mScene = new osg::Group;
             osg::FrameStamp mWhen;
@@ -118,11 +96,11 @@ namespace MWRender
             FogManager mFog;
             osg::ref_ptr<osg::Group> mSkyRoot = new osg::Group;
             osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
-            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes };
+            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes.get() };
             Rtx::Testing::FakeLand mLand;
-            NoDistance mNoDistance;
+            Testing::NoDistance mNoDistance;
             osg::ref_ptr<osg::Group> mGroundRoot = new osg::Group;
-            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes, mNoDistance, Mask_Terrain,
+            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes.get(), mNoDistance, Mask_Terrain,
                 ESM::Cell::sDefaultWorldspaceId };
             ObjectStorage mObjects;
             SkyState mSky;

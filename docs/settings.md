@@ -171,7 +171,6 @@ under this renderer" and the reason.
 - `[Camera] near clip`: The trace starts each ray at the eye, and no near plane cuts the picture.
 - `[Camera] small feature culling`: The trace culls nothing by its size on the screen.
 - `[Camera] small feature culling pixel size`: The trace culls nothing by its size on the screen.
-- `[Cells] cache expiry delay`: This sets how long the rasterizer keeps its chunks. The ray tracer keeps what its ring of cells holds.
 - `[Cells] target framerate`: This sets the rasterizer's loading budget for each frame. The ray tracer loads cells off the frame.
 - `[Fog]` every key: The ray tracer integrates the air along each ray, as dense as the weather's own fog depth makes it.
 - `[General] texture mag filter`: The ray tracer filters every texture trilinearly.

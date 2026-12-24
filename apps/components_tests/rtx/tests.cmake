@@ -259,6 +259,7 @@ set(RTX_TEST_SUPPORT_HEADERS
     rtx/support/death.hpp
     rtx/support/derivedheaders.hpp
     rtx/support/displaycurve.hpp
+    rtx/support/emptyscenes.hpp
     rtx/support/fakeland.hpp
     rtx/support/firsttexel.hpp
     rtx/support/geometry.hpp

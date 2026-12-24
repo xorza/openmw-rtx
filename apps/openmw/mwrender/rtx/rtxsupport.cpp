@@ -10,8 +10,6 @@ namespace MWRender
         constexpr std::string_view sNearClip
             = "The trace starts each ray at the eye, and no near plane cuts the picture.";
         constexpr std::string_view sNoCulling = "The trace culls nothing by its size on the screen.";
-        constexpr std::string_view sChunkCache
-            = "This sets how long the rasterizer keeps its chunks. The ray tracer keeps what its ring of cells holds.";
         constexpr std::string_view sLoadingBudget
             = "This sets the rasterizer's loading budget for each frame. The ray tracer loads cells off the frame.";
         constexpr std::string_view sFog
@@ -51,7 +49,7 @@ namespace MWRender
             { "Camera", "small feature culling", sNoCulling },
             { "Camera", "small feature culling pixel size", sNoCulling },
             { "Camera", "viewing distance", {} },
-            { "Cells", "cache expiry delay", sChunkCache },
+            { "Cells", "cache expiry delay", {} },
             { "Cells", "target framerate", sLoadingBudget },
             { "Fog", "", sFog },
             { "Game", "day night switches", {} },
