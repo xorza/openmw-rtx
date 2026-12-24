@@ -39,6 +39,9 @@ namespace RtxTool
         const std::filesystem::path& mOwnDirectory;
 
         const Rtx::ShaderSet& mShaders;
+
+        /// The set's name (`HarnessShaders::getName`).
+        std::string_view mShadersName;
         Verb mVerb;
         const ShippedDefaults& mShipped;
     };

@@ -127,13 +127,14 @@ namespace RtxTool
         }
     }
 
-    void RunRecord::begin(const SessionRequest& request, const std::optional<Platform::Process::MachineStalls>& machine)
+    void RunRecord::begin(const SessionRequest& request, const Counters& start)
     {
-        mStart = Counters::atStart(machine);
+        mStart = start;
         mHeader.mSuite = request.mSuite;
         mHeader.mAsserts = Rtx::sAssertsOn;
         mHeader.mSession = Platform::Process::desktopSession();
-        mHeader.mMeasures = request.mMeasures;
+        mHeader.mUse = request.mUse;
+        mHeader.mIdentity = request.mIdentity;
         mHeader.mPlayed = request.mPlayed;
         mKeepsPictures = request.mKeepsPictures;
         mChecksAreFindings = request.mWatching.has_value();
@@ -153,7 +154,8 @@ namespace RtxTool
 
     void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& request)
     {
-        mHeader.mHashed = std::ranges::any_of(stops, [](const Stop& stop) { return stop.mActions.mHash; });
+        mHeader.mKeepsFrames = std::ranges::any_of(
+            stops, [](const Stop& stop) { return stop.mActions.mHash || stop.mActions.mFilm.has_value(); });
         mHeader.mTurnsWeather
             = std::ranges::any_of(stops, [](const Stop& stop) { return !stop.mSchedule.mTurnThrough.empty(); });
 
@@ -203,12 +205,11 @@ namespace RtxTool
         if (mPlaces.empty())
         {
             mHeader.mHugePageShare = Platform::Process::hugePageShare();
-            mCompactionStalls = Platform::Process::compactionStalls();
             mReport += describeHeader(mHeader);
         }
         mPlaces.push_back(std::move(place));
         const BenchPlace& added = mPlaces.back();
-        mReport += describePlace(added, mHeader.mMeasures);
+        mReport += describePlace(added, mHeader.mUse);
 
         // **What the place spent**, its loading with its frames: the first from the program's start, and each after
         // it since the place before.
@@ -270,12 +271,13 @@ namespace RtxTool
         // A run the kernel compacted memory under, said: on huge pages a compaction stalls the allocation that
         // asked, 50–60 ms inside a crossing, which is the machine's and not the renderer's. Kept on huge pages,
         // whose placement steadies every other figure.
-        const std::optional<std::uint64_t> stalls = Platform::Process::compactionStalls();
-        if (mCompactionStalls.has_value() && stalls.has_value() && *stalls > *mCompactionStalls)
+        const std::optional<std::uint64_t> stalls
+            = mPlaces.empty() ? std::nullopt : mPlaces.back().mCounted.since(mStart).mCompactionStalls;
+        if (stalls.value_or(0) > 0)
             mReport += std::format(
                 "\nthe kernel compacted memory {} times during the run, each a stalled allocation: "
                 "a worst frame may be one\n",
-                *stalls - *mCompactionStalls);
+                *stalls);
 
         // **What the process held of the system's memory at its peak**, resident and elsewhere together, the first
         // place that held as much.

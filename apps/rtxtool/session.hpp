@@ -135,6 +135,11 @@ namespace RtxTool
         /// sequence's count. Why they cannot be traced, or nothing.
         [[nodiscard]] std::optional<std::string> adoptStops(std::vector<Stop> stops);
 
+        /// Whether the world stands already for `stop`, the next to begin: where its plan goes on from the stop before
+        /// (`Schedule::mContinues`, which nothing else reads) and that one was measured. One that failed left its
+        /// world wherever it had come to, and one passed over was never staged, so the stop is a cut.
+        WorldStands standsAt(const Stop& stop) const;
+
         /// Stages the next stop and starts its camera, its note and its count.
         void beginStop();
 

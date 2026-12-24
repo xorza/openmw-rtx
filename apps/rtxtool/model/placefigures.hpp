@@ -22,6 +22,7 @@
 #include <components/rtx/renderer/scenestats.hpp>
 
 #include "counters.hpp"
+#include "longestkept.hpp"
 #include "residencymost.hpp"
 
 namespace RtxTool
@@ -79,9 +80,7 @@ namespace RtxTool
         double mSumMs = 0.0;
 
         /// The worst frames of the run, longest first, arrivals or not.
-        static constexpr std::size_t sKept = 3;
-        std::array<WorstFrame, sKept> mWorst{};
-        std::size_t mWorstCount = 0;
+        LongestKept<WorstFrame, 3> mWorst;
 
         void add(std::uint32_t arrivedMeshes, const Rtx::FrameSpend& spend);
 
@@ -239,9 +238,10 @@ namespace RtxTool
         /// state the host rows above ran in.
         ThreadCounts mThread;
 
-        /// What fraction of primary rays hit something, as a percentage. A place profiled facing a
-        /// wall is fast and means nothing, and this is what says so without opening a window.
-        double mHitPercent = 0.0;
+        /// What fraction of primary rays hit something on the measured frame where the fewest did, as a percentage, or
+        /// nothing where no frame answered. A place whose camera faced nothing is fast and means nothing, and this is
+        /// what says so without opening a window: the least, since a route may turn away for a part of it.
+        std::optional<double> mHitPercentLeast;
 
         Crossings mCrossings;
 

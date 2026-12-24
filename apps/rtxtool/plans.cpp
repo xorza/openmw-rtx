@@ -20,6 +20,7 @@
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
+#include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/debug/debugging.hpp>
@@ -28,8 +29,10 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/frame/upscale.hpp>
 #include <components/settings/values.hpp>
+#include <components/version/version.hpp>
 
 #include "harnessfolder.hpp"
+#include "linerefused.hpp"
 
 namespace RtxTool
 {
@@ -44,6 +47,19 @@ namespace RtxTool
                 .mWeather = sky.mWeather,
                 .mAir = sky.mAir,
             };
+        }
+
+        /// What `command` runs, but for the card, which only the renderer names.
+        RunIdentity identityOf(const Command& command)
+        {
+            std::string build = Version::getOpenmwVersionDescription();
+            std::ranges::replace(build, '\n', ' ');
+            return RunIdentity{ .mBuild = std::move(build),
+                .mDevice = {},
+                .mShaders = std::string(command.mShadersName),
+                .mShadersDigest = command.mShaders.mDigest[0],
+                .mCensus = command.mShaders.mCensus,
+                .mContent = command.mLine.mGame.mContent };
         }
 
         /// Where someone starts when they have said nothing about where: the ship at Seyda Neen,
@@ -70,7 +86,28 @@ namespace RtxTool
             }
 
             views = loadViews(viewsFile());
-            return &requireView(views, name);
+            const View* const chosen = findView(views, name);
+            if (chosen == nullptr)
+                throw LineRefused(describeUnknownView(name));
+            return chosen;
+        }
+
+        /// The views the line names (`chooseViews`), whose fault an unknown one is.
+        std::vector<View> viewsNamed(const std::vector<View>& views, const std::vector<std::string>& named)
+        {
+            Result<std::vector<View>, std::string> chosen = chooseViews(views, named);
+            if (!chosen.isOk())
+                throw LineRefused(chosen.error());
+            return std::move(chosen.value());
+        }
+
+        /// The views a suite names, whose file's fault an unknown one is.
+        std::vector<View> viewsOfSuite(const std::vector<View>& views, const std::vector<std::string>& named)
+        {
+            Result<std::vector<View>, std::string> chosen = chooseViews(views, named);
+            if (!chosen.isOk())
+                throw std::runtime_error(chosen.error());
+            return std::move(chosen.value());
         }
 
         /// Has `request` write its frames' hashes into `out` and read a reference's from `against`,
@@ -145,8 +182,7 @@ namespace RtxTool
                 staged.mPlace.mStand.mEye = places.mPos;
 
             if (places.mLook.has_value() && !staged.mPlace.mStand.lookAt(*places.mLook))
-                throw std::runtime_error(
-                    "--look faces the camera from an eye, and neither --pos nor the view names one");
+                throw LineRefused("--look faces the camera from an eye, and neither --pos nor the view names one");
 
             return staged;
         }
@@ -165,7 +201,7 @@ namespace RtxTool
             if (!named.has_value())
                 stops.push_back(stageOnePlace(command, framed));
             else
-                stops = stopsFrom(chooseViews(loadViews(viewsFile()), *named), command.mLine, framed);
+                stops = stopsFrom(viewsNamed(loadViews(viewsFile()), *named), command.mLine, framed);
 
             for (Stop& stop : stops)
                 measureFrames(stop, frames);
@@ -213,7 +249,8 @@ namespace RtxTool
         request.mStep = framed.mStep;
         request.mPlayed = policy.mPlayed;
         request.mKeptFrames = outOf(command);
-        request.mMeasures = policy.mMeasures;
+        request.mUse = policy.mUse;
+        request.mIdentity = identityOf(command);
         request.mHud = line.mHud;
         request.mSpellHands = line.mSpellHands;
         request.mSetup.mInterface = request.mPlayed || request.mHud;
@@ -244,7 +281,7 @@ namespace RtxTool
                 for (const BenchSuite& candidate : suites)
                     known += "\n  " + candidate.mName + "   " + candidate.mNote;
 
-                throw std::runtime_error("no suite is called \"" + run.mSuite + "\". These are:" + known);
+                throw LineRefused("no suite is called \"" + run.mSuite + "\". These are:" + known);
             }
 
             wanted = suite->mViews;
@@ -256,7 +293,7 @@ namespace RtxTool
         else
             wanted = *places.mViews;
 
-        run.mViews = chooseViews(views, wanted);
+        run.mViews = places.mViews.has_value() ? viewsNamed(views, wanted) : viewsOfSuite(views, wanted);
         return run;
     }
 
@@ -279,8 +316,8 @@ namespace RtxTool
         const ToolLine::Shot& line = command.mLine.mShot;
 
         // Traced more than once, because one submit measures the clock and not the shader: a GPU idles at a
-        // fraction of its clock and ramps only under load. Accumulating replaces repeating rather than joining it,
-        // or a run would average eight frames more than it was asked for.
+        // fraction of its clock and ramps only under load. An accumulated picture's count is its own, which no line
+        // names beside a repeat (`ToolOptions::read`).
         const std::uint32_t accumulate = line.mAccumulate;
         const std::uint32_t frames = accumulate > 0 ? accumulate : std::max(line.mRepeat, 1u);
 
@@ -350,7 +387,7 @@ namespace RtxTool
         const std::filesystem::path out = command.mLine.mOut.value_or(std::filesystem::path());
         const std::filesystem::path& against = command.mLine.mAgainst;
         if (line.mPictures && out.empty())
-            throw std::runtime_error("--pictures writes into --out, and no --out was named");
+            throw LineRefused("--pictures writes into --out, and no --out was named");
         const bool hashing = !out.empty() || !against.empty();
 
         const std::filesystem::path& frameTimes = line.mFrameTimes;
@@ -476,7 +513,7 @@ namespace RtxTool
     {
         const std::filesystem::path& keys = command.mLine.mKeys;
         if (keys.empty())
-            throw std::runtime_error("a film needs --keys=<file>, the keys `view --keys` appends on Home");
+            throw LineRefused("a film needs --keys=<file>, the keys `view --keys` appends on Home");
 
         // **The step is the run's, and the film counts every length in it**: the world moves a
         // frame of film between two frames.
@@ -484,7 +521,7 @@ namespace RtxTool
         framed.mStep = pacing.mStep;
         framed.mSetup.mSettled = true;
         if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off)
-            throw std::runtime_error("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
+            throw LineRefused("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
         framed.mSetup.mRun.mProfile.mUpscale = sFilmUpscale;
 
         pacing.mFieldOfView = framed.mWindow.mFieldOfView;
@@ -509,7 +546,7 @@ namespace RtxTool
         // The rooms a person named as mattering, the interiors of the suite that measures them.
         const std::vector<BenchSuite> suites = loadSuites(suitesFile());
         if (const BenchSuite* interiors = findSuite(suites, "interiors"))
-            for (const View& view : chooseViews(loadViews(viewsFile()), interiors->mViews))
+            for (const View& view : viewsOfSuite(loadViews(viewsFile()), interiors->mViews))
                 if (const CellAddress& cell = view.mPlace.mStand.mCell; !cell.empty() && !cell.isExterior())
                     pacing.mNamedRooms.push_back(cell.getSpelling());
 
@@ -567,7 +604,7 @@ namespace RtxTool
             const TourPlan plan = planTour(map, pacing);
             const Result<std::vector<std::size_t>, std::string> legs = line.mLegs.pick(plan);
             if (!legs.isOk())
-                throw std::runtime_error(legs.error());
+                throw LineRefused(legs.error());
             Debug::getRawStdout() << describePlan(plan, legs.value(), line.mFrameMs)
                                   << std::format("  the content's map read in {:.2f} s\n", read.count()) << std::flush;
             if (line.mPlan)

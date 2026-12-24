@@ -32,6 +32,7 @@ namespace RtxTool
                 .mStorage = Usage::Storage{ .mReadBytes = 1024 * wide },
                 .mSwitches = Usage::Switches{ .mVoluntary = 7 * wide } };
             counted.mMachine = MachineStalls{ .mMemorySome = std::chrono::milliseconds(300 * wide) };
+            counted.mCompactionStalls = 31 * wide;
             counted.mTexelReads.mCounts = { 5 * scale, 6 * scale, 7 * scale };
             counted.mTexelReads.mBytes = { 50 * wide, 60 * wide, 70 * wide };
             counted.mTexelReads.mChainsFoundWhole = 8 * scale;
@@ -60,13 +61,15 @@ namespace RtxTool
         /// **What was spent between two readings is each count's difference**: a reading three times the first leaves
         /// twice the first, in every kind of count there is. **And the first place's is taken from the program's
         /// start**, where every count the process owns is nought and stated, so the reading stands whole, and the
-        /// machine's is the one handed in: 300 - 100 ms stalled, since a machine counts from its own start.
+        /// machine's is the one handed in: 300 - 100 ms stalled and 31 - 11 compactions, since a machine counts from
+        /// its own start.
         TEST(RtxCountersTest, whatWasSpentIsEachCountsDifference)
         {
             const Counters spent = readingOf(3).since(readingOf(1));
             const Counters twice = readingOf(2);
             EXPECT_EQ(spent.mProcess, twice.mProcess);
             EXPECT_EQ(spent.mMachine, twice.mMachine);
+            EXPECT_EQ(spent.mCompactionStalls, twice.mCompactionStalls);
             EXPECT_EQ(spent.mTexelReads, twice.mTexelReads);
             EXPECT_EQ(spent.mResidency, twice.mResidency);
             EXPECT_EQ(spent.mDevice, twice.mDevice);
@@ -75,7 +78,8 @@ namespace RtxTool
 
             const Counters first = readingOf(1);
             const Counters fromStart
-                = first.since(Counters::atStart(MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) }));
+                = first.since(Counters::atStart(MachineStalls{ .mMemorySome = std::chrono::milliseconds(100) }, 11));
+            EXPECT_EQ(fromStart.mCompactionStalls, std::optional<std::uint64_t>(20)) << "31 less the 11 before the run";
             EXPECT_EQ(fromStart.mProcess, first.mProcess);
             EXPECT_EQ(fromStart.mMachine, (MachineStalls{ .mMemorySome = std::chrono::milliseconds(200) }));
             EXPECT_EQ(fromStart.mStore, first.mStore);
@@ -97,7 +101,9 @@ namespace RtxTool
             EXPECT_EQ(spent.mMachine, readingOf(2).mMachine);
             EXPECT_EQ(spent.mDevice, readingOf(2).mDevice);
 
-            EXPECT_FALSE(readingOf(1).since(Counters::atStart(std::nullopt)).mMachine.has_value());
+            EXPECT_FALSE(readingOf(1).since(Counters::atStart(std::nullopt, std::nullopt)).mMachine.has_value());
+            EXPECT_FALSE(
+                readingOf(1).since(Counters::atStart(std::nullopt, std::nullopt)).mCompactionStalls.has_value());
         }
     }
 }

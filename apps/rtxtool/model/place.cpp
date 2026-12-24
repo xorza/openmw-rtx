@@ -106,4 +106,12 @@ namespace RtxTool
                 .mWorldHeld = true },
         };
     }
+
+    Place unstood(Place place)
+    {
+        place.mStand.mEye.reset();
+        place.mStand.mLook.reset();
+        place.mSky = PlaceSky{};
+        return place;
+    }
 }

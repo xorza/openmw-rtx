@@ -100,6 +100,7 @@ namespace Rtx
         void presentFrame() override {}
         void awaitPresented() override {}
         std::string describeDevice() const override;
+        std::string describeCard() const override { return "no card"; }
         CardAddress getCardAddress() const override { return {}; }
         const RenderProfile& getProfile() const override { return mProfile; }
         std::span<const UpscalerChoice> getUpscalers() const override { return offeredUpscalers(false); }

@@ -147,6 +147,9 @@ namespace Rtx
         /// Whether this device offers `name`, one of the options' extensions.
         bool hasOptionalExtension(const char* name) const;
 
+        /// `Renderer::describeCard`: the name the driver gives the card, then the driver's own and its version.
+        std::string describeCard() const;
+
         /// Multi-line report for `openmw-rtxtool info`.
         std::string describe() const;
 

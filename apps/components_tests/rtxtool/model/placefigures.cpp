@@ -1,3 +1,4 @@
+#include <span>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -79,19 +80,20 @@ namespace RtxTool
             EXPECT_EQ(arrivals.mWorstMs, 9.0);
             EXPECT_EQ(arrivals.getMeanMs(), 8.0) << "(9 + 7) / 2";
 
-            ASSERT_EQ(arrivals.mWorstCount, 3u);
-            EXPECT_EQ(arrivals.mWorst[0].getFrameMs(), 9.0);
-            EXPECT_EQ(arrivals.mWorst[0].mArrivedMeshes, 12u);
-            EXPECT_EQ(arrivals.mWorst[1].getFrameMs(), 7.0);
-            EXPECT_EQ(arrivals.mWorst[2].getFrameMs(), 6.0);
-            EXPECT_EQ(arrivals.mWorst[2].mArrivedMeshes, 0u);
+            const std::span<const WorstFrame> worst = arrivals.mWorst.get();
+            ASSERT_EQ(worst.size(), 3u);
+            EXPECT_EQ(worst[0].getFrameMs(), 9.0);
+            EXPECT_EQ(worst[0].mArrivedMeshes, 12u);
+            EXPECT_EQ(worst[1].getFrameMs(), 7.0);
+            EXPECT_EQ(worst[2].getFrameMs(), 6.0);
+            EXPECT_EQ(worst[2].mArrivedMeshes, 0u);
 
             BenchPlace place;
             place.mView = "still";
             place.mFrames = 5;
             place.mWallSeconds = 1.0;
             place.mArrivals = arrivals;
-            const std::string described = describePlace(place);
+            const std::string described = describePlace(place, FrameUse::Timed);
             EXPECT_NE(described.find("2 frames extended the scene with 15 meshes"), std::string::npos) << described;
             // The three largest stretches, and never a share beside its whole: `upload` is most of
             // `place`, `wait` most of `finish` and `sleep` most of `update`, so `update` leads and

@@ -567,6 +567,12 @@ namespace Rtx
         return address;
     }
 
+    std::string PhysicalDevice::describeCard() const
+    {
+        return std::format("{}, {} {}", mProperties->mProperties2.properties.deviceName,
+            mProperties->mVulkan12.driverName, mProperties->mVulkan12.driverInfo);
+    }
+
     std::string PhysicalDevice::describe() const
     {
         const VkPhysicalDeviceProperties& base = mProperties->mProperties2.properties;

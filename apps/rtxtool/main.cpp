@@ -56,6 +56,7 @@
 #include "framed.hpp"
 #include "harnessfolder.hpp"
 #include "hosted.hpp"
+#include "linerefused.hpp"
 #include "noise.hpp"
 #include "options.hpp"
 #include "plans.hpp"
@@ -134,7 +135,7 @@ namespace RtxTool
             // **The layers the command's row says, unless the line names some**: `VerbPolicy`.
             const Rtx::ValidationOptions& validation = command.mLine.mValidation;
             framed.mSetup.mRun.mValidation
-                = policyOf(command.mVerb).mMeasures ? validationForMeasuring(validation) : validation;
+                = policyOf(command.mVerb).mUse != FrameUse::Looked ? validationForMeasuring(validation) : validation;
             framed.mSetup.mShaders = command.mShaders;
             framed.mSetup.mKernels = Rtx::KernelSet::Every;
             framed.mSetup.mRun.mMemoryBudget = line.mMemoryBudget;
@@ -550,7 +551,7 @@ namespace RtxTool
             // Read once for the run, which every framed verb asks three or more of.
             const ShippedDefaults shipped(config);
             return sCommands[static_cast<std::size_t>(*chosen)].mRun(
-                Command{ read, config, own, shaders.getSet(), *chosen, shipped });
+                Command{ read, config, own, shaders.getSet(), shaders.getName(), *chosen, shipped });
         }
 
         std::int32_t run(std::int32_t argc, char* argv[])
@@ -563,6 +564,11 @@ namespace RtxTool
                 return codeOf(dispatch(argc, argv));
             }
             catch (const bpo::error& e)
+            {
+                Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
+                return codeOf(ExitStatus::Refused);
+            }
+            catch (const LineRefused& e)
             {
                 Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
                 return codeOf(ExitStatus::Refused);

@@ -34,11 +34,11 @@ namespace RtxTool
         /// Takes the premises the run states before its first frame into the header: the build, what the command
         /// measures, and what the renderer is made with; and removes the record and the hashes an earlier run
         /// left where this one writes. What only a frame says — the extents, the reconstruction resolved — the
-        /// first stop adds. `machine` is what the machine had stalled on as the run began
-        /// (`Platform::Process::machineStalls`), which the first place's is counted from. Once, as the run begins.
-        void begin(const SessionRequest& request, const std::optional<Platform::Process::MachineStalls>& machine);
+        /// first stop adds. `start` is what the first place's counts are taken from (`Counters::atStart`), read as the
+        /// run began. Once, as the run begins.
+        void begin(const SessionRequest& request, const Counters& start);
 
-        /// Takes what the run's stops say into the header, whether any is hashed and whether any turns the
+        /// Takes what the run's stops say into the header, whether any keeps its frames and whether any turns the
         /// weather, and removes what an earlier run left where each of them writes. Once, where the stops are
         /// first known: with `begin` for a run that states them, where the world first stands for one that plans
         /// them.
@@ -156,10 +156,6 @@ namespace RtxTool
         /// The report as it is built, so a launcher gets the whole of it rather than the log's
         /// timestamped halves.
         std::string mReport;
-
-        /// The kernel's compaction stalls when the first place loaded (`Platform::Process::compactionStalls`):
-        /// a run on huge pages whose count rose has frames a compaction stalled.
-        std::optional<std::uint64_t> mCompactionStalls;
 
         /// What the first place's counts are taken from (`Counters::atStart`).
         Counters mStart;

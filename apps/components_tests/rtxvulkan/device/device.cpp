@@ -262,6 +262,13 @@ namespace Rtx
                 std::string::npos);
             EXPECT_NE(report.find("max primitive count"), std::string::npos);
 
+            // The card and its driver on one line, which a record tells two machines apart by.
+            const std::string card = Testing::getRenderer().describeCard();
+            EXPECT_TRUE(card.starts_with(
+                mHarness.mDevice->getPhysicalDevice().getProperties().mProperties2.properties.deviceName))
+                << card;
+            EXPECT_EQ(card.find('\n'), std::string::npos) << card;
+
             // **The renderer's description holds it and ends with its own last line**, which the game's log writes
             // under a heading and `info` ends itself: a newline after it was a blank line in every log.
             const std::string description = Testing::getRenderer().describeDevice();

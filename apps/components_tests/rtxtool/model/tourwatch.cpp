@@ -94,7 +94,7 @@ namespace RtxTool
             TourWatch watch(1.0f / 60.0f, false, Expectations{});
             Stop leg = legOf("leg-1");
             leg.mActions.mCovers = { osg::Vec2i(3, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0), osg::Vec2i(4, 1) };
-            watch.begin(leg);
+            watch.begin(leg, WorldStands::Awaited);
 
             const auto stand = [&](const std::int32_t column, const Rtx::WorldLack& lack) {
                 WatchFrame frame = world.frame(std::nullopt);
@@ -145,7 +145,7 @@ namespace RtxTool
             TourWatch watch(1.0f / 60.0f, false, Expectations{});
             Stop leg = legOf("leg-1");
             leg.mActions.mCovers = { osg::Vec2i(3, 0), osg::Vec2i(4, 0) };
-            watch.begin(leg);
+            watch.begin(leg, WorldStands::Awaited);
 
             watch.frame(world.frame(std::nullopt), places);
             watch.frame(world.frame(10.0), places);
@@ -189,7 +189,7 @@ namespace RtxTool
             // **A paced run's slow frames are its limiter's**, and no finding; its hitches are still hitches. The
             // next leg counts from nothing.
             TourWatch paced(1.0f / 60.0f, true, Expectations{});
-            paced.begin(legOf("leg-2"));
+            paced.begin(legOf("leg-2"), WorldStands::Awaited);
             paced.frame(world.frame(10.0), places);
             paced.frame(world.frame(40.0), places);
             paced.endLeg(legOf("leg-2"), BenchPlace{}, {}, places);
@@ -208,7 +208,7 @@ namespace RtxTool
             Places places;
             TourWatch watch(1.0f / 60.0f, false, Expectations{});
             const Stop leg = legOf("leg-1");
-            watch.begin(leg);
+            watch.begin(leg, WorldStands::Awaited);
 
             WatchFrame ahead = world.frame(std::nullopt);
             ahead.mLack.mMissing.mAsked = 9;
@@ -244,7 +244,7 @@ namespace RtxTool
                 nullptr);
 
             const Stop next = legOf("leg-2");
-            watch.begin(next);
+            watch.begin(next, WorldStands::Awaited);
             for (std::uint32_t at = 0; at <= sBelowWantFramesMost; ++at)
             {
                 WatchFrame frame = world.frame(10.0);
@@ -269,7 +269,7 @@ namespace RtxTool
             Places places;
             TourWatch watch(1.0f / 60.0f, false, Expectations{});
             const Stop leg = legOf("leg-1");
-            watch.begin(leg);
+            watch.begin(leg, WorldStands::Awaited);
 
             WatchFrame cut = world.frame(std::nullopt);
             cut.mCellsAdoptedInReach = 5;
@@ -328,12 +328,22 @@ namespace RtxTool
             EXPECT_EQ(held->mPlace.mFrame, 3u) << "the longer";
 
             const Stop next = legOf("leg-2");
-            watch.begin(next);
+            watch.begin(next, WorldStands::Awaited);
             WatchFrame again = world.frame(10.0);
             again.mCellsAdoptedInReach = 1;
             watch.frame(again, places);
             watch.endLeg(next, BenchPlace{}, {}, places);
             EXPECT_EQ(find(watch.getTable(), FindingKind::Pop, "leg-2"), nullptr) << "not yet whole in its own leg";
+
+            // **A leg that goes on from the last stands whole from its first frame**, so what comes in there is a pop.
+            const Stop joined = legOf("leg-3");
+            watch.begin(joined, WorldStands::Already);
+            watch.frame(again, places);
+            watch.endLeg(joined, BenchPlace{}, {}, places);
+            const Finding* const atOnce = find(watch.getTable(), FindingKind::Pop, "leg-3");
+            ASSERT_NE(atOnce, nullptr);
+            EXPECT_EQ(atOnce->mNote, "1 cells adopted inside the drawn reach after the leg stood whole");
+            EXPECT_EQ(atOnce->mPlace.mFrame, 1u);
         }
 
         /// **What the content gave that the renderer refused is a finding a refusal, by its kind, its name and why**,
@@ -344,7 +354,7 @@ namespace RtxTool
             World world;
             Places places;
             TourWatch watch(1.0f / 60.0f, false, Expectations{});
-            watch.begin(legOf("leg-1"));
+            watch.begin(legOf("leg-1"), WorldStands::Awaited);
 
             world.mScene.refusals().refuse(Rtx::Refused::Texture, "textures/tx_a.dds", "no file");
             watch.frame(world.frame(std::nullopt), places);

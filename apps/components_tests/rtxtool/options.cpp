@@ -22,7 +22,9 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/framed.hpp>
+#include <apps/rtxtool/linerefused.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/frameuse.hpp>
 #include <apps/rtxtool/options.hpp>
 #include <apps/rtxtool/runfolder.hpp>
 #include <apps/rtxtool/toolline.hpp>
@@ -139,7 +141,7 @@ namespace RtxTool
                 "water-interleave, antilag, history-fix, dual-motion, antifirefly, lamp-motion, history-seconds, "
                 "layer-history-seconds");
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "noise=sideways"); }),
-                "\"sideways\" is not a noise source: blue-noise or white-hash");
+                "--noise is \"sideways\", and takes blue-noise or white-hash");
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "antifirefly=maybe"); }),
                 "--versus=antifirefly=maybe: the argument ('maybe') for option '--antifirefly' is invalid. Valid "
                 "choices are 'on|off', 'yes|no', '1|0' and 'true|false'");
@@ -171,6 +173,18 @@ namespace RtxTool
             EXPECT_EQ(span({ "--seconds=5" }), BenchSpan::seconds(5.0f));
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { span({ "--frames=300", "--seconds=5" }); }),
                 "--frames and --seconds each say how long a stop runs, so only one can be named");
+
+            // A line the tool cannot mean is a usage error, told apart from a run that failed.
+            EXPECT_THROW(span({ "--frames=300", "--seconds=5" }), LineRefused);
+            EXPECT_THROW(span({ "--upscale=sideways" }), LineRefused);
+
+            // A picture's count is one answer too, and the repeat nobody named is no answer.
+            const auto shot
+                = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Shot).mShot; };
+            EXPECT_EQ(shot({ "--accumulate=64" }).mAccumulate, 64u);
+            EXPECT_EQ(shot({ "--repeat=3" }).mRepeat, 3u);
+            EXPECT_EQ(refusalOf(options, { "--accumulate=64", "--repeat=3" }, Verb::Shot),
+                "--accumulate and --repeat each say how many frames a picture takes, so only one can be named");
         }
 
         /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
@@ -206,9 +220,9 @@ namespace RtxTool
                 EXPECT_EQ(line.mFrame.mUpscale.mValue, Rtx::Upscale::Quality);
             }
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscaler=unknown" }, Verb::Bench); }),
-                "\"unknown\" is not an upscaler: off, fsr or dlss");
+                "--upscaler is \"unknown\", and takes off, fsr or dlss");
             EXPECT_EQ(Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscale=off" }, Verb::Bench); }),
-                "\"off\" is not an upscale mode: ultraperformance, performance, balanced, quality or native")
+                "--upscale is \"off\", and takes ultraperformance, performance, balanced, quality or native")
                 << "no upscaler is --upscaler's to say";
         }
 
@@ -362,7 +376,7 @@ namespace RtxTool
             const ToolLine line = lineOf(makeOptions(Rtx::ValidationLevel::Sync), {}, Verb::Check);
             EXPECT_EQ(line.mValidation.mLevel, Rtx::ValidationLevel::Sync);
             EXPECT_EQ(line.mValidation.mShaders, Rtx::ShaderValidation::Checked);
-            EXPECT_FALSE(policyOf(Verb::Check).mMeasures);
+            EXPECT_EQ(policyOf(Verb::Check).mUse, FrameUse::Looked);
         }
 
         /// An option belonging to one command, given to another, is refused: every option is declared on one
@@ -546,18 +560,20 @@ namespace RtxTool
         }
 
         /// What each command does with a place is one row: which freeze the world, which fly a
-        /// route, which follow a track, which measure without the layers, which hash every frame, which
+        /// route, which follow a track, whose frames are a player's and
+        /// run without the layers, which hash every frame, which
         /// somebody plays and which run the counting shaders. **Every command has one**, which the table's declaration
         /// holds: a command added to the enum and forgotten there does not compile.
         TEST(RtxVerbsTest, everyCommandHasOneRowOfPolicy)
         {
             const auto row = [](Verb verb) {
                 const VerbPolicy& policy = policyOf(verb);
-                return std::array{ policy.mFreezes, policy.mFliesRoutes, policy.mFollowsTracks, policy.mMeasures,
-                    policy.mHashes, policy.mPlayed, policy.mShaders == VerbShaders::Counting };
+                return std::array{ policy.mFreezes, policy.mFliesRoutes, policy.mFollowsTracks,
+                    policy.mUse != FrameUse::Looked, policy.mHashes, policy.mPlayed,
+                    policy.mShaders == VerbShaders::Counting };
             };
 
-            //                                     freezes routes tracks measures hashes played counts
+            //                                     freezes routes tracks shown    hashes played counts
             EXPECT_EQ(row(Verb::Info), (std::array{ false, false, false, false, false, false, true }));
             EXPECT_EQ(row(Verb::Scene), (std::array{ true, false, false, false, false, false, true }));
             EXPECT_EQ(row(Verb::Shot), (std::array{ true, true, false, false, true, false, true }));
@@ -570,6 +586,11 @@ namespace RtxTool
                 << "a reference is many frames of one frame, and a route would make them many";
             EXPECT_EQ(row(Verb::Tour), (std::array{ false, false, true, true, false, false, true }))
                 << "the game's frames as a player sees them, without the layers, under the census";
+
+            // **Only a bench and a tour time their frames**: a film's are read back and written.
+            for (const Verb verb : { Verb::Bench, Verb::Tour })
+                EXPECT_EQ(policyOf(verb).mUse, FrameUse::Timed) << verbName(verb);
+            EXPECT_EQ(policyOf(Verb::Film).mUse, FrameUse::Filmed);
 
             // Traced at the game's width where a player sees the frames — a window, a bench, a film —
             // and at the reference's wherever a picture may be summed.

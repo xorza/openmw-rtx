@@ -42,8 +42,8 @@ namespace RtxTool
             // lets a run add a place to its record without writing the record again.
             const std::string headerLine = recordHeaderLine(BenchHeader{ .mSuite = "a\nb" });
             const std::string placeLine = recordPlaceLine(place, Counters{});
-            constexpr std::string_view headerOpens = R"({"header": {"record": 2, "suite": "a\nb", "output": [0, 0], )";
-            constexpr std::string_view headerCloses = R"("cacheBudget": null}})"
+            constexpr std::string_view headerOpens = R"({"header": {"record": 3, "shared": ["asserts", )";
+            constexpr std::string_view headerCloses = R"("hugePageShare": null}})"
                                                       "\n";
             constexpr std::string_view placeOpens = R"({"place": {"view": "say \"hi\"", )";
             EXPECT_TRUE(headerLine.starts_with(headerOpens)) << headerLine;
@@ -113,16 +113,16 @@ namespace RtxTool
         {
             std::array<BenchPlace, 1> places;
             places[0].mWallSeconds = std::numeric_limits<double>::quiet_NaN();
-            places[0].mHitPercent = std::numeric_limits<double>::infinity();
+            places[0].mHitPercentLeast = std::numeric_limits<double>::infinity();
             places[0].mTravelled = 0.5;
             BenchHeader header;
             header.mHugePageShare = std::numeric_limits<float>::quiet_NaN();
 
             const std::string json = recordHeaderLine(header) + recordPlaceLine(places[0], Counters{});
 
-            EXPECT_NE(json.find(R"("wallSeconds": null, "hitPercent": null, )"), std::string::npos) << json;
+            EXPECT_NE(json.find(R"("wallSeconds": null, "hitPercentLeast": null, )"), std::string::npos) << json;
             EXPECT_NE(json.find(R"("travelled": 0.5000, )"), std::string::npos) << json;
-            EXPECT_NE(json.find(R"("hugePageShare": null,)"), std::string::npos) << json;
+            EXPECT_NE(json.find(R"("hugePageShare": null})"), std::string::npos) << json;
             for (const std::string_view word : { ": nan", ": -nan", ": inf", ": -inf" })
                 EXPECT_EQ(json.find(word), std::string::npos) << word << " in " << json;
         }
@@ -252,6 +252,7 @@ namespace RtxTool
                 .mDrainWaitFrames = 150 };
             place.mCounted.mDevice
                 = Rtx::DeviceTraffic{ .mBufferBytes = 151, .mImageBytes = 152, .mReadBackBytes = 153 };
+            place.mCounted.mCompactionStalls = 177;
             place.mCounted.mStore = ContentStore::Stats{ .mFound = 154,
                 .mReadBytes = 155,
                 .mMissed = 156,
@@ -357,7 +358,7 @@ namespace RtxTool
                     R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
                     R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
                     R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
-                    R"("texelReads": {"file": 47, "fileBytes": 51, )"
+                    R"("compactionStalls": 177, "texelReads": {"file": 47, "fileBytes": 51, )"
                     R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
                     R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"
                     R"("opsIssued": 142, "bytesUploaded": 143, "bytesUploadedAgain": 144, "bytesCopied": 145, )"

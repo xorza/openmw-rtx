@@ -1,6 +1,5 @@
 #include "measurewindow.hpp"
 
-#include <cassert>
 #include <format>
 #include <string>
 #include <string_view>
@@ -9,12 +8,12 @@ namespace RtxTool
 {
     MeasureWindow::MeasureWindow(
         const std::uint32_t warmup, const std::uint32_t pauseLimit, const bool played, const WorldStands stands)
-        : mWarmup(stands == WorldStands::Already ? 1 : warmup)
+        : mStands(stands)
+        , mWarmup(stands == WorldStands::Already ? 1 : warmup)
         , mPauseLimit(pauseLimit)
         , mPlayed(played)
         , mWhole(stands == WorldStands::Already)
     {
-        assert((stands == WorldStands::Awaited || warmup == 0) && "a world standing already warmed up before");
     }
 
     MeasureWindow::Taken MeasureWindow::take(const WindowFrame& frame)

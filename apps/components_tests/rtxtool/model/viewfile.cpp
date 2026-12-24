@@ -447,35 +447,35 @@ arms = iron longsword
                 "views.cfg:1: \"all\" names every view and may not name one")
                 << "a view called all";
             const std::vector<RtxTool::View> two = viewsOf(std::string(sShip) + "[dawn]\nlike = ship\n");
-            EXPECT_EQ(
-                Rtx::Testing::refusalOf([&] { RtxTool::chooseViews(two, {}); }), "nothing to visit: no view was named")
+            EXPECT_EQ(RtxTool::chooseViews(two, {}).error(), "nothing to visit: no view was named")
                 << "a list that names nothing";
-            const std::vector<RtxTool::View> every = RtxTool::chooseViews(two, { "all" });
+            const std::vector<RtxTool::View> every = RtxTool::chooseViews(two, { "all" }).value();
             ASSERT_EQ(every.size(), 2u);
             for (const RtxTool::View& view : every)
                 EXPECT_EQ(view.mWhenAbsent, RtxTool::WhenAbsent::Skips)
                     << view.mPlace.mName << ": every view the content can show";
-            const std::vector<RtxTool::View> named = RtxTool::chooseViews(two, { "dawn" });
+            const std::vector<RtxTool::View> named = RtxTool::chooseViews(two, { "dawn" }).value();
             ASSERT_EQ(named.size(), 1u);
             EXPECT_EQ(named[0].mWhenAbsent, RtxTool::WhenAbsent::Fails) << "a view somebody named";
 
             // The stop a view comes to is passed over on the view's own terms.
             EXPECT_EQ(stopFor(every[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Skips);
             EXPECT_EQ(stopFor(named[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Fails);
-            EXPECT_EQ(Rtx::Testing::refusalOf([&] { RtxTool::chooseViews(two, { "dawn", "ship", "dawn" }); }),
-                "the view \"dawn\" is named twice")
+            EXPECT_EQ(RtxTool::chooseViews(two, { "ship", "dusk" }).error(),
+                "no view is called \"dusk\"; --list-views prints them");
+            EXPECT_EQ(RtxTool::chooseViews(two, { "dawn", "ship", "dawn" }).error(), "the view \"dawn\" is named twice")
                 << "a view named twice, whose hashes the run would then refuse to read";
 
             // **The command line refuses by the same rules**, `checkHour`, `checkDay` and
-            // `checkWeather`, which is what these are.
+            // `readWeather`, which is what these are.
             EXPECT_EQ(RtxTool::checkHour(24.0f).error(), "is not from 0 up to but not including 24");
             EXPECT_FALSE(RtxTool::checkHour(-0.01f).isOk());
             EXPECT_TRUE(RtxTool::checkHour(0.0f).isOk());
             EXPECT_TRUE(RtxTool::checkHour(23.99f).isOk());
             EXPECT_EQ(RtxTool::checkDay(-3).error(), "is before the first day");
             EXPECT_TRUE(RtxTool::checkDay(0).isOk());
-            EXPECT_EQ(RtxTool::checkWeather("Rian").error(), "is none of the weathers the content files name");
-            EXPECT_TRUE(RtxTool::checkWeather("Rain").isOk());
+            EXPECT_EQ(RtxTool::readWeather("Rian").error(), "is none of the weathers the content files name");
+            EXPECT_EQ(RtxTool::readWeather("Rain").value(), Rtx::Weather::Rain);
             EXPECT_EQ(RtxTool::listWeathers(),
                 "Clear, Cloudy, Foggy, Overcast, Rain, Thunderstorm, Ashstorm, Blight, Snow, Blizzard");
 

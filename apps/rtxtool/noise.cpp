@@ -9,7 +9,6 @@
 #include <iterator>
 #include <optional>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -26,6 +25,8 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
+
+#include "linerefused.hpp"
 
 namespace RtxTool
 {
@@ -238,7 +239,7 @@ namespace RtxTool
         // (`noiseFrameFor`), standing as well.
         const Result<NoiseFrame, std::string> taken = noiseFrameFor(ask.mCut, flies);
         if (!taken.isOk())
-            throw std::runtime_error(taken.error());
+            throw LineRefused(taken.error());
         const NoiseFrame& leg = taken.value();
 
         // The frame's own stop, flying in where the line asks: a route that holds the world, so
@@ -251,15 +252,14 @@ namespace RtxTool
                 return stop;
 
             if (!place.mPlace.mStand.mEye.has_value())
-                throw std::runtime_error(std::format(
+                throw LineRefused(std::format(
                     "--strafe and --walk need a place that names an eye, and {} names none", place.mPlace.mName));
 
             // An eye that started past the point it faces would fly in facing backwards.
             if (walk < 0.0f
                 && -walk >= osg::Vec3f(place.mPlace.mStand.getLook() - *place.mPlace.mStand.mEye)
                         * place.mPlace.mStand.getLevelAhead())
-                throw std::runtime_error(
-                    std::format("--walk={} starts past the point {} faces", walk, place.mPlace.mName));
+                throw LineRefused(std::format("--walk={} starts past the point {} faces", walk, place.mPlace.mName));
 
             Approach approach = stop.mPlace.mStand.approachFrom(strafe, walk, ask.mStep, sNoiseFlightFrames);
             stop.mPlace.mStand = std::move(approach.mFrom);

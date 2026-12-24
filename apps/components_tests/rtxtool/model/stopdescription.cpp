@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -93,6 +94,28 @@ namespace RtxTool
             dawn.mSky.mWeather = Rtx::Weather::Thunderstorm;
             EXPECT_NE(describeCommand(dawn).find("--hour=6.5 --day=17 --weather=Thunderstorm"), std::string::npos)
                 << describeCommand(dawn);
+
+            // **What the line has no option for is said after it**, as the comment a shell takes it for.
+            RtxTool::Place lampless = makeSpot();
+            lampless.mStand.mLamps = false;
+            lampless.mStand.mArms = "iron longsword";
+            EXPECT_TRUE(
+                describeCommand(lampless).ends_with("--weather=Clear # the block alone says lamps = false # the "
+                                                    "block alone says arms = iron longsword\n"))
+                << describeCommand(lampless);
+
+            // **A note begins as its place, but for what a frame says of it**: the eye, the look and the sky.
+            const RtxTool::Place noted = unstood(lampless);
+            EXPECT_EQ(noted.mName, "balmora-mages-guild");
+            EXPECT_EQ(noted.mNote, "a guild interior, dense with clutter");
+            EXPECT_EQ(noted.mStand.mCell, CellAddress("Balmora, Guild of Mages"));
+            EXPECT_FALSE(noted.mStand.mLamps);
+            EXPECT_EQ(noted.mStand.mArms, "iron longsword");
+            EXPECT_EQ(noted.mStand.mEye, std::nullopt);
+            EXPECT_EQ(noted.mStand.mLook, std::nullopt);
+            EXPECT_EQ(noted.mSky.mHour, std::nullopt);
+            EXPECT_EQ(noted.mSky.mDay, std::nullopt);
+            EXPECT_EQ(noted.mSky.mWeather, std::nullopt);
 
             // An air is named last, where it is known, as the one argument `--air` reads back.
             dawn.mSky.mAir = Rtx::AirClock{ .mSky = { .mSeconds = 0.1, .mCloudScroll = 0.25f },

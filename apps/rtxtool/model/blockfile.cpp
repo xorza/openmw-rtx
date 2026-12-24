@@ -232,14 +232,13 @@ namespace RtxTool
         return {};
     }
 
-    Result<void, std::string_view> checkWeather(const std::string_view weather)
+    Result<Rtx::Weather, std::string_view> readWeather(const std::string_view weather)
     {
-        // Checked where it is read rather than at the frame, as a mistyped view id is: a place that quietly stood
-        // under another sky reports a number against a frame nobody asked for.
-        if (!Rtx::weatherNamed(weather).has_value())
+        const std::optional<Rtx::Weather> named = Rtx::weatherNamed(weather);
+        if (!named.has_value())
             return Err{ "is none of the weathers the content files name" };
 
-        return {};
+        return *named;
     }
 
     std::string listWeathers()
@@ -266,11 +265,11 @@ namespace RtxTool
 
     Rtx::Weather BlockFile::weather(const BlockField& field) const
     {
-        const std::optional<Rtx::Weather> named = Rtx::weatherNamed(field.mValue);
-        if (!named.has_value())
-            refuseValue(field, checkWeather(field.mValue).error());
+        const Result<Rtx::Weather, std::string_view> named = readWeather(field.mValue);
+        if (!named.isOk())
+            refuseValue(field, named.error());
 
-        return *named;
+        return named.value();
     }
 
     Misc::WorldPosition BlockFile::point(const BlockField& field) const

@@ -71,6 +71,7 @@ target_sources(
                 harnessfolder.hpp
                 homekey.hpp
                 keyedge.hpp
+                linerefused.hpp
                 instruments/amdgpu.hpp
                 instruments/cardsample.hpp
                 instruments/cardwatch.hpp
@@ -89,6 +90,7 @@ target_sources(
                 instruments/threadcounters.hpp
                 instruments/wholenumber.hpp
                 model/residencymost.hpp
+                model/runidentity.hpp
                 model/benchrun.hpp
                 model/benchspec.hpp
                 model/blockfile.hpp
@@ -103,9 +105,11 @@ target_sources(
                 model/heapdescription.hpp
                 model/hourdescription.hpp
                 model/findingkind.hpp
+                model/frameuse.hpp
                 model/logtally.hpp
                 model/legselection.hpp
                 model/longestframes.hpp
+                model/longestkept.hpp
                 model/measurewindow.hpp
                 model/pictureshelf.hpp
                 model/place.hpp

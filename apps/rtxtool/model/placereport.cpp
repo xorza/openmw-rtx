@@ -315,7 +315,7 @@ namespace RtxTool
         return out;
     }
 
-    std::string describePlace(const BenchPlace& place, const bool measured)
+    std::string describePlace(const BenchPlace& place, const FrameUse use)
     {
         std::string out;
 
@@ -358,15 +358,18 @@ namespace RtxTool
         out += describeResidency(place.mPeak.mResidency);
 
         // How much of the frame hit something is what tells "the cell rendered" from "the camera faced away".
-        if (place.mHitPercent > 0.0)
-            out += std::format("  {:.1f}% of primary rays hit\n", place.mHitPercent);
+        if (place.mHitPercentLeast.has_value())
+            out += std::format("  {:.1f}% of primary rays hit at the least\n", *place.mHitPercentLeast);
 
         if (place.mOverlap.mFrames > 0)
             out += std::format("  {:.2f} frames in flight at a submit, {} at the least\n", place.mOverlap.getMean(),
                 place.mOverlap.mLeast);
 
-        if (!measured)
+        if (use == FrameUse::Looked)
             out += "  not a measurement: this command draws its frames to look at them, and times them as it goes\n";
+        if (use == FrameUse::Filmed)
+            out += "  not a measurement: this command reads every frame back and writes it, and times them as it "
+                   "goes\n";
         out += describeTimings(place.mRows);
 
         // The device's own account of the same frame, one figure each: six distributions would be a wall, and this
@@ -397,11 +400,11 @@ namespace RtxTool
                 "the {:.1f} median\n",
                 place.mArrivals.mFrames, place.mArrivals.mMeshes, place.mArrivals.mWorstMs, place.mArrivals.getMeanMs(),
                 place.at(Rtx::Timing::Frame).mMedian);
-        if (place.mArrivals.mWorstCount > 0)
+        if (const std::span<const WorstFrame> worst = place.mArrivals.mWorst.get(); !worst.empty())
         {
             out += "  worst frames:";
-            for (std::size_t at = 0; at < place.mArrivals.mWorstCount; ++at)
-                out += std::format("{} {}", at == 0 ? "" : ",", describeWorst(place.mArrivals.mWorst[at]));
+            for (std::size_t at = 0; at < worst.size(); ++at)
+                out += std::format("{} {}", at == 0 ? "" : ",", describeWorst(worst[at]));
             out += '\n';
         }
 

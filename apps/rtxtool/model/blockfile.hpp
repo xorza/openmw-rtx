@@ -66,8 +66,10 @@ namespace RtxTool
     /// where it is not: the rule a view file and the command line both refuse by.
     Result<void, std::string_view> checkDay(std::int32_t day);
 
-    /// Whether `weather` is one of the weathers the content files name, and why not where it is not.
-    Result<void, std::string_view> checkWeather(std::string_view weather);
+    /// The weather the content files name `weather`, or why it is none: the rule a view file and the command line
+    /// both refuse by. Where it is read and not at the frame, since a place that quietly stood under another sky
+    /// reports a number against a frame nobody asked for.
+    Result<Rtx::Weather, std::string_view> readWeather(std::string_view weather);
 
     /// The ten weathers, as the content files spell them, comma separated: what a refusal or a
     /// help line lists.

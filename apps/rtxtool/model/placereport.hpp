@@ -15,6 +15,7 @@
 #include <components/rtx/renderer/residency.hpp>
 
 #include "counters.hpp"
+#include "frameuse.hpp"
 #include "placefigures.hpp"
 #include "residencymost.hpp"
 
@@ -24,9 +25,9 @@ namespace RtxTool
     /// distributions, the device's own account, the clock and the frame rate.
     ///
     /// **Built whole and returned rather than streamed**, because the game logs its report and a
-    /// table split across log lines by a timestamp apiece is not one. `measured` false is a command
-    /// that draws its frames to look at them, whose table says so above it.
-    std::string describePlace(const BenchPlace& place, bool measured = true);
+    /// table split across log lines by a timestamp apiece is not one. Frames drawn for another `use` than their
+    /// times say so above the table.
+    std::string describePlace(const BenchPlace& place, FrameUse use);
 
     /// What the host holds of the content as the line under a place's heaps says it, the line
     /// whole; nothing where the mirror holds nothing.

@@ -23,6 +23,10 @@ namespace RtxTool
         std::optional<Platform::Process::Usage> mProcess;
         std::optional<Platform::Process::MachineStalls> mMachine;
 
+        /// The kernel's compactions that stalled an allocation (`Platform::Process::compactionStalls`), the machine's
+        /// as well.
+        std::optional<std::uint64_t> mCompactionStalls;
+
         Rtx::TexelReads mTexelReads;
         Rtx::ResidencyTotals mResidency;
         Rtx::DeviceTraffic mDevice;
@@ -33,9 +37,10 @@ namespace RtxTool
         CacheAsks mCaches;
 
         /// **What the first place's counts are taken from**: the program's start for the process's own, every one
-        /// nought and each part a system may not say stated, so that a first reading stands whole; and `machine` for
-        /// the machine's, read as the run began, since a machine counts from its own start.
-        static Counters atStart(const std::optional<Platform::Process::MachineStalls>& machine);
+        /// nought and each part a system may not say stated, so that a first reading stands whole; and `machine` and
+        /// `compactionStalls` for the machine's, read as the run began, since a machine counts from its own start.
+        static Counters atStart(const std::optional<Platform::Process::MachineStalls>& machine,
+            std::optional<std::uint64_t> compactionStalls);
 
         /// What was spent between `earlier` and this reading, a later one of the same run: each count's difference,
         /// and nothing for what either reading leaves unsaid.

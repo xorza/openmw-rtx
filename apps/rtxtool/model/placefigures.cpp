@@ -1,7 +1,6 @@
 #include "placefigures.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 
 #include <components/rtx/renderer/framespend.hpp>
@@ -19,16 +18,6 @@ namespace RtxTool
             mWorstMs = std::max(mWorstMs, frameMs);
         }
 
-        // Kept longest first, so the shortest kept is the one a longer frame pushes out.
-        std::size_t at = mWorstCount;
-        while (at > 0 && mWorst[at - 1].getFrameMs() < frameMs)
-            --at;
-        if (at >= sKept)
-            return;
-
-        for (std::size_t behind = std::min(mWorstCount, sKept - 1); behind > at; --behind)
-            mWorst[behind] = mWorst[behind - 1];
-        mWorst[at] = WorstFrame{ .mArrivedMeshes = arrivedMeshes, .mSpend = spend };
-        mWorstCount = std::min(mWorstCount + 1, sKept);
+        mWorst.offer(WorstFrame{ .mArrivedMeshes = arrivedMeshes, .mSpend = spend });
     }
 }

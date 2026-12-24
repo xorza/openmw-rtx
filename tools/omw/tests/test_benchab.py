@@ -10,7 +10,7 @@ from typing import cast
 from omw.benchab import Plan, Row, ab, gather, plan, read_rows, refuse_unlike, table
 from omw.build import Build
 from omw.noise import Side
-from omw.record import Record
+from omw.record import VERSION, Record
 from omw.system import Refusal
 
 
@@ -75,7 +75,9 @@ class FiguresTest(unittest.TestCase):
 
 
 _SIDES = (Side("on", "--variants=true"), Side("off", "--variants=false"))
-_ON = {"asserts": False, "validation": False, "session": None, "hugePageShare": 0.0, "variants": True}
+_ON = {"record": VERSION, "shared": ["asserts", "validation", "session", "device", "content", "hugePageShare"],
+       "asserts": False, "validation": False, "session": None, "device": "card a", "content": ["Morrowind.esm"],
+       "hugePageShare": 0.0, "variants": True}
 _OFF = _ON | {"variants": False}
 
 
@@ -89,6 +91,8 @@ class PremiseTest(unittest.TestCase):
             "huge pages stood on every leg, by different shares":
                 ([_ON | {"hugePageShare": 0.4}, _ON | {"hugePageShare": 0.9}],
                  [_OFF | {"hugePageShare": 0.7}]),
+            "a system that does not say its huge pages":
+                ([_ON | {"hugePageShare": None}], [_OFF | {"hugePageShare": None}]),
         }
         for name, (first, second) in cases.items():
             with self.subTest(name):
@@ -112,6 +116,10 @@ class PremiseTest(unittest.TestCase):
                 ([_ON | {"validation": True}], [_OFF], "on and off ran under different `validation`"),
             "the sides differ in session":
                 ([_ON], [_OFF | {"session": "rdp"}], "on and off ran under different `session`"),
+            "the sides ran on two cards":
+                ([_ON], [_OFF | {"device": "card b"}], "on and off ran under different `device`, 'card a' against"),
+            "the sides ran two contents":
+                ([_ON], [_OFF | {"content": []}], "on and off ran under different `content`"),
             "huge pages stood on one side alone":
                 ([_ON | {"hugePageShare": 0.25}], [_OFF], "on and off ran under different `huge pages`"),
         }
@@ -125,7 +133,8 @@ class _Harness:
     """A build whose harness writes a record wherever a leg asks for one, its trace a tenth slower on the second
     side; it keeps every line it was run with."""
 
-    def __init__(self, session_on_leg: int | None = None, status: int = 0):
+    def __init__(self, session_on_leg: int | None = None, status: int = 0, version: int = VERSION):
+        self.version = version
         self.lines: list[tuple[str, ...]] = []
         self.session_on_leg = session_on_leg
         self.status = status
@@ -139,7 +148,8 @@ class _Harness:
         if record:
             trace = 1.1 if "--variants=false" in args else 1.0
             written = _record("v", (trace, trace + 1.0), (6.0, 9.0))
-            header = {"session": "rdp" if len(self.lines) == self.session_on_leg else None}
+            header = {"record": self.version, "shared": ["session"],
+                      "session": "rdp" if len(self.lines) == self.session_on_leg else None}
             Path(record).write_text(json.dumps({"header": header}) + "\n"
                                     + "".join(json.dumps({"place": place}) + "\n" for place in written.places))
         return subprocess.CompletedProcess([verb, *args], self.status)
@@ -165,6 +175,13 @@ class AbTest(unittest.TestCase):
                                  "--variants=false"])
         self.assertNotIn("--json", " ".join(built.lines[0]), "the warm-up keeps no record")
         self.assertIn("+0.100", printed.getvalue())
+
+    def test_a_record_of_another_version_ends_the_run(self):
+        built = _Harness(version=VERSION - 1)
+        with tempfile.TemporaryDirectory() as out, redirect_stdout(StringIO()), self.assertRaises(Refusal) as refused:
+            ab(cast(Build, built), ["--ab=variants", "--views=v", f"--out={out}"])
+        self.assertIn(f"is a record of version {VERSION - 1}, and this reads version {VERSION}", str(refused.exception))
+        self.assertEqual(len(built.lines), 2, "the warm-up and the first leg")
 
     def test_a_leg_under_another_premise_ends_the_run_where_it_is_read(self):
         # The warm-up is the first line, so the fourth is the first side's second leg.

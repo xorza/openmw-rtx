@@ -356,18 +356,19 @@ namespace RtxTool
         /// What a place spent, each count's growth since the place before.
         std::string asJson(const Counters& spent)
         {
-            return std::format(R"({{"process": {}, "machine": {}, "texelReads": {}, "residency": {}, "device": {}, )"
-                               R"("store": {}, "caches": {}}})",
-                asJson(spent.mProcess), asJson(spent.mMachine), asJson(spent.mTexelReads), asJson(spent.mResidency),
-                asJson(spent.mDevice), asJson(spent.mStore), asJson(spent.mCaches));
+            return std::format(R"({{"process": {}, "machine": {}, "compactionStalls": {}, "texelReads": {}, )"
+                               R"("residency": {}, "device": {}, "store": {}, "caches": {}}})",
+                asJson(spent.mProcess), asJson(spent.mMachine), jsonOptional(spent.mCompactionStalls),
+                asJson(spent.mTexelReads), asJson(spent.mResidency), asJson(spent.mDevice), asJson(spent.mStore),
+                asJson(spent.mCaches));
         }
 
         std::string asJson(const Arrivals& arrivals)
         {
             std::string worst = "[";
-            for (std::size_t at = 0; at < arrivals.mWorstCount; ++at)
-                worst += std::format(R"({}{{"frameMs": {}, "arrivedMeshes": {}}})", at == 0 ? "" : ", ",
-                    jsonNumber(arrivals.mWorst[at].getFrameMs(), 2), arrivals.mWorst[at].mArrivedMeshes);
+            for (const WorstFrame& frame : arrivals.mWorst.get())
+                worst += std::format(R"({}{{"frameMs": {}, "arrivedMeshes": {}}})", worst.size() == 1 ? "" : ", ",
+                    jsonNumber(frame.getFrameMs(), 2), frame.mArrivedMeshes);
             worst += ']';
 
             return std::format(R"({{"frames": {}, "meshes": {}, "worstMs": {}, "meanMs": {}, "worst": {}}})",
@@ -404,8 +405,9 @@ namespace RtxTool
             asJson(place.mCell), jsonNumber(place.mHour, 4), asJson(place.mWeather))
              << R"("held": )" << asJson(place.mHeld) << R"(, "peak": )" << asJson(place.mPeak, place.mHeld.mHost)
              << R"(, "spent": )" << asJson(spent) << std::format(R"(, "sampleMs": {})", jsonNumber(place.mSampleMs, 3))
-             << std::format(R"(, "frames": {}, "wallSeconds": {}, "hitPercent": {}, )", place.mFrames,
-                    jsonNumber(place.mWallSeconds, 4), jsonNumber(place.mHitPercent, 2))
+             << std::format(R"(, "frames": {}, "wallSeconds": {}, "hitPercentLeast": {}, )", place.mFrames,
+                    jsonNumber(place.mWallSeconds, 4),
+                    place.mHitPercentLeast.has_value() ? jsonNumber(*place.mHitPercentLeast, 2) : std::string("null"))
              << R"("crossings": )" << asJson(place.mCrossings) << R"(, "arrivals": )" << asJson(place.mArrivals)
              << std::format(R"(, "overlap": {{"mean": {}, "least": {}}}, "travelled": {}, )",
                     jsonNumber(place.mOverlap.getMean(), 4), place.mOverlap.mLeast, jsonNumber(place.mTravelled, 4));

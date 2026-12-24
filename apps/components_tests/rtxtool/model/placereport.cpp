@@ -27,10 +27,25 @@ namespace RtxTool
             place.mWallSeconds = 1.0;
             place.mCrossings.add(true, 100.0);
 
-            EXPECT_EQ(describePlace(place).find("of the route flown"), std::string::npos);
+            EXPECT_EQ(describePlace(place, FrameUse::Timed).find("of the route flown"), std::string::npos);
 
             place.mTravelled = 0.25;
-            EXPECT_NE(describePlace(place).find("25% of the route flown"), std::string::npos);
+            EXPECT_NE(describePlace(place, FrameUse::Timed).find("25% of the route flown"), std::string::npos);
+
+            // **A camera that faced nothing says so**, and a place no frame of which answered says nothing of it.
+            EXPECT_EQ(describePlace(place, FrameUse::Timed).find("primary rays"), std::string::npos);
+            place.mHitPercentLeast = 0.0;
+            EXPECT_NE(describePlace(place, FrameUse::Timed).find("  0.0% of primary rays hit at the least\n"),
+                std::string::npos);
+
+            // Only frames drawn to be timed are a measurement.
+            EXPECT_EQ(describePlace(place, FrameUse::Timed).find("not a measurement"), std::string::npos);
+            EXPECT_NE(describePlace(place, FrameUse::Filmed)
+                          .find("  not a measurement: this command reads every frame back and writes it, "),
+                std::string::npos);
+            EXPECT_NE(describePlace(place, FrameUse::Looked)
+                          .find("  not a measurement: this command draws its frames to look at them, "),
+                std::string::npos);
         }
 
         /// A place whose textures stand smaller than their files says how many on the scene's line,
@@ -44,11 +59,13 @@ namespace RtxTool
             place.mWallSeconds = 1.0;
             place.mHeld.mScene.mTextureCount = 737;
 
-            EXPECT_EQ(describePlace(place).find("smaller"), std::string::npos) << describePlace(place);
+            EXPECT_EQ(describePlace(place, FrameUse::Timed).find("smaller"), std::string::npos)
+                << describePlace(place, FrameUse::Timed);
 
             place.mHeld.mScene.mReducedTextureCount = 212;
-            EXPECT_NE(describePlace(place).find("737 textures, 0.0 MiB, 212 of them held smaller"), std::string::npos)
-                << describePlace(place);
+            EXPECT_NE(describePlace(place, FrameUse::Timed).find("737 textures, 0.0 MiB, 212 of them held smaller"),
+                std::string::npos)
+                << describePlace(place, FrameUse::Timed);
         }
 
         /// A name is written into the record as a JSON string, whatever it holds: a view, a cell,

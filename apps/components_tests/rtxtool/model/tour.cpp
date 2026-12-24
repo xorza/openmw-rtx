@@ -146,7 +146,8 @@ namespace RtxTool
 
             const std::vector<Stop> stops = stopsFor(plan, legsFrom(plan));
             EXPECT_TRUE(stops[1].mSchedule.mContinues);
-            EXPECT_EQ(stops[1].mSchedule.mSpec.mWarm, BenchSpan::frames(0u));
+            EXPECT_EQ(stops[1].mSchedule.mSpec.mWarm, BenchSpan::frames(sHistoryFrames))
+                << "a cut's, which the leg runs where the one before it failed";
             EXPECT_FALSE(stops[2].mSchedule.mContinues);
             EXPECT_EQ(stops[2].mSchedule.mSpec.mWarm, BenchSpan::frames(sHistoryFrames));
         }

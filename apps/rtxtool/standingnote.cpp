@@ -32,12 +32,7 @@ namespace RtxTool
 
     void StandingNote::begin(const Place& place)
     {
-        Place& stood = mStood.emplace();
-        stood.mName = place.mName;
-        stood.mNote = place.mNote;
-        stood.mStand.mCell = place.mStand.mCell;
-
-        // Where the player stands is noted with the eye, every frame: `take` says why.
+        mStood = unstood(place);
         mNotedCell = ESM::RefId();
     }
 

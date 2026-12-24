@@ -163,6 +163,7 @@ target_sources(
         rtxtool/model/logtally.cpp
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
+        rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp
         rtxtool/model/placefigures.cpp
         rtxtool/model/placereport.cpp

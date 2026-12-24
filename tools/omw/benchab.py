@@ -16,7 +16,7 @@ from pathlib import Path
 from omw.build import Build
 from omw.exitstatus import ExitStatus, worst
 from omw.noise import Side, sides_of
-from omw.record import Record, read_record
+from omw.record import VERSION, Record, read_record
 from omw.system import Refusal, Switches, fresh_folder, named_path, read_text
 
 # How many legs a side runs where the line names none: enough that the median of their medians is not one
@@ -28,9 +28,9 @@ DEFAULT_LEGS = 5
 HUGE_PAGE_SHARE = "hugePageShare"
 HUGE_PAGES = "huge pages"
 
-# What the two sides share whatever the switch: a build with asserts, a run under the validation layers, a remote
-# session and huge pages each cost frames of their own. The rest of a header is the switch's to change.
-SHARED_BY_SIDES = ("asserts", "validation", "session", HUGE_PAGES)
+# The header's own list of the premises no switch is about (`RtxTool::PremiseScope::Run`): the build, the card, the
+# session, the content. The rest of a header is the switch's to change.
+SHARED = "shared"
 
 
 @dataclass(frozen=True)
@@ -65,15 +65,16 @@ def plan(args: list[str]) -> Plan:
 
 def premise(header: dict) -> dict:
     """What a leg ran under, as two legs are compared by it: its record's header, the huge pages as whether any
-    stood."""
+    stood, which a system that does not say answers with none."""
     told = {key: value for key, value in header.items() if key != HUGE_PAGE_SHARE}
-    told[HUGE_PAGES] = float(header.get(HUGE_PAGE_SHARE, 0.0)) > 0.0
+    told[HUGE_PAGES] = float(header.get(HUGE_PAGE_SHARE) or 0.0) > 0.0
+    told[SHARED] = [HUGE_PAGES if key == HUGE_PAGE_SHARE else key for key in header[SHARED]]
     return told
 
 
 def refuse_unlike(sides: tuple[Side, Side], headers: tuple[list[dict], list[dict]]) -> None:
     """Raises `Refusal`, naming the premise, where two legs of one side ran under headers that differ in anything
-    (`premise`), or the two sides differ in what no switch is about (`SHARED_BY_SIDES`). A side's legs are held
+    (`premise`), or the two sides differ in what no switch is about (`SHARED`). A side's legs are held
     against its first, and the sides by their firsts, so every pair is covered once each side agrees with itself."""
     premises = tuple([premise(header) for header in legs] for legs in headers)
     for side, legs in zip(sides, premises, strict=True):
@@ -85,7 +86,7 @@ def refuse_unlike(sides: tuple[Side, Side], headers: tuple[list[dict], list[dict
     if not premises[0] or not premises[1]:
         return
     a, b = sides
-    for key in SHARED_BY_SIDES:
+    for key in premises[0][0][SHARED]:
         first, second = premises[0][0].get(key), premises[1][0].get(key)
         if first != second:
             raise Refusal(f"{a.label} and {b.label} ran under different `{key}`, {first!r} against {second!r}: "
@@ -177,6 +178,9 @@ def ab(build: Build, args: list[str]) -> int:
             if (failed := leg(side, f"{side.label}-{index}", record)) != ExitStatus.PASSED:
                 return failed
             written = read_record(read_text(record))
+            if written.header.get("record") != VERSION:
+                raise Refusal(f"{record} is a record of version {written.header.get('record', 1)}, and this reads "
+                              f"version {VERSION}: the harness is another build's")
             headers[at].append(written.header)
             refuse_unlike(asked.sides, headers)
             read[at].append(read_rows(written))
