@@ -15,7 +15,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
+#include "hourdescription.hpp"
+#include "placefigures.hpp"
 #include "stopdescription.hpp"
 
 namespace RtxTool

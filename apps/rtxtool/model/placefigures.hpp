@@ -5,34 +5,20 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 #include <vector>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/rtxtool/instruments/cardwatch.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
-#include <components/contentstore/store.hpp>
-#include <components/misc/result.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/frame/frameextents.hpp>
-#include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/contentmemory.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
-#include <components/rtx/renderer/devicetraffic.hpp>
-#include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 
 #include "counters.hpp"
@@ -281,161 +267,4 @@ namespace RtxTool
         /// before pays it ahead of its first frame.
         double mSampleMs = 0.0;
     };
-
-    /// What every place of a run stood under: the premises every figure rests on, so two records
-    /// that are not one run twice cannot be read as an A/B. The report opens with it, and the record
-    /// writes it whole.
-    struct BenchHeader
-    {
-        /// Which suite this came from. Empty where the places were named on the command line, and
-        /// where the run is the game measuring itself.
-        std::string mSuite;
-
-        /// Whether the build keeps its asserts: a debug build's figure is not one to quote.
-        bool mAsserts = false;
-
-        /// Whether the command measures at all: `bench` and `film` do; `shot`, `check`, `scene`
-        /// and `noise` draw their frames to look at them, and their tables say so.
-        bool mMeasures = false;
-
-        /// Whether a frame is hashed or kept as a picture, which a frame time then carries.
-        bool mHashed = false;
-
-        /// Whether a stop turns the weather through its frames.
-        bool mTurnsWeather = false;
-
-        /// Whether somebody played the session, whose companion maps are the player's —
-        /// `SessionRequest::mPlayed`.
-        bool mPlayed = false;
-
-        /// The step every frame stood for, or nothing for the wall — `SessionRequest::mStep`.
-        std::optional<float> mStep{};
-
-        /// Everything the renderer was made with, as the command stated it: the profile, the mirror's reach, the
-        /// step, whether the walks settle, and the budget.
-        MWRender::RunSetup mSetup{};
-
-        Rtx::FrameExtents mExtents{};
-
-        /// What put the run's frames back together, as a frame resolved it: whether the denoisers
-        /// ran, what upscaled, whether the ray jittered, where the trace drew from and what its
-        /// levels were offset by. **Read off a frame and not off the request**, which an upscaler
-        /// overrules: under one the ray always jitters.
-        Rtx::Reconstruction mReconstruction{};
-
-        std::uint32_t mMeasured = 0;
-        std::uint32_t mWarmup = 0;
-
-        /// Whether the layers were running, which is what says a figure is not one to quote.
-        bool mValidating = false;
-
-        /// How much of the process's anonymous memory stood on huge pages once the first place had loaded
-        /// (`Platform::Process::hugePageShare`), or nothing where the system does not say. On small pages the host's
-        /// rows move as a whole run to run (`Platform::Process::restartOnHugePages`), so two records that differ
-        /// here are not one run twice.
-        std::optional<float> mHugePageShare{};
-
-        /// Who carried the run's picture (`Platform::Process::desktopSession`), or nothing where the system does
-        /// not say. A remote session's frame times are not ones to quote: six flights of an AMD iGPU flown in one
-        /// read 20 to 43% over the last in rooms, and their record did not say which session had carried them.
-        std::optional<Platform::Process::DesktopSession> mSession{};
-    };
-
-    /// An hour of Morrowind's day as a person reads it, on a twenty-four hour clock.
-    ///
-    /// **One spelling, because four places print one.** A bench row, a view listing, the block a
-    /// window prints and its title all name the hour a frame stood at, and a row that spelled it
-    /// differently would be a row nobody could search for.
-    std::string describeHour(float hour);
-
-    /// The minute of the day `hour` is nearest to, in `[0, 1440)`: the one `describeHour` spells,
-    /// for the title, which writes it without a string.
-    std::int32_t minuteOfDay(float hour);
-
-    /// One place as the report prints it: what it stood in, what it was built out of, the four
-    /// distributions, the device's own account, the clock and the frame rate.
-    ///
-    /// **Built whole and returned rather than streamed**, because the game logs its report and a
-    /// table split across log lines by a timestamp apiece is not one. `measured` false is a command
-    /// that draws its frames to look at them, whose table says so above it.
-    std::string describePlace(const BenchPlace& place, bool measured = true);
-
-    /// What the host holds of the content as the line under a place's heaps says it, the line
-    /// whole; nothing where the mirror holds nothing.
-    std::string describeHostHeld(const Rtx::ContentMemory& content);
-
-    /// What the game holds beside the renderer as one line, or nothing where it holds no cell.
-    std::string describeGameHeld(const GameHeld& game);
-
-    /// What the ring holds against what stands by distance, as one line, or nothing where it holds no placement.
-    std::string describeRingStanding(const Rtx::RingStanding& ring);
-
-    /// The asks for the files' headers' texels by why, with their bytes, as one line, or nothing where none was asked.
-    std::string describeTexelReads(const Rtx::TexelReads& reads);
-
-    /// A place's residency at its most, one line; nothing for a place that took no frame.
-    std::string describeResidency(const ResidencyMost& most);
-
-    /// **What crossed to the device and back over a span**, a line that opens with `lead`: what residency's frames
-    /// issued, uploaded and copied in all, what the host staged for the device's buffers and its images, and the
-    /// images read back; nothing where nothing crossed and no frame closed.
-    std::string describeTraffic(
-        std::string_view lead, const Rtx::ResidencyTotals& residency, const Rtx::DeviceTraffic& device);
-
-    /// What the content store read and wrote over a span, a line that opens with `lead`, or nothing where it was
-    /// asked nothing.
-    std::string describeStore(std::string_view lead, const ContentStore::Stats& store);
-
-    /// What the process held of the system's memory, as the line under a place's heaps says it.
-    std::string describeHostMemory(const HostMemory& host);
-
-    /// **What the process took over a span**, a line that opens with `lead`, the span's name and the line's indent:
-    /// the processors it kept busy, its faults, what its calls read and wrote and what of it reached storage, and its
-    /// switches. `spent` is a reading from the process's start, or two readings' difference (`Usage::since`).
-    std::string describeSpent(std::string_view lead, const Platform::Process::Usage& spent);
-
-    /// **Everything spent over a span, as the lines under a place say it**, the first opening with `lead`, the span's
-    /// name: what the process took and the machine stalled on, what crossed to the device, the texels asked, the
-    /// store's reads and writes and the caches' asks against what they hold (`held`), each only where there is
-    /// something to say. `spent` is two readings' difference (`Counters::since`).
-    std::string describeCounted(std::string_view lead, const Counters& spent, const CachesHeld& held);
-
-    /// What the machine waited on memory and storage for and swapped between two readings, a line that opens with
-    /// `lead`, or nothing where every figure would read as nought: no stall of half a millisecond and no twentieth
-    /// of a MiB swapped.
-    std::string describeStalled(std::string_view lead, const Platform::Process::MachineStalls& stalled);
-
-    /// The header as the lines the report opens with.
-    std::string describeHeader(const BenchHeader& header);
-
-    /// What `wrote` holds as a report says it: the stores in all, and each module's after a colon, with where it
-    /// first stored one where the census said.
-    std::string describeNotFinite(const Rtx::NotFinite& wrote);
-
-    /// What the renderer kept of a frame that stored a value not finite, as a file says it: the frame, each
-    /// image's first texel not finite, and each image's window around the centre a row a line, a texel's four
-    /// components apart from the next by a bar, as floats or, for an image of words, as words. A texel past the
-    /// frame's edge is a dash.
-    std::string describeNotFiniteFrame(const Rtx::NotFiniteFrame& kept);
-
-    /// What a whole run came to, under the places. Empty for a run of one place, which has already
-    /// said everything this would.
-    std::string describeTotal(std::span<const BenchPlace> places);
-
-    /// **The record a run writes for comparing against the same run on another commit, a line each** (JSON lines):
-    /// `{"header": …}` first, then `{"place": …}` as each place was measured, so a long run adds a line a stop and
-    /// one that dies has said how far it came (`RunRecord::save`). Each ends in its line break and holds no other.
-    ///
-    /// Hand-written rather than through a library: this is numbers and the names of places, and the
-    /// alternative is a dependency for the sake of a page.
-    std::string recordHeaderLine(const BenchHeader& header);
-    ///
-    /// `spent` is what the place's counts grew by since the place before's (`RunRecord::spentAt`): written, and not
-    /// the counts, so that a reader differences nothing and no key means one thing at the first place and another
-    /// after it.
-    std::string recordPlaceLine(const BenchPlace& place, const Counters& spent);
-
-    /// **The record's version**, in its header: raised when a key changes its name, its place or its meaning, so a
-    /// reader holds two records of different versions apart and no tool reads an old one as a new.
-    inline constexpr std::uint32_t sRecordVersion = 2;
 }

@@ -11,8 +11,8 @@
 #include <apps/rtxtool/instruments/perfcontrol.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/measurewindow.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/scratch.hpp>
 #include <components/rtx/frame/frameextents.hpp>

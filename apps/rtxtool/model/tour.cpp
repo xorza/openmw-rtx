@@ -25,9 +25,9 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchspec.hpp"
 #include "cruise.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {

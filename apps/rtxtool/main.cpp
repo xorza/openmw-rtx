@@ -24,10 +24,10 @@
 
 #include <apps/openmw/mwrender/rtx/rtxsettings.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/crashcatcher/crashinstall.hpp>

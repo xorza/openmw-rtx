@@ -150,7 +150,6 @@ target_sources(
         rtxtool/instruments/resourcecaches.cpp
         rtxtool/instruments/scenedigest.cpp
         rtxtool/instruments/threadcounters.cpp
-        rtxtool/model/benchrecord.cpp
         rtxtool/model/benchrun.cpp
         rtxtool/model/benchspec.cpp
         rtxtool/model/blockfile.cpp
@@ -165,6 +164,10 @@ target_sources(
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/placefigures.cpp
+        rtxtool/model/placereport.cpp
+        rtxtool/model/premises.cpp
+        rtxtool/model/recordline.cpp
         rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
         rtxtool/model/scenereport.cpp

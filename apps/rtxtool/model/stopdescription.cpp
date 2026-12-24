@@ -17,7 +17,7 @@
 #include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {

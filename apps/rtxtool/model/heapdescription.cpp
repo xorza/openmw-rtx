@@ -28,4 +28,9 @@ namespace RtxTool
                 Rtx::mebibytes(most[at].mTaken));
         return said;
     }
+
+    std::string describeBudget(const std::optional<std::uint64_t>& budget)
+    {
+        return budget.has_value() ? std::format("{:.1f} MiB", Rtx::mebibytes(*budget)) : std::string("none");
+    }
 }

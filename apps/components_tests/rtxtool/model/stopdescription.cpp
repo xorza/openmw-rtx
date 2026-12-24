@@ -13,8 +13,8 @@
 #include <osg/Vec2d>
 #include <sol/sol.hpp> // IWYU pragma: keep: sol's umbrella, which its parts are not to be included apart from
 
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <components/files/conversion.hpp>

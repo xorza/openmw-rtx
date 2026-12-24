@@ -19,6 +19,11 @@
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
+#include "placefigures.hpp"
+#include "placereport.hpp"
+#include "premises.hpp"
+#include "recordline.hpp"
+
 namespace RtxTool
 {
     namespace

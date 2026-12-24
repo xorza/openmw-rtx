@@ -24,7 +24,6 @@ target_sources(
         instruments/resourcecaches.cpp
         instruments/scenedigest.cpp
         instruments/threadcounters.cpp
-        model/benchrecord.cpp
         model/benchrun.cpp
         model/benchspec.cpp
         model/blockfile.cpp
@@ -36,12 +35,17 @@ target_sources(
         model/expectations.cpp
         model/finding.cpp
         model/heapdescription.cpp
+        model/hourdescription.cpp
         model/logtally.cpp
         model/legselection.cpp
         model/longestframes.cpp
         model/measurewindow.cpp
         model/pictureshelf.cpp
         model/place.cpp
+        model/placefigures.cpp
+        model/placereport.cpp
+        model/premises.cpp
+        model/recordline.cpp
         model/runphase.cpp
         model/runrecord.cpp
         model/scenereport.cpp
@@ -84,7 +88,6 @@ target_sources(
                 instruments/scenedigest.hpp
                 instruments/threadcounters.hpp
                 instruments/wholenumber.hpp
-                model/benchrecord.hpp
                 model/residencymost.hpp
                 model/benchrun.hpp
                 model/benchspec.hpp
@@ -98,6 +101,7 @@ target_sources(
                 model/expectations.hpp
                 model/finding.hpp
                 model/heapdescription.hpp
+                model/hourdescription.hpp
                 model/findingkind.hpp
                 model/logtally.hpp
                 model/legselection.hpp
@@ -105,6 +109,10 @@ target_sources(
                 model/measurewindow.hpp
                 model/pictureshelf.hpp
                 model/place.hpp
+                model/placefigures.hpp
+                model/placereport.hpp
+                model/premises.hpp
+                model/recordline.hpp
                 model/runphase.hpp
                 model/runrecord.hpp
                 model/scenereport.hpp

@@ -14,10 +14,11 @@
 #include <apps/rtxtool/instruments/framehashes.hpp>
 #include <components/misc/result.hpp>
 
-#include "benchrecord.hpp"
 #include "benchrun.hpp"
 #include "exitstatus.hpp"
 #include "finding.hpp"
+#include "placefigures.hpp"
+#include "premises.hpp"
 
 namespace RtxTool
 {

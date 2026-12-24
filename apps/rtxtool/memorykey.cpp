@@ -7,7 +7,7 @@
 
 #include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/worldmirror.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
+#include <apps/rtxtool/model/placereport.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/renderer.hpp>

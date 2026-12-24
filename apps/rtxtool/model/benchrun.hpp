@@ -26,7 +26,6 @@
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchspec.hpp"
 #include "cameratrack.hpp"
 #include "exitstatus.hpp"
@@ -34,6 +33,7 @@
 #include "findingkind.hpp"
 #include "pictureshelf.hpp"
 #include "place.hpp"
+#include "placefigures.hpp"
 #include "runpurpose.hpp"
 
 namespace RtxTool

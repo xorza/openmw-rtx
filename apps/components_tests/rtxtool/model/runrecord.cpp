@@ -15,10 +15,11 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/instruments/png.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
+#include <apps/rtxtool/model/placefigures.hpp>
+#include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/heap.hpp>
