@@ -80,7 +80,7 @@
 #define GBUFFER_STAGE_PAINT STORAGE_RGBA32UI
 
 // **And how far toward the eye the solid's relief showed its texture** (`Surface::mRelief`), and how much
-// deeper it stood (`Surface::mReliefDepth`), whole floats, so a stage resolves the surface the direct stage's
+// deeper it stood (`Surface::mReliefMarched`), whole floats, so a stage resolves the surface the direct stage's
 // march found without marching again, and that stage reads the depth back past its rays.
 #define GBUFFER_STAGE_RELIEF STORAGE_RG32F
 

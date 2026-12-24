@@ -1417,7 +1417,7 @@ namespace Rtx::Testing
         }
 
         /// A point under a bank's top is lit as the clear air its slant to the sun crosses (`slantCoverage`).
-        /// The field (`VulkanRenderer::setFogField`) is full in the lower half of the tile's height and empty in
+        /// The field (`RendererProbe::setFogField`) is full in the lower half of the tile's height and empty in
         /// the upper at every level, each scale's offset putting the change at z = 600 (the turns and warp are
         /// horizontal). The eye stands at z = 250 inside the bank looking level at a black wall, in air that
         /// scatters nothing of its own, under a sun at a cosine of 0.8.

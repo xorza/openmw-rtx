@@ -50,7 +50,6 @@ namespace Rtx
 
         /// What the texture in `slot` holds: straight until a writer through `writeWith` says
         /// otherwise, which is how the pass knows to lay a traced picture down premultiplied.
-
         AlphaForm alphaOf(GuiSlot slot) const
         {
             assert(holds(slot) && "the form of a slot nothing holds");
@@ -134,7 +133,7 @@ namespace Rtx
         };
 
         /// A slot: its texture, empty where the slot is free and `mFree` lists it, what the texture holds, and the
-        /// read-back buffer the slot keeps across its tenants.
+        /// read-back buffer a copy asked of its tenant lands in.
         struct Entry
         {
             Image mImage;

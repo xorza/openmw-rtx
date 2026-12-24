@@ -193,8 +193,7 @@ namespace Rtx
             osg::ref_ptr<osg::StateSet> mStateSet;
 
             /// The controllers found on the node's callback chains, in the order the rasterizer runs
-            /// them, and what the chains looked like when they were found. None where the node is
-            /// animated by an ancestor alone.
+            /// them, one at the least, and what the chains looked like when they were found.
             std::array<osg::ref_ptr<SceneUtil::StateSetUpdater>, sMostUpdaters> mUpdaters{};
             std::size_t mUpdaterCount = 0;
             bool mSetUp = false;
@@ -209,11 +208,6 @@ namespace Rtx
             /// The flipbooks among `mUpdaters`, a run of `mFlipbooks`, read when the updaters are found.
             Run mFlipbooks{};
         };
-
-        /// Reads a whole material off the chain, which is what an arrival and a rewrite both want.
-        ///
-        /// @param keeps what the material keeps: a row of `mWorns` for a chain a controller stands on and none for
-        ///        any other, and the frames held ahead, taken or given back here as the chain's flipbooks say.
 
         /// The flipbooks of every animated state set, a run an entry of `mAnimated` (`Animated::mFlipbooks`).
         RunBuffer<Flipbook> mFlipbooks;

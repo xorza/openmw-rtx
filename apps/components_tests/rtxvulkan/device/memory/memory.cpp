@@ -369,7 +369,7 @@ namespace Rtx
         }
 
         /// **The arena's cap keeps room for the largest growth one essential owner owes, and the frame's reserve beyond
-        /// its targets** (`MemoryAllocator::getOwedOutside`, `ContentArena::capUnder`): a table made at a size owes
+        /// its targets** (`MemoryBudget::getOwedOutside`, `MemoryBudget::contentCap`): a table made at a size owes
         /// twice that, its next growth, and made again at twice it owes four times; let go of, it owes nothing. A
         /// reserve exactly the targets owes nothing past the largest growth, and one two blocks past them lowers the
         /// cap by those two blocks, nothing else moving.
@@ -592,7 +592,7 @@ namespace Rtx
             EXPECT_EQ(held()[0] - before[0], requirements.size);
 
             // Let go, the range is buried and stays counted until the graveyard gives it back. **What the heap holds
-            // moves by a buried block of its own, and by nothing else** (`MemoryAllocator::getVideoBudget`): this
+            // moves by a buried block of its own, and by nothing else** (`MemoryBudget::getVideoBudget`): this
             // megabyte stands in a block it shares, which the driver counts until the block goes, so its burial takes
             // nothing off what is held.
             const VkDeviceSize heldWith = budget.getVideoBudget().mHeld;

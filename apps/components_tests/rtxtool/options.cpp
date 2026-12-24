@@ -496,8 +496,7 @@ namespace RtxTool
             EXPECT_TRUE(lineFor("find").starts_with("with `scene`, ")) << lineFor("find");
             EXPECT_TRUE(lineFor("warmup").starts_with("with `bench`, ")) << "the clock is a bench's to wait for";
 
-            // Six of the seven read a camera, so the line names the one that does not rather than
-            // the six that do.
+            // Every command but one reads a camera, so the line names the one that does not.
             EXPECT_TRUE(lineFor("fov").starts_with("with every command but `info`, ")) << lineFor("fov");
 
             EXPECT_FALSE(lineFor("validation").starts_with("with ")) << "nothing to say where every command reads it";

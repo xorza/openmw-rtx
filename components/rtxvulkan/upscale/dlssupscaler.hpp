@@ -116,8 +116,8 @@ namespace Rtx
         /// these extents, the most either measured (`FeatureBytes::at`).
         VkDeviceSize bytesAt(VkExtent2D render, VkExtent2D output) const;
 
-        /// What the feature that stands holds, which the allocator is told it holds outside itself
-        /// (`MemoryAllocator::holdOutside`): nought where none stands.
+        /// What the feature that stands holds, which the memory's budget is told of as held outside the allocator
+        /// (`MemoryBudget::holdOutside`): nought where none stands.
         VkDeviceSize getHeldOutside() const;
 
         /// Lets what `prepare` built go, the feature included.
@@ -153,7 +153,7 @@ namespace Rtx
         /// runs FSR never constructs a DLSS upscaler and never loads the runtime.
         std::unique_ptr<Context> mContext;
 
-        /// Empty until `resize`, and after `release`. After the context, so a feature is released
+        /// Empty until `prepare`, and after `release`. After the context, so a feature is released
         /// before NGX shuts down.
         std::unique_ptr<Targets> mTargets;
 

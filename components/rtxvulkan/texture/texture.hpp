@@ -228,7 +228,8 @@ namespace Rtx
         TextureArray(const Device& device, Batch& batch, const SetLayout& layout, const TexturePasses& passes,
             TextureArrival& arrival, std::uint32_t slots, std::uint32_t anisotropy = 1);
 
-        /// The shape of every set an array here holds: three bindless arrays, partially bound and updated after bind.
+        /// The shape of every set an array here holds: the bindless array and its companions', partially bound and
+        /// updated after bind.
         static SetLayout describeLayout(const Device& device);
 
         /// What one `execute` is of: the batch and the arrival it records into, the arena whose memory the slots
@@ -335,8 +336,6 @@ namespace Rtx
         static void queueWrite(VkDescriptorSet set, std::uint32_t binding, std::uint32_t element, VkDescriptorType type,
             const VkDescriptorImageInfo& image, std::vector<VkDescriptorImageInfo>& images,
             std::vector<VkWriteDescriptorSet>& writes);
-
-        /// Grows the array to reach `slot`, and refuses one past what the binding holds.
 
         const Device& mDevice;
 

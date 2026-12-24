@@ -256,8 +256,8 @@ namespace RtxTool
 
         // Stood in the world and not assembled beside it: `MWRender::NpcAnimation` dresses a body out of the parts a
         // race calls for, equips what the record carries and finds the bone a weapon hangs on, and needs a live
-        // reference to do any of it. Looked up first, as a weapon is (`Staging::arm`): `ManualRef` throws for an id
-        // with no record, and an id of a creature or an item throws from the animation, both out of the frame and
+        // reference to do any of it. Looked up first, as a weapon is (`arm`, `stager.cpp`): `ManualRef` throws for an
+        // id with no record, and an id of a creature or an item throws from the animation, both out of the frame and
         // past the run's report.
         if (MWBase::Environment::get().getESMStore()->get<ESM::NPC>().search(id) == nullptr)
         {

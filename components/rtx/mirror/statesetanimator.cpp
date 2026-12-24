@@ -85,8 +85,7 @@ namespace Rtx
 
         // The casts are taken when the chains change, not per frame. The entry remembers what it
         // found and what the chains looked like when it found it; a controller swapped, appended or
-        // removed under the walk changes the signature, and a node whose chains carry no updater
-        // keeps a null one.
+        // removed under the walk changes the signature.
         const auto [entry, arrived] = mAnimated.reach(Placement{ .mNode = &node, .mPath = placement });
         Animated& held = entry->second;
         const ChainShape chains = ChainShape::of(node);

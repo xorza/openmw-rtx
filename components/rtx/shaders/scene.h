@@ -373,7 +373,7 @@ namespace Rtx::Shaders
 
     /// Ground with no composite: the albedo is the sum over `mLayerOffset`'s run and the diffuse is
     /// the neutral slot. A multi-layer chunk names its composite as the diffuse once baked and drops
-    /// this bit (`CellPlacer::flatteningOf` asks for one).
+    /// this bit (`GroundAdopter::flatteningOf` asks for one).
     const uint MATERIAL_STACKED = 0x10u;
 
     /// Ground whose composite stands in only where no picture is drawn from the hit (a bounce's far
@@ -1221,7 +1221,7 @@ namespace Rtx::Shaders
 
         /// The heights the normal map's relief spans, where `MATERIAL_PARALLAX` says its alpha is one
         /// (`Rtx::Material::mRelief`): the lowest alpha in the low byte and the highest in the byte over
-        /// it, which bound the march (`reliefOf`). The row's last word: it stands on sixteen at 112 bytes
+        /// it, which bound the march (`reliefBoundsOf`). The row's last word: it stands on sixteen at 112 bytes
         /// and the candidate's fields above share one 32-byte sector.
         uint mRelief RTX_ZERO;
     };

@@ -18,7 +18,7 @@ namespace osg
 
 namespace Rtx
 {
-    /// What the frame holds of the models and the images the reader lent it, and what it adopted
+    /// What the frame holds of the models the reader lent it, and what it adopted
     /// them as — the bookkeeping half of the cell ring. The count here is the frame's, and the
     /// reader keeps one of its own, because it lends to cells the frame has not seen yet.
     class CellHolds

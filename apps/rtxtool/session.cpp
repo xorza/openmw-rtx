@@ -496,7 +496,7 @@ namespace RtxTool
         // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
         // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
         // the frame, the note would be a camera one update behind the picture. The last one taken is what
-        // `RunRecord::describe` publishes. Every frame only where somebody plays the run, which is where the title
+        // `RunRecord::conclude` publishes. Every frame only where somebody plays the run, which is where the title
         // shows the note and the Home key reads it: work here lands in the next frame's time, so a measured run
         // takes the note once, at each stop's end.
         if (mRequest.mPlayed)

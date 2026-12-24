@@ -1237,7 +1237,7 @@ namespace Rtx::Testing
         }
 
         /// **A held cell asks each material it holds at the footprint its distance makes of it**, the band one nearer
-        /// than its own (`CellPlacer::askByDistance`). The panel's footprint is -9 (`FewContent::mPanel`), its radius
+        /// than its own (`RingAsks::askByDistance`). The panel's footprint is -9 (`FewContent::mPanel`), its radius
         /// 256√2 = 362.04 how far it reaches past cell 3's square. The eye half a cell in stands 2.5 cells from that
         /// square: 20480 - 362.04 = 20117.96 units, 2.46 cells, in the band from 2 to 4, so the ring asks at the near
         /// edge of the band before it, one cell, 8192 units. A pixel opening by 2^-10 is 8 units wide there, a level

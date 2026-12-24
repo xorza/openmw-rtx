@@ -21,7 +21,7 @@ namespace MyGUIRtx
     class PaintedMirror final : public MirrorTexture
     {
     public:
-        /// `source` belongs to the caller and outlives this.
+        /// Keeps `source` for as long as it stands.
         PaintedMirror(Rtx::GuiRenderer& renderer, SceneUtil::PaintedTexture& source);
 
         /// Out of line, so a holder of one needs no more of the picture than a name.

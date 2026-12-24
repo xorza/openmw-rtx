@@ -75,8 +75,8 @@ namespace MWRender
             Nothing,
         };
 
-        /// Hands over every view of `alive` whose scene holds room up (`View::holdsRoom`), but those the flush that
-        /// `follows` hands over: once a frame, each handed `handed`. A view is handed over while it holds a slot a
+        /// Hands over every view of `alive` whose scene holds room up (`TracedView::holdsRoom`), but those the flush
+        /// that `follows` hands over: once a frame, each handed `handed`. A view is handed over while it holds a slot a
         /// drain waits to move, whether or not anything shows it.
         template <class Alive, class... Handed>
         void handOverHolding(const Alive& alive, const Follows follows, Handed&... handed)
@@ -96,7 +96,7 @@ namespace MWRender
 
         bool hasDeferred() const { return !mDeferred.empty(); }
 
-        /// Gives up every picture of the world still queued (`View::abandon`), for the reason
+        /// Gives up every picture of the world still queued (`TracedView::abandon`), for the reason
         /// `ViewQueue::leaveScene` gives; a subject's stays queued.
         void leaveScene()
         {

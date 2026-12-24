@@ -151,7 +151,7 @@ namespace Rtx
     /// **What a held cell asks of one material it holds**: the finest footprint its placements wearing the material
     /// lay before any distance, `0.5 log2(UvDensity / scale²)` at its least (`footprintStep`), and the ask it last
     /// made by its distance, or none yet. One a material a cell, so a band crossing re-asks each material once
-    /// (`CellPlacer::askByDistance`).
+    /// (`RingAsks::askByDistance`).
     struct RingAsk
     {
         MaterialIndex mMaterial = sNoRow;
@@ -180,7 +180,7 @@ namespace Rtx
     };
 
     /// A cell the frame has adopted. Its vectors are kept when it is dropped, so a cell that arrives
-    /// later refills them rather than growing new ones — `Recycled`.
+    /// later refills them rather than growing new ones (`CellRows`).
     struct HeldCell
     {
         osg::Vec2i mCell;

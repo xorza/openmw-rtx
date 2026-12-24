@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+// `<Windows.h>` and not the tree's `components/misc/windows.hpp`, which takes away the `far` that COM's
+// headers spell `FAR` by.
 #include <Windows.h>
 #include <combaseapi.h>
 #include <dxgi.h>

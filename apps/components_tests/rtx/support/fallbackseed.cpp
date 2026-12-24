@@ -128,8 +128,8 @@ namespace TestingOpenMW
                 { "Weather_Thunderstorm_Using_Precip", "1" },
                 { "Weather_Ashstorm_Wind_Speed", "0.8" },
 
-                // The `[Moons]`, as the ini ships them. `Rtx::moonbuilder` refuses a moon with no size
-                // or no speed, so anything that places one needs these.
+                // The `[Moons]`, as the ini ships them. A moon of no size is drawn at no strength
+                // (`Rtx::placeMoon`), so anything that places one needs these.
                 //
                 // Every value matches the default OpenMW ships **except the two sizes** (94 and 40 against
                 // OpenMW's 55 and 20), which is why the moon tests assert the law an arc follows rather

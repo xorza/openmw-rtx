@@ -79,7 +79,7 @@ namespace Rtx
         void measure(Upscale mode, VkExtent2D render, VkExtent2D output);
 
         /// What the upscaler holds now on the device that the allocator did not make, which the
-        /// allocator is told (`MemoryAllocator::holdOutside`).
+        /// memory's budget is told (`MemoryBudget::holdOutside`).
         VkDeviceSize getHeldOutside() const;
 
         /// The backend's `resize`: builds what one pair of extents keeps, after `prepare`, and starts a

@@ -76,13 +76,6 @@ namespace Rtx
         osg::Node::NodeMask mSubjectMask = ~0u;
     };
 
-    /// One picture traced from somewhere other than the eye: an inventory doll, a map tile. The trace
-    /// writes straight into a slot of the renderer's GUI texture table, so the picture is never a
-    /// framebuffer and never in main memory unless somebody asks for a copy (`takeCopy`). A picture of
-    /// the world traces against the scene the renderer holds; a picture of a subject
-    /// (`ViewRequest::mSubject`) is of a group mirrored into a scene of its own and walked again
-    /// whenever it is asked for. The slot is handed to `traceInto` rather than owned here, so the
-    /// harness can draw a doll with no GUI under it.
     /// **What a picture is made within**, the renderer's own, each of which outlives every picture: references, so
     /// none can be made before the residency and the feed exist.
     struct PictureHost
@@ -105,6 +98,13 @@ namespace Rtx
         WalkContext& mWalks;
     };
 
+    /// One picture traced from somewhere other than the eye: an inventory doll, a map tile. The trace
+    /// writes straight into a slot of the renderer's GUI texture table, so the picture is never a
+    /// framebuffer and never in main memory unless somebody asks for a copy (`takeCopy`). A picture of
+    /// the world traces against the scene the renderer holds; a picture of a subject
+    /// (`ViewRequest::mSubject`) is of a group mirrored into a scene of its own and walked again
+    /// whenever it is asked for. The slot is handed to `traceInto` rather than owned here, so the
+    /// harness can draw a doll with no GUI under it.
     class OffscreenTrace
     {
     public:

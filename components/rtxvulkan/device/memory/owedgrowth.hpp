@@ -10,7 +10,7 @@ namespace Rtx
 {
     /// **What one essential owner's next growth will take of the video heap**, owed to the allocator for as long as the
     /// owner stands: a table made again at twice its size beside the old one, a blocked buffer's next block. The
-    /// arena's cap keeps room for the largest (`MemoryAllocator::getOwedOutside`), not for every owner's or a second
+    /// arena's cap keeps room for the largest (`MemoryBudget::getOwedOutside`), not for every owner's or a second
     /// copy of everything it holds.
     class OwedGrowth
     {

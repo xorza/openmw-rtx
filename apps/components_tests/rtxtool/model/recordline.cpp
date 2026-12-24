@@ -29,6 +29,9 @@ namespace RtxTool
 {
     namespace
     {
+        /// A name is written into the record as a JSON string, whatever it holds: a view, a cell,
+        /// a suite and a process holding the card are all somebody else's text, and a quote left
+        /// bare in one ended the record there.
         TEST(RtxRecordLineTest, theRecordWritesEveryNameAsAJsonString)
         {
             BenchPlace place;

@@ -52,7 +52,7 @@ namespace RtxTool
     /// goes on from the stop before (`Session::standsAt`), whose world is the one that stop flew through, is
     /// measured from its second frame, as a player's flight is not held up at a line nobody drew. **Not its first**:
     /// that one's wall time runs from the stop before's last frame, and holds what the session does between two stops
-    /// (`Session::advance`), its report of the host's memory among it.
+    /// (`Session::endStop`), its report of the host's memory among it.
     enum class WorldStands : std::uint8_t
     {
         Awaited,

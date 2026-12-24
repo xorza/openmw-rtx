@@ -115,7 +115,6 @@ namespace Rtx
     class DisplayChain
     {
     public:
-        /// @param puffs the trace's own pass, which composites the sprites over what was traced.
         /// @param textureLayout the scene's bindless textures, which the curve samples the star
         ///        sheet out of.
         DisplayChain(const Device& device, const TraceKernels& kernels, const TraceInputs& inputs,

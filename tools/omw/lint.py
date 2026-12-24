@@ -1,7 +1,7 @@
 """`omw lint [check...]`: the checks CI runs besides the formatting, run by the gate through the same code: upstream's
-file names and Qt translations, every header's `#pragma once`, the fork's lint of the driver, the driver's own tests
-and the audit of the workflows. CI's `checks` job runs all but the translations, which take the vcpkg set's Qt and so
-run in a leg that holds the set.
+file names and Qt translations, every header's `#pragma once`, the members the fork's comments cite, the fork's lint of
+the driver, the driver's own tests and the audit of the workflows. CI's `checks` job runs all but the translations,
+which take the vcpkg set's Qt and so run in a leg that holds the set.
 
 **Ruff, mypy and zizmor are the driver's own** (`deps`), fetched at the versions and digests `pins.py` names and
 never installed: one of each on every desk and CI, and no part of a check is whatever an index serves that day."""
@@ -16,7 +16,7 @@ import unittest
 from collections.abc import Callable
 from pathlib import Path
 
-from omw import deps, normalize
+from omw import deps, docnames, normalize
 from omw.system import CXX_SOURCES, OUT, ROOT, SYSTEMS, Refusal, read_text, report, working_tree_files
 
 NAMED = re.compile(r"/[a-z0-9]+\.(cpp|hpp|h)$")
@@ -51,6 +51,18 @@ def _pragmas() -> list[str]:
     says GLSL needs."""
     names = working_tree_files("apps/*.hpp", "apps/*.h", "components/*.hpp", "components/*.h")
     return unguarded({name: read_text(ROOT / name) for name in names if not name.startswith(normalize.GLSL_HEADERS)})
+
+
+# What GLSL is written in besides the headers it shares.
+GLSL_SOURCES = ("*.glsl", "*.comp", "*.vert", "*.frag", "*.rgen", "*.rchit", "*.rahit", "*.rmiss")
+
+
+def _doc_names() -> list[str]:
+    """Every member a comment of the fork's cites, by its type (`docnames.misnamed_members`)."""
+    names = [name for name in working_tree_files(*CXX_SOURCES, *GLSL_SOURCES)
+             if name.startswith(("apps/", "components/"))]
+    return docnames.misnamed_members({name: read_text(ROOT / name) for name in names},
+                                     [name for name in names if name.startswith(docnames.FORK)])
 
 
 # The sources each set of translations is read out of.
@@ -286,6 +298,7 @@ def _agents(root: Path) -> list[str]:
 CHECKS: dict[str, Callable[[], list[str]]] = {
     "names": _names,
     "pragmas": _pragmas,
+    "doc-names": _doc_names,
     "translations": _translations,
     "driver": _driver,
     "driver-tests": _driver_tests,

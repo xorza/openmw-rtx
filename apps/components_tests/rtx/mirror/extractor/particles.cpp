@@ -181,7 +181,7 @@ namespace Rtx::Testing
         /// A quad that hangs in the world hangs on the axis its own particle carries.
         ///
         /// **`osgParticle` turns both of a quad's axes by the angle the particle holds**, and
-        /// `Weather::RainShooter` leans a raindrop into the wind that way, setting the angle off the wind speed as
+        /// `MWRender::RainShooter` leans a raindrop into the wind that way, setting the angle off the wind speed as
         /// it fires each drop. An axis read from the system alone is the same for every drop.
         ///
         /// **And the placement turns that axis without scaling it**, because the sprite's radius already carries
@@ -480,8 +480,8 @@ namespace Rtx::Testing
             EXPECT_EQ(mScene.textures().getRows().size(), 3u) << "the sprite's path was added a second time";
 
             // **And the other way round, on the frame the sweep does not look at.** The stone comes back and then the
-            // emitter goes, taking no mesh and no material with it, the frame `SceneDesc::release` answers with two
-            // comparisons; the sprite's slot has to be given back by whatever was holding it.
+            // emitter goes, taking no mesh and no material with it; the sprite's slot has to be given back by whatever
+            // was holding it.
             mScene.clearPlacement();
             walk(*both);
             ASSERT_TRUE(mExtractor.retire().empty());

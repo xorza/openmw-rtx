@@ -557,7 +557,7 @@ namespace Rtx
 
             // 8 positions at 12 bytes, 8 colours at 8 and 8 texture coordinates at 8, 8 normals, 8
             // tangents and 12 indices at 4. The mesh brought neither normal, coordinate, colour nor
-            // tangent and the buffers hold one apiece regardless — `MeshTable::writeVertices` says why.
+            // tangent and the buffers hold one apiece regardless — `MeshTable::writeArrival` says why.
             EXPECT_EQ(scene.meshes().getGeometryBytes(), 8u * 12u + 8u * 8u + 8u * 8u + 8u * 4u + 8u * 4u + 12u * 4u);
 
             // **The triangles are the standing meshes'**, and not the index buffer's length: one
@@ -2018,8 +2018,8 @@ namespace Rtx
 
             // **The last word wins.** Freed and then taken over inside one frame, the slot is an
             // arrival and not a departure; arrived and then freed inside one frame, it is a
-            // departure the backend is told of a slot it never built — `BottomLevelStore::release`
-            // takes that as nothing, and the hand-over relies on it.
+            // departure the backend is told of a slot it never built, which it takes as nothing
+            // (`SlotChanges`).
             scene.compact();
             EXPECT_EQ(sorted(scene.meshes().getArrived()), (std::vector{ slot }));
             EXPECT_TRUE(scene.meshes().getFreed().empty()) << "a slot taken over was still reported gone";

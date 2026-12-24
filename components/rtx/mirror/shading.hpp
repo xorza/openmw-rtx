@@ -57,7 +57,7 @@ namespace Rtx
         bool mAnimated = false;
 
         /// The flipbooks this link's controllers turn its textures through, a run of the list the walk that built the
-        /// chain keeps (`MaterialResolver::animate`, `TemplateWalk`): empty for nearly every link.
+        /// chain keeps (`StateSetAnimator::animate`, `TemplateWalk`): empty for nearly every link.
         Run mFlipbooks{};
 
         /// Whether this state set or any above it is a controller's, resolved as the chain is built the way `mFade` is.
@@ -65,7 +65,7 @@ namespace Rtx
         /// **What stands under a controller is animated by it.** `SceneUtil::addEnchantedGlow` hangs its sheet on an
         /// instance's root, above the shape the sheet is read into, and that shape's own state set is shared by every
         /// instance of the model, so a material keyed on it would stand for the enchanted sword and the plain one
-        /// beside it at once. `MaterialResolver::animate` is what this is asked for.
+        /// beside it at once. `StateSetAnimator::animate` is what this is asked for.
         bool mAnimatedThrough = false;
 
         /// Whether the front is the face wound clockwise here, the nearest `osg::FrontFace` on the

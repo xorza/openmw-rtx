@@ -137,7 +137,7 @@ namespace Rtx
         VkDeviceAddress getAddress(const MeshIndex mesh) const { return mRows[mesh].mStructure.getAddress(); }
 
         /// Whether `mesh`'s structure was built with `ALLOW_UPDATE`, which is whether the scene's mesh deformed at
-        /// the time it was built — `MeshRange::deforms`. False where no structure stands.
+        /// the time it was built — `MeshRange::mDeformed`. False where no structure stands.
         bool isUpdatable(const MeshIndex mesh) const { return mRows[mesh].mUpdatable; }
 
         /// What a refit of every structure that can be refit works in at once, each at the aligned end of the one

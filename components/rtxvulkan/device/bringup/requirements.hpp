@@ -38,7 +38,7 @@ namespace Rtx
 
         /// The core structures, and an extension's only where `offered` names it: what a candidate
         /// is asked, since a structure of an extension the device does not offer is no valid member
-        /// of the chain, as `VK_EXT_pci_bus_info`'s is not (`PhysicalDevice::choose`).
+        /// of the chain, as `VK_EXT_pci_bus_info`'s is not (`PhysicalDevice::select`).
         explicit DeviceFeatures(std::span<const std::string> offered);
 
         DeviceFeatures(const DeviceFeatures&) = delete;
@@ -103,7 +103,7 @@ namespace Rtx
         VkPhysicalDeviceRayTracingPipelinePropertiesKHR mRayTracingPipeline{};
 
         /// The device's heaps and memory types, read once for the device that is chosen: the memory
-        /// report names every heap in each report it makes (`Memory::report`).
+        /// report names every heap in each report it makes (`MemoryAllocator::reportHeaps`).
         VkPhysicalDeviceMemoryProperties mMemory{};
 
         /// Where the device stands on the PCI bus, asked apart from the chain above and only of a

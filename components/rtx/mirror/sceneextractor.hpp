@@ -376,7 +376,7 @@ namespace Rtx
             std::span<osg::Node* const> path);
 
         /// The state set a controller wrote over a node this frame, or null where none writes one, with its flipbooks:
-        /// `MaterialResolver::animate`, which says why a node under one needs none. Applied here rather than left to a
+        /// `StateSetAnimator::animate`, which says why a node under one needs none. Applied here rather than left to a
         /// callback: a `SceneUtil::StateSetUpdater` as a cull callback writes a state set that exists only inside a
         /// cull traversal, and as an update callback alternates the node's own between two copies, so a material keyed
         /// on the address is added and swept once a frame. One state set per placement of the node, rewritten in place,

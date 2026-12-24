@@ -272,7 +272,7 @@ namespace Rtx
         /// where `wanted` is false.
         bool standsAs(const Stood& stood, bool wanted) const;
 
-        /// Whether the top level holds exactly `getPlaced() + getGroundPlaced()` slots under the
+        /// Whether the top level holds exactly `getPlaced() + getGroundPlaced() + getGrassPlaced()` slots under the
         /// ring's name: a slot the ring stood and lost track of would stand for ever, and only a
         /// count of the table can see one.
         bool standsNoMore() const;

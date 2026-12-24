@@ -17,7 +17,7 @@ namespace Rtx
     /// cannot — and `Finish` is the whole of collecting the frame behind, of which `Wait` is the
     /// largest share. `Walk` is the world being mirrored, with `Preprocess` the share of it spent
     /// computing from content that arrived on it. `Place` is the renderer being told what moved,
-    /// split into `Bake`, `Textures` and `Upload` because its worst frame is hundreds of times its
+    /// split into `Bake` and `Upload` because its worst frame is hundreds of times its
     /// median. `Trace` and `Present` are the other two calls into the backend, `Interface` and `Hidden`
     /// what the wall spent between two frames of the world on frames that drew none, and `Update` is
     /// the rest of the loop, with `Sleep` the share of it the frame-rate limiter held the host for.
@@ -91,7 +91,7 @@ namespace Rtx
     /// What one measured frame spent on the host, by phase — an array over `Timing`, because that
     /// is what `FrameSamples` holds and what it becomes, and a signature of six doubles in a row is
     /// six chances to hand them over in the wrong order. In the core rather than the bench,
-    /// because `handScene` writes `Bake`, `Textures` and `Upload`.
+    /// because `handScene` writes `Bake` and `Upload`.
     struct FrameSpend
     {
         std::array<double, sTimingCount> mMs{};

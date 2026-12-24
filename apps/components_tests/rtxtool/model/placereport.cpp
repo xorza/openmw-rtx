@@ -68,9 +68,6 @@ namespace RtxTool
                 << describePlace(place, FrameUse::Timed);
         }
 
-        /// A name is written into the record as a JSON string, whatever it holds: a view, a cell,
-        /// a suite and a process holding the card are all somebody else's text, and a quote left
-        /// bare in one ended the record there.
         /// **The host's geometry as placed, resting and holes**: of 1,600,000 vertices reached 1,500,000 stand in runs,
         /// 300,000 of them resting, so 1.20 M placed and 0.10 M in holes; of 3,000,000 indices 2,400,000 stand, 600,000
         /// resting: 1.80 M placed, 0.60 M in holes. The geometry's 52 MiB beside them.

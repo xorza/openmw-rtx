@@ -128,7 +128,7 @@ namespace Rtx
             const VkDeviceSize needed = mRows.size() * sizeof(Row);
 
             // `finishReads` waited out the frame before last, which read the copy about to be written,
-            // before this placement began; a mapped write asserts that it did.
+            // before this placement began.
 
             // A copy made again is empty whatever the debt says. A byte where the table is empty, because a
             // descriptor with nothing bound is undefined rather than blank.

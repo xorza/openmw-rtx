@@ -169,7 +169,7 @@ namespace Rtx::Shaders
         float mDaylightGain;
 
         /// What the sky lights with over and above those two, and is not drawn with: **the one place
-        /// where what the sky sends and what it shows differ**. `Rtx::Skylight::mFill` carries why:
+        /// where what the sky sends and what it shows differ**. `Rtx::SkyBudget::mFill` carries why:
         /// Morrowind states a night's light as an ambient on every surface, an order above the colour
         /// it draws its night sky, and a renderer lighting by that sky is short by the difference.
         vec3 mSkyFill;

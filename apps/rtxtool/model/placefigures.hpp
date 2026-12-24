@@ -209,8 +209,7 @@ namespace RtxTool
         std::uint32_t mFrames = 0;
         double mWallSeconds = 0.0;
 
-        /// The whole per-frame cost and the three shares of it worth telling apart, indexed by
-        /// `Timing` — which is where the four are named and where a fifth would be.
+        /// What each stretch of the frame cost, indexed by `Timing`, which names them.
         std::array<FrameTimes, Rtx::sTimingCount> mRows;
 
         const FrameTimes& at(const Rtx::Timing timing) const { return mRows[indexOf(timing)]; }

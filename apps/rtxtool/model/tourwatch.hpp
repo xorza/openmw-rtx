@@ -181,7 +181,8 @@ namespace RtxTool
         std::vector<ColumnSeen> mColumns;
 
         /// The leg's measured frames that drew a stand-in, and where the first stood; the frames on end a shown
-        /// texture stood below its want, the longest run and where it ended.
+        /// texture stood below its want, the longest run, and where one passed
+        /// `sBelowWantFramesMost`.
         std::uint32_t mStandInFrames = 0;
         std::uint32_t mStandInsMost = 0;
         std::optional<FindingPlace> mStandInFirst;

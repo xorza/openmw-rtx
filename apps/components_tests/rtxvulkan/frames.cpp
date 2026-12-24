@@ -327,10 +327,8 @@ namespace Rtx
 
         /// A caller that stops collecting loses the reports that have stopped being true.
         ///
-        /// **A report is a span into its frame's own timer**, good until that slot comes round and resolves again
-        /// (`sFrameSlots` finishes away). Holding one past that would hand back a later frame's zones, so the oldest
-        /// goes instead: five frames drawn and nothing asked for between is one more finish than the ring can answer
-        /// for, and the first frame is the one it cannot.
+        /// **The ring holds a report a slot**, and the oldest goes for the next: five frames drawn and nothing asked
+        /// for between is one more finish than the ring can answer for, and the first frame is the one it cannot.
         TEST_F(RtxFramesTest, aReportIsDroppedRatherThanHeldPastTheFrameItDescribes)
         {
             for (std::int32_t at = 0; at < 5; ++at)

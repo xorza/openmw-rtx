@@ -287,7 +287,7 @@ namespace Rtx::Shaders
     ///
     /// **It reaches what is drawn and never what lights.** A bounce that escapes takes `skyGlow`,
     /// which carries the sheets as one mean — `NightSky::mGlow` — so raising this raises that too
-    /// and `Skylight::mFill` takes it back out of the weather's own ambient.
+    /// and `SkyBudget::mFill` takes it back out of the weather's own ambient.
     ///
     /// **The level a star was matched to the content at**, 0.45 of a texel through DLSS's fifth off
     /// the brightest star; FSR at `native` left a clear night's star peaks where no upscaler did
@@ -1168,7 +1168,7 @@ namespace Rtx::Shaders
     /// everywhere a lamp lights, and more bias, most where paper lanterns glow: the yurt's glow is
     /// counted by the bounce beside their lamps (`landingLightOf`), and the reference counts it too.
     ///
-    /// **On by default with the exposure's ceiling** (`ReconstructionRequest::mAntiFirefly`,
+    /// **On by default with the exposure's ceiling** (`FilterSwitches::mAntiFirefly`,
     /// `ACCUMULATE_FIREFLY_CEILING`). On vanilla content the ring holds no firefly the count sees, and
     /// in a room lit by what glows in it (`akulakhan-chamber`, its lamps off) it took that light with
     /// it: the still frame's bias 2.60 with it and 1.90 without.
