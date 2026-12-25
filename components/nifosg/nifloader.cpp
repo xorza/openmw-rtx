@@ -3030,8 +3030,7 @@ namespace NifOsg
                     specEnabled = false;
 
                 if (hasMatCtrl && matprop != nullptr) // the last matprop wins
-                    handleMaterialControllers(
-                        matprop, composite, animflags, mat, lightmode, hasOblivionNormalMap);
+                    handleMaterialControllers(matprop, composite, animflags, mat, lightmode, hasOblivionNormalMap);
 
                 // While NetImmerse and Gamebryo support specular lighting, Morrowind has its support disabled.
                 if (mVersion <= Nif::NIFFile::VER_MW || !specEnabled)
