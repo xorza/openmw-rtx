@@ -394,7 +394,7 @@ osg::Group {
             { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
             { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
         });
-        Resource::ImageManager mTextureManager{ mTextures.get(), 0 };
+        Resource::ImageManager mTextureManager{ mTextures.get(), mBudget };
 
         osg::ref_ptr<const SceneUtil::Material> loadMaterial(
             const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11)
