@@ -64,6 +64,7 @@
 #include <components/sceneutil/texmat.hpp>
 #include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/userdata.hpp>
+#include <components/vfs/manager.hpp>
 
 #include "autotransform.hpp"
 #include "matrixtransform.hpp"
@@ -179,6 +180,7 @@ namespace
                     case Nif::RC_NiVertexColorProperty:
                     case Nif::RC_NiSpecularProperty:
                     case Nif::RC_NiAlphaProperty:
+                    case Nif::RC_NiTexturingProperty:
                         out.push_back(property.getPtr());
                         break;
                     default:
@@ -303,6 +305,9 @@ namespace NifOsg
                 , mBethVersion(bethver)
             {
             }
+
+            bool isOblivionFile() const { return (mUserVersion != 0 || mBethVersion != 0) && mBethVersion < 26; }
+
             VFS::Path::Normalized mFilename;
             std::uint32_t mVersion, mUserVersion, mBethVersion;
             Resource::BgsmFileManager* mMaterialManager{ nullptr };
@@ -539,7 +544,7 @@ namespace NifOsg
                 const Nif::NiTimeController* ctrl, SceneUtil::Controller* toSetup, std::int32_t animflags)
             {
                 bool autoPlay = animflags & Nif::NiNode::AnimFlag_AutoPlay;
-                if (autoPlay)
+                if (autoPlay && !ctrl->isManagerControlled())
                     toSetup->setSource(std::make_shared<SceneUtil::FrameTimeSource>());
 
                 toSetup->setFunction(std::make_shared<ControllerFunction>(ctrl));
@@ -727,6 +732,8 @@ namespace NifOsg
 
                 std::string extraData;
                 bool recursiveCollision = false;
+                bool animatedFlag = false;
+                bool behaviorGraph = false;
 
                 for (const auto& e : nifNode->getExtraList())
                 {
@@ -772,11 +779,21 @@ namespace NifOsg
                             continue;
 
                         auto bsxFlags = static_cast<const Nif::NiIntegerExtraData*>(e.getPtr());
-                        // Marker objects.
-                        if (!Loader::getShowMarkers() && (bsxFlags->mData & 32))
+                        if (bsxFlags->mData & Nif::BSXFlag_Animated)
+                            animatedFlag = true;
+
+                        if (!Loader::getShowMarkers() && (bsxFlags->mData & Nif::BSXFlag_EditorMarker))
                             args.mHasMarkers = true;
                     }
+                    else if (e->mRecordType == Nif::RC_BSBehaviorGraphExtraData)
+                    {
+                        if (args.mRootNode == node)
+                            behaviorGraph = true;
+                    }
                 }
+
+                if (animatedFlag && !behaviorGraph) // TODO: Handle TES5/FO4 behavior graphs
+                    args.mAnimFlags |= Nif::NiNode::AnimFlag_AutoPlay;
 
                 const auto* ninode = dynamic_cast<const Nif::NiNode*>(nifNode);
                 if (ninode && args.mRootNode == node)
@@ -1083,7 +1100,8 @@ namespace NifOsg
 
             void handleMaterialControllers(const Nif::NiProperty* materialProperty,
                 SceneUtil::CompositeStateSetUpdater* composite, std::int32_t animflags,
-                SceneUtil::Material* baseMaterial, Nif::NiVertexColorProperty::LightMode lightmode) const
+                SceneUtil::Material* baseMaterial, Nif::NiVertexColorProperty::LightMode lightmode,
+                bool hasOblivionNormalMap) const
             {
                 for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext)
                 {
@@ -1120,6 +1138,9 @@ namespace NifOsg
                         if (mVersion <= Nif::NIFFile::VER_MW
                             && matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Specular)
                             continue;
+                        if (hasOblivionNormalMap
+                            && matctrl->mTargetColor != Nif::NiMaterialColorController::TargetColor::Emissive)
+                            continue;
                         if (lightmode == Nif::NiVertexColorProperty::LightMode::LightMode_Emissive
                             && (matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Ambient
                                 || matctrl->mTargetColor == Nif::NiMaterialColorController::TargetColor::Diffuse))
@@ -1149,6 +1170,22 @@ namespace NifOsg
 
                 return mImageManager->getModelImage(
                     Misc::ResourceHelpers::correctTexturePath(path, *mImageManager->getVFS()));
+            }
+
+            bool hasNormalMapNamedAfterBaseTexture(const Nif::NiTexturingProperty& texprop) const
+            {
+                if (!mImageManager || texprop.mTextures.empty())
+                    return false;
+                const Nif::NiTexturingProperty::Texture& base
+                    = texprop.mTextures[Nif::NiTexturingProperty::BaseTexture];
+                if (!base.mEnabled || base.mSourceTexture.empty() || !base.mSourceTexture->mExternal)
+                    return false;
+                const VFS::Manager& vfs = *mImageManager->getVFS();
+                std::string path(
+                    Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(base.mSourceTexture->mFile), vfs)
+                        .value());
+                Misc::StringUtils::replaceLast(path, ".", "_n.");
+                return vfs.exists(VFS::Path::Normalized(path));
             }
 
             static osg::ref_ptr<osg::Texture2D> attachTexture(const std::string& name,
@@ -2835,6 +2872,7 @@ namespace NifOsg
                 auto lightmode = Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif;
 
                 const Nif::NiMaterialProperty* matprop = nullptr;
+                const Nif::NiTexturingProperty* texprop = nullptr;
                 for (const Nif::NiProperty* property : properties)
                 {
                     switch (property->mRecordType)
@@ -2860,6 +2898,11 @@ namespace NifOsg
                             mat->setShininess(matprop->mGlossiness);
 
                             hasMatCtrl = !matprop->mController.empty();
+                            break;
+                        }
+                        case Nif::RC_NiTexturingProperty:
+                        {
+                            texprop = static_cast<const Nif::NiTexturingProperty*>(property);
                             break;
                         }
                         case Nif::RC_NiVertexColorProperty:
@@ -2968,8 +3011,27 @@ namespace NifOsg
                             break;
                     }
                 }
+
+                const bool hasOblivionNormalMap
+                    = isOblivionFile() && texprop != nullptr && hasNormalMapNamedAfterBaseTexture(*texprop);
+                if (hasOblivionNormalMap)
+                {
+                    // With a normal map, Oblivion only takes the emissive color, glossiness and alpha from the
+                    // material, and always multiplies the lighting with the vertex colors
+                    mat->setVertexColorMode(hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse
+                                                            : SceneUtil::VertexColorModes::None);
+                    lightmode = Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif;
+                    mat->setDiffuse(osg::Vec4f(1.f, 1.f, 1.f, mat->getDiffuse().a()));
+                    mat->setAmbient(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+                    mat->setSpecular(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
+                    specEnabled = true;
+                }
+                else if (isOblivionFile())
+                    specEnabled = false;
+
                 if (hasMatCtrl && matprop != nullptr) // the last matprop wins
-                    handleMaterialControllers(matprop, composite, animflags, mat, lightmode);
+                    handleMaterialControllers(
+                        matprop, composite, animflags, mat, lightmode, hasOblivionNormalMap);
 
                 // While NetImmerse and Gamebryo support specular lighting, Morrowind has its support disabled.
                 if (mVersion <= Nif::NIFFile::VER_MW || !specEnabled)
