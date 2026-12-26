@@ -28,7 +28,7 @@ CSVWorld::WholeRowTableContainer::WholeRowTableContainer(Table* table, QWidget* 
     : QWidget(parent)
     , mTable(table)
 {
-    QVBoxLayout* layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(table, 1);
