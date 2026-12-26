@@ -1,5 +1,7 @@
 #include "tablesubview.hpp"
 
+#include <cstdint>
+
 #include <QHeaderView>
 #include <QVBoxLayout>
 
@@ -7,6 +9,7 @@
 
 #include "table.hpp"
 #include "tablebottombox.hpp"
+#include "tabletoolbar.hpp"
 
 CSVWorld::TableSubView::TableSubView(
     const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory, bool sorting)
@@ -14,10 +17,15 @@ CSVWorld::TableSubView::TableSubView(
 {
     QVBoxLayout* layout = getLayout();
 
-    layout->addWidget(mBottom = new TableBottomBox(creatorFactory, document, id, this), 0);
-
-    layout->insertWidget(
-        layout->indexOf(mBottom), mTable = new Table(id, mBottom->canCreateAndDelete(), sorting, document), 2);
+    mBottom = new TableBottomBox(creatorFactory, document, id, this);
+    mTable = new Table(id, mBottom->canCreateAndDelete(), sorting, document);
+    layout->addWidget(new TableToolbar(*mTable, getSettingsActions(), this));
+    layout->addSpacing(getToolbarSpacing());
+    layout->addWidget(new WholeRowTableContainer(mTable, this), 2);
+    std::int32_t sectionSize = mTable->verticalHeader()->defaultSectionSize();
+    getFilterBox()->setFixedHeight(sectionSize);
+    layout->addWidget(getFilterBox());
+    layout->addWidget(mBottom);
 
     setPreferredWidth(mTable->horizontalHeader()->length());
 

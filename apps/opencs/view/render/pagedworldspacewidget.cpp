@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <set>
 #include <sstream>
 #include <string>
 
@@ -783,9 +784,20 @@ void CSVRender::PagedWorldspaceWidget::selectAll(std::int32_t elementMask)
 
 void CSVRender::PagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t elementMask)
 {
-    for (auto& [_, cell] : mCells)
-        cell->selectAllWithSameParentId(elementMask);
+    if (!(elementMask & Mask_Reference))
+        return;
 
+    std::set<std::string> ids;
+    for (const auto& [_, cell] : mCells)
+        cell->collectSelectedParentIds(ids);
+
+    if (ids.empty())
+        return;
+
+    for (auto& [_, cell] : mCells)
+        cell->selectAllWithParentIds(ids);
+
+    mSelectionMarker->updateSelectionMarker();
     flagAsModified();
 }
 

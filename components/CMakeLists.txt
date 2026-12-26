@@ -1030,6 +1030,7 @@ target_sources(
                 misc/frameclock.hpp
                 misc/frameratelimiter.hpp
                 misc/framestats.hpp
+                misc/glmcompare.hpp
                 misc/glmio.hpp
                 misc/guarded.hpp
                 misc/hashstate.hpp

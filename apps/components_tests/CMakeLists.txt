@@ -25,6 +25,7 @@ target_sources(
         detournavigator/recastmeshobject.cpp
         detournavigator/settingsutils.cpp
         detournavigator/tilecachedrecastmeshmanager.cpp
+        esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp
         esm/testrefid.cpp
@@ -34,12 +35,14 @@ target_sources(
         esm3/testesmreader.cpp
         esm3/testesmwriter.cpp
         esm3/testinfoorder.cpp
+        esm3/testmagiceffect.cpp
         esm3/testsaveload.cpp
         esm4/includes.cpp
         esmloader/esmdata.cpp
         esmloader/load.cpp
         esmloader/record.cpp
         esmterrain/testgridsampling.cpp
+        fallback/testfallback.cpp
         fallback/validate.cpp
         fg/testfgctl.cpp
         fg/testfgegm.cpp
@@ -77,6 +80,7 @@ target_sources(
         misc/testglmexperimental.cpp
         misc/testglmio.cpp
         misc/testmathutil.cpp
+        misc/testosgglmequivalence.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
         misc/worldposition.cpp
@@ -128,6 +132,7 @@ target_sources(
         settings/parser.cpp
         settings/shadermanager.cpp
         settings/testvalues.cpp
+        settings/testvectors.cpp
         shader/automaps.cpp
         shader/parsedefines.cpp
         shader/parsefors.cpp

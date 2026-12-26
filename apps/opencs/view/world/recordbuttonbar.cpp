@@ -4,6 +4,7 @@
 #include <utility>
 
 #include <QHBoxLayout>
+#include <QStyle>
 #include <QToolButton>
 
 #include <apps/opencs/model/prefs/category.hpp>
@@ -16,6 +17,7 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/misc/scalableicon.hpp>
 
+#include "../world/tabletoolbar.hpp"
 #include "tablebottombox.hpp"
 
 void CSVWorld::RecordButtonBar::updateModificationButtons()
@@ -65,6 +67,7 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
 {
     auto* buttonsLayout = new QHBoxLayout;
     buttonsLayout->setContentsMargins(0, 0, 0, 0);
+    buttonsLayout->setSpacing(TableToolbar::sButtonSize / 4);
 
     // left section
     mPrevButton = new QToolButton(this);
@@ -118,6 +121,13 @@ CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::I
     mRevertButton->setIcon(Misc::ScalableIcon::load(":edit-undo"));
     mRevertButton->setToolTip("Revert record");
     buttonsLayout->addWidget(mRevertButton);
+
+    const std::int32_t iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
+    for (QToolButton* button : findChildren<QToolButton*>())
+    {
+        button->setIconSize(QSize(iconSize, iconSize));
+        button->setFixedSize(TableToolbar::sButtonSize, TableToolbar::sButtonSize);
+    }
 
     setLayout(buttonsLayout);
 

@@ -8,6 +8,7 @@
 #include <limits>
 #include <optional>
 
+#include <glm/vec4.hpp>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 
@@ -17,6 +18,7 @@
 #include <apps/openmw/mwrender/skyutil.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/convert.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/environment/moonfaces.hpp>
 #include <components/rtx/image/colour.hpp>
@@ -40,14 +42,14 @@ namespace MWRender
             // The content's water colour at its weight, and not the air's share `FogManager` mixes in: read
             // as the water's albedo that share would turn a clear noon's sea a muddy grey and undo the
             // pairing `look.h` states with `WATER_EXTINCTION`.
-            const osg::Vec4f colour = Fallback::Map::getColour("Water_UnderwaterColor");
-            return osg::Vec3f(colour.r(), colour.g(), colour.b())
+            const glm::vec4 colour = Fallback::Map::getColour("Water_UnderwaterColor");
+            return osg::Vec3f(colour.r, colour.g, colour.b)
                 * Fallback::Map::getFloat("Water_UnderwaterColorWeight");
         }
     }
 
     SkyReader::SkyReader()
-        : mMoonPaint(Rtx::decodeColour(Fallback::Map::getColour("Moons_Script_Color")))
+        : mMoonPaint(Rtx::decodeColour(Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"))))
         , mGlare(Sky::SunGlareFader::read())
         , mMoonSizes{ Fallback::Map::getFloat("Moons_Masser_Size"), Fallback::Map::getFloat("Moons_Secunda_Size") }
         , mWaterScatter(waterScatter())

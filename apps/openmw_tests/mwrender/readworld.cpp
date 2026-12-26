@@ -21,6 +21,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/convert.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/fogbuilder.hpp>
@@ -368,7 +369,8 @@ namespace MWRender
         TEST(RtxReadWorldTest, theScriptColourPaintsSecundaAlone)
         {
             const osg::Vec3f white(1.0f, 1.0f, 1.0f);
-            const osg::Vec3f paint = Rtx::decodeColour(Fallback::Map::getColour("Moons_Script_Color"));
+            const osg::Vec3f paint
+                = Rtx::decodeColour(Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color")));
             ASSERT_NE(paint, white);
 
             Standing standing = standingIn(Location::Exterior);

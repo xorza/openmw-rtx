@@ -176,9 +176,7 @@ namespace CSVRender
         /// \param elementMask Elements to be affected by the select operation
         virtual void selectAll(std::int32_t elementMask) = 0;
 
-        // Select everything that references the same ID as at least one of the elements
-        // already selected
-        //
+        /// Extend the selection to instances in loaded cells with the same base IDs.
         /// \param elementMask Elements to be affected by the select operation
         virtual void selectAllWithSameParentId(std::int32_t elementMask) = 0;
 

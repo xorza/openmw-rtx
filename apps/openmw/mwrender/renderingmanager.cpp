@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <optional>
 #include <sstream>
+#include <string>
 #include <utility>
 
 #include <osg/Camera>
@@ -30,6 +31,8 @@
 #include <components/debug/debuglog.hpp>
 #include <components/detournavigator/navigator.hpp>
 #include <components/esm3/loadcell.hpp>
+#include <components/esm3/loadland.hpp>
+#include <components/misc/resourcehelpers.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/keyframemanager.hpp>
@@ -255,7 +258,9 @@ namespace MWRender
         workItem->mKeyframes.push_back(Settings::models().mXbaseanimfemalekf);
         workItem->mKeyframes.push_back(Settings::models().mXargonianswimknakf);
 
-        workItem->mTextures.emplace_back("textures/_land_default.dds");
+        const VFS::Manager* vfs = mResourceSystem->getVFS();
+        const auto defaultLandTexture = Misc::ResourceHelpers::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
+        workItem->mTextures.emplace_back(defaultLandTexture);
 
         mWorkQueue->addWorkItem(std::move(workItem));
     }

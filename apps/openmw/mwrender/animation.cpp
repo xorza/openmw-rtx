@@ -59,6 +59,7 @@
 #include <components/esm3/loadrace.hpp>
 #include <components/esm4/loadligh.hpp>
 #include <components/misc/constants.hpp>
+#include <components/misc/convert.hpp>
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/algorithm.hpp>
@@ -1704,8 +1705,9 @@ namespace MWRender
         return mObjectRoot.get();
     }
 
-    void Animation::addSpellCastGlow(const osg::Vec4f& color, float glowDuration)
+    void Animation::addSpellCastGlow(const glm::vec4& glmColor, float glowDuration)
     {
+        const osg::Vec4f color = Misc::Convert::toOsg(glmColor);
         if (!mGlowUpdater || (mGlowUpdater->isDone() || (mGlowUpdater->isPermanentGlowUpdater() == true)))
         {
             if (mGlowUpdater && mGlowUpdater->isDone())

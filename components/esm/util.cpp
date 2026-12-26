@@ -5,7 +5,7 @@
 #include <components/esm3/loadland.hpp>
 #include <components/esm4/loadland.hpp>
 
-osg::Vec2f ESM::indexToPosition(const ESM::ExteriorCellLocation& cellIndex, bool centre)
+glm::vec2 ESM::indexToPosition(const ESM::ExteriorCellLocation& cellIndex, bool centre)
 {
     const std::int32_t cellSize = ESM::getCellSize(cellIndex.mWorldspace);
 
@@ -22,7 +22,7 @@ osg::Vec2f ESM::indexToPosition(const ESM::ExteriorCellLocation& cellIndex, bool
         y += static_cast<float>(cellSize / 2);
     }
 
-    return osg::Vec2f(x, y);
+    return glm::vec2(x, y);
 }
 
 std::int32_t ESM::getLandSize(ESM::RefId worldspaceId)
