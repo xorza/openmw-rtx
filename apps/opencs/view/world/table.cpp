@@ -561,7 +561,7 @@ QList<QAction*> CSVWorld::Table::rowActions() const
 {
     QList<QAction*> actions = { mCreateAction, mEditAction, mDeleteAction, mRevertAction, mCloneAction };
 
-    const std::int32_t features = mModel->getFeatures();
+    const auto features = mModel->getFeatures();
     actions.push_back(features & CSMWorld::IdTableBase::Feature_Preview ? mPreviewAction : nullptr);
     actions.push_back(features & CSMWorld::IdTableBase::Feature_View ? mViewAction : nullptr);
 

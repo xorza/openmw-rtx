@@ -288,7 +288,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
         = landtexturesCollection.findColumnIndex(CSMWorld::Columns::ColumnId_Texture);
 
     QList<QStringList> rows;
-    rows.reserve(static_cast<qsizetype>(mBrushHistory.size() + 1));
+    rows.reserve(static_cast<qsizetype>(mBrushHistory.size()) + 1);
     rows.push_back(QStringList{ "No texture", QString::fromLatin1(ESM::Land::sDefaultTexture.value()) });
 
     for (const ESM::RefId& brushTexture : mBrushHistory)
@@ -304,7 +304,7 @@ void CSVWidget::SceneToolTextureBrush::updatePanel()
 
     mPanel->setRows(rows);
 
-    if (QTableWidget* table = mPanel->findChild<QTableWidget*>())
+    if (auto* table = mPanel->findChild<QTableWidget*>())
     {
         // Last item in the first row is a remove button for a non-removable No texture row.
         // Remove its icon, it is a no-op anyway.

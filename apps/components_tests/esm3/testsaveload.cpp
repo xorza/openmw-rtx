@@ -661,7 +661,7 @@ namespace ESM
             const std::string bytes(std::istreambuf_iterator<char>(*stream), {});
             const auto findFloats = [&](std::string_view name, std::initializer_list<float> values) {
                 std::string expected(name);
-                const std::uint32_t size = static_cast<std::uint32_t>(values.size() * sizeof(float));
+                const auto size = static_cast<std::uint32_t>(values.size() * sizeof(float));
                 expected.append(reinterpret_cast<const char*>(&size), sizeof(size));
                 for (const float value : values)
                     expected.append(reinterpret_cast<const char*>(&value), sizeof(value));

@@ -1,6 +1,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 
 #include <gtest/gtest.h>
@@ -242,7 +243,7 @@ namespace Settings
             Manager::mUserSettings[std::make_pair("Stereo View", "right eye fov up")] = "3.1";
             Index index;
             Values values(index);
-            constexpr float pi = 3.14159265358979323846f;
+            constexpr float pi = std::numbers::pi_v<float>;
             EXPECT_EQ(values.mStereoView.mLeftEyeFovLeft.get(), -pi);
             EXPECT_EQ(values.mStereoView.mRightEyeFovDown.get(), pi);
             EXPECT_EQ(values.mStereoView.mRightEyeFovUp.get(), 3.1f);

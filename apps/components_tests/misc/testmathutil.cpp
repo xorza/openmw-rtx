@@ -404,7 +404,7 @@ namespace Misc
         {
             const glm::vec3 zero(0);
             const glm::vec3 forward(0, 1, 0);
-            const glm::quat identity = glm::identity<glm::quat>();
+            const auto identity = glm::identity<glm::quat>();
             EXPECT_EQ(makeRotation(forward, zero), identity);
             EXPECT_EQ(makeRotation(zero, forward), identity);
             EXPECT_EQ(makeRotation(zero, zero), identity);

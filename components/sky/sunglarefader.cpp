@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include <glm/vec4.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <osg/Math>
 
 #include <components/fallback/fallback.hpp>

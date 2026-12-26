@@ -11,7 +11,7 @@ namespace glm
     constexpr std::compare_three_way_result_t<T> operator<=>(const vec<L, T, Q>& lhs, const vec<L, T, Q>& rhs)
     {
         for (length_t i = 0; i < L - 1; ++i)
-            if (const auto order = lhs[i] <=> rhs[i]; order != 0)
+            if (const auto order = lhs[i] <=> rhs[i]; std::is_neq(order))
                 return order;
         return lhs[L - 1] <=> rhs[L - 1];
     }

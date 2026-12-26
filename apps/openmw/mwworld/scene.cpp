@@ -18,7 +18,7 @@
 
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 #include <LinearMath/btTransform.h>
-#include <osg/Vec2f>
+#include <glm/ext/vector_float2.hpp>
 #include <osg/Vec4i>
 #include <osg/ref_ptr>
 

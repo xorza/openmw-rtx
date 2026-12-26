@@ -1,5 +1,5 @@
 #include <array>
-#include <cstring>
+#include <cmath>
 
 #include <gtest/gtest.h>
 
@@ -60,7 +60,7 @@ namespace ESM
 
         TEST(EsmVector3Test, shouldConvertBackExactly)
         {
-            Vector3 value;
+            Vector3 value{};
             value.mValues[0] = 0.1f;
             value.mValues[1] = -0.0f;
             value.mValues[2] = 3.4e38f;
@@ -85,7 +85,7 @@ namespace ESM
 
         TEST(EsmQuaternionTest, shouldConvertBackFromWxyz)
         {
-            Quaternion value;
+            Quaternion value{};
             value.mValues[0] = 0.5f;
             value.mValues[1] = -0.5f;
             value.mValues[2] = 0.25f;

@@ -8,7 +8,7 @@
 #include <limits>
 #include <optional>
 
-#include <glm/vec4.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <osg/Vec3f>
 #include <osg/Vec4f>
 

@@ -432,7 +432,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     page.mProxy = new RefIdTypeProxyModel(type);
     page.mTable = new Table(getUniversalId(), page.mBottom->canCreateAndDelete(), mSorting, mDocument, page.mProxy);
     page.mWidget = new QWidget(mPageStack);
-    QVBoxLayout* pageLayout = new QVBoxLayout(page.mWidget);
+    auto* pageLayout = new QVBoxLayout(page.mWidget);
     pageLayout->setContentsMargins(0, 0, 0, 0);
     pageLayout->setSpacing(getToolbarSpacing());
     pageLayout->addWidget(new TableToolbar(*page.mTable, getSettingsActions(), page.mWidget));

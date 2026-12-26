@@ -8,7 +8,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <numbers>
 #include <random>
@@ -16,24 +15,21 @@
 
 #include <gtest/gtest.h>
 
-#include <glm/gtc/matrix_transform.hpp>
+#include <glm/ext/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <glm/gtc/type_ptr.hpp>
 #include <osg/Matrixf>
 #include <osg/Quat>
 #include <osg/Vec2f>
 #include <osg/Vec2i>
 #include <osg/Vec3f>
-#include <osg/Vec4f>
 
 #include <components/misc/convert.hpp>
-#include <components/misc/glmcompare.hpp>
+#include <components/misc/glmcompare.hpp> // IWYU pragma: keep: glm's operator<=>, which the comparisons call
 #include <components/misc/math.hpp>
 
 namespace
 {
     using Misc::Convert::toGlm;
-    using Misc::Convert::toOsg;
 
     constexpr float eps = 1e-5f;
 

@@ -16,6 +16,8 @@ Checks:
   - '-bugprone-throwing-static-initialization'
   # Blind to `Crash::contract` and gtest's `ASSERT_TRUE`.
   - '-bugprone-unchecked-optional-access'
+  # A seed fixed on purpose, so two runs draw the same world (`--random-seed`) and a test the same cases.
+  - '-bugprone-random-generator-seed'
 
   - 'performance-*'
   # `std::endl` is style.

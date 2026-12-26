@@ -155,7 +155,7 @@ void CSVRender::UnpagedWorldspaceWidget::selectAll(std::int32_t elementMask)
 
 void CSVRender::UnpagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t elementMask)
 {
-    if (!(elementMask & Mask_Reference))
+    if (!(static_cast<std::uint32_t>(elementMask) & Mask_Reference))
         return;
 
     std::set<std::string> ids;
