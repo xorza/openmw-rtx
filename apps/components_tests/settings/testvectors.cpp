@@ -1,15 +1,15 @@
-#include "components/misc/strings/conversion.hpp"
-#include "components/settings/parser.hpp"
-#include "components/settings/sanitizerimpl.hpp"
-#include "components/settings/settings.hpp"
-#include "components/settings/values.hpp"
-
-#include <gtest/gtest.h>
-
 #include <array>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+
+#include <gtest/gtest.h>
+
+#include <components/misc/strings/conversion.hpp>
+#include <components/settings/parser.hpp>
+#include <components/settings/sanitizerimpl.hpp>
+#include <components/settings/settings.hpp>
+#include <components/settings/values.hpp>
 
 #ifndef OPENMW_PROJECT_SOURCE_DIR
 #define OPENMW_PROJECT_SOURCE_DIR "."

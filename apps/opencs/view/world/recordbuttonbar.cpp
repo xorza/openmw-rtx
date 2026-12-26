@@ -17,8 +17,8 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/misc/scalableicon.hpp>
 
-#include "../world/tabletoolbar.hpp"
 #include "tablebottombox.hpp"
+#include "tabletoolbar.hpp"
 
 void CSVWorld::RecordButtonBar::updateModificationButtons()
 {

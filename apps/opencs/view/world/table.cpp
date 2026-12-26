@@ -251,11 +251,11 @@ void CSVWorld::Table::mouseDoubleClickEvent(QMouseEvent* event)
     }
 }
 
-int CSVWorld::Table::heightForWholeRows(int availableHeight) const
+std::int32_t CSVWorld::Table::heightForWholeRows(std::int32_t availableHeight) const
 {
-    const int headerHeight = horizontalHeader()->isHidden() ? 0 : horizontalHeader()->height();
-    const int occupiedHeight = 2 * frameWidth() + headerHeight + horizontalScrollBar()->sizeHint().height();
-    const int viewportHeight = std::max(0, availableHeight - occupiedHeight);
+    const std::int32_t headerHeight = horizontalHeader()->isHidden() ? 0 : horizontalHeader()->height();
+    const std::int32_t occupiedHeight = 2 * frameWidth() + headerHeight + horizontalScrollBar()->sizeHint().height();
+    const std::int32_t viewportHeight = std::max(0, availableHeight - occupiedHeight);
     return availableHeight - viewportHeight % verticalHeader()->defaultSectionSize();
 }
 
@@ -264,20 +264,20 @@ void CSVWorld::Table::alignHorizontalScroll()
     if (horizontalScrollMode() != QAbstractItemView::ScrollPerItem)
         return;
 
-    const int targetIndex = horizontalScrollBar()->value();
-    int visibleIndex = 0;
+    const std::int32_t targetIndex = horizontalScrollBar()->value();
+    std::int32_t visibleIndex = 0;
     QHeaderView* header = horizontalHeader();
 
-    for (int visual = 0; visual < header->count(); ++visual)
+    for (std::int32_t visual = 0; visual < header->count(); ++visual)
     {
-        const int column = header->logicalIndex(visual);
+        const std::int32_t column = header->logicalIndex(visual);
         if (isColumnHidden(column))
             continue;
 
         if (visibleIndex == targetIndex)
         {
             // Keep the first column whole instead of aligning the last column to the right edge.
-            const int previousOffset = header->offset();
+            const std::int32_t previousOffset = header->offset();
             header->setOffset(header->sectionPosition(column));
             if (header->offset() != previousOffset)
                 viewport()->update();
@@ -530,7 +530,7 @@ void CSVWorld::Table::updateActions(const QModelIndexList& rows)
     bool canPreview = false;
     if (single)
     {
-        const int row = mProxyModel->mapToSource(rows.front()).row();
+        const std::int32_t row = mProxyModel->mapToSource(rows.front()).row();
 
         if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_View)
         {
@@ -538,7 +538,7 @@ void CSVWorld::Table::updateActions(const QModelIndexList& rows)
             if (id.getType() != CSMWorld::UniversalId::Type_None)
             {
                 auto& cells = mDocument.getData().getCells();
-                const int index = cells.searchId(ESM::RefId::stringRefId(id.getId()));
+                const std::int32_t index = cells.searchId(ESM::RefId::stringRefId(id.getId()));
                 canView = index == -1 || !cells.getRecord(index).isDeleted();
             }
         }
@@ -546,7 +546,7 @@ void CSVWorld::Table::updateActions(const QModelIndexList& rows)
         if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Preview)
         {
             const CSMWorld::UniversalId id = getUniversalId(rows.front().row());
-            const int stateColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
+            const std::int32_t stateColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Modification);
             bool isLevelledList = id.getType() == CSMWorld::UniversalId::Type_ItemLevelledList;
             auto recordState = static_cast<CSMWorld::RecordBase::State>(mModel->getData(row, stateColumn).toInt());
             canPreview = !isLevelledList && recordState != CSMWorld::RecordBase::State_Deleted;
@@ -561,7 +561,7 @@ QList<QAction*> CSVWorld::Table::rowActions() const
 {
     QList<QAction*> actions = { mCreateAction, mEditAction, mDeleteAction, mRevertAction, mCloneAction };
 
-    const int features = mModel->getFeatures();
+    const std::int32_t features = mModel->getFeatures();
     actions.push_back(features & CSMWorld::IdTableBase::Feature_Preview ? mPreviewAction : nullptr);
     actions.push_back(features & CSMWorld::IdTableBase::Feature_View ? mViewAction : nullptr);
 

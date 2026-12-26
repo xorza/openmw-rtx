@@ -1,12 +1,12 @@
+#include <array>
+#include <cstring>
+
+#include <gtest/gtest.h>
+
 #include <components/esm/quaternion.hpp>
 #include <components/esm/util.hpp>
 #include <components/esm/vector3.hpp>
 #include <components/esm3/loadcell.hpp>
-
-#include <gtest/gtest.h>
-
-#include <array>
-#include <cstring>
 
 namespace ESM
 {

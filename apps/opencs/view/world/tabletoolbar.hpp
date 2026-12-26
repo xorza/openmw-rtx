@@ -1,5 +1,6 @@
-#ifndef CSV_WORLD_TABLETOOLBAR_H
-#define CSV_WORLD_TABLETOOLBAR_H
+#pragma once
+
+#include <cstdint>
 
 #include <QList>
 #include <QWidget>
@@ -15,10 +16,8 @@ namespace CSVWorld
         Q_OBJECT
 
     public:
-        static constexpr int sButtonSize = 26;
+        static constexpr std::int32_t sButtonSize = 26;
 
         TableToolbar(Table& table, const QList<QAction*>& settingsActions, QWidget* parent = nullptr);
     };
 }
-
-#endif

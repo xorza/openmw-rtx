@@ -1,10 +1,10 @@
-#include <components/fallback/fallback.hpp>
-
-#include <gtest/gtest.h>
-
 #include <array>
 #include <map>
 #include <string>
+
+#include <gtest/gtest.h>
+
+#include <components/fallback/fallback.hpp>
 
 namespace Fallback
 {

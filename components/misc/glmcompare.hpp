@@ -1,9 +1,8 @@
-#ifndef OPENMW_COMPONENTS_MISC_GLMCOMPARE_H
-#define OPENMW_COMPONENTS_MISC_GLMCOMPARE_H
-
-#include <glm/fwd.hpp>
+#pragma once
 
 #include <compare>
+
+#include <glm/fwd.hpp>
 
 // Found by ADL, so glm vectors can key ordered containers the way osg vectors did.
 namespace glm
@@ -17,5 +16,3 @@ namespace glm
         return lhs[L - 1] <=> rhs[L - 1];
     }
 }
-
-#endif

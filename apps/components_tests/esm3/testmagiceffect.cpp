@@ -1,8 +1,9 @@
-#include <components/esm3/loadmgef.hpp>
+#include <array>
+#include <cstdint>
 
 #include <gtest/gtest.h>
 
-#include <array>
+#include <components/esm3/loadmgef.hpp>
 
 namespace ESM
 {
@@ -15,7 +16,7 @@ namespace ESM
             return { value.x, value.y, value.z, value.w };
         }
 
-        MagicEffect makeEffect(int red, int green, int blue, int flags)
+        MagicEffect makeEffect(std::int32_t red, std::int32_t green, std::int32_t blue, std::int32_t flags)
         {
             MagicEffect effect;
             effect.blank();
@@ -39,7 +40,8 @@ namespace ESM
 
         TEST(Esm3MagicEffectGetColorTest, otherFlagsShouldNotAffectColour)
         {
-            const int flags = MagicEffect::AllowSpellmaking | MagicEffect::AllowEnchanting | MagicEffect::Harmful;
+            const std::int32_t flags
+                = MagicEffect::AllowSpellmaking | MagicEffect::AllowEnchanting | MagicEffect::Harmful;
             EXPECT_EQ(components(makeEffect(10, 20, 30, flags).getColor()),
                 (std::array{ 10 / 255.0f, 20 / 255.0f, 30 / 255.0f, 1.0f }));
         }

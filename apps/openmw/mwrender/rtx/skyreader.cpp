@@ -43,8 +43,7 @@ namespace MWRender
             // as the water's albedo that share would turn a clear noon's sea a muddy grey and undo the
             // pairing `look.h` states with `WATER_EXTINCTION`.
             const glm::vec4 colour = Fallback::Map::getColour("Water_UnderwaterColor");
-            return osg::Vec3f(colour.r, colour.g, colour.b)
-                * Fallback::Map::getFloat("Water_UnderwaterColorWeight");
+            return osg::Vec3f(colour.r, colour.g, colour.b) * Fallback::Map::getFloat("Water_UnderwaterColorWeight");
         }
     }
 

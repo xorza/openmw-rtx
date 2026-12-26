@@ -1,5 +1,7 @@
 #include "tabletoolbar.hpp"
 
+#include <cstdint>
+
 #include <QAction>
 #include <QHBoxLayout>
 #include <QMenu>
@@ -13,7 +15,7 @@
 
 namespace
 {
-    void configureButton(QToolButton& button, int iconSize)
+    void configureButton(QToolButton& button, std::int32_t iconSize)
     {
         button.setIconSize(QSize(iconSize, iconSize));
         button.setFixedSize(CSVWorld::TableToolbar::sButtonSize, CSVWorld::TableToolbar::sButtonSize);
@@ -23,7 +25,7 @@ namespace
     class TableActionButton final : public QToolButton
     {
     public:
-        TableActionButton(QAction& action, int iconSize, QWidget* parent)
+        TableActionButton(QAction& action, std::int32_t iconSize, QWidget* parent)
             : QToolButton(parent)
         {
             setDefaultAction(&action);
@@ -69,7 +71,7 @@ CSVWorld::TableToolbar::TableToolbar(Table& table, const QList<QAction*>& settin
     auto* toolbar = new QHBoxLayout(this);
     toolbar->setContentsMargins(0, 0, 0, 0);
     toolbar->setSpacing(sButtonSize / 4);
-    const int iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
+    const std::int32_t iconSize = style()->pixelMetric(QStyle::PM_SmallIconSize);
 
     for (QAction* action : table.rowActions())
     {
@@ -97,6 +99,7 @@ CSVWorld::TableToolbar::TableToolbar(Table& table, const QList<QAction*>& settin
     toolbar->addWidget(settingsButton);
 
     // Include hidden buttons so selecting a row cannot make the toolbar too narrow.
-    const int buttonCount = static_cast<int>(findChildren<QToolButton*>(Qt::FindDirectChildrenOnly).size());
+    const std::int32_t buttonCount
+        = static_cast<std::int32_t>(findChildren<QToolButton*>(Qt::FindDirectChildrenOnly).size());
     setMinimumWidth(buttonCount * sButtonSize + (buttonCount - 1) * toolbar->spacing());
 }
