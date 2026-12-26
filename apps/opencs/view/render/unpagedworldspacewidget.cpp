@@ -1,6 +1,7 @@
 #include "unpagedworldspacewidget.hpp"
 
 #include <cstdint>
+#include <set>
 #include <sstream>
 #include <utility>
 
@@ -154,7 +155,16 @@ void CSVRender::UnpagedWorldspaceWidget::selectAll(std::int32_t elementMask)
 
 void CSVRender::UnpagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t elementMask)
 {
-    mCell->selectAllWithSameParentId(elementMask);
+    if (!(static_cast<std::uint32_t>(elementMask) & Mask_Reference))
+        return;
+
+    std::set<std::string> ids;
+    mCell->collectSelectedParentIds(ids);
+    if (ids.empty())
+        return;
+
+    mCell->selectAllWithParentIds(ids);
+    mSelectionMarker->updateSelectionMarker();
     flagAsModified();
 }
 

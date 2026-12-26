@@ -70,6 +70,7 @@ namespace CSVDoc
         QMainWindow mSubViewWindow;
         GlobalDebugProfileMenu* mGlobalDebugProfileMenu{};
         QScrollArea* mScroll;
+        std::int32_t mStartupWidth;
         std::optional<SeparatorResize> mSeparatorResize;
         std::int32_t mManualMinimumWidth = 0;
         std::int32_t mManualExtraWidth = 0;

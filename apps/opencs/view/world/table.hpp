@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include <QList>
+
 #include <apps/opencs/model/world/columnbase.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
@@ -91,10 +93,20 @@ namespace CSVWorld
 
         void mouseMoveEvent(QMouseEvent* event) override;
 
+        void updateActions();
+
+        void updateActions(const QModelIndexList& rows);
+
+        std::vector<std::string> getSelectedIds(const QModelIndexList& selectedRows) const;
+
+        void alignHorizontalScroll();
+
     protected:
         void mouseDoubleClickEvent(QMouseEvent* event) override;
 
     public:
+        static constexpr std::int32_t sRowHeight = 24;
+
         Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
             CSMWorld::IdTableProxyModel* proxyModel = nullptr);
         ///< \param createAndDelete Allow creation and deletion of records.
@@ -104,6 +116,12 @@ namespace CSVWorld
         // Hides the base's member on purpose: it is called through the derived type.
         // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
         virtual void setEditLock(bool locked);
+
+        std::int32_t heightForWholeRows(std::int32_t availableHeight) const;
+
+        QList<QAction*> rowActions() const;
+
+        QAction* helpAction() const;
 
         CSMWorld::UniversalId getUniversalId(std::int32_t row) const;
 
@@ -180,7 +198,7 @@ namespace CSVWorld
 
         void dataChangedEvent(const QModelIndex& topLeft, const QModelIndex& bottomRight);
 
-        void jumpAfterModChanged(std::int32_t state);
+        void jumpAfterModChanged(bool enabled);
 
         void queuedScrollTo(std::int32_t row);
     };

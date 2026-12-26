@@ -6,8 +6,12 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <glm/vec2.hpp>
+#include <glm/vec3.hpp>
 
 #include <components/debug/debuglog.hpp>
 #include <components/detournavigator/collisionshapetype.hpp>
@@ -116,13 +120,13 @@ namespace Settings
     }
 
     template <>
-    inline constexpr SettingValueType getSettingValueType<osg::Vec2f>()
+    inline constexpr SettingValueType getSettingValueType<glm::vec2>()
     {
         return SettingValueType::Vec2f;
     }
 
     template <>
-    inline constexpr SettingValueType getSettingValueType<osg::Vec3f>()
+    inline constexpr SettingValueType getSettingValueType<glm::vec3>()
     {
         return SettingValueType::Vec3f;
     }
@@ -419,12 +423,11 @@ namespace Settings
                     }
                     return stream;
                 }
-                else if constexpr (requires { T::num_components; })
+                else if constexpr (std::is_same_v<T, glm::vec2> || std::is_same_v<T, glm::vec3>)
                 {
-                    // Vector types have no operator<< of their own. <osg/io_utils>
-                    // supplies one, but pulling a rendering library into the settings
-                    // headers for the sake of one warning message is not worth it.
-                    for (std::int32_t i = 0; i < T::num_components; ++i)
+                    // Written by hand, as Manager::setVector2/3 write them, rather than pulling
+                    // <components/misc/glmio.hpp> into every settings header.
+                    for (glm::length_t i = 0; i < T::length(); ++i)
                     {
                         if (i != 0)
                             stream << ' ';

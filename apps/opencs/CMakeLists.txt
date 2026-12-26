@@ -374,6 +374,7 @@ target_sources(
         view/world/tableheadermouseeventhandler.cpp
         view/world/tablesubview.cpp
         view/world/tablesubviewbase.cpp
+        view/world/tabletoolbar.cpp
         view/world/util.cpp
         view/world/vartypedelegate.cpp
     PUBLIC
@@ -508,6 +509,7 @@ target_sources(
                 view/world/tableheadermouseeventhandler.hpp
                 view/world/tablesubview.hpp
                 view/world/tablesubviewbase.hpp
+                view/world/tabletoolbar.hpp
                 view/world/util.hpp
                 view/world/vartypedelegate.hpp
 )

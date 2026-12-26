@@ -19,6 +19,7 @@
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loaddoor.hpp>
 #include <components/esm3/loadingr.hpp>
+#include <components/esm3/loadland.hpp>
 #include <components/esm3/loadligh.hpp>
 #include <components/esm3/loadlock.hpp>
 #include <components/esm3/loadltex.hpp>
@@ -145,7 +146,7 @@ namespace MWRender
             layers.push_back(Rtx::PreparationLayer{
                 .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) });
         };
-        add(VFS::Path::NormalizedView("_land_default.dds"));
+        add(ESM::Land::sDefaultTexture);
         for (const auto& [id, path] : store.get<ESM::LandTexture>())
             add(path.getNormalized());
 

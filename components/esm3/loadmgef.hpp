@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Vec4>
+#include <glm/vec4.hpp>
 
 #include <components/esm/defs.hpp>
 #include <components/esm/path.hpp>
@@ -109,7 +109,7 @@ namespace ESM
         /// Set record to default state (does not touch the ID/index).
         void blank();
 
-        osg::Vec4f getColor() const;
+        glm::vec4 getColor() const;
 
         static const StringRefId WaterBreathing;
         static const StringRefId SwiftSwim;

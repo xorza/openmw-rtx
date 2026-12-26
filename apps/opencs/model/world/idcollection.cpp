@@ -150,6 +150,16 @@ namespace CSMWorld
         insertRecord(std::move(record2), getAppendIndex(id, type), type);
     }
 
+    void IdCollection<ESM::LandTexture>::appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type)
+    {
+        if (record->isModified())
+        {
+            const auto& landTexture = static_cast<Record<ESM::LandTexture>&>(*record).get();
+            mIndices.emplace(std::make_pair(-1, landTexture.mIndex), landTexture.mId);
+        }
+        BaseIdCollection<ESM::LandTexture>::appendRecord(std::move(record), type);
+    }
+
     void IdCollection<ESM::LandTexture>::removeRows(std::int32_t index, std::int32_t count)
     {
         for (std::int32_t row = index; row < index + count; ++row)

@@ -4,6 +4,7 @@
 
 #include <apps/openmw/mwworld/cell.hpp>
 #include <components/fallback/fallback.hpp>
+#include <components/misc/convert.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
 
@@ -15,7 +16,7 @@ namespace MWRender
         , mUnderwaterFogStart(0.f)
         , mUnderwaterFogEnd(std::numeric_limits<float>::max())
         , mFogColor(osg::Vec4f())
-        , mUnderwaterColor(Fallback::Map::getColour("Water_UnderwaterColor"))
+        , mUnderwaterColor(Misc::Convert::toOsg(Fallback::Map::getColour("Water_UnderwaterColor")))
         , mUnderwaterWeight(Fallback::Map::getFloat("Water_UnderwaterColorWeight"))
         , mUnderwaterIndoorFog(Fallback::Map::getFloat("Water_UnderwaterIndoorFog"))
     {

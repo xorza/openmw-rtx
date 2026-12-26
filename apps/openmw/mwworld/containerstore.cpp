@@ -670,6 +670,9 @@ std::int32_t MWWorld::ContainerStore::remove(
 
 bool MWWorld::ContainerStore::hasVisibleItems() const
 {
+    // We can't know if it has visible items before resolution
+    if (!mResolved)
+        return true;
     for (const auto&& iter : *this)
     {
         if (iter.getClass().showsInInventory(iter))
