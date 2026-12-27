@@ -20,6 +20,7 @@ from omw import (
     integration,
     kernels,
     lint,
+    libraries,
     listing,
     noise,
     package,
@@ -158,16 +159,17 @@ def _remote(build: Build, args: list[str]) -> int:
 
 def _build(build: Build, args: list[str]) -> int:
     """The files changed against `HEAD` formatted first, and not the whole tree, whose 4.6 s came to every build;
-    not on CI, whose checks job checks the whole tree once. After the build, `listing.check`."""
+    not on CI, whose checks job checks the whole tree once. After the build, `listing.check`, and
+    after a whole one `libraries.check`."""
     changed = [] if CI else formatting.changed_files()
     if changed and formatting.format_files(changed) != 0:
         return 1
     targets = [arg for arg in args if arg != "--without-device"]
     if targets:
         build.build(targets)
-    else:
-        build.build_default(without_device="--without-device" in args)
-    return listing.check(build)
+        return listing.check(build)
+    build.build_default(without_device="--without-device" in args)
+    return listing.check(build) or libraries.check(build)
 
 
 @dataclass(frozen=True)

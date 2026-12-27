@@ -1,5 +1,5 @@
 # Upstream's components, one library: its folders include each other in one cycle, so none is a library
-# of its own. The ray tracer's core stands apart in `rtx/`, a library a layer, and MyGUI's backend on it
+# of its own. The ray tracer's core stands apart in `rtx/`, a library a folder, and MyGUI's backend on it
 # above the core.
 
 # What the version states, configured once but for what Git answers, which `get-version`
@@ -1809,14 +1809,36 @@ target_sources(
 )
 target_link_libraries(openmw-graphite PUBLIC Qt::Widgets PRIVATE Qt::Svg)
 
+# The settings store the ray tracer's choices as its own types, whose two libraries stand below this one.
+include("${PROJECT_SOURCE_DIR}/cmake/RtxLibraries.cmake")
+target_link_libraries(
+    openmw-components
+    PUBLIC
+        openmw-rtx-options
+        openmw-rtx-shaders
+)
+openmw_rtx_record_library(
+    openmw-components
+    ""
+    openmw-rtx-options
+    openmw-rtx-shaders
+)
+
 add_subdirectory(rtx)
 
 # MyGUI's backend on the ray tracer's renderer: above the core, which it draws through, where
 # `openmw-components` is below it.
-add_library(openmw-myguirtx STATIC)
-target_sources(
+openmw_rtx_library(
     openmw-myguirtx
-    PRIVATE
+    FOLDER components/myguirtx
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-renderer
+    SOURCES
         myguirtx/additivelayer.cpp
         myguirtx/mirrortexture.cpp
         myguirtx/paintedmirror.cpp
@@ -1824,17 +1846,12 @@ target_sources(
         myguirtx/sharedtexture.cpp
         myguirtx/slottexture.cpp
         myguirtx/texture.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            BASE_DIRS
-                "${PROJECT_SOURCE_DIR}"
-            FILES
-                myguirtx/additivelayer.hpp
-                myguirtx/mirrortexture.hpp
-                myguirtx/paintedmirror.hpp
-                myguirtx/rendermanager.hpp
-                myguirtx/sharedtexture.hpp
-                myguirtx/slottexture.hpp
-                myguirtx/texture.hpp
+    HEADERS
+        myguirtx/additivelayer.hpp
+        myguirtx/mirrortexture.hpp
+        myguirtx/paintedmirror.hpp
+        myguirtx/rendermanager.hpp
+        myguirtx/sharedtexture.hpp
+        myguirtx/slottexture.hpp
+        myguirtx/texture.hpp
 )
-target_link_libraries(openmw-myguirtx PUBLIC openmw-rtx-renderer)

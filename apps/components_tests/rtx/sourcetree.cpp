@@ -612,120 +612,121 @@ namespace Rtx
             EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
         }
 
-        /// One library's or program's folders in the order they may include each other, or those of one of its
-        /// folders: a folder includes only the folders before it, and a folder inside one of them is a part of it,
-        /// which the two may both reach into unless an order of its own says otherwise. `""` is a file straight
-        /// under the root, which the tree spells from the source root.
-        struct FolderOrder
+        /// A library of the ray tracer: its target, its folder from the tree's root, and the targets it depends on.
+        struct Library
         {
-            std::string_view mRoot;
-            std::vector<std::string_view> mOrder;
+            std::string mTarget;
+            std::string mFolder;
+            std::vector<std::string> mDepends;
         };
 
-        const std::array<FolderOrder, 9> sFolderOrders{
-            FolderOrder{ "components/rtx",
-                { "shaders", "common", "options", "containers", "threads", "image", "scene", "preprocess", "residency",
-                    "frame", "world", "renderer", "mirror", "prepare", "environment", "view", "tables" } },
-            FolderOrder{ "components/rtxvulkan",
-                { "shaders", "spirv", "device", "pipeline", "frame", "texture", "scene", "denoise", "trace", "upscale",
-                    "present", "display", "gui", "" } },
-            FolderOrder{ "components/myguirtx", { "" } },
-            FolderOrder{ "components/contentstore", { "" } },
-            FolderOrder{ "apps/openmw/mwrender/rtx", { "" } },
-            FolderOrder{ "apps/rtxtool", { "instruments", "model", "" } },
-            FolderOrder{ "apps/rtxbuild", { "" } },
-            // What a device is and how it is asked, what it holds, what it runs, and what it says of itself.
-            // `device.cpp` stands over the four, though the header everything includes is the first folder's: it
-            // makes the parts of all of them.
-            FolderOrder{ "components/rtxvulkan/device", { "bringup", "memory", "queue", "diagnostics", "" } },
-            // The cell ring by the thread that owns a file: the reader's, the hand-over, the frame's.
-            FolderOrder{ "components/rtx/mirror/cells", { "read", "supply", "" } },
-        };
-
-        /// A folder and one it includes nothing of, where no order says so: the two stand in one layer, or the
-        /// second is another program's.
-        struct Fence
+        /// The graph as CMake wrote it (`cmake/RtxLibraries.cmake`), a line a library: its target, its folder, its
+        /// archive, and what it depends on. Without the ones that name no folder, whose includes nothing here holds.
+        std::vector<Library> readLibraries()
         {
-            std::string_view mFolder;
-            std::string_view mNever;
-            std::string_view mWhy;
-        };
-
-        constexpr std::array<Fence, 3> sFences{
-            Fence{ "components/rtx/mirror/templates", "components/rtx/mirror/cells/",
-                "a model's template is read with no world around it" },
-            Fence{ "components/rtx/prepare", "components/rtx/mirror/cells/",
-                "the loading screen's walk reads templates and no cell" },
-            Fence{ "apps/rtxtool/instruments", "apps/openmw/", "an instrument knows no world" },
-        };
-
-        /// **The backend reaches into the core up to the renderer and no further**: what the core makes after
-        /// it — the walk of the game's graph, the content's preparation, the sky read from the content, the
-        /// pictures away from the eye — is the game side's, and a backend is handed what they made.
-        constexpr std::string_view sBackendReachesUpTo = "renderer";
-
-        /// The folder under an order's root that a path stands in: the first of its names, or
-        /// `""` for a file straight under the root.
-        std::string topFolderOf(const std::filesystem::path& relative)
-        {
-            const auto first = relative.begin();
-            return std::next(first) == relative.end() ? std::string() : first->string();
+            std::vector<Library> libraries;
+            std::ifstream in{ std::filesystem::path(OPENMW_RTX_LIBRARIES) };
+            for (std::string line; std::getline(in, line);)
+            {
+                std::vector<std::string> fields;
+                std::istringstream split(line);
+                for (std::string field; std::getline(split, field, ';');)
+                    fields.push_back(field);
+                if (fields.size() < 2 || fields[1].empty())
+                    continue;
+                libraries.push_back(Library{ .mTarget = fields[0],
+                    .mFolder = fields[1],
+                    .mDepends = std::vector<std::string>(
+                        fields.begin() + std::min<std::ptrdiff_t>(3, std::ssize(fields)), fields.end()) });
+            }
+            return libraries;
         }
 
-        const FolderOrder& orderOf(const std::string_view root)
+        /// The library a file or header at `path`, from the tree's root, is of: the one of the innermost folder
+        /// around it. Null in no library's.
+        const Library* libraryOf(const std::vector<Library>& libraries, const std::string_view path)
         {
-            const auto found = std::ranges::find(sFolderOrders, root, &FolderOrder::mRoot);
-            EXPECT_NE(found, sFolderOrders.end()) << root;
-            return *found;
+            const Library* innermost = nullptr;
+            for (const Library& library : libraries)
+                if (path.starts_with(library.mFolder + '/')
+                    && (innermost == nullptr || library.mFolder.size() > innermost->mFolder.size()))
+                    innermost = &library;
+            return innermost;
         }
 
-        std::optional<std::size_t> rankIn(const FolderOrder& order, const std::string_view folder)
+        bool isCpp(const std::filesystem::path& file)
         {
-            const auto at = std::ranges::find(order.mOrder, folder);
-            if (at == order.mOrder.end())
-                return std::nullopt;
-            return static_cast<std::size_t>(at - order.mOrder.begin());
+            // The headers GLSL reads as well are `.h`, and include across folders as any header does.
+            return file.extension() == ".cpp" || file.extension() == ".hpp" || file.extension() == ".h";
         }
 
-        /// **A folder includes only the folders before it**, which is what the folders are: a layer
-        /// each, so that what a file may reach is read off where it stands. A quoted include names a
-        /// header of the file's own folder, and any other is spelled from the root, so the direction
-        /// is read off every line that crosses a folder. Every folder an order names stands in its
-        /// root, and the backend reaches into the core no further than `sBackendReachesUpTo`.
-        TEST_F(RtxSourceTreeTest, everyFolderIncludesOnlyTheFoldersBeforeIt)
+        /// **A library includes only from the libraries it names, and names only those it includes from**, so what a
+        /// file may reach is read off the one list of its folder, and the list says what is so. As `gn check` holds a
+        /// target to its `deps`; the linker holds none of it (`cmake/RtxLibraries.cmake`).
+        TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse)
         {
-            const FolderOrder& core = orderOf("components/rtx");
-            const std::optional<std::size_t> coreReach = rankIn(core, sBackendReachesUpTo);
-            ASSERT_TRUE(coreReach.has_value());
+            const std::vector<Library> libraries = readLibraries();
+            ASSERT_FALSE(libraries.empty()) << "the build wrote no `rtxlibraries.txt`";
 
             std::vector<std::string> found;
-            for (const FolderOrder& order : sFolderOrders)
-            {
-                const std::filesystem::path root = sRoot / order.mRoot;
-                const std::string rooted = std::string(order.mRoot) + '/';
-
-                std::set<std::string, std::less<>> met;
+            std::map<const Library*, std::set<std::string, std::less<>>> used;
+            for (const std::filesystem::path& root : { sCore, sBackend, sRoot / "components" / "myguirtx" })
                 for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
-                    const std::string folder = topFolderOf(file.lexically_relative(root));
-                    met.insert(folder);
-                    // The headers GLSL reads as well are `.h`, and include across folders as any header does.
-                    if (file.extension() != ".cpp" && file.extension() != ".hpp" && file.extension() != ".h")
+                    if (!isCpp(file))
                         continue;
-
                     const std::string relative = genericName(file.lexically_relative(sRoot));
-                    const std::optional<std::size_t> from = rankIn(order, folder);
-                    if (!from.has_value())
+                    const Library* const from = libraryOf(libraries, relative);
+                    if (from == nullptr)
                     {
-                        found.push_back(relative + ": its folder is in no order — name it in `sFolderOrders`");
+                        found.push_back(relative + ": its folder is no library's");
                         continue;
                     }
 
                     for (const std::string& line : sTree->linesOf(file))
                     {
                         const std::optional<Included> included = includedBy(line);
+                        if (!included.has_value() || included->mQuoted)
+                            continue;
+                        const Library* const to = libraryOf(libraries, included->mPath);
+                        if (to == nullptr || to == from)
+                            continue;
+                        used[from].insert(to->mTarget);
+                        if (std::ranges::find(from->mDepends, to->mTarget) == from->mDepends.end())
+                            found.push_back(std::format("{}: <{}> is of {}, which {} does not depend on", relative,
+                                included->mPath, to->mTarget, from->mTarget));
+                    }
+                }
+
+            for (const Library& library : libraries)
+                for (const std::string& named : library.mDepends)
+                    if (std::ranges::find(libraries, named, &Library::mTarget) != libraries.end()
+                        && !used[&library].contains(named))
+                        found.push_back(library.mTarget + ": depends on " + named + ", which it includes nothing from");
+
+            EXPECT_TRUE(found.empty()) << joined(found);
+        }
+
+        /// **A quoted include names a header of the file's own folder and any other is spelled from the root**, so
+        /// the direction is read off every line that crosses a folder. And nothing under `components/` includes a
+        /// program's header.
+        TEST_F(RtxSourceTreeTest, anIncludeIsQuotedInItsOwnFolderAndSpelledFromTheRootOutsideIt)
+        {
+            std::vector<std::string> found;
+            std::size_t includes = 0;
+            for (const std::filesystem::path& root : sForkCode)
+                for (const std::filesystem::path& file : sTree->filesUnder(root))
+                {
+                    if (!isCpp(file))
+                        continue;
+                    const std::string relative = genericName(file.lexically_relative(sRoot));
+                    const std::string folder = genericName(file.parent_path().lexically_relative(sRoot));
+                    for (const std::string& line : sTree->linesOf(file))
+                    {
+                        const std::optional<Included> included = includedBy(line);
                         if (!included.has_value())
                             continue;
+                        ++includes;
 
                         if (included->mQuoted)
                         {
@@ -733,129 +734,37 @@ namespace Rtx
                                 || !std::filesystem::exists(file.parent_path() / included->mPath))
                                 found.push_back(relative + ": \"" + included->mPath
                                     + "\" is not in its own folder — spell it from the root");
-                            continue;
                         }
-
-                        if (order.mRoot.starts_with("components/") && included->mPath.starts_with("apps/"))
-                        {
+                        else if (relative.starts_with("components/") && included->mPath.starts_with("apps/"))
                             found.push_back(relative + ": <" + included->mPath + "> is the game's or a program's");
-                            continue;
-                        }
-
-                        if (order.mRoot == "components/rtxvulkan" && included->mPath.starts_with("components/rtx/"))
-                        {
-                            const std::string target = topFolderOf(included->mPath.substr(core.mRoot.size() + 1));
-                            const std::optional<std::size_t> to = rankIn(core, target);
-                            if (!to.has_value() || *to > *coreReach)
-                                found.push_back(relative + ": <" + included->mPath + "> is past the core's `"
-                                    + std::string(sBackendReachesUpTo) + "/`, which the backend reaches no further");
-                            continue;
-                        }
-
-                        if (!included->mPath.starts_with(rooted))
-                            continue;
-
-                        if (std::filesystem::path(included->mPath).parent_path()
-                            == file.parent_path().lexically_relative(sRoot))
+                        else if (genericName(std::filesystem::path(included->mPath).parent_path()) == folder)
                             found.push_back(relative + ": <" + included->mPath
                                 + "> is in its own folder — quote it among the folder's own");
-
-                        const std::string target = topFolderOf(included->mPath.substr(rooted.size()));
-                        const std::optional<std::size_t> to = rankIn(order, target);
-                        if (!to.has_value())
-                            found.push_back(relative + ": <" + included->mPath + "> is in no folder of the order");
-                        else if (target != folder && *to > *from)
-                            found.push_back(std::format(
-                                "{}: <{}> comes after `{}/` — move the file where what it includes allows, or split it",
-                                relative, included->mPath, folder));
                     }
                 }
 
-                for (const std::string_view folder : order.mOrder)
-                    if (!met.contains(folder))
-                        found.push_back(std::string(order.mRoot) + ": `" + std::string(folder)
-                            + "` is in the order and holds no file — drop it");
-            }
-
-            // A folder under an order of its own is walked by its library's too, and a line both refuse is said once.
-            std::ranges::sort(found);
-            found.erase(std::ranges::unique(found).begin(), found.end());
+            EXPECT_GT(includes, 0u);
             EXPECT_TRUE(found.empty()) << joined(found);
         }
 
-        /// **A fenced folder includes nothing past its fence** (`sFences`): what the folders' order cannot say,
-        /// since a folder beside another in one layer may include it. Read off the lines of the folder's own
-        /// files, as the order is.
-        TEST_F(RtxSourceTreeTest, aFencedFolderIncludesNothingPastItsFence)
+        /// **An instrument of the harness's knows no world**: it includes nothing of the game's, and of the harness
+        /// its own folder alone. The harness's folders are no libraries yet, so this is asked of its includes.
+        TEST_F(RtxSourceTreeTest, anInstrumentKnowsNoWorld)
         {
             std::vector<std::string> found;
-            for (const Fence& fence : sFences)
-            {
-                std::size_t includes = 0;
-                for (const std::filesystem::path& file : sTree->filesUnder(sRoot / fence.mFolder))
-                    for (const std::string& line : sTree->linesOf(file))
-                    {
-                        const std::optional<Included> included = includedBy(line);
-                        if (!included.has_value())
-                            continue;
-                        ++includes;
-                        if (!included->mQuoted && included->mPath.starts_with(fence.mNever))
-                            found.push_back(std::format("{}: <{}> — {}", genericName(file.lexically_relative(sRoot)),
-                                included->mPath, fence.mWhy));
-                    }
-                EXPECT_GT(includes, 0u) << fence.mFolder << " includes nothing, so its fence matches nothing";
-            }
-
+            std::size_t includes = 0;
+            for (const std::filesystem::path& file : sTree->filesUnder(sRoot / "apps" / "rtxtool" / "instruments"))
+                for (const std::string& line : sTree->linesOf(file))
+                {
+                    const std::optional<Included> included = includedBy(line);
+                    if (!included.has_value())
+                        continue;
+                    ++includes;
+                    if (!included->mQuoted && included->mPath.starts_with("apps/"))
+                        found.push_back(genericName(file.lexically_relative(sRoot)) + ": <" + included->mPath + '>');
+                }
+            EXPECT_GT(includes, 0u);
             EXPECT_TRUE(found.empty()) << joined(found);
-        }
-
-        /// The folders a `docs/architecture.md` table names, in its order: the first column of each row of the
-        /// `table`th table whose header's first cell is `folder`, each name's backticks and trailing slash off.
-        std::vector<std::string> documentedFolders(SourceTree& tree, const std::size_t table)
-        {
-            std::vector<std::string> folders;
-            std::size_t met = 0;
-            bool inside = false;
-            for (const std::string& line : tree.linesOf(sRoot / "docs" / "architecture.md"))
-            {
-                if (!line.starts_with('|'))
-                {
-                    inside = false;
-                    continue;
-                }
-                const std::size_t cellEnd = line.find('|', 1);
-                std::string cell = line.substr(1, cellEnd == std::string::npos ? std::string::npos : cellEnd - 1);
-                cell.erase(0, skipSpace(cell, 0));
-                while (!cell.empty() && std::isspace(static_cast<std::uint8_t>(cell.back())))
-                    cell.pop_back();
-                if (cell == "folder")
-                {
-                    inside = met++ == table;
-                    continue;
-                }
-                if (!inside || cell.size() < 3 || cell.front() != '`')
-                    continue;
-                std::string name = cell.substr(1, cell.find('`', 1) - 1);
-                if (name.ends_with('/'))
-                    name.pop_back();
-                folders.push_back(name);
-            }
-            return folders;
-        }
-
-        /// **`docs/architecture.md` lists the core's and the backend's folders in the order this test holds**, its
-        /// first two folder tables, every folder but the backend's root: a reader meets the layers there first.
-        TEST_F(RtxSourceTreeTest, theArchitectureListsTheFoldersInTheirOrder)
-        {
-            for (std::size_t table = 0; table < 2; ++table)
-            {
-                const FolderOrder& order = sFolderOrders[table];
-                std::vector<std::string> owed;
-                for (const std::string_view folder : order.mOrder)
-                    if (!folder.empty())
-                        owed.emplace_back(folder);
-                EXPECT_EQ(documentedFolders(*sTree, table), owed) << order.mRoot;
-            }
         }
 
         /// **A header both languages read stands with the C++ that reads it.** The core's shader

@@ -51,9 +51,9 @@ layers, who owns whom, the order a frame is computed in — and the headers hold
   owner in `rtx/`.
 - `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, and in `instruments/` what a
   measured run is taken with, none of which knows a world.
-- The core and the backend stand in folders by responsibility, in the order `architecture.md` lists: a folder includes
-  only the folders before it, and a folder inside another is a part of it. `RtxSourceTreeTest` holds the order, so a
-  folder that needs a later one is a file in the wrong folder or a file to split.
+- The core and the backend stand in folders by responsibility, a library each, which names the libraries it includes
+  from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names, so a dependency that would
+  close a cycle is a file in the wrong folder or a file to split.
 - `docs/` — the fork's design documents (`architecture.md`, `build.md`, `settings.md`, `look.md`), and dated
   measurements in `docs/research/`.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its

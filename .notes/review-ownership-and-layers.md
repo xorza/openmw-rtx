@@ -671,29 +671,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 5. One library a folder, and one statement of the graph
-
-`cmake/`, `components/rtx/CMakeLists.txt`, `components/rtxvulkan/CMakeLists.txt`, `sourcetree.cpp`,
-`docs/architecture.md`.
-
-- [ ] `openmw_rtx_library` in `cmake/RtxLibraries.cmake`; the core and the backend through it; `rtxlibraries.txt`
-      written, and handed to `components-tests` as the source root is.
-- [ ] `device/` is one library here: its folders are a cycle until batch 6.
-- [ ] **[upstream]** `components/CMakeLists.txt`: `openmw-components` links `openmw-rtx-options` and
-      `openmw-rtx-shaders`, which with `openmw-rtx-common` link nothing of it.
-- [ ] `openmw-rtx-vulkan-*` link `openmw-rtx-vulkan-api` publicly among themselves; the root links them privately, so a
-      host still meets no Vulkan type.
-- [ ] `sourcetree.cpp`: read the edges; an include outside a library's own folder must name one of its direct
-      dependencies; a dependency no include uses is a finding too. Drop the orders, the fences that the edges now say,
-      and the check of the document's order. Keep the fence of `instruments` from `apps/openmw`, until batch 8 makes it
-      a library.
-- [ ] `tools/omw/libraries.py`, beside `listing.py` and run where it is: over the archives the build made, a symbol an
-      archive leaves undefined and that only one of the fork's libraries defines must be defined within its
-      dependencies, taken transitively. Tested on listings written by hand: a call down, a call up, a symbol both
-      define. Reading every archive takes a tenth of a second.
-- [ ] `docs/architecture.md`: the two folder tables say what a folder holds, not its order; the CMake file states the
-      edges.
-
 ## Batch 6. Split the device
 
 `components/rtxvulkan/device/` and the sites that make an `Owned`. The device tests run on a card.
@@ -755,3 +732,10 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
   `preprocess` reads `residency` while `residency` reads `preprocess/texture`; the edges can.
 - **Batch 4, the stranger's ring**: its death test stays, and dies sooner than the plan said, where the ring asks the
   other extractor for the counts of a walk it is not in (`MirrorPass::getStats`).
+- **Batch 5, the graph's file**: a line carries the archive's path as well, which CMake knows and a script would guess,
+  and `openmw-components` stands in it with no folder, so the symbol check holds that `common`, `options` and `shaders`
+  call nothing of it.
+- **Batch 5, the symbol check**: not on Windows, whose toolchain has no `nm`. The graph and the sources are the same
+  there, and the include test runs there.
+- **Batch 5, `openmw-rtx-vulkan-shared`**: the backend's `shaders/` folder is a library too, of the headers its C++ and
+  GLSL both read, since every folder of the backend includes from it.

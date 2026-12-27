@@ -1,44 +1,14 @@
-# The ray tracer's API-neutral core: one library a layer, in the order `docs/architecture.md` lists them,
-# each linking the one before it. What refuses a file that reaches a later layer is `RtxSourceTreeTest`, by its
-# includes: a call up links under lld, which reads the archives in any order. No graphics API is on these
-# libraries' include path; the Vulkan backend is its own, `components/rtxvulkan`. `shaders/` holds what C++ and
-# GLSL share, headers alone.
+# The ray tracer's API-neutral core: one library a folder, each naming the libraries it includes from
+# (`cmake/RtxLibraries.cmake`). No graphics API is on these libraries' include path; the Vulkan backend is its own,
+# `components/rtxvulkan`. `shaders/` holds what C++ and GLSL share, headers alone, over OpenSceneGraph's headers for the
+# vector types `shaders/hosttypes.h` names. `openmw-components` links `options` and `shaders`, whose choices the settings
+# store, so neither they nor `common` link it.
 
-# One layer: its sources, its headers as a file set, and the layer below it.
-function(openmw_rtx_layer name below)
-    cmake_parse_arguments(PARSE_ARGV 2 layer "" "" "SOURCES;HEADERS")
-    if(layer_SOURCES)
-        add_library(openmw-rtx-${name} STATIC)
-        target_sources(
-            openmw-rtx-${name}
-            PRIVATE
-                ${layer_SOURCES}
-            PUBLIC
-                FILE_SET HEADERS
-                    BASE_DIRS
-                        "${PROJECT_SOURCE_DIR}"
-                    FILES
-                        ${layer_HEADERS}
-        )
-        target_link_libraries(openmw-rtx-${name} PUBLIC ${below})
-    else()
-        add_library(openmw-rtx-${name} INTERFACE)
-        target_sources(
-            openmw-rtx-${name}
-            INTERFACE
-                FILE_SET HEADERS
-                    BASE_DIRS
-                        "${PROJECT_SOURCE_DIR}"
-                    FILES
-                        ${layer_HEADERS}
-        )
-        target_link_libraries(openmw-rtx-${name} INTERFACE ${below})
-    endif()
-endfunction()
-
-openmw_rtx_layer(
-    shaders
-    openmw-components
+openmw_rtx_library(
+    openmw-rtx-shaders
+    FOLDER components/rtx/shaders
+    LINKS
+        OpenSceneGraph::headers
     HEADERS
         shaders/brdf.h
         shaders/camera.h
@@ -59,40 +29,64 @@ openmw_rtx_layer(
         shaders/wave.h
 )
 
-openmw_rtx_layer(
-    common
-    openmw-rtx-shaders
-    SOURCES
-        containers/bufferpool.cpp
-        containers/runs.cpp
-        containers/slotledger.cpp
+openmw_rtx_library(
+    openmw-rtx-common
+    FOLDER components/rtx/common
+    DEPENDS
+        openmw-rtx-shaders
+    LINKS
+        openmw-crash-notes
+        smhasher
     HEADERS
         common/align.hpp
         common/asserts.hpp
-        containers/bufferpool.hpp
         common/cardaddress.hpp
-        containers/classanswers.hpp
         common/clock.hpp
         common/deviceepoch.hpp
-        containers/emptying.hpp
         common/error.hpp
         common/finite.hpp
         common/halffloat.hpp
         common/holdtier.hpp
         common/index.hpp
-        threads/job.hpp
         common/jobprogress.hpp
-        containers/leasedpool.hpp
         common/letgo.hpp
         common/maproom.hpp
         common/mebibytes.hpp
+        common/radicalinverse.hpp
+        common/shaderset.hpp
+        common/tableshapes.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-options
+    FOLDER components/rtx/options
+    DEPENDS
+        openmw-rtx-common
+    SOURCES
+        options/upscale.cpp
+    HEADERS
+        options/frameextents.hpp
         options/menu.hpp
         options/namedenum.hpp
+        options/upscale.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-containers
+    FOLDER components/rtx/containers
+    DEPENDS
+        openmw-rtx-common
+    SOURCES
+        containers/bufferpool.cpp
+        containers/runs.cpp
+        containers/slotledger.cpp
+    HEADERS
+        containers/bufferpool.hpp
+        containers/classanswers.hpp
+        containers/emptying.hpp
+        containers/leasedpool.hpp
         containers/namehash.hpp
-        threads/ownedby.hpp
-        threads/parallel.hpp
         containers/pointhash.hpp
-        common/radicalinverse.hpp
         containers/retiring.hpp
         containers/rowspan.hpp
         containers/rowvector.hpp
@@ -101,13 +95,29 @@ openmw_rtx_layer(
         containers/slotledger.hpp
         containers/slots.hpp
         containers/steadymap.hpp
-        threads/stepped.hpp
-        common/tableshapes.hpp
 )
 
-openmw_rtx_layer(
-    image
-    openmw-rtx-common
+openmw_rtx_library(
+    openmw-rtx-threads
+    FOLDER components/rtx/threads
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+    HEADERS
+        threads/job.hpp
+        threads/ownedby.hpp
+        threads/parallel.hpp
+        threads/stepped.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-image
+    FOLDER components/rtx/image
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
     SOURCES
         image/alphaimage.cpp
         image/blockdecode.cpp
@@ -140,9 +150,16 @@ openmw_rtx_layer(
         image/texturewrap.hpp
 )
 
-openmw_rtx_layer(
-    scene
-    openmw-rtx-image
+openmw_rtx_library(
+    openmw-rtx-scene
+    FOLDER components/rtx/scene
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
     SOURCES
         scene/compositequeue.cpp
         scene/deformertable.cpp
@@ -188,6 +205,7 @@ openmw_rtx_layer(
         scene/sceneidentities.hpp
         scene/sceneorigin.hpp
         scene/sceneroom.hpp
+        scene/slot.hpp
         scene/sprite.hpp
         scene/structurerevision.hpp
         scene/surface.hpp
@@ -197,64 +215,15 @@ openmw_rtx_layer(
         scene/worldtransform.hpp
 )
 
-openmw_rtx_layer(
-    preprocess
-    openmw-rtx-scene
-    SOURCES
-        preprocess/contentpreprocessor.cpp
-        preprocess/passkit/contentstats.cpp
-        preprocess/passkit/filekeys.cpp
-        preprocess/imagederivation.cpp
-        preprocess/passkit/imagefactcache.cpp
-        preprocess/texturehands.cpp
-        preprocess/shape/creasesplit.cpp
-        preprocess/shape/pockettree.cpp
-        preprocess/shape/shapefold.cpp
-        preprocess/shape/shapepass.cpp
-        preprocess/shape/slabcover.cpp
-        preprocess/sourceindex.cpp
-        preprocess/passkit/stampedrecords.cpp
-        preprocess/passkit/texelreads.cpp
-        preprocess/texture/chainadmission.cpp
-        preprocess/texture/chainpass.cpp
-        preprocess/texture/conversionpass.cpp
-        preprocess/texture/filechain.cpp
-        preprocess/texture/filefactspass.cpp
-    HEADERS
-        preprocess/passkit/contentbytes.hpp
-        preprocess/passkit/contentcache.hpp
-        preprocess/passkit/contentcodec.hpp
-        preprocess/passkit/contentpass.hpp
-        preprocess/contentpreprocessor.hpp
-        preprocess/passkit/contentstats.hpp
-        preprocess/passkit/filekeys.hpp
-        preprocess/passkit/headerderived.hpp
-        preprocess/imagederivation.hpp
-        preprocess/passkit/imagefactcache.hpp
-        residency/texturefeed.hpp
-        preprocess/texturehands.hpp
-        preprocess/shape/creasesplit.hpp
-        preprocess/shape/facecross.hpp
-        preprocess/shape/pockettree.hpp
-        preprocess/shape/probetable.hpp
-        preprocess/shape/shapefold.hpp
-        preprocess/shape/shapepass.hpp
-        preprocess/shape/slabcover.hpp
-        preprocess/sourceindex.hpp
-        preprocess/passkit/stampedrecords.hpp
-        preprocess/passkit/texelreads.hpp
-        preprocess/texture/chainadmission.hpp
-        preprocess/texture/chainpass.hpp
-        preprocess/texture/chainscratch.hpp
-        preprocess/texture/conversionpass.hpp
-        preprocess/texture/filechain.hpp
-        preprocess/texture/filefactspass.hpp
-        preprocess/threadcontent.hpp
-)
-
-openmw_rtx_layer(
-    frame
-    openmw-rtx-preprocess
+openmw_rtx_library(
+    openmw-rtx-frame
+    FOLDER components/rtx/frame
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-scene
     SOURCES
         frame/camera.cpp
         frame/framepast.cpp
@@ -263,29 +232,33 @@ openmw_rtx_layer(
         frame/lampchanges.cpp
         frame/specularalbedo.cpp
         frame/spritelistsize.cpp
-        options/upscale.cpp
     HEADERS
         frame/bluenoise.hpp
         frame/camera.hpp
         frame/debuglines.hpp
-        options/frameextents.hpp
+        frame/exposurerule.hpp
         frame/frameoptions.hpp
         frame/framepast.hpp
         frame/framesampling.hpp
         frame/historylength.hpp
         frame/lampchanges.hpp
-        frame/exposurerule.hpp
         frame/reconstruction.hpp
         frame/renderprofile.hpp
         frame/specularalbedo.hpp
         frame/spritelistsize.hpp
         frame/surfaceview.hpp
-        options/upscale.hpp
 )
 
-openmw_rtx_layer(
-    world
-    openmw-rtx-frame
+openmw_rtx_library(
+    openmw-rtx-world
+    FOLDER components/rtx/world
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-image
+        openmw-rtx-scene
     SOURCES
         world/atmosphere.cpp
         world/fogbuilder.cpp
@@ -294,6 +267,8 @@ openmw_rtx_layer(
         world/skycontent.cpp
         world/skylight.cpp
         world/sunglare.cpp
+        world/wavecascade.cpp
+        world/wavespectrum.cpp
         world/weather.cpp
     HEADERS
         world/atmosphere.hpp
@@ -306,12 +281,150 @@ openmw_rtx_layer(
         world/skycontent.hpp
         world/skylight.hpp
         world/sunglare.hpp
+        world/wavecascade.hpp
+        world/wavespectrum.hpp
         world/weather.hpp
 )
 
-openmw_rtx_layer(
-    renderer
-    openmw-rtx-world
+openmw_rtx_library(
+    openmw-rtx-preprocess-passkit
+    FOLDER components/rtx/preprocess/passkit
+    DEPENDS
+        openmw-components
+        openmw-rtx-options
+        openmw-rtx-containers
+        openmw-rtx-image
+    SOURCES
+        preprocess/passkit/contentstats.cpp
+        preprocess/passkit/filekeys.cpp
+        preprocess/passkit/imagefactcache.cpp
+        preprocess/passkit/stampedrecords.cpp
+        preprocess/passkit/texelreads.cpp
+    HEADERS
+        preprocess/passkit/contentbytes.hpp
+        preprocess/passkit/contentcache.hpp
+        preprocess/passkit/contentcodec.hpp
+        preprocess/passkit/contentpass.hpp
+        preprocess/passkit/contentstats.hpp
+        preprocess/passkit/filekeys.hpp
+        preprocess/passkit/headerderived.hpp
+        preprocess/passkit/imagefactcache.hpp
+        preprocess/passkit/stampedrecords.hpp
+        preprocess/passkit/texelreads.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-preprocess-shape
+    FOLDER components/rtx/preprocess/shape
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-containers
+        openmw-rtx-scene
+        openmw-rtx-preprocess-passkit
+    SOURCES
+        preprocess/shape/creasesplit.cpp
+        preprocess/shape/pockettree.cpp
+        preprocess/shape/shapefold.cpp
+        preprocess/shape/shapepass.cpp
+        preprocess/shape/slabcover.cpp
+    HEADERS
+        preprocess/shape/creasesplit.hpp
+        preprocess/shape/facecross.hpp
+        preprocess/shape/pockettree.hpp
+        preprocess/shape/probetable.hpp
+        preprocess/shape/shapefold.hpp
+        preprocess/shape/shapepass.hpp
+        preprocess/shape/slabcover.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-preprocess-texture
+    FOLDER components/rtx/preprocess/texture
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+    SOURCES
+        preprocess/texture/chainadmission.cpp
+        preprocess/texture/chainpass.cpp
+        preprocess/texture/conversionpass.cpp
+        preprocess/texture/filechain.cpp
+        preprocess/texture/filefactspass.cpp
+    HEADERS
+        preprocess/texture/chainadmission.hpp
+        preprocess/texture/chainpass.hpp
+        preprocess/texture/chainscratch.hpp
+        preprocess/texture/conversionpass.hpp
+        preprocess/texture/filechain.hpp
+        preprocess/texture/filefactspass.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-residency
+    FOLDER components/rtx/residency
+    DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-preprocess-texture
+    SOURCES
+        residency/residency.cpp
+        residency/residencyblocks.cpp
+        residency/residencyplan.cpp
+    HEADERS
+        residency/missingresidents.hpp
+        residency/residency.hpp
+        residency/residencyblocks.hpp
+        residency/residencydevice.hpp
+        residency/residencyop.hpp
+        residency/residencyplan.hpp
+        residency/texturefeed.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-preprocess
+    FOLDER components/rtx/preprocess
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess-shape
+        openmw-rtx-preprocess-texture
+        openmw-rtx-residency
+    SOURCES
+        preprocess/contentpreprocessor.cpp
+        preprocess/imagederivation.cpp
+        preprocess/sourceindex.cpp
+        preprocess/texturehands.cpp
+    HEADERS
+        preprocess/contentpreprocessor.hpp
+        preprocess/imagederivation.hpp
+        preprocess/sourceindex.hpp
+        preprocess/texturehands.hpp
+        preprocess/threadcontent.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-renderer
+    FOLDER components/rtx/renderer
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-residency
     SOURCES
         renderer/framedescriber.cpp
         renderer/frameimage.cpp
@@ -320,12 +433,9 @@ openmw_rtx_layer(
         renderer/memoryprices.cpp
         renderer/memoryreport.cpp
         renderer/nulldevice.cpp
-        residency/residency.cpp
-        residency/residencyblocks.cpp
-        residency/residencyplan.cpp
-        renderer/structuretightness.cpp
         renderer/nullrenderer.cpp
         renderer/sceneuploader.cpp
+        renderer/structuretightness.cpp
     HEADERS
         renderer/channel.hpp
         renderer/crossinghold.hpp
@@ -334,6 +444,7 @@ openmw_rtx_layer(
         renderer/framedescriber.hpp
         renderer/framedigest.hpp
         renderer/frameimage.hpp
+        renderer/framereport.hpp
         renderer/framesinflight.hpp
         renderer/framespend.hpp
         renderer/frametimehistogram.hpp
@@ -342,71 +453,203 @@ openmw_rtx_layer(
         renderer/memoryprices.hpp
         renderer/memoryreport.hpp
         renderer/nulldevice.hpp
-        residency/missingresidents.hpp
-        residency/residency.hpp
-        residency/residencyblocks.hpp
-        residency/residencyplan.hpp
-        residency/residencydevice.hpp
-        residency/residencyop.hpp
-        renderer/structuretightness.hpp
         renderer/nullrenderer.hpp
         renderer/picturerenderer.hpp
-        renderer/framereport.hpp
         renderer/renderer.hpp
         renderer/rendereroptions.hpp
-        renderer/scenestats.hpp
         renderer/sceneholder.hpp
+        renderer/scenestats.hpp
         renderer/sceneuploader.hpp
-        common/shaderset.hpp
-        scene/slot.hpp
+        renderer/structuretightness.hpp
         renderer/verticalsync.hpp
         renderer/worldlack.hpp
 )
 
-openmw_rtx_layer(
-    mirror
-    openmw-rtx-renderer
+openmw_rtx_library(
+    openmw-rtx-mirror-reading
+    FOLDER components/rtx/mirror/reading
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess-shape
+        openmw-rtx-preprocess
     SOURCES
         mirror/reading/billboardfacing.cpp
-        mirror/cells/cellplacer.cpp
-        mirror/cells/cellstreamer.cpp
-        mirror/cells/groundadopter.cpp
-        mirror/cells/cellholds.cpp
-        mirror/cells/materialsahead.cpp
-        mirror/cells/predictedbands.cpp
+        mirror/reading/chainkeys.cpp
+        mirror/reading/extractionstats.cpp
+        mirror/reading/flipbook.cpp
+        mirror/reading/lightbuilder.cpp
+        mirror/reading/materialreading.cpp
+        mirror/reading/meshreader.cpp
+        mirror/reading/modelderivation.cpp
+        mirror/reading/modelfold.cpp
+        mirror/reading/nodekind.cpp
+        mirror/reading/shading.cpp
+        mirror/reading/statereading.cpp
+        mirror/reading/surfacedescription.cpp
+    HEADERS
+        mirror/reading/billboardfacing.hpp
+        mirror/reading/chainkeys.hpp
+        mirror/reading/extractionstats.hpp
+        mirror/reading/flipbook.hpp
+        mirror/reading/lightbuilder.hpp
+        mirror/reading/materialreading.hpp
+        mirror/reading/meshreader.hpp
+        mirror/reading/mirrorpass.hpp
+        mirror/reading/modelderivation.hpp
+        mirror/reading/modelfold.hpp
+        mirror/reading/nodekind.hpp
+        mirror/reading/released.hpp
+        mirror/reading/shading.hpp
+        mirror/reading/statereading.hpp
+        mirror/reading/surfacedescription.hpp
+        mirror/reading/walkcontext.hpp
+        mirror/reading/worlddescent.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-templates
+    FOLDER components/rtx/mirror/templates
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-scene
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+    SOURCES
+        mirror/templates/templatewalk.cpp
+    HEADERS
+        mirror/templates/contentsource.hpp
+        mirror/templates/modelmaterials.hpp
+        mirror/templates/nightday.hpp
+        mirror/templates/preparedmodel.hpp
+        mirror/templates/templatewalk.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-walk
+    FOLDER components/rtx/mirror/walk
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+    SOURCES
+        mirror/walk/drawableposer.cpp
+        mirror/walk/emitterresolver.cpp
+        mirror/walk/frozenroots.cpp
+        mirror/walk/materialresolver.cpp
+        mirror/walk/meshresolver.cpp
+        mirror/walk/pastroom.cpp
+        mirror/walk/posecull.cpp
+        mirror/walk/sceneextractor.cpp
+        mirror/walk/statesetanimator.cpp
+    HEADERS
+        mirror/walk/drawableposer.hpp
+        mirror/walk/emitterresolver.hpp
+        mirror/walk/frozenroots.hpp
+        mirror/walk/materialresolver.hpp
+        mirror/walk/meshresolver.hpp
+        mirror/walk/mirroridentity.hpp
+        mirror/walk/pastroom.hpp
+        mirror/walk/posecull.hpp
+        mirror/walk/poseupdate.hpp
+        mirror/walk/sceneadopter.hpp
+        mirror/walk/sceneextractor.hpp
+        mirror/walk/statesetanimator.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-cells-read
+    FOLDER components/rtx/mirror/cells/read
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+    SOURCES
         mirror/cells/read/cellgrid.cpp
         mirror/cells/read/cellreader.cpp
         mirror/cells/read/cellworld.cpp
         mirror/cells/read/groundreader.cpp
-        mirror/cells/referenceword.cpp
-        mirror/cells/ringasks.cpp
+    HEADERS
+        mirror/cells/read/cellgrid.hpp
+        mirror/cells/read/cellreader.hpp
+        mirror/cells/read/cellworld.hpp
+        mirror/cells/read/groundcoversource.hpp
+        mirror/cells/read/groundreader.hpp
+        mirror/cells/read/preparedcell.hpp
+        mirror/cells/read/preparedgrass.hpp
+        mirror/cells/read/preparedground.hpp
+        mirror/cells/read/readermemory.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-cells-supply
+    FOLDER components/rtx/mirror/cells/supply
+    DEPENDS
+        openmw-components
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-mirror-templates
+        openmw-rtx-mirror-cells-read
+    SOURCES
         mirror/cells/supply/cellreturns.cpp
         mirror/cells/supply/cellsupply.cpp
         mirror/cells/supply/celltable.cpp
-        mirror/reading/chainkeys.cpp
-        mirror/walk/drawableposer.cpp
-        mirror/walk/emitterresolver.cpp
-        mirror/reading/extractionstats.cpp
-        mirror/reading/flipbook.cpp
-        mirror/walk/frozenroots.cpp
-        mirror/reading/lightbuilder.cpp
-        mirror/walk/materialresolver.cpp
-        mirror/reading/materialreading.cpp
-        mirror/reading/meshreader.cpp
-        mirror/walk/meshresolver.cpp
-        mirror/reading/modelderivation.cpp
-        mirror/reading/modelfold.cpp
-        mirror/reading/nodekind.cpp
-        mirror/walk/pastroom.cpp
-        mirror/walk/posecull.cpp
-        mirror/walk/sceneextractor.cpp
-        mirror/reading/shading.cpp
-        mirror/reading/statereading.cpp
-        mirror/walk/statesetanimator.cpp
-        mirror/reading/surfacedescription.cpp
-        mirror/templates/templatewalk.cpp
     HEADERS
-        mirror/reading/billboardfacing.hpp
+        mirror/cells/supply/cellreturns.hpp
+        mirror/cells/supply/cellsupply.hpp
+        mirror/cells/supply/celltable.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-cells
+    FOLDER components/rtx/mirror/cells
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+        openmw-rtx-mirror-walk
+        openmw-rtx-mirror-cells-read
+        openmw-rtx-mirror-cells-supply
+    SOURCES
+        mirror/cells/cellholds.cpp
+        mirror/cells/cellplacer.cpp
+        mirror/cells/cellstreamer.cpp
+        mirror/cells/groundadopter.cpp
+        mirror/cells/materialsahead.cpp
+        mirror/cells/predictedbands.cpp
+        mirror/cells/referenceword.cpp
+        mirror/cells/ringasks.cpp
+    HEADERS
         mirror/cells/adoptionbacklog.hpp
         mirror/cells/cellholds.hpp
         mirror/cells/cellplacer.hpp
@@ -418,61 +661,26 @@ openmw_rtx_layer(
         mirror/cells/heldgrass.hpp
         mirror/cells/materialsahead.hpp
         mirror/cells/predictedbands.hpp
-        mirror/cells/read/cellgrid.hpp
-        mirror/cells/read/cellreader.hpp
-        mirror/cells/read/cellworld.hpp
-        mirror/cells/read/groundcoversource.hpp
-        mirror/cells/read/groundreader.hpp
-        mirror/cells/read/preparedcell.hpp
-        mirror/cells/read/preparedgrass.hpp
-        mirror/cells/read/preparedground.hpp
-        mirror/cells/read/readermemory.hpp
-        mirror/cells/ringstanding.hpp
         mirror/cells/referenceword.hpp
         mirror/cells/ringasks.hpp
+        mirror/cells/ringstanding.hpp
         mirror/cells/stood.hpp
-        mirror/cells/supply/cellreturns.hpp
-        mirror/cells/supply/cellsupply.hpp
-        mirror/cells/supply/celltable.hpp
         mirror/cells/worldaround.hpp
-        mirror/reading/chainkeys.hpp
-        mirror/walk/drawableposer.hpp
-        mirror/walk/emitterresolver.hpp
-        mirror/reading/extractionstats.hpp
-        mirror/reading/flipbook.hpp
-        mirror/walk/frozenroots.hpp
-        mirror/reading/lightbuilder.hpp
-        mirror/walk/materialresolver.hpp
-        mirror/reading/materialreading.hpp
-        mirror/reading/meshreader.hpp
-        mirror/walk/meshresolver.hpp
-        mirror/walk/mirroridentity.hpp
-        mirror/reading/mirrorpass.hpp
-        mirror/reading/modelderivation.hpp
-        mirror/reading/modelfold.hpp
-        mirror/reading/nodekind.hpp
-        mirror/walk/pastroom.hpp
-        mirror/walk/posecull.hpp
-        mirror/walk/poseupdate.hpp
-        mirror/reading/released.hpp
-        mirror/walk/sceneadopter.hpp
-        mirror/walk/sceneextractor.hpp
-        mirror/reading/shading.hpp
-        mirror/reading/statereading.hpp
-        mirror/walk/statesetanimator.hpp
-        mirror/reading/surfacedescription.hpp
-        mirror/templates/contentsource.hpp
-        mirror/templates/modelmaterials.hpp
-        mirror/templates/nightday.hpp
-        mirror/templates/preparedmodel.hpp
-        mirror/templates/templatewalk.hpp
-        mirror/reading/walkcontext.hpp
-        mirror/reading/worlddescent.hpp
 )
 
-openmw_rtx_layer(
-    prepare
-    openmw-rtx-mirror
+openmw_rtx_library(
+    openmw-rtx-prepare
+    FOLDER components/rtx/prepare
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess-texture
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
     SOURCES
         prepare/contentpreparation.cpp
         prepare/filestamps.cpp
@@ -485,9 +693,18 @@ openmw_rtx_layer(
         prepare/preparationmanifest.hpp
 )
 
-openmw_rtx_layer(
-    environment
-    openmw-rtx-prepare
+openmw_rtx_library(
+    openmw-rtx-environment
+    FOLDER components/rtx/environment
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-world
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
     SOURCES
         environment/atmospheremesh.cpp
         environment/cloudmesh.cpp
@@ -497,8 +714,6 @@ openmw_rtx_layer(
         environment/skymesh.cpp
         environment/skysheet.cpp
         environment/starmesh.cpp
-        world/wavecascade.cpp
-        world/wavespectrum.cpp
     HEADERS
         environment/atmospheremesh.hpp
         environment/cloudmesh.hpp
@@ -508,13 +723,21 @@ openmw_rtx_layer(
         environment/skymesh.hpp
         environment/skysheet.hpp
         environment/starmesh.hpp
-        world/wavecascade.hpp
-        world/wavespectrum.hpp
 )
 
-openmw_rtx_layer(
-    view
-    openmw-rtx-environment
+openmw_rtx_library(
+    openmw-rtx-view
+    FOLDER components/rtx/view
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-residency
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-walk
     SOURCES
         view/offscreentrace.cpp
         view/viewscene.cpp
@@ -523,33 +746,42 @@ openmw_rtx_layer(
         view/viewscene.hpp
 )
 
-# The whole core, which the backend and the game link.
+# The whole core, for what mirrors a world into it: the libraries nothing else of the core includes from, and through
+# them the rest.
 add_library(openmw-rtx INTERFACE)
-target_link_libraries(openmw-rtx INTERFACE openmw-rtx-view)
+target_link_libraries(
+    openmw-rtx
+    INTERFACE
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells
+        openmw-rtx-prepare
+        openmw-rtx-environment
+        openmw-rtx-view
+)
 
 # What the ray tracer would otherwise compute at every start from no content, made by the build and
 # compiled in: each table's maker, a verb of `openmw-rtx-build` that writes the table as a source, and the
 # source, compiled into the layer whose header names it. The makers are a library of their own, which the
-# build tool and the test holding each table to its maker link, so the game carries no maker.
-add_library(
+# build tool and the test holding each table to its maker link, so the game carries no maker, and links no
+# OpenSceneGraph library, which need not be found where the makers run.
+openmw_rtx_library(
     openmw-rtx-tablemakers
-    STATIC
-    tables/tablesource.cpp
-    tables/tablesource.hpp
-    tables/bluenoisemaker.cpp
-    tables/bluenoisemaker.hpp
-    tables/specularalbedomaker.cpp
-    tables/specularalbedomaker.hpp
-    tables/fognoisemaker.cpp
-    tables/fognoisemaker.hpp
-)
-# OpenSceneGraph's headers alone, for the vector types `shaders/hosttypes.h` and the makers name: the makers
-# run in the build, where no OSG library need be found.
-target_link_libraries(
-    openmw-rtx-tablemakers
-    PUBLIC
+    FOLDER components/rtx/tables
+    DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-common
+    LINKS
         openmw-platform-io
-        OpenSceneGraph::headers
+    SOURCES
+        tables/bluenoisemaker.cpp
+        tables/fognoisemaker.cpp
+        tables/specularalbedomaker.cpp
+        tables/tablesource.cpp
+    HEADERS
+        tables/bluenoisemaker.hpp
+        tables/fognoisemaker.hpp
+        tables/specularalbedomaker.hpp
+        tables/tablesource.hpp
 )
 
 function(openmw_rtx_table verb table layer)

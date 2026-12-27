@@ -5,7 +5,7 @@ reading is about the machine."""
 import sys
 from collections.abc import Callable
 
-from omw import formatting, integration, lint, listing, spellings, testing, tidy
+from omw import formatting, integration, libraries, lint, listing, spellings, testing, tidy
 from omw.build import Build
 from omw.repeat import repeat
 from omw.system import Refusal
@@ -37,6 +37,7 @@ STEPS: tuple[tuple[str, Callable[[Build], int]], ...] = (
     ("lint (CI's other source checks and the driver's tests)", lambda build: lint.lint([])),
     ("build", _build),
     ("the listing check", listing.check),
+    ("the libraries' check", libraries.check),
     ("tests", lambda build: testing.test(build, [])),
     ("their timing", testing.timing),
     ("clang-tidy", lambda build: tidy.tidy(build, [])),

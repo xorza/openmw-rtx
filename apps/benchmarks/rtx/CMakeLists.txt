@@ -3,5 +3,5 @@ target_link_libraries(
     openmw_rtx_chain_encode_benchmark
     PRIVATE
         benchmark::benchmark
-        openmw-rtx-preprocess
+        openmw-rtx-preprocess-texture
 )

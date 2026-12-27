@@ -14,7 +14,7 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
 - **Sources by name.** Refused: globs, `CONFIGURE_DEPENDS` included ([CMake
   Discourse](https://discourse.cmake.org/t/is-glob-still-considered-harmful-with-configure-depends/808)); a unity build,
   where a file sees another's includes.
-- **A library a layer for the ray tracer**, and `openmw-components` whole, as upstream's folders include each other in
+- **A library a folder for the ray tracer**, and `openmw-components` whole, as upstream's folders include each other in
   one cycle.
 - **CMake's own names and switches before the tree's**, and never `CMAKE_BUILD_TYPE` in an `if`; `OPENMW_SANITIZER` is
   the one cache entry of the tree's. Refused: `CACHE INTERNAL`; a switch per program.

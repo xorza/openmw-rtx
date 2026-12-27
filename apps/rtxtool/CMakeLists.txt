@@ -150,6 +150,7 @@ target_link_libraries(
     PUBLIC
         Boost::program_options
         SDL3::SDL3
+        openmw-rtx
         openmw-rtx-vulkan
         openmw-rtx-spirv
         openmw-components

@@ -54,6 +54,18 @@ harness. OpenSceneGraph stays the content loader whatever draws.
 - **What a start would compute from no content is made by the build**, each table held to its maker by a test, and by
   one program, a verb a step (`openmw-rtx-build`).
 
+- **A library a folder, each naming its direct dependencies** *(user)*, and one statement of the graph
+  (`cmake/RtxLibraries.cmake`), as GN and Bazel hold a target to what it names ([`gn
+  check`](https://chromium.googlesource.com/chromium/src.git/+/47.0.2493.2/docs/gn_check.md)). Refused: a linear chain,
+  which grants every layer all that precede it; a library a subsystem, which leaves the folders inside it to a test
+  alone.
+- **Three checks hold the graph, each seeing what the others cannot**: CMake refuses a cycle of targets,
+  `RtxSourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
+  lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive the program
+  already pulled in; Clang's `-fmodules-decluse`, which says nothing under MSVC.
+- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`), which it stores as the
+  ray tracer's own types, and below the rest of the core.
+
 ## The seam: `MWRender::Renderer`
 
 The one interface the game talks to; read its header first. The game describes each frame as a `SceneFrame` in the
@@ -241,8 +253,8 @@ interface is traced from a scene of its own, with no history.
 ## The core
 
 `components/rtx/`. What is true of Morrowind's content, of light transport and of what the scene is, written once for
-every backend. Its folders stand in an order: a folder includes only the folders before it, and a folder inside another
-is part of it. `RtxSourceTreeTest` holds the order against this table.
+every backend. A folder is a library and names the libraries it includes from (`components/rtx/CMakeLists.txt`), a
+folder inside another one of its own.
 
 | folder              | holds                                                                   |
 |---------------------|-------------------------------------------------------------------------|
@@ -576,8 +588,8 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
 
 ## The backend
 
-`components/rtxvulkan/`. `VulkanRenderer` is `Rtx::Renderer` over Vulkan. The folders keep the core's rule, in this
-order, with `VulkanRenderer` and the owners beside it over all of them.
+`components/rtxvulkan/`. `VulkanRenderer` is `Rtx::Renderer` over Vulkan. The folders are libraries as the
+core's are, with `VulkanRenderer` and the owners beside it over all of them.
 
 | folder      | holds                                                                                                 |
 |-------------|-------------------------------------------------------------------------------------------------------|

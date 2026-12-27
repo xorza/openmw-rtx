@@ -1072,6 +1072,7 @@ target_link_libraries(
         osg-ffmpeg-videoplayer
         oics
         openmw-components
+        openmw-rtx
         openmw-rtx-vulkan
         openmw-myguirtx
         Threads::Threads

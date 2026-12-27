@@ -90,7 +90,10 @@ conflict here resolves by keeping the seam:
 - `Resource::SceneManager::setModelPrograms`, so a renderer that compiles no GLSL loads models without programs;
   `SceneManager::letGo` and `GenericResourceManager::removeFromCache`, so the preparation lets go of a model with the
   last job reading it.
-- `components/settings` naming the core's `Upscale` and `MAX_BOUNCE_RAYS`, which `[RTX]` stores and sanitizes.
+- `components/settings` naming the core's `Upscale` and `MAX_BOUNCE_RAYS`, which `[RTX]` stores and sanitizes, as the
+  launcher and the settings window do to show them: from `components/rtx/options` and `components/rtx/shaders`, two
+  libraries that `openmw-components` links and that link nothing of it, so the settings and the ray tracer are no cycle
+  of libraries (`components/CMakeLists.txt`).
 - The world's wholeness, asked where the cells change (`Renderer::standWhole`, empty for the rasterizer):
   `Scene::update` after a grid change a walk requested, `Scene::changeToExteriorCell` after its `changePlayerCell`, and
   `Scene::changeToInteriorCell` before it fades in. The ray tracer stands its world apart from the graph, and nothing
