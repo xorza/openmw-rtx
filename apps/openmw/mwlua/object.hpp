@@ -83,7 +83,7 @@ namespace MWLua
     struct Owner
     {
         Obj mObj;
-        bool mMutable; // mObj is a copy and never a SelfObject, so this can't be checked later
+        bool mMutable = false; // mObj is a copy and never a SelfObject, so this can't be checked later
     };
 
     // Reuse userdata across equivalent pushes.

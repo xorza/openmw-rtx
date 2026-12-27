@@ -21,7 +21,7 @@ namespace NifOsg
             osg::Vec3f previous = path.interpKey(0.f);
             for (std::size_t i = 1; i <= steps; ++i)
             {
-                const osg::Vec3f current = path.interpKey(static_cast<float>(i) / steps);
+                const osg::Vec3f current = path.interpKey(static_cast<float>(i) / static_cast<float>(steps));
                 lengths->push_back(lengths->back() + (current - previous).length());
                 previous = current;
             }
@@ -36,20 +36,21 @@ namespace NifOsg
             if (next == travelledLengths.end())
                 return 1.f;
             const auto previous = next - 1;
-            const float step = (previous - travelledLengths.begin()) + (length - *previous) / (*next - *previous);
-            return step / (travelledLengths.size() - 1);
+            const float step = static_cast<float>(previous - travelledLengths.begin())
+                + (length - *previous) / (*next - *previous);
+            return step / static_cast<float>(travelledLengths.size() - 1);
         }
     }
 
     PathInterpolator::PathInterpolator(const Nif::NiPathController& controller)
         : PathInterpolator(controller.mPathData, controller.mPercentData, controller.mPathFlags, controller.mFollowAxis,
-              controller.mMaxBankAngle * controller.mBankDirection)
+              controller.mMaxBankAngle * static_cast<float>(controller.mBankDirection))
     {
     }
 
     PathInterpolator::PathInterpolator(const Nif::NiPathInterpolator& interpolator)
         : PathInterpolator(interpolator.mPathData, interpolator.mPercentData, interpolator.mFlags,
-              interpolator.mFollowAxis, interpolator.mMaxBankAngle * interpolator.mBankDirection)
+              interpolator.mFollowAxis, interpolator.mMaxBankAngle * static_cast<float>(interpolator.mBankDirection))
     {
     }
 
@@ -184,7 +185,7 @@ namespace NifOsg
         const std::size_t steps = keyCount * SamplesPerKey;
         float sharpest = 0.f;
         for (std::size_t i = 0; i <= steps; ++i)
-            sharpest = std::max(sharpest, getTurn(static_cast<float>(i) / steps));
+            sharpest = std::max(sharpest, getTurn(static_cast<float>(i) / static_cast<float>(steps)));
         return sharpest;
     }
 

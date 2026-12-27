@@ -36,7 +36,8 @@ namespace
         {
             mPath.mKeyList->mKeys.clear();
             for (std::size_t i = 0; i < points.size(); ++i)
-                mPath.mKeyList->mKeys.push_back({ static_cast<float>(i) / (points.size() - 1), { points[i], {}, {} } });
+                mPath.mKeyList->mKeys.push_back(
+                    { static_cast<float>(i) / static_cast<float>(points.size() - 1), { points[i], {}, {} } });
         }
 
         void setLeftHandCircle(float radius)
@@ -47,7 +48,8 @@ namespace
             mPath.mKeyList->mKeys.clear();
             for (std::int32_t i = 0; i <= segments; ++i)
             {
-                const osg::Vec3f out(std::cos(i * step), std::sin(i * step), 0);
+                const float angle = static_cast<float>(i) * step;
+                const osg::Vec3f out(std::cos(angle), std::sin(angle), 0);
                 const osg::Vec3f tangent = osg::Vec3f(-out.y(), out.x(), 0) * (radius * step);
                 mPath.mKeyList->mKeys.push_back(
                     { static_cast<float>(i) / segments, { out * radius, tangent, tangent } });
