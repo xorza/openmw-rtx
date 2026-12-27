@@ -38,9 +38,10 @@ Beside the stack:
   apps/rtxtool                   the harness: drives a real game headless
 ```
 
-A Vulkan fact in `components/rtx` or `apps/openmw` is a bug, and the link lines keep it out. The loader is opened at the
-first instance, so the game starts on a machine without one and says what is missing. Two places create a backend:
-`RtxRenderer` and the harness. OpenSceneGraph stays the content loader whatever draws.
+A Vulkan fact in `components/rtx` or `apps/openmw` is a bug: the backend keeps Vulkan's headers to itself, so a file that
+names one fails to compile on Windows, which has none of its own. The loader is opened at the first instance, so the
+game starts on a machine without one and says what is missing. Two places create a backend: `RtxRenderer` and the
+harness. OpenSceneGraph stays the content loader whatever draws.
 
 ## The build
 

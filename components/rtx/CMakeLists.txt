@@ -1,7 +1,8 @@
 # The ray tracer's API-neutral core: one library a layer, in the order `docs/architecture.md` lists them,
-# each linking the one before it, so a file that reaches a later layer fails to link and not only
-# `RtxSourceTreeTest`. No graphics API is on these libraries' include path; the Vulkan backend is its own,
-# `components/rtxvulkan`. `shaders/` holds what C++ and GLSL share, headers alone.
+# each linking the one before it. What refuses a file that reaches a later layer is `RtxSourceTreeTest`, by its
+# includes: a call up links under lld, which reads the archives in any order. No graphics API is on these
+# libraries' include path; the Vulkan backend is its own, `components/rtxvulkan`. `shaders/` holds what C++ and
+# GLSL share, headers alone.
 
 # One layer: its sources, its headers as a file set, and the layer below it.
 function(openmw_rtx_layer name below)
