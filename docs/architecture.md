@@ -74,7 +74,11 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
   engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
 - **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`), which it stores as the
-  ray tracer's own types, and below the rest of the core.
+  ray tracer's own types, and below the rest of the core. `contentstore` and `platform` stay in it: neither closes a
+  cycle, and a library below it would take the log and the path conversions out of upstream's for no edge cut.
+- **What plans a texture off its header stands with the passes that make it** (`preprocess/texture/filechain`), below
+  residency, which plans by it, and the feed, which makes by it. Refused: a shape asked of `TextureFeed`, a virtual call
+  for a pure function.
 
 ## The seam: `MWRender::Renderer`
 
@@ -109,6 +113,8 @@ and `frame/` (a frame's own bookkeeping).
   reads none.
 - **Settings apply at the next frame** (`FrameSettings`), so a rebuild that fails is reported there. Refused: a
   rebuild inside the settings window's call, whose failure ended the process.
+- **`Residency` and `ContentPipeline` are the renderer's own members.** Refused: an owner over the two, which would hand
+  both out again, as the mirror, the pictures and the loading screen each need one.
 - **A view writes itself in a register that calls no view** (`ViewRegister`), and the queue over it makes the calls.
   Refused: an interface each for a view and an overlay, two virtual types with one implementation each.
 - **Jumps are told by stable identity** (`SceneUtil::StableIdentity`). Refused: the node's address, which a new node can
