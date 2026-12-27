@@ -36,8 +36,8 @@ namespace NifOsg
             if (next == travelledLengths.end())
                 return 1.f;
             const auto previous = next - 1;
-            const float step = static_cast<float>(previous - travelledLengths.begin())
-                + (length - *previous) / (*next - *previous);
+            const float step
+                = static_cast<float>(previous - travelledLengths.begin()) + (length - *previous) / (*next - *previous);
             return step / static_cast<float>(travelledLengths.size() - 1);
         }
     }
