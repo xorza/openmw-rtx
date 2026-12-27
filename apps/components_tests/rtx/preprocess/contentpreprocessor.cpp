@@ -27,7 +27,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
-#include <components/rtx/common/bufferpool.hpp>
+#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/madelayout.hpp>
@@ -36,9 +36,9 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>

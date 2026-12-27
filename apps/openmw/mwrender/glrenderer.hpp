@@ -13,7 +13,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>

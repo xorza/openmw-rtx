@@ -63,45 +63,45 @@ openmw_rtx_layer(
     common
     openmw-rtx-shaders
     SOURCES
-        common/bufferpool.cpp
-        common/runs.cpp
-        common/slotledger.cpp
+        containers/bufferpool.cpp
+        containers/runs.cpp
+        containers/slotledger.cpp
     HEADERS
         common/align.hpp
         common/asserts.hpp
-        common/bufferpool.hpp
+        containers/bufferpool.hpp
         common/cardaddress.hpp
-        common/classanswers.hpp
+        containers/classanswers.hpp
         common/clock.hpp
         common/deviceepoch.hpp
-        common/emptying.hpp
+        containers/emptying.hpp
         common/error.hpp
         common/finite.hpp
         common/halffloat.hpp
         common/holdtier.hpp
         common/index.hpp
-        common/job.hpp
+        threads/job.hpp
         common/jobprogress.hpp
-        common/leasedpool.hpp
+        containers/leasedpool.hpp
         common/letgo.hpp
         common/maproom.hpp
         common/mebibytes.hpp
-        common/menu.hpp
-        common/namedenum.hpp
-        common/namehash.hpp
-        common/ownedby.hpp
-        common/parallel.hpp
-        common/pointhash.hpp
+        options/menu.hpp
+        options/namedenum.hpp
+        containers/namehash.hpp
+        threads/ownedby.hpp
+        threads/parallel.hpp
+        containers/pointhash.hpp
         common/radicalinverse.hpp
-        common/retiring.hpp
-        common/rowspan.hpp
-        common/rowvector.hpp
-        common/runs.hpp
-        common/scratch.hpp
-        common/slotledger.hpp
-        common/slots.hpp
-        common/steadymap.hpp
-        common/stepped.hpp
+        containers/retiring.hpp
+        containers/rowspan.hpp
+        containers/rowvector.hpp
+        containers/runs.hpp
+        containers/scratch.hpp
+        containers/slotledger.hpp
+        containers/slots.hpp
+        containers/steadymap.hpp
+        threads/stepped.hpp
         common/tableshapes.hpp
 )
 
@@ -202,10 +202,10 @@ openmw_rtx_layer(
     openmw-rtx-scene
     SOURCES
         preprocess/contentpreprocessor.cpp
-        preprocess/contentstats.cpp
-        preprocess/filekeys.cpp
+        preprocess/passkit/contentstats.cpp
+        preprocess/passkit/filekeys.cpp
         preprocess/imagederivation.cpp
-        preprocess/imagefactcache.cpp
+        preprocess/passkit/imagefactcache.cpp
         preprocess/texturehands.cpp
         preprocess/shape/creasesplit.cpp
         preprocess/shape/pockettree.cpp
@@ -213,24 +213,24 @@ openmw_rtx_layer(
         preprocess/shape/shapepass.cpp
         preprocess/shape/slabcover.cpp
         preprocess/sourceindex.cpp
-        preprocess/stampedrecords.cpp
-        preprocess/texelreads.cpp
+        preprocess/passkit/stampedrecords.cpp
+        preprocess/passkit/texelreads.cpp
         preprocess/texture/chainadmission.cpp
         preprocess/texture/chainpass.cpp
         preprocess/texture/conversionpass.cpp
         preprocess/texture/filechain.cpp
         preprocess/texture/filefactspass.cpp
     HEADERS
-        preprocess/contentbytes.hpp
-        preprocess/contentcache.hpp
-        preprocess/contentcodec.hpp
-        preprocess/contentpass.hpp
+        preprocess/passkit/contentbytes.hpp
+        preprocess/passkit/contentcache.hpp
+        preprocess/passkit/contentcodec.hpp
+        preprocess/passkit/contentpass.hpp
         preprocess/contentpreprocessor.hpp
-        preprocess/contentstats.hpp
-        preprocess/filekeys.hpp
-        preprocess/headerderived.hpp
+        preprocess/passkit/contentstats.hpp
+        preprocess/passkit/filekeys.hpp
+        preprocess/passkit/headerderived.hpp
         preprocess/imagederivation.hpp
-        preprocess/imagefactcache.hpp
+        preprocess/passkit/imagefactcache.hpp
         preprocess/texturefeed.hpp
         preprocess/texturehands.hpp
         preprocess/shape/creasesplit.hpp
@@ -241,8 +241,8 @@ openmw_rtx_layer(
         preprocess/shape/shapepass.hpp
         preprocess/shape/slabcover.hpp
         preprocess/sourceindex.hpp
-        preprocess/stampedrecords.hpp
-        preprocess/texelreads.hpp
+        preprocess/passkit/stampedrecords.hpp
+        preprocess/passkit/texelreads.hpp
         preprocess/texture/chainadmission.hpp
         preprocess/texture/chainpass.hpp
         preprocess/texture/chainscratch.hpp
@@ -263,12 +263,12 @@ openmw_rtx_layer(
         frame/lampchanges.cpp
         frame/specularalbedo.cpp
         frame/spritelistsize.cpp
-        frame/upscale.cpp
+        options/upscale.cpp
     HEADERS
         frame/bluenoise.hpp
         frame/camera.hpp
         frame/debuglines.hpp
-        frame/frameextents.hpp
+        options/frameextents.hpp
         frame/frameoptions.hpp
         frame/framepast.hpp
         frame/framesampling.hpp
@@ -280,7 +280,7 @@ openmw_rtx_layer(
         frame/specularalbedo.hpp
         frame/spritelistsize.hpp
         frame/surfaceview.hpp
-        frame/upscale.hpp
+        options/upscale.hpp
 )
 
 openmw_rtx_layer(
@@ -320,9 +320,9 @@ openmw_rtx_layer(
         renderer/memoryprices.cpp
         renderer/memoryreport.cpp
         renderer/nulldevice.cpp
-        renderer/residency.cpp
-        renderer/residencyblocks.cpp
-        renderer/residencyplan.cpp
+        residency/residency.cpp
+        residency/residencyblocks.cpp
+        residency/residencyplan.cpp
         renderer/structuretightness.cpp
         renderer/nullrenderer.cpp
         renderer/sceneuploader.cpp
@@ -342,12 +342,12 @@ openmw_rtx_layer(
         renderer/memoryprices.hpp
         renderer/memoryreport.hpp
         renderer/nulldevice.hpp
-        renderer/missingresidents.hpp
-        renderer/residency.hpp
-        renderer/residencyblocks.hpp
-        renderer/residencyplan.hpp
-        renderer/residencydevice.hpp
-        renderer/residencyop.hpp
+        residency/missingresidents.hpp
+        residency/residency.hpp
+        residency/residencyblocks.hpp
+        residency/residencyplan.hpp
+        residency/residencydevice.hpp
+        residency/residencyop.hpp
         renderer/structuretightness.hpp
         renderer/nullrenderer.hpp
         renderer/picturerenderer.hpp
@@ -357,8 +357,8 @@ openmw_rtx_layer(
         renderer/scenestats.hpp
         renderer/sceneholder.hpp
         renderer/sceneuploader.hpp
-        renderer/shaderset.hpp
-        renderer/slot.hpp
+        common/shaderset.hpp
+        scene/slot.hpp
         renderer/verticalsync.hpp
         renderer/worldlack.hpp
 )
@@ -367,7 +367,7 @@ openmw_rtx_layer(
     mirror
     openmw-rtx-renderer
     SOURCES
-        mirror/billboardfacing.cpp
+        mirror/reading/billboardfacing.cpp
         mirror/cells/cellplacer.cpp
         mirror/cells/cellstreamer.cpp
         mirror/cells/groundadopter.cpp
@@ -383,29 +383,29 @@ openmw_rtx_layer(
         mirror/cells/supply/cellreturns.cpp
         mirror/cells/supply/cellsupply.cpp
         mirror/cells/supply/celltable.cpp
-        mirror/chainkeys.cpp
-        mirror/drawableposer.cpp
-        mirror/emitterresolver.cpp
-        mirror/extractionstats.cpp
-        mirror/flipbook.cpp
-        mirror/frozenroots.cpp
-        mirror/lightbuilder.cpp
-        mirror/materialresolver.cpp
-        mirror/meshreader.cpp
-        mirror/meshresolver.cpp
-        mirror/modelderivation.cpp
-        mirror/modelfold.cpp
-        mirror/nodekind.cpp
-        mirror/pastroom.cpp
-        mirror/posecull.cpp
-        mirror/sceneextractor.cpp
-        mirror/shading.cpp
-        mirror/statereading.cpp
-        mirror/statesetanimator.cpp
-        mirror/surfacedescription.cpp
+        mirror/reading/chainkeys.cpp
+        mirror/walk/drawableposer.cpp
+        mirror/walk/emitterresolver.cpp
+        mirror/reading/extractionstats.cpp
+        mirror/reading/flipbook.cpp
+        mirror/walk/frozenroots.cpp
+        mirror/reading/lightbuilder.cpp
+        mirror/walk/materialresolver.cpp
+        mirror/reading/meshreader.cpp
+        mirror/walk/meshresolver.cpp
+        mirror/reading/modelderivation.cpp
+        mirror/reading/modelfold.cpp
+        mirror/reading/nodekind.cpp
+        mirror/walk/pastroom.cpp
+        mirror/walk/posecull.cpp
+        mirror/walk/sceneextractor.cpp
+        mirror/reading/shading.cpp
+        mirror/reading/statereading.cpp
+        mirror/walk/statesetanimator.cpp
+        mirror/reading/surfacedescription.cpp
         mirror/templates/templatewalk.cpp
     HEADERS
-        mirror/billboardfacing.hpp
+        mirror/reading/billboardfacing.hpp
         mirror/cells/adoptionbacklog.hpp
         mirror/cells/cellholds.hpp
         mirror/cells/cellplacer.hpp
@@ -434,38 +434,38 @@ openmw_rtx_layer(
         mirror/cells/supply/cellsupply.hpp
         mirror/cells/supply/celltable.hpp
         mirror/cells/worldaround.hpp
-        mirror/chainkeys.hpp
-        mirror/drawableposer.hpp
-        mirror/emitterresolver.hpp
-        mirror/extractionstats.hpp
-        mirror/flipbook.hpp
-        mirror/frozenroots.hpp
-        mirror/lightbuilder.hpp
-        mirror/materialresolver.hpp
-        mirror/meshreader.hpp
-        mirror/meshresolver.hpp
-        mirror/mirroridentity.hpp
-        mirror/mirrorpass.hpp
-        mirror/modelderivation.hpp
-        mirror/modelfold.hpp
-        mirror/nodekind.hpp
-        mirror/pastroom.hpp
-        mirror/posecull.hpp
-        mirror/poseupdate.hpp
-        mirror/released.hpp
-        mirror/sceneadopter.hpp
-        mirror/sceneextractor.hpp
-        mirror/shading.hpp
-        mirror/statereading.hpp
-        mirror/statesetanimator.hpp
-        mirror/surfacedescription.hpp
+        mirror/reading/chainkeys.hpp
+        mirror/walk/drawableposer.hpp
+        mirror/walk/emitterresolver.hpp
+        mirror/reading/extractionstats.hpp
+        mirror/reading/flipbook.hpp
+        mirror/walk/frozenroots.hpp
+        mirror/reading/lightbuilder.hpp
+        mirror/walk/materialresolver.hpp
+        mirror/reading/meshreader.hpp
+        mirror/walk/meshresolver.hpp
+        mirror/walk/mirroridentity.hpp
+        mirror/reading/mirrorpass.hpp
+        mirror/reading/modelderivation.hpp
+        mirror/reading/modelfold.hpp
+        mirror/reading/nodekind.hpp
+        mirror/walk/pastroom.hpp
+        mirror/walk/posecull.hpp
+        mirror/walk/poseupdate.hpp
+        mirror/reading/released.hpp
+        mirror/walk/sceneadopter.hpp
+        mirror/walk/sceneextractor.hpp
+        mirror/reading/shading.hpp
+        mirror/reading/statereading.hpp
+        mirror/walk/statesetanimator.hpp
+        mirror/reading/surfacedescription.hpp
         mirror/templates/contentsource.hpp
         mirror/templates/modelmaterials.hpp
         mirror/templates/nightday.hpp
         mirror/templates/preparedmodel.hpp
         mirror/templates/templatewalk.hpp
-        mirror/walkcontext.hpp
-        mirror/worlddescent.hpp
+        mirror/reading/walkcontext.hpp
+        mirror/reading/worlddescent.hpp
 )
 
 openmw_rtx_layer(

@@ -11,7 +11,7 @@
 #include <thread>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/parallel.hpp>
+#include <components/rtx/threads/parallel.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>

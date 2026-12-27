@@ -11,11 +11,11 @@
 #include <osg/ref_ptr>
 
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/mirror/walkcontext.hpp>
+#include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/renderer/picturerenderer.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/sceneutil/offscreenframing.hpp>
 
 #include "viewscene.hpp"

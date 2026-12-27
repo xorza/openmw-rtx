@@ -26,8 +26,8 @@
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/materialsahead.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>

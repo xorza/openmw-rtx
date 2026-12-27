@@ -16,12 +16,12 @@
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/colour.hpp>
-#include <components/rtx/mirror/posecull.hpp>
-#include <components/rtx/mirror/poseupdate.hpp>
-#include <components/rtx/mirror/released.hpp>
-#include <components/rtx/mirror/sceneextractor.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/mirror/reading/released.hpp>
+#include <components/rtx/mirror/walk/posecull.hpp>
+#include <components/rtx/mirror/walk/poseupdate.hpp>
+#include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/camera.h>
 
 namespace Rtx

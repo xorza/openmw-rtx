@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 
 namespace Rtx
 {

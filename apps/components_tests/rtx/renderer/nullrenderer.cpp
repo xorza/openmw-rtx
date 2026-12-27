@@ -11,7 +11,7 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtx/support/nullfeed.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
@@ -19,11 +19,11 @@
 #include <components/rtx/renderer/picturerenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/residency/residency.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/vfs/pathutil.hpp>
 

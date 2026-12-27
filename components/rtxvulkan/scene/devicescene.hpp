@@ -8,7 +8,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/containers/rowvector.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/scenestats.hpp>

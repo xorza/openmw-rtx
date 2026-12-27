@@ -13,25 +13,25 @@ target_sources(
         platform/linuxtext.cpp
         platform/process.cpp
         rtx/common/align.cpp
-        rtx/common/bufferpool.cpp
+        rtx/containers/bufferpool.cpp
         rtx/common/error.cpp
         rtx/common/halffloat.cpp
-        rtx/common/job.cpp
-        rtx/common/leasedpool.cpp
-        rtx/common/steadymap.cpp
-        rtx/common/classanswers.cpp
-        rtx/common/emptying.cpp
-        rtx/common/namedenum.cpp
-        rtx/common/ownedby.cpp
-        rtx/common/parallel.cpp
+        rtx/threads/job.cpp
+        rtx/containers/leasedpool.cpp
+        rtx/containers/steadymap.cpp
+        rtx/containers/classanswers.cpp
+        rtx/containers/emptying.cpp
+        rtx/options/namedenum.cpp
+        rtx/threads/ownedby.cpp
+        rtx/threads/parallel.cpp
         rtx/common/radicalinverse.cpp
-        rtx/common/rows.cpp
-        rtx/common/runs.cpp
-        rtx/common/retiring.cpp
-        rtx/common/slotledger.cpp
-        rtx/common/scratch.cpp
-        rtx/common/slots.cpp
-        rtx/common/stepped.cpp
+        rtx/containers/rows.cpp
+        rtx/containers/runs.cpp
+        rtx/containers/retiring.cpp
+        rtx/containers/slotledger.cpp
+        rtx/containers/scratch.cpp
+        rtx/containers/slots.cpp
+        rtx/threads/stepped.cpp
         rtx/environment/atmospheremesh.cpp
         rtx/environment/cloudmesh.cpp
         rtx/environment/skybuilder.cpp
@@ -68,39 +68,39 @@ target_sources(
         rtx/mirror/cells/referenceword.cpp
         rtx/mirror/cells/supply/cellsupply.cpp
         rtx/mirror/cells/supply/celltable.cpp
-        rtx/mirror/drawableposer.cpp
-        rtx/mirror/extractor/frozen.cpp
-        rtx/mirror/extractor/lights.cpp
-        rtx/mirror/extractor/materials.cpp
-        rtx/mirror/extractor/particles.cpp
-        rtx/mirror/extractor/retire.cpp
-        rtx/mirror/extractor/skinning.cpp
-        rtx/mirror/extractor/stats.cpp
-        rtx/mirror/extractor/walk.cpp
-        rtx/mirror/frozenroots.cpp
-        rtx/mirror/lightbuilder.cpp
-        rtx/mirror/meshreader.cpp
-        rtx/mirror/mirroridentity.cpp
-        rtx/mirror/nifsurface.cpp
-        rtx/mirror/nodekind.cpp
-        rtx/mirror/pastroom.cpp
-        rtx/mirror/released.cpp
-        rtx/mirror/shading.cpp
-        rtx/mirror/statereading.cpp
+        rtx/mirror/walk/drawableposer.cpp
+        rtx/mirror/walk/extractor/frozen.cpp
+        rtx/mirror/walk/extractor/lights.cpp
+        rtx/mirror/walk/extractor/materials.cpp
+        rtx/mirror/walk/extractor/particles.cpp
+        rtx/mirror/walk/extractor/retire.cpp
+        rtx/mirror/walk/extractor/skinning.cpp
+        rtx/mirror/walk/extractor/stats.cpp
+        rtx/mirror/walk/extractor/walk.cpp
+        rtx/mirror/walk/frozenroots.cpp
+        rtx/mirror/reading/lightbuilder.cpp
+        rtx/mirror/reading/meshreader.cpp
+        rtx/mirror/walk/mirroridentity.cpp
+        rtx/mirror/reading/nifsurface.cpp
+        rtx/mirror/reading/nodekind.cpp
+        rtx/mirror/walk/pastroom.cpp
+        rtx/mirror/reading/released.cpp
+        rtx/mirror/reading/shading.cpp
+        rtx/mirror/reading/statereading.cpp
         rtx/mirror/templates/preparedmodel.cpp
         rtx/mirror/templates/templatewalk.cpp
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
-        rtx/preprocess/contentcache.cpp
+        rtx/preprocess/passkit/contentcache.cpp
         rtx/preprocess/contentpreprocessor.cpp
         rtx/preprocess/imagederivation.cpp
-        rtx/preprocess/imagefactcache.cpp
+        rtx/preprocess/passkit/imagefactcache.cpp
         rtx/preprocess/passversions.cpp
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
-        rtx/preprocess/stampedrecords.cpp
+        rtx/preprocess/passkit/stampedrecords.cpp
         rtx/preprocess/texture/chainadmission.cpp
         rtx/preprocess/texture/chainpass.cpp
         rtx/preprocess/texturehands.cpp
@@ -109,15 +109,15 @@ target_sources(
         rtx/renderer/frametimehistogram.cpp
         rtx/renderer/memoryprices.cpp
         rtx/renderer/nulldevice.cpp
-        rtx/renderer/residency.cpp
-        rtx/renderer/residencyplan.cpp
+        rtx/residency/residency.cpp
+        rtx/residency/residencyplan.cpp
         rtx/renderer/memoryreport.cpp
         rtx/renderer/structuretightness.cpp
         rtx/renderer/worldlack.cpp
         rtx/renderer/notfinite.cpp
         rtx/renderer/nullrenderer.cpp
         rtx/renderer/sceneuploader.cpp
-        rtx/renderer/shaderset.cpp
+        rtx/common/shaderset.cpp
         rtx/scene/compositequeue.cpp
         rtx/scene/instancerecord.cpp
         rtx/scene/lightgrid.cpp
@@ -250,7 +250,7 @@ target_sources(
     PRIVATE
         FILE_SET HEADERS
             FILES
-                rtx/mirror/extractor/fixture.hpp
+                rtx/mirror/walk/extractor/fixture.hpp
 )
 
 set(RTX_TEST_SUPPORT

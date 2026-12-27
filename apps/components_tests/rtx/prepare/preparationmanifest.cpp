@@ -19,9 +19,9 @@
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/prepare/filestamps.hpp>
 #include <components/rtx/prepare/preparationmanifest.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/pathutil.hpp>
 

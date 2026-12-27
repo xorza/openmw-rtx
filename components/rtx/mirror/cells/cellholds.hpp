@@ -3,11 +3,11 @@
 #include <cstdint>
 #include <vector>
 
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/common/steadymap.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/walk/sceneadopter.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
 namespace osg

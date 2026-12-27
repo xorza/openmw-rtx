@@ -7,7 +7,7 @@
 
 #include <apps/components_tests/rtx/support/residencyconformance.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>

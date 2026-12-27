@@ -10,9 +10,9 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/contentbytes.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/contentcodec.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/shaders/tangent.h>
 

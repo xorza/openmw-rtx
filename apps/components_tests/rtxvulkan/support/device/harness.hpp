@@ -8,9 +8,9 @@
 
 #include <gtest/gtest.h>
 
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>

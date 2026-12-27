@@ -9,7 +9,7 @@
 #include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/packedstreams.hpp>

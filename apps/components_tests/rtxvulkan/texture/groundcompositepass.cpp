@@ -16,8 +16,8 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/material.hpp>

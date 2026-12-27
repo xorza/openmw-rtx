@@ -11,14 +11,14 @@
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/lampchanges.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
@@ -26,9 +26,9 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>

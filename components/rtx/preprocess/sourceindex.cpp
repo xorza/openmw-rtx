@@ -18,11 +18,10 @@
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/vfs/pathutil.hpp>
-
-#include "contentbytes.hpp"
-#include "filekeys.hpp"
 
 namespace Rtx
 {

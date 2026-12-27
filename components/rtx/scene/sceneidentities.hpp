@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/rtx/common/ownedby.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 
 namespace Rtx
 {

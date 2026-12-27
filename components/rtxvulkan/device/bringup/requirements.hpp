@@ -11,7 +11,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/options/namedenum.hpp>
 
 namespace Rtx
 {

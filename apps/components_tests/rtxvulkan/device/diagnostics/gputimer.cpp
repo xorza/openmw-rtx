@@ -28,10 +28,10 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>

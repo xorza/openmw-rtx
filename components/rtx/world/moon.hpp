@@ -8,7 +8,7 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/shaders/sky.h>
 #include <components/sky/moonstate.hpp>
 

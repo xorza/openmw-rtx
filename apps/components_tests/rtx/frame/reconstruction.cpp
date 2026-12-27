@@ -8,9 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/death.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
 namespace Rtx

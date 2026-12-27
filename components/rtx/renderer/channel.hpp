@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string_view>
 
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 
 namespace Rtx

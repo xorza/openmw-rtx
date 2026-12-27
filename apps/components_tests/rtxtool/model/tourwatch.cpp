@@ -18,7 +18,7 @@
 #include <apps/rtxtool/model/tourwatch.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/residency.hpp>
+#include <components/rtx/residency/residency.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>

@@ -8,11 +8,11 @@
 #include <utility>
 #include <vector>
 
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/namedenum.hpp>
+#include <components/rtx/options/upscale.hpp>
 
-#include "shaderset.hpp"
 #include "verticalsync.hpp"
 
 struct SDL_Window;

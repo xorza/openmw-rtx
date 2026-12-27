@@ -7,9 +7,9 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/ownedby.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slotledger.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "chunksupply.hpp"

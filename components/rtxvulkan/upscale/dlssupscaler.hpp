@@ -10,7 +10,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/dlss/dlss.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 

@@ -6,10 +6,10 @@
 #include <memory>
 #include <optional>
 
-#include <components/rtx/common/bufferpool.hpp>
-#include <components/rtx/mirror/modelderivation.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/containers/bufferpool.hpp>
+#include <components/rtx/mirror/reading/modelderivation.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
 
 namespace ContentStore

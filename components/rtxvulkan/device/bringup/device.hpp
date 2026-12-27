@@ -13,7 +13,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 
 #include "driverprofile.hpp"
 #include "owned.hpp"

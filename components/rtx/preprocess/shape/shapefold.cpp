@@ -9,7 +9,7 @@
 #include <osg/BoundingBox>
 #include <osg/Vec3f>
 
-#include <components/rtx/common/pointhash.hpp>
+#include <components/rtx/containers/pointhash.hpp>
 
 namespace Rtx
 {

@@ -7,12 +7,12 @@
 #include <components/contentstore/store.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagefacts.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/imagefactcache.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "contentpreprocessor.hpp"
-#include "headerderived.hpp"
-#include "imagefactcache.hpp"
 
 namespace Rtx
 {

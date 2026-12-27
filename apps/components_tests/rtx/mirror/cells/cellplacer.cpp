@@ -26,10 +26,10 @@
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/walk/materialresolver.hpp>
+#include <components/rtx/mirror/walk/sceneadopter.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>

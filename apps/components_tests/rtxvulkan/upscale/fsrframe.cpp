@@ -8,7 +8,7 @@
 #include <osg/Vec3f>
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>

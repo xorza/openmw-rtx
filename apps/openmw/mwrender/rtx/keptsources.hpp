@@ -5,8 +5,8 @@
 #include <optional>
 #include <string_view>
 
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
 
 namespace ContentStore
 {

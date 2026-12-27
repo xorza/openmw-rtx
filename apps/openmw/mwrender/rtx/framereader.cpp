@@ -15,7 +15,7 @@
 
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/myguirtx/texture.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
 namespace MWRender

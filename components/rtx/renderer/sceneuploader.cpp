@@ -10,11 +10,11 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 
 #include "framespend.hpp"
 #include "sceneholder.hpp"
-#include "slot.hpp"
 
 namespace Rtx
 {

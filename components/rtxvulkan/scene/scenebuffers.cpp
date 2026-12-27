@@ -10,8 +10,8 @@
 #include <osg/Vec4f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>

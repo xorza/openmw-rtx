@@ -60,12 +60,12 @@
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/ringstanding.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
-#include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/mirror/walk/sceneextractor.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/compositequeue.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>

@@ -27,7 +27,7 @@
 #include <components/files/conversion.hpp>
 #include <components/misc/constants.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/settings/values.hpp>
 #include <components/version/version.hpp>
 

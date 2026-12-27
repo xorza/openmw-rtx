@@ -6,7 +6,7 @@
 
 #include <components/files/configurationmanager.hpp>
 #include <components/lua_ui/adapter.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 
 #include "windowbase.hpp"
 

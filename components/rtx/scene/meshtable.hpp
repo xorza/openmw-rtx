@@ -10,10 +10,10 @@
 #include <osg/Vec3f>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/common/steadymap.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "deformertable.hpp"

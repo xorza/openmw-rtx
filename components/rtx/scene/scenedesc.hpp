@@ -11,9 +11,9 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/stepped.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
+#include <components/rtx/threads/stepped.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "deformertable.hpp"

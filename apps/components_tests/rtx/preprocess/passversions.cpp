@@ -19,8 +19,8 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
+#include <components/rtx/preprocess/passkit/contentcodec.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>

@@ -20,13 +20,13 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
+#include <components/rtx/residency/residency.hpp>
 
 #include "counters.hpp"
 #include "placefigures.hpp"

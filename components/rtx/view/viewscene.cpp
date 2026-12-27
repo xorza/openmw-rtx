@@ -3,8 +3,8 @@
 #include <cassert>
 #include <utility>
 
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/sceneholder.hpp>
+#include <components/rtx/residency/residency.hpp>
 
 namespace Rtx
 {

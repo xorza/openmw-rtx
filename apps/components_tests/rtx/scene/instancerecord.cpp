@@ -16,8 +16,8 @@
 
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/rowvector.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/material.hpp>

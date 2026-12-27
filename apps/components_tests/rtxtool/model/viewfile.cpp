@@ -20,7 +20,7 @@
 #include <apps/rtxtool/verbs.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>

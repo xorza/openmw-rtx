@@ -12,7 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 #include <components/testing/util.hpp>

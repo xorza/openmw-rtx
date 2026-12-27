@@ -21,13 +21,13 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/sprite.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>

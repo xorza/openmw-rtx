@@ -28,7 +28,7 @@
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/common/asserts.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>

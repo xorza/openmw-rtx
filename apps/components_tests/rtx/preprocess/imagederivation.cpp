@@ -9,11 +9,11 @@
 
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx

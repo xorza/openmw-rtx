@@ -10,9 +10,8 @@
 
 #include <components/misc/bytebuffer.hpp>
 #include <components/resource/imageheader.hpp>
-
-#include "headerderived.hpp"
-#include "stampedrecords.hpp"
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 
 namespace Rtx
 {

@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtxvulkan/spirv/shaderfolder.hpp>
 
 #include "verbs.hpp"

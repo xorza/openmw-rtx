@@ -35,7 +35,7 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/scene/light.hpp>

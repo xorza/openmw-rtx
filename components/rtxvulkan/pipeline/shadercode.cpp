@@ -7,7 +7,7 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>

@@ -12,7 +12,7 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 
 #include "compare.hpp"
 #include "framed.hpp"

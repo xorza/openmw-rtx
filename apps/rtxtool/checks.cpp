@@ -39,7 +39,7 @@
 #include <components/rtx/mirror/cells/cellplacer.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/light.hpp>

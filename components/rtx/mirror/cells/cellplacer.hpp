@@ -14,12 +14,12 @@
 
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/material.hpp>

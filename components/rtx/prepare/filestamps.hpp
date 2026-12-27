@@ -11,7 +11,7 @@
 #include <string_view>
 #include <unordered_map>
 
-#include <components/rtx/common/namehash.hpp>
+#include <components/rtx/containers/namehash.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace Rtx

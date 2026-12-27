@@ -18,10 +18,10 @@
 #include <components/contentstore/store.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>

@@ -3,11 +3,12 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <components/rtx/residency/missingresidents.hpp>
+#include <components/rtx/residency/residency.hpp>
+#include <components/rtx/scene/slot.hpp>
+
 #include "framespend.hpp"
-#include "missingresidents.hpp"
-#include "residency.hpp"
 #include "sceneholder.hpp"
-#include "slot.hpp"
 
 namespace Rtx
 {

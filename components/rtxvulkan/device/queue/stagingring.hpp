@@ -8,7 +8,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/retiring.hpp>
+#include <components/rtx/containers/retiring.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 namespace Rtx

@@ -4,7 +4,7 @@
 
 #include <osg/Vec4f>
 
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/material.hpp>
 
 namespace Rtx::Testing

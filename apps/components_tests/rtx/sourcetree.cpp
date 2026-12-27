@@ -624,8 +624,8 @@ namespace Rtx
 
         const std::array<FolderOrder, 9> sFolderOrders{
             FolderOrder{ "components/rtx",
-                { "shaders", "common", "image", "scene", "preprocess", "frame", "world", "renderer", "mirror",
-                    "prepare", "environment", "view", "tables" } },
+                { "shaders", "common", "options", "containers", "threads", "image", "scene", "preprocess", "residency",
+                    "frame", "world", "renderer", "mirror", "prepare", "environment", "view", "tables" } },
             FolderOrder{ "components/rtxvulkan",
                 { "shaders", "spirv", "device", "pipeline", "frame", "texture", "scene", "denoise", "trace", "upscale",
                     "present", "display", "gui", "" } },

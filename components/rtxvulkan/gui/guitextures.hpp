@@ -7,9 +7,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>

@@ -11,13 +11,13 @@
 #include <osg/Image>
 
 #include <components/misc/monitor.hpp>
-#include <components/rtx/common/bufferpool.hpp>
+#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 
-#include "contentstats.hpp"
 #include "texturefeed.hpp"
 
 namespace ContentStore

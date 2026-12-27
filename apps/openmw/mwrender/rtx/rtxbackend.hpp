@@ -7,7 +7,7 @@
 
 #include <SDL3/SDL_video.h>
 
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/options/namedenum.hpp>
 
 namespace Rtx
 {

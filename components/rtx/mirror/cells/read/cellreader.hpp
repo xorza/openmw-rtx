@@ -16,8 +16,8 @@
 #include <osg/Vec3f>
 
 #include <components/esm/refid.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>

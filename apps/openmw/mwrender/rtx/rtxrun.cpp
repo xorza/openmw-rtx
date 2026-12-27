@@ -11,9 +11,9 @@
 
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
+#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 

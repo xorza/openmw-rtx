@@ -9,7 +9,7 @@
 #include <utility>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/renderer/framesinflight.hpp>
 
 namespace Rtx

@@ -8,12 +8,12 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/rtx/threads/stepped.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>

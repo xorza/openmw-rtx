@@ -20,9 +20,9 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
-#include <components/rtx/renderer/missingresidents.hpp>
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
+#include <components/rtx/residency/missingresidents.hpp>
+#include <components/rtx/residency/residency.hpp>
 #include <components/rtx/scene/mesh.hpp>
 
 namespace RtxTool

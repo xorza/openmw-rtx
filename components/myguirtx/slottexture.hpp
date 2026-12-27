@@ -8,7 +8,7 @@
 #include <MyGUI_ITexture.h>
 
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace osg
 {

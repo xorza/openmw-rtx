@@ -7,7 +7,7 @@
 #include <span>
 
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx::Testing
 {
@@ -36,7 +36,7 @@ namespace Rtx::Testing
     /// MyGUI computes its vertices for a clip space with +Y up.
     ///
     /// **Shared by the pass's own test and the renderer's.** Named for the interface rather than the
-    /// shape, because `extractor/fixture.hpp` already has a `makeQuad` and it builds an `osg::Geometry`.
+    /// shape, because `mirror/walk/extractor/fixture.hpp` already has a `makeQuad` and it builds an `osg::Geometry`.
     inline std::array<GuiVertex, 6> makeGuiQuad(float left, float top, float right, float bottom, std::uint32_t colour)
     {
         const GuiVertex topLeft{ left, top, 0.0f, colour, 0.0f, 0.0f };

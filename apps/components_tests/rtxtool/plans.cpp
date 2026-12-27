@@ -34,7 +34,7 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
 #include <components/settings/values.hpp>

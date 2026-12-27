@@ -32,11 +32,11 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/hashstate.hpp>
 #include <components/misc/result.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
 #include <components/rtx/scene/instancerecord.hpp>

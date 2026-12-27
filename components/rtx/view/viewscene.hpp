@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx
 {

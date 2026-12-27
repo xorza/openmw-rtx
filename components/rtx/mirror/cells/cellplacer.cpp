@@ -23,13 +23,13 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/common/finite.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/mirror/billboardfacing.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/billboardfacing.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>

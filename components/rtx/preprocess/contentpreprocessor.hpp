@@ -8,22 +8,21 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/common/bufferpool.hpp>
+#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/texels.hpp>
+#include <components/rtx/preprocess/passkit/contentcache.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/rtx/preprocess/shape/shapepass.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
-
-#include "contentcache.hpp"
-#include "contentpass.hpp"
-#include "contentstats.hpp"
-#include "filekeys.hpp"
-#include "headerderived.hpp"
 
 namespace osg
 {

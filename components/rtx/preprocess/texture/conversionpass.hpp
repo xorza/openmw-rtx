@@ -15,9 +15,9 @@
 #include <components/rtx/image/chainbuild.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/filekeys.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 
 #include "chainpass.hpp"
 #include "chainscratch.hpp"

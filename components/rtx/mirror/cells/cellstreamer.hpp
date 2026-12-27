@@ -12,14 +12,14 @@
 #include <osg/Vec3f>
 
 #include <components/esm3/refnum.hpp>
-#include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/walk/sceneadopter.hpp>
+#include <components/rtx/threads/stepped.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"

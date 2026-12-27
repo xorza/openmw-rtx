@@ -10,7 +10,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/align.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
+#include <components/rtx/containers/rowspan.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementtable.hpp>

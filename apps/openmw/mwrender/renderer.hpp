@@ -21,7 +21,7 @@
 #include <components/misc/cstringview.hpp>
 #include <components/misc/presentation.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>

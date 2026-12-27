@@ -11,10 +11,10 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/common/namedenum.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
 #include "placereport.hpp"

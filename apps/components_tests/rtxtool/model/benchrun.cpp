@@ -22,7 +22,7 @@
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
 

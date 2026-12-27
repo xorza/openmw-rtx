@@ -4,8 +4,8 @@
 
 #include <osg/Vec2i>
 
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/refusal.hpp>
 
 #include "preparedcell.hpp"

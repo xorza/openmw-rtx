@@ -16,11 +16,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/rtx/common/align.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>

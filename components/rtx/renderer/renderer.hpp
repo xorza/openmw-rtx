@@ -15,7 +15,8 @@
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
@@ -29,7 +30,6 @@
 #include "picturerenderer.hpp"
 #include "rendereroptions.hpp"
 #include "scenestats.hpp"
-#include "slot.hpp"
 #include "verticalsync.hpp"
 
 namespace Rtx

@@ -6,13 +6,12 @@
 #include <vector>
 
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/structurerevision.hpp>
-
-#include "residencydevice.hpp"
-#include "slot.hpp"
 
 namespace Rtx
 {

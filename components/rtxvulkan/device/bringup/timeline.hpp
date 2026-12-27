@@ -6,7 +6,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/ownedby.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 
 #include "handles.hpp"
 #include "owned.hpp"

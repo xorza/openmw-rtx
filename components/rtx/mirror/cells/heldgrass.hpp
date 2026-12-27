@@ -6,7 +6,7 @@
 
 #include <osg/Vec2i>
 
-#include <components/rtx/common/scratch.hpp>
+#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/rowhold.hpp>

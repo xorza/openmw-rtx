@@ -16,9 +16,9 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementtable.hpp>

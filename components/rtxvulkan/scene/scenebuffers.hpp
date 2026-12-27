@@ -10,8 +10,8 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
 #include <components/rtx/scene/material.hpp>

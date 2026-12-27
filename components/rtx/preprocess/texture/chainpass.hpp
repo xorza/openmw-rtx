@@ -19,11 +19,11 @@
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/contentbytes.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/filekeys.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/contentcodec.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 
 #include "chainscratch.hpp"
 

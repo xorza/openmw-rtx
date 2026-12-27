@@ -671,24 +671,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 3. Move the core's files into the target's folders
-
-Paths, includes, CMake lists and the test's orders only.
-
-- [ ] `common/`: containers to `containers/` (`bufferpool classanswers emptying leasedpool namehash pointhash retiring
-      rowspan rowvector runs scratch slotledger slots steadymap`), threads to `threads/` (`job ownedby parallel
-      stepped`).
-- [ ] `common/{menu,namedenum}.hpp`, `frame/{upscale,frameextents}.hpp` to `options/`. **[upstream]** for the
-      includes in `components/settings`, `apps/launcher` and `apps/openmw/mwgui`.
-- [ ] `renderer/`: `residency residencyblocks residencydevice residencyop residencyplan missingresidents` and
-      `preprocess/texturefeed.hpp` to `residency/`; `slot.hpp` to `scene/`; `shaderset.hpp` to `common/`.
-- [ ] `preprocess/`: `contentbytes contentcache contentcodec contentpass contentstats filekeys headerderived
-      imagefactcache stampedrecords texelreads` to `preprocess/passkit/`.
-- [ ] `mirror/`: `billboardfacing chainkeys extractionstats flipbook lightbuilder meshreader mirrorpass modelderivation
-      modelfold nodekind released shading statereading surfacedescription walkcontext worlddescent` to
-      `mirror/reading/`, the rest to `mirror/walk/`.
-- [ ] The tests of each follow it, as the test tree mirrors the sources.
-
 ## Batch 4. Open the world's walk from the mirror
 
 `rtx/mirror`, `mwrender/rtx/worldmirror.*`.
@@ -711,6 +693,7 @@ Paths, includes, CMake lists and the test's orders only.
 
 - [ ] `openmw_rtx_library` in `cmake/RtxLibraries.cmake`; the core and the backend through it; `rtxlibraries.txt`
       written, and handed to `components-tests` as the source root is.
+- [ ] `preprocess/texturefeed.hpp` to `residency/`, in a commit of its own ahead of the rest.
 - [ ] `device/` is one library here: its folders are a cycle until batch 6.
 - [ ] **[upstream]** `components/CMakeLists.txt`: `openmw-components` links `openmw-rtx-options` and
       `openmw-rtx-shaders`, which with `openmw-rtx-common` link nothing of it.
@@ -784,3 +767,5 @@ Paths, includes, CMake lists and the test's orders only.
   each language and each check of the compiler.
 - **Batch 2, `filechain`**: no test moved, as none tests `isChainMade` or `shapeOfFile` alone; the feed's tests call them
   from the new header.
+- **Batch 3, `texturefeed.hpp`**: moves to `residency/` in batch 5. The test's order of top folders cannot say that
+  `preprocess` reads `residency` while `residency` reads `preprocess/texture`; the edges can.

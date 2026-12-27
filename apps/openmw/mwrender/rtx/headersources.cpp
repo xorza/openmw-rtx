@@ -4,8 +4,8 @@
 #include <optional>
 
 #include <components/rtx/prepare/filestamps.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
 
 #include "keptsources.hpp"

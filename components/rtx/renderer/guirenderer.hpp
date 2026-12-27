@@ -4,9 +4,8 @@
 #include <span>
 #include <type_traits>
 
-#include <components/rtx/frame/frameextents.hpp>
-
-#include "slot.hpp"
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx
 {

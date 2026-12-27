@@ -25,8 +25,8 @@
 #include <components/platform/thread.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/image/textureencoding.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>

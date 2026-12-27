@@ -11,13 +11,14 @@
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 #include "framedescriber.hpp"
 #include "framereport.hpp"
@@ -30,7 +31,6 @@
 #include "rendereroptions.hpp"
 #include "sceneholder.hpp"
 #include "scenestats.hpp"
-#include "slot.hpp"
 #include "verticalsync.hpp"
 
 namespace Rtx

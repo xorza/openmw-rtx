@@ -14,9 +14,9 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/shape/creasesplit.hpp>
 #include <components/rtx/preprocess/shape/facecross.hpp>
 #include <components/rtx/preprocess/shape/probetable.hpp>

@@ -10,8 +10,8 @@
 
 #include <components/esm3/refnum.hpp>
 #include <components/misc/convert.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/sceneutil/lightcommon.hpp>
 #include <components/terrain/pagedcellref.hpp>

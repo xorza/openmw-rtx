@@ -24,7 +24,7 @@
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/bringup/device.hpp>

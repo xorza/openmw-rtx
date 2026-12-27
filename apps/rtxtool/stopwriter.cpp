@@ -34,7 +34,7 @@
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>

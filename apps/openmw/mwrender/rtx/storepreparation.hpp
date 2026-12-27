@@ -6,7 +6,7 @@
 
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 
 #include "scenecontent.hpp"
 #include "vfsstamps.hpp"

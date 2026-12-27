@@ -5,7 +5,7 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/emptying.hpp>
+#include <components/rtx/containers/emptying.hpp>
 #include <components/rtxvulkan/device/bringup/owned.hpp>
 
 namespace Rtx

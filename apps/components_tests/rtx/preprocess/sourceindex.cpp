@@ -23,9 +23,9 @@
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/image/imagefacts.hpp>
 #include <components/rtx/image/specularlayout.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx

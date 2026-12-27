@@ -32,10 +32,10 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>

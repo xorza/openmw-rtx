@@ -11,8 +11,8 @@
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
-#include <components/rtx/renderer/missingresidents.hpp>
-#include <components/rtx/renderer/residency.hpp>
+#include <components/rtx/residency/missingresidents.hpp>
+#include <components/rtx/residency/residency.hpp>
 
 namespace RtxTool
 {

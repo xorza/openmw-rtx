@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstdint>
 
-#include <components/rtx/renderer/missingresidents.hpp>
-#include <components/rtx/renderer/residency.hpp>
+#include <components/rtx/residency/missingresidents.hpp>
+#include <components/rtx/residency/residency.hpp>
 
 namespace RtxTool
 {

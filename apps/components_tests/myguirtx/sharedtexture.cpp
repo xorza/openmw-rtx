@@ -18,7 +18,7 @@
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/myguirtx/sharedtexture.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace MyGUIRtx
 {

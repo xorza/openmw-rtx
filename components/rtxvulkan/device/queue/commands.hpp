@@ -10,9 +10,9 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/ownedby.hpp>
-#include <components/rtx/common/retiring.hpp>
+#include <components/rtx/containers/retiring.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/bringup/owned.hpp>
 
 #include "batch.hpp"

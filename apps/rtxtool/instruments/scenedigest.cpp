@@ -15,7 +15,7 @@
 #include <osg/Matrixf>
 
 #include <components/misc/hashstate.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/foldedshape.hpp>

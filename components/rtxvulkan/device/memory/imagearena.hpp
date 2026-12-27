@@ -10,7 +10,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/emptying.hpp>
+#include <components/rtx/containers/emptying.hpp>
 
 #include "image.hpp"
 #include "imageuse.hpp"

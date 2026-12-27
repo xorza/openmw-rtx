@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/death.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtxvulkan/scene/sceneslots.hpp>
 
 namespace Rtx

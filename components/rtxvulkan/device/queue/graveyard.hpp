@@ -6,7 +6,7 @@
 #include <mutex>
 #include <variant>
 
-#include <components/rtx/common/retiring.hpp>
+#include <components/rtx/containers/retiring.hpp>
 #include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 

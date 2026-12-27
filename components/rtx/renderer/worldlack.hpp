@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "missingresidents.hpp"
+#include <components/rtx/residency/missingresidents.hpp>
 
 namespace Rtx
 {

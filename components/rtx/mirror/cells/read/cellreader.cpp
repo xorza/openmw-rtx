@@ -24,7 +24,7 @@
 #include <components/misc/result.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/refusal.hpp>

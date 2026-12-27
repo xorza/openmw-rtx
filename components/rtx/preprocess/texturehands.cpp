@@ -14,13 +14,13 @@
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/conversionpass.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 
 #include "contentpreprocessor.hpp"
-#include "texelreads.hpp"
 
 namespace Rtx
 {

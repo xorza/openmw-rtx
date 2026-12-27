@@ -8,9 +8,9 @@
 
 #include <components/misc/monitor.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/mirror/cells/read/cellworld.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 
 #include "cellreturns.hpp"
 #include "celltable.hpp"

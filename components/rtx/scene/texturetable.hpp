@@ -16,9 +16,9 @@
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/common/steadymap.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/image/formatcensus.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>

@@ -10,7 +10,7 @@
 
 #include <apps/openmw/mwrender/offscreenview.hpp>
 #include <components/myguirtx/rendermanager.hpp>
-#include <components/rtx/mirror/walkcontext.hpp>
+#include <components/rtx/mirror/reading/walkcontext.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/view/offscreentrace.hpp>
 

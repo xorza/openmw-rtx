@@ -14,16 +14,16 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/common/emptying.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/emptying.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/image/texturewrap.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>

@@ -12,7 +12,7 @@
 #include <osg/Vec4f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>

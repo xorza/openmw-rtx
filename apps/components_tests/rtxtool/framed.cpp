@@ -13,7 +13,7 @@
 #include <apps/rtxtool/framed.hpp>
 #include <apps/rtxtool/toolline.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories/camera.hpp>
 #include <components/settings/categories/general.hpp>

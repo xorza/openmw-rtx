@@ -247,10 +247,14 @@ is part of it. `RtxSourceTreeTest` holds the order against this table.
 | folder              | holds                                                                   |
 |---------------------|-------------------------------------------------------------------------|
 | `shaders/`          | the structures core C++ and GLSL both read                               |
-| `common/`           | what knows no scene: contracts, results, slots, runs, threads, the clock |
+| `common/`           | what knows no scene: contracts, results, rows, the clock                 |
+| `options/`          | what the settings name of the ray tracer: its choices and their spellings |
+| `containers/`       | slots, runs, pools and maps                                              |
+| `threads/`          | jobs, and what is shared among threads                                   |
 | `image/`            | a texture file read: its formats, texels, alpha, levels and painted light |
 | `scene/`            | `SceneDesc`, its rows and tables, and what makes textures of it          |
 | `preprocess/`       | `ContentPreprocessor`, its keys, cache and costs, and its passes         |
+| `residency/`        | what of the scene stands on the device, and at which level               |
 | `frame/`            | what a frame is asked for and sampled with: the camera, the reconstruction |
 | `world/`            | the sky, the air and the water a frame is told, and the sea's waves      |
 | `renderer/`         | `Rtx::Renderer` and what it hands, reports and writes                    |

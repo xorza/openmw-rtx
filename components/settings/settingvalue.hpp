@@ -15,7 +15,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/detournavigator/collisionshapetype.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "gyroscopeaxis.hpp"

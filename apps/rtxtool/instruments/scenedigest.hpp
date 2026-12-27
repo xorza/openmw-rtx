@@ -10,8 +10,8 @@
 
 #include <components/misc/digestwords.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/namedenum.hpp>
-#include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/visibility.h>
 

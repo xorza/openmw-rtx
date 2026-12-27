@@ -7,7 +7,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/dlss/dlss.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 
 #include "dlssapplication.hpp"
 #include "dlssupscaler.hpp"

@@ -10,8 +10,8 @@
 #include <osg/Vec4f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "light.hpp"

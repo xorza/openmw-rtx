@@ -8,8 +8,8 @@
 
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <components/platform/process.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
+#include <components/rtx/options/frameextents.hpp>
 
 #include "frameuse.hpp"
 #include "runidentity.hpp"

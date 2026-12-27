@@ -7,8 +7,7 @@
 #include <osg/Image>
 
 #include <components/contentstore/store.hpp>
-
-#include "headerderived.hpp"
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 
 namespace Rtx
 {

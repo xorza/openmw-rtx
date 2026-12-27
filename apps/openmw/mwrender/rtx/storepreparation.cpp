@@ -14,8 +14,8 @@
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 
 #include "classmasks.hpp"
 

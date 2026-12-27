@@ -9,15 +9,15 @@
 #include <components/contentstore/store.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/renderer/residency.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
+#include <components/rtx/residency/residency.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 

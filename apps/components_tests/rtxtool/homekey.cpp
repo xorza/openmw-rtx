@@ -21,7 +21,7 @@
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/world/weather.hpp>
 #include <components/testing/util.hpp>
 

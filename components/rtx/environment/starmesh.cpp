@@ -25,7 +25,7 @@
 #include <components/misc/result.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/image/imagefacts.hpp>
-#include <components/rtx/mirror/statereading.hpp>
+#include <components/rtx/mirror/reading/statereading.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/look.h>

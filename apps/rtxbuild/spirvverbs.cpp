@@ -14,7 +14,7 @@
 #include <components/misc/digestwords.hpp>
 #include <components/misc/result.hpp>
 #include <components/platform/wholefile.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtxvulkan/spirv/spirvdigest.hpp>
 #include <components/rtxvulkan/spirv/spirvfile.hpp>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>
@@ -76,7 +76,7 @@ namespace RtxBuild
             std::string text
                 = "// Made by the build, by `openmw-rtx-build embed`. Never edited.\n\n"
                   "#include <array>\n#include <cstdint>\n\n"
-                  "#include <components/rtx/renderer/shaderset.hpp>\n"
+                  "#include <components/rtx/common/shaderset.hpp>\n"
                   "#include <components/rtxvulkan/createrenderer.hpp>\n\n"
                   "namespace Rtx\n{\n    namespace\n    {\n";
             for (std::size_t at = 0; at < modules.size(); ++at)

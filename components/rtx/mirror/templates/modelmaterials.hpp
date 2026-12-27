@@ -8,9 +8,9 @@
 #include <osg/StateSet>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/mirror/flipbook.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/walk/materialresolver.hpp>
 
 namespace Rtx
 {

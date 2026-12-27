@@ -59,12 +59,13 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/common/clock.hpp>
 #include <components/rtx/common/jobprogress.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/mirror/modelderivation.hpp>
-#include <components/rtx/mirror/poseupdate.hpp>
+#include <components/rtx/mirror/reading/modelderivation.hpp>
+#include <components/rtx/mirror/walk/poseupdate.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
@@ -75,7 +76,6 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>

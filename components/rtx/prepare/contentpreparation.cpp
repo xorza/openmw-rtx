@@ -28,13 +28,13 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/mirror/flipbook.hpp>
-#include <components/rtx/mirror/surfacedescription.hpp>
+#include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>

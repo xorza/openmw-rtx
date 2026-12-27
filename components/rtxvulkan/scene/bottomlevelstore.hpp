@@ -8,13 +8,13 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slotledger.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slotledger.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/renderer/structuretightness.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
 #include <components/rtxvulkan/device/queue/blockrun.hpp>

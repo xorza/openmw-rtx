@@ -20,7 +20,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/mebibytes.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtxvulkan/denoise/compositepass.hpp>
 #include <components/rtxvulkan/denoise/denoisepasses.hpp>
 #include <components/rtxvulkan/device/bringup/handles.hpp>
