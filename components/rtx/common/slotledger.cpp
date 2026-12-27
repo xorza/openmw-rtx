@@ -9,15 +9,12 @@
 #include <span>
 #include <utility>
 
+#include "align.hpp"
+
 namespace Rtx
 {
     namespace
     {
-        constexpr std::uint64_t roundUp(const std::uint64_t value, const std::uint64_t to)
-        {
-            return (value + to - 1) / to * to;
-        }
-
         constexpr std::uint64_t ceilDiv(const std::uint64_t value, const std::uint64_t by)
         {
             return (value + by - 1) / by;
@@ -70,8 +67,8 @@ namespace Rtx
         const auto octave = static_cast<std::uint32_t>(std::bit_width(units)) - 1;
         const auto stepsLog = static_cast<std::uint32_t>(std::countr_zero(layout.mLadderStepCount));
         if (octave > stepsLog)
-            units = roundUp(units, std::uint64_t{ 1 } << (octave - stepsLog));
-        return roundUp(units * layout.mUnitBytes, std::max<std::uint64_t>(alignment, layout.mUnitBytes));
+            units = alignUp(units, std::uint64_t{ 1 } << (octave - stepsLog));
+        return alignUp(units * layout.mUnitBytes, std::max<std::uint64_t>(alignment, layout.mUnitBytes));
     }
 
     ClassIndex SlotLedger::classOf(const SlotKind kind, const std::uint64_t bytes, const std::uint64_t alignment)

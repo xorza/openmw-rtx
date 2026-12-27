@@ -18,8 +18,6 @@
 #include <components/platform/wholefile.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "place.hpp"
-
 namespace RtxTool
 {
     namespace
@@ -317,31 +315,5 @@ namespace RtxTool
             refuseValue(field, "names no weapon");
 
         return field.mValue;
-    }
-
-    bool BlockFile::readPlace(const BlockField& field, Place& place) const
-    {
-        if (field.mName == "cell")
-            place.mStand.mCell = CellAddress(field.mValue);
-        else if (field.mName == "pos")
-            place.mStand.mEye = point(field);
-        else if (field.mName == "look")
-            place.mStand.mLook = point(field);
-        else if (field.mName == "note")
-            place.mNote = field.mValue;
-        else if (field.mName == "hour")
-            place.mSky.mHour = hour(field);
-        else if (field.mName == "weather")
-            place.mSky.mWeather = weather(field);
-        else if (field.mName == "air")
-            place.mSky.mAir = air(field);
-        else if (field.mName == "lamps")
-            place.mStand.mLamps = boolean(field);
-        else if (field.mName == "arms")
-            place.mStand.mArms = weaponId(field);
-        else
-            return false;
-
-        return true;
     }
 }

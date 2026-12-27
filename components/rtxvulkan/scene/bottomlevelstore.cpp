@@ -9,6 +9,7 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crashnote.hpp>
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/common/runs.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/mesh.hpp>

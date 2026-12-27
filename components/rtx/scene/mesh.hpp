@@ -26,13 +26,6 @@
 
 namespace Rtx
 {
-    /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
-    /// after set (`MeshArrays::mExtraTexCoords`): nought for a mesh that carries none.
-    constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t vertices)
-    {
-        return vertices == 0 ? 0u : static_cast<std::uint32_t>(extra / vertices);
-    }
-
     /// One mesh's vertices and its triangles, as everything that hands a mesh over states them.
     /// The attribute arrays are parallel: each is either empty or exactly as long as `mPositions`,
     /// and one vertex id indexes all of them. `mIndices` is mesh-local and a whole number of

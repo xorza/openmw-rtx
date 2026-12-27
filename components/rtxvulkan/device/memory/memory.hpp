@@ -26,12 +26,6 @@ namespace Rtx
 
     class MemoryAllocator;
 
-    /// `value` rounded up to the next multiple of `alignment`.
-    inline VkDeviceSize alignUp(VkDeviceSize value, VkDeviceSize alignment)
-    {
-        return (value + alignment - 1) / alignment * alignment;
-    }
-
     /// The memory types a request for `required` is placed in, as a mask of type indices: those whose
     /// placement — device-local, host-visible, coherent, cached — is exactly the request's, where the device
     /// has any, and otherwise every one that has what the request asks. Never AMD's device-coherent or

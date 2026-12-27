@@ -13,6 +13,7 @@
 
 #include <components/esm3/loadcell.hpp>
 #include <components/rtx/common/radicalinverse.hpp>
+#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/tables/fognoisemaker.hpp>

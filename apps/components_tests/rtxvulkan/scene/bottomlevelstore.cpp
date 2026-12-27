@@ -14,6 +14,7 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/slotledger.hpp>
 #include <components/rtx/renderer/framereport.hpp>

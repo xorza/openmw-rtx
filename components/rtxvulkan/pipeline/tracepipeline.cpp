@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <span>
 
+#include <components/rtx/common/align.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>

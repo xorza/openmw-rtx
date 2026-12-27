@@ -671,33 +671,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 1. Say what is true of the link
-
-`cmake/Flags.cmake`, `components/rtx/CMakeLists.txt`, `docs/architecture.md`.
-
-- [ ] `components/rtx/CMakeLists.txt:1`: the comment says a file reaching a later layer fails to link. It does not under
-      lld. Say that the include test holds the order.
-- [ ] `docs/architecture.md:41`: "the link lines keep it out" is false in the same direction. The include test does.
-- [ ] `GLOBAL_DEPENDS_NO_CYCLES` on, in `cmake/Flags.cmake`: the project configures under it today, every
-      dependency included (tried on Linux, the debug flavour).
-
-## Batch 2. Cut the cycles that are one file wide
-
-`rtx/scene`, `rtx/preprocess`, `rtx/common`, `rtx/tables`, `rtxvulkan/trace`, `rtxtool/model`.
-
-- [ ] `mesh.hpp:31`: `extraSetsOf` to `uvdensity.hpp`, which `meshtable.cpp`, `mesharrivals.cpp`, `packedstreams.cpp`
-      and the tests' `mirror/meshreader.cpp` then include; `uvdensity.cpp:9` drops `mesh.hpp`.
-- [ ] `texturehands.cpp:46,51,114,129`: `isChainMade`, `shapeOfFile` and the two helpers only they use, `companionOf` and
-      `shapeOfLayout`, to `preprocess/texture/filechain.{hpp,cpp}`, verbatim, their tests with them. `residency.cpp:18`,
-      `texturehands.cpp` and `contentpreparation.cpp` include that.
-- [ ] `traceinputs.hpp:52,62`: `TraceBind` and `TraceLayouts` to `tracelayouts.hpp`.
-- [ ] `finding.{hpp,cpp}`: `findingName`, `findingNamed`, `FindingVerdict`, `verdictOf`, `listFindingKinds`,
-      `FindingPlaced` and `placedOf` to `findingkind.{hpp,cpp}`; `expectations.cpp` includes that alone.
-- [ ] `blockfile.cpp:322`: `readPlace(const BlockFile&, const BlockField&, Place&)` in `place.{hpp,cpp}`.
-- [ ] `bluenoise.hpp`, `fognoise.hpp`: the extents to `common/tableshapes.hpp`.
-- [ ] `slotledger.cpp:16`, `nulldevice.cpp:15`, `memory.hpp:30`: one `alignUp` in `common/align.hpp`, tested at nought,
-      at a multiple, one below it and one above it.
-
 ## Batch 3. Move the core's files into the target's folders
 
 Paths, includes, CMake lists and the test's orders only.
@@ -802,3 +775,12 @@ Paths, includes, CMake lists and the test's orders only.
       the game's library is one of objects and each program links both).
 - [ ] `apps/rtxtool`: `pictures/`, `line/`, `window/`, `hosted/`; `linerefused.hpp` to `model/`. The library links
       `openmw-rtx-run`, and its includes of `mwrender/rtx` end at `run/`.
+
+## Changed
+
+- **Batch 1, `docs/architecture.md`**: "the link lines keep it out" was half true, so it says which half. Vulkan's
+  headers are private to the backend, which a build on Windows holds; the include test never looked at the game's side.
+- **Batch 1, `GLOBAL_DEPENDS_NO_CYCLES`**: in `cmake/Links.cmake`, not `cmake/Flags.cmake`, which CMake reads again for
+  each language and each check of the compiler.
+- **Batch 2, `filechain`**: no test moved, as none tests `isChainMade` or `shapeOfFile` alone; the feed's tests call them
+  from the new header.

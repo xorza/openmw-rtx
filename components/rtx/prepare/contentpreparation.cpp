@@ -37,8 +37,8 @@
 #include <components/rtx/preprocess/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
+#include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
-#include <components/rtx/preprocess/texturehands.hpp>
 #include <components/sceneutil/embeddedimage.hpp>
 #include <components/vfs/pathutil.hpp>
 

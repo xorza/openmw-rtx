@@ -31,6 +31,7 @@
 #include <components/resource/systemsampler.hpp>
 #include <components/rtx/common/bufferpool.hpp>
 #include <components/rtx/image/textureencoding.hpp>
+#include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
 #include <components/testing/util.hpp>

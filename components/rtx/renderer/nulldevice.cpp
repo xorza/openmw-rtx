@@ -6,18 +6,11 @@
 #include <optional>
 #include <variant>
 
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/image/textureformat.hpp>
 
 namespace Rtx
 {
-    namespace
-    {
-        constexpr std::uint64_t roundUp(const std::uint64_t value, const std::uint64_t to)
-        {
-            return (value + to - 1) / to * to;
-        }
-    }
-
     NullDevice::NullDevice(const std::uint64_t capBytes, const std::size_t arenas)
         : mCapBytes(capBytes)
         , mArenas(arenas)
@@ -37,20 +30,20 @@ namespace Rtx
             return std::nullopt;
         // The texels of every level, as a card charges them before its own granule.
         const std::uint64_t bytes = layoutOf(shape.mFormat).chainBytes(shape.mWidth, shape.mHeight, shape.mLevels);
-        return ContentPrice{ .mBytes = roundUp(bytes, sAlignment), .mAlignment = sAlignment };
+        return ContentPrice{ .mBytes = alignUp(bytes, sAlignment), .mAlignment = sAlignment };
     }
 
     ContentPrice NullDevice::priceStructure(const StructureShape& shape) const
     {
         // A loose build at 64 bytes a triangle, a refitted one half again.
         const std::uint64_t perTriangle = shape.mRefits ? 96 : 64;
-        return ContentPrice{ .mBytes = roundUp(perTriangle * shape.mTriangles + sAlignment, sAlignment),
+        return ContentPrice{ .mBytes = alignUp(perTriangle * shape.mTriangles + sAlignment, sAlignment),
             .mAlignment = sAlignment };
     }
 
     std::uint64_t NullDevice::tightOf(const std::uint64_t built)
     {
-        return std::max(roundUp(built / 2, sAlignment), sAlignment);
+        return std::max(alignUp(built / 2, sAlignment), sAlignment);
     }
 
     ContentBudget NullDevice::openFrame(DeviceEvents& events)

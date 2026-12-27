@@ -3,14 +3,10 @@
 #include <array>
 #include <cstddef>
 
-#include <components/rtx/shaders/scene.h>
+#include <components/rtx/common/tableshapes.hpp>
 
 namespace Rtx
 {
-    /// How many values the blue noise tile holds: `RANDOM_STREAMS` a pixel.
-    inline constexpr std::size_t sBlueNoiseValues
-        = std::size_t{ Shaders::BLUE_NOISE_EXTENT } * Shaders::BLUE_NOISE_EXTENT * Shaders::RANDOM_STREAMS;
-
     /// A square tile of blue noise: `RANDOM_STREAMS` independent masks over the same pixels. Blue noise
     /// pushes the error into the high frequencies, which a filter takes out cleanly where a hash's white
     /// error leaves blotches no filter can tell from smooth lighting. Made by the build (`makeBlueNoise`)

@@ -9,7 +9,7 @@
 
 #include <components/rtx/common/scratch.hpp>
 
-#include "mesh.hpp"
+#include "uvdensity.hpp"
 
 namespace Rtx
 {

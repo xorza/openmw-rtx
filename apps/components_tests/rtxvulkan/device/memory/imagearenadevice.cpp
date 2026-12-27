@@ -7,6 +7,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <components/rtx/common/align.hpp>
 #include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>

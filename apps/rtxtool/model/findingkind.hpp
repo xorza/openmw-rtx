@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
 
 #include <components/rtx/renderer/framereport.hpp>
 
@@ -69,4 +72,41 @@ namespace RtxTool
 
         Count,
     };
+
+    /// What a kind is called on the line (`--fail-on`) and in the report.
+    std::string_view findingName(FindingKind kind);
+
+    /// The kind called `name`, or nothing.
+    std::optional<FindingKind> findingNamed(std::string_view name);
+
+    /// What a finding of a kind does to the run it is met in.
+    enum class FindingVerdict : std::uint8_t
+    {
+        /// Fails it on its own.
+        Fault,
+
+        /// Is reported and ranked, and fails it where the line asks (`--fail-on`).
+        Cost,
+
+        /// Is the watcher's own word, and fails nothing.
+        Mark,
+    };
+
+    FindingVerdict verdictOf(FindingKind kind);
+
+    /// Every kind whose verdict is `verdict` as `--fail-on` spells it, comma separated: what its help lists.
+    std::string listFindingKinds(FindingVerdict verdict);
+
+    /// Which of its meetings a finding of a kind is placed at.
+    enum class FindingPlaced : std::uint8_t
+    {
+        /// The first: a fault or a line of the log, met where it began.
+        First,
+
+        /// The worst, by its figure: a hitch or a leg's slow frames, stood at again where it cost most.
+        Worst,
+    };
+
+    /// Where a finding of `kind` is placed.
+    FindingPlaced placedOf(FindingKind kind);
 }

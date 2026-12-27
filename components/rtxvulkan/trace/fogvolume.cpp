@@ -9,6 +9,7 @@
 #include <string_view>
 #include <vector>
 
+#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>

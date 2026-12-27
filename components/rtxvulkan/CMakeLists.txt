@@ -704,6 +704,7 @@ target_sources(
                 trace/tracechain.hpp
                 trace/traceinputs.hpp
                 trace/tracekernels.hpp
+                trace/tracelayouts.hpp
                 trace/tracetuple.hpp
                 trace/tracemedia.hpp
                 trace/tracepasses.hpp

@@ -34,6 +34,7 @@ target_sources(
         model/film.cpp
         model/expectations.cpp
         model/finding.cpp
+        model/findingkind.cpp
         model/heapdescription.cpp
         model/hourdescription.cpp
         model/logtally.cpp

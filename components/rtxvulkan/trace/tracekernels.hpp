@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
 #include "stage.hpp"
-#include "traceinputs.hpp"
+#include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
 namespace Rtx::Testing

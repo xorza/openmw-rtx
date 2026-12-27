@@ -10,6 +10,7 @@
 #include <osg/Vec3f>
 
 #include "packedstreams.hpp"
+#include "uvdensity.hpp"
 
 namespace Rtx
 {

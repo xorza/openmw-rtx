@@ -42,6 +42,7 @@
 #include <components/rtx/scene/packedstreams.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/uvdensity.hpp>
 #include <components/shader/automaps.hpp>
 
 namespace Rtx::Testing

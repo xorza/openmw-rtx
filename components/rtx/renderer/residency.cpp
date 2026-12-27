@@ -15,7 +15,7 @@
 
 #include <components/rtx/image/imagedescription.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/texturehands.hpp>
+#include <components/rtx/preprocess/texture/filechain.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/mesh.hpp>

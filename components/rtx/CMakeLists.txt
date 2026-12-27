@@ -67,6 +67,7 @@ openmw_rtx_layer(
         common/runs.cpp
         common/slotledger.cpp
     HEADERS
+        common/align.hpp
         common/asserts.hpp
         common/bufferpool.hpp
         common/cardaddress.hpp
@@ -101,6 +102,7 @@ openmw_rtx_layer(
         common/slots.hpp
         common/steadymap.hpp
         common/stepped.hpp
+        common/tableshapes.hpp
 )
 
 openmw_rtx_layer(
@@ -216,6 +218,7 @@ openmw_rtx_layer(
         preprocess/texture/chainadmission.cpp
         preprocess/texture/chainpass.cpp
         preprocess/texture/conversionpass.cpp
+        preprocess/texture/filechain.cpp
         preprocess/texture/filefactspass.cpp
     HEADERS
         preprocess/contentbytes.hpp
@@ -244,6 +247,7 @@ openmw_rtx_layer(
         preprocess/texture/chainpass.hpp
         preprocess/texture/chainscratch.hpp
         preprocess/texture/conversionpass.hpp
+        preprocess/texture/filechain.hpp
         preprocess/texture/filefactspass.hpp
         preprocess/threadcontent.hpp
 )

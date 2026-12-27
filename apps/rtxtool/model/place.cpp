@@ -107,6 +107,32 @@ namespace RtxTool
         };
     }
 
+    bool readPlace(const BlockFile& file, const BlockField& field, Place& place)
+    {
+        if (field.mName == "cell")
+            place.mStand.mCell = CellAddress(field.mValue);
+        else if (field.mName == "pos")
+            place.mStand.mEye = file.point(field);
+        else if (field.mName == "look")
+            place.mStand.mLook = file.point(field);
+        else if (field.mName == "note")
+            place.mNote = field.mValue;
+        else if (field.mName == "hour")
+            place.mSky.mHour = file.hour(field);
+        else if (field.mName == "weather")
+            place.mSky.mWeather = file.weather(field);
+        else if (field.mName == "air")
+            place.mSky.mAir = file.air(field);
+        else if (field.mName == "lamps")
+            place.mStand.mLamps = file.boolean(field);
+        else if (field.mName == "arms")
+            place.mStand.mArms = file.weaponId(field);
+        else
+            return false;
+
+        return true;
+    }
+
     Place unstood(Place place)
     {
         place.mStand.mEye.reset();

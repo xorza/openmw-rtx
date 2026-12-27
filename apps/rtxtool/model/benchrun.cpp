@@ -17,7 +17,6 @@
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
-#include "blockfile.hpp"
 #include "placereport.hpp"
 
 namespace RtxTool

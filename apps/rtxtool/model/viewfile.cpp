@@ -244,7 +244,7 @@ namespace RtxTool
             View& view = views.emplace_back(View{ .mPlace = { .mName = block.mName } });
             for (const BlockField& field : block.mFields)
             {
-                if (file.readPlace(field, view.mPlace))
+                if (readPlace(file, field, view.mPlace))
                     continue;
 
                 if (field.mName == "to")

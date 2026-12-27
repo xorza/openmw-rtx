@@ -24,6 +24,7 @@
 #include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/rtx/common/index.hpp>
+#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/framereport.hpp>

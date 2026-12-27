@@ -24,7 +24,6 @@
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/film.hpp>
-#include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/skycrossing.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>

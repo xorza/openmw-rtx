@@ -42,7 +42,7 @@ namespace RtxTool
                     = keys.emplace_back(FilmKey{ .mPlace = Place{ .mName = block.mName }, .mLine = block.mLine });
                 for (const BlockField& field : block.mFields)
                 {
-                    if (file.readPlace(field, key.mPlace))
+                    if (readPlace(file, field, key.mPlace))
                         continue;
 
                     if (field.mName == "day")
