@@ -23,6 +23,7 @@
 #include <components/rtx/mirror/reading/chainkeys.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/reading/nodekind.hpp>
@@ -64,8 +65,6 @@ namespace SceneUtil
 
 namespace Rtx
 {
-    class CellStreamer;
-
     /// What an extractor's identity maps are made with room for (`SceneExtractor`'s constructor).
     struct ExtractorRoom
     {
@@ -196,7 +195,7 @@ namespace Rtx
         void stepClock(double seconds, double step);
 
         /// Walks `node` and places what it finds by `transform`, under `anchor`. A subtree, and it never reaches the
-        /// ring: the precipitation node would otherwise place the ground a second time. `extractWorld` is the call that
+        /// ring: the precipitation node would otherwise place the ground a second time. `WorldWalk` is what
         /// means the whole of it.
         ///
         /// @param anchor what the caller is placing, stable for as long as it stands. A node path does not identify a
@@ -207,20 +206,8 @@ namespace Rtx
         ExtractionStats extract(
             const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told = {});
 
-        /// The same, for the walk that is the whole world (the one `retire` is sound after) with what the graph does
-        /// not parent walked inside it: the cell ring's ground, statics and lamps, which have no node anywhere. A
-        /// reference and not a stored pointer, so no caller can forget it and have the distant ground swept on every
-        /// frame after the first, and the extractor holds nothing of the ring between two walks.
-        ///
-        /// **`ring` is collected for `told.mFrame`**, the walk's own: a ring told one frame and walked for another
-        /// adopts twice on a frame walked twice.
-        ///
-        /// **At the world's own frame and no transform above it**, because what it freezes is keyed on each root's face
-        /// (`FrozenRoots`), and a root that moved would leave every frozen run where it stood.
-        ///
-        /// @param ring one made on this extractor, which is what it adopts through; asserted.
-        ExtractionStats extractWorld(
-            const osg::Node& root, std::size_t anchor, const WalkTold& told, CellStreamer& ring);
+        /// The walk that is the whole world, open for what the graph does not parent: below.
+        class WorldWalk;
 
         /// `extract`, for what the weather drops: every emitter met under `fall` is placed as one whose sprites a roof
         /// keeps off (`MirrorPass::mFalls`). The precipitation's walk and nothing else, because a hearth's smoke under
@@ -238,11 +225,16 @@ namespace Rtx
         ExtractionStats extractPrecipitation(
             const osg::Node* fall, const Misc::WorldPosition& eye, std::size_t anchor, const WalkTold& told = {});
 
-        /// Lets go of everything the walks stood and the ring held, for a world that is detached: the ring's holds are
-        /// given back (the two releases read nothing of a walk) and then a retire at a fresh epoch, which keeps nothing
-        /// but what is held, because a walk that will not happen has met nothing. What is left of the world in the
-        /// scene is nothing, which `SceneDesc::isEmpty` says. Between walks, and the ring already told of no world.
-        Retirement detach(CellStreamer& ring);
+        /// Opens the letting go of everything the walks stood and the ring held, for a world that is detached: the
+        /// ring, already told of no world, gives its holds back between this and `closeDetach`. The epoch moves on
+        /// first, so a hold given back is given back off an entry of an earlier one and owes the sweep, which then
+        /// keeps nothing stamped: what this epoch reached is nothing.
+        void openDetach();
+
+        /// Lets go of what the walks stood and sweeps, which keeps nothing but what is held, because a walk that will
+        /// not happen has met nothing. What is left of the world in the scene is nothing, which `SceneDesc::isEmpty`
+        /// says.
+        Retirement closeDetach();
 
         /// Drops everything the walks since the last call did not find, placements included, and with it the holds
         /// those entries took on the scene's rows, which a row goes with the last of. Only sound where the walks were
@@ -275,13 +267,14 @@ namespace Rtx
         }
 
     private:
-        /// Where the extractor stands: between walks, or inside one. A walk inside a walk would
+        /// Where the extractor stands: between walks, inside one, or inside a detach. A walk inside a walk would
         /// point the pass at a second set of counts and lose the first's, and a retire inside one
         /// would sweep what the walk is about to stamp; both are asserted where they happen.
         enum class Phase
         {
             Between,
             Walking,
+            Detaching,
         };
 
         /// Whether what a walk places stands or falls, as the precipitation's does (`MirrorPass::mFalls`).
@@ -309,8 +302,8 @@ namespace Rtx
 
         /// What the ring may do, and nothing else may. `Rtx::SceneAdopter` is implemented privately, so its calls are
         /// reachable through that interface and not in front of every reader of this class. The two adoptions mean
-        /// anything only inside a walk; the two releases are allowed between walks as well (`detach`) because giving a
-        /// hold back reads nothing of a walk.
+        /// anything only inside a walk; the two releases are allowed inside a detach as well (`openDetach`) because
+        /// giving a hold back reads nothing of a walk.
         MeshIndex adoptMesh(const osg::Drawable& drawable, const PackedMesh& reading) override
         {
             mPhase.expect(Phase::Walking);
@@ -395,10 +388,25 @@ namespace Rtx
         /// Whether `mask` carries no bit outside `named`, which is what both questions above ask.
         static bool carriesOnly(osg::Node::NodeMask mask, osg::Node::NodeMask named);
 
-        /// What the three walks are, differing only in whether the ring's geometry is asked for
-        /// and whether what is placed falls.
+        /// Which walk opens: a picture's or a subtree's, or the world's, whose reference roots may be frozen and
+        /// passed, as the one walked again every frame over the same graph.
+        enum class Walks : std::uint8_t
+        {
+            Subtree,
+            World,
+        };
+
+        /// What every walk begins with, inside its guard: the scene marked, and the graph descended.
+        void openWalk(const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told,
+            Walks walks);
+
+        /// What every walk ends with, once all it stands has been stepped: the emitters read, and the effects' lamps
+        /// made of them.
+        void closeWalk(ExtractionStats& stats);
+
+        /// The walks that stand nothing beside the graph, whole.
         ExtractionStats walk(const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor,
-            const WalkTold& told, CellStreamer* ring, Placed placed);
+            const WalkTold& told, Placed placed);
 
         /// The maps a frozen root's keys are held in, handed to `mFrozen` at each call.
         FrozenRoots::Holders frozenHolders() { return { mPlacements, mMeshes, mMaterials, mReleased }; }
@@ -496,5 +504,34 @@ namespace Rtx
         /// one counts what went from.
         std::uint64_t mMeshesFreed = mScene.meshes().getFreedCount();
         std::uint64_t mMaterialsFreed = mScene.materials().getFreedCount();
+    };
+
+    /// **`SceneExtractor::extract`, for the walk that is the whole world** (the one `retire` is sound after), open from
+    /// the graph's descent until `close` for what the graph does not parent: the cell ring's ground, statics and lamps,
+    /// which have no node anywhere. The ring is collected inside it, for the same frame and through the extractor it
+    /// was made on, so what it stands is of one epoch, one set of counts and one sweep with everything else. Whoever
+    /// owns both calls both, and neither names the other.
+    ///
+    /// **At the world's own frame and no transform above it**, because what it freezes is keyed on each root's face
+    /// (`FrozenRoots`), and a root that moved would leave every frozen run where it stood.
+    class SceneExtractor::WorldWalk
+    {
+    public:
+        /// Descends the graph. A descent that throws leaves the extractor between walks, as `WalkGuard` closes it.
+        WorldWalk(SceneExtractor& extractor, const osg::Node& root, std::size_t anchor, const WalkTold& told);
+
+        /// Closed by then, unless a throw is on its way out.
+        ~WorldWalk();
+
+        WorldWalk(const WorldWalk&) = delete;
+        WorldWalk& operator=(const WorldWalk&) = delete;
+
+        /// Thaws the roots the descent did not meet, reads what the walk stood, and lets go of the extractor. Once.
+        ExtractionStats close();
+
+    private:
+        SceneExtractor& mExtractor;
+        ExtractionStats mStats;
+        std::optional<WalkGuard> mWalking;
     };
 }

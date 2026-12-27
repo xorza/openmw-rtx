@@ -87,7 +87,7 @@ namespace Rtx
 
         /// Whether this state set holds anything `describeStateSet` reads (`describesAnything`):
         /// what a key is made of, and what a reading keeps for the frame to key it by
-        /// (`MaterialResolver::chainOf`).
+        /// (`Rtx::chainOf`).
         bool mStates = false;
 
         /// What a material read off the chain down to here is held under (`ChainKeys`): the state

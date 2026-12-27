@@ -40,6 +40,7 @@
 #include <apps/components_tests/rtx/support/fakecontent.hpp>
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/testtexture.hpp>
+#include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -178,8 +179,7 @@ namespace Rtx::Testing
             /// row of this world outlived it.
             void TearDown() override
             {
-                mRing.follow(WorldAround{});
-                mExtractor.detach(mRing);
+                detachWorld(mExtractor, mRing);
                 EXPECT_TRUE(mScene.isEmpty()) << "a world detached and still standing rows";
             }
 
@@ -215,7 +215,7 @@ namespace Rtx::Testing
                 mScene.clearPlacement();
                 mRing.follow(mAround);
                 const ExtractionStats stats
-                    = mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame, .mEye = mEye }, mRing);
+                    = walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = frame, .mEye = mEye }, mRing);
                 mScene.placements().advance();
                 return stats;
             }
@@ -352,15 +352,16 @@ namespace Rtx::Testing
         }
 
         /// **A ring is walked by the extractor it adopts through and no other**: one made on another
-        /// adopts its rows into that extractor's scene inside this one's walk.
+        /// would adopt its rows into that extractor's scene inside this one's walk, and finds that extractor in none.
         TEST_F(RtxCellStreamerTest, aRingIsWalkedOnlyByTheExtractorItAdoptsThrough)
         {
             SceneIdentities identities;
             WalkContext context{};
             SceneDesc other(identities);
             SceneExtractor stranger(other, context, sWorldExtractorRoom, HoldTier::Shown);
-            expectAssertDies([&] { stranger.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = 1 }, mRing); },
-                "a ring made on another extractor adopts into its scene");
+            mRing.follow(mAround);
+            expectAssertDies([&] { walkWorld(stranger, *mEmpty, WalkTold{ .mFrame = 1 }, mRing); },
+                "a resolver reached outside a walk");
         }
 
         /// **A ring that ends gives its holds back, detached or not**: the adopter outlives it, and a
@@ -379,7 +380,7 @@ namespace Rtx::Testing
                 ASSERT_LT(frame, 4 * sPreparedCells + 16) << "the ring still adopted cells";
                 mScene.clearPlacement();
                 ring->follow(mAround);
-                walked = mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame++ }, *ring);
+                walked = walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = frame++ }, *ring);
                 mScene.placements().advance();
             } while (walked.mMeshesAdded > 0);
             ASSERT_EQ(ring->getHeldCellCount(), sPreparedCells);
@@ -413,7 +414,7 @@ namespace Rtx::Testing
                     ASSERT_LT(frame, 4 * sPreparedCells + 16) << "the ring still adopted cells";
                     scene.clearPlacement();
                     ring.follow(mAround);
-                    walked = extractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = frame++ }, ring);
+                    walked = walkWorld(extractor, *mEmpty, WalkTold{ .mFrame = frame++ }, ring);
                     scene.placements().advance();
                 } while (walked.mMeshesAdded > 0);
                 ASSERT_EQ(ring.getHeldCellCount(), sPreparedCells);
@@ -2306,7 +2307,7 @@ namespace Rtx::Testing
         {
             start();
             walk(mWalked++);
-            expectAssertDies([&] { mExtractor.extractWorld(*mEmpty, 0, WalkTold{ .mFrame = mWalked }, mRing); },
+            expectAssertDies([&] { walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = mWalked }, mRing); },
                 "a call out of its turn");
         }
 

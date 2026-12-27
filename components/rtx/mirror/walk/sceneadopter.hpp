@@ -4,6 +4,7 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 
 #include "materialresolver.hpp"
 

@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <optional>
 #include <span>
 #include <string_view>
@@ -26,7 +27,6 @@
 #include <components/misc/worldposition.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/finite.hpp>
-#include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/reading/billboardfacing.hpp>
 #include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
@@ -652,15 +652,7 @@ namespace Rtx
     ExtractionStats SceneExtractor::extract(
         const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told)
     {
-        return walk(node, transform, anchor, told, nullptr, Placed::Standing);
-    }
-
-    ExtractionStats SceneExtractor::extractWorld(
-        const osg::Node& root, std::size_t anchor, const WalkTold& told, CellStreamer& ring)
-    {
-        assert(ring.adoptsThrough(*this) && "a ring made on another extractor adopts into its scene");
-
-        return walk(root, osg::Matrixd::identity(), anchor, told, &ring, Placed::Standing);
+        return walk(node, transform, anchor, told, Placed::Standing);
     }
 
     ExtractionStats SceneExtractor::extractPrecipitation(
@@ -669,7 +661,7 @@ namespace Rtx
         if (fall == nullptr)
             return {};
 
-        return walk(*fall, osg::Matrixd::translate(eye.fromOrigin()), anchor, told, nullptr, Placed::Falling);
+        return walk(*fall, osg::Matrixd::translate(eye.fromOrigin()), anchor, told, Placed::Falling);
     }
 
     SceneExtractor::WalkGuard::WalkGuard(SceneExtractor& extractor, ExtractionStats& stats, const Placed placed)
@@ -692,13 +684,43 @@ namespace Rtx
         mExtractor.mPhase.step(Phase::Between, Phase::Walking);
     }
 
-    ExtractionStats SceneExtractor::walk(const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor,
-        const WalkTold& told, CellStreamer* const ring, const Placed placed)
+    SceneExtractor::WorldWalk::WorldWalk(
+        SceneExtractor& extractor, const osg::Node& root, const std::size_t anchor, const WalkTold& told)
+        : mExtractor(extractor)
     {
-        assert(std::ranges::is_sorted(told.mJumped) && "the jumps told out of order");
+        mWalking.emplace(mExtractor, mStats, Placed::Standing);
+        mExtractor.openWalk(root, osg::Matrixd::identity(), anchor, told, Walks::World);
+    }
 
+    SceneExtractor::WorldWalk::~WorldWalk()
+    {
+        assert((!mWalking.has_value() || std::uncaught_exceptions() > 0) && "a world's walk left open");
+    }
+
+    ExtractionStats SceneExtractor::WorldWalk::close()
+    {
+        assert(mWalking.has_value() && "a world's walk closed twice");
+
+        mExtractor.mFrozen.thawUnmet(mExtractor.mWorldWalk, mExtractor.frozenHolders());
+        mExtractor.closeWalk(mStats);
+        mWalking.reset();
+        return mStats;
+    }
+
+    ExtractionStats SceneExtractor::walk(const osg::Node& node, const osg::Matrixd& transform, const std::size_t anchor,
+        const WalkTold& told, const Placed placed)
+    {
         ExtractionStats stats;
         const WalkGuard walking(*this, stats, placed);
+        openWalk(node, transform, anchor, told, Walks::Subtree);
+        closeWalk(stats);
+        return stats;
+    }
+
+    void SceneExtractor::openWalk(const osg::Node& node, const osg::Matrixd& transform, const std::size_t anchor,
+        const WalkTold& told, const Walks walks)
+    {
+        assert(std::ranges::is_sorted(told.mJumped) && "the jumps told out of order");
 
         // Before anything is placed, so a walk that threw has still marked the scene: what it
         // stamped before the throw is standing, and the sweep is owed for the rest.
@@ -706,7 +728,7 @@ namespace Rtx
 
         // **The world walk freezes**, which is the one walked again every frame over the same
         // graph; what it froze under another mask is another view of every subtree.
-        const bool freezes = ring != nullptr;
+        const bool freezes = walks == Walks::World;
         const std::uint32_t traversal = mContext.mTraversals.next();
         if (freezes)
         {
@@ -726,16 +748,10 @@ namespace Rtx
         // state-set controller it finds, which is what makes an actor behind the camera posed and a
         // fire lit; OSG's visitor API is non-const regardless, so the cast happens once, here.
         const_cast<osg::Node&>(node).accept(*mWalk);
+    }
 
-        // Inside the same walk, not beside it. What the ring stands is part of the same frame as
-        // everything else — the same epoch, the same stats, the same sweep — and a second `begin`
-        // would date it apart from the rest.
-        if (ring != nullptr)
-            ring->collect(told.mFrame, told.mEye);
-
-        if (freezes)
-            mFrozen.thawUnmet(mWorldWalk, frozenHolders());
-
+    void SceneExtractor::closeWalk(ExtractionStats& stats)
+    {
         // After the whole walk, including whatever the ring brought in. Everything under it
         // has been stepped by now, so what the sprites are read from is a settled world rather than
         // one that depends on where an updater happened to sit among its siblings.
@@ -753,21 +769,18 @@ namespace Rtx
                 ++stats.mLights;
             }
         }
-
-        return stats;
     }
 
-    Retirement SceneExtractor::detach(CellStreamer& ring)
+    void SceneExtractor::openDetach()
     {
-        mPhase.expect(Phase::Between);
-
-        // Moved on before anything is let go of, so that a hold dropped here is dropped off an
-        // entry of an earlier epoch and owes the sweep, and the sweep keeps nothing stamped: what
-        // this epoch reached is nothing.
+        mPhase.step(Phase::Detaching, Phase::Between);
         ++mPass.mEpoch;
-        ring.releaseHolds();
-        mFrozen.thawAll(frozenHolders());
+    }
 
+    Retirement SceneExtractor::closeDetach()
+    {
+        mPhase.step(Phase::Between, Phase::Detaching);
+        mFrozen.thawAll(frozenHolders());
         return retire();
     }
 

@@ -19,6 +19,7 @@
 #include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
+#include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/rtx/common/holdtier.hpp>
@@ -50,8 +51,7 @@ namespace Rtx::Testing
             /// As a world detached: everything held ahead given back, and the scene then empty.
             void TearDown() override
             {
-                mRing.follow(WorldAround{});
-                mExtractor.detach(mRing);
+                detachWorld(mExtractor, mRing);
                 EXPECT_TRUE(mScene.isEmpty()) << "a world detached and still standing rows";
             }
 
@@ -77,7 +77,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(around());
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
+                const ExtractionStats stats = walkWorld(mExtractor, *mRoot, WalkTold{ .mFrame = mFrame++ }, mRing);
                 // As a frame sweeps what its walk did not reach.
                 mExtractor.retire();
                 mScene.placements().advance();

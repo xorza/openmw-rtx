@@ -162,9 +162,6 @@ namespace Rtx
         /// `eye`, the walk's own (`WalkTold::mEye`).
         void collect(std::size_t frame, const std::optional<ViewBasis>& eye);
 
-        /// Whether this ring adopts through `adopter`, which is what a walk that collects it is.
-        bool adoptsThrough(const SceneAdopter& adopter) const { return &mAdopter == &adopter; }
-
         /// Gives the adopter back every hold `forget` let go of, for a ring the frame will not walk
         /// again — a world detached. `collect` does the same at both ends of a walk. **And everything held ahead**,
         /// which no reader lent and `forget` leaves standing.

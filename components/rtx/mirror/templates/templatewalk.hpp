@@ -15,10 +15,10 @@
 #include <components/misc/result.hpp>
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
 #include <components/rtx/mirror/reading/nodekind.hpp>
 #include <components/rtx/mirror/reading/shading.hpp>
-#include <components/rtx/mirror/walk/materialresolver.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 
 #include "modelmaterials.hpp"

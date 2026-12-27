@@ -671,21 +671,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 4. Open the world's walk from the mirror
-
-`rtx/mirror`, `mwrender/rtx/worldmirror.*`.
-
-- [ ] `materialresolver.{hpp,cpp}`: `MaterialReading`, `readShading` (`MaterialResolver::read` today) and `chainOf` to
-      `reading/materialreading.*`.
-- [ ] `sceneextractor.cpp:658,695,760`: `WorldWalk`, `openDetach`, `closeDetach` and `Phase::Detaching` in place of the
-      `CellStreamer&` parameters. `WorldWalk` and the two other extracts share the walk's opening and closing halves.
-- [ ] `worldmirror.cpp:195,333`: call them as the call graph shows. The order inside the walk does not move.
-- [ ] Tests: `extractor/frozen.cpp`, `cells/cellstreamer.cpp`, `cells/materialsahead.cpp` through one shared helper that
-      opens, collects and closes; add a walk that throws between the two, whose scene is still marked and whose pass is
-      closed. The death test of a stranger's ring goes with `adoptsThrough`.
-- [ ] `docs/architecture.md:355`: the bullet names `WorldWalk`.
-- [ ] `./omw repeat --pairs=10`: the frame reads all of this.
-
 ## Batch 5. One library a folder, and one statement of the graph
 
 `cmake/`, `components/rtx/CMakeLists.txt`, `components/rtxvulkan/CMakeLists.txt`, `sourcetree.cpp`,
@@ -769,3 +754,5 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
   from the new header.
 - **Batch 3, `texturefeed.hpp`**: moves to `residency/` in batch 5. The test's order of top folders cannot say that
   `preprocess` reads `residency` while `residency` reads `preprocess/texture`; the edges can.
+- **Batch 4, the stranger's ring**: its death test stays, and dies sooner than the plan said, where the ring asks the
+  other extractor for the counts of a walk it is not in (`MirrorPass::getStats`).

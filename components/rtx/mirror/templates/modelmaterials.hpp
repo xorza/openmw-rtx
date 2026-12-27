@@ -10,7 +10,7 @@
 
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
-#include <components/rtx/mirror/walk/materialresolver.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 
 namespace Rtx
 {
@@ -25,7 +25,7 @@ namespace Rtx
         std::vector<MaterialReading> mReadings;
 
         /// Each reading's chain of the state sets that state anything, root first, into `mChains`
-        /// (`MaterialResolver::chainOf`).
+        /// (`Rtx::chainOf`).
         std::vector<Run> mChainOf;
         std::vector<const osg::StateSet*> mChains;
 

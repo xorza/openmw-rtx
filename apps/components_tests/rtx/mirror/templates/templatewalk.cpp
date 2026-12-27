@@ -44,6 +44,7 @@
 #include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/meshreader.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/modelmaterials.hpp>

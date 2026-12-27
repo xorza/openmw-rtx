@@ -357,8 +357,9 @@ templates, the lamps. A reader thread prepares cells and the frame adopts them.
   `research/2026-12-01-ring-retarget.md`).
 - **A cell's ground is held `Shown` inside the drawn reach, `Hidden` in a band past it and `Kept` past every band, and
   indoors the land rests.** Refused: the ring's whole hold live beside a room nothing of it is drawn in.
-- **The ring is collected inside the world's walk, the walk told its frame at the call** (`WalkTold`, `WalkGuard`).
-  Refused: setters entered and left around the call, whose forgotten reset was a later walk's fault.
+- **The ring is collected inside the world's walk, the walk told its frame at the call** (`WalkTold`,
+  `SceneExtractor::WorldWalk`), and the mirror's owner calls both, so the walk names no ring. Refused: an interface for
+  the walk's guest, a second virtual type for one caller; setters entered and left around the call, whose forgotten reset was a later walk's fault.
 - **A billboard the ring stands turns to the walk's eye on every walk** (`Rtx::facingEye`). Refused: the rotation its
   file was authored with, which snapped round when its cell loaded.
 - **A reference the game moves to no finite place is held away and refused once.** Refused: the assert, on a place a

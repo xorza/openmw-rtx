@@ -391,6 +391,7 @@ openmw_rtx_layer(
         mirror/walk/frozenroots.cpp
         mirror/reading/lightbuilder.cpp
         mirror/walk/materialresolver.cpp
+        mirror/reading/materialreading.cpp
         mirror/reading/meshreader.cpp
         mirror/walk/meshresolver.cpp
         mirror/reading/modelderivation.cpp
@@ -442,6 +443,7 @@ openmw_rtx_layer(
         mirror/walk/frozenroots.hpp
         mirror/reading/lightbuilder.hpp
         mirror/walk/materialresolver.hpp
+        mirror/reading/materialreading.hpp
         mirror/reading/meshreader.hpp
         mirror/walk/meshresolver.hpp
         mirror/walk/mirroridentity.hpp

@@ -27,6 +27,7 @@
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
 #include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/walk/materialresolver.hpp>
 #include <components/rtx/mirror/walk/sceneadopter.hpp>

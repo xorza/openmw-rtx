@@ -23,6 +23,7 @@
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/texturewrap.hpp>
 #include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/mirror/reading/mirrorpass.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -45,33 +46,6 @@ namespace Rtx
     struct ThreadContent;
     class SceneDesc;
     struct Shading;
-
-    /// What a chain of state sets says a surface is, read where the chain is and adopted where the
-    /// scene is. Everything here points into the state sets it was read from, so a reading is good
-    /// for as long as the model that carries them stands. **No key**: the frame keys a reading as
-    /// it adopts it, off the chain `chainOf` kept beside it, with the walk's own `ChainKeys`.
-    struct MaterialReading
-    {
-        /// What the content said, or nothing where nothing did.
-        std::optional<SurfaceDescription> mDescribed{};
-
-        /// What the diffuse map's texels say — asked by the reader for the surfaces the answer
-        /// changes, a blended one, and left unset for every other, so the frame asks nothing of it.
-        std::optional<ImageFacts> mDiffuseFacts{};
-
-        /// What the normal map's texels say, for a surface whose normal map's alpha is a height: the
-        /// heights its relief spans.
-        std::optional<ImageFacts> mNormalFacts{};
-
-        /// What the `_spec` map's texels say, for a surface that wears one: what its channels mean
-        /// (`SpecularLayout`), which binds the surface's maps.
-        std::optional<ImageFacts> mSpecularFacts{};
-
-        /// Whether the reader laid upstream's groundcover override over `mDescribed`
-        /// (`CellReader::readModel`), which no state set of the chain states: the frame keys it
-        /// apart, since the same chain read as a static wears another material.
-        bool mGroundcover = false;
-    };
 
     /// Turns what the content says a surface is into the scene's materials, and keeps the textures
     /// they name. Keyed on the chain of state sets that state anything (`ChainKeys`); a controller
@@ -109,18 +83,6 @@ namespace Rtx
 
         /// The material slot for the chain of state sets in force at a drawable.
         Resolved resolve(std::span<const Shading> shading);
-
-        /// Reads the chain of state sets in force at a drawable, for a thread that has no scene to
-        /// resolve into. `resolve` is the same reading followed by `adopt`.
-        ///
-        /// @param thread that thread's own content, whose image facts are read.
-        static MaterialReading read(std::span<const Shading> shading, ThreadContent& thread);
-
-        /// Appends to `into` what the frame keys a reading of `shading` on (`ChainKeys::keyOf`): the
-        /// links that state anything, root first, or the nearest link alone where none does, as
-        /// `Shading::materialKey` keys an undescribed surface. Nothing for an empty chain. A chain
-        /// with a controller's link on it is the walk's to key, and no reading's.
-        static void chainOf(std::span<const Shading> shading, std::vector<const osg::StateSet*>& into);
 
         /// The material slot for a reading, held under `key`, the frame's key of its chain: added
         /// where the mirror holds none under it, with one hold taken on the entry —

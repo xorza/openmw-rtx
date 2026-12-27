@@ -22,7 +22,9 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
+#include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
@@ -39,7 +41,7 @@ namespace Rtx::Testing
     namespace
     {
         /// The world's shape as the game builds it (root, cell group, a transform per reference), walked
-        /// through `extractWorld`, the one walk that freezes, at the stamp depth production states.
+        /// through `SceneExtractor::WorldWalk`, the one walk that freezes, at the stamp depth production states.
         class RtxFrozenSubtreeTest : public RtxSceneExtractorTest
         {
         protected:
@@ -49,11 +51,7 @@ namespace Rtx::Testing
                 mRoot->addChild(mCell);
             }
 
-            ~RtxFrozenSubtreeTest() override
-            {
-                mRing.follow(WorldAround{});
-                mExtractor.detach(mRing);
-            }
+            ~RtxFrozenSubtreeTest() override { detachWorld(mExtractor, mRing); }
 
             /// A reference at `place`, holding one quad of its own.
             osg::ref_ptr<osg::MatrixTransform> addReference(const osg::Vec3f& place)
@@ -69,7 +67,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(WorldAround{});
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
+                const ExtractionStats stats = walkWorld(mExtractor, *mRoot, WalkTold{ .mFrame = mFrame++ }, mRing);
                 mExtractor.retire();
                 return stats;
             }
@@ -358,6 +356,43 @@ namespace Rtx::Testing
             EXPECT_EQ(frame().mPassedFrozen, 1u) << "the walk after the throw recorded nothing";
         }
 
+        /// **A walk that throws while it stands open closes all the same**, as the ring's collect may between the
+        /// descent and the close: the throw arrives, the extractor walks again and finds nothing added, and the scene
+        /// is still marked, so what the walk stood is swept by the retire after it once the reference is gone.
+        TEST_F(RtxFrozenSubtreeTest, aWalkThatThrowsWhileItStandsOpenClosesItsPass)
+        {
+            const osg::ref_ptr<osg::MatrixTransform> reference = addReference(osg::Vec3f());
+            const auto throwInside = [&] {
+                const SceneExtractor::WorldWalk open(mExtractor, *mRoot, 0, WalkTold{ .mFrame = mFrame++ });
+                throw std::runtime_error("what stands beside the graph");
+            };
+            EXPECT_THROW(throwInside(), std::runtime_error);
+            expectAssertDies([&] { mScene.orderLights(); }, "a call out of its turn");
+
+            const ExtractionStats after = frame();
+            EXPECT_EQ(after.mMeshesAdded, 0u) << "the open walk stood nothing";
+            EXPECT_EQ(after.mInstances, 1u);
+
+            mCell->removeChild(reference);
+            frame();
+            EXPECT_EQ(mScene.placements().getCounts().mPlaced, 0u);
+        }
+
+        /// **A world's walk is closed once and never left open**, and a detach is closed where it was opened.
+        TEST_F(RtxFrozenSubtreeTest, aWalkLeftOpenOrADetachOutOfItsTurnDies)
+        {
+            expectAssertDies(
+                [&] { const SceneExtractor::WorldWalk open(mExtractor, *mRoot, 0, WalkTold{ .mFrame = mFrame }); },
+                "a world's walk left open");
+            expectAssertDies([&] { mExtractor.closeDetach(); }, "a call out of its turn");
+            expectAssertDies(
+                [&] {
+                    mExtractor.openDetach();
+                    mExtractor.retire();
+                },
+                "a call out of its turn");
+        }
+
         /// **A reference a walk froze before it threw is filed once, and lets go of all it held**: the walk after
         /// meets it again, and the two freezes of it file as one; taken off the graph, nothing of it stays.
         TEST_F(RtxFrozenSubtreeTest, aReferenceFrozenBeforeAThrowFilesOnceAndLetsGoOfEverything)
@@ -393,11 +428,7 @@ namespace Rtx::Testing
                 mRoot->addChild(mCell);
             }
 
-            ~RtxFrozenRootsRoomTest() override
-            {
-                mRing.follow(WorldAround{});
-                mExtractor.detach(mRing);
-            }
+            ~RtxFrozenRootsRoomTest() override { detachWorld(mExtractor, mRing); }
 
             static ExtractorRoom room()
             {
@@ -418,7 +449,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(WorldAround{});
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
+                const ExtractionStats stats = walkWorld(mExtractor, *mRoot, WalkTold{ .mFrame = mFrame++ }, mRing);
                 mExtractor.retire();
                 return stats;
             }

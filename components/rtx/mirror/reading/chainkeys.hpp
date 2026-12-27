@@ -46,7 +46,7 @@ namespace Rtx
         const osg::StateSet* join(const osg::StateSet* above, const osg::StateSet& link, bool animated, bool states);
 
         /// The key of a chain whose links that state anything are `stating`, root first, each
-        /// joined in turn: what `MaterialResolver::chainOf` keeps of a reading. Null for none.
+        /// joined in turn: what `Rtx::chainOf` keeps of a reading. Null for none.
         const osg::StateSet* keyOf(std::span<const osg::StateSet* const> stating);
 
         /// Drops every pair this epoch's walks did not meet and whose key nothing but this table and `released` holds,

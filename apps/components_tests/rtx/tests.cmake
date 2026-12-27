@@ -293,6 +293,7 @@ set(RTX_TEST_SUPPORT_HEADERS
     rtx/support/testplatform.hpp
     rtx/support/testtexture.hpp
     rtx/support/wavemoments.hpp
+    rtx/support/worldwalk.hpp
     rtxvulkan/support/testinstance.hpp
 )
 target_sources(components-tests PRIVATE ${RTX_TEST_SUPPORT} PRIVATE FILE_SET HEADERS FILES ${RTX_TEST_SUPPORT_HEADERS})

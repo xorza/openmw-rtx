@@ -192,7 +192,9 @@ namespace MWRender
         {
             // A world with nothing in it stops the thread.
             mRing.follow(Rtx::WorldAround{});
-            mExtractor.detach(mRing);
+            mExtractor.openDetach();
+            mRing.releaseHolds();
+            mExtractor.closeDetach();
             release(mExtractor.getReleased());
         }
         mReleasing = nullptr;
@@ -309,7 +311,7 @@ namespace MWRender
                 // The world's mask and never the walk's own: a moving mask makes `Rtx::CellStreamer::forget`
                 // read the ring from nothing, and the player bit moves while the camera settles.
                 .mMask = sWorldTraversal,
-                // What `extractWorld` walks every reference root under, below.
+                // What the world's walk walks every reference root under, below.
                 .mAbove = frame.mScene.getStateSet(),
                 .mStatics = mKnobs.mDistantStatics,
                 .mStore = mStore,
@@ -325,13 +327,18 @@ namespace MWRender
         };
 
         // Told once a frame, because what the graph does not hold is the frame's to say: the precipitation
-        // walk cannot, being a subtree. `extractWorld` says which frame the ring stands for.
+        // walk cannot, being a subtree. `collect` says which frame the ring stands for.
         mRing.follow(around);
 
         // One walk over the whole graph, where every path is already distinct, and the one that stands the
         // references the game said jumped.
-        Rtx::ExtractionStats found = mExtractor.extractWorld(frame.mScene, Anchor::World,
-            Rtx::WalkTold{ .mFrame = frameNumber, .mEye = told.mEye, .mJumped = frame.mJumped }, mRing);
+        Rtx::SceneExtractor::WorldWalk walk(mExtractor, frame.mScene, Anchor::World,
+            Rtx::WalkTold{ .mFrame = frameNumber, .mEye = told.mEye, .mJumped = frame.mJumped });
+
+        // Inside the same walk, not beside it: what the ring stands is part of the same frame as everything else, and
+        // under the walk's own frame, so a frame walked twice adopts once.
+        mRing.collect(frameNumber, told.mEye);
+        Rtx::ExtractionStats found = walk.close();
 
         // What the walks did not find has gone: the graph is the whole world every frame, which makes mark and
         // sweep sound. After every walk of the frame, because the sweep bumps the epoch the next walk is
