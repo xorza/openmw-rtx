@@ -27,10 +27,10 @@
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/shaders/hosttypes.h>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>

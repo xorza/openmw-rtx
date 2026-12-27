@@ -15,9 +15,9 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>

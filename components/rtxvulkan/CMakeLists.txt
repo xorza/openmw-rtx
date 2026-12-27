@@ -483,13 +483,13 @@ openmw_rtx_library(
         device/bringup/driverprofile.cpp
         device/bringup/extensionfilter.cpp
         device/bringup/formats.cpp
-        device/bringup/handles.cpp
+        device/lifetime/handles.cpp
         device/bringup/instance.cpp
         device/bringup/loaderlayers.cpp
         device/bringup/physicaldevice.cpp
         device/bringup/requirements.cpp
         device/bringup/result.cpp
-        device/bringup/timeline.cpp
+        device/lifetime/timeline.cpp
         device/bringup/validation.cpp
         device/device.cpp
         device/diagnostics/buffermarkers.cpp
@@ -518,7 +518,7 @@ openmw_rtx_library(
         device/queue/blockrun.cpp
         device/queue/blocktable.cpp
         device/queue/commands.cpp
-        device/queue/graveyard.cpp
+        device/lifetime/graveyard.cpp
         device/queue/growablebuffer.cpp
         device/queue/imageread.cpp
         device/queue/joinedblocks.cpp
@@ -526,19 +526,20 @@ openmw_rtx_library(
         device/queue/uploads.cpp
     HEADERS
         device/bringup/bindingtable.hpp
-        device/bringup/device.hpp
+        device/device.hpp
         device/bringup/driverprofile.hpp
         device/bringup/extensionfilter.hpp
         device/bringup/formats.hpp
-        device/bringup/handles.hpp
+        device/lifetime/handles.hpp
+        device/bringup/handled.hpp
         device/bringup/instance.hpp
         device/bringup/loaderlayers.hpp
-        device/bringup/owned.hpp
+        device/lifetime/owned.hpp
         device/bringup/physicaldevice.hpp
-        device/bringup/readstamp.hpp
+        device/lifetime/readstamp.hpp
         device/bringup/requirements.hpp
         device/bringup/result.hpp
-        device/bringup/timeline.hpp
+        device/lifetime/timeline.hpp
         device/bringup/validation.hpp
         device/diagnostics/buffermarkers.hpp
         device/diagnostics/faultreport.hpp
@@ -572,7 +573,7 @@ openmw_rtx_library(
         device/queue/blocktable.hpp
         device/queue/commands.hpp
         device/queue/frameslots.hpp
-        device/queue/graveyard.hpp
+        device/lifetime/graveyard.hpp
         device/queue/growablebuffer.hpp
         device/queue/imageread.hpp
         device/queue/joinedblocks.hpp

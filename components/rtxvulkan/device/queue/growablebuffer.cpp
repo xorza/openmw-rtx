@@ -5,7 +5,7 @@
 #include <utility>
 #include <variant>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 

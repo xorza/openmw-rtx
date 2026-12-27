@@ -1,3 +1,5 @@
+#include "device.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -12,22 +14,21 @@
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/extensionfilter.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/diagnostics/zonecounters.hpp>
+#include <components/rtxvulkan/device/lifetime/graveyard.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
-#include <components/rtxvulkan/device/queue/graveyard.hpp>
 
 namespace Rtx
 {

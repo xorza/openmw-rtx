@@ -16,8 +16,8 @@
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>

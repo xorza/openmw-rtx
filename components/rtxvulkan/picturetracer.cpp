@@ -8,9 +8,9 @@
 #include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>

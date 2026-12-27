@@ -2,7 +2,8 @@
 
 #include <cstdint>
 
-#include "device.hpp"
+#include <components/rtxvulkan/device/device.hpp>
+
 #include "timeline.hpp"
 
 namespace Rtx

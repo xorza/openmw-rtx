@@ -35,8 +35,8 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>

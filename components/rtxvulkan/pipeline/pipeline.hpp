@@ -13,8 +13,8 @@
 
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 
 #include "pipelinelayout.hpp"

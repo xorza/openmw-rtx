@@ -13,14 +13,14 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/graveyard.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
-#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 

@@ -23,11 +23,11 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/result.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx

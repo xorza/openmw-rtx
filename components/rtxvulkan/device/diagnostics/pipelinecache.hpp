@@ -13,7 +13,7 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/digestwords.hpp>
 #include <components/misc/result.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 namespace Rtx
 {

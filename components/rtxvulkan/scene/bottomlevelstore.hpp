@@ -15,7 +15,7 @@
 #include <components/rtx/residency/residencydevice.hpp>
 #include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/slot.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
 #include <components/rtxvulkan/device/queue/blockrun.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>

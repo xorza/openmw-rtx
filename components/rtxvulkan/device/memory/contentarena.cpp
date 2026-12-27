@@ -9,9 +9,9 @@
 #include <vector>
 
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 #include "buffer.hpp"
 #include "bufferusage.hpp"

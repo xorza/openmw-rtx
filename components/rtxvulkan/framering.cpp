@@ -15,10 +15,10 @@
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>

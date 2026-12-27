@@ -5,7 +5,7 @@
 
 #include <components/rtx/common/align.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {

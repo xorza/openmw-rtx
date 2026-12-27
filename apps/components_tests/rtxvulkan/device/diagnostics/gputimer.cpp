@@ -35,7 +35,7 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>

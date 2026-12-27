@@ -6,9 +6,9 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
 namespace Rtx::Testing

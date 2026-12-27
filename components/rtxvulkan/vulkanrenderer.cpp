@@ -49,10 +49,10 @@
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>

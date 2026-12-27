@@ -10,7 +10,7 @@
 
 #include <components/platform/thread.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
 namespace Rtx::Testing

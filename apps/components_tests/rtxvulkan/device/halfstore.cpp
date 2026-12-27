@@ -14,10 +14,10 @@
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/halffloat.hpp>
 #include <components/rtx/shaders/storageformat.h>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>

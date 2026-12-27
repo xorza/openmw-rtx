@@ -16,13 +16,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtxvulkan/device/bringup/timeline.hpp>
+#include <components/rtxvulkan/device/lifetime/graveyard.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
 #include <components/rtxvulkan/device/queue/blockrun.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
-#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 

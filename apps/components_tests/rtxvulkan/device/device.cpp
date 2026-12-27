@@ -17,18 +17,18 @@
 #include <components/files/conversion.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/shaderset.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/loaderlayers.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/faultreport.hpp>
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/lifetime/graveyard.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
-#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/vulkanrenderer.hpp>
 
 namespace Rtx

@@ -12,7 +12,7 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtxvulkan/denoise/denoisehistory.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/queue/frameslots.hpp>

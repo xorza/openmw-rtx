@@ -8,8 +8,7 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
-
-#include "device.hpp"
+#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {

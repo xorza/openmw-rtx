@@ -17,12 +17,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/graveyard.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/memory/chunksupply.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -30,7 +31,6 @@
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
-#include <components/rtxvulkan/device/queue/graveyard.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx

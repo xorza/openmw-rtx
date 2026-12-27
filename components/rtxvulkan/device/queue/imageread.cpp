@@ -5,8 +5,8 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/halffloat.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 #include "commands.hpp"

@@ -8,8 +8,8 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 
 #include "faultreport.hpp"
 

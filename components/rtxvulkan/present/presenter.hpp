@@ -8,7 +8,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/renderer/verticalsync.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 

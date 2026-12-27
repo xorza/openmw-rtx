@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cstddef>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/notfinitecensus.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinetally.hpp>

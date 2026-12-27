@@ -11,9 +11,9 @@
 #include <volk.h>
 
 #include <components/rtx/renderer/rendereroptions.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 #include "loaderlayers.hpp"
-#include "owned.hpp"
 #include "validation.hpp"
 
 namespace Rtx

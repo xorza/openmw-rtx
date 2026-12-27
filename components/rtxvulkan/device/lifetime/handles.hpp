@@ -8,8 +8,8 @@
 #include <volk.h>
 
 #include <components/rtx/image/texturewrap.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 
-#include "bindingtable.hpp"
 #include "owned.hpp"
 
 namespace Rtx

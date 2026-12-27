@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "device.hpp"
+#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {

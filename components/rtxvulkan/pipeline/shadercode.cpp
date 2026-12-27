@@ -9,9 +9,9 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/shaderset.hpp>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/shaders/shared/sets.h>
 #include <components/rtxvulkan/spirv/spirvpin.hpp>

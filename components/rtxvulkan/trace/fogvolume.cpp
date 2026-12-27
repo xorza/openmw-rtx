@@ -16,8 +16,8 @@
 #include <components/rtx/shaders/storageformat.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fognoise.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>

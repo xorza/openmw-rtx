@@ -12,8 +12,8 @@
 
 #include <components/misc/result.hpp>
 #include <components/rtx/containers/emptying.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
-#include <components/rtxvulkan/device/bringup/readstamp.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/readstamp.hpp>
 
 #include "imageuse.hpp"
 #include "memory.hpp"

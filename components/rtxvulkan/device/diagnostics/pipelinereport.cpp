@@ -12,8 +12,8 @@
 #include <vector>
 
 #include <components/debug/debuglog.hpp>
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 #include "pipelinecode.hpp"
 #include "pipelinetally.hpp"

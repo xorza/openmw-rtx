@@ -13,7 +13,7 @@
 #include <components/rtx/containers/retiring.hpp>
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/threads/ownedby.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 #include "batch.hpp"
 #include "stagingring.hpp"

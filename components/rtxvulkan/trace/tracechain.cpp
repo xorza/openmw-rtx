@@ -7,7 +7,7 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/denoise/denoised.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
-#include <components/rtxvulkan/device/bringup/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>

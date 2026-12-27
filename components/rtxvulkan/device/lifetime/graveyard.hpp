@@ -7,8 +7,9 @@
 #include <variant>
 
 #include <components/rtx/containers/retiring.hpp>
-#include <components/rtxvulkan/device/bringup/owned.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+
+#include "owned.hpp"
 
 namespace Rtx
 {

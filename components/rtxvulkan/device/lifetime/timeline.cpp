@@ -4,8 +4,8 @@
 #include <cassert>
 #include <string_view>
 
-#include "device.hpp"
-#include "result.hpp"
+#include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {

@@ -4,9 +4,9 @@
 #include <cassert>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 #include "barriers.hpp"
 #include "buffer.hpp"

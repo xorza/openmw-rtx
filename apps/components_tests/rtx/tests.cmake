@@ -355,7 +355,7 @@ target_sources(
         main.cpp
         rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
-        rtxvulkan/device/bringup/readstamp.cpp
+        rtxvulkan/device/lifetime/readstamp.cpp
         rtxvulkan/device/device.cpp
         rtxvulkan/device/diagnostics/gputimer.cpp
         rtxvulkan/device/diagnostics/pipelinecache.cpp
@@ -367,7 +367,7 @@ target_sources(
         rtxvulkan/device/memory/memory.cpp
         rtxvulkan/device/probe.cpp
         rtxvulkan/device/queue/commands.cpp
-        rtxvulkan/device/queue/graveyard.cpp
+        rtxvulkan/device/lifetime/graveyard.cpp
         rtxvulkan/device/queue/slottable.cpp
         rtxvulkan/device/share.cpp
         rtxvulkan/device/sharedexponent.cpp

@@ -14,11 +14,10 @@
 #include <volk.h>
 
 #include <components/rtx/common/shaderset.hpp>
-
-#include "driverprofile.hpp"
-#include "owned.hpp"
-#include "physicaldevice.hpp"
-#include "requirements.hpp"
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 namespace Rtx
 {

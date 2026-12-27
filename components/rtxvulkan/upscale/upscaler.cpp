@@ -6,8 +6,8 @@
 #include <utility>
 #include <variant>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 
 #include "upscalerhost.hpp"
 

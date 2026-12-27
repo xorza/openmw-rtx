@@ -301,15 +301,15 @@ namespace Rtx
         }
 
         const std::array sLineRules{
-            /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `owned.hpp` is "the one place
-            /// `vkDestroyX(device, handle, allocator)` is spelled"; a class that spells it itself pays a destructor,
+            /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `handled.hpp` is the one place
+            /// `vkDestroyX(device, handle, allocator)` is spelled; a class that spells it itself pays a destructor,
             /// a null check and a `const Device&` member. A loaded destroyer (`mDestroyX`) is matched too. The
             /// surface takes the instance, which `Owned` has no parent of, and ends through a loaded entry point.
             LineRule{ .mName = "everyDeviceParentedVulkanHandleIsHeldByOwned",
                 .mPlaces = { sBackend },
                 .mMatch = destroyCallOn,
                 .mExample = "vkDestroyBuffer(device, buffer, nullptr);",
-                .mAllowedFiles = { "owned.hpp" },
+                .mAllowedFiles = { "handled.hpp" },
                 .mAllowedNames = { "mDestroySurface" },
                 .mFix = "hold it as Owned<Handle, vkDestroyX> and delete the destructor" },
             /// **A handle ended at once is held by `Rtx::Immediate` only where the graveyard cannot outlive it.**
@@ -330,7 +330,7 @@ namespace Rtx
                 .mPlaces = { sBackend },
                 .mMatch = [](std::string_view code) { return spelled(code, "checkVkWithoutDevice("); },
                 .mExample = "checkVkWithoutDevice(vkQueueWaitIdle(queue), \"wait\");",
-                .mAllowedFiles = { "result.hpp", "result.cpp", "owned.hpp", "instance.cpp", "physicaldevice.cpp",
+                .mAllowedFiles = { "result.hpp", "result.cpp", "handled.hpp", "instance.cpp", "physicaldevice.cpp",
                     "device.cpp", "surface.cpp", "zonecounters.cpp" },
                 .mFix = "hand `checkVk` the device, whose loss it would otherwise throw rather than report" },
             /// **A scene slot a renderer hands out is held by `Rtx::ViewScene`**, which gives it back. A take in a

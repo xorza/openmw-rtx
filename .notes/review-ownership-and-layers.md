@@ -675,8 +675,6 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
 
 `components/rtxvulkan/device/` and the sites that make an `Owned`. The device tests run on a card.
 
-- [ ] Moves first, on their own: `handled.hpp` out of `owned.hpp`; `timeline`, `graveyard`, `owned`, `readstamp`,
-      `handles` to `lifetime/`; `device.hpp` beside `device.cpp`.
 - [ ] `LogicalDevice`, `LossReporter`; `checkVk` and its kin take the first and are declared beside it.
 - [ ] `Graveyard` over handles; `MemoryAllocator` retires its ranges; `DeviceMakers`; `buryMemory`, `buryHandle`,
       `vulkanHandleOf` go.

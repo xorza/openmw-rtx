@@ -3,8 +3,8 @@
 #include <array>
 #include <string_view>
 
-#include <components/rtxvulkan/device/bringup/device.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 
 #include "shadercode.hpp"

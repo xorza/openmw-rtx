@@ -18,7 +18,7 @@
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/shaders/digest.h>
-#include <components/rtxvulkan/device/bringup/device.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
