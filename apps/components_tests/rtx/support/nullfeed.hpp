@@ -10,7 +10,7 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/image/imageshape.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
+#include <components/rtx/residency/texturefeed.hpp>
 
 namespace Rtx::Testing
 {

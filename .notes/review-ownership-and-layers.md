@@ -678,7 +678,6 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
 
 - [ ] `openmw_rtx_library` in `cmake/RtxLibraries.cmake`; the core and the backend through it; `rtxlibraries.txt`
       written, and handed to `components-tests` as the source root is.
-- [ ] `preprocess/texturefeed.hpp` to `residency/`, in a commit of its own ahead of the rest.
 - [ ] `device/` is one library here: its folders are a cycle until batch 6.
 - [ ] **[upstream]** `components/CMakeLists.txt`: `openmw-components` links `openmw-rtx-options` and
       `openmw-rtx-shaders`, which with `openmw-rtx-common` link nothing of it.

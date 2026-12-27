@@ -10,11 +10,11 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/imageshape.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/slot.hpp>
 
 #include "residencyop.hpp"
+#include "texturefeed.hpp"
 
 namespace Rtx
 {

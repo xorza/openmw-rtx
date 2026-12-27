@@ -7,7 +7,8 @@
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
+
+#include "texturefeed.hpp"
 
 namespace Rtx
 {

@@ -43,11 +43,11 @@
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/sceneholder.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/rtx/residency/texturefeed.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/meshtable.hpp>

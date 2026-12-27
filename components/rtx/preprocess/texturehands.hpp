@@ -17,8 +17,7 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
-
-#include "texturefeed.hpp"
+#include <components/rtx/residency/texturefeed.hpp>
 
 namespace ContentStore
 {

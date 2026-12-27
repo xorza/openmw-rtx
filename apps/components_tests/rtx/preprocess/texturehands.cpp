@@ -32,8 +32,8 @@
 #include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/preprocess/texture/filechain.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
+#include <components/rtx/residency/texturefeed.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/file.hpp>
 #include <components/vfs/manager.hpp>

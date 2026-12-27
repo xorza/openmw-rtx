@@ -231,7 +231,7 @@ openmw_rtx_layer(
         preprocess/passkit/headerderived.hpp
         preprocess/imagederivation.hpp
         preprocess/passkit/imagefactcache.hpp
-        preprocess/texturefeed.hpp
+        residency/texturefeed.hpp
         preprocess/texturehands.hpp
         preprocess/shape/creasesplit.hpp
         preprocess/shape/facecross.hpp

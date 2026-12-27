@@ -18,7 +18,6 @@
 #include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/preprocess/texturefeed.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/slot.hpp>
 
@@ -27,6 +26,7 @@
 #include "residencydevice.hpp"
 #include "residencyop.hpp"
 #include "residencyplan.hpp"
+#include "texturefeed.hpp"
 
 namespace Rtx
 {
