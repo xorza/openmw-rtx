@@ -15,12 +15,9 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/memorylimits.hpp>
-#include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
-#include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/graveyard.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
@@ -30,14 +27,13 @@
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
-#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
 #include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {
     namespace
     {
-        /// **Each test starts with the graveyard empty and the driver's figures fresh**: a range an earlier test let
+        /// **Each test starts with nothing buried and the driver's figures fresh**: a range an earlier test let
         /// go stays counted until a collection gives it back, and the library's usage is its own tally since the
         /// driver last said, which the driver's next word corrects by what an earlier test left it. A test that reads
         /// the heap's held memory before and after a take counted that correction when the take fetched the
@@ -47,8 +43,8 @@ namespace Rtx
             void SetUp() override
             {
                 DeviceTest::SetUp();
-                getDevice().waitIdle();
-                getDevice().collectIdle();
+                getDevice().getPool().waitIdle();
+                getDevice().getPool().collectIdle();
                 getDevice().getMemory().refreshBudget(getDevice().getTimeline().getNext());
             }
         };
@@ -79,11 +75,12 @@ namespace Rtx
             };
 
             Bound bound;
-            bound.mBuffer = Owned<VkBuffer, vkDestroyBuffer>::make(device, vkCreateBuffer, create, "vkCreateBuffer");
+            bound.mBuffer = Owned<VkBuffer, vkDestroyBuffer>::make(
+                device.getGraveyard(), vkCreateBuffer, create, "vkCreateBuffer");
             bound.mMemory = device.getMemory().take(bound.mBuffer.get(), properties, alignment, use, "a test buffer");
-            checkVk(device,
-                vkBindBufferMemory(
-                    device.getHandle(), bound.mBuffer.get(), bound.mMemory.getHandle(), bound.mMemory.getOffset()),
+            checkVk(device.getLogical(),
+                vkBindBufferMemory(device.getLogical().getHandle(), bound.mBuffer.get(), bound.mMemory.getHandle(),
+                    bound.mMemory.getOffset()),
                 "vkBindBufferMemory");
 
             return bound;
@@ -93,22 +90,6 @@ namespace Rtx
         Bound bind(const Device& device, const VkDeviceSize size, const VkMemoryPropertyFlags properties)
         {
             return bindAs(device, size, properties, MemoryUse::Essential);
-        }
-
-        /// **A device with no video memory is refused before anything is made on it**, so the
-        /// refusal leaves nothing of the library behind: the properties of this device with every
-        /// type's video-memory flag taken off.
-        TEST_F(RtxMemoryTest, aDeviceWithNoVideoMemoryIsRefusedBeforeTheLibraryIsMade)
-        {
-            const Device& device = getDevice();
-            VkPhysicalDeviceMemoryProperties none = device.getPhysicalDevice().getProperties().mMemory;
-            for (std::uint32_t type = 0; type < none.memoryTypeCount; ++type)
-                none.memoryTypes[type].propertyFlags
-                    &= static_cast<VkMemoryPropertyFlags>(~VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-
-            EXPECT_THROW(MemoryAllocator(device, mHarness.mInstance->getHandle(),
-                             device.getPhysicalDevice().getHandle(), none, MemoryExtensions{}),
-                Unsupported);
         }
 
         /// A thousand small resources come out of one allocation rather than a thousand.
@@ -160,8 +141,8 @@ namespace Rtx
 
             // What tests before this one buried, given back first: the hole it leaves is only the
             // next resource's where no other hole opens between the two.
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
 
             VkDeviceMemory handle = VK_NULL_HANDLE;
             VkDeviceSize offset = 0;
@@ -170,8 +151,8 @@ namespace Rtx
                 handle = first.mMemory.getHandle();
                 offset = first.mMemory.getOffset();
             }
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
 
             const std::size_t after = memory.getBlockCount();
             const Bound second = bind(getDevice(), 2048, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
@@ -209,8 +190,10 @@ namespace Rtx
             // small buffers pack. At least two consecutive ones in one block stand closer than the
             // granularity, where it is coarser than a buffer is long; where it is not, nothing
             // tells a buffer from a resource of no known kind.
-            const VkDeviceSize granularity
-                = device.getPhysicalDevice().getProperties().mProperties2.properties.limits.bufferImageGranularity;
+            const VkDeviceSize granularity = device.getLogical()
+                                                 .getPhysicalDevice()
+                                                 .getProperties()
+                                                 .mProperties2.properties.limits.bufferImageGranularity;
             std::vector<Bound> packed;
             packed.reserve(64);
             for (std::int32_t at = 0; at < 64; ++at)
@@ -323,7 +306,7 @@ namespace Rtx
         TEST_F(RtxMemoryTest, theReportStatesEveryHeapAsTheDeviceDoes)
         {
             const VkPhysicalDeviceMemoryProperties& properties
-                = getDevice().getPhysicalDevice().getProperties().mMemory;
+                = getDevice().getLogical().getPhysicalDevice().getProperties().mMemory;
 
             const MemoryReport report = getDevice().getBudget().report();
             ASSERT_EQ(report.mHeapCount, properties.memoryHeapCount);
@@ -362,8 +345,8 @@ namespace Rtx
             ASSERT_EQ(grown, before + 3) << "three ranges too large to share did not make three blocks";
 
             held.clear();
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
 
             EXPECT_LT(memory.getBlockCount(), grown) << "emptied blocks were kept";
         }
@@ -386,7 +369,8 @@ namespace Rtx
             // Larger than any growth the device owes already, so its own is the largest.
             const VkDeviceSize sized = std::max(VkDeviceSize{ 1 } << 20, essential);
             {
-                GrowableBuffer table(device, BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "owed table");
+                GrowableBuffer table(
+                    device.getMakers(), BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "owed table");
                 table.ensure(sized);
                 const VkDeviceSize made = table.get().getSize();
                 ASSERT_GT(2 * made, essential);
@@ -397,7 +381,7 @@ namespace Rtx
             }
             EXPECT_EQ(memory.getLargestOwed(), essential) << "a table let go of still owed";
 
-            const Image target(MemoryUse::Frame, device,
+            const Image target(MemoryUse::Frame, device.getMakers(),
                 ImageDescription{ .mWidth = 1024,
                     .mHeight = 1024,
                     .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -413,8 +397,8 @@ namespace Rtx
             EXPECT_EQ(targeted - budget.contentCap(SlotLayout{}.mChunkBytes), 2 * sContentBlockBytes)
                 << "the reserve beyond the targets";
             budget.reserveFrame(reserve);
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
         }
 
         /// **The device says whether its memory is the system's by its type**, which holds it to its share of the
@@ -422,7 +406,7 @@ namespace Rtx
         TEST_F(RtxMemoryTest, aUnifiedDeviceIsToldByItsType)
         {
             EXPECT_EQ(getDevice().getMemory().isUnified(),
-                getDevice().getPhysicalDevice().getProperties().mProperties2.properties.deviceType
+                getDevice().getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceType
                     == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU);
         }
 
@@ -498,15 +482,15 @@ namespace Rtx
         }
 
         /// **A range assigned over is buried, and an idle queue gives it back**: two megabytes taken, the second moved
-        /// over the first. The first is in the graveyard and still counted, a frame in flight being free to read it;
-        /// once the queue is idle and collected it is gone from both, and the one that stands is counted alone.
+        /// over the first. The first waits in the allocator and is still counted, a frame in flight being free to read
+        /// it; once the queue is idle and collected it is gone from both, and the one that stands is counted alone.
         TEST_F(RtxMemoryTest, aRangeAssignedOverIsBuriedAndAnIdleQueueGivesItBack)
         {
             const Device& device = getDevice();
             MemoryAllocator& memory = device.getMemory();
-            device.waitIdle();
-            device.collectIdle();
-            const std::size_t buried = device.getGraveyard().getHeldCount();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
+            const std::size_t buried = memory.getBuriedCount();
             const VkDeviceSize essential = memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential);
             constexpr VkDeviceSize megabyte = VkDeviceSize{ 1 } << 20;
             const VkMemoryRequirements asked{
@@ -516,17 +500,17 @@ namespace Rtx
                 DeviceMemory first = memory.take(asked, MemoryUse::Essential, "the first");
                 DeviceMemory second = memory.take(asked, MemoryUse::Essential, "the second");
                 first = std::move(second);
-                EXPECT_EQ(device.getGraveyard().getHeldCount(), buried + 1);
+                EXPECT_EQ(memory.getBuriedCount(), buried + 1);
                 EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential) - essential, 2 * megabyte)
                     << "a buried range left the count before it was given back";
 
-                device.waitIdle();
-                device.collectIdle();
-                EXPECT_EQ(device.getGraveyard().getHeldCount(), buried);
+                device.getPool().waitIdle();
+                device.getPool().collectIdle();
+                EXPECT_EQ(memory.getBuriedCount(), buried);
                 EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential) - essential, megabyte);
             }
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
             EXPECT_EQ(memory.getHeld(memory.getVideoHeap(), MemoryUse::Essential), essential);
         }
 
@@ -582,7 +566,7 @@ namespace Rtx
             std::optional<Bound> table
                 = bindAs(getDevice(), 1 << 20, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MemoryUse::Essential);
             VkMemoryRequirements requirements{};
-            vkGetBufferMemoryRequirements(getDevice().getHandle(), table->mBuffer.get(), &requirements);
+            vkGetBufferMemoryRequirements(getDevice().getLogical().getHandle(), table->mBuffer.get(), &requirements);
 
             const std::array during = held();
             EXPECT_EQ(during[1] - before[1], requirements.size);
@@ -591,7 +575,7 @@ namespace Rtx
             const Bound target = bindAs(getDevice(), 1 << 20, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MemoryUse::Frame);
             EXPECT_EQ(held()[0] - before[0], requirements.size);
 
-            // Let go, the range is buried and stays counted until the graveyard gives it back. **What the heap holds
+            // Let go, the range is buried and stays counted until a wait gives it back. **What the heap holds
             // moves by a buried block of its own, and by nothing else** (`MemoryBudget::getVideoBudget`): this
             // megabyte stands in a block it shares, which the driver counts until the block goes, so its burial takes
             // nothing off what is held.
@@ -620,8 +604,8 @@ namespace Rtx
             staged.reset();
             EXPECT_EQ(heldStaged - budget.getVideoBudget().mHeld, stagedHere)
                 << "a buried block of another heap was taken off the video heap's";
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
             EXPECT_EQ(held()[1], before[1]) << "a range given back was still counted";
         }
     }

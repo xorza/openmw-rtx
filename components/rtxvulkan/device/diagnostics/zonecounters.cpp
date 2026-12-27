@@ -4,13 +4,13 @@
 #include <cstddef>
 
 #include <components/debug/debuglog.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {
-    ZoneCounters::ZoneCounters(const Device& device)
+    ZoneCounters::ZoneCounters(const LogicalDevice& device)
         : mDevice(device.getHandle())
     {
         const VkPhysicalDevice physical = device.getPhysicalDevice().getHandle();

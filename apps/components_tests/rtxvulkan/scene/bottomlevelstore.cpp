@@ -29,7 +29,6 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/blockrun.hpp>
@@ -77,9 +76,12 @@ namespace Rtx
             struct Staged
             {
                 explicit Staged(const Device& device)
-                    : mPoses(device, 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
-                    , mPositions(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
-                    , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+                    : mPoses(
+                          device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+                    , mPositions(
+                          device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+                    , mIndices(
+                          device.getMakers(), Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
                 {
                 }
 
@@ -104,8 +106,8 @@ namespace Rtx
 
             void TearDown() override
             {
-                getDevice().waitIdle();
-                getDevice().collectIdle();
+                getDevice().getPool().waitIdle();
+                getDevice().getPool().collectIdle();
                 for (const BlockIndex block : mBlocks)
                     mArena->releaseBlock(block);
                 mBlocks.clear();
@@ -212,7 +214,8 @@ namespace Rtx
             /// where the device cannot write timestamps (`timestamps`).
             std::vector<FrameZone> zonesOf(BottomLevelStore& store, std::span<const ResidencyOp> ops)
             {
-                GpuTimer timer(getDevice(), true);
+                GpuTimer timer(
+                    getDevice().getGraveyard(), getDevice().getZoneCounters(), getDevice().getFaults(), true);
                 timer.beginFrame();
                 {
                     Batch batch(getPool());
@@ -228,7 +231,7 @@ namespace Rtx
             }
 
             /// Whether a hand-over's zones are read at all: `zonesOf` answers none where they are not.
-            bool timestamps() { return getDevice().getPhysicalDevice().getTimestampBits() > 0; }
+            bool timestamps() { return getDevice().getLogical().getPhysicalDevice().getTimestampBits() > 0; }
 
             /// Each mesh of `meshes` built.
             std::vector<ResidencyOp> builds(std::span<const MeshIndex> meshes)
@@ -483,7 +486,7 @@ namespace Rtx
             EXPECT_EQ(store.pickRebuild(std::span(bodies.data(), 1), 3), sNoRow) << "a body rebuilt twice at once";
             EXPECT_EQ(store.pickRebuild({}, 4), sNoRow);
 
-            const VkDeviceSize alignment = getDevice().getPhysicalDevice().getStructureScratchAlignment();
+            const VkDeviceSize alignment = getDevice().getLogical().getPhysicalDevice().getStructureScratchAlignment();
             VkDeviceSize updates = 0;
             VkDeviceSize rebuild = 0;
             for (const MeshIndex body : bodies)

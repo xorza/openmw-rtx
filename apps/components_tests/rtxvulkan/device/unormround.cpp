@@ -108,14 +108,14 @@ namespace Rtx
                     getPool(), std::span<const float>(values), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
                 const Buffer wordsIn = Testing::hostWritten(
                     getPool(), std::span<const std::uint32_t>(words), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-                const Buffer rounded
-                    = Buffer::readBack(device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round rounded");
-                const Buffer means
-                    = Buffer::readBack(device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round means");
-                const Buffer variances
-                    = Buffer::readBack(device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round variances");
-                const Buffer nearest
-                    = Buffer::readBack(device, bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round nearest");
+                const Buffer rounded = Buffer::readBack(
+                    device.getMakers(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round rounded");
+                const Buffer means = Buffer::readBack(
+                    device.getMakers(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round means");
+                const Buffer variances = Buffer::readBack(
+                    device.getMakers(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round variances");
+                const Buffer nearest = Buffer::readBack(
+                    device.getMakers(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round nearest");
 
                 const std::array buffers{ Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_VALUES, &valuesIn },
                     Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_WORDS, &wordsIn },
@@ -123,7 +123,7 @@ namespace Rtx
                     Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_MEANS, &means },
                     Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_VARIANCES, &variances },
                     Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_NEAREST, &nearest } };
-                Testing::runProbe(getPool(), "unormround.comp.spv", buffers,
+                Testing::runProbe(getDevice(), "unormround.comp.spv", buffers,
                     Shaders::UnormRoundConstants{ .mCount = count }, count, Shaders::UNORM_ROUND_WORKGROUP);
 
                 const auto* roundedOut = static_cast<const std::uint32_t*>(rounded.map());
@@ -148,13 +148,14 @@ namespace Rtx
                     getPool(), std::span<const std::uint32_t>(bits), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
                 const Buffer dampingIn = Testing::hostWritten(
                     getPool(), std::span<const float>(damping), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-                const Buffer out = Buffer::readBack(device, static_cast<std::size_t>(lanes) * 4 * sizeof(float),
-                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shadow moments");
+                const Buffer out
+                    = Buffer::readBack(device.getMakers(), static_cast<std::size_t>(lanes) * 4 * sizeof(float),
+                        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shadow moments");
 
                 const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_BITS, &bitsIn },
                     Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_DAMPING, &dampingIn },
                     Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_MOMENTS, &out } };
-                Testing::runProbe(getPool(), "shadowmoments.comp.spv", buffers,
+                Testing::runProbe(getDevice(), "shadowmoments.comp.spv", buffers,
                     Shaders::ShadowMomentsProbeConstants{ .mLanes = lanes,
                         .mFrames = static_cast<std::uint32_t>(damping.size()),
                         .mPacked = packed ? 1u : 0u },
@@ -178,7 +179,7 @@ namespace Rtx
                 const ComputePipeline<Shaders::UnormMeanConstants> pipeline(
                     device, { .mLayout = layout, .mModule = "unormmean.comp.spv", .mName = "unorm mean" });
 
-                const Image history(MemoryUse::Essential, device,
+                const Image history(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = count,
                         .mHeight = 1,
                         .mFormat = toVulkanFormat(STORAGE_R32UI),
@@ -206,7 +207,7 @@ namespace Rtx
                 });
 
                 std::vector<std::uint8_t> texels;
-                readImage(getDevice(), history, VK_IMAGE_LAYOUT_GENERAL, texels);
+                readImage(getDevice().getPool(), history, VK_IMAGE_LAYOUT_GENERAL, texels);
                 std::vector<std::uint32_t> words(count);
                 std::memcpy(words.data(), texels.data(), count * sizeof(std::uint32_t));
                 return words;

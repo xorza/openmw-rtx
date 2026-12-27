@@ -9,6 +9,7 @@
 #include <volk.h>
 
 #include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -91,7 +92,7 @@ namespace Rtx
         , mAdditive(device, code, describePipeline(mLayout, Blend::Additive, AlphaForm::Straight))
         , mOverPremultiplied(device, code, describePipeline(mLayout, Blend::Over, AlphaForm::Premultiplied))
         , mAdditivePremultiplied(device, code, describePipeline(mLayout, Blend::Additive, AlphaForm::Premultiplied))
-        , mSampler(makeTargetSampler(device, "gui"))
+        , mSampler(makeTargetSampler(device.getGraveyard(), "gui"))
     {
     }
 

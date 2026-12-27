@@ -5,7 +5,6 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 

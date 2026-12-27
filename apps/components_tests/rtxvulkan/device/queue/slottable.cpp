@@ -58,7 +58,7 @@ namespace Rtx
             void SetUp() override
             {
                 Testing::DeviceTest::SetUp();
-                mTable.emplace(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+                mTable.emplace(getDevice().getMakers(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
             }
 
             /// Which rows `slot` is owed, sorted so that a debt compares equal whatever order it arrived in. **Not
@@ -83,7 +83,8 @@ namespace Rtx
                 const SlotTable<TestRow, Row>& table, std::uint32_t slot, std::size_t rows)
             {
                 const VkDeviceSize bytes = rows * sizeof(TestRow);
-                const Buffer read = Buffer::readBack(getDevice(), bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+                const Buffer read
+                    = Buffer::readBack(getDevice().getMakers(), bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
                     table.getCopy(FrameSlot{ slot }).copyTo(commands, read, bytes);
                     read.orderForHostRead(commands);
@@ -165,7 +166,7 @@ namespace Rtx
         /// until the end, owes the whole table and is written whole.
         TEST_F(RtxSlotTableTest, aSyncedCopyHoldsTheRowsTheHostWrote)
         {
-            SlotTable<TestRow, Row> table(getDevice(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+            SlotTable<TestRow, Row> table(getDevice().getMakers(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             table.grow(8);
             for (const Row at : everyRow<Row>(8))
                 table.write(at).mValue = 100 + at.at();
@@ -285,7 +286,8 @@ namespace Rtx
 
             // **And a table reserved is made once at its room**, every copy of it, and grows past
             // it by doubling from there: 1024 rows of four bytes, then 2048.
-            SlotTable<TestRow, Row> reserved(getDevice(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "reserved");
+            SlotTable<TestRow, Row> reserved(
+                getDevice().getMakers(), 2, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "reserved");
             reserved.reserve(1024);
             for (std::uint32_t slot = 0; slot < 2; ++slot)
             {
@@ -309,22 +311,22 @@ namespace Rtx
         /// of addresses nothing read.
         TEST_F(RtxSlotTableTest, blocksOweEveryRunNamedSinceThatCopyWasLastFilled)
         {
-            SlotBlocks<Row> blocks(
-                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
             {
-                // Each of the two copies buries the table it made of two blocks as it makes one of three, a buffer's
-                // handle and its memory: 2 × 2. Read before the flush, whose wait ends what was buried.
+                // Each of the two copies buries the table it made of two blocks as it makes one of three, and a table
+                // is one buffer, whose handle is one burial. Read before the flush, whose wait ends what was buried.
                 const std::size_t buried = getDevice().getGraveyard().getHeldCount();
                 Batch growing(getPool());
                 blocks.reserve(growing, 129);
                 EXPECT_EQ(blocks.at(FrameSlot{ 0 }).getRun().getAddresses().size(), 3u);
-                EXPECT_EQ(getDevice().getGraveyard().getHeldCount() - buried, 4u);
+                EXPECT_EQ(getDevice().getGraveyard().getHeldCount() - buried, 2u);
                 growing.flush();
 
-                SlotBlocks<Row, BlockRun> joined(getDevice(), 2, 64, sizeof(std::uint32_t),
+                SlotBlocks<Row, BlockRun> joined(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
                     VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "joined blocks");
                 Batch first(getPool());
                 joined.reserve(first, 128);
@@ -359,8 +361,8 @@ namespace Rtx
         /// vertices — so the second copy is the whole mesh again for a picture that cannot differ.
         TEST_F(RtxSlotTableTest, blocksCopyARunNamedTwiceOnce)
         {
-            SlotBlocks<Row> blocks(
-                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
@@ -389,8 +391,8 @@ namespace Rtx
         /// `settle` says a copy holds everything there is, which is how a load ends.
         TEST_F(RtxSlotTableTest, settlingSaysACopyHoldsEverythingThereIs)
         {
-            SlotBlocks<Row> blocks(
-                getDevice(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+            SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
             Batch setup(getPool());
             blocks.reserve(setup, 128);
             setup.flush();
@@ -433,12 +435,12 @@ namespace Rtx
             EXPECT_NE(mTable->addressFor(FrameSlot{ 0 }), 0u);
             const std::uint64_t taken = hold.submit(std::move(reading));
 
-            mTable->finishReads(FrameSlot{ 1 });
+            mTable->finishReads(getPool(), FrameSlot{ 1 });
             EXPECT_FALSE(timeline.hasFinished(taken)) << "the copy nothing took waited for the other's reader";
 
             // A wait that returned at once is told from one that waited by the submit having run when it returns.
             hold.releaseAfter(std::chrono::milliseconds(20));
-            mTable->finishReads(FrameSlot{ 0 });
+            mTable->finishReads(getPool(), FrameSlot{ 0 });
             EXPECT_TRUE(timeline.hasFinished(taken)) << "the sync did not wait for the copy's reader";
 
             // A wait that returned early writes this over a submit the hold still keeps on the

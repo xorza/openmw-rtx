@@ -15,6 +15,7 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -285,24 +286,24 @@ namespace Rtx
 
     GBuffer::GBuffer(const Device& device, const SetLayout& layout, const std::uint32_t width,
         const std::uint32_t height, const RadianceWidth radiance, const ChannelKeeping& keeping, const ArenaRun& stages)
-        : mStageTiles(Buffer::make(MemoryUse::Frame, device, BufferKind::DeviceLocal, stageTilesBytes(width, height),
-              sTileUsage, "stage tiles"))
-        , mLampLists{ Buffer::make(MemoryUse::Frame, device, BufferKind::DeviceLocal, lampListBytes(width, height),
-                          sLampListUsage, "lamp lists"),
-            Buffer::make(MemoryUse::Frame, device, BufferKind::DeviceLocal, lampListBytes(width, height),
+        : mStageTiles(Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal,
+              stageTilesBytes(width, height), sTileUsage, "stage tiles"))
+        , mLampLists{ Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal,
+                          lampListBytes(width, height), sLampListUsage, "lamp lists"),
+            Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal, lampListBytes(width, height),
                 sLampListUsage, "lamp lists") }
-        , mSet(device, sBindings, layout.get(), keeping.keepsHeld() ? 2 : 1)
+        , mSet(device.getGraveyard(), sBindings, layout.get(), keeping.keepsHeld() ? 2 : 1)
         , mKeeping(keeping)
     {
         static_assert(sHeldChannels.size() == std::tuple_size_v<decltype(mOthers)>, "a held channel with no image");
 
         for (const Channel channel : sEveryChannel)
-            mChannels[indexOf(channel)] = Image(MemoryUse::Frame, device,
+            mChannels[indexOf(channel)] = Image(MemoryUse::Frame, device.getMakers(),
                 descriptionOf(channel, width, height, radiance, keeping), channelName(channel));
 
         if (keeping.keepsHeld())
             for (std::size_t at = 0; at < sHeldChannels.size(); ++at)
-                mOthers[at] = Image(MemoryUse::Frame, device,
+                mOthers[at] = Image(MemoryUse::Frame, device.getMakers(),
                     descriptionOf(sHeldChannels[at], width, height, radiance, keeping), channelName(sHeldChannels[at]));
 
         place(device, layout, stages);
@@ -340,7 +341,7 @@ namespace Rtx
                     writes.buffer(Shaders::STAGE_TILES, mStageTiles.describe());
                 writes.image(sStages[at].mBinding, mStages[at].describeStorage());
             }
-            updateSets(device, writes.get());
+            updateSets(device.getLogical(), writes.get());
         }
     }
 
@@ -366,10 +367,13 @@ namespace Rtx
     {
         VkDeviceSize bytes = 0;
         for (const Channel channel : sEveryChannel)
-            bytes += Image::bytesFor(device, descriptionOf(channel, width, height, radiance, keeping))
+            bytes += Image::bytesFor(device.getLogical(), descriptionOf(channel, width, height, radiance, keeping))
                 * (keeping.keepsHeld() && heldIndexOf(channel).has_value() ? 2 : 1);
-        return bytes + Buffer::bytesFor(device, BufferKind::DeviceLocal, stageTilesBytes(width, height), sTileUsage)
-            + 2 * Buffer::bytesFor(device, BufferKind::DeviceLocal, lampListBytes(width, height), sLampListUsage);
+        return bytes
+            + Buffer::bytesFor(device.getLogical(), BufferKind::DeviceLocal, stageTilesBytes(width, height), sTileUsage)
+            + 2
+            * Buffer::bytesFor(
+                device.getLogical(), BufferKind::DeviceLocal, lampListBytes(width, height), sLampListUsage);
     }
 
     const Image& GBuffer::get(const Channel channel) const
@@ -507,6 +511,6 @@ namespace Rtx
 
     SetLayout GBuffer::describeLayout(const Device& device)
     {
-        return makeSetLayout(device, sBindings);
+        return makeSetLayout(device.getGraveyard(), sBindings);
     }
 }

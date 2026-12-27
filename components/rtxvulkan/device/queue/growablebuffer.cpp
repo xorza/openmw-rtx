@@ -5,7 +5,6 @@
 #include <utility>
 #include <variant>
 
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 
@@ -35,15 +34,15 @@ namespace Rtx
     }
 
     GrowableBuffer::GrowableBuffer(
-        const Device& device, BufferKind kind, VkBufferUsageFlags usage, const char* name, const Growth growth)
-        : mDevice(&device)
+        const DeviceMakers makers, BufferKind kind, VkBufferUsageFlags usage, const char* name, const Growth growth)
+        : mMakers(makers)
         , mKind(kind)
         , mUsage(usage)
         , mName(name)
         , mGrowth(growth)
         , mOwed(std::holds_alternative<Doubling>(growth)
                       && (kind == BufferKind::DeviceLocal || kind == BufferKind::HostWritten)
-                  ? OwedGrowth(device.getMemory())
+                  ? OwedGrowth(makers.getMemory())
                   : OwedGrowth())
     {
     }
@@ -54,7 +53,7 @@ namespace Rtx
             return false;
 
         mBuffer = Buffer::make(
-            MemoryUse::Essential, *mDevice, mKind, grownBy(mGrowth, mBuffer.getSize(), bytes), mUsage, mName);
+            MemoryUse::Essential, mMakers, mKind, grownBy(mGrowth, mBuffer.getSize(), bytes), mUsage, mName);
         // Its next growth makes it again at twice its size, beside this one until the frames reading it are done.
         mOwed.set(2 * mBuffer.getSize());
         return true;
@@ -79,7 +78,7 @@ namespace Rtx
         // Made beside the old, which the copy below reads: taken out first, so the growth buries nothing.
         const VkDeviceSize made = grownBy(mGrowth, mBuffer.getSize(), bytes);
         Buffer old = std::move(mBuffer);
-        mBuffer = Buffer::make(MemoryUse::Essential, *mDevice, mKind, made, mUsage, mName);
+        mBuffer = Buffer::make(MemoryUse::Essential, mMakers, mKind, made, mUsage, mName);
         mOwed.set(2 * mBuffer.getSize());
         if (old.isEmpty())
             return;

@@ -17,6 +17,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class Device;
     class Uploads;
@@ -55,7 +56,7 @@ namespace Rtx
         /// dispatch, long finished; after an arrival it is `extend`'s staged poses and the dispatch
         /// over them. Each copy carries the value, so the wait is for that submit and not for the
         /// frame behind it.
-        void finishReads(FrameSlot slot) const;
+        void finishReads(CommandPool& pool, FrameSlot slot) const;
 
         /// Writes the poses of `meshes` into `slot`'s copy through `uploads`, for dispatches recorded
         /// after their `order` to read where `getPose` says: a placement's copy, whose last reader

@@ -372,10 +372,10 @@ namespace Rtx
         TEST_F(RtxGpuTimerReadTest, aZoneNoSubmitWroteEndsTheProcessNamingIt)
         {
             const Device& device = *mHarness.mDevice;
-            if (device.getPhysicalDevice().getTimestampBits() == 0)
+            if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0)
                 GTEST_SKIP() << "this device cannot write timestamps";
 
-            GpuTimer timer(device, true);
+            GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
             device.getPool().submitAndWait(
                 [&](VkCommandBuffer commands) { vkCmdResetQueryPool(commands, timer.getQueryPool(), 0, 2); });
 
@@ -399,7 +399,7 @@ namespace Rtx
         {
             const Device& device = *mHarness.mDevice;
             const auto zonesOf = [&](bool timing) {
-                GpuTimer timer(device, timing);
+                GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), timing);
                 timer.beginFrame();
                 device.getPool().submitAndWait(
                     [&](VkCommandBuffer commands) { const GpuZone timed(&timer, commands, FrameZone::Trace); });
@@ -408,10 +408,12 @@ namespace Rtx
                 return zones.spans().size();
             };
 
-            EXPECT_EQ(GpuTimer(device, false).getQueryPool(), VK_NULL_HANDLE)
+            EXPECT_EQ(
+                GpuTimer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false).getQueryPool(),
+                VK_NULL_HANDLE)
                 << "a pool for a timer that never reads it";
             EXPECT_EQ(zonesOf(false), 0u) << "a timer made not to time reported a zone";
-            if (device.getPhysicalDevice().getTimestampBits() > 0)
+            if (device.getLogical().getPhysicalDevice().getTimestampBits() > 0)
             {
                 EXPECT_EQ(zonesOf(true), 1u) << "a timer that times lost its zone";
             }
@@ -443,7 +445,7 @@ namespace Rtx
             };
 
             {
-                GpuTimer timer(device, false);
+                GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false);
                 const LentCommands lent = device.getPool().lend(1);
                 Recording recording = device.getPool().begin(lent[0]);
                 openAll(timer, recording.get(), FrameZone::Count);
@@ -454,7 +456,7 @@ namespace Rtx
             for (const FrameZone again : { FrameZone::Direct, FrameZone::Tone, FrameZone::Landing })
                 Testing::expectAssertDies(
                     [&] {
-                        GpuTimer timer(device, false);
+                        GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false);
                         const LentCommands lent = device.getPool().lend(1);
                         Recording recording = device.getPool().begin(lent[0]);
                         openAll(timer, recording.get(), again);
@@ -472,10 +474,10 @@ namespace Rtx
                 GTEST_SKIP() << "asserts are on, so the opening dies (`aZoneOpenedMoreOftenThanItStatesDies`)";
 
             const Device& device = *mHarness.mDevice;
-            if (device.getPhysicalDevice().getTimestampBits() == 0)
+            if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0)
                 GTEST_SKIP() << "this device cannot write timestamps";
 
-            GpuTimer timer(device, true);
+            GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
             timer.beginFrame();
             device.getPool().submitAndWait([&](VkCommandBuffer commands) {
                 for (const FrameZone zone : { FrameZone::Trace, FrameZone::Trace, FrameZone::Direct })

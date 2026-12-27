@@ -12,6 +12,7 @@
 #include <components/rtx/shaders/camera.h>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -120,7 +121,8 @@ namespace Rtx
         , mWideNoFill(makeLevel(device, mLayout, Reach::Wide, Fill::None))
         , mComposing(makeComposing(device, mComposingLayout, Reach::Narrow, masks))
         , mWideComposing(makeComposing(device, mComposingLayout, Reach::Wide, masks))
-        , mNoShadow(makeStandIn(device, toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
+        , mNoShadow(
+              makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
     {
     }
 

@@ -31,7 +31,6 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
@@ -166,12 +165,12 @@ namespace Rtx
 
             // The other set, which nothing bound, waits for nothing: it returns with the binder still held.
             const Timeline& timeline = device.getTimeline();
-            textures.finishReads(FrameSlot{ 1 });
+            textures.finishReads(getPool(), FrameSlot{ 1 });
             EXPECT_FALSE(timeline.hasFinished(bound)) << "the set nothing bound waited for the other's binder";
 
             // A wait that returned at once is told from one that waited by the submit having run when it returns.
             hold.releaseAfter(std::chrono::milliseconds(20));
-            textures.finishReads(FrameSlot{ 0 });
+            textures.finishReads(getPool(), FrameSlot{ 0 });
             EXPECT_TRUE(timeline.hasFinished(bound)) << "the sync did not wait for the set's binder";
 
             // A wait that returned early writes this into a set a submit the hold still keeps on
@@ -206,7 +205,7 @@ namespace Rtx
             Testing::expectAssertDies(
                 [&] { textures.setAnisotropy(8); }, "samplers written under a submit still bound to their set");
             hold.release();
-            device.waitFor(bound, "the binder");
+            device.getPool().waitFor(bound, "the binder");
             textures.setAnisotropy(8);
         }
 
@@ -220,7 +219,7 @@ namespace Rtx
             constexpr std::uint32_t sFiles = 6;
             const std::unique_ptr<TextureArray> held = makeArray(sFiles);
             TextureArray& textures = *held;
-            device.waitIdle();
+            device.getPool().waitIdle();
             const std::uint64_t finished = device.getTimeline().getKnownFinished();
             pool.getStaging().releaseThrough(finished, finished);
 
@@ -247,8 +246,8 @@ namespace Rtx
         TEST_F(RtxTextureArrayTest, anImagePastTheDevicesSideHasNoPrice)
         {
             const Device& device = getDevice();
-            const std::uint32_t side
-                = std::min(device.getPhysicalDevice().getTextureSide(), std::uint32_t{ Shaders::TEXTURE_SIDE_MOST });
+            const std::uint32_t side = std::min(
+                device.getLogical().getPhysicalDevice().getTextureSide(), std::uint32_t{ Shaders::TEXTURE_SIDE_MOST });
             const std::optional<ContentPrice> within = Texture::price(device,
                 ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 });
             ASSERT_TRUE(within.has_value());
@@ -289,8 +288,8 @@ namespace Rtx
             const auto spreadOf = [&](const Texture& texture) {
                 std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
                 for (std::uint32_t level = 0; level < levels.size(); ++level)
-                    readImage(
-                        device, texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                    readImage(device.getPool(), texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                        levels[level], level);
                 return levels;
             };
 
@@ -322,7 +321,7 @@ namespace Rtx
             record(lowering);
             EXPECT_GT(lowering.getMeansBytes(), 0u) << "a lowering's spread was not measured";
             EXPECT_EQ(lowered.getCompanion().getMipLevels(), 5u);
-            device.waitIdle();
+            device.getPool().waitIdle();
 
             // **What a texture was moved out of holds no bytes**: its images went with the move, and a husk that
             // still answered its size was counted beside the texture it became.

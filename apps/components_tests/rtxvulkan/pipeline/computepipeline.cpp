@@ -94,7 +94,7 @@ namespace Rtx
                     1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr },
                 VkDescriptorSetLayoutBinding{
                     2, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 2, VK_SHADER_STAGE_COMPUTE_BIT, nullptr } };
-            const SetLayout layout = makeSetLayout(getDevice(), bindings);
+            const SetLayout layout = makeSetLayout(getDevice().getGraveyard(), bindings);
 
             // Never handed to Vulkan: a handle to compare against, not a set.
             const auto set = reinterpret_cast<VkDescriptorSet>(std::uintptr_t{ 0x5e7 });

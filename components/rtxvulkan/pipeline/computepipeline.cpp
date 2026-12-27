@@ -3,7 +3,6 @@
 #include <array>
 #include <string_view>
 
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 
@@ -59,10 +58,11 @@ namespace Rtx
             .basePipelineIndex = 0,
         };
         VkPipeline made = VK_NULL_HANDLE;
-        checkVk(device,
-            vkCreateComputePipelines(device.getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
+        checkVk(device.getLogical(),
+            vkCreateComputePipelines(
+                device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
             "vkCreateComputePipelines");
-        Owned<VkPipeline, vkDestroyPipeline> handle(device, made);
+        Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
         creation.finish(handle.get());
         return handle;

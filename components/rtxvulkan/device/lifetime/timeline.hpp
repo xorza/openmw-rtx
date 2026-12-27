@@ -7,16 +7,15 @@
 #include <volk.h>
 
 #include <components/rtx/threads/ownedby.hpp>
-
-#include "handles.hpp"
-#include "owned.hpp"
+#include <components/rtxvulkan/device/bringup/handled.hpp>
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
 
     /// The timeline semaphore the queue's clock is, starting at nought.
-    Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(const Device& device, std::string_view name);
+    Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(
+        const LogicalDevice& device, std::string_view name);
 
     /// The queue's one clock: a timeline semaphore that every submit the pool makes signals with
     /// the next value, so "has that finished" is a comparison against a counter and never a fence
@@ -31,13 +30,13 @@ namespace Rtx
     /// freed room a frame earlier or later) and two builds of one tree drew three pixels apart,
     /// which `repeat` cannot see because two runs of one binary keep the same phase.
     ///
-    /// Every wait is the device's (`Device::waitFor`, `Device::waitIdle`): a wait is where what the
-    /// queue may still read changes, and the device is what collects that. **And the device's thread's**,
+    /// Every wait is the queue's (`CommandPool::waitFor`, `CommandPool::waitIdle`): a wait is where what the
+    /// queue may still read changes, and the pool is what collects that. **And the device's thread's**,
     /// asserted where a value is taken or waited for: what a wait leaves behind is read unlocked.
     class Timeline
     {
     public:
-        explicit Timeline(const Device& device);
+        explicit Timeline(const LogicalDevice& device);
 
         VkSemaphore getHandle() const { return mHandle.get(); }
 
@@ -61,7 +60,6 @@ namespace Rtx
 
     private:
         friend class CommandPool;
-        friend class Device;
 
         /// Takes the value the next submit signals, which the pool signals with `signal`. The
         /// pool's alone: a second caller would put the clock ahead of the queue.
@@ -72,15 +70,15 @@ namespace Rtx
         }
 
         /// Blocks until the queue has signalled `value`. `what` names the wait in the error a
-        /// device that stops answering produces. The device's alone, for the reason the class
+        /// device that stops answering produces. The pool's alone, for the reason the class
         /// doc gives.
         void waitFor(std::uint64_t value, const char* what) const;
 
-        /// What a device idle leaves behind: every submit made has run. The device says so after
+        /// What a device idle leaves behind: every submit made has run. The pool says so after
         /// `vkDeviceWaitIdle`, which is a wait the semaphore is not asked about.
         void markIdle() const;
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
 
         /// Immediate, because the device takes the graveyard apart before the clock.
         Immediate<VkSemaphore, vkDestroySemaphore> mHandle;

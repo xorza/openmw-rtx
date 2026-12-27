@@ -104,7 +104,7 @@ namespace Rtx
         void paint(CommandPool& pool, const Device& device, const Image& image, std::span<const Texel> texels)
         {
             const Buffer staging
-                = Buffer::staging(device, texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+                = Buffer::staging(device.getMakers(), texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             staging.writeAt(0, texels);
             pool.submitAndWait([&](VkCommandBuffer commands) {
                 image.transition(commands, Use::sUndefined, Use::sCopyWrite);
@@ -181,7 +181,8 @@ namespace Rtx
                 .mInputs = { .mEyes = camera.mEyes, .mNear = sUpscaleNear, .mFrame = sFrame },
                 .mLobed = 1u,
             };
-            const Buffer block = Buffer::staging(device, sizeof(constants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "test");
+            const Buffer block
+                = Buffer::staging(device.getMakers(), sizeof(constants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "test");
 
             const PipelineLayout layout = computeLayout<NoConstants>(device, sBindings);
             const ComputePipeline<NoConstants> guides(
@@ -212,7 +213,7 @@ namespace Rtx
             dispatchGuides();
 
             std::vector<float> depths;
-            readImageFloats(getDevice(), depth, VK_IMAGE_LAYOUT_GENERAL, depths);
+            readImageFloats(getDevice().getPool(), depth, VK_IMAGE_LAYOUT_GENERAL, depths);
             const std::vector<float> motions = Testing::readHalves(getDevice(), motionOut);
             const std::vector<float> diffuses = Testing::readHalves(getDevice(), diffuseOut);
             const std::vector<float> speculars = Testing::readHalves(getDevice(), specularOut);
@@ -287,8 +288,8 @@ namespace Rtx
                 EXPECT_EQ(plainNormals[4 * x + 3], x == 0 ? 0.0f : 1.0f) << x;
             }
 
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
         }
     }
 }

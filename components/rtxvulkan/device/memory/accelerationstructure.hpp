@@ -11,7 +11,6 @@
 namespace Rtx
 {
     class Buffer;
-    class Device;
 
     /// A `VkAccelerationStructureKHR` and its device address, made once with its address asked once — a handle lasts
     /// until the mesh it belongs to is released, and the alternative was the same question per instance per frame.
@@ -25,11 +24,11 @@ namespace Rtx
 
         /// A bottom level of `size` at `offset` of `buffer`, which the caller keeps for as long as this stands.
         static AccelerationStructure bottomLevel(
-            const Device& device, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
+            Graveyard& graveyard, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
 
         /// A top level at the start of `storage`, which is the caller's to keep.
         static AccelerationStructure topLevel(
-            const Device& device, const Buffer& storage, VkDeviceSize size, std::string_view name);
+            Graveyard& graveyard, const Buffer& storage, VkDeviceSize size, std::string_view name);
 
         ~AccelerationStructure() = default;
 
@@ -44,7 +43,7 @@ namespace Rtx
         bool isEmpty() const { return mHandle.get() == VK_NULL_HANDLE; }
 
     private:
-        AccelerationStructure(const Device& device, VkAccelerationStructureTypeKHR type, VkBuffer buffer,
+        AccelerationStructure(Graveyard& graveyard, VkAccelerationStructureTypeKHR type, VkBuffer buffer,
             VkDeviceSize offset, VkDeviceSize size);
 
         Owned<VkAccelerationStructureKHR, vkDestroyAccelerationStructureKHR> mHandle;

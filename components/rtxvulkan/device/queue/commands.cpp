@@ -13,9 +13,10 @@
 
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/readstamp.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -62,17 +63,21 @@ namespace Rtx
         }
     }
 
-    CommandPool::CommandPool(Key, const Device& device)
-        : mDevice(device)
+    CommandPool::CommandPool(const DeviceMakers makers, Timeline& timeline)
+        : mMakers(makers)
+        , mDevice(makers.getDevice())
+        , mTimeline(timeline)
     {
+        assert(&timeline == &makers.getTimeline() && "a pool on another clock than what it collects is stamped by");
+
         const VkCommandPoolCreateInfo create{
             .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
             .pNext = nullptr,
             .flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
-            .queueFamilyIndex = device.getQueueFamily(),
+            .queueFamilyIndex = mDevice.getQueueFamily(),
         };
         mHandle = Owned<VkCommandPool, vkDestroyCommandPool>::make(
-            device, vkCreateCommandPool, create, "vkCreateCommandPool");
+            mMakers.getGraveyard(), vkCreateCommandPool, create, "vkCreateCommandPool");
     }
 
     void CommandPool::defer(VkCommandBuffer commands)
@@ -95,7 +100,7 @@ namespace Rtx
             const std::string_view note = mDeferredNotes.empty() ? std::string_view() : mDeferredNotes.front();
             Log(Debug::Info) << "deferred batch " << at + 1 << " of " << count << ", recorded while " << note;
 
-            const Fence fence = Fence::make(mDevice, vkCreateFence, fenceInfo, "vkCreateFence");
+            const Fence fence = Fence::make(mMakers.getGraveyard(), vkCreateFence, fenceInfo, "vkCreateFence");
             const VkCommandBufferSubmitInfo batch{
                 .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
                 .pNext = nullptr,
@@ -159,11 +164,10 @@ namespace Rtx
         // is taken once the submit is made**: a submit refused for room counted on the clock
         // left it ahead of the queue for good, and every later wait on a value past it timed out
         // and blamed the device. Only the device's thread submits, so nothing takes it between.
-        Timeline& timeline = mDevice.getTimeline();
-        const std::uint64_t value = timeline.getNext();
+        const std::uint64_t value = mTimeline.getNext();
         mSignalScratch.clear();
         mSignalScratch.reserve(signals.size() + 1);
-        mSignalScratch.push_back(timeline.signal(value));
+        mSignalScratch.push_back(mTimeline.signal(value));
         mSignalScratch.insert(mSignalScratch.end(), signals.begin(), signals.end());
 
         const VkSubmitInfo2 submit{
@@ -182,7 +186,7 @@ namespace Rtx
 
         checkVk(mDevice, vkQueueSubmit2(mDevice.getQueue(), 1, &submit, VK_NULL_HANDLE), "vkQueueSubmit2");
 
-        [[maybe_unused]] const std::uint64_t taken = timeline.next();
+        [[maybe_unused]] const std::uint64_t taken = mTimeline.next();
         assert(taken == value && "a timeline value taken off the device's thread between the signal and the submit");
 
         // **Retired here, the moment they are on the queue, and under the value this submit signals**: they run
@@ -204,8 +208,7 @@ namespace Rtx
         watchToItsEnd(
             "submit " + std::to_string(value),
             [&] {
-                const VkResult read
-                    = vkGetSemaphoreCounterValue(mDevice.getHandle(), mDevice.getTimeline().getHandle(), &reached);
+                const VkResult read = vkGetSemaphoreCounterValue(mDevice.getHandle(), mTimeline.getHandle(), &reached);
                 return read != VK_SUCCESS ? read : reached >= value ? VK_SUCCESS : VK_NOT_READY;
             },
             [&] { return ", the queue at " + std::to_string(reached); });
@@ -229,24 +232,58 @@ namespace Rtx
         return submitWithDeferred(commands, waits, signals);
     }
 
+    void CommandPool::waitFor(const std::uint64_t value, const char* const what)
+    {
+        mTimeline.waitFor(value, what);
+        collect();
+    }
+
+    void CommandPool::awaitRead(const ReadStamp& stamp, const char* const what)
+    {
+        if (!stamp.isIdle(mTimeline))
+            waitFor(stamp.newestMade(mTimeline), what);
+    }
+
+    void CommandPool::waitIdle()
+    {
+        // **The queue's last submit waited for on the clock first**, under its patience, so a device that
+        // stopped answering ends naming the wait (`Timeline::waitFor`), where `vkDeviceWaitIdle`, which has
+        // no timeout, hung silently. The idle after it waits out the presentation engine's own work.
+        if (const std::uint64_t submitted = mTimeline.getNext() - 1; submitted > 0)
+            mTimeline.waitFor(submitted, "the queue going idle");
+
+        checkVk(mDevice, vkDeviceWaitIdle(mDevice.getHandle()), "vkDeviceWaitIdle");
+        mTimeline.markIdle();
+        collect();
+    }
+
+    void CommandPool::markIdle()
+    {
+        mTimeline.markIdle();
+    }
+
     void CommandPool::collect()
     {
-        releaseRetired(mDevice.getTimeline().getKnownFinished());
+        mMakers.getGraveyard().collect();
+        mMakers.getMemory().collect();
+        releaseRetired(mTimeline.getKnownFinished());
     }
 
     void CommandPool::collectIdle()
     {
-        assert(mDevice.getTimeline().isIdle() && "command buffers given back under a submit still on the queue");
+        assert(mTimeline.isIdle() && "command buffers given back under a submit still on the queue");
         assert(mDeferred.empty() && "command buffers given back under a batch not yet submitted");
         assert(mOpen.empty() && "command buffers given back while a recording is open");
 
+        mMakers.getGraveyard().collectIdle();
+        mMakers.getMemory().collectIdle();
         releaseRetired(std::numeric_limits<std::uint64_t>::max());
     }
 
     void CommandPool::releaseRetired(const std::uint64_t finished)
     {
         mRetiring.releaseThrough(finished, [&](const VkCommandBuffer commands) { mSpare.push_back(commands); });
-        mStaging.releaseThrough(finished, mDevice.getTimeline().getKnownFinished());
+        mStaging.releaseThrough(finished, mTimeline.getKnownFinished());
     }
 
     void CommandPool::discard(VkCommandBuffer commands)
@@ -299,7 +336,7 @@ namespace Rtx
 
     void CommandPool::retire(std::span<const VkCommandBuffer> commands)
     {
-        const std::uint64_t until = mDevice.getTimeline().getNext();
+        const std::uint64_t until = mTimeline.getNext();
         for (VkCommandBuffer buffer : commands)
             mRetiring.hold(until, buffer);
     }
@@ -470,6 +507,6 @@ namespace Rtx
         // back, and a wait that throws leaves them the queue's until a later collect.
         const std::uint64_t value = submitWithDeferred(commands, {}, {});
         mRetiring.hold(value, commands);
-        mDevice.waitFor(value, "a one-off submit");
+        waitFor(value, "a one-off submit");
     }
 }

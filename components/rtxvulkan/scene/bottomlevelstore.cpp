@@ -15,7 +15,6 @@
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
@@ -67,7 +66,7 @@ namespace Rtx
 
     VkDeviceSize BottomLevelStore::getRefitScratchBytes() const
     {
-        const VkDeviceSize alignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize alignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
 
         VkDeviceSize updates = 0;
         VkDeviceSize rebuild = 0;
@@ -100,7 +99,8 @@ namespace Rtx
     BottomLevelStore::BottomLevelStore(const Device& device, const VkDeviceSize buildRoom)
         : mDevice(device)
         , mBuildRoom(buildRoom)
-        , mScratch(device, BufferKind::DeviceLocal, sScratchUsage, "build scratch", GrowableBuffer::Within{ buildRoom })
+        , mScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "build scratch",
+              GrowableBuffer::Within{ buildRoom })
     {
     }
 
@@ -193,8 +193,8 @@ namespace Rtx
         assert((!compact || row.mCompaction == Compaction::Answered) && "made tight before its size was answered");
         const VkDeviceSize size = compact && row.mTightSize > 0 ? row.mTightSize : row.mSize;
         assert(size <= op.mBytes && "a structure copied past the room its slot gives");
-        AccelerationStructure made
-            = AccelerationStructure::bottomLevel(mDevice, arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size);
+        AccelerationStructure made = AccelerationStructure::bottomLevel(
+            mDevice.getGraveyard(), arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size);
         const VkCopyAccelerationStructureInfoKHR info{
             .sType = VK_STRUCTURE_TYPE_COPY_ACCELERATION_STRUCTURE_INFO_KHR,
             .pNext = nullptr,
@@ -226,7 +226,7 @@ namespace Rtx
     void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
     {
         const GpuZone timed(executing.mTimer, executing.mBatch.getCommands(), FrameZone::Blas);
-        const VkDeviceSize scratchAlignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize scratchAlignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
         mBuild.sizeTo(mBuilds.size());
         mBuilding.assign(mBuilds.size(), BuildRow{});
 
@@ -286,8 +286,8 @@ namespace Rtx
             {
                 const BuildStructure& op = mBuilds[at];
                 Row& row = mRows[op.mMesh];
-                row.mStructure = AccelerationStructure::bottomLevel(
-                    mDevice, executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset, mBuilding[at].mSize);
+                row.mStructure = AccelerationStructure::bottomLevel(mDevice.getGraveyard(),
+                    executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset, mBuilding[at].mSize);
                 row.mSlot = op.mLoose.mSlot;
                 row.mGeneration = op.mGeneration;
                 row.mSize = mBuilding[at].mSize;
@@ -342,7 +342,7 @@ namespace Rtx
                 .queryCount = wanted,
                 .pipelineStatistics = 0,
             };
-            mCompactable = QueryPool::make(mDevice, vkCreateQueryPool, create, "vkCreateQueryPool");
+            mCompactable = QueryPool::make(mDevice.getGraveyard(), vkCreateQueryPool, create, "vkCreateQueryPool");
             mCompactablePool = wanted;
 
             for (std::size_t at = 0; at < mAsked.size(); ++at)
@@ -420,15 +420,15 @@ namespace Rtx
                 ++count;
 
             mReadScratch.resize(count);
-            const VkResult read = vkGetQueryPoolResults(mDevice.getHandle(), mCompactable.get(), oldest.mSlot.at(),
-                static_cast<std::uint32_t>(count), count * sizeof(VkDeviceSize), mReadScratch.data(),
+            const VkResult read = vkGetQueryPoolResults(mDevice.getLogical().getHandle(), mCompactable.get(),
+                oldest.mSlot.at(), static_cast<std::uint32_t>(count), count * sizeof(VkDeviceSize), mReadScratch.data(),
                 sizeof(VkDeviceSize), VK_QUERY_RESULT_64_BIT);
 
             // Asked again next frame where the answers are simply not there yet. Anything else is a fault, and a
             // lost device shows up here first.
             if (read == VK_NOT_READY)
                 break;
-            checkVk(mDevice, read, "vkGetQueryPoolResults");
+            checkVk(mDevice.getLogical(), read, "vkGetQueryPoolResults");
 
             for (std::size_t at = 0; at < count; ++at)
             {

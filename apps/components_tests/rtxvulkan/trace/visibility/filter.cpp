@@ -36,7 +36,6 @@
 #include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/vfs/pathutil.hpp>
 

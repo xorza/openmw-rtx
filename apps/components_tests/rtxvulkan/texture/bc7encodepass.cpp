@@ -89,14 +89,14 @@ namespace Rtx
                 Device& device = getDevice();
                 const Bc7EncodePass pass(device);
 
-                const Image source(MemoryUse::Essential, device,
+                const Image source(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sWidth,
                         .mHeight = sHeight,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                         .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
                         .mMipLevels = levels },
                     "bc7 source");
-                const Image target(MemoryUse::Essential, device,
+                const Image target(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sWidth,
                         .mHeight = sHeight,
                         .mFormat = VK_FORMAT_BC7_UNORM_BLOCK,
@@ -104,7 +104,7 @@ namespace Rtx
                             | VK_IMAGE_USAGE_SAMPLED_BIT,
                         .mMipLevels = levels },
                     "bc7 target");
-                const Image decoded(MemoryUse::Essential, device,
+                const Image decoded(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sWidth,
                         .mHeight = sHeight,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -114,12 +114,12 @@ namespace Rtx
                     "bc7 decoded");
 
                 const BlockChain chain = BlockChain::of(sWidth, sHeight, levels, Shaders::BC7_BLOCK_BYTES);
-                const Buffer blocks = Buffer::deviceLocal(device, chain.mBytes,
+                const Buffer blocks = Buffer::deviceLocal(device.getMakers(), chain.mBytes,
                     VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "bc7 blocks");
-                const Buffer landing
-                    = Buffer::readBack(device, chain.mBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "bc7 blocks back");
-                const Buffer staging
-                    = Buffer::staging(device, texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "bc7 texels");
+                const Buffer landing = Buffer::readBack(
+                    device.getMakers(), chain.mBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "bc7 blocks back");
+                const Buffer staging = Buffer::staging(
+                    device.getMakers(), texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "bc7 texels");
                 staging.write(texels);
 
                 std::vector<VkBufferImageCopy> regions;
@@ -184,7 +184,7 @@ namespace Rtx
                     }
 
                     std::vector<std::uint8_t> pixels;
-                    readImage(getDevice(), decoded, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, pixels, level);
+                    readImage(getDevice().getPool(), decoded, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, pixels, level);
                     encoded.mDevice.resize(encoded.mHost.size());
                     std::memcpy(encoded.mDevice.data() + start, pixels.data(), pixels.size());
                 }

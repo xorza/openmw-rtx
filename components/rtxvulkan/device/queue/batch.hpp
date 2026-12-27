@@ -14,7 +14,6 @@
 namespace Rtx
 {
     class CommandPool;
-    class Device;
 
     /// Where a batch put an upload's bytes: the buffer holding them, and how far into it they
     /// start. See `Batch::stage`.
@@ -86,9 +85,8 @@ namespace Rtx
         /// What to record into. Opens a command buffer on first use, and again after a flush.
         VkCommandBuffer getCommands();
 
-        /// The device the pool records for, which is the one everything staged through this is
-        /// made on.
-        const Device& getDevice() const;
+        /// What everything staged through this is made with, the pool's.
+        DeviceMakers getMakers() const;
 
         /// Holds what this recording reads, or what an earlier submit may still read, and buries it under
         /// the submit this batch rides when the batch ends, whichever way it ends: a buffer staged

@@ -49,7 +49,7 @@ namespace Rtx
         {
             const Device& device = *mHarness.mDevice;
 
-            const Buffer buffer = Buffer::readBack(device, 64, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+            const Buffer buffer = Buffer::readBack(device.getMakers(), 64, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
 
             void* const mapped = buffer.map();
             ASSERT_NE(mapped, nullptr);
@@ -73,7 +73,7 @@ namespace Rtx
             CommandPool& pool = getPool();
 
             constexpr std::size_t sWords = 12;
-            const Buffer written = Buffer::hostWritten(device, sWords * sizeof(std::uint32_t),
+            const Buffer written = Buffer::hostWritten(device.getMakers(), sWords * sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             pool.submitAndWait([&](VkCommandBuffer commands) { written.clear(commands); });
 
@@ -94,8 +94,8 @@ namespace Rtx
                 uploads.writeRuns(written, std::as_bytes(std::span(source)), runs);
             });
 
-            const Buffer read
-                = Buffer::readBack(device, sWords * sizeof(std::uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer read = Buffer::readBack(
+                device.getMakers(), sWords * sizeof(std::uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             pool.submitAndWait([&](VkCommandBuffer commands) {
                 written.copyTo(commands, read, sWords * sizeof(std::uint32_t));
                 read.orderForHostRead(commands);
@@ -110,7 +110,7 @@ namespace Rtx
         TEST_F(RtxBufferTest, aRunPastItsSourceIsRefused)
         {
             CommandPool& pool = getPool();
-            const Buffer written = Buffer::hostWritten(*mHarness.mDevice, 12 * sizeof(std::uint32_t),
+            const Buffer written = Buffer::hostWritten(mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             constexpr std::array<std::uint32_t, 4> source{ 10, 11, 12, 13 };
             Testing::expectAssertDies(
@@ -127,7 +127,7 @@ namespace Rtx
         TEST_F(RtxBufferTest, stagedWritesNobodyOrderedAreRefused)
         {
             CommandPool& pool = getPool();
-            const Buffer written = Buffer::hostWritten(*mHarness.mDevice, 12 * sizeof(std::uint32_t),
+            const Buffer written = Buffer::hostWritten(mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             constexpr std::array<std::uint32_t, 2> first{ 1, 2 };
             Testing::expectAssertDies(
@@ -148,8 +148,8 @@ namespace Rtx
         {
             const Device& device = *mHarness.mDevice;
 
-            Buffer first = Buffer::readBack(
-                device, 64, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+            Buffer first = Buffer::readBack(device.getMakers(), 64,
+                VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
             void* const mapped = first.map();
             const VkDeviceAddress address = first.getDeviceAddress();
             ASSERT_NE(address, 0u);
@@ -222,7 +222,7 @@ namespace Rtx
             {
                 SCOPED_TRACE(rule.mGrowth.index());
                 GrowableBuffer grown(
-                    device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test", rule.mGrowth);
+                    device.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test", rule.mGrowth);
                 EXPECT_TRUE(grown.get().isEmpty());
                 for (const Step& step : steps)
                 {
@@ -242,23 +242,23 @@ namespace Rtx
         TEST_F(RtxBufferTest, aTableGrownOnTheQueueKeepsWhatItHeld)
         {
             const Device& device = *mHarness.mDevice;
-            GrowableBuffer table(device, BufferKind::ReadBack,
+            GrowableBuffer table(device.getMakers(), BufferKind::ReadBack,
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "kept");
             ASSERT_TRUE(table.ensure(4 * sizeof(std::uint32_t)));
             const std::array<std::uint32_t, 4> held{ 1, 2, 3, 4 };
             table.get().write(std::span<const std::uint32_t>(held));
 
             // The old buffer is the copy's source, so the batch holds it unburied until it ends.
-            const std::size_t buried = device.getGraveyard().getHeldCount();
+            const std::size_t buried = device.getMemory().getBuriedCount();
             Batch batch(getPool());
             table.ensureKeeping(batch, 8 * sizeof(std::uint32_t));
-            EXPECT_EQ(device.getGraveyard().getHeldCount(), buried) << "the old buffer buried before its copy rode";
+            EXPECT_EQ(device.getMemory().getBuriedCount(), buried) << "the old buffer buried before its copy rode";
             const std::array<std::uint32_t, 2> staged{ 5, 6 };
             Uploads uploads(batch);
             uploads.write(table.get(), 4 * sizeof(std::uint32_t), std::span<const std::uint32_t>(staged));
             uploads.order();
             batch.flush();
-            table.get().waitIdle("the growth read back");
+            getPool().awaitRead(table.get().getReadStamp(), "the growth read back");
 
             const auto* read = static_cast<const std::uint32_t*>(table.get().map());
             for (std::uint32_t at = 0; at < 6; ++at)
@@ -277,8 +277,8 @@ namespace Rtx
             CommandPool& pool = getPool();
 
             constexpr VkBufferUsageFlags copyable = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-            const Buffer source = Buffer::staging(device, 64, copyable, "test");
-            const Buffer target = Buffer::readBack(device, 64, copyable, "test");
+            const Buffer source = Buffer::staging(device.getMakers(), 64, copyable, "test");
+            const Buffer target = Buffer::readBack(device.getMakers(), 64, copyable, "test");
 
             std::array<std::uint32_t, 16> counted{};
             for (std::size_t at = 0; at < counted.size(); ++at)
@@ -304,7 +304,7 @@ namespace Rtx
             EXPECT_FALSE(target.isIdle()) << "the copy is on the queue";
 
             hold.release();
-            target.waitIdle("test");
+            getPool().awaitRead(target.getReadStamp(), "test");
             EXPECT_TRUE(target.isIdle());
             EXPECT_TRUE(source.isIdle()) << "one submit carried both ends";
 
@@ -313,13 +313,13 @@ namespace Rtx
                 EXPECT_EQ(landed[at], counted[at]) << at;
 
             // And idle is a state a wait need not leave for: nothing names the buffer now.
-            target.waitIdle("test");
+            getPool().awaitRead(target.getReadStamp(), "test");
             EXPECT_TRUE(target.isIdle());
 
             // **A host-written buffer is written through `Uploads` alone**, which knows how the
             // build's writes travel: in place, a staged build's would land in memory the host cannot
             // reach, and a mapped one's would skip the idle check the uploads make.
-            const Buffer written = Buffer::hostWritten(device, 64, copyable, "test");
+            const Buffer written = Buffer::hostWritten(device.getMakers(), 64, copyable, "test");
             Testing::expectAssertDies([&] { static_cast<void>(written.writable<std::uint32_t>(0, 1)); },
                 "a host-written buffer written past `Uploads`");
         }
@@ -333,9 +333,9 @@ namespace Rtx
             CommandPool& pool = getPool();
 
             constexpr VkBufferUsageFlags writable = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-            const Buffer filled = Buffer::staging(device, 64, writable, "test");
-            const Buffer updated = Buffer::staging(device, 64, writable, "test");
-            const Buffer ordered = Buffer::staging(device, 64, writable, "test");
+            const Buffer filled = Buffer::staging(device.getMakers(), 64, writable, "test");
+            const Buffer updated = Buffer::staging(device.getMakers(), 64, writable, "test");
+            const Buffer ordered = Buffer::staging(device.getMakers(), 64, writable, "test");
 
             Testing::HeldSubmit hold(device);
             const LentCommands lent = pool.lend(1);
@@ -355,7 +355,7 @@ namespace Rtx
             EXPECT_FALSE(filled.isIdle()) << "the fill is on the queue";
 
             hold.release();
-            filled.waitIdle("test");
+            getPool().awaitRead(filled.getReadStamp(), "test");
             EXPECT_TRUE(filled.isIdle());
             EXPECT_TRUE(updated.isIdle());
             EXPECT_TRUE(ordered.isIdle());

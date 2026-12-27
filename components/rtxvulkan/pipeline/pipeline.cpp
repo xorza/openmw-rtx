@@ -71,7 +71,7 @@ namespace Rtx
                 .mDurationMs = static_cast<double>(mFeedback.duration) / 1e6,
             };
 
-        mDevice.setName(pipeline, mName);
+        mDevice.getLogical().setName(pipeline, mName);
         mDevice.getPipelineReport().report(pipeline, mName, mPoint, feedback);
     }
 }

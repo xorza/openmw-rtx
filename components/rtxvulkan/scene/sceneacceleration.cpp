@@ -21,7 +21,6 @@
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
-#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
@@ -74,20 +73,22 @@ namespace Rtx
         std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const std::uint32_t placementRoom)
         : mDevice(device)
         , mPlacementRoom(placementRoom)
-        , mPoses(device, slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
-        , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
-        , mTopLevelStorage(
-              device, BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage", GrowableBuffer::Exact{})
-        , mRowTable(device, slots, sBuildInputUsage, "instances")
+        , mPoses(device.getMakers(), slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+        , mIndices(device.getMakers(), Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+        , mTopLevelStorage(device.getMakers(), BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage",
+              GrowableBuffer::Exact{})
+        , mRowTable(device.getMakers(), slots, sBuildInputUsage, "instances")
         , mStarts(slots,
               [&](FrameSlot) {
-                  return GrowableBuffer(device, BufferKind::HostWritten, sTableUsage, "instance block starts");
+                  return GrowableBuffer(
+                      device.getMakers(), BufferKind::HostWritten, sTableUsage, "instance block starts");
               })
-        , mPacked(device, BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
+        , mPacked(device.getMakers(), BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
         , mBottomLevel(device)
-        , mRefitScratch(device, BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
+        , mRefitScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
               GrowableBuffer::Within{ sStructureBuildRoom })
-        , mTopLevelScratch(device, BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{})
+        , mTopLevelScratch(
+              device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{})
     {
         mRowTable.reserve(placementRoom);
 
@@ -218,7 +219,7 @@ namespace Rtx
 
         const auto count = static_cast<std::uint32_t>(deformed.size());
 
-        const VkDeviceSize scratchAlignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize scratchAlignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
 
         // One of them is built whole again (`BottomLevelStore::pickRebuild`), into the same room and handle,
         // with the flags the first build used, so later refits stay allowed.
@@ -508,7 +509,8 @@ namespace Rtx
         mTopLevelScratch.ensure(std::max(sizes.mBuildScratch, sizes.mUpdateScratch));
         mPlan.madeAnew();
 
-        mTopLevel = AccelerationStructure::topLevel(mDevice, mTopLevelStorage.get(), sizes.mStructure, "scene");
+        mTopLevel = AccelerationStructure::topLevel(
+            mDevice.getGraveyard(), mTopLevelStorage.get(), sizes.mStructure, "scene");
 
         mTopLevelBuild.dstAccelerationStructure = mTopLevel.getHandle();
         mTopLevelBuild.scratchData.deviceAddress = mTopLevelScratch.get().addressFor();

@@ -55,8 +55,8 @@ namespace Rtx
             {
                 EXPECT_EQ(pixels.size(), std::size_t{ extent.width } * extent.height * 4);
                 Image image = Testing::makeTestImage(getDevice(), extent, VK_FORMAT_R32G32B32A32_SFLOAT, name);
-                const Buffer staging = Buffer::staging(
-                    getDevice(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging");
+                const Buffer staging = Buffer::staging(getDevice().getMakers(), pixels.size_bytes(),
+                    VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging");
                 staging.writeAt(0, pixels);
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
                     image.transition(commands, Use::sUndefined, Use::sCopyWrite);
@@ -75,8 +75,8 @@ namespace Rtx
             {
                 Device& device = getDevice();
                 const ExposurePass pass(device);
-                const Buffer read
-                    = Buffer::readBack(device, sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+                const Buffer read = Buffer::readBack(
+                    device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
                 const auto metering = [&](float elapsed, ExposurePass::EyePast past) {
                     return ExposurePass::Metering{ .mFrame = frame,
                         .mLift = lift,
@@ -143,8 +143,8 @@ namespace Rtx
             {
                 Device& device = getDevice();
                 const ExposurePass pass(device);
-                const Buffer read
-                    = Buffer::readBack(device, sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+                const Buffer read = Buffer::readBack(
+                    device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
                 const Image lift = filled(sSide, sSide, 0.0f, "test-exposure-lift");
 
                 for (const Metered& metered : frames)

@@ -10,7 +10,6 @@
 
 #include <components/rtx/common/align.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
@@ -26,9 +25,9 @@ namespace Rtx
     {
     }
 
-    const Device& Batch::getDevice() const
+    DeviceMakers Batch::getMakers() const
     {
-        return mPool.getDevice();
+        return mPool.getMakers();
     }
 
     Batch::~Batch()
@@ -80,7 +79,7 @@ namespace Rtx
         std::vector<std::size_t>& blocks = mPool.holdAt(mHold).mBlocks;
         if (blocks.empty() || at + bytes > mPool.getStaging().at(blocks.back()).getSize())
         {
-            blocks.push_back(mPool.getStaging().take(getDevice(), bytes));
+            blocks.push_back(mPool.getStaging().take(getMakers(), bytes));
             mStaged += mPool.getStaging().at(blocks.back()).getSize();
             at = 0;
         }
@@ -139,7 +138,7 @@ namespace Rtx
         hold.mImages.clear();
 
         // Under the same value a burial is, for the same reason.
-        const std::uint64_t readUntil = getDevice().getTimeline().getNext();
+        const std::uint64_t readUntil = getMakers().getTimeline().getNext();
         for (const std::size_t block : hold.mBlocks)
             mPool.getStaging().give(block, readUntil);
         hold.mBlocks.clear();
@@ -201,7 +200,7 @@ namespace Rtx
     Buffer uploadBuffer(Batch& batch, std::span<const std::byte> bytes, VkBufferUsageFlags usage, std::string_view name)
     {
         Buffer result
-            = Buffer::deviceLocal(batch.getDevice(), bytes.size(), usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
+            = Buffer::deviceLocal(batch.getMakers(), bytes.size(), usage | VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
         batch.stageInto(result, 0, bytes);
 
         // What makes an upload self-contained. Batched, the next thing recorded may be an

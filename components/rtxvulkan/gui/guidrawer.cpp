@@ -26,8 +26,8 @@ namespace Rtx
         // Lent once and recorded into again.
         , mSlots([&](FrameSlot) {
             return Slot{ .mCommands = device.getPool().lend(1),
-                .mVertices
-                = GrowableBuffer(device, BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices") };
+                .mVertices = GrowableBuffer(
+                    device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices") };
         })
     {
     }
@@ -38,7 +38,7 @@ namespace Rtx
         // carry the submit that bound them: that passed is what says they may be written over.
         mSlot = FrameSlot{ static_cast<std::uint32_t>(mPrepares++ % sFrameSlots) };
         Slot& slot = mSlots.at(mSlot);
-        slot.mVertices.get().waitIdle("the interface prepared two draws ago");
+        mDevice.getPool().awaitRead(slot.mVertices.get().getReadStamp(), "the interface prepared two draws ago");
 
         // The picture first, over the whole of what is shown and replacing it, and the interface's
         // own vertices after it. White, so the draw hands the picture on as it is.

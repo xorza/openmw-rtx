@@ -7,6 +7,8 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
+
 #include "blockrun.hpp"
 #include "blocktable.hpp"
 
@@ -14,7 +16,6 @@ namespace Rtx
 {
     class Batch;
     class Uploads;
-    class Device;
 
     /// **A run of blocks and the table of their addresses**, written again where the run made a block and once
     /// before that.
@@ -22,7 +23,7 @@ namespace Rtx
     {
     public:
         /// `BlockRun`'s.
-        BlockedBuffer(const Device& device, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
+        BlockedBuffer(DeviceMakers makers, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
             std::string_view name);
 
         /// `BlockRun::reserve`, and the table written again where it made a block.

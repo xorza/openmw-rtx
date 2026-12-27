@@ -143,7 +143,7 @@ namespace Rtx
 
         // Asked for wherever the loader offers it, which is every build: command-buffer labels are
         // what make a profile readable, and the release build is the one a profiler reads. Object
-        // names stay this build's own (`Device::setName`).
+        // names stay this build's own (`LogicalDevice::setName`).
         const bool debugUtils = offers(offered, VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 
         // Validation reaches us only through the messenger, so without the extension it would run

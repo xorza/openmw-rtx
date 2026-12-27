@@ -33,10 +33,10 @@ namespace Rtx
         {
             const Device& device = *mHarness.mDevice;
             constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-            const Image first(MemoryUse::Essential, device,
+            const Image first(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
                 "first");
-            const Image second(MemoryUse::Essential, device,
+            const Image second(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
                 "second");
 
@@ -94,7 +94,7 @@ namespace Rtx
             std::vector<Image> channels;
             channels.reserve(Shaders::CHANNEL_COUNT);
             for (std::uint32_t at = 0; at < Shaders::CHANNEL_COUNT; ++at)
-                channels.emplace_back(MemoryUse::Essential, device,
+                channels.emplace_back(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
                     "channel");
             getPool().submitAndWait([&](VkCommandBuffer commands) {
@@ -111,7 +111,7 @@ namespace Rtx
         TEST_F(RtxBarriersTest, aBatchDroppedWithADependencyInItDies)
         {
             const Device& device = *mHarness.mDevice;
-            const Image image(MemoryUse::Essential, device,
+            const Image image(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = 4,
                     .mHeight = 4,
                     .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -143,7 +143,7 @@ namespace Rtx
         TEST_F(RtxBarriersTest, aClearInTheGeneralLayoutWritesEveryTexel)
         {
             const Device& device = *mHarness.mDevice;
-            const Image image(MemoryUse::Essential, device,
+            const Image image(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = 4,
                     .mHeight = 3,
                     .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -168,7 +168,7 @@ namespace Rtx
             });
 
             std::vector<std::uint8_t> bytes;
-            readImage(device, image, VK_IMAGE_LAYOUT_GENERAL, bytes);
+            readImage(device.getPool(), image, VK_IMAGE_LAYOUT_GENERAL, bytes);
             ASSERT_EQ(bytes.size(), std::size_t{ 4 } * 3 * 4);
             for (std::size_t at = 0; at < bytes.size(); at += 4)
             {

@@ -2,8 +2,6 @@
 
 #include <cstdint>
 
-#include <components/rtxvulkan/device/device.hpp>
-
 #include "timeline.hpp"
 
 namespace Rtx
@@ -45,24 +43,17 @@ namespace Rtx
         /// A stamp for the next submit is not a hazard: that submit has not been made, and a host
         /// write before it is what it sees, as a placement writes one mesh's rows and then the
         /// next's. True of a resource nothing has named.
-        bool isIdle(const Device& device) const { return device.getTimeline().hasFinished(newestMade(device)); }
+        bool isIdle(const Timeline& timeline) const { return timeline.hasFinished(newestMade(timeline)); }
 
-        /// Blocks until `isIdle`, where a submit naming the resource is still on the queue. `what`
-        /// names the wait in the error a device that stops answering produces.
-        void waitIdle(const Device& device, const char* what) const
+        /// The newest naming for a submit already made, which is what a wait for the resource waits for
+        /// (`CommandPool::awaitRead`): the newest where it is, and the one before it where the newest is the pending
+        /// submit.
+        std::uint64_t newestMade(const Timeline& timeline) const
         {
-            if (!isIdle(device))
-                device.waitFor(newestMade(device), what);
+            return mNewest < timeline.getNext() ? mNewest : mPrevious;
         }
 
     private:
-        /// The newest naming for a submit already made: the newest where it is, and the one before
-        /// it where the newest is the pending submit.
-        std::uint64_t newestMade(const Device& device) const
-        {
-            return mNewest < device.getTimeline().getNext() ? mNewest : mPrevious;
-        }
-
         /// The two newest distinct namings. Nought is a naming nothing has to wait for.
         mutable std::uint64_t mPrevious = 0;
         mutable std::uint64_t mNewest = 0;

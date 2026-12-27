@@ -7,7 +7,7 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/denoise/denoised.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
-#include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
@@ -118,7 +118,8 @@ namespace Rtx
             mDenoise->resize(Shaders::storedWidth(width), height);
             mDenoise->place(scratch);
         }
-        mComposed = Image(MemoryUse::Frame, mDevice, composedDescription(width, height, shape.mRadiance), "composed");
+        mComposed = Image(
+            MemoryUse::Frame, mDevice.getMakers(), composedDescription(width, height, shape.mRadiance), "composed");
 
         // Dropped rather than resized, because most runs never make one: sixteen bytes a pixel is
         // worth it to the reference mode and nothing to a window. The first averaging trace asks.
@@ -145,7 +146,7 @@ namespace Rtx
         return GBuffer::bytesAt(device, width, height, shape.mRadiance,
                    ChannelKeeping{ .mPast = shape.mPast, .mFilter = shape.mFilter, .mMasks = shape.mMasks })
             + FogVolume::bytesAt(device, width, height, shape.mPast) + history
-            + Image::bytesFor(device, composedDescription(width, height, shape.mRadiance));
+            + Image::bytesFor(device.getLogical(), composedDescription(width, height, shape.mRadiance));
     }
 
     void TraceChain::declareShared(
@@ -176,7 +177,7 @@ namespace Rtx
 
     VkDeviceSize TraceChain::sumBytesAt(const Device& device, const std::uint32_t width, const std::uint32_t height)
     {
-        return Image::bytesFor(device, sumDescription(width, height));
+        return Image::bytesFor(device.getLogical(), sumDescription(width, height));
     }
 
     TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecording& what)
@@ -198,7 +199,8 @@ namespace Rtx
         // left, which the head barrier `CommandPool::begin` recorded orders and makes visible.
         if (what.mAccumulate > 0 && mSum.isEmpty())
         {
-            mSum = Image(MemoryUse::Frame, mDevice, sumDescription(mShape.mExtent.width, mShape.mExtent.height), "sum");
+            mSum = Image(MemoryUse::Frame, mDevice.getMakers(),
+                sumDescription(mShape.mExtent.width, mShape.mExtent.height), "sum");
             mSum.transition(commands, Use::sUndefined, Use::sComputeReadWrite);
         }
 

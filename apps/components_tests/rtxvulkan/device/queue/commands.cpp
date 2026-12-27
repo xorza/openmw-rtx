@@ -92,10 +92,11 @@ namespace Rtx
         TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing)
         {
             const std::uint32_t value = 0x5eaf00d;
-            const Buffer source = Buffer::staging(getDevice(), sizeof(value), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+            const Buffer source
+                = Buffer::staging(getDevice().getMakers(), sizeof(value), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             source.write(std::span(&value, 1));
 
-            const Buffer target = Buffer::readBack(getDevice(), sizeof(std::uint32_t),
+            const Buffer target = Buffer::readBack(getDevice().getMakers(), sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             *static_cast<std::uint32_t*>(target.map()) = 0;
 
@@ -182,14 +183,14 @@ namespace Rtx
         }
 
         /// **What the pool gives back on an idle queue is nothing a recording still holds**: the
-        /// graveyard's own idle collect leans on no recording being open beside it.
+        /// graveyard's and the allocator's idle collects lean on no recording being open beside them.
         TEST_F(RtxBatchTest, anIdleCollectBesideAnOpenRecordingIsAContractBroken)
         {
-            getDevice().waitIdle();
+            getDevice().getPool().waitIdle();
             const LentCommands lent = getPool().lend(1);
             Recording open = getPool().begin(lent[0]);
             Testing::expectAssertDies(
-                [&] { getDevice().collectIdle(); }, "command buffers given back while a recording is open");
+                [&] { getDevice().getPool().collectIdle(); }, "command buffers given back while a recording is open");
             std::move(open).end();
         }
 
@@ -200,12 +201,12 @@ namespace Rtx
         {
             Testing::expectAssertDies([&] { std::jthread([&] { static_cast<void>(getPool().lend(1)); }).join(); },
                 "a member touched from the wrong thread");
-            Testing::expectAssertDies([&] { std::jthread([&] { getDevice().waitIdle(); }).join(); },
+            Testing::expectAssertDies([&] { std::jthread([&] { getDevice().getPool().waitIdle(); }).join(); },
                 "a member touched from the wrong thread");
 
             // And on the device's own, neither is anything.
             static_cast<void>(getPool().lend(1));
-            getDevice().waitIdle();
+            getDevice().getPool().waitIdle();
         }
 
         /// A staged write names its destination for the submit the batch rides.
@@ -215,7 +216,7 @@ namespace Rtx
         /// the staged copy and the host write would be two writers nobody had ordered.
         TEST_F(RtxBatchTest, aStagedWriteNamesItsDestination)
         {
-            const Buffer target = Buffer::readBack(getDevice(), sizeof(std::uint32_t),
+            const Buffer target = Buffer::readBack(getDevice().getMakers(), sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             *static_cast<std::uint32_t*>(target.map()) = 0;
 
@@ -242,7 +243,8 @@ namespace Rtx
         TEST_F(RtxBatchTest, aBlockGivenBackIsTakenAgainOnceTheSubmitThatReadItHasRun)
         {
             CommandPool& pool = getPool();
-            const Buffer target = Buffer::readBack(getDevice(), 64, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer target
+                = Buffer::readBack(getDevice().getMakers(), 64, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             const std::vector<std::byte> some(64, std::byte{ 1 });
             const auto blocks = [&] { return pool.getStaging().getBlockCount(); };
 
@@ -298,8 +300,8 @@ namespace Rtx
             // From a queue run dry, so every block a test before left retiring is free and the trim
             // lets go of it: a block still retiring is one no trim reaches, and freed by a later
             // submit it was a block the counts below never expected.
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
             pool.getStaging().trim(0);
             ASSERT_EQ(blocks(), 0u) << "a block outlived a trim of everything on an idle queue";
 
@@ -332,8 +334,8 @@ namespace Rtx
             pool.getStaging().trim(0);
             stage({ sStagingBlock, sStagingBlock, sStagingBlock, 20 << 20 });
             ASSERT_EQ(blocks(), 4u);
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
             const std::uint64_t now = getDevice().getTimeline().getKnownFinished();
             pool.getStaging().shed(2 * sStagingBlock, now);
             EXPECT_EQ(blocks(), 4u) << "a block shed before it cooled";
@@ -342,8 +344,8 @@ namespace Rtx
             EXPECT_EQ(blocks(), 3u) << "a shed let go of more or less than one block";
             stage({ 20 << 20 });
             EXPECT_EQ(blocks(), 4u) << "a run past the blocks left made one of its own";
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
             const std::uint64_t later = getDevice().getTimeline().getKnownFinished() + sStagingIdleSubmits;
             pool.getStaging().shed(2 * sStagingBlock, later);
             pool.getStaging().shed(2 * sStagingBlock, later);
@@ -360,7 +362,7 @@ namespace Rtx
         TEST_F(RtxBatchTest, aBlockAnIdleQueueFreesCoolsFromWhatTheTimelineHasPassed)
         {
             StagingRing ring;
-            const std::size_t block = ring.take(getDevice(), 1);
+            const std::size_t block = ring.take(getDevice().getMakers(), 1);
             ring.give(block, 5);
             ring.releaseThrough(std::numeric_limits<std::uint64_t>::max(), 7);
             ASSERT_EQ(ring.getBlockCount(), 1u);

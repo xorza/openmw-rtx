@@ -12,7 +12,6 @@
 #include <apps/components_tests/rtxvulkan/support/device/probekernel.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/shaders/shared/share.h>
 
 namespace Rtx
@@ -44,15 +43,15 @@ namespace Rtx
             const auto count = static_cast<std::uint32_t>(values.size());
             const Buffer in
                 = Testing::hostWritten(getPool(), std::span<const float>(values), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-            const Buffer termsOut = Buffer::readBack(
-                device, count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe terms");
-            const Buffer sumsOut = Buffer::readBack(
-                device, count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe sums");
+            const Buffer termsOut = Buffer::readBack(device.getMakers(), count * sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe terms");
+            const Buffer sumsOut = Buffer::readBack(device.getMakers(), count * sizeof(std::uint32_t),
+                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe sums");
 
             const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_VALUES, &in },
                 Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_TERMS, &termsOut },
                 Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_SUMS, &sumsOut } };
-            Testing::runProbe(getPool(), "share.comp.spv", buffers, Shaders::ShareProbeConstants{ .mCount = count },
+            Testing::runProbe(getDevice(), "share.comp.spv", buffers, Shaders::ShareProbeConstants{ .mCount = count },
                 count, Shaders::SHARE_PROBE_WORKGROUP);
 
             const auto* termsRead = static_cast<const std::uint32_t*>(termsOut.map());

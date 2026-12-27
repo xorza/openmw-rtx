@@ -14,9 +14,11 @@
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 
 // The one translation unit that holds the library's body. Told the two entry points every other
 // function is looked up through, because no program links the loader: volk loads it, and its
@@ -110,8 +112,7 @@ namespace Rtx
             std::exchange(mOwner, nullptr)->give(*this);
     }
 
-    MemoryAllocator::Library::Library(const Device& device, const VkInstance instance,
-        const VkPhysicalDevice physicalDevice, const MemoryExtensions extensions)
+    MemoryAllocator::Library::Library(const LogicalDevice& device, const MemoryExtensions extensions)
     {
         VmaVulkanFunctions functions{};
         functions.vkGetInstanceProcAddr = vkGetInstanceProcAddr;
@@ -127,9 +128,9 @@ namespace Rtx
         // The library leaves AMD's device-coherent types out unless told they may be used.
         if (extensions.mDeviceCoherent)
             create.flags |= VMA_ALLOCATOR_CREATE_AMD_DEVICE_COHERENT_MEMORY_BIT;
-        create.physicalDevice = physicalDevice;
+        create.physicalDevice = device.getPhysicalDevice().getHandle();
         create.device = device.getHandle();
-        create.instance = instance;
+        create.instance = device.getInstanceHandle();
         create.vulkanApiVersion = sApiVersion;
         create.preferredLargeHeapBlockSize = sContentBlockBytes;
         create.pVulkanFunctions = &functions;
@@ -142,16 +143,16 @@ namespace Rtx
         vmaDestroyAllocator(mAllocator);
     }
 
-    MemoryAllocator::MemoryAllocator(const Device& device, const VkInstance instance,
-        const VkPhysicalDevice physicalDevice, const VkPhysicalDeviceMemoryProperties& memory,
-        const MemoryExtensions extensions)
+    MemoryAllocator::MemoryAllocator(
+        const LogicalDevice& device, const Timeline& timeline, const MemoryExtensions extensions)
         : mDevice(device)
-        , mMemory(memory)
+        , mTimeline(timeline)
+        , mMemory(device.getPhysicalDevice().getProperties().mMemory)
         , mBudget(extensions.mBudget)
-        , mContent(contentTypesOf(memory))
-        , mLibrary(device, instance, physicalDevice, extensions)
+        , mContent(contentTypesOf(mMemory))
+        , mLibrary(device, extensions)
+        , mUnified(device.getPhysicalDevice().isUnified())
     {
-        mUnified = device.getPhysicalDevice().isUnified();
     }
 
     std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, const VkMemoryPropertyFlags required)
@@ -190,8 +191,13 @@ namespace Rtx
         return ContentTypes{ .mTypes = types, .mHeap = memory.memoryTypes[std::countr_zero(types)].heapIndex };
     }
 
+    // An exception here ends the process, which is what this function means.
+    // NOLINTNEXTLINE(bugprone-exception-escape)
     MemoryAllocator::~MemoryAllocator()
     {
+        // What the queue's own idle left, and what the parts made after this one let go of as the device came apart.
+        collectIdle();
+
         // The ranges and not the blocks: the library keeps an emptied block or two against the
         // next resource, which a range still standing in one is not.
         assert(getLiveCount() == 0 && "a device allocation was still standing a resource when the device went");
@@ -348,7 +354,34 @@ namespace Rtx
             memory.mBuried = true;
             mBuriedOwn[memory.mStanding.mHeap] += memory.mSize;
         }
-        buryMemory(mDevice, std::move(memory));
+
+        // Stamped under the lock, as a handle is (`Graveyard::bury`).
+        const std::scoped_lock lock(mBuriedLock);
+        mBuried.hold(mTimeline.getNext(), std::move(memory));
+    }
+
+    void MemoryAllocator::collect()
+    {
+        giveThrough(mTimeline.getKnownFinished());
+    }
+
+    void MemoryAllocator::collectIdle()
+    {
+        assert(mTimeline.isIdle() && "every buried range given back under a submit still on the queue");
+
+        giveThrough(std::numeric_limits<std::uint64_t>::max());
+    }
+
+    void MemoryAllocator::giveThrough(const std::uint64_t finished)
+    {
+        const std::scoped_lock lock(mBuriedLock);
+        mBuried.releaseThrough(finished, [](DeviceMemory& memory) { memory.releaseNow(); });
+    }
+
+    std::size_t MemoryAllocator::getBuriedCount() const
+    {
+        const std::scoped_lock lock(mBuriedLock);
+        return mBuried.size();
     }
 
     void MemoryAllocator::give(DeviceMemory& memory)

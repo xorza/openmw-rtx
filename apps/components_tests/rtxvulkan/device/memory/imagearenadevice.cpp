@@ -48,17 +48,17 @@ namespace Rtx
                 { sSquare, ArenaSpan{ .mFirst = 0, .mLast = 1 }, "beside" },
             } };
 
-            const VkMemoryRequirements one = Image::requirementsFor(device, sSquare);
+            const VkMemoryRequirements one = Image::requirementsFor(device.getLogical(), sSquare);
             const VkDeviceSize expected = alignUp(one.size, one.alignment) + one.size;
-            EXPECT_EQ(ImageArena::bytesFor(device, declared), expected);
+            EXPECT_EQ(ImageArena::bytesFor(device.getLogical(), declared), expected);
 
             // What the tests before buried is freed at the next wait; freed first, so what moves
             // below is the arena's.
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
             const VkDeviceSize held = memory.getHeld(heap, MemoryUse::Frame);
             {
-                const ImageArena arena(device, declared);
+                const ImageArena arena(device.getMakers(), declared);
                 EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame) - held, expected);
                 ASSERT_EQ(arena.size(), 3u);
                 EXPECT_EQ(&arena.firstUseOf(0), &Use::sUndefined);
@@ -79,9 +79,9 @@ namespace Rtx
                 });
 
                 std::vector<std::uint8_t> second;
-                readImage(getDevice(), arena.get(1), VK_IMAGE_LAYOUT_GENERAL, second);
+                readImage(getDevice().getPool(), arena.get(1), VK_IMAGE_LAYOUT_GENERAL, second);
                 std::vector<std::uint8_t> beside;
-                readImage(getDevice(), arena.get(2), VK_IMAGE_LAYOUT_GENERAL, beside);
+                readImage(getDevice().getPool(), arena.get(2), VK_IMAGE_LAYOUT_GENERAL, beside);
                 ASSERT_EQ(second.size(), std::size_t{ 8 * 8 * 4 });
                 ASSERT_EQ(beside.size(), second.size());
                 for (std::size_t at = 0; at < second.size(); at += 4)
@@ -91,8 +91,8 @@ namespace Rtx
                 }
             }
 
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
             EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), held) << "the arena's memory outlived it";
         }
     }

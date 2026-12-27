@@ -16,28 +16,15 @@
 
 namespace Rtx
 {
-    class Device;
-
     /// Name of a `VkResult` as it is spelled in the header, for messages.
     std::string_view resultName(VkResult result);
 
-    /// Throws `DeviceError` naming `call` and the result unless `result` is `VK_SUCCESS`, for a
-    /// call on the device. `VK_ERROR_DEVICE_LOST` is `deviceFailed` with what the device says about
-    /// the fault, which is the one moment that question may be asked. `VK_INCOMPLETE` is a failure
-    /// here; `enumerateVk` is the one caller that answers it. One overload wherever a device
-    /// stands, so no call that can lose it takes the path that cannot say so (`RtxSourceTreeTest`).
-    ///
-    /// **A `DeviceError` raised with a device standing ends that device's use.** Nothing catches one to go on
-    /// with the device it came from: a start that raises ends in the error box, a run is abandoned, a teardown
-    /// reports (`tearDown`). So a call that raises between two steps owes what it owns its release, which its
-    /// members' destructors give, and owes nobody the state it stood in before: a batch whose blocks went back
-    /// ahead of the wait that raised (`Batch::flush`), a block stood before its buffer was bound
-    /// (`ContentArena::collect`), an acquire slot passed before its image was taken (`Presenter`) are read by
-    /// nothing again. A caller that would go on after one owes those places the strong guarantee first.
-    void checkVk(const Device& device, VkResult result, const char* call);
+    /// What a failure of `call` is called: the call, and the result by name and number.
+    std::string describeFailure(VkResult result, const char* call);
 
-    /// The same for a call on the instance or a physical device, which no device stands behind to
-    /// lose: before one is made, or about the card rather than it.
+    /// Throws `DeviceError` naming `call` and the result unless `result` is `VK_SUCCESS`, for a call on the instance or
+    /// a physical device, which no device stands behind to lose: before one is made, or about the card rather than it.
+    /// A call on a device is `checkVk`'s (`LogicalDevice`), which says a lost one as one.
     void checkVkWithoutDevice(VkResult result, const char* call);
 
     /// **Ends the process as a crash where the device was lost or stopped answering**, which
@@ -46,25 +33,13 @@ namespace Rtx
     /// thread was doing. `message` goes to the log whole, which a report's reason is too short for.
     [[noreturn]] void deviceFailed(const std::string& message);
 
-    /// The same as the first, for a bring-up call whose failure means this machine cannot run the
+    /// `checkVkWithoutDevice` for a bring-up call whose failure means this machine cannot run the
     /// backend: throws `Unsupported`, which is a machine to skip rather than a fault to report.
     void checkVkSupport(VkResult result, const char* call);
 
     /// How long a wait on the device may take before it is called a failure — a canary and not a
     /// budget: the longest honest submit measured is a scene rebuild at a fifth of a second.
     inline constexpr std::uint64_t sPatience = 10'000'000'000ull;
-
-    /// `checkVk` for a wait that was given `patience`: `VK_TIMEOUT` is `deviceFailed` under a
-    /// message of its own, because it is the one that says nothing about what the device thought
-    /// was wrong — only that it stopped saying anything at all. The buffer markers say where the
-    /// queue stands (`FaultReport::describeMarkers`).
-    void checkVkWait(const Device& device, VkResult result, const char* what, std::uint64_t patience);
-
-    /// Waits for `fence`, and ends the process through `deviceFailed` naming `what` if the device
-    /// does not answer in time: with `UINT64_MAX` a stalled submit took the whole test suite with it.
-    ///
-    /// @param patience nanoseconds to allow; a parameter so a test can reach the failure.
-    void awaitVk(const Device& device, VkFence fence, const char* what, std::uint64_t patience = sPatience);
 
     /// **What was in flight when the device was lost**, as lines for its report: the submits after
     /// the last the host knew finished, up to the last made, and every heap as `describeMemory`
@@ -125,14 +100,6 @@ namespace Rtx
     std::vector<T> enumerateVk(const char* call, Enumerate&& enumerate, const T& prototype = T{})
     {
         return enumerateChecked(checkVkWithoutDevice, call, std::forward<Enumerate>(enumerate), prototype);
-    }
-
-    /// A list of `device`'s, as `enumerateChecked` asks it.
-    template <class T, class Enumerate>
-    std::vector<T> enumerateVk(const Device& device, const char* call, Enumerate&& enumerate, const T& prototype = T{})
-    {
-        return enumerateChecked([&](const VkResult result, const char* const named) { checkVk(device, result, named); },
-            call, std::forward<Enumerate>(enumerate), prototype);
     }
 
     /// Logs `failure` and what was raised. `tearDown` calls this and nothing else should.

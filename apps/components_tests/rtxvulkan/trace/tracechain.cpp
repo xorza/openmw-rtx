@@ -53,7 +53,7 @@ namespace Rtx
         {
             std::vector<ArenaImage> declared;
             TraceChain::declareShared(shape, 1, declared);
-            return ImageArena(device, declared);
+            return ImageArena(device.getMakers(), declared);
         }
 
         ArenaRun everyOf(const ImageArena& arena)
@@ -131,7 +131,7 @@ namespace Rtx
             const Device& device = mProbe.getDevice();
             std::vector<ArenaImage> declared;
             GBuffer::declareStages(15, 8, 1, declared);
-            const ImageArena stages(device, declared);
+            const ImageArena stages(device.getMakers(), declared);
             const GBuffer channels(device, mProbe.getTracePasses().mChannels, 15, 8, RadianceWidth::Shown,
                 ChannelKeeping{}, everyOf(stages));
             ASSERT_EQ(channels.get(Channel::Direct).getWidth(), 16u) << "a channel in fields, as stored";
@@ -151,7 +151,7 @@ namespace Rtx
             {
                 std::vector<ArenaImage> declared;
                 GBuffer::declareStages(16, 8, 1, declared);
-                const ImageArena stages(device, declared);
+                const ImageArena stages(device.getMakers(), declared);
                 GBuffer channels(device, mProbe.getTracePasses().mChannels, 16, 8, RadianceWidth::Shown,
                     ChannelKeeping{ .mPast = past }, everyOf(stages));
                 const auto turn = [&] {
@@ -185,8 +185,8 @@ namespace Rtx
                 }
             }
 
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
         }
 
         /// **What a move to a shape moved is one answer, of a frame nothing was built for as of any other**
@@ -266,8 +266,8 @@ namespace Rtx
             // What the tests before buried is freed at the next wait, which a chain's own submits
             // are; freed first, so what moves below is this chain's.
             const auto settle = [&] {
-                device.waitIdle();
-                device.collectIdle();
+                device.getPool().waitIdle();
+                device.getPool().collectIdle();
             };
 
             for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown })

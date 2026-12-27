@@ -183,12 +183,12 @@ namespace Rtx
                                                               : mTextures.getExtent(TextureIndex(stars.mTexture));
     }
 
-    void DeviceScene::finishReads(const FrameSlot slot) const
+    void DeviceScene::finishReads(CommandPool& pool, const FrameSlot slot) const
     {
-        mBuffers.finishReads(slot);
-        mAcceleration.finishReads(slot);
-        mSkinTables.finishReads(slot);
-        mTextures.finishReads(slot);
+        mBuffers.finishReads(pool, slot);
+        mAcceleration.finishReads(pool, slot);
+        mSkinTables.finishReads(pool, slot);
+        mTextures.finishReads(pool, slot);
     }
 
     SceneHeld DeviceScene::describe() const

@@ -79,7 +79,7 @@ namespace Rtx
         VulkanRenderer& operator=(const VulkanRenderer&) = delete;
 
         std::string describeDevice() const override;
-        std::string describeCard() const override { return mDevice.getPhysicalDevice().describeCard(); }
+        std::string describeCard() const override { return mDevice.getLogical().getPhysicalDevice().describeCard(); }
         CardAddress getCardAddress() const override;
         bool isValidating() const override;
 

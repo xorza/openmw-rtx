@@ -77,8 +77,8 @@ namespace Rtx
             .updateScratchSize = 0,
             .buildScratchSize = 0,
         };
-        vkGetAccelerationStructureBuildSizesKHR(
-            device.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &primitives, &sizes);
+        vkGetAccelerationStructureBuildSizesKHR(device.getLogical().getHandle(),
+            VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &primitives, &sizes);
         return StructureSizes{ .mStructure = sizes.accelerationStructureSize,
             .mBuildScratch = sizes.buildScratchSize,
             .mUpdateScratch = sizes.updateScratchSize };

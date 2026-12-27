@@ -71,8 +71,8 @@ namespace Rtx
             EXPECT_EQ(pipeline.getPushRange().size, 0u) << "a pipeline pushed nothing declared a range";
 
             constexpr std::uint32_t sCount = sWidth * sHeight;
-            const Buffer written
-                = Buffer::readBack(device, sCount * sizeof(Launched), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer written = Buffer::readBack(
+                device.getMakers(), sCount * sizeof(Launched), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             constexpr std::uint32_t sUnwritten = 0xFFFFFFFFu;
             std::memset(written.map(), 0xFF, sCount * sizeof(Launched));

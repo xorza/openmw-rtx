@@ -40,6 +40,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class Device;
     class Uploads;
@@ -265,7 +266,7 @@ namespace Rtx
             const Shaders::GpuTables& tables, GpuTimer* timer);
 
         /// Waits until nothing on the queue binds `slot`'s set, ahead of the `sync` that writes it.
-        void finishReads(FrameSlot slot) const;
+        void finishReads(CommandPool& pool, FrameSlot slot) const;
 
         /// Filters the footprint binding by `anisotropy`, written into every set before this returns.
         void setAnisotropy(std::uint32_t anisotropy);

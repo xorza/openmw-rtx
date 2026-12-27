@@ -4,12 +4,12 @@
 #include <cassert>
 #include <string_view>
 
-#include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 namespace Rtx
 {
-    Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(const Device& device, const std::string_view name)
+    Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(
+        const LogicalDevice& device, const std::string_view name)
     {
         const VkSemaphoreTypeCreateInfo type{
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
@@ -28,7 +28,7 @@ namespace Rtx
         return handle;
     }
 
-    Timeline::Timeline(const Device& device)
+    Timeline::Timeline(const LogicalDevice& device)
         : mDevice(device)
         , mHandle(makeTimelineSemaphore(device, "queue timeline"))
     {

@@ -53,7 +53,7 @@ namespace Rtx
         , mFramePipeline(makeHalving(device, mHalveLayout, true))
         , mHalvePipeline(makeHalving(device, mHalveLayout, false))
         , mSpreadPipeline(device, { .mLayout = mSpreadLayout, .mModule = "bloomup.comp.spv", .mName = "bloom spread" })
-        , mSampler(makeTargetSampler(device, "bloom"))
+        , mSampler(makeTargetSampler(device.getGraveyard(), "bloom"))
     {
     }
 
@@ -89,7 +89,8 @@ namespace Rtx
             const std::optional<ImageDescription> description = levelDescription(level, width, height);
             if (!description.has_value())
                 break;
-            mLevels.emplace_back(MemoryUse::Frame, mDevice, *description, std::format("bloom level {}", level));
+            mLevels.emplace_back(
+                MemoryUse::Frame, mDevice.getMakers(), *description, std::format("bloom level {}", level));
         }
     }
 
@@ -101,7 +102,7 @@ namespace Rtx
             const std::optional<ImageDescription> description = levelDescription(level, width, height);
             if (!description.has_value())
                 return bytes;
-            bytes += Image::bytesFor(device, *description);
+            bytes += Image::bytesFor(device.getLogical(), *description);
         }
     }
 

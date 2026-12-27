@@ -172,7 +172,7 @@ namespace Rtx::Testing
         if (mRenderer.mGui.isPrepared())
             mRenderer.mGui.submit(mRenderer.mTarget.getPicture(), mRenderer.mTarget.getShown());
 
-        readImage(mRenderer.mDevice, mRenderer.mTarget.getShown(), VK_IMAGE_LAYOUT_GENERAL, pixels);
+        readImage(mRenderer.mDevice.getPool(), mRenderer.mTarget.getShown(), VK_IMAGE_LAYOUT_GENERAL, pixels);
     }
 
     void RendererProbe::readGuiTexture(const GuiSlot texture, std::vector<std::uint8_t>& pixels)
@@ -211,7 +211,7 @@ namespace Rtx::Testing
     void RendererProbe::readWords(const Buffer& buffer, std::string_view name, std::vector<std::uint32_t>& words) const
     {
         const Buffer landing
-            = Buffer::readBack(mRenderer.mDevice, buffer.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
+            = Buffer::readBack(mRenderer.mDevice.getMakers(), buffer.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, name);
         mRenderer.mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
             handOver(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
             buffer.copyTo(commands, landing, buffer.getSize());
@@ -225,7 +225,7 @@ namespace Rtx::Testing
     void RendererProbe::readFramed(const Image& image, const bool fielded, std::vector<float>& values) const
     {
         std::vector<float> stored;
-        readImageFloats(mRenderer.mDevice, image, VK_IMAGE_LAYOUT_GENERAL, stored);
+        readImageFloats(mRenderer.mDevice.getPool(), image, VK_IMAGE_LAYOUT_GENERAL, stored);
 
         // The frame's extent: an image stored in fields is a column wider where it is odd. Its fields
         // lie as the last frame traced left them, which is the camera the next reprojects against.

@@ -346,7 +346,7 @@ namespace Rtx
                 { "sprite shelter", 320 },
             } };
 
-            const VkDriverId driver = getDevice().getPhysicalDevice().getProperties().mVulkan12.driverID;
+            const VkDriverId driver = getDevice().getLogical().getPhysicalDevice().getProperties().mVulkan12.driverID;
             const auto measured = std::ranges::find(sDrivers, driver, &DriverCeilings::mDriver);
             ASSERT_NE(measured, sDrivers.end()) << "no ceilings measured for driver " << driver;
 
@@ -423,7 +423,8 @@ namespace Rtx
 
             // **No ceiling lets a lane hold scratch the device would warn of** at a start
             // (`StatisticNames::mScratchFreeBytes`): what the gate passes, a player's log is quiet about.
-            const std::uint64_t scratchFree = getDevice().getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes;
+            const std::uint64_t scratchFree
+                = getDevice().getLogical().getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes;
             EXPECT_LE(measured->mRule.mScratch, scratchFree) << "the rule's scratch";
             for (const Row& row : measured->mRows)
             {

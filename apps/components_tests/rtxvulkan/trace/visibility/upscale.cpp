@@ -419,7 +419,7 @@ namespace Rtx::Testing
         /// shown at, 320 by 180 at a shown 320 by 180. No device memory and no runtime of its own under either.
         TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone)
         {
-            const DriverProfile& driver = getDevice().getPhysicalDevice().getDriver();
+            const DriverProfile& driver = getDevice().getLogical().getPhysicalDevice().getDriver();
             const DlssAvailability facts = driver.mNgx ? DlssAvailability::NotInstalled : DlssAvailability::NotNvidia;
 
             const UpscalerHost off(UpscalerChoice::Off, HostFolders{});
@@ -449,8 +449,8 @@ namespace Rtx::Testing
             {
                 EXPECT_TRUE(host->instanceExtensions().empty()) << "extensions asked for a runtime no run drives";
                 EXPECT_TRUE(
-                    host->deviceExtensions(
-                            mHarness.mInstance->getHandle(), getDevice().getPhysicalDevice().getHandle(), driver)
+                    host->deviceExtensions(mHarness.mInstance->getHandle(),
+                            getDevice().getLogical().getPhysicalDevice().getHandle(), driver)
                         .empty());
             }
         }

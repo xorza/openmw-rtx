@@ -7,8 +7,8 @@
 #include <string_view>
 #include <vector>
 
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 
 #include "buffermarkers.hpp"
 
@@ -64,13 +64,22 @@ namespace Rtx
         }
     }
 
-    FaultReport::FaultReport(const Device& device, const EntryPoints& entries, const bool uncachedMarkers)
-        : mDevice(device)
-        , mEntries(entries)
-        , mMarkers(entries.mWriteMarker == nullptr
-                  ? nullptr
-                  : std::make_unique<BufferMarkers>(device, entries.mWriteMarker, uncachedMarkers))
+    FaultReport::FaultReport(const DeviceMakers makers)
+        : mDevice(makers.getDevice())
     {
+        if (mDevice.has(DeviceOption::FaultReport))
+            mEntries.mFaultInfo = mDevice.load<PFN_vkGetDeviceFaultInfoEXT>("vkGetDeviceFaultInfoEXT");
+
+        if (mDevice.has(DeviceOption::Checkpoints))
+        {
+            mEntries.mSetCheckpoint = mDevice.load<PFN_vkCmdSetCheckpointNV>("vkCmdSetCheckpointNV");
+            mEntries.mCheckpointData = mDevice.load<PFN_vkGetQueueCheckpointDataNV>("vkGetQueueCheckpointDataNV");
+        }
+
+        if (mDevice.has(DeviceOption::BufferMarkers))
+            mMarkers = std::make_unique<BufferMarkers>(makers,
+                mDevice.load<PFN_vkCmdWriteBufferMarkerAMD>("vkCmdWriteBufferMarkerAMD"),
+                mDevice.has(DeviceOption::UncachedMarkers));
     }
 
     FaultReport::~FaultReport() = default;

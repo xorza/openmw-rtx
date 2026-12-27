@@ -27,7 +27,6 @@
 #include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
@@ -96,10 +95,13 @@ namespace Rtx
         std::array<Sampler, sTextureWrapCount> makeFootprintSamplers(
             const Device& device, const std::uint32_t anisotropy)
         {
-            return { makeFootprintSampler(device, "textures along repeating", TextureWrap::Repeat, anisotropy),
-                makeFootprintSampler(device, "textures along clamped along s", TextureWrap::ClampS, anisotropy),
-                makeFootprintSampler(device, "textures along clamped along t", TextureWrap::ClampT, anisotropy),
-                makeFootprintSampler(device, "textures along clamped", TextureWrap::Clamp, anisotropy) };
+            return { makeFootprintSampler(
+                         device.getGraveyard(), "textures along repeating", TextureWrap::Repeat, anisotropy),
+                makeFootprintSampler(
+                    device.getGraveyard(), "textures along clamped along s", TextureWrap::ClampS, anisotropy),
+                makeFootprintSampler(
+                    device.getGraveyard(), "textures along clamped along t", TextureWrap::ClampT, anisotropy),
+                makeFootprintSampler(device.getGraveyard(), "textures along clamped", TextureWrap::Clamp, anisotropy) };
         }
     }
 
@@ -143,17 +145,18 @@ namespace Rtx
 
     std::optional<TextureLayout> Texture::layOut(const Device& device, const ImageShape& shape)
     {
-        const std::uint32_t side = std::min(device.getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST);
+        const std::uint32_t side
+            = std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST);
         if (shape.mFormat == TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side
             || shape.mHeight > side)
             return std::nullopt;
 
         TextureLayout layout{ .mImage = describeImage(shape), .mCompanion = std::nullopt, .mPrice = {} };
-        const VkMemoryRequirements image = Image::requirementsFor(device, layout.mImage);
+        const VkMemoryRequirements image = Image::requirementsFor(device.getLogical(), layout.mImage);
         layout.mPrice = ContentPrice{ .mBytes = image.size, .mAlignment = image.alignment };
         if (const std::optional<ImageDescription> companion = describeBeside(shape))
         {
-            const VkMemoryRequirements beside = Image::requirementsFor(device, *companion);
+            const VkMemoryRequirements beside = Image::requirementsFor(device.getLogical(), *companion);
             const VkDeviceSize offset = alignUp(image.size, beside.alignment);
             layout.mCompanion = TextureLayout::Beside{ .mImage = *companion, .mOffset = offset };
             layout.mPrice.mBytes = offset + beside.size;
@@ -195,16 +198,16 @@ namespace Rtx
         if (place.mMemory != nullptr)
         {
             assert(place.mOffset % layout.mPrice.mAlignment == 0 && "a texture's slot begun off its alignment");
-            mImage = Image(device, layout.mImage, *place.mMemory, place.mOffset, name);
+            mImage = Image(device.getGraveyard(), layout.mImage, *place.mMemory, place.mOffset, name);
             if (layout.mCompanion.has_value())
-                mCompanion = Image(device, layout.mCompanion->mImage, *place.mMemory,
+                mCompanion = Image(device.getGraveyard(), layout.mCompanion->mImage, *place.mMemory,
                     place.mOffset + layout.mCompanion->mOffset, companionName);
         }
         else
         {
-            mImage = Image(MemoryUse::Essential, device, layout.mImage, name);
+            mImage = Image(MemoryUse::Essential, device.getMakers(), layout.mImage, name);
             if (layout.mCompanion.has_value())
-                mCompanion = Image(MemoryUse::Essential, device, layout.mCompanion->mImage, companionName);
+                mCompanion = Image(MemoryUse::Essential, device.getMakers(), layout.mCompanion->mImage, companionName);
         }
         mShape = shape;
         mBytes = layout.mPrice.mBytes;
@@ -306,7 +309,7 @@ namespace Rtx
     {
         assert(isEmpty() && "a texture stood over one that stands");
 
-        mImage = Image(MemoryUse::Essential, device,
+        mImage = Image(MemoryUse::Essential, device.getMakers(),
             ImageDescription{
                 .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R32G32B32A32_SFLOAT, .mUsage = sUploadedTextureUsage },
             name);
@@ -334,23 +337,24 @@ namespace Rtx
             .pBindingFlags = flags.data(),
         };
 
-        return makeSetLayout(
-            device, sBindings, VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT_EXT, &bindingFlags);
+        return makeSetLayout(device.getGraveyard(), sBindings,
+            VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT_EXT, &bindingFlags);
     }
 
     TextureArray::TextureArray(const Device& device, Batch& batch, const SetLayout& layout, const TexturePasses& passes,
         TextureArrival& arrival, const std::uint32_t slots, const std::uint32_t anisotropy)
         : mDevice(device)
-        , mSamplers{ makeContentSampler(device, "textures repeating", TextureWrap::Repeat),
-            makeContentSampler(device, "textures clamped along s", TextureWrap::ClampS),
-            makeContentSampler(device, "textures clamped along t", TextureWrap::ClampT),
-            makeContentSampler(device, "textures clamped", TextureWrap::Clamp) }
+        , mSamplers{ makeContentSampler(device.getGraveyard(), "textures repeating", TextureWrap::Repeat),
+            makeContentSampler(device.getGraveyard(), "textures clamped along s", TextureWrap::ClampS),
+            makeContentSampler(device.getGraveyard(), "textures clamped along t", TextureWrap::ClampT),
+            makeContentSampler(device.getGraveyard(), "textures clamped", TextureWrap::Clamp) }
         , mFootprintSamplers(makeFootprintSamplers(device, anisotropy))
-        , mSideLimit(std::min(device.getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST))
-        , mTexels(device, sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels")
+        , mSideLimit(std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST))
+        , mTexels(device.getMakers(), sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels")
         // Allocated at the maximum the layout declares, not at what this scene brought: the maximum's pool is paid
         // once (`sBindings`), and an operation only ever owes the slots it touched.
-        , mSets(device, sBindings, layout.get(), sFrameSlots, VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT_EXT)
+        , mSets(device.getGraveyard(), sBindings, layout.get(), sFrameSlots,
+              VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT_EXT)
     {
         mNeutral.standColour(device, batch, arrival, "neutral texel",
             osg::Vec4f(
@@ -581,10 +585,10 @@ namespace Rtx
         return mSets.get(slot.get());
     }
 
-    void TextureArray::finishReads(const FrameSlot slot) const
+    void TextureArray::finishReads(CommandPool& pool, const FrameSlot slot) const
     {
-        mBound.at(slot).waitIdle(mDevice, "a trace still sampling a texture set");
-        mTexels.finishReads(slot);
+        pool.awaitRead(mBound.at(slot), "a trace still sampling a texture set");
+        mTexels.finishReads(pool, slot);
     }
 
     void TextureArray::sync(const FrameSlot slot, Uploads& uploads)
@@ -595,7 +599,8 @@ namespace Rtx
         if (owed.empty())
             return;
 
-        assert(mBound.at(slot).isIdle(mDevice) && "a descriptor written under a submit still bound to it");
+        assert(
+            mBound.at(slot).isIdle(mDevice.getTimeline()) && "a descriptor written under a submit still bound to it");
 
         // One write per slot and per array rather than one over a range: the arrivals are wherever
         // the scene's free list put them, and a run is no longer what they are. Reserved before
@@ -624,7 +629,7 @@ namespace Rtx
                     VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describeCompanion(), mImageScratch, mWriteScratch);
         }
 
-        updateSets(mDevice, mWriteScratch);
+        updateSets(mDevice.getLogical(), mWriteScratch);
 
         owed.clear();
     }
@@ -713,7 +718,7 @@ namespace Rtx
         mWriteScratch.reserve(mSets.getCount() * Shaders::TEXTURE_SAMPLERS);
         for (std::uint32_t copy = 0; copy < mSets.getCount(); ++copy)
         {
-            assert((copy >= mBound.live().size() || mBound.live()[copy].isIdle(mDevice))
+            assert((copy >= mBound.live().size() || mBound.live()[copy].isIdle(mDevice.getTimeline()))
                 && "samplers written under a submit still bound to their set");
             const VkDescriptorSet set = mSets.get(copy);
             for (std::size_t wrap = 0; wrap < sTextureWrapCount; ++wrap)
@@ -726,7 +731,7 @@ namespace Rtx
                     mWriteScratch);
             }
         }
-        updateSets(mDevice, mWriteScratch);
+        updateSets(mDevice.getLogical(), mWriteScratch);
     }
 
     void TextureArray::queueWrite(const VkDescriptorSet set, const std::uint32_t binding, const std::uint32_t element,

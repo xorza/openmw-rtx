@@ -10,10 +10,10 @@
 
 #include <components/rtx/containers/retiring.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
 namespace Rtx
 {
-    class Device;
 
     /// How much staging a batch takes at a time, sized so a town's tens of megabytes of textures
     /// cost a few blocks rather than hundreds of buffers. An upload larger than a block is given a
@@ -47,7 +47,7 @@ namespace Rtx
     public:
         /// A block of at least `bytes` that nothing on the queue reads, made on `device` where none
         /// is free. Taken until `give`.
-        std::size_t take(const Device& device, VkDeviceSize bytes);
+        std::size_t take(DeviceMakers makers, VkDeviceSize bytes);
 
         /// The block at a place.
         const Buffer& at(std::size_t block) const { return mBlocks[block]; }

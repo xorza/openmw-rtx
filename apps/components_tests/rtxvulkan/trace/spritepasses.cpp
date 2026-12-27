@@ -248,15 +248,17 @@ namespace Rtx
                 const Buffer emitters = upload(device, std::span<const Shaders::GpuEmitter>(layer.mEmitters));
                 // Read-back memory, because the test reads them: the renderer's own list and rectangles
                 // are never read by the host and live in memory the host cannot read.
-                const Buffer rects = Buffer::readBack(device, std::max<VkDeviceSize>(count, 1) * sizeof(std::uint64_t),
-                    VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
-                const Buffer list = Buffer::readBack(device, words * sizeof(std::uint32_t),
+                const Buffer rects
+                    = Buffer::readBack(device.getMakers(), std::max<VkDeviceSize>(count, 1) * sizeof(std::uint64_t),
+                        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+                const Buffer list = Buffer::readBack(device.getMakers(), words * sizeof(std::uint32_t),
                     VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
                 const Buffer report = Buffer::readBack(
-                    device, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+                    device.getMakers(), sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
                 const Buffer presences = upload(device, std::span<const Shaders::GpuPresence>(layer.mPresences));
-                const Buffer presence = Buffer::readBack(device, result.getTileCount() * sizeof(std::uint32_t),
-                    VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+                const Buffer presence
+                    = Buffer::readBack(device.getMakers(), result.getTileCount() * sizeof(std::uint32_t),
+                        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
 
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
                     pass.record(commands,
@@ -423,7 +425,7 @@ namespace Rtx
             const SpriteBinPass binning(device);
             SpriteBin bin(device, shading, binning);
 
-            const Buffer sprites = Buffer::deviceLocal(device, 3 * sizeof(Shaders::GpuSprite),
+            const Buffer sprites = Buffer::deviceLocal(device.getMakers(), 3 * sizeof(Shaders::GpuSprite),
                 VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Shaders::VisibilityConstants constants = Testing::makeCamera(
                 osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, 16, 16, 1000.0f);
@@ -973,10 +975,10 @@ namespace Rtx
                 constexpr VkBufferUsageFlags usage
                     = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
 
-                const Buffer spriteTable = Buffer::readBack(mDevice, sprites.size_bytes(), usage, "test");
+                const Buffer spriteTable = Buffer::readBack(mDevice.getMakers(), sprites.size_bytes(), usage, "test");
                 const Buffer emitterTable = Testing::hostWritten(mDevice.getPool(), emitters, usage);
-                const Buffer order = Buffer::deviceLocal(
-                    mDevice, sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
+                const Buffer order = Buffer::deviceLocal(mDevice.getMakers(),
+                    sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
 
                 spriteTable.writeAt(0, sprites);
 
@@ -1403,11 +1405,11 @@ namespace Rtx
             Shading shading(getDevice());
 
             const std::span<const Shaders::GpuSprite> sprites(column.mSprites);
-            const Buffer spriteTable = Buffer::readBack(getDevice(), sprites.size_bytes(), usage, "test");
+            const Buffer spriteTable = Buffer::readBack(getDevice().getMakers(), sprites.size_bytes(), usage, "test");
             const Buffer emitterTable
                 = Testing::hostWritten(getPool(), std::span<const Shaders::GpuEmitter>(&column.mEmitter, 1), usage);
-            const Buffer order = Buffer::deviceLocal(
-                getDevice(), sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
+            const Buffer order = Buffer::deviceLocal(getDevice().getMakers(),
+                sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
 
             spriteTable.writeAt(0, sprites);
 

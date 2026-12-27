@@ -13,7 +13,7 @@ namespace Rtx
             const VkFenceCreateInfo create{
                 .sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .pNext = nullptr, .flags = 0
             };
-            return Fence::make(device, vkCreateFence, create, "vkCreateFence");
+            return Fence::make(device.getGraveyard(), vkCreateFence, create, "vkCreateFence");
         }
     }
 
@@ -26,7 +26,7 @@ namespace Rtx
     {
         if (!mOwed)
             return;
-        awaitVk(device, mFence.get(), what, patience);
+        awaitVk(device.getLogical(), mFence.get(), what, patience);
         mOwed = false;
     }
 
@@ -34,7 +34,7 @@ namespace Rtx
     {
         assert(!mOwed && "a present fence handed to a present before the last present that signals it was waited");
         const VkFence fence = mFence.get();
-        checkVk(device, vkResetFences(device.getHandle(), 1, &fence), "vkResetFences");
+        checkVk(device.getLogical(), vkResetFences(device.getLogical().getHandle(), 1, &fence), "vkResetFences");
         return fence;
     }
 

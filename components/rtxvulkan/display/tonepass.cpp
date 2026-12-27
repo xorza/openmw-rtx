@@ -8,6 +8,7 @@
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
@@ -38,8 +39,8 @@ namespace Rtx
         : mLayout(
               computeLayout<Shaders::ToneConstants>(device, sBindings, SharedSetLayouts{ .mTextures = &textureLayout }))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "tone.comp.spv", .mName = "tone" })
-        , mSampler(makeTargetSampler(device, "tone"))
-        , mNoBloom(makeStandIn(device, toVulkanFormat(BLOOM_LEVEL), VK_IMAGE_USAGE_SAMPLED_BIT, "no-bloom"))
+        , mSampler(makeTargetSampler(device.getGraveyard(), "tone"))
+        , mNoBloom(makeStandIn(device.getPool(), toVulkanFormat(BLOOM_LEVEL), VK_IMAGE_USAGE_SAMPLED_BIT, "no-bloom"))
     {
     }
 

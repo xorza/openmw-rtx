@@ -6,13 +6,10 @@
 #include <span>
 
 #include <components/rtx/common/align.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
-#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
-#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/uploads.hpp>
 
 #include "pipeline.hpp"
@@ -75,11 +72,11 @@ namespace Rtx
             .basePipelineIndex = 0,
         };
         VkPipeline made = VK_NULL_HANDLE;
-        checkVk(device,
-            vkCreateRayTracingPipelinesKHR(
-                device.getHandle(), VK_NULL_HANDLE, device.getPipelineCache(), 1, &pipeline, nullptr, &made),
+        checkVk(device.getLogical(),
+            vkCreateRayTracingPipelinesKHR(device.getLogical().getHandle(), VK_NULL_HANDLE, device.getPipelineCache(),
+                1, &pipeline, nullptr, &made),
             "vkCreateRayTracingPipelinesKHR");
-        Owned<VkPipeline, vkDestroyPipeline> handle(device, made);
+        Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
         creation.finish(handle.get());
         return handle;
@@ -89,7 +86,7 @@ namespace Rtx
         : mDevice(device)
     {
         const VkPhysicalDeviceRayTracingPipelinePropertiesKHR& limits
-            = device.getPhysicalDevice().getProperties().mRayTracingPipeline;
+            = device.getLogical().getPhysicalDevice().getProperties().mRayTracingPipeline;
 
         // The ray generation region's size is its stride, and both are aligned to the base
         // alignment rather than the handle's.
@@ -98,14 +95,14 @@ namespace Rtx
 
         // The record is kept here and uploaded by the first launch (`traceRays`): this runs on a
         // compile thread while the main thread submits, and a compile thread records nothing.
-        mTable = Buffer::deviceLocal(device, stride,
+        mTable = Buffer::deviceLocal(device.getMakers(), stride,
             VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
                 | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
             name);
         mRecord.assign(stride, std::byte{ 0 });
-        checkVk(device,
+        checkVk(device.getLogical(),
             vkGetRayTracingShaderGroupHandlesKHR(
-                device.getHandle(), pipeline, 0, 1, limits.shaderGroupHandleSize, mRecord.data()),
+                device.getLogical().getHandle(), pipeline, 0, 1, limits.shaderGroupHandleSize, mRecord.data()),
             "vkGetRayTracingShaderGroupHandlesKHR");
 
         // A shader binding table's buffer is placed at the base alignment by the allocator —

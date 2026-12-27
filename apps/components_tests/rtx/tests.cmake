@@ -355,6 +355,7 @@ target_sources(
         main.cpp
         rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
+        rtxvulkan/device/bringup/logicaldevice.cpp
         rtxvulkan/device/lifetime/readstamp.cpp
         rtxvulkan/device/device.cpp
         rtxvulkan/device/diagnostics/gputimer.cpp

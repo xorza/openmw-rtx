@@ -34,7 +34,7 @@
 namespace Rtx
 {
     FogTile::FogTile(const Device& device, const FogField noise)
-        : mField(MemoryUse::Essential, device,
+        : mField(MemoryUse::Essential, device.getMakers(),
               ImageDescription{ .mWidth = Shaders::FOG_FIELD_SIZE,
                   .mHeight = Shaders::FOG_FIELD_SIZE,
                   .mFormat = VK_FORMAT_R8G8_UNORM,
@@ -42,7 +42,7 @@ namespace Rtx
                   .mMipLevels = Shaders::FOG_FIELD_LEVELS,
                   .mDepth = Shaders::FOG_FIELD_SIZE },
               "fog field")
-        , mSampler(makeContentSampler(device, "fog field"))
+        , mSampler(makeContentSampler(device.getGraveyard(), "fog field"))
     {
         describe(device, noise);
     }
@@ -183,7 +183,8 @@ namespace Rtx
         Image makeFogImage(
             const Device& device, const FogImage image, const std::uint32_t columns, const std::uint32_t rows)
         {
-            return Image(MemoryUse::Frame, device, descriptionOf(image, columns, rows), kindOf(image).mName);
+            return Image(
+                MemoryUse::Frame, device.getMakers(), descriptionOf(image, columns, rows), kindOf(image).mName);
         }
 
         /// Sampled where a pass reads and storage where it writes. One image is named twice wherever
@@ -204,7 +205,7 @@ namespace Rtx
 
     SetLayout FogVolume::describeLayout(const Device& device)
     {
-        return makeSetLayout(device, sLayoutBindings);
+        return makeSetLayout(device.getGraveyard(), sLayoutBindings);
     }
 
     VkDeviceSize FogVolume::bytesAt(
@@ -217,7 +218,7 @@ namespace Rtx
             if (past == TracePast::Dropped
                 && (image == FogImage::Scatter1 || image == FogImage::Sunward1 || image == FogImage::EyeSeeing1))
                 continue;
-            bytes += Image::bytesFor(device, descriptionOf(image, columnsFor(width), columnsFor(height)));
+            bytes += Image::bytesFor(device.getLogical(), descriptionOf(image, columnsFor(width), columnsFor(height)));
         }
         return bytes;
     }
@@ -247,8 +248,8 @@ namespace Rtx
         , mSeeing(makeFogImage(device, FogImage::Seeing, mColumns, mRows))
         , mColumnDepth(makeFogImage(device, FogImage::ColumnDepth, mColumns, mRows))
         , mColumnMoons(makeFogImage(device, FogImage::ColumnMoons, mColumns, mRows))
-        , mSampler(makeTargetSampler(device, "fog volume"))
-        , mSets(device, sLayoutBindings, layout.get(), sParities)
+        , mSampler(makeTargetSampler(device.getGraveyard(), "fog volume"))
+        , mSets(device.getGraveyard(), sLayoutBindings, layout.get(), sParities)
     {
         // Sampled from `GENERAL` rather than moved to a read-only layout, for the reason
         // `BloomPass` gives: these are written as storage images and read as sampled ones a
@@ -290,7 +291,7 @@ namespace Rtx
                 else
                     writes.image(binding, named[binding]->describeStorage());
 
-            updateSets(device, writes.get());
+            updateSets(device.getLogical(), writes.get());
         }
 
         // Emptied and in `GENERAL` from the moment they exist: `begin` does not discard the point

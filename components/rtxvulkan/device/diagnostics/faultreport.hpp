@@ -8,12 +8,14 @@
 
 #include <volk.h>
 
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
+
 #include "markerring.hpp"
 
 namespace Rtx
 {
     class BufferMarkers;
-    class Device;
+    class LogicalDevice;
 
     /// **What `VK_EXT_device_fault` says, as lines of a lost device's report**: the driver's
     /// description, each address with what it was used for and how precisely it is known, and each
@@ -32,24 +34,9 @@ namespace Rtx
     class FaultReport
     {
     public:
-        /// The entry points a driver offers for it, each null where it does not.
-        struct EntryPoints
-        {
-            /// Null where the driver offers no `VK_EXT_device_fault`, or offers the extension without its feature.
-            PFN_vkGetDeviceFaultInfoEXT mFaultInfo = nullptr;
-
-            /// Null where the driver offers no `VK_NV_device_diagnostic_checkpoints`.
-            PFN_vkCmdSetCheckpointNV mSetCheckpoint = nullptr;
-            PFN_vkGetQueueCheckpointDataNV mCheckpointData = nullptr;
-
-            /// Null where the driver offers no `VK_AMD_buffer_marker`, or the run asked for no markers.
-            PFN_vkCmdWriteBufferMarkerAMD mWriteMarker = nullptr;
-        };
-
-        /// Made after the device's allocator, which AMD's markers are made on.
-        ///
-        /// @param uncachedMarkers whether the markers are in memory the device writes past its caches.
-        FaultReport(const Device& device, const EntryPoints& entries, bool uncachedMarkers);
+        /// Loads the entry points of the options the device was made with. The markers stand in memory the device
+        /// writes past its caches where it has `DeviceOption::UncachedMarkers`.
+        explicit FaultReport(DeviceMakers makers);
         ~FaultReport();
 
         FaultReport(const FaultReport&) = delete;
@@ -81,11 +68,22 @@ namespace Rtx
         bool canDescribeFault() const { return mEntries.mFaultInfo != nullptr; }
 
     private:
+        /// The entry points a driver offers for it, each null where it does not.
+        struct EntryPoints
+        {
+            /// Null where the driver offers no `VK_EXT_device_fault`, or offers the extension without its feature.
+            PFN_vkGetDeviceFaultInfoEXT mFaultInfo = nullptr;
+
+            /// Null where the driver offers no `VK_NV_device_diagnostic_checkpoints`.
+            PFN_vkCmdSetCheckpointNV mSetCheckpoint = nullptr;
+            PFN_vkGetQueueCheckpointDataNV mCheckpointData = nullptr;
+        };
+
         /// The last checkpoint each stage of the queue passed, as lines for the fault report. Nothing where the
         /// driver offers neither checkpoints nor buffer markers.
         std::string describeCheckpoints() const;
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
         EntryPoints mEntries;
 
         /// AMD's breadcrumbs, null where the driver offers no `VK_AMD_buffer_marker`.

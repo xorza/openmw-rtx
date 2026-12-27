@@ -12,13 +12,13 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
 namespace Rtx
 {
     class Batch;
     class Uploads;
-    class Device;
 
     /// Fixed-size elements kept as a list of separate buffers of a fixed count each,
     /// so a cell arriving adds a block and every address already built into an acceleration
@@ -35,7 +35,7 @@ namespace Rtx
         ///        `INDEX_BLOCK` and divides by.
         /// @param stride bytes an element occupies.
         /// @param usage what the blocks are for.
-        BlockRun(const Device& device, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
+        BlockRun(DeviceMakers makers, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
             std::string_view name);
 
         /// Bytes one whole block occupies, which is what every block is made at.
@@ -96,7 +96,7 @@ namespace Rtx
         /// that straddles two.
         void writeInto(Uploads& uploads, std::uint32_t element, std::span<const std::byte> bytes);
 
-        const Device* mDevice;
+        DeviceMakers mMakers;
         VkBufferUsageFlags mUsage;
 
         /// What a block is called, or nothing where no build names any.

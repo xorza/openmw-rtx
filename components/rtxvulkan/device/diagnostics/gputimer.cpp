@@ -12,23 +12,24 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/asserts.hpp>
 #include <components/rtx/renderer/framereport.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
 
 #include "faultreport.hpp"
 #include "zonecounters.hpp"
 
 namespace Rtx
 {
-    GpuTimer::GpuTimer(const Device& device, const bool timing)
-        : mDevice(device)
+    GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, FaultReport& faults, const bool timing)
+        : mDevice(graveyard.getDevice())
+        , mFaults(faults)
     {
         const VkPhysicalDeviceLimits& limits
-            = device.getPhysicalDevice().getProperties().mProperties2.properties.limits;
+            = mDevice.getPhysicalDevice().getProperties().mProperties2.properties.limits;
 
         // How many of the queue's timestamp bits are meaningful, which is zero where the queue
         // cannot timestamp at all — asked of the device once, when it was chosen.
-        const std::uint32_t bits = device.getPhysicalDevice().getTimestampBits();
+        const std::uint32_t bits = mDevice.getPhysicalDevice().getTimestampBits();
 
         // Before anything can return: `open` files a zone whether or not the queue times it, and a
         // frame's zones are to grow nothing, so the room is the pool's own bound, which `open` asserts.
@@ -51,10 +52,9 @@ namespace Rtx
             .pipelineStatistics = 0,
         };
 
-        mHandle = QueryPool::make(device, vkCreateQueryPool, info, "vkCreateQueryPool");
-        device.setName(mHandle.get(), "frame timestamps");
+        mHandle = QueryPool::make(graveyard, vkCreateQueryPool, info, "vkCreateQueryPool");
+        mDevice.setName(mHandle.get(), "frame timestamps");
 
-        const ZoneCounters* const counters = device.getZoneCounters();
         if (counters == nullptr || counters->getIndices().empty())
             return;
 
@@ -63,7 +63,7 @@ namespace Rtx
         const VkQueryPoolPerformanceCreateInfoKHR read{
             .sType = VK_STRUCTURE_TYPE_QUERY_POOL_PERFORMANCE_CREATE_INFO_KHR,
             .pNext = nullptr,
-            .queueFamilyIndex = device.getPhysicalDevice().getQueueFamily(),
+            .queueFamilyIndex = mDevice.getPhysicalDevice().getQueueFamily(),
             .counterIndexCount = static_cast<std::uint32_t>(indices.size()),
             .pCounterIndices = indices.data(),
         };
@@ -75,8 +75,8 @@ namespace Rtx
             .queryCount = sMaxGpuZones,
             .pipelineStatistics = 0,
         };
-        mCounterQueries = QueryPool::make(device, vkCreateQueryPool, counted, "vkCreateQueryPool");
-        device.setName(mCounterQueries.get(), "frame zone counters");
+        mCounterQueries = QueryPool::make(graveyard, vkCreateQueryPool, counted, "vkCreateQueryPool");
+        mDevice.setName(mCounterQueries.get(), "frame zone counters");
         mCounterResults.resize(static_cast<std::size_t>(sMaxGpuZones) * indices.size());
         mCounterValues.resize(mCounterResults.size());
     }
@@ -124,7 +124,7 @@ namespace Rtx
 
         const auto first = static_cast<std::uint32_t>(mZones.size()) * 2;
         mZones.push_back(Zone{ .mZone = zone, .mFirstQuery = first });
-        mDevice.getFaults().checkpoint(commands, Checkpoint{ .mName = name, .mFrame = mFrame });
+        mFaults.checkpoint(commands, Checkpoint{ .mName = name, .mFrame = mFrame });
 
         if (!mTimes)
             return;

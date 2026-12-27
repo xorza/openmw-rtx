@@ -27,7 +27,7 @@ namespace Rtx
         TEST_F(RtxMemoryPricingTest, theDevicePricesEveryFormatSideAndMeshSize)
         {
             const MemoryPrices prices = priceMemory(getDevice());
-            const std::uint32_t sides = chainLevels(getDevice().getPhysicalDevice().getTextureSide());
+            const std::uint32_t sides = chainLevels(getDevice().getLogical().getPhysicalDevice().getTextureSide());
             ASSERT_EQ(prices.mTextures.size(), sPricedFormats.size() * sides);
             ASSERT_FALSE(prices.mKinds.empty());
             const std::uint32_t every = prices.mKinds.size() >= 32 ? ~0u : (1u << prices.mKinds.size()) - 1;

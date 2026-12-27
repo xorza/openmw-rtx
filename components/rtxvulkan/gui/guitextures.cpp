@@ -42,7 +42,7 @@ namespace Rtx
         const Crash::NoteScope noted("making an interface texture of {}x{}", width, height);
         // **A size no image takes fails that one texture**, as the GL backend's does, and not the
         // game: a mod's interface image past the device's side, or a widget made at nought.
-        const std::uint32_t side = mDevice.getPhysicalDevice().getTextureSide();
+        const std::uint32_t side = mDevice.getLogical().getPhysicalDevice().getTextureSide();
         if (width == 0 || height == 0 || width > side || height > side)
         {
             Log(Debug::Warning) << "An interface texture of " << width << "x" << height
@@ -50,7 +50,7 @@ namespace Rtx
             return GuiSlot();
         }
 
-        Image image(MemoryUse::Essential, mDevice,
+        Image image(MemoryUse::Essential, mDevice.getMakers(),
             ImageDescription{ .mWidth = width,
                 .mHeight = height,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -73,8 +73,8 @@ namespace Rtx
 
         mEntries.push_back(Entry{ .mImage = std::move(image),
             .mForm = AlphaForm::Straight,
-            .mCopy = Copy{ .mBuffer = GrowableBuffer(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                               "gui read back", GrowableBuffer::Exact{}) } });
+            .mCopy = Copy{ .mBuffer = GrowableBuffer(mDevice.getMakers(), BufferKind::ReadBack,
+                               VK_BUFFER_USAGE_TRANSFER_DST_BIT, "gui read back", GrowableBuffer::Exact{}) } });
         return GuiSlot(static_cast<std::uint32_t>(mEntries.size() - 1));
     }
 
@@ -176,7 +176,8 @@ namespace Rtx
         Copy& copy = mEntries[slot.at()].mCopy;
         copy.mBuffer.ensure(bytes);
 
-        recordImageRead(mDevice, commands, image, Use::sFragmentSample, Use::sFragmentSample, copy.mBuffer.get());
+        recordImageRead(
+            mDevice.getPool(), commands, image, Use::sFragmentSample, Use::sFragmentSample, copy.mBuffer.get());
 
         copy.mRides = mDevice.getTimeline().getNext();
     }
@@ -202,7 +203,7 @@ namespace Rtx
         // its own copy — so the bytes it takes off the device are the ones just written.
         handOver();
 
-        readImage(mDevice, mEntries[slot.at()].mImage, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, pixels);
+        readImage(mDevice.getPool(), mEntries[slot.at()].mImage, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, pixels);
     }
 
     VkImageView GuiTextures::getView(const GuiSlot slot) const

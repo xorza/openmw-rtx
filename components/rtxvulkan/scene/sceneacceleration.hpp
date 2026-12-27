@@ -28,6 +28,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class GpuTimer;
     class Device;
@@ -84,7 +85,7 @@ namespace Rtx
 
         /// Waits until no build on the queue reads `slot`'s copy of the rows, ahead of the
         /// placement that writes it.
-        void finishReads(FrameSlot slot) const { mRowTable.finishReads(slot); }
+        void finishReads(CommandPool& pool, FrameSlot slot) const { mRowTable.finishReads(pool, slot); }
 
         /// Takes in the geometry of the meshes the scene says arrived. Every structure already built stays where it
         /// is. Safe with frames in flight, because nothing it writes is room one of them holds; `check` under

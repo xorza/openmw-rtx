@@ -6,7 +6,6 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/halffloat.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 #include "commands.hpp"
@@ -14,8 +13,8 @@
 
 namespace Rtx
 {
-    void recordImageRead(const Device& device, const VkCommandBuffer commands, const Image& image,
-        const ImageUse& before, const ImageUse& after, const Buffer& into, const std::uint32_t level)
+    void recordImageRead(CommandPool& pool, const VkCommandBuffer commands, const Image& image, const ImageUse& before,
+        const ImageUse& after, const Buffer& into, const std::uint32_t level)
     {
         assert(!image.isEmpty() && "a read of an image nobody made");
         const VkDeviceSize bytes = image.getReadBytes(level);
@@ -31,10 +30,10 @@ namespace Rtx
 
         into.orderForHostRead(commands);
         image.transition(commands, Use::sCopyRead, after);
-        device.getPool().getTraffic().mReadBackBytes += bytes;
+        pool.getTraffic().mReadBackBytes += bytes;
     }
 
-    void readImage(const Device& device, const Image& image, const VkImageLayout layout, GrowableBuffer& landing,
+    void readImage(CommandPool& pool, const Image& image, const VkImageLayout layout, GrowableBuffer& landing,
         const std::span<std::byte> pixels, const std::uint32_t level)
     {
         const VkDeviceSize bytes = image.getReadBytes(level);
@@ -44,8 +43,8 @@ namespace Rtx
         // Back where it was found. Reading an image is not a change to it, and a caller that
         // has to know a read moved it is one that will forget: the GUI's own table is sampled
         // straight after the global map takes a copy of a tile out of it.
-        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
-            recordImageRead(device, commands, image,
+        pool.submitAndWait([&](VkCommandBuffer commands) {
+            recordImageRead(pool, commands, image,
                 ImageUse{ layout, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_WRITE_BIT },
                 ImageUse{ layout, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
                     VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT },
@@ -55,20 +54,19 @@ namespace Rtx
         std::memcpy(pixels.data(), landing.get().map(), pixels.size());
     }
 
-    void readImage(const Device& device, const Image& image, const VkImageLayout layout,
-        std::vector<std::uint8_t>& pixels, const std::uint32_t level)
+    void readImage(CommandPool& pool, const Image& image, const VkImageLayout layout, std::vector<std::uint8_t>& pixels,
+        const std::uint32_t level)
     {
-        GrowableBuffer landing(
-            device, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "read back", GrowableBuffer::Exact{});
+        GrowableBuffer landing(pool.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "read back",
+            GrowableBuffer::Exact{});
         pixels.resize(image.getReadBytes(level));
-        readImage(device, image, layout, landing, std::as_writable_bytes(std::span(pixels)), level);
+        readImage(pool, image, layout, landing, std::as_writable_bytes(std::span(pixels)), level);
     }
 
-    void readImageFloats(
-        const Device& device, const Image& image, const VkImageLayout layout, std::vector<float>& values)
+    void readImageFloats(CommandPool& pool, const Image& image, const VkImageLayout layout, std::vector<float>& values)
     {
         std::vector<std::uint8_t> bytes;
-        readImage(device, image, layout, bytes);
+        readImage(pool, image, layout, bytes);
 
         // Every format read back this way is named in `formatInfoOf`, and one decoded as bytes is an end
         // rather than a `memcpy`, which would return motion channels as pairs of halves.
@@ -117,17 +115,17 @@ namespace Rtx
     }
 
     Image makeStandIn(
-        const Device& device, const VkFormat format, const VkImageUsageFlags usage, const std::string_view name)
+        CommandPool& pool, const VkFormat format, const VkImageUsageFlags usage, const std::string_view name)
     {
         assert((usage == VK_IMAGE_USAGE_STORAGE_BIT || usage == VK_IMAGE_USAGE_SAMPLED_BIT)
             && "a stand-in is read one way or the other, never both");
 
-        Image made(MemoryUse::Essential, device,
+        Image made(MemoryUse::Essential, pool.getMakers(),
             ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = format, .mUsage = usage }, name);
 
         const VkAccessFlags2 read = usage == VK_IMAGE_USAGE_STORAGE_BIT ? VK_ACCESS_2_SHADER_STORAGE_READ_BIT
                                                                         : VK_ACCESS_2_SHADER_SAMPLED_READ_BIT;
-        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+        pool.submitAndWait([&](VkCommandBuffer commands) {
             made.transition(commands, Use::sUndefined,
                 ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, read });
         });

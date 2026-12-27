@@ -28,13 +28,13 @@ namespace Rtx
         : mDevice(device)
         , mShading(shading)
         , mPass(pass)
-        , mSprites(device, BufferKind::DeviceLocal, sTableFilledUsage, "binned sprites")
-        , mEmitterFrames(device, BufferKind::DeviceLocal, sTableUsage, "emitter frames")
-        , mOrder(device, BufferKind::DeviceLocal, sTableUsage, "sprite order")
-        , mRects(device, BufferKind::DeviceLocal, sTableUsage, "sprite rects")
-        , mTileList(device, BufferKind::DeviceLocal, sTileListUsage, "sprite tile list")
-        , mPresence(device, BufferKind::DeviceLocal, sTableFilledUsage, "sprite presence")
-        , mReport(Buffer::readBack(device, sizeof(std::uint32_t), sTableUsage, "sprite report"))
+        , mSprites(device.getMakers(), BufferKind::DeviceLocal, sTableFilledUsage, "binned sprites")
+        , mEmitterFrames(device.getMakers(), BufferKind::DeviceLocal, sTableUsage, "emitter frames")
+        , mOrder(device.getMakers(), BufferKind::DeviceLocal, sTableUsage, "sprite order")
+        , mRects(device.getMakers(), BufferKind::DeviceLocal, sTableUsage, "sprite rects")
+        , mTileList(device.getMakers(), BufferKind::DeviceLocal, sTileListUsage, "sprite tile list")
+        , mPresence(device.getMakers(), BufferKind::DeviceLocal, sTableFilledUsage, "sprite presence")
+        , mReport(Buffer::readBack(device.getMakers(), sizeof(std::uint32_t), sTableUsage, "sprite report"))
     {
         // Every table exists from here, whether or not anything is binned: a frame carries the
         // address of the sprites and the list, and a scene with no sprites bins none.

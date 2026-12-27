@@ -14,19 +14,25 @@
 #include <components/rtx/renderer/devicetraffic.hpp>
 #include <components/rtx/threads/ownedby.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
 #include "batch.hpp"
 #include "stagingring.hpp"
 
 namespace Rtx
 {
-    class Device;
     class LentCommands;
+    class ReadStamp;
     class Recording;
+    class Timeline;
 
     /// The one command pool, the device's own, and both ways a submit is made out of it: a load
     /// asks the queue and waits, and a frame cannot wait, because a frame that drained the queue
     /// could not hand the CPU the next one to walk.
+    ///
+    /// **And the one way to wait on the queue**, so that no wait is made without the collect a wait owes: what the
+    /// queue can no longer be reading, the graveyard's handles, then the allocator's ranges those were bound to, then
+    /// the pool's own command buffers and staging.
     ///
     /// **The device's thread's alone**, asserted where a command buffer is taken, begun, deferred or
     /// submitted: reached through the `const Device&` the compile hands hold too, and a Vulkan pool is
@@ -34,16 +40,14 @@ namespace Rtx
     class CommandPool
     {
     public:
-        /// What only the device can make, so the constructor is its alone and `std::make_unique` still reaches it.
-        class Key
-        {
-            friend class Device;
-            Key() = default;
-        };
+        /// One a device, since its submits are what the clock counts.
+        ///
+        /// @param timeline the queue's clock, which the makers' graveyard and allocator stamp by.
+        CommandPool(DeviceMakers makers, Timeline& timeline);
+        ~CommandPool() = default;
 
-        /// The device's alone, because the device's waits are what collect it: a second pool's
-        /// retired buffers would wait for a collect that never came.
-        CommandPool(Key key, const Device& device);
+        CommandPool(const CommandPool&) = delete;
+        CommandPool& operator=(const CommandPool&) = delete;
 
         /// Records `record` into a fresh command buffer, submits it, and waits for the queue. For
         /// the one-off; anything that happens once per resource wants a `Batch`, or the queue is
@@ -72,7 +76,29 @@ namespace Rtx
         /// Whether a batch waits to go ahead of the next submit.
         bool hasDeferred() const { return !mDeferred.empty(); }
 
-        const Device& getDevice() const { return mDevice; }
+        /// What a batch's uploads are made with.
+        DeviceMakers getMakers() const { return mMakers; }
+
+        /// Blocks until the queue has signalled `value` on the timeline, and collects. `what` names the wait in the
+        /// error a device that stops answering produces.
+        void waitFor(std::uint64_t value, const char* what);
+
+        /// Blocks until every submit already made that names the resource `stamp` is of has run (`ReadStamp::isIdle`),
+        /// as `waitFor` does. Nothing where they have.
+        void awaitRead(const ReadStamp& stamp, const char* what);
+
+        /// Blocks until the queue has finished everything, tells the clock so, and collects as
+        /// `waitFor` does. For tearing down and for resizing, not for pacing a frame.
+        void waitIdle();
+
+        /// Tells the clock that every submit has run, whatever a wait for them answered: the device's own end, whose
+        /// parts assert the queue idle as they go.
+        void markIdle();
+
+        /// Lets go of everything the graveyard, the allocator and the pool hold, a burial stamped for a submit nobody
+        /// has made included. For a queue nothing is on and nothing is recorded for, a drain and a teardown, which is
+        /// asserted, with nothing deferred: the same call one wait too early ends what a submit still reads.
+        void collectIdle();
 
         /// The device's staging, which a batch writes its uploads into.
         StagingRing& getStaging() { return mStaging; }
@@ -115,15 +141,9 @@ namespace Rtx
         /// again, and no longer counted open. The buffer stays its owner's.
         void unwind(VkCommandBuffer commands);
 
-        /// Gives back the retired command buffers the timeline has passed. The device's, after
-        /// every wait, as the graveyard's `collect` is.
-        friend class Device;
+        /// What every wait ends with: what the queue can no longer be reading let go of, as far as the clock now
+        /// reaches.
         void collect();
-
-        /// Gives back every retired command buffer, for a queue nothing is on: asserted, with
-        /// nothing deferred, because the same call one wait too early is a buffer begun again
-        /// while the queue still executes it.
-        void collectIdle();
 
         /// What both share: every retired buffer stamped at or below `finished` goes to the spare
         /// list.
@@ -161,7 +181,7 @@ namespace Rtx
         std::uint64_t submitWithDeferred(VkCommandBuffer commands, std::span<const VkSemaphoreSubmitInfo> waits,
             std::span<const VkSemaphoreSubmitInfo> signals);
 
-        /// Logs the submit of `value` until the queue passes it, `Device::watchesSubmits`: how long it
+        /// Logs the submit of `value` until the queue passes it, `LogicalDevice::watchesSubmits`: how long it
         /// ran, and every doubling of a quarter second it is still running. An observer: it waits for
         /// nothing through the device, so what the clock knows of the queue (`Timeline`) is unchanged.
         void watch(std::uint64_t value) const;
@@ -172,7 +192,9 @@ namespace Rtx
         /// once run.
         void submitDeferredWatched();
 
-        const Device& mDevice;
+        DeviceMakers mMakers;
+        const LogicalDevice& mDevice;
+        Timeline& mTimeline;
         Owned<VkCommandPool, vkDestroyCommandPool> mHandle;
         OwnedBy mThread;
 

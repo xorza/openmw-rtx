@@ -33,7 +33,7 @@ namespace Rtx
             const Timeline& timeline = device.getTimeline();
 
             ReadStamp stamp;
-            EXPECT_TRUE(stamp.isIdle(device)) << "nothing has named it";
+            EXPECT_TRUE(stamp.isIdle(device.getTimeline())) << "nothing has named it";
 
             Testing::HeldSubmit first(device);
             Testing::HeldSubmit second(device);
@@ -44,20 +44,21 @@ namespace Rtx
             const std::uint64_t two = submitHeld(second);
             ASSERT_EQ(two, one + 1);
             EXPECT_EQ(stamp.getNamedUntil(), two);
-            EXPECT_FALSE(stamp.isIdle(device)) << "both are on the queue";
+            EXPECT_FALSE(stamp.isIdle(device.getTimeline())) << "both are on the queue";
 
             // Named for the submit not yet made, which is what a hand-out for the next frame is:
             // the first is still on the queue, and the stamp has to remember it.
             stamp.nameFor(timeline.getNext());
-            EXPECT_FALSE(stamp.isIdle(device)) << "the newest naming is pending, the oldest is in flight";
+            EXPECT_FALSE(stamp.isIdle(device.getTimeline())) << "the newest naming is pending, the oldest is in flight";
 
             first.release();
-            device.waitFor(one, "test");
-            EXPECT_FALSE(stamp.isIdle(device)) << "the second is still on the queue";
+            device.getPool().waitFor(one, "test");
+            EXPECT_FALSE(stamp.isIdle(device.getTimeline())) << "the second is still on the queue";
 
             second.release();
-            device.waitFor(two, "test");
-            EXPECT_TRUE(stamp.isIdle(device)) << "every submit made has run, and the pending one is no hazard";
+            device.getPool().waitFor(two, "test");
+            EXPECT_TRUE(stamp.isIdle(device.getTimeline()))
+                << "every submit made has run, and the pending one is no hazard";
 
             // And a wait on a stamp whose newest naming is the pending submit waits for the
             // newest made and returns, rather than waiting for a value nothing signals.
@@ -65,11 +66,11 @@ namespace Rtx
             stamp.nameFor(timeline.getNext());
             const std::uint64_t three = submitHeld(third);
             stamp.nameFor(timeline.getNext());
-            EXPECT_FALSE(stamp.isIdle(device));
+            EXPECT_FALSE(stamp.isIdle(device.getTimeline()));
             third.releaseAfter(std::chrono::milliseconds(20));
-            stamp.waitIdle(device, "test");
+            getPool().awaitRead(stamp, "test");
             EXPECT_TRUE(timeline.hasFinished(three));
-            EXPECT_TRUE(stamp.isIdle(device));
+            EXPECT_TRUE(stamp.isIdle(device.getTimeline()));
         }
     }
 }

@@ -19,7 +19,6 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
-#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/texture/mipchainpass.hpp>
 
@@ -62,7 +61,7 @@ namespace Rtx
             std::vector<std::uint8_t> read(const Image& image, std::uint32_t level)
             {
                 std::vector<std::uint8_t> bytes;
-                readImage(getDevice(), image, VK_IMAGE_LAYOUT_GENERAL, bytes, level);
+                readImage(getDevice().getPool(), image, VK_IMAGE_LAYOUT_GENERAL, bytes, level);
                 return bytes;
             }
 
@@ -103,11 +102,13 @@ namespace Rtx
         TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt)
         {
             const Device& device = getDevice();
-            const Image large(MemoryUse::Essential, device, chainOf(256, VK_FORMAT_R16G16B16A16_SFLOAT), "large chain");
+            const Image large(
+                MemoryUse::Essential, device.getMakers(), chainOf(256, VK_FORMAT_R16G16B16A16_SFLOAT), "large chain");
             const Image swapped(
-                MemoryUse::Essential, device, chainOf(128, VK_FORMAT_R16G16B16A16_SFLOAT), "swapped chain");
-            const Image square(MemoryUse::Essential, device, chainOf(4, VK_FORMAT_R16G16B16A16_SFLOAT), "square chain");
-            const Image single(MemoryUse::Essential, device,
+                MemoryUse::Essential, device.getMakers(), chainOf(128, VK_FORMAT_R16G16B16A16_SFLOAT), "swapped chain");
+            const Image square(
+                MemoryUse::Essential, device.getMakers(), chainOf(4, VK_FORMAT_R16G16B16A16_SFLOAT), "square chain");
+            const Image single(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = 1,
                     .mHeight = 1,
                     .mFormat = VK_FORMAT_R16G16B16A16_SFLOAT,
@@ -182,9 +183,10 @@ namespace Rtx
         TEST_F(RtxMipChainPassTest, anEncodedChainIsAveragedInLight)
         {
             const Device& device = getDevice();
-            const Image encoded(MemoryUse::Essential, device,
+            const Image encoded(MemoryUse::Essential, device.getMakers(),
                 chainOf(2, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_R8G8B8A8_UNORM), "encoded chain");
-            const Image linear(MemoryUse::Essential, device, chainOf(2, VK_FORMAT_R8G8B8A8_UNORM), "linear chain");
+            const Image linear(
+                MemoryUse::Essential, device.getMakers(), chainOf(2, VK_FORMAT_R8G8B8A8_UNORM), "linear chain");
 
             const std::vector<std::uint8_t> texels{ 0, 128, 0, 0, 254, 128, 0, 254, 0, 128, 0, 0, 254, 128, 0, 254 };
             build(std::vector<std::pair<const Image*, std::span<const std::byte>>>{

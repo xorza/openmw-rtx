@@ -10,12 +10,12 @@
 
 namespace Rtx
 {
-    JoinedBlocks::JoinedBlocks(const Device& device, const std::uint32_t slots, const std::uint32_t blockSize,
+    JoinedBlocks::JoinedBlocks(const DeviceMakers makers, const std::uint32_t slots, const std::uint32_t blockSize,
         const std::uint32_t stride, const std::uint32_t ownFirst, const VkBufferUsageFlags usage,
         const std::string_view name)
         : mOwnFirst(ownFirst)
-        , mShared(device, blockSize, stride, usage, name)
-        , mOwn(device, slots, blockSize, stride, usage, name)
+        , mShared(makers, blockSize, stride, usage, name)
+        , mOwn(makers, slots, blockSize, stride, usage, name)
         , mTables(slots)
     {
         if constexpr (sDebugNames)

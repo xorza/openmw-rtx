@@ -595,7 +595,7 @@ core's are, with `VulkanRenderer` and the owners beside it over all of them.
 |-------------|-------------------------------------------------------------------------------------------------------|
 | `shaders/`  | the GLSL, by the folder of the pass that dispatches it; `lib/` shared, `shared/` the backend's headers |
 | `spirv/`    | the pinning and the kernel digest, a library the build runs                                           |
-| `device/`   | the device in four folders: `bringup/`, `memory/`, `queue/` and `diagnostics/`, in that order         |
+| `device/`   | `Device`, over a library a folder: `bringup/`, `lifetime/`, `memory/`, `queue/`, `diagnostics/`      |
 | `pipeline/` | compute, graphics and ray tracing pipelines, and how a dispatch is sized                              |
 | `frame/`    | the G-buffer a frame is traced into, its steps, and the digests and kept texels a test reads          |
 | `texture/`  | the bindless array and the passes a texture is made with as it arrives                                |
@@ -609,12 +609,16 @@ core's are, with `VulkanRenderer` and the owners beside it over all of them.
 
 ### The device
 
-- **The device's folders have an order of their own.** `Device` is declared in the first, over parts it names by forward
-  declaration, and defined over all four. What a lower folder needs of a later one is a free function it declares and
-  the later one defines. Refused: one folder, whose memory and queue included each other.
-- **The device holds the queue, the command pool, the `Timeline` and the `Graveyard`.** The timeline is the one clock,
-  never read by the host on the frame path; the graveyard keeps what a submit may still read until the timeline passes
-  it. Refused: a destroyer thread, its destroys measured cheap (`research/2026-10-22-crossing-worst-frames.md`).
+- **`Device` owns the parts and no part names it.** Each takes what it needs, the `LogicalDevice` first; a pass takes
+  the `Device` whole and asks the part, so there is one way to each thing. A lost device is described by whoever stands
+  as its `LossReporter`, the one call back up. Refused: a `Device` every part holds, whose folders reached one another
+  through free functions a later one defined; and narrower parts for each pass, a hundred constructors that enforce
+  nothing new.
+- **What a submit may still read waits where it ends**: a handle in the `Graveyard`, a range of memory in its allocator,
+  both stamped off the one clock, the `Timeline`, which the host never reads off the queue on the frame path. A wait is
+  the `CommandPool`'s alone and collects the handles first, then the memory they were bound to. Refused: a graveyard
+  over both, which tied handles to the allocator's types; and a destroyer thread, its destroys measured cheap
+  (`research/2026-10-22-crossing-worst-frames.md`).
 - **A frame's epoch is what the last wait left** *(user)*: a slot is free on a frame the frames drawn decide, never the
   card's speed. Refused: a poll of the queue as a frame opens, which `repeat` cannot see.
 - **A missing required feature refuses the device; an optional extension is taken whole or not at all.** Refused: the

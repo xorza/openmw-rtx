@@ -1,13 +1,12 @@
 #include "accelerationstructure.hpp"
 
-#include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 #include "buffer.hpp"
 
 namespace Rtx
 {
-    AccelerationStructure::AccelerationStructure(const Device& device, const VkAccelerationStructureTypeKHR type,
+    AccelerationStructure::AccelerationStructure(Graveyard& graveyard, const VkAccelerationStructureTypeKHR type,
         const VkBuffer buffer, const VkDeviceSize offset, const VkDeviceSize size)
     {
         const VkAccelerationStructureCreateInfoKHR create{
@@ -21,7 +20,7 @@ namespace Rtx
             .deviceAddress = 0,
         };
         mHandle = Owned<VkAccelerationStructureKHR, vkDestroyAccelerationStructureKHR>::make(
-            device, vkCreateAccelerationStructureKHR, create, "vkCreateAccelerationStructureKHR");
+            graveyard, vkCreateAccelerationStructureKHR, create, "vkCreateAccelerationStructureKHR");
 
         // Asked before anything is built into it: an address belongs to the structure from the
         // moment it is created, and what a barrier orders is the contents arriving.
@@ -30,20 +29,21 @@ namespace Rtx
             .pNext = nullptr,
             .accelerationStructure = mHandle.get(),
         };
-        mAddress = vkGetAccelerationStructureDeviceAddressKHR(device.getHandle(), &address);
+        mAddress = vkGetAccelerationStructureDeviceAddressKHR(graveyard.getDevice().getHandle(), &address);
     }
 
     AccelerationStructure AccelerationStructure::bottomLevel(
-        const Device& device, const VkBuffer buffer, const VkDeviceSize offset, const VkDeviceSize size)
+        Graveyard& graveyard, const VkBuffer buffer, const VkDeviceSize offset, const VkDeviceSize size)
     {
-        return AccelerationStructure(device, VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, buffer, offset, size);
+        return AccelerationStructure(graveyard, VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, buffer, offset, size);
     }
 
     AccelerationStructure AccelerationStructure::topLevel(
-        const Device& device, const Buffer& storage, const VkDeviceSize size, const std::string_view name)
+        Graveyard& graveyard, const Buffer& storage, const VkDeviceSize size, const std::string_view name)
     {
-        AccelerationStructure made(device, VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, storage.getHandle(), 0, size);
-        device.setName(made.mHandle.get(), name);
+        AccelerationStructure made(
+            graveyard, VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, storage.getHandle(), 0, size);
+        graveyard.getDevice().setName(made.mHandle.get(), name);
         return made;
     }
 }

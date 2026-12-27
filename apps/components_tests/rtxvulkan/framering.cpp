@@ -15,7 +15,6 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/graveyard.hpp>
-#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -103,39 +102,43 @@ namespace Rtx
             // alone.
             FrameRing ring(getDevice(), Reporting::Measured);
             Graveyard& graveyard = getDevice().getGraveyard();
-            getDevice().waitIdle();
-            getDevice().collectIdle();
+            getDevice().getPool().waitIdle();
+            getDevice().getPool().collectIdle();
 
             static std::vector<std::uint64_t> ended;
             ended.clear();
-            const EndHandle note = [](const Device&, const std::uint64_t handle) { ended.push_back(handle); };
+            const EndHandle note = [](VkDevice, const std::uint64_t handle) { ended.push_back(handle); };
 
-            // One frame on the queue, and a buffer let go of while it is: its handle and its memory
-            // each bury themselves, and the memory stays counted as held until it is given back.
+            // One frame on the queue, and a buffer let go of while it is: its handle waits in the
+            // graveyard and its memory in the allocator, which stays counted as held until it is given back.
             const MemoryAllocator& memory = getDevice().getMemory();
             const VkDeviceSize heldBefore = essentialHeld(memory);
             submitEmpty(ring);
             {
-                const Buffer dropped = Buffer::hostWritten(getDevice(), 16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+                const Buffer dropped
+                    = Buffer::hostWritten(getDevice().getMakers(), 16, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             }
-            EXPECT_EQ(graveyard.getHeldCount(), 2u) << "a buffer is its handle and its memory, each buried";
+            EXPECT_EQ(graveyard.getHeldCount(), 1u) << "a buffer is one handle";
+            EXPECT_EQ(memory.getBuriedCount(), 1u) << "and one range";
             EXPECT_GT(essentialHeld(memory), heldBefore) << "memory given back as it was let go";
 
             // That frame done is not enough: the burial is stamped with the value of the submit
             // after it, which nothing has made.
             ring.finishAll();
-            EXPECT_EQ(graveyard.getHeldCount(), 2u) << "freed before a submit made after the burial had run";
+            EXPECT_EQ(memory.getBuriedCount(), 1u) << "given back before a submit made after the burial had run";
+            EXPECT_EQ(graveyard.getHeldCount(), 1u) << "freed before a submit made after the burial had run";
 
             graveyard.bury(note, 1);
             graveyard.bury(note, 2);
             submitEmpty(ring);
             graveyard.bury(note, 3);
-            EXPECT_EQ(graveyard.getHeldCount(), 5u);
+            EXPECT_EQ(graveyard.getHeldCount(), 4u);
 
             // The submit that carries 1 and 2 run, and the buffer with them; 3 waits for the next.
             ring.finishAll();
             EXPECT_EQ(ended, (std::vector<std::uint64_t>{ 1, 2 }));
             EXPECT_EQ(graveyard.getHeldCount(), 1u) << "held past the submit that retired it";
+            EXPECT_EQ(memory.getBuriedCount(), 0u);
             EXPECT_EQ(essentialHeld(memory), heldBefore) << "the buffer's memory kept";
 
             submitEmpty(ring);
@@ -143,19 +146,21 @@ namespace Rtx
             EXPECT_EQ(ended, (std::vector<std::uint64_t>{ 1, 2, 3 }));
             EXPECT_EQ(graveyard.getHeldCount(), 0u);
 
-            // An image is its view, its handle and its memory.
+            // An image is its view and its handle, and its memory.
             {
-                const Image dropped(MemoryUse::Essential, getDevice(),
+                const Image dropped(MemoryUse::Essential, getDevice().getMakers(),
                     ImageDescription{ .mWidth = 4,
                         .mHeight = 4,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                         .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT },
                     "test");
             }
-            EXPECT_EQ(graveyard.getHeldCount(), 3u);
+            EXPECT_EQ(graveyard.getHeldCount(), 2u);
+            EXPECT_EQ(memory.getBuriedCount(), 1u);
             submitEmpty(ring);
             ring.finishAll();
             EXPECT_EQ(graveyard.getHeldCount(), 0u);
+            EXPECT_EQ(memory.getBuriedCount(), 0u);
         }
 
         /// A frame that left its picture comes back with it, and one that did not comes back with
@@ -174,7 +179,7 @@ namespace Rtx
             // picture. Each channel is cleared to `byte / 255`, which the format rounds back to
             // the byte exactly.
             const auto leave = [&](FrameRecord& frame, const std::span<const std::uint8_t> bytes) {
-                const Image target(MemoryUse::Essential, device,
+                const Image target(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = 1,
                         .mHeight = 1,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -231,7 +236,7 @@ namespace Rtx
         TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans)
         {
             FrameRing ring(getDevice(), Reporting::Measured);
-            const Image target(MemoryUse::Essential, getDevice(),
+            const Image target(MemoryUse::Essential, getDevice().getMakers(),
                 ImageDescription{ .mWidth = 1,
                     .mHeight = 1,
                     .mFormat = VK_FORMAT_R8G8B8A8_UNORM,

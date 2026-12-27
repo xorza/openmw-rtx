@@ -8,6 +8,8 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
+
 #include "blockrun.hpp"
 #include "blocktable.hpp"
 #include "frameslots.hpp"
@@ -16,7 +18,6 @@
 namespace Rtx
 {
     class Batch;
-    class Device;
 
     /// Blocks every frame slot shares and blocks each slot owns, resolved through one table of block
     /// addresses a slot: the shared blocks from block nought and the slot's own from `ownFirst`. A
@@ -29,7 +30,7 @@ namespace Rtx
         /// @param slots how many copies of its own blocks, and so how many tables, a scene keeps.
         /// @param ownFirst the block a slot's own blocks start at, past any block the shared ones
         ///        can reach.
-        JoinedBlocks(const Device& device, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
+        JoinedBlocks(DeviceMakers makers, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
             std::uint32_t ownFirst, VkBufferUsageFlags usage, std::string_view name);
 
         /// Makes room for `shared` elements in the shared blocks and `own` in every slot's, and

@@ -8,7 +8,6 @@
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 
 namespace Rtx
 {
@@ -79,18 +78,15 @@ namespace Rtx
         }
     }
 
-    namespace
+    std::string describeFailure(VkResult result, const char* call)
     {
-        std::string describeFailure(VkResult result, const char* call)
-        {
-            std::string message(call);
-            message += " failed: ";
-            message += resultName(result);
-            message += " (";
-            message += std::to_string(static_cast<std::int32_t>(result));
-            message += ')';
-            return message;
-        }
+        std::string message(call);
+        message += " failed: ";
+        message += resultName(result);
+        message += " (";
+        message += std::to_string(static_cast<std::int32_t>(result));
+        message += ')';
+        return message;
     }
 
     void checkVkWithoutDevice(VkResult result, const char* call)
@@ -107,18 +103,6 @@ namespace Rtx
             return;
 
         throw Unsupported(describeFailure(result, call));
-    }
-
-    void checkVk(const Device& device, VkResult result, const char* call)
-    {
-        if (result == VK_SUCCESS)
-            return;
-
-        std::string message = describeFailure(result, call);
-        if (result == VK_ERROR_DEVICE_LOST)
-            deviceFailed(message + device.describeLoss());
-
-        throw DeviceError(message);
     }
 
     void deviceFailed(const std::string& message)
@@ -148,19 +132,6 @@ namespace Rtx
     {
         return std::string(call) + " was asked " + std::to_string(sEnumerationTries)
             + " times and lengthened its list every time";
-    }
-
-    void checkVkWait(const Device& device, const VkResult result, const char* what, const std::uint64_t patience)
-    {
-        if (result == VK_TIMEOUT)
-            deviceFailed(timedOut(what, patience) + device.describeStall());
-
-        checkVk(device, result, what);
-    }
-
-    void awaitVk(const Device& device, VkFence fence, const char* what, std::uint64_t patience)
-    {
-        checkVkWait(device, vkWaitForFences(device.getHandle(), 1, &fence, VK_TRUE, patience), what, patience);
     }
 
     void reportTornDown(const std::string_view failure, const char* const raised)

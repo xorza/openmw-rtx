@@ -176,7 +176,7 @@ namespace Rtx
         const Device& device, const SetLayout& textures, const SetLayout& channels, const SetLayout& volume)
         : mBlueNoise(uploadOnce(device, sBlueNoise, "blue noise"))
         , mSpecularAlbedo(uploadOnce(device, std::span<const float>(sSpecularAlbedo), "specular albedo"))
-        , mConstants(Buffer::deviceLocal(device, sizeof(Shaders::VisibilityConstants),
+        , mConstants(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::VisibilityConstants),
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame constants"))
         , mStages(computeLayout<Shaders::StageConstants>(device, sBindings,
               SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }))

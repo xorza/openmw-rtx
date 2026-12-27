@@ -123,10 +123,10 @@ namespace Rtx
         Readings runProbe(const Device& device, const ComputePipeline<Shaders::ProbeConstants>& pipeline,
             CommandPool& pool, VkBuffer source, VkDeviceAddress address, const Buffer& blocks, const Buffer& addresses)
         {
-            const Buffer readings = Buffer::readBack(device, sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS,
-                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer readings = Buffer::readBack(device.getMakers(),
+                sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Buffer rowReadings = Buffer::readBack(
-                device, sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+                device.getMakers(), sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             DescriptorWrites writes(pipeline);
             writes.buffer(Shaders::PROBE_BIND_SOURCE, VkDescriptorBufferInfo{ source, 0, VK_WHOLE_SIZE });

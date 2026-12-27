@@ -34,7 +34,7 @@ namespace Rtx
     }
 
     Upscaler::Upscaler(const Device& device, const UpscalerHost& host)
-        : mDlss(host.dlssOn(device.getPhysicalDevice().getDriver()))
+        : mDlss(host.dlssOn(device.getLogical().getPhysicalDevice().getDriver()))
         , mBackend(makeBackend(device, host, mDlss))
     {
     }

@@ -214,7 +214,7 @@ namespace Rtx
         ModuleInterface interface = readInterface(found->mWords);
         Read& read = mRead.emplace_back(
             Read{ .mModule = std::string(module), .mWords = found->mWords, .mInterface = std::move(interface) });
-        if (!mDevice.getPhysicalDevice().getDriver().mReconvergesRayQueries)
+        if (!mDevice.getLogical().getPhysicalDevice().getDriver().mReconvergesRayQueries)
         {
             std::vector<std::uint32_t> rewritten = withoutRayQueryReconvergence(found->mWords);
             if (rewritten.size() != found->mWords.size())
@@ -240,6 +240,6 @@ namespace Rtx
             .objectHandle = 0,
             .pObjectName = read.mModule.c_str(),
         };
-        read.mStage = mDevice.namesObjects() ? static_cast<const void*>(&read.mNamed) : &read.mCreate;
+        read.mStage = mDevice.getLogical().namesObjects() ? static_cast<const void*>(&read.mNamed) : &read.mCreate;
     }
 }

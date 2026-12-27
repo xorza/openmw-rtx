@@ -64,7 +64,8 @@ namespace Rtx
     {
         // Through `tearDown`, because this runs from a destructor and from the `catch` that tidies
         // up after a constructor that failed, and throwing out of either is `std::terminate`.
-        tearDown("the device would not finish before the presenter was taken apart", [&] { mDevice.waitIdle(); });
+        tearDown(
+            "the device would not finish before the presenter was taken apart", [&] { mDevice.getPool().waitIdle(); });
 
         // Before the swapchain and the surface, which go after this as members, in that order.
         releaseImageSync();
@@ -97,7 +98,7 @@ namespace Rtx
         // that signal, and `releaseImageSync`, run before this, is where it happens.
         mAcquiring.resize(images);
         for (Acquisition& acquisition : mAcquiring)
-            acquisition.mSemaphore = makeSemaphore(mDevice);
+            acquisition.mSemaphore = makeSemaphore(mDevice.getGraveyard());
         mAcquisition = 0;
 
         // A blit stamp of nought, which the timeline has passed: no image has been blitted onto
@@ -107,9 +108,9 @@ namespace Rtx
         for (std::uint32_t index = 0; index < images; ++index)
         {
             SwapImage& image = mImages[index];
-            image.mRendered = makeSemaphore(mDevice);
+            image.mRendered = makeSemaphore(mDevice.getGraveyard());
             image.mBlitOn = 0;
-            if (mDevice.hasPresentFences())
+            if (mDevice.getLogical().hasPresentFences())
                 image.mPresented.emplace(mDevice);
         }
     }
@@ -186,12 +187,12 @@ namespace Rtx
     {
         // The swapchain goes before its surface, which must outlive it, and no old swapchain is
         // handed to the new one, which cannot cross surfaces.
-        mDevice.waitIdle();
+        mDevice.getPool().waitIdle();
         releaseImageSync();
         mSwapchain.release();
         mSurface->remake();
-        const std::optional<bool> presents
-            = mSurface->supports(mDevice.getPhysicalDevice().getHandle(), mDevice.getQueueFamily());
+        const std::optional<bool> presents = mSurface->supports(
+            mDevice.getLogical().getPhysicalDevice().getHandle(), mDevice.getLogical().getQueueFamily());
         if (!presents.value_or(true))
             deviceFailed("the device's queue does not present to the window's surface made again");
         Log(Debug::Warning) << "The window's surface was lost and was made again";
@@ -208,7 +209,7 @@ namespace Rtx
         // The sync released between the idle and the recreate, because the present fences it waits
         // are the only word that the presentation engine is done with the old swapchain's images,
         // and destroying a swapchain with a present still reading one is invalid usage.
-        mDevice.waitIdle();
+        mDevice.getPool().waitIdle();
         releaseImageSync();
         if (!mSwapchain.recreate(extent))
             surfaceLost();
@@ -234,7 +235,7 @@ namespace Rtx
         // A slot is free when its blit has run, and not when the call that queued it returned.
         // The blit waits the semaphore the acquire signalled, so until it runs both operations are
         // still pending on that semaphore and it may not be handed to another acquire.
-        mDevice.waitFor(acquisition.mBlit, "the blit that last took this acquire semaphore");
+        mDevice.getPool().waitFor(acquisition.mBlit, "the blit that last took this acquire semaphore");
 
         std::uint32_t index = 0;
         switch (mSwapchain.acquire(acquisition.mSemaphore.get(), index))
@@ -257,7 +258,7 @@ namespace Rtx
         // that queued it has consumed its semaphore — the case a count of frames in flight does not
         // cover, because it counts frames rather than images.
         SwapImage& image = mImages[index];
-        mDevice.waitFor(image.mBlitOn, "the blit that last wrote this image");
+        mDevice.getPool().waitFor(image.mBlitOn, "the blit that last wrote this image");
 
         // And the present itself, which is a different moment: the blit's value says the queue has
         // run the copy, and this says the compositor has let go of what it copied into. Without it

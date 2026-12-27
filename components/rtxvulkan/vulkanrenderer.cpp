@@ -158,7 +158,7 @@ namespace Rtx
         , mStress(mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs)
                                                   : nullptr)
         , mRing(mDevice, options.mReporting)
-        , mReadBack(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
+        , mReadBack(mDevice.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
               GrowableBuffer::Exact{})
         , mScenePasses(mDevice)
         , mArrival(mDevice)
@@ -199,17 +199,18 @@ namespace Rtx
         // apiece**: a refused submit would otherwise skip the wait and the swapchain would go under a frame.
         tearDown("the interface's last writes were not submitted", [&] { mGui.getTextures().finish(); });
         tearDown("the frames in flight were not finished", [&] { mRing.finishAll(); });
-        tearDown("the device would not finish before the renderer was taken apart", [&] { mDevice.waitIdle(); });
+        tearDown(
+            "the device would not finish before the renderer was taken apart", [&] { mDevice.getPool().waitIdle(); });
     }
 
     void VulkanRenderer::drain()
     {
         mGui.getTextures().finish();
         mRing.finishAll();
-        mDevice.waitIdle();
+        mDevice.getPool().waitIdle();
 
         // Everything buried, the scenes given back included, before what replaces them is made.
-        mDevice.collectIdle();
+        mDevice.getPool().collectIdle();
     }
 
     void VulkanRenderer::setUpscale(Upscale upscale)
@@ -281,7 +282,7 @@ namespace Rtx
             if (picturesMove)
                 mPictures.release();
             mShownRadiance = nullptr;
-            mDevice.collectIdle();
+            mDevice.getPool().collectIdle();
         }
 
         reserveFrame(output, render, declared);
@@ -356,7 +357,7 @@ namespace Rtx
 
     CardAddress VulkanRenderer::getCardAddress() const
     {
-        return mDevice.getPhysicalDevice().getAddress();
+        return mDevice.getLogical().getPhysicalDevice().getAddress();
     }
 
     std::string VulkanRenderer::describeDevice() const
@@ -365,7 +366,7 @@ namespace Rtx
             + "validation:        " + (mInstance.getValidationLog() != nullptr ? "on" : "off") + '\n'
             + "debug utils:       " + (mInstance.hasDebugUtils() ? "on" : "off") + '\n';
 
-        report += mDevice.getPhysicalDevice().describe();
+        report += mDevice.getLogical().getPhysicalDevice().describe();
         report += mInstance.getLayers().describe();
 
         report += "\nupscaler:          " + std::string(mUpscaler.describe()) + '\n';
@@ -550,7 +551,7 @@ namespace Rtx
         // Whatever last read or wrote this copy on the queue is waited for here: usually the frame before
         // last's trace, which `collectFrame` has already waited out, so this is a comparison. Where the
         // device is behind, this is the right place for the CPU to stand still.
-        held.finishReads(into);
+        held.finishReads(mDevice.getPool(), into);
 
         // **The host's rows ride a batch of their own, deferred ahead of the placement**, which the pool
         // submits first: staged copies run before the placement reads them, and mapped rows cost nothing.
@@ -1119,7 +1120,8 @@ namespace Rtx
 
         const Image& picture = mTarget.getPicture();
         pixels.resize(picture.getReadBytes());
-        readImage(mDevice, picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
+        readImage(
+            mDevice.getPool(), picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
     }
 
     std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame()
@@ -1133,6 +1135,7 @@ namespace Rtx
         const VkDeviceSize bytes = deep.getReadBytes();
         assert(bytes % sizeof(std::uint16_t) == 0 && "a deep picture of a texel no whole number of samples");
         samples.resize(bytes / sizeof(std::uint16_t));
-        readImage(mDevice, deep, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
+        readImage(
+            mDevice.getPool(), deep, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
     }
 }

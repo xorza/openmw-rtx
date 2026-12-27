@@ -13,7 +13,7 @@
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
 
     /// The device's own counters, read around each zone of a frame (`GpuTimer`): as many of what the
     /// queue's family offers as one pass reads, and the profiling lock a query of them needs, held for
@@ -25,7 +25,7 @@ namespace Rtx
     class ZoneCounters
     {
     public:
-        explicit ZoneCounters(const Device& device);
+        explicit ZoneCounters(const LogicalDevice& device);
         ~ZoneCounters();
 
         ZoneCounters(const ZoneCounters&) = delete;

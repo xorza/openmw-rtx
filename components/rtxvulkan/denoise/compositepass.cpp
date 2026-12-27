@@ -7,6 +7,7 @@
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
@@ -40,8 +41,10 @@ namespace Rtx
     CompositePass::CompositePass(const Device& device, const UpscaleMasks masks)
         : mLayout(computeLayout<Shaders::CompositeConstants>(device, sBindings))
         , mPipeline(makeComposite(device, mLayout, masks))
-        , mNoSum(makeStandIn(device, toVulkanFormat(COMPOSITE_SUM_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no-sum"))
-        , mNoShadow(makeStandIn(device, toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
+        , mNoSum(
+              makeStandIn(device.getPool(), toVulkanFormat(COMPOSITE_SUM_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no-sum"))
+        , mNoShadow(
+              makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow"))
     {
     }
 

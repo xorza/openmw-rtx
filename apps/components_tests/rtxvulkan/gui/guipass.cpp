@@ -68,13 +68,13 @@ namespace Rtx
             {
                 Device& device = *mHarness.mDevice;
 
-                Image picture(MemoryUse::Essential, device,
+                Image picture(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sExtent,
                         .mHeight = sExtent,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                         .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
                     "gui test picture");
-                Image target(MemoryUse::Essential, device,
+                Image target(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sExtent,
                         .mHeight = sExtent,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -112,7 +112,7 @@ namespace Rtx
                     mPass->record(commands, target, buffer, shifted);
                 });
 
-                readImage(*mHarness.mDevice, target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, pixels);
+                readImage(mHarness.mDevice->getPool(), target, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, pixels);
                 ASSERT_EQ(pixels.size(), std::size_t{ sExtent } * sExtent * 4);
             }
 

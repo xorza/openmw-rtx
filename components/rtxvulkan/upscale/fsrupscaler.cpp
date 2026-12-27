@@ -40,7 +40,6 @@
 #include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
@@ -480,8 +479,8 @@ namespace Rtx
         : mDevice(device)
         , mLayouts(makeLayouts(device, std::make_index_sequence<sPasses>{}))
         , mPipelines(makePasses(device, mLayouts, std::make_index_sequence<sPasses>{}))
-        , mSampler(makeTargetSampler(device, "fsr linear clamp"))
-        , mBlocks(Buffer::deviceLocal(device, Shaders::FSR_BLOCKS_BYTES,
+        , mSampler(makeTargetSampler(device.getGraveyard(), "fsr linear clamp"))
+        , mBlocks(Buffer::deviceLocal(device.getMakers(), Shaders::FSR_BLOCKS_BYTES,
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "fsr constants"))
     {
     }
@@ -518,7 +517,7 @@ namespace Rtx
 
         mTargets = std::make_unique<Targets>(
             render, output, [&](const ImageDescription& description, std::string_view name) {
-                return Image(MemoryUse::Frame, mDevice, description, name);
+                return Image(MemoryUse::Frame, mDevice.getMakers(), description, name);
             });
         mTargets->mShared = shared;
         mFrame.restart();
@@ -539,7 +538,7 @@ namespace Rtx
     {
         VkDeviceSize bytes = 0;
         const Targets measured(render, output, [&](const ImageDescription& description, std::string_view) {
-            bytes += Image::bytesFor(mDevice, description);
+            bytes += Image::bytesFor(mDevice.getLogical(), description);
             return Image();
         });
         return bytes;

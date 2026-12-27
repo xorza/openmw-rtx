@@ -4,7 +4,6 @@
 #include <cassert>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/bringup/result.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
@@ -178,10 +177,11 @@ namespace Rtx
             .basePipelineIndex = 0,
         };
         VkPipeline made = VK_NULL_HANDLE;
-        checkVk(device,
-            vkCreateGraphicsPipelines(device.getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
+        checkVk(device.getLogical(),
+            vkCreateGraphicsPipelines(
+                device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
             "vkCreateGraphicsPipelines");
-        Owned<VkPipeline, vkDestroyPipeline> handle(device, made);
+        Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
         creation.finish(handle.get());
         return handle;

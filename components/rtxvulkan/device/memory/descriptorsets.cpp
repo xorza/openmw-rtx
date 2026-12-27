@@ -2,12 +2,11 @@
 
 #include <algorithm>
 
-#include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 namespace Rtx
 {
-    DescriptorSets::DescriptorSets(const Device& device, const std::span<const VkDescriptorSetLayoutBinding> bindings,
+    DescriptorSets::DescriptorSets(Graveyard& graveyard, const std::span<const VkDescriptorSetLayoutBinding> bindings,
         const VkDescriptorSetLayout layout, const std::uint32_t count, const VkDescriptorPoolCreateFlags flags)
     {
         // One size per descriptor type the bindings use, summed over the bindings and the sets:
@@ -32,7 +31,7 @@ namespace Rtx
             .pPoolSizes = sizes.data(),
         };
         mPool = Owned<VkDescriptorPool, vkDestroyDescriptorPool>::make(
-            device, vkCreateDescriptorPool, describePool, "vkCreateDescriptorPool");
+            graveyard, vkCreateDescriptorPool, describePool, "vkCreateDescriptorPool");
 
         const std::vector<VkDescriptorSetLayout> layouts(count, layout);
         const VkDescriptorSetAllocateInfo allocate{
@@ -43,11 +42,12 @@ namespace Rtx
             .pSetLayouts = layouts.data(),
         };
         mSets.resize(count);
-        checkVk(
-            device, vkAllocateDescriptorSets(device.getHandle(), &allocate, mSets.data()), "vkAllocateDescriptorSets");
+        checkVk(graveyard.getDevice(),
+            vkAllocateDescriptorSets(graveyard.getDevice().getHandle(), &allocate, mSets.data()),
+            "vkAllocateDescriptorSets");
     }
 
-    void updateSets(const Device& device, const std::span<const VkWriteDescriptorSet> writes)
+    void updateSets(const LogicalDevice& device, const std::span<const VkWriteDescriptorSet> writes)
     {
         if (writes.empty())
             return;

@@ -11,8 +11,8 @@
 #include <volk.h>
 
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
+#include "handled.hpp"
 #include "loaderlayers.hpp"
 #include "validation.hpp"
 

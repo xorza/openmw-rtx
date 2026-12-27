@@ -40,8 +40,10 @@ namespace Rtx
     NormalSpreadPass::NormalSpreadPass(const Device& device)
         : mLayout(computeLayout<Shaders::NormalSpreadConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "normalspread.comp.spv", .mName = "normal spread" })
-        , mAlignment(
-              device.getPhysicalDevice().getProperties().mProperties2.properties.limits.minStorageBufferOffsetAlignment)
+        , mAlignment(device.getLogical()
+                  .getPhysicalDevice()
+                  .getProperties()
+                  .mProperties2.properties.limits.minStorageBufferOffsetAlignment)
     {
     }
 

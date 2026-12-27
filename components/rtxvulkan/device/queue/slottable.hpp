@@ -14,12 +14,12 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/containers/slots.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 
 #include "batch.hpp"
 #include "blockedbuffer.hpp"
+#include "commands.hpp"
 #include "frameslots.hpp"
 #include "growablebuffer.hpp"
 #include "uploads.hpp"
@@ -40,8 +40,8 @@ namespace Rtx
         /// @param slots how many frames may be in flight, and so how many copies there are.
         /// @param usage what the device does with the copies.
         /// @param name a literal, which every copy keeps (`GrowableBuffer`).
-        SlotTable(const Device& device, std::uint32_t slots, VkBufferUsageFlags usage, const char* name)
-            : mCopies(slots, [&](FrameSlot) { return GrowableBuffer(device, BufferKind::HostWritten, usage, name); })
+        SlotTable(const DeviceMakers makers, std::uint32_t slots, VkBufferUsageFlags usage, const char* name)
+            : mCopies(slots, [&](FrameSlot) { return GrowableBuffer(makers, BufferKind::HostWritten, usage, name); })
             , mOwed(slots)
         {
         }
@@ -157,9 +157,9 @@ namespace Rtx
         VkDeviceAddress addressFor(FrameSlot slot) const { return mCopies.at(slot).get().addressFor(); }
 
         /// Waits until nothing on the queue reads `slot`'s copy, ahead of the `sync` that writes it.
-        void finishReads(FrameSlot slot) const
+        void finishReads(CommandPool& pool, FrameSlot slot) const
         {
-            mCopies.at(slot).get().waitIdle("a submit still reading a table's copy");
+            pool.awaitRead(mCopies.at(slot).get().getReadStamp(), "a submit still reading a table's copy");
         }
 
         VkDeviceSize getBytes() const
@@ -211,9 +211,9 @@ namespace Rtx
     {
     public:
         /// @param slots how many copies a scene keeps; the rest as a copy's own (`BlockRun`).
-        SlotBlocks(const Device& device, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
+        SlotBlocks(const DeviceMakers makers, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
             VkBufferUsageFlags usage, std::string_view name)
-            : mCopies(slots, [&](FrameSlot) { return Blocks(device, blockSize, stride, usage, name); })
+            : mCopies(slots, [&](FrameSlot) { return Blocks(makers, blockSize, stride, usage, name); })
             , mOwed(slots)
         {
         }

@@ -6,7 +6,7 @@
 
 namespace Rtx
 {
-    std::size_t StagingRing::take(const Device& device, const VkDeviceSize bytes)
+    std::size_t StagingRing::take(const DeviceMakers makers, const VkDeviceSize bytes)
     {
         const std::optional<std::size_t> fits
             = bestFit(mSpare, [&](const std::size_t block) { return mBlocks[block].getSize(); }, bytes);
@@ -19,7 +19,7 @@ namespace Rtx
         }
 
         Buffer made = Buffer::staging(
-            device, std::max(bytes, sStagingBlock), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "staging block");
+            makers, std::max(bytes, sStagingBlock), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "staging block");
         mBytes += made.getSize();
         if (!mLetGo.empty())
         {

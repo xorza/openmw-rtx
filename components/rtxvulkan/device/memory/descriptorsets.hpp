@@ -11,7 +11,7 @@
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
 
     /// `count` descriptor sets of one layout and the pool they came out of, which is what frees
     /// them: a pool per owner, sized from the layout's own bindings, so a binding the layout grew
@@ -24,7 +24,7 @@ namespace Rtx
         /// @param bindings what `layout` was made from, which is what the pool is sized by.
         /// @param flags what the pool needs beyond a plain one: update-after-bind for a set written
         ///        while a command that bound it is on the queue.
-        DescriptorSets(const Device& device, std::span<const VkDescriptorSetLayoutBinding> bindings,
+        DescriptorSets(Graveyard& graveyard, std::span<const VkDescriptorSetLayoutBinding> bindings,
             VkDescriptorSetLayout layout, std::uint32_t count, VkDescriptorPoolCreateFlags flags = 0);
 
         VkDescriptorSet get(std::size_t index) const { return mSets[index]; }
@@ -38,5 +38,5 @@ namespace Rtx
 
     /// Writes `writes` into the sets they name, from the host and at once. Nothing where there are
     /// none, which Vulkan would take but a caller need not ask.
-    void updateSets(const Device& device, std::span<const VkWriteDescriptorSet> writes);
+    void updateSets(const LogicalDevice& device, std::span<const VkWriteDescriptorSet> writes);
 }

@@ -27,7 +27,6 @@
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
-#include <components/rtxvulkan/device/lifetime/owned.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx
@@ -44,7 +43,7 @@ namespace Rtx
             /// past that would make the leg that grows a blob one byte past it write off the end of its own buffer.
             Misc::ByteBuffer deviceBlob()
             {
-                const VkDevice device = getDevice().getHandle();
+                const VkDevice device = getDevice().getLogical().getHandle();
                 const VkPipelineCacheCreateInfo nothing{ .sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO,
                     .pNext = nullptr,
                     .flags = 0,
@@ -66,7 +65,7 @@ namespace Rtx
 
             const VkPhysicalDeviceProperties& deviceProperties()
             {
-                return getDevice().getPhysicalDevice().getProperties().mProperties2.properties;
+                return getDevice().getLogical().getPhysicalDevice().getProperties().mProperties2.properties;
             }
 
             /// What the cache directory holds, by name, sorted so a comparison is against a list and
@@ -112,7 +111,7 @@ namespace Rtx
 
             std::filesystem::file_time_type stamped;
             {
-                PipelineCache cache(getDevice().getHandle(), deviceProperties(),
+                PipelineCache cache(getDevice().getLogical().getHandle(), deviceProperties(),
                     PipelineCacheSpec{ .mDirectory = cacheDirectory }, getDevice().getShaders().mDigest);
                 ASSERT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
                 ASSERT_TRUE(filesIn(cacheDirectory).empty()) << "nothing on the disk before a save";
@@ -227,7 +226,7 @@ namespace Rtx
             const std::filesystem::path cacheDirectory = scratch / "cache";
             const VkPhysicalDeviceProperties& properties = deviceProperties();
             const auto made = [&] {
-                return PipelineCache(getDevice().getHandle(), properties,
+                return PipelineCache(getDevice().getLogical().getHandle(), properties,
                     PipelineCacheSpec{ .mDirectory = cacheDirectory }, getDevice().getShaders().mDigest);
             };
 
@@ -303,7 +302,7 @@ namespace Rtx
             const Misc::DigestWords edited{ shaders[0], shaders[1] ^ 1 };
 
             const auto only = [&](const Misc::DigestWords& digest) {
-                const PipelineCache cache(getDevice().getHandle(), deviceProperties(),
+                const PipelineCache cache(getDevice().getLogical().getHandle(), deviceProperties(),
                     PipelineCacheSpec{ .mDirectory = cacheDirectory }, digest);
                 EXPECT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
             };
@@ -367,7 +366,8 @@ namespace Rtx
             // **And no directory is no cache object**, `PipelineCacheSpec::mDirectory`: a
             // measuring process shares nothing between its compiles, not even an empty object the
             // driver would fill as they run.
-            const PipelineCache none(getDevice().getHandle(), deviceProperties(), PipelineCacheSpec{}, shaders);
+            const PipelineCache none(
+                getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{}, shaders);
             EXPECT_EQ(none.getHandle(), VK_NULL_HANDLE) << "a spec with no directory made a cache object";
             EXPECT_EQ(filesIn(cacheDirectory).size(), 6u) << "a spec with no directory touched the directory";
         }

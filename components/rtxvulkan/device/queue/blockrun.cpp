@@ -5,26 +5,24 @@
 
 #include <components/rtx/common/align.hpp>
 #include <components/rtxvulkan/device/bringup/requirements.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/memory/memory.hpp>
 
 #include "batch.hpp"
 #include "uploads.hpp"
 
 namespace Rtx
 {
-    BlockRun::BlockRun(const Device& device, const std::uint32_t blockSize, const std::uint32_t stride,
+    BlockRun::BlockRun(const DeviceMakers makers, const std::uint32_t blockSize, const std::uint32_t stride,
         const VkBufferUsageFlags usage, const std::string_view name)
-        : mDevice(&device)
+        : mMakers(makers)
         // A shader reaches a block through a pointer out of the table, and a buffer only has an
         // address if it was created saying so. `TRANSFER_DST` because a block is filled and written
         // by the device rather than by the host: `writeAt` says why.
         , mUsage(usage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT)
         , mBlockSize(blockSize)
         , mStride(stride)
-        , mOwed(device.getMemory())
+        , mOwed(makers.getMemory())
     {
         assert(blockSize > 0 && stride > 0);
         mOwed.set(getBlockBytes());
@@ -49,7 +47,7 @@ namespace Rtx
             if constexpr (sDebugNames)
                 name = mName + " " + std::to_string(mBlocks.size());
 
-            Buffer made = Buffer::deviceLocal(*mDevice, getBlockBytes(), mUsage, name);
+            Buffer made = Buffer::deviceLocal(mMakers, getBlockBytes(), mUsage, name);
 
             // Zeroed at birth, not left as the allocator found it: a block is longer than what is put in
             // it and holds gaps between the runs handed out, which a picture must not depend on.

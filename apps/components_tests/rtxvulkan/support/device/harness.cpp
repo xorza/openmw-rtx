@@ -69,8 +69,8 @@ namespace Rtx::Testing
             if (census == nullptr)
                 return stores;
 
-            const Buffer copied = Buffer::readBack(
-                device, NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "uncounted not-finite stores");
+            const Buffer copied = Buffer::readBack(device.getMakers(), NotFiniteCensus::sBytes,
+                VK_BUFFER_USAGE_TRANSFER_DST_BIT, "uncounted not-finite stores");
             device.getPool().submitAndWait([&](const VkCommandBuffer commands) {
                 census->record(commands, copied);
                 copied.orderForHostRead(commands);

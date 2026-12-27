@@ -5,12 +5,12 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
 #include <components/rtxvulkan/device/memory/owedgrowth.hpp>
 
 namespace Rtx
 {
     class Batch;
-    class Device;
 
     /// **What a buffer that grows with its batch is made at for a batch that needs `needed`**, where it holds `held`
     /// (`docs/architecture.md`, "Device memory is made off the frame where it can be kept"): `held` where that holds
@@ -51,7 +51,7 @@ namespace Rtx
 
         /// @param name kept, and named again on every buffer a growth makes, so it lives as long as
         ///        this does: a literal, which is what every caller passes.
-        GrowableBuffer(const Device& device, BufferKind kind, VkBufferUsageFlags usage, const char* name,
+        GrowableBuffer(DeviceMakers makers, BufferKind kind, VkBufferUsageFlags usage, const char* name,
             Growth growth = Doubling{});
 
         /// **Makes room for `bytes`, by its own growth**, and never leaves the buffer holding nothing: an empty one
@@ -73,7 +73,7 @@ namespace Rtx
         Buffer& get() { return mBuffer; }
 
     private:
-        const Device* mDevice;
+        DeviceMakers mMakers;
         BufferKind mKind;
         VkBufferUsageFlags mUsage;
         const char* mName;

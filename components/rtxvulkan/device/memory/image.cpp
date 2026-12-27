@@ -5,8 +5,7 @@
 #include <cstdint>
 
 #include <components/rtxvulkan/device/bringup/formats.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 #include "barriers.hpp"
 #include "buffer.hpp"
@@ -75,27 +74,27 @@ namespace Rtx
         };
     }
 
-    Image::Image(
-        const MemoryUse use, const Device& device, const ImageDescription& description, const std::string_view name)
-        : Image(Unbound{}, device, description, name)
+    Image::Image(const MemoryUse use, const DeviceMakers makers, const ImageDescription& description,
+        const std::string_view name)
+        : Image(Unbound{}, makers.getGraveyard(), description, name)
     {
-        mMemory = device.getMemory().take(mHandle.get(), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use, name);
-        bind(mMemory.getHandle(), mMemory.getOffset(), name);
+        mMemory = makers.getMemory().take(mHandle.get(), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use, name);
+        bind(makers.getGraveyard(), mMemory.getHandle(), mMemory.getOffset(), name);
     }
 
-    Image::Image(const Device& device, const ImageDescription& description, const DeviceMemory& memory,
+    Image::Image(Graveyard& graveyard, const ImageDescription& description, const DeviceMemory& memory,
         const VkDeviceSize offset, const std::string_view name)
-        : Image(Unbound{}, device, description, name)
+        : Image(Unbound{}, graveyard, description, name)
     {
-        bind(memory.getHandle(), memory.getOffset() + offset, name);
+        bind(graveyard, memory.getHandle(), memory.getOffset() + offset, name);
     }
 
-    VkDeviceSize Image::bytesFor(const Device& device, const ImageDescription& description)
+    VkDeviceSize Image::bytesFor(const LogicalDevice& device, const ImageDescription& description)
     {
         return requirementsFor(device, description).size;
     }
 
-    VkMemoryRequirements Image::requirementsFor(const Device& device, const ImageDescription& description)
+    VkMemoryRequirements Image::requirementsFor(const LogicalDevice& device, const ImageDescription& description)
     {
         const ImageCreate create(description);
         const VkDeviceImageMemoryRequirements asked{
@@ -111,18 +110,18 @@ namespace Rtx
         return requirements.memoryRequirements;
     }
 
-    Image::Image(Unbound, const Device& device, const ImageDescription& description, std::string_view name)
-        : mDevice(&device)
-        , mDescription(description)
+    Image::Image(Unbound, Graveyard& graveyard, const ImageDescription& description, std::string_view name)
+        : mDescription(description)
     {
         const ImageCreate create(description);
-        mHandle = Owned<VkImage, vkDestroyImage>::make(device, vkCreateImage, create.get(), "vkCreateImage");
-        device.setName(mHandle.get(), name);
+        mHandle = Owned<VkImage, vkDestroyImage>::make(graveyard, vkCreateImage, create.get(), "vkCreateImage");
+        graveyard.getDevice().setName(mHandle.get(), name);
     }
 
-    void Image::bind(const VkDeviceMemory memory, const VkDeviceSize offset, std::string_view name)
+    void Image::bind(
+        Graveyard& graveyard, const VkDeviceMemory memory, const VkDeviceSize offset, std::string_view name)
     {
-        const Device& device = *mDevice;
+        const LogicalDevice& device = graveyard.getDevice();
         const bool volume = mDescription->mDepth > 1;
         const bool twoFormats = mDescription->mStorageFormat != VK_FORMAT_UNDEFINED
             && mDescription->mStorageFormat != mDescription->mFormat;
@@ -144,7 +143,7 @@ namespace Rtx
             .components = {},
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 },
         };
-        mView = Owned<VkImageView, vkDestroyImageView>::make(device, vkCreateImageView, view, "vkCreateImageView");
+        mView = Owned<VkImageView, vkDestroyImageView>::make(graveyard, vkCreateImageView, view, "vkCreateImageView");
 
         // Only where something will write through them. A storage descriptor is what these views
         // exist for, and an image without the usage bit can have none — a chain that is only ever
@@ -159,8 +158,8 @@ namespace Rtx
                 one.format = twoFormats ? mDescription->mStorageFormat : mDescription->mFormat;
                 one.subresourceRange.baseMipLevel = level;
                 one.subresourceRange.levelCount = 1;
-                mLevelViews[level]
-                    = Owned<VkImageView, vkDestroyImageView>::make(device, vkCreateImageView, one, "vkCreateImageView");
+                mLevelViews[level] = Owned<VkImageView, vkDestroyImageView>::make(
+                    graveyard, vkCreateImageView, one, "vkCreateImageView");
                 device.setName(mLevelViews[level].get(), name);
                 mLevelViewCount = level + 1;
             }

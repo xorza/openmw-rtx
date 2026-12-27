@@ -125,7 +125,7 @@ namespace Rtx
             {
                 if (!mPresenting.has_value())
                     return;
-                mPresenting->mDevice->waitIdle();
+                mPresenting->mDevice->getPool().waitIdle();
                 if (ValidationLog* log = mPresenting->mInstance->getValidationLog(); log != nullptr)
                 {
                     std::vector<std::string> raised;

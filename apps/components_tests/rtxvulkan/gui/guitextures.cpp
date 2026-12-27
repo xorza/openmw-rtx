@@ -41,7 +41,6 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
 #include <components/rtxvulkan/gui/guitextures.hpp>
@@ -287,7 +286,7 @@ namespace Rtx
         /// the device's texture side. The side itself is made.
         TEST_F(RtxGuiDrawTest, aSizeNoImageTakesIsRefused)
         {
-            const std::uint32_t side = mProbe.getDevice().getPhysicalDevice().getTextureSide();
+            const std::uint32_t side = mProbe.getDevice().getLogical().getPhysicalDevice().getTextureSide();
 
             EXPECT_TRUE(addGuiTexture(0, 4).isNone()) << "no width";
             EXPECT_TRUE(addGuiTexture(4, 0).isNone()) << "no height";
@@ -591,8 +590,8 @@ namespace Rtx
                     PictureTracer::shapeAt(VkExtent2D{ width, height }, radiance, mProbe.getTracePasses().mMasks));
             };
 
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
             const VkExtent2D room = mProbe.getPictureRoom();
             const std::uint32_t wider = room.width + 16;
             const VkDeviceSize reserve = budget.getFrameReserve();
@@ -604,8 +603,8 @@ namespace Rtx
             const VkDeviceSize grownBy = chainAt(wider, room.height) - chainAt(room.width, room.height);
             EXPECT_EQ(budget.getFrameReserve() - reserve, grownBy)
                 << "the reserve did not grow by the chain at the wider room";
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
             EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame) - held, grownBy)
                 << "the room was counted and not made, or made and not counted";
 

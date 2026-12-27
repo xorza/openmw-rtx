@@ -81,7 +81,7 @@ namespace Rtx
         , mColumnsPipeline(
               device, { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "wave columns" })
         , mMips(device)
-        , mSampler(makeContentSampler(device, "wave"))
+        , mSampler(makeContentSampler(device.getGraveyard(), "wave"))
         , mTwiddles(uploadTwiddles(device))
     {
         constexpr VkImageUsageFlags usage
@@ -92,7 +92,7 @@ namespace Rtx
             Tile& tile = mTiles[index];
             const std::uint32_t grid = gridOf(index);
 
-            tile.mField = Buffer::deviceLocal(mDevice, fieldOf(sWaveTiles[index].mGrid) * 2 * sizeof(float),
+            tile.mField = Buffer::deviceLocal(mDevice.getMakers(), fieldOf(sWaveTiles[index].mGrid) * 2 * sizeof(float),
                 VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("field", index));
 
             const ImageDescription image{ .mWidth = grid,
@@ -100,8 +100,8 @@ namespace Rtx
                 .mFormat = toVulkanFormat(WAVE_TILE_FORMAT),
                 .mUsage = usage,
                 .mMipLevels = sWaveTiles[index].levels() };
-            tile.mSurface = Image(MemoryUse::Essential, mDevice, image, tileName("surface", index));
-            tile.mCurvature = Image(MemoryUse::Essential, mDevice, image, tileName("curvature", index));
+            tile.mSurface = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("surface", index));
+            tile.mCurvature = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("curvature", index));
         }
 
         describe(mSea);

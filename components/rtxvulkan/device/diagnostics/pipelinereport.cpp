@@ -12,8 +12,7 @@
 #include <vector>
 
 #include <components/debug/debuglog.hpp>
-#include <components/rtxvulkan/device/bringup/result.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 #include "pipelinecode.hpp"
 #include "pipelinetally.hpp"
@@ -108,7 +107,7 @@ namespace Rtx
         return line;
     }
 
-    PipelineReport::PipelineReport(const Device& device, const std::filesystem::path& codeFolder)
+    PipelineReport::PipelineReport(const LogicalDevice& device, const std::filesystem::path& codeFolder)
         : mDevice(device)
         , mCode(codeFolder.empty() ? nullptr : std::make_unique<PipelineCodeFolder>(codeFolder))
         , mTally(std::make_unique<PipelineTally>(

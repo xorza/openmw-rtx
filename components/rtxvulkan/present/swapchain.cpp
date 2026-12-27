@@ -123,8 +123,8 @@ namespace Rtx
         , mSurface(surface)
         , mVerticalSync(verticalSync)
     {
-        const VkPhysicalDevice physical = device.getPhysicalDevice().getHandle();
-        const std::optional<bool> presents = surface.supports(physical, device.getQueueFamily());
+        const VkPhysicalDevice physical = device.getLogical().getPhysicalDevice().getHandle();
+        const std::optional<bool> presents = surface.supports(physical, device.getLogical().getQueueFamily());
         Crash::contract(presents.value_or(true),
             "a device chosen for a queue that does not present to its window (`PhysicalDevice::select`)");
 
@@ -136,7 +136,7 @@ namespace Rtx
     {
         const Crash::NoteScope noted("making the swapchain at {}x{}", extent.width, extent.height);
         const std::optional<VkSurfaceCapabilitiesKHR> asked
-            = mSurface.getCapabilities(mDevice.getPhysicalDevice().getHandle());
+            = mSurface.getCapabilities(mDevice.getLogical().getPhysicalDevice().getHandle());
         if (!asked.has_value())
             return false;
         const VkSurfaceCapabilitiesKHR& capabilities = *asked;
@@ -193,7 +193,7 @@ namespace Rtx
             .oldSwapchain = VK_NULL_HANDLE,
         };
         VkSwapchainKHR made = VK_NULL_HANDLE;
-        const VkResult result = vkCreateSwapchainKHR(mDevice.getHandle(), &create, nullptr, &made);
+        const VkResult result = vkCreateSwapchainKHR(mDevice.getLogical().getHandle(), &create, nullptr, &made);
         if (result == VK_ERROR_SURFACE_LOST_KHR)
             return false;
         // A session with no desktop is the cause, not the format the driver names: an AMD driver answers
@@ -204,24 +204,26 @@ namespace Rtx
                             "desktop to present to, as a service's does, an SSH server's among "
                             "them; start it in the signed-in user's session",
                     resultName(result)));
-        checkVk(mDevice, result, "vkCreateSwapchainKHR");
-        mHandle = Immediate<VkSwapchainKHR, vkDestroySwapchainKHR>(mDevice.getHandle(), made);
+        checkVk(mDevice.getLogical(), result, "vkCreateSwapchainKHR");
+        mHandle = Immediate<VkSwapchainKHR, vkDestroySwapchainKHR>(mDevice.getLogical().getHandle(), made);
         mIds = PresentIds();
 
-        mImages = enumerateVk<VkImage>(mDevice, "vkGetSwapchainImagesKHR", [&](std::uint32_t* count, VkImage* into) {
-            return vkGetSwapchainImagesKHR(mDevice.getHandle(), mHandle.get(), count, into);
-        });
+        mImages = enumerateVk<VkImage>(
+            mDevice.getLogical(), "vkGetSwapchainImagesKHR", [&](std::uint32_t* count, VkImage* into) {
+                return vkGetSwapchainImagesKHR(mDevice.getLogical().getHandle(), mHandle.get(), count, into);
+            });
 
         // **A line a swapchain**, so a log that ends in a present names the one it was made on.
         Log(Debug::Info) << std::format("Swapchain, {}: {}x{}, {} images, {}, {}, present fences {}, present wait {}",
             why, mExtent.width, mExtent.height, mImages.size(), describeFormat(mFormat), nameOf(mPresentMode),
-            mDevice.hasPresentFences() ? "on" : "off", mDevice.hasPresentWait() ? "on" : "off");
+            mDevice.getLogical().hasPresentFences() ? "on" : "off",
+            mDevice.getLogical().hasPresentWait() ? "on" : "off");
         return true;
     }
 
     bool Swapchain::choose()
     {
-        const VkPhysicalDevice physical = mDevice.getPhysicalDevice().getHandle();
+        const VkPhysicalDevice physical = mDevice.getLogical().getPhysicalDevice().getHandle();
         const std::optional<std::vector<VkSurfaceFormatKHR>> formats = mSurface.getFormats(physical);
         std::optional<std::vector<VkPresentModeKHR>> modes = mSurface.getPresentModes(physical);
         if (!formats.has_value() || !modes.has_value())
@@ -279,7 +281,7 @@ namespace Rtx
         // stops handing images back is indistinguishable from one that is merely slow, and both
         // `VK_TIMEOUT` and `VK_NOT_READY` are success codes of an acquire.
         const VkResult result = vkAcquireNextImageKHR(
-            mDevice.getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index);
+            mDevice.getLogical().getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index);
 
         switch (result)
         {
@@ -296,7 +298,7 @@ namespace Rtx
             case VK_ERROR_SURFACE_LOST_KHR:
                 return Acquired::Lost;
             default:
-                checkVk(mDevice, result, "vkAcquireNextImageKHR");
+                checkVk(mDevice.getLogical(), result, "vkAcquireNextImageKHR");
                 return Acquired::Image;
         }
     }
@@ -322,7 +324,7 @@ namespace Rtx
         const VkSwapchainKHR presenting = mHandle.get();
         const VkPresentInfoKHR present{
             .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
-            .pNext = mDevice.hasPresentWait() ? static_cast<const void*>(&identified) : identified.pNext,
+            .pNext = mDevice.getLogical().hasPresentWait() ? static_cast<const void*>(&identified) : identified.pNext,
             .waitSemaphoreCount = 1,
             .pWaitSemaphores = &finished,
             .swapchainCount = 1,
@@ -331,7 +333,7 @@ namespace Rtx
             .pResults = nullptr,
         };
 
-        const VkResult result = vkQueuePresentKHR(mDevice.getQueue(), &present);
+        const VkResult result = vkQueuePresentKHR(mDevice.getLogical().getQueue(), &present);
         if (presented != nullptr)
             presented->answered(result);
         if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)
@@ -343,7 +345,7 @@ namespace Rtx
         if (result == VK_ERROR_SURFACE_LOST_KHR)
             return Presented::Lost;
 
-        checkVk(mDevice, result, "vkQueuePresentKHR");
+        checkVk(mDevice.getLogical(), result, "vkQueuePresentKHR");
         return Presented::Shown;
     }
 
@@ -351,7 +353,7 @@ namespace Rtx
     {
         const bool refreshed
             = mPresentMode == VK_PRESENT_MODE_FIFO_KHR || mPresentMode == VK_PRESENT_MODE_FIFO_RELAXED_KHR;
-        if (!mDevice.hasPresentWait() || !refreshed || !isMade())
+        if (!mDevice.getLogical().hasPresentWait() || !refreshed || !isMade())
             return;
 
         const std::optional<std::uint64_t> awaited = mIds.takeAwaited();
@@ -360,17 +362,18 @@ namespace Rtx
 
         // A swapchain the surface outgrew or lost is the next present's to report, which the
         // presenter rebuilds from; a wait that ran out lets the frame go on.
-        const VkResult result = vkWaitForPresentKHR(mDevice.getHandle(), mHandle.get(), *awaited, sPresentPatienceNs);
+        const VkResult result
+            = vkWaitForPresentKHR(mDevice.getLogical().getHandle(), mHandle.get(), *awaited, sPresentPatienceNs);
         if (result == VK_SUCCESS || result == VK_TIMEOUT || result == VK_SUBOPTIMAL_KHR
             || result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_ERROR_SURFACE_LOST_KHR)
             return;
-        checkVk(mDevice, result, "vkWaitForPresentKHR");
+        checkVk(mDevice.getLogical(), result, "vkWaitForPresentKHR");
     }
 
     SurfaceState Swapchain::getSurfaceState() const
     {
         const std::optional<VkSurfaceCapabilitiesKHR> capabilities
-            = mSurface.getCapabilities(mDevice.getPhysicalDevice().getHandle());
+            = mSurface.getCapabilities(mDevice.getLogical().getPhysicalDevice().getHandle());
         if (!capabilities.has_value())
             return SurfaceState::Lost;
         return hasNoExtent(capabilities->currentExtent) ? SurfaceState::Hidden : SurfaceState::Shown;

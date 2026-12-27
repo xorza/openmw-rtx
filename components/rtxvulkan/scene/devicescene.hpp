@@ -30,6 +30,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class ContentArena;
     class Device;
@@ -91,7 +92,7 @@ namespace Rtx
 
         /// Waits until nothing on the queue reads or writes `slot`'s copy of any table a placement
         /// writes from the host. Asked of each table, which carries the value itself.
-        void finishReads(FrameSlot slot) const;
+        void finishReads(CommandPool& pool, FrameSlot slot) const;
 
         /// Which copy of the tables the last placement wrote — what a trace of this scene reads,
         /// and the copy the next placement leaves alone. A placement's parity and not a frame's,

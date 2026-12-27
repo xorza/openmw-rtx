@@ -29,7 +29,6 @@
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/lifetime/timeline.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
@@ -141,9 +140,9 @@ namespace Rtx
 
                 Baked baked;
                 if (albedo.has_value())
-                    readImage(getDevice(), *albedo, VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
+                    readImage(getDevice().getPool(), *albedo, VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
                 if (gloss.has_value())
-                    readImage(getDevice(), *gloss, VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
+                    readImage(getDevice().getPool(), *gloss, VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
                 return baked;
             }
 

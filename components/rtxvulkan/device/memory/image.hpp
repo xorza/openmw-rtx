@@ -16,6 +16,7 @@
 #include <components/rtx/containers/emptying.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
+#include "devicemakers.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
 
@@ -23,7 +24,7 @@ namespace Rtx
 {
     class Barriers;
     class Buffer;
-    class Device;
+    class LogicalDevice;
 
     /// What an image is, apart from its memory and its name, as the constructors take it: what
     /// making one and asking what one takes (`Image::bytesFor`) both read, so an owner that
@@ -64,20 +65,20 @@ namespace Rtx
         /// @param use the frame's targets or other essential memory, which is never refused.
         /// @param name what a capture and a validation message call this image and its view.
         ///        Required, so a report naming one says which it was.
-        Image(MemoryUse use, const Device& device, const ImageDescription& description, std::string_view name);
+        Image(MemoryUse use, DeviceMakers makers, const ImageDescription& description, std::string_view name);
 
         /// An image bound at `offset` into `memory`, which it does not own and which outlives it: one
         /// an arena places (`ImageArena`), in memory other images share.
-        Image(const Device& device, const ImageDescription& description, const DeviceMemory& memory,
+        Image(Graveyard& graveyard, const ImageDescription& description, const DeviceMemory& memory,
             VkDeviceSize offset, std::string_view name);
 
         /// What an image `description` describes takes of the device's memory, without making one:
         /// the size the allocator holds for it once it is made.
-        static VkDeviceSize bytesFor(const Device& device, const ImageDescription& description);
+        static VkDeviceSize bytesFor(const LogicalDevice& device, const ImageDescription& description);
 
         /// The same, whole: the size, the alignment and the memory types an image of `description`
         /// asks, which an arena places it by.
-        static VkMemoryRequirements requirementsFor(const Device& device, const ImageDescription& description);
+        static VkMemoryRequirements requirementsFor(const LogicalDevice& device, const ImageDescription& description);
 
         /// What the image was made as, which an image made again to stand in its place is made of.
         const ImageDescription& getDescription() const { return mDescription; }
@@ -177,13 +178,11 @@ namespace Rtx
         struct Unbound
         {
         };
-        Image(Unbound, const Device& device, const ImageDescription& description, std::string_view name);
+        Image(Unbound, Graveyard& graveyard, const ImageDescription& description, std::string_view name);
 
         /// Binds the image at `offset` into `memory` and makes the views, which is the rest of what
         /// a constructor does.
-        void bind(VkDeviceMemory memory, VkDeviceSize offset, std::string_view name);
-
-        Emptying<const Device*> mDevice;
+        void bind(Graveyard& graveyard, VkDeviceMemory memory, VkDeviceSize offset, std::string_view name);
 
         /// Declared before the handle and the handle before the views, so the views are buried
         /// first and the memory last as the image goes.

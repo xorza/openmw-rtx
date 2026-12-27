@@ -4,8 +4,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/devicemakers.hpp>
 
 namespace Rtx
 {
@@ -19,7 +19,7 @@ namespace Rtx
         /// @param write the device's `vkCmdWriteBufferMarkerAMD`.
         /// @param uncached whether `VK_AMD_device_coherent_memory` was enabled, and so the words go
         ///        in memory no cache of the device's holds (`BufferKind::Markers`).
-        BufferMarkers(const Device& device, PFN_vkCmdWriteBufferMarkerAMD write, bool uncached);
+        BufferMarkers(DeviceMakers makers, PFN_vkCmdWriteBufferMarkerAMD write, bool uncached);
 
         /// Marks the queue's progress with `marker`, both words.
         void mark(VkCommandBuffer commands, std::uint32_t marker);

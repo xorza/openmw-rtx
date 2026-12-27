@@ -1,24 +1,25 @@
 #pragma once
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
-#include <variant>
+
+#include <vulkan/vulkan_core.h>
 
 #include <components/rtx/containers/retiring.hpp>
-#include <components/rtxvulkan/device/memory/memory.hpp>
-
-#include "owned.hpp"
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
+    class Timeline;
 
-    /// Where every device object ends: each handle and each range of memory a submit may still read is
-    /// held here until the timeline says that submit has run. `Owned`, `DeviceMemory` and
-    /// `AccelerationStructure` bury themselves as they go, so an assignment that replaces a table and a
-    /// destructor that lets a scene go are both safe while a frame in flight reads what they replace.
+    /// Ends one handle of `device`'s, given as its 64 bits.
+    using EndHandle = void (*)(VkDevice device, std::uint64_t handle);
+
+    /// Where every handle ends: each a submit may still read is held here until the timeline says that submit has
+    /// run. `Owned` buries what it holds as it goes, so an assignment that replaces a table and a destructor that lets
+    /// a scene go are both safe while a frame in flight reads what they replace. The memory a handle is bound to waits
+    /// in its allocator (`MemoryAllocator::collect`), which a wait collects after this.
     ///
     /// **One for the queue, and each burial is stamped with the value of the next submit** — after every
     /// submit already made, and the one a deferred batch rides — so an object cannot be freed before its
@@ -26,31 +27,32 @@ namespace Rtx
     /// a burial in the wrong one was a device lost with an invalid read.
     ///
     /// **One queue in burial order, and burial order is free order**: the stamps never fall, so a wait lets
-    /// go of a prefix, and what an owner's destructor buried first ends first — a structure before its
-    /// storage, a view before its image, a handle before the memory bound to it. **Any thread may bury**,
-    /// because a pipeline a compiling thread fails to finish ends on that thread; only the device's own
+    /// go of a prefix, and what an owner's destructor buried first ends first — a view before its image. **Any thread
+    /// may bury**, because a pipeline a compiling thread fails to finish ends on that thread; only the device's own
     /// thread collects.
     class Graveyard
     {
     public:
-        explicit Graveyard(const Device& device);
+        Graveyard(const LogicalDevice& device, const Timeline& timeline);
         ~Graveyard();
+
+        Graveyard(const Graveyard&) = delete;
+        Graveyard& operator=(const Graveyard&) = delete;
+
+        const LogicalDevice& getDevice() const { return mDevice; }
+        const Timeline& getTimeline() const { return mTimeline; }
 
         /// Ends `handle` with `end` once every submit made so far and the next has run.
         void bury(EndHandle end, std::uint64_t handle);
 
-        /// Gives `memory` back once every submit made so far and the next has run: what a
-        /// `DeviceMemory` does as it goes.
-        void bury(DeviceMemory&& memory);
-
-        /// Ends what the timeline has been seen to pass. Asked by the device after every wait,
+        /// Ends what the timeline has been seen to pass. Asked by the pool after every wait,
         /// which is where what the timeline knows changes, and by nothing else.
         void collect();
 
         /// Ends everything held, a burial stamped for a submit nobody has made included: for a queue
         /// nothing is on and nothing is recorded for (a drain, the teardown). The timeline idle is asserted
         /// rather than trusted, as the same call one wait too early destroys an object under a submit;
-        /// that nothing is recorded is the caller's, through `Device::collectIdle`.
+        /// that nothing is recorded is the caller's, through `CommandPool::collectIdle`.
         void collectIdle();
 
         // Read by the tests and by nothing else.
@@ -64,17 +66,15 @@ namespace Rtx
             std::uint64_t mHandle = 0;
         };
 
-        /// A handle or a range of memory: one buried thing.
-        using Burial = std::variant<BuriedHandle, DeviceMemory>;
-
         /// Ends everything stamped at or below `finished`, in the order it was buried.
         void freeThrough(std::uint64_t finished);
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
+        const Timeline& mTimeline;
 
         /// Guards `mHeld`, for the burials a compiling thread makes.
         mutable std::mutex mLock;
 
-        Retiring<Burial> mHeld;
+        Retiring<BuriedHandle> mHeld;
     };
 }

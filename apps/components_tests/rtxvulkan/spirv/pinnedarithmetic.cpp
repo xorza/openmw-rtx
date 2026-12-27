@@ -219,8 +219,8 @@ namespace Rtx
             const std::vector<Shaders::PinningCase> cases = makeCases();
             const Buffer source = Testing::hostWritten(
                 pool, std::span<const Shaders::PinningCase>(cases), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-            const Buffer written = Buffer::readBack(
-                device, sizeof(float) * sCount * Shaders::PINNING_RESULTS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer written = Buffer::readBack(device.getMakers(),
+                sizeof(float) * sCount * Shaders::PINNING_RESULTS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             DescriptorWrites writes(pipeline);
             writes.buffer(Shaders::PINNING_BIND_CASES, VkDescriptorBufferInfo{ source.getHandle(), 0, VK_WHOLE_SIZE });

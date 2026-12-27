@@ -18,7 +18,6 @@ namespace Rtx::Testing
 
 namespace Rtx
 {
-    class Device;
     class NotFinite;
 
     /// **The device's census of stores that were not finite** — `Shaders::Census`, which every
@@ -38,8 +37,8 @@ namespace Rtx
     public:
         static constexpr VkDeviceSize sBytes = sizeof(Shaders::Census);
 
-        /// @param shaders every module a pipeline on `device` is made from.
-        NotFiniteCensus(const Device& device, const ShaderSet& shaders);
+        /// @param shaders every module a pipeline on the device is made from.
+        NotFiniteCensus(DeviceMakers makers, const ShaderSet& shaders);
 
         /// The word of a stage built from `module`, one of the device's shaders, which it is
         /// specialized with (`SPEC_CENSUS_KERNEL`). Throws `InputError` for a module the set does

@@ -258,8 +258,8 @@ namespace Rtx
     inline constexpr std::uint32_t sSharedMemoryFloor = 28672;
 
     /// Every option, in the order of `DeviceOption`. Reported by `openmw-rtxtool info`, so it is
-    /// visible which a device offers; `Device`'s constructor takes each it can and keeps what the
-    /// frame asks of them (`Device::hasPresentFences`).
+    /// visible which a device offers; `LogicalDevice`'s constructor takes each it can, and says which
+    /// (`LogicalDevice::has`).
     std::span<const OptionalExtensions> getOptionalExtensions();
 
     /// Takes out of `taken` every option a need of which is neither `given` nor an extension of an

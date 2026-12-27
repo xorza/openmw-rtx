@@ -331,7 +331,7 @@ namespace Rtx
                 .mMatch = [](std::string_view code) { return spelled(code, "checkVkWithoutDevice("); },
                 .mExample = "checkVkWithoutDevice(vkQueueWaitIdle(queue), \"wait\");",
                 .mAllowedFiles = { "result.hpp", "result.cpp", "handled.hpp", "instance.cpp", "physicaldevice.cpp",
-                    "device.cpp", "surface.cpp", "zonecounters.cpp" },
+                    "logicaldevice.cpp", "surface.cpp", "zonecounters.cpp" },
                 .mFix = "hand `checkVk` the device, whose loss it would otherwise throw rather than report" },
             /// **A scene slot a renderer hands out is held by `Rtx::ViewScene`**, which gives it back. A take in a
             /// constructor and a drop in a destructor are two classes and a throw apart: a constructor that unwinds

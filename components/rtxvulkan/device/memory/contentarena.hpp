@@ -13,12 +13,11 @@
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 #include "chunksupply.hpp"
+#include "devicemakers.hpp"
 #include "memory.hpp"
 
 namespace Rtx
 {
-    class Device;
-
     /// **The device memory content stands in** (`docs/architecture.md`, "Device memory"): blocks of the memory types
     /// the core knows as arenas, made and freed on the supply's thread and named by the core's ledger, which says what
     /// stands where. The arena maps a block to its memory and decides nothing; what its blocks come to is the
@@ -28,7 +27,7 @@ namespace Rtx
     public:
         /// Reads the memory type an image of a texture and a structure's buffer stand in, which each is the lowest of
         /// video memory alone that the device places such a resource in.
-        ContentArena(const Device& device, MemoryAllocator& allocator);
+        explicit ContentArena(DeviceMakers makers);
 
         ContentArena(const ContentArena&) = delete;
         ContentArena& operator=(const ContentArena&) = delete;
@@ -72,7 +71,7 @@ namespace Rtx
         /// and touches nothing here.
         OwnedBy mThread;
 
-        const Device& mDevice;
+        Graveyard& mGraveyard;
         ChunkSupply mSupply;
         std::array<ArenaIndex, sSlotKindCount> mArenaOf{};
         RowVector<std::optional<Block>, BlockIndex> mBlocks;

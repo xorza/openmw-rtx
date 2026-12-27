@@ -23,11 +23,11 @@ namespace Rtx
     SunGlarePass::SunGlarePass(const Device& device)
         : mLayout(computeLayout<Shaders::SunGlareConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "sunglare.comp.spv", .mName = "sun glare" })
-        , mCounts(Buffer::deviceLocal(device, sizeof(Shaders::SunGlareCount),
+        , mCounts(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::SunGlareCount),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "sun glare counts"))
-        , mShare(Buffer::deviceLocal(device, sizeof(float),
+        , mShare(Buffer::deviceLocal(device.getMakers(), sizeof(float),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "sun glare share"))
-        , mNoShare(Buffer::deviceLocal(device, sizeof(float),
+        , mNoShare(Buffer::deviceLocal(device.getMakers(), sizeof(float),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "no sun glare"))
     {
         // Written once, before any frame, into video memory, as everything written once is.

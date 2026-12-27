@@ -71,7 +71,7 @@ namespace Rtx
                 {
                     const std::uint32_t across = std::max(map.mWidth / 2, 1u);
                     const std::uint32_t down = std::max(map.mHeight / 2, 1u);
-                    const Image& spread = spreads.emplace_back(MemoryUse::Essential, device,
+                    const Image& spread = spreads.emplace_back(MemoryUse::Essential, device.getMakers(),
                         ImageDescription{ .mWidth = across,
                             .mHeight = down,
                             .mFormat = VK_FORMAT_R8_UNORM,
@@ -79,7 +79,7 @@ namespace Rtx
                             = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                             .mMipLevels = levelsTo1x1(across, down) },
                         "normal spread test spread");
-                    const Image& image = images.emplace_back(MemoryUse::Essential, device,
+                    const Image& image = images.emplace_back(MemoryUse::Essential, device.getMakers(),
                         ImageDescription{ .mWidth = map.mWidth,
                             .mHeight = map.mHeight,
                             .mFormat = map.mFormat,
@@ -97,11 +97,13 @@ namespace Rtx
                 {
                     std::vector<std::vector<std::uint8_t>>& levels = read.mLevels.emplace_back(spread.getMipLevels());
                     for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level)
-                        readImage(getDevice(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                        readImage(getDevice().getPool(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                            levels[level], level);
                 }
 
                 const Buffer& means = arrival.getMeans();
-                const Buffer copy = Buffer::readBack(device, means.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+                const Buffer copy
+                    = Buffer::readBack(device.getMakers(), means.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
                     const VkBufferCopy whole{ .srcOffset = 0, .dstOffset = 0, .size = means.getSize() };
                     vkCmdCopyBuffer(commands, means.getHandle(), copy.getHandle(), 1, &whole);

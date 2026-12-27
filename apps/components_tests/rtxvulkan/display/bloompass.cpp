@@ -36,7 +36,7 @@ namespace Rtx
         void paint(CommandPool& pool, const Device& device, const Image& image, std::span<const float> pixels)
         {
             const Buffer staging
-                = Buffer::staging(device, pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+                = Buffer::staging(device.getMakers(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             staging.writeAt(0, pixels);
 
             pool.submitAndWait([&](VkCommandBuffer commands) {
@@ -344,7 +344,7 @@ namespace Rtx
             // **And a frame with no pyramid closes its zone**, so the zone after it opens and both
             // come back: the pass returned before its close, and the next open was an assert.
             Bloomed small(device, 6, 6);
-            GpuTimer timer(device, true);
+            GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
             timer.beginFrame();
             device.getPool().submitAndWait([&](VkCommandBuffer commands) {
                 small.mBloom.record(commands, small.mFrame, small.mExposure, &timer);

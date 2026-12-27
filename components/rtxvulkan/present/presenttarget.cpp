@@ -46,8 +46,8 @@ namespace Rtx
         if (isOpen() && width == mShown.getWidth() && height == mShown.getHeight())
             return;
 
-        mPicture = Image(MemoryUse::Frame, device, pictureDescription(width, height), "picture");
-        mShown = Image(MemoryUse::Frame, device, shownDescription(width, height), "shown");
+        mPicture = Image(MemoryUse::Frame, device.getMakers(), pictureDescription(width, height), "picture");
+        mShown = Image(MemoryUse::Frame, device.getMakers(), shownDescription(width, height), "shown");
 
         device.getPool().submitAndWait([&](VkCommandBuffer commands) {
             const VkClearColorValue black{ .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } };
@@ -71,13 +71,13 @@ namespace Rtx
 
     VkDeviceSize PresentTarget::bytesAt(const Device& device, const std::uint32_t width, const std::uint32_t height)
     {
-        return Image::bytesFor(device, pictureDescription(width, height))
-            + Image::bytesFor(device, shownDescription(width, height));
+        return Image::bytesFor(device.getLogical(), pictureDescription(width, height))
+            + Image::bytesFor(device.getLogical(), shownDescription(width, height));
     }
 
     VkDeviceSize PresentTarget::deepBytesAt(const Device& device, const std::uint32_t width, const std::uint32_t height)
     {
-        return Image::bytesFor(device, deepDescription(width, height));
+        return Image::bytesFor(device.getLogical(), deepDescription(width, height));
     }
 
     Image* PresentTarget::beginPicture(const Device& device, const bool deep)
@@ -91,8 +91,8 @@ namespace Rtx
 
         // Left undefined: the curve writes it whole before anything reads it.
         if (mDeep.isEmpty())
-            mDeep = Image(
-                MemoryUse::Frame, device, deepDescription(mPicture.getWidth(), mPicture.getHeight()), "deep picture");
+            mDeep = Image(MemoryUse::Frame, device.getMakers(),
+                deepDescription(mPicture.getWidth(), mPicture.getHeight()), "deep picture");
 
         return &mDeep;
     }

@@ -671,24 +671,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 6. Split the device
-
-`components/rtxvulkan/device/` and the sites that make an `Owned`. The device tests run on a card.
-
-- [ ] `LogicalDevice`, `LossReporter`; `checkVk` and its kin take the first and are declared beside it.
-- [ ] `Graveyard` over handles; `MemoryAllocator` retires its ranges; `DeviceMakers`; `buryMemory`, `buryHandle`,
-      `vulkanHandleOf` go.
-- [ ] `CommandPool` takes the waits; `Buffer::waitIdle` and `ReadStamp::waitIdle` become `awaitRead` at their ten
-      callers.
-- [ ] `Device` owns its parts by value, in the order declared above.
-- [ ] The five folders of `device/` and its root become libraries, which the symbol check then holds.
-- [ ] The passes and the tests outside: `getLogical()`, `getMakers()`, `getPool()` where they asked the device.
-- [ ] Tests: a handle and a range buried under one submit go back at the same wait and not before; a loss met while the
-      device is being made is described without a reporter; two `Reporting` at once is a death.
-- [ ] `docs/architecture.md:594`: replace "The device's folders have an order of their own" with the split's decision.
-- [ ] `./omw repeat --pairs=10`, and `./omw release bench` against the commit before: a second lock is taken where
-      memory is buried.
-
 ## Batch 7. Give the game-side renderer one job
 
 `apps/openmw/mwrender/rtx/`.
@@ -718,6 +700,11 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
 - [ ] `apps/rtxtool`: `pictures/`, `line/`, `window/`, `hosted/`; `linerefused.hpp` to `model/`. The library links
       `openmw-rtx-run`, and its includes of `mwrender/rtx` end at `run/`.
 
+## Last. Measure
+
+- [ ] `./omw release bench` of `streaming` and `default` against the commit before the device's split (`f7dd600d8d`),
+      on a quiet desktop: that split takes a second lock where memory is buried.
+
 ## Changed
 
 - **Batch 1, `docs/architecture.md`**: "the link lines keep it out" was half true, so it says which half. Vulkan's
@@ -737,3 +724,9 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
   there, and the include test runs there.
 - **Batch 5, `openmw-rtx-vulkan-shared`**: the backend's `shaders/` folder is a library too, of the headers its C++ and
   GLSL both read, since every folder of the backend includes from it.
+- **Batch 6, what takes `DeviceMakers`**: only what binds memory of its own. `GpuTimer`, `DescriptorSets`,
+  `AccelerationStructure` and an `Image` placed in an arena take the `Graveyard` alone, and `bytesFor`,
+  `requirementsFor` and `updateSets` the `LogicalDevice`: each the narrowest it reads. `Device::getGraveyard` stays for
+  them.
+- **Batch 6, the device with no video memory**: the test that the allocator refuses one went, as the allocator now reads
+  the device's own heaps and cannot be handed others. `contentTypesOf`, which refuses, keeps its own test.

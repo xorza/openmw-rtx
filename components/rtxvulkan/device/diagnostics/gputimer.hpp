@@ -8,7 +8,6 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 
 #include "faultreport.hpp"
@@ -23,17 +22,19 @@ namespace Rtx
     /// wall clock around a submit measures one number for eight pieces of work. Both ends wait for every
     /// stage, so a zone cannot overlap its neighbours, which would distort a renderer whose passes overlap.
     /// A frame's zones may stand in several command buffers, because each writes only the pair of queries
-    /// it reserved. Where the device reads its counters (`Device::getZoneCounters`), each zone is also one
+    /// it reserved. Where the device reads its counters (`ZoneCounters`), each zone is also one
     /// query of them, begun and ended in the command buffer that opens and closes it. A frame opens each
     /// zone as often as the zone states and no more (`frameOpensMax`): a second piece of work filed under
     /// a zone's name is a second query, and the zone's counters are then neither's.
     class GpuTimer
     {
     public:
+        /// @param counters what each zone reads of the device's counters, or null for none.
+        /// @param faults where each zone sets the queue's checkpoint.
         /// @param timing whether the zones write timestamps at all — `RendererOptions::mReporting`.
         ///        Without it a zone is still filed, labelled and checkpointed, and a frame resolves
         ///        to no spans, as on a queue that cannot write timestamps.
-        GpuTimer(const Device& device, bool timing);
+        GpuTimer(Graveyard& graveyard, const ZoneCounters* counters, FaultReport& faults, bool timing);
 
         /// Forgets the last frame's zones. Whatever is opened after this is one report, and
         /// `frame` is what a checkpoint the zones set names it as.
@@ -58,7 +59,8 @@ namespace Rtx
         /// Closes the zone `open` started. Every open is closed before the next is opened.
         void close(VkCommandBuffer commands);
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
+        FaultReport& mFaults;
         QueryPool mHandle;
 
         /// The counters each zone reads, one query a zone in the order they were opened, what they

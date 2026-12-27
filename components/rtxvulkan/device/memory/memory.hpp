@@ -7,12 +7,14 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
 
 #include <vulkan/vulkan_core.h>
 
+#include <components/rtx/containers/retiring.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 
 #include "largestowed.hpp"
@@ -22,7 +24,8 @@ struct VmaAllocator_T;
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
+    class Timeline;
 
     class MemoryAllocator;
 
@@ -101,9 +104,9 @@ namespace Rtx
     /// of its own: one `vkAllocateMemory` per image was 1554 for the cell the game starts in, most
     /// for a companion of two kilobytes; sub-allocated, that cell takes a couple of dozen.
     ///
-    /// **Buried as it goes**, as `Owned` is: a range let go or assigned over goes to the graveyard,
-    /// which gives it back once every submit made so far and the next has run, so no owner frees
-    /// memory under a frame in flight by forgetting to bury it.
+    /// **Buried as it goes**, as `Owned` is: a range let go or assigned over waits in its allocator, which gives it
+    /// back once every submit made so far and the next has run, so no owner frees memory under a frame in flight by
+    /// forgetting to bury it.
     class DeviceMemory
     {
     public:
@@ -130,7 +133,6 @@ namespace Rtx
         void* map() const { return mMapped; }
 
     private:
-        friend class Graveyard;
         friend class MemoryAllocator;
 
         /// Where a range stands and what it is counted as.
@@ -147,10 +149,10 @@ namespace Rtx
         DeviceMemory(MemoryAllocator* owner, VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset,
             void* mapped, VkDeviceSize size, const Standing& standing);
 
-        /// Hands the range to the graveyard, where it holds one.
+        /// Leaves the range with its allocator until nothing reads it, where it holds one (`MemoryAllocator::retire`).
         void bury();
 
-        /// Gives the range back at once, where it holds one: the graveyard's, once nothing reads it.
+        /// Gives the range back at once, where it holds one: the allocator's, once nothing reads it.
         void releaseNow();
 
         MemoryAllocator* mOwner = nullptr;
@@ -163,14 +165,10 @@ namespace Rtx
         VkDeviceSize mSize = 0;
         Standing mStanding;
 
-        /// Whether it is in the graveyard, counted among what the process has let go of where it is a block of its
+        /// Whether it waits in its allocator, counted among what the process has let go of where it is a block of its
         /// own (`MemoryBudget::getVideoBudget`).
         bool mBuried = false;
     };
-
-    /// Hands `memory` to `device`'s graveyard, which gives it back once every submit made so far, and the next, has
-    /// run: `buryHandle`'s twin, declared here and defined beside the graveyard, a later folder's.
-    void buryMemory(const Device& device, DeviceMemory&& memory);
 
     /// The video heap's budget for this process, which the driver states as what is free and what the process holds
     /// together, and what the process holds of the heap and keeps (`MemoryBudget::getVideoBudget`).
@@ -203,14 +201,16 @@ namespace Rtx
     /// and a report reads one set of figures. Every allocation carries the device-address flag, because
     /// every buffer here may be addressed; a host-visible range is mapped as it is made. Thread-safe,
     /// because the kernels' compile reaches `take` from a thread per core (`TraceKernels`).
+    ///
+    /// **And where a range waits for the submits that may still read it**, each stamped as a handle is (`Graveyard`):
+    /// a wait ends the handles and then gives the ranges back, so no memory goes from under a handle bound to it.
     class MemoryAllocator
     {
     public:
-        /// @param memory the device's heaps and types, read once when the device was chosen. Kept
-        ///        for the report, which says what each heap is beside what it holds.
-        /// @param device whose graveyard a range goes to as it is let go.
-        MemoryAllocator(const Device& device, VkInstance instance, VkPhysicalDevice physicalDevice,
-            const VkPhysicalDeviceMemoryProperties& memory, MemoryExtensions extensions);
+        /// Throws `Unsupported` for a device with no video memory (`contentTypesOf`).
+        ///
+        /// @param timeline what a range let go of is stamped with, which outlives this.
+        MemoryAllocator(const LogicalDevice& device, const Timeline& timeline, MemoryExtensions extensions);
         ~MemoryAllocator();
 
         MemoryAllocator(const MemoryAllocator&) = delete;
@@ -247,6 +247,11 @@ namespace Rtx
         /// Frees `block` at once, which nothing stands in and nothing in flight reads: the arena's, on its thread.
         /// **A block's one way out**: buried, it would be freed by whichever thread collects, the frame's.
         void giveBlock(DeviceMemory&& block);
+
+        /// Gives back the ranges whose submits the timeline has been seen to pass, and every range, for a queue nothing
+        /// is on, which is asserted. The pool's, after the graveyard's own (`CommandPool`).
+        void collect();
+        void collectIdle();
 
         /// What the driver states of the video heap, unheld by any limit, and what of its usage the process has let go
         /// of: the three figures of the heap the arena's cap is made from (`MemoryBudget::contentCap`).
@@ -302,6 +307,10 @@ namespace Rtx
         /// How many ranges stand, which is what a device may not be taken apart under.
         std::size_t getLiveCount() const;
 
+        // Read by the tests and by nothing else.
+        /// How many ranges wait for the submits that may still read them.
+        std::size_t getBuriedCount() const;
+
         /// Every heap of the device, what this allocator took out of each, and what the driver says is left, as the
         /// library states it: no limit laid over it and no uses, which are the device's thread's
         /// (`MemoryBudget::report`). **From any thread**, which is what a refused take describes itself with.
@@ -322,13 +331,19 @@ namespace Rtx
         /// What the uses hold together on `heap`.
         VkDeviceSize heldOn(std::uint32_t heap) const;
 
-        /// Buries `memory` in the device's graveyard.
+        /// Holds `memory` until every submit made so far and the next has run. From any thread.
         void retire(DeviceMemory&& memory);
+
+        /// Gives back every range stamped at or below `finished`.
+        void giveThrough(std::uint64_t finished);
 
         /// Frees what `memory` holds and takes it off what its use holds.
         void give(DeviceMemory& memory);
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
+        const Timeline& mTimeline;
+
+        /// The device's heaps and types, read once when it was chosen.
         const VkPhysicalDeviceMemoryProperties& mMemory;
 
         /// Whether `report` may ask the driver what this process holds, rather than only counting
@@ -343,8 +358,7 @@ namespace Rtx
         class Library
         {
         public:
-            Library(const Device& device, VkInstance instance, VkPhysicalDevice physicalDevice,
-                MemoryExtensions extensions);
+            Library(const LogicalDevice& device, MemoryExtensions extensions);
             ~Library();
 
             Library(const Library&) = delete;
@@ -367,6 +381,10 @@ namespace Rtx
 
         /// `setBlockLimit`.
         std::atomic<VkDeviceSize> mBlockLimit = std::numeric_limits<VkDeviceSize>::max();
+
+        /// The ranges let go of, by the submit each waits for, and the lock any thread's burial takes.
+        mutable std::mutex mBuriedLock;
+        Retiring<DeviceMemory> mBuried;
 
         /// What the essential owners owe their next growth on the video heap, by its largest (`OwedGrowth`).
         LargestOwed mOwed;

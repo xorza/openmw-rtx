@@ -15,7 +15,7 @@
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
     class PipelineCodeFolder;
     class PipelineTally;
     struct PipelineFeedback;
@@ -66,7 +66,7 @@ namespace Rtx
     public:
         /// @param codeFolder where each pipeline's code is written (`DeviceReport::mCodeFolder`), or empty for
         ///        none.
-        PipelineReport(const Device& device, const std::filesystem::path& codeFolder);
+        PipelineReport(const LogicalDevice& device, const std::filesystem::path& codeFolder);
 
         /// Logs what came after the last summary. Every compile on the device has ended by then: what makes
         /// pipelines is torn down before the device.
@@ -113,7 +113,7 @@ namespace Rtx
         void writeCode(VkPipeline pipeline, std::string_view name, std::uint32_t copy, std::uint32_t executable,
             std::uint32_t executables) const;
 
-        const Device& mDevice;
+        const LogicalDevice& mDevice;
 
         /// Where the pipelines' code goes, null where the run asks for none.
         std::unique_ptr<PipelineCodeFolder> mCode;

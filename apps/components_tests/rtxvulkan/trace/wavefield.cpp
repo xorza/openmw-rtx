@@ -105,27 +105,27 @@ namespace Rtx
             const ComputePipeline<Shaders::WaveRowsConstants>& rows = passes.mRows;
             const ComputePipeline<Shaders::WaveColumnsConstants>& columns = passes.mColumns;
 
-            const Buffer table
-                = Buffer::staging(device, amplitudes.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
-            const Buffer turning
-                = Buffer::staging(device, turnRates.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer table = Buffer::staging(
+                device.getMakers(), amplitudes.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer turning = Buffer::staging(
+                device.getMakers(), turnRates.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Buffer field = Buffer::deviceLocal(
-                device, 3 * sCells * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+                device.getMakers(), 3 * sCells * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             const std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles = waveTwiddles();
             const Buffer twiddling
-                = Buffer::staging(device, sizeof(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+                = Buffer::staging(device.getMakers(), sizeof(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             table.write(amplitudes);
             turning.write(turnRates);
             twiddling.write(std::span<const osg::Vec2f>(twiddles));
 
             constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-            const Image surface(MemoryUse::Essential, device,
+            const Image surface(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{
                     .mWidth = sCount, .mHeight = sCount, .mFormat = toVulkanFormat(WAVE_TILE_FORMAT), .mUsage = usage },
                 "test-wave-surface");
-            const Image curvature(MemoryUse::Essential, device,
+            const Image curvature(MemoryUse::Essential, device.getMakers(),
                 ImageDescription{
                     .mWidth = sCount, .mHeight = sCount, .mFormat = toVulkanFormat(WAVE_TILE_FORMAT), .mUsage = usage },
                 "test-wave-curvature");

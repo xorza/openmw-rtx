@@ -463,44 +463,88 @@ openmw_rtx_library(
 )
 
 openmw_rtx_library(
-    openmw-rtx-vulkan-device
-    FOLDER components/rtxvulkan/device
+    openmw-rtx-vulkan-device-bringup
+    FOLDER components/rtxvulkan/device/bringup
     DEPENDS
         openmw-components
         openmw-rtx-shaders
         openmw-rtx-common
         openmw-rtx-options
+        openmw-rtx-image
+        openmw-rtx-renderer
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-shared
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        device/bringup/driverprofile.cpp
+        device/bringup/extensionfilter.cpp
+        device/bringup/formats.cpp
+        device/bringup/instance.cpp
+        device/bringup/loaderlayers.cpp
+        device/bringup/logicaldevice.cpp
+        device/bringup/physicaldevice.cpp
+        device/bringup/requirements.cpp
+        device/bringup/result.cpp
+        device/bringup/validation.cpp
+    HEADERS
+        device/bringup/bindingtable.hpp
+        device/bringup/driverprofile.hpp
+        device/bringup/extensionfilter.hpp
+        device/bringup/formats.hpp
+        device/bringup/handled.hpp
+        device/bringup/instance.hpp
+        device/bringup/loaderlayers.hpp
+        device/bringup/logicaldevice.hpp
+        device/bringup/lossreporter.hpp
+        device/bringup/physicaldevice.hpp
+        device/bringup/requirements.hpp
+        device/bringup/result.hpp
+        device/bringup/validation.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-lifetime
+    FOLDER components/rtxvulkan/device/lifetime
+    DEPENDS
         openmw-rtx-containers
         openmw-rtx-threads
         openmw-rtx-image
+        openmw-rtx-vulkan-device-bringup
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        device/lifetime/graveyard.cpp
+        device/lifetime/handles.cpp
+        device/lifetime/timeline.cpp
+    HEADERS
+        device/lifetime/graveyard.hpp
+        device/lifetime/handles.hpp
+        device/lifetime/owned.hpp
+        device/lifetime/readstamp.hpp
+        device/lifetime/timeline.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-memory
+    FOLDER components/rtxvulkan/device/memory
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-containers
+        openmw-rtx-threads
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-lifetime
+    PRIVATE_DEPENDS
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-vulkan-device-bringup
     LINKS
         openmw-rtx-vulkan-api
     PRIVATE_LINKS
         GPUOpen::VulkanMemoryAllocator
     SOURCES
-        device/bringup/driverprofile.cpp
-        device/bringup/extensionfilter.cpp
-        device/bringup/formats.cpp
-        device/lifetime/handles.cpp
-        device/bringup/instance.cpp
-        device/bringup/loaderlayers.cpp
-        device/bringup/physicaldevice.cpp
-        device/bringup/requirements.cpp
-        device/bringup/result.cpp
-        device/lifetime/timeline.cpp
-        device/bringup/validation.cpp
-        device/device.cpp
-        device/diagnostics/buffermarkers.cpp
-        device/diagnostics/faultreport.cpp
-        device/diagnostics/gputimer.cpp
-        device/diagnostics/notfinitecensus.cpp
-        device/diagnostics/pipelinecache.cpp
-        device/diagnostics/pipelinecode.cpp
-        device/diagnostics/pipelinereport.cpp
-        device/diagnostics/pipelinetally.cpp
-        device/diagnostics/zonecounters.cpp
         device/memory/accelerationstructure.cpp
         device/memory/barriers.cpp
         device/memory/buffer.cpp
@@ -513,34 +557,91 @@ openmw_rtx_library(
         device/memory/memory.cpp
         device/memory/memorybudget.cpp
         device/memory/owedgrowth.cpp
+    HEADERS
+        device/memory/accelerationstructure.hpp
+        device/memory/barriers.hpp
+        device/memory/buffer.hpp
+        device/memory/bufferusage.hpp
+        device/memory/chunksupply.hpp
+        device/memory/contentarena.hpp
+        device/memory/contentcap.hpp
+        device/memory/descriptorsets.hpp
+        device/memory/devicemakers.hpp
+        device/memory/image.hpp
+        device/memory/imagearena.hpp
+        device/memory/imageuse.hpp
+        device/memory/largestowed.hpp
+        device/memory/memory.hpp
+        device/memory/memorybudget.hpp
+        device/memory/owedgrowth.hpp
+        device/memory/referencealignment.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-queue
+    FOLDER components/rtxvulkan/device/queue
+    DEPENDS
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-components
+        openmw-rtx-vulkan-device-bringup
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
         device/queue/batch.cpp
         device/queue/blockedbuffer.cpp
         device/queue/blockrun.cpp
         device/queue/blocktable.cpp
         device/queue/commands.cpp
-        device/lifetime/graveyard.cpp
         device/queue/growablebuffer.cpp
         device/queue/imageread.cpp
         device/queue/joinedblocks.cpp
         device/queue/stagingring.cpp
         device/queue/uploads.cpp
     HEADERS
-        device/bringup/bindingtable.hpp
-        device/device.hpp
-        device/bringup/driverprofile.hpp
-        device/bringup/extensionfilter.hpp
-        device/bringup/formats.hpp
-        device/lifetime/handles.hpp
-        device/bringup/handled.hpp
-        device/bringup/instance.hpp
-        device/bringup/loaderlayers.hpp
-        device/lifetime/owned.hpp
-        device/bringup/physicaldevice.hpp
-        device/lifetime/readstamp.hpp
-        device/bringup/requirements.hpp
-        device/bringup/result.hpp
-        device/lifetime/timeline.hpp
-        device/bringup/validation.hpp
+        device/queue/batch.hpp
+        device/queue/blockedbuffer.hpp
+        device/queue/blockrun.hpp
+        device/queue/blocktable.hpp
+        device/queue/commands.hpp
+        device/queue/frameslots.hpp
+        device/queue/growablebuffer.hpp
+        device/queue/imageread.hpp
+        device/queue/joinedblocks.hpp
+        device/queue/slottable.hpp
+        device/queue/stagingring.hpp
+        device/queue/uploads.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-diagnostics
+    FOLDER components/rtxvulkan/device/diagnostics
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        device/diagnostics/buffermarkers.cpp
+        device/diagnostics/faultreport.cpp
+        device/diagnostics/gputimer.cpp
+        device/diagnostics/notfinitecensus.cpp
+        device/diagnostics/pipelinecache.cpp
+        device/diagnostics/pipelinecode.cpp
+        device/diagnostics/pipelinereport.cpp
+        device/diagnostics/pipelinetally.cpp
+        device/diagnostics/zonecounters.cpp
+    HEADERS
         device/diagnostics/buffermarkers.hpp
         device/diagnostics/faultreport.hpp
         device/diagnostics/gputimer.hpp
@@ -551,35 +652,26 @@ openmw_rtx_library(
         device/diagnostics/pipelinereport.hpp
         device/diagnostics/pipelinetally.hpp
         device/diagnostics/zonecounters.hpp
-        device/memory/accelerationstructure.hpp
-        device/memory/barriers.hpp
-        device/memory/buffer.hpp
-        device/memory/bufferusage.hpp
-        device/memory/chunksupply.hpp
-        device/memory/contentarena.hpp
-        device/memory/contentcap.hpp
-        device/memory/descriptorsets.hpp
-        device/memory/image.hpp
-        device/memory/imagearena.hpp
-        device/memory/imageuse.hpp
-        device/memory/largestowed.hpp
-        device/memory/memory.hpp
-        device/memory/memorybudget.hpp
-        device/memory/owedgrowth.hpp
-        device/memory/referencealignment.hpp
-        device/queue/batch.hpp
-        device/queue/blockedbuffer.hpp
-        device/queue/blockrun.hpp
-        device/queue/blocktable.hpp
-        device/queue/commands.hpp
-        device/queue/frameslots.hpp
-        device/lifetime/graveyard.hpp
-        device/queue/growablebuffer.hpp
-        device/queue/imageread.hpp
-        device/queue/joinedblocks.hpp
-        device/queue/slottable.hpp
-        device/queue/stagingring.hpp
-        device/queue/uploads.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device
+    FOLDER components/rtxvulkan/device
+    DEPENDS
+        openmw-rtx-common
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+    PRIVATE_DEPENDS
+        openmw-components
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        device/device.cpp
+    HEADERS
+        device/device.hpp
 )
 
 openmw_rtx_library(
@@ -587,8 +679,14 @@ openmw_rtx_library(
     FOLDER components/rtxvulkan/pipeline
     DEPENDS
         openmw-rtx-common
-        openmw-rtx-vulkan-shared
         openmw-rtx-spirv
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
         openmw-rtx-vulkan-device
     SOURCES
         pipeline/computepipeline.cpp
@@ -617,8 +715,14 @@ openmw_rtx_library(
         openmw-rtx-frame
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         frame/digestimages.cpp
         frame/digestpass.cpp
@@ -647,8 +751,14 @@ openmw_rtx_library(
         openmw-rtx-residency
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         texture/bc7encodepass.cpp
         texture/blockencode.cpp
@@ -685,9 +795,14 @@ openmw_rtx_library(
         openmw-rtx-residency
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-texture
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         scene/bottomlevelstore.cpp
         scene/devicescene.cpp
@@ -723,9 +838,14 @@ openmw_rtx_library(
         openmw-rtx-frame
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         denoise/accumulatepass.cpp
         denoise/atrouspass.cpp
@@ -764,14 +884,20 @@ openmw_rtx_library(
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-renderer
-        openmw-rtx-vulkan-shared
         openmw-rtx-spirv
-        openmw-rtx-vulkan-device
+        openmw-rtx-vulkan-shared
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
         openmw-rtx-vulkan-texture
         openmw-rtx-vulkan-scene
         openmw-rtx-vulkan-denoise
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         trace/fogvolume.cpp
         trace/ripplepass.cpp
@@ -822,9 +948,15 @@ openmw_rtx_library(
         openmw-rtx-image
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         upscale/dlssapplication.cpp
         upscale/dlssupscaler.cpp
@@ -862,6 +994,11 @@ openmw_rtx_library(
         openmw-rtx-common
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
         openmw-rtx-vulkan-device
     LINKS
         SDL3::SDL3
@@ -889,12 +1026,18 @@ openmw_rtx_library(
         openmw-rtx-world
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
         openmw-rtx-vulkan-scene
         openmw-rtx-vulkan-trace
         openmw-rtx-vulkan-present
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     SOURCES
         display/bloompass.cpp
         display/displaychain.cpp
@@ -921,9 +1064,14 @@ openmw_rtx_library(
         openmw-rtx-scene
         openmw-rtx-renderer
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-present
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device
     SOURCES
         gui/guidrawer.cpp
         gui/guipass.cpp
@@ -942,6 +1090,12 @@ openmw_rtx_library(
     FOLDER components/rtxvulkan
     DEPENDS
         openmw-rtx-renderer
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
     PRIVATE_DEPENDS
         openmw-components
         openmw-rtx-shaders
@@ -953,7 +1107,6 @@ openmw_rtx_library(
         openmw-rtx-frame
         openmw-rtx-world
         openmw-rtx-vulkan-shared
-        openmw-rtx-vulkan-device
         openmw-rtx-vulkan-pipeline
         openmw-rtx-vulkan-frame
         openmw-rtx-vulkan-texture

@@ -197,15 +197,15 @@ namespace Rtx
         public:
             Session(const Ngx::Api& api, const Device& device, const Dlss::Application& application)
                 : mApi(api)
-                , mDevice(device.getHandle())
+                , mDevice(device.getLogical().getHandle())
             {
                 const Crash::NoteScope noted("initializing NVIDIA's NGX");
                 const Ngx::Result init = api.InitWithProjectId(Dlss::sProjectId, Ngx::Engine::Custom,
                     // A view of a string the build writes as a literal.
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                    Version::getVersion().data(), application.getDataPath(), device.getInstanceHandle(),
-                    device.getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr, vkGetDeviceProcAddr,
-                    Ngx::sApiVersion, application.getCommonInfo());
+                    Version::getVersion().data(), application.getDataPath(), device.getLogical().getInstanceHandle(),
+                    device.getLogical().getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr,
+                    vkGetDeviceProcAddr, Ngx::sApiVersion, application.getCommonInfo());
                 if (Ngx::failed(init))
                     throw UpscalerRefused(
                         "NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint());
@@ -315,7 +315,7 @@ namespace Rtx
             , mParameters(api, api.AllocateParameters, "parameter map")
             , mGuidesLayout(computeLayout<NoConstants>(device, sGuideBindings))
             , mGuides(device, { .mLayout = mGuidesLayout, .mModule = "rrguides.comp.spv", .mName = "rr guides" })
-            , mBlocks(Buffer::deviceLocal(device, sizeof(Shaders::RrGuideConstants),
+            , mBlocks(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::RrGuideConstants),
                   VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "rr constants"))
         {
             // **The capabilities and the features from maps of their own**, as the programming guide
@@ -391,9 +391,9 @@ namespace Rtx
         // its card was taken out loads on any machine, and another vendor's device is not one to
         // hand it. Both asked before the context's pipeline and buffers are made, so a machine that
         // refuses pays for neither.
-        if (!device.getPhysicalDevice().getDriver().mNgx)
+        if (!device.getLogical().getPhysicalDevice().getDriver().mNgx)
             throw UpscalerRefused(std::format("NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
-                device.getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
+                device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
 
         const Ngx::Api* const api = Ngx::api();
         if (api == nullptr)

@@ -3,19 +3,20 @@
 #include <algorithm>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 
 namespace Rtx
 {
-    Semaphore makeSemaphore(const Device& device)
+    Semaphore makeSemaphore(Graveyard& graveyard)
     {
         const VkSemaphoreCreateInfo create{
             .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO, .pNext = nullptr, .flags = 0
         };
-        return Semaphore::make(device, vkCreateSemaphore, create, "vkCreateSemaphore");
+        return Semaphore::make(graveyard, vkCreateSemaphore, create, "vkCreateSemaphore");
     }
 
-    SetLayout makeSetLayout(const Device& device, std::span<const VkDescriptorSetLayoutBinding> bindings,
+    SetLayout makeSetLayout(Graveyard& graveyard, std::span<const VkDescriptorSetLayoutBinding> bindings,
         VkDescriptorSetLayoutCreateFlags flags, const void* next)
     {
         const VkDescriptorSetLayoutCreateInfo describe{
@@ -26,16 +27,16 @@ namespace Rtx
             .pBindings = bindings.data(),
         };
         return SetLayout(Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>::make(
-                             device, vkCreateDescriptorSetLayout, describe, "vkCreateDescriptorSetLayout"),
+                             graveyard, vkCreateDescriptorSetLayout, describe, "vkCreateDescriptorSetLayout"),
             bindings);
     }
 
     namespace
     {
-        Sampler createSampler(const Device& device, const VkSamplerCreateInfo& describe, std::string_view name)
+        Sampler createSampler(Graveyard& graveyard, const VkSamplerCreateInfo& describe, std::string_view name)
         {
-            Sampler handle = Sampler::make(device, vkCreateSampler, describe, "vkCreateSampler");
-            device.setName(handle.get(), name);
+            Sampler handle = Sampler::make(graveyard, vkCreateSampler, describe, "vkCreateSampler");
+            graveyard.getDevice().setName(handle.get(), name);
             return handle;
         }
 
@@ -79,35 +80,37 @@ namespace Rtx
         }
     }
 
-    Sampler makeTargetSampler(const Device& device, std::string_view name)
+    Sampler makeTargetSampler(Graveyard& graveyard, std::string_view name)
     {
-        return createSampler(device,
+        return createSampler(graveyard,
             describeLinear(VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
                 VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE),
             name);
     }
 
-    Sampler makeContentSampler(const Device& device, std::string_view name, const TextureWrap wrap)
+    Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, const TextureWrap wrap)
     {
-        return createSampler(device, describeContent(wrap), name);
+        return createSampler(graveyard, describeContent(wrap), name);
     }
 
     Sampler makeFootprintSampler(
-        const Device& device, std::string_view name, const TextureWrap wrap, const std::uint32_t anisotropy)
+        Graveyard& graveyard, std::string_view name, const TextureWrap wrap, const std::uint32_t anisotropy)
     {
-        const float most
-            = device.getPhysicalDevice().getProperties().mProperties2.properties.limits.maxSamplerAnisotropy;
+        const float most = graveyard.getDevice()
+                               .getPhysicalDevice()
+                               .getProperties()
+                               .mProperties2.properties.limits.maxSamplerAnisotropy;
 
         VkSamplerCreateInfo describe = describeContent(wrap);
         describe.anisotropyEnable = anisotropy > 1 ? VK_TRUE : VK_FALSE;
         describe.maxAnisotropy = std::min(static_cast<float>(anisotropy), most);
 
-        return createSampler(device, describe, name);
+        return createSampler(graveyard, describe, name);
     }
 
-    Sampler makeBorderSampler(const Device& device, std::string_view name)
+    Sampler makeBorderSampler(Graveyard& graveyard, std::string_view name)
     {
-        return createSampler(device,
+        return createSampler(graveyard,
             describeLinear(VK_SAMPLER_MIPMAP_MODE_LINEAR, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
                 VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER),
             name);

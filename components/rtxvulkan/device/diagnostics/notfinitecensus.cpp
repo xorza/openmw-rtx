@@ -25,8 +25,8 @@ namespace Rtx
         }
     }
 
-    NotFiniteCensus::NotFiniteCensus(const Device& device, const ShaderSet& shaders)
-        : mWords(Buffer::readBack(device, sBytes,
+    NotFiniteCensus::NotFiniteCensus(const DeviceMakers makers, const ShaderSet& shaders)
+        : mWords(Buffer::readBack(makers, sBytes,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
               "not-finite census"))
     {
