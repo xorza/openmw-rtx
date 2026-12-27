@@ -4,6 +4,7 @@ openmw_rtx_library(
     DEPENDS
         openmw-lib
         openmw-components
+        openmw-sky
         openmw-rtx-image
         openmw-rtx-scene
         openmw-rtx-frame

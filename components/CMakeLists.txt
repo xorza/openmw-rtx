@@ -1,6 +1,6 @@
-# Upstream's components, one library: its folders include each other in one cycle, so none is a library
-# of its own. The ray tracer's core stands apart in `rtx/`, a library a folder, and MyGUI's backend on it
-# above the core.
+# Upstream's components, one library: its folders include each other in one cycle, so none is a library of its own. The
+# fork's folders that none of them includes stand apart, a library a folder: the ray tracer's core in `rtx/`, MyGUI's
+# backend above it, `sky/`, `dlss/` and `graphite/`.
 
 # What the version states, configured once but for what Git answers, which `get-version`
 # fills in at every build from Git (`cmake/GitVersion.cmake`): each file from its template, `<name>.in` in
@@ -1442,23 +1442,6 @@ target_sources(
                 shader/shadervisitor.hpp
 )
 
-target_sources(
-    openmw-components
-    PRIVATE
-        sky/sundisc.cpp
-        sky/sunglarefader.cpp
-        sky/timeofday.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                sky/moonstate.hpp
-                sky/skyclock.hpp
-                sky/sundisc.hpp
-                sky/sunglarefader.hpp
-                sky/timeofday.hpp
-                sky/vertexrules.hpp
-)
-
 target_sources(openmw-components PUBLIC FILE_SET HEADERS FILES std140/ubo.hpp)
 
 target_sources(
@@ -1601,20 +1584,6 @@ target_sources(
                 widgets/windowcaption.hpp
 )
 
-# **The DLSS feature library NVIDIA publishes, for the systems it publishes it for**: Windows and Linux.
-target_sources(openmw-components PRIVATE dlss/dlss.cpp PUBLIC FILE_SET HEADERS FILES dlss/dlss.hpp)
-if(WIN32)
-    target_sources(openmw-components PRIVATE dlss/dlsswin32.cpp)
-elseif(LINUX)
-    target_sources(openmw-components PRIVATE dlss/dlsslinux.cpp)
-else()
-    message(
-        FATAL_ERROR
-        "The DLSS library's download is stated for Windows and Linux alone: "
-        "${CMAKE_SYSTEM_NAME} needs a file of its own in components/dlss"
-    )
-endif()
-
 # Where the system keeps a user's files and the game's install, which `files/fixedpath.hpp` asks of one system's file.
 if(WIN32)
     target_sources(openmw-components PRIVATE files/targetpathwin32.cpp)
@@ -1669,25 +1638,21 @@ target_link_libraries(
         OpenSceneGraph::osgSim
         OpenSceneGraph::osg
         Boost::program_options
-        Boost::iostreams
         SDL3::SDL3
         OpenGL::GL
         MyGUI::MyGUI
         sol3
         Lua::Lua
-        lz4::lz4
         RecastNavigation::DebugUtils
         RecastNavigation::Detour
         RecastNavigation::Recast
         openmw-platform-io
-        Base64
         smhasher
         rgbcx
         glm::glm
         ICU::uc
         ICU::i18n
         ICU::data
-        ZLIB::ZLIB
         yaml-cpp::yaml-cpp
         Bullet::Bullet
         # `dlopen` for `platform/libraryposix.cpp` and `dlsym` for `platform/heapposix.cpp`, on the C libraries that
@@ -1696,6 +1661,12 @@ target_link_libraries(
         # `shm_open` for `platform/sharedmemoryposix.cpp`, in librt before glibc 2.34: the release base's is 2.28.
         $<$<PLATFORM_ID:Linux>:rt>
         Threads::Threads
+    PRIVATE
+        # Named by no header of the components, so a program that includes one links it itself.
+        Boost::iostreams
+        lz4::lz4
+        Base64
+        ZLIB::ZLIB
 )
 # The OSG plugins, in every program that links the components: their registration is asked for by name, as
 # nothing calls into it (`resource/osgplugins.cpp.in`).
@@ -1711,7 +1682,7 @@ if(WIN32)
     # `DXGI` names the display adapters the launcher asks about before Vulkan exists.
     target_link_libraries(
         openmw-components
-        PUBLIC
+        PRIVATE
             shlwapi
             dxgi
     )
@@ -1785,29 +1756,7 @@ set_target_properties(
 
 add_dependencies(openmw-components-qt qm-files)
 
-# The launcher's and the wizard's look, palantir's dark palette over Fusion: Qt's alone, beside the
-# components that read the game's files.
-add_library(openmw-graphite STATIC)
-target_sources(
-    openmw-graphite
-    PRIVATE
-        graphite/colour.cpp
-        graphite/glyphs.cpp
-        graphite/look.cpp
-        graphite/palette.cpp
-        graphite/style.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            BASE_DIRS
-                "${PROJECT_SOURCE_DIR}"
-            FILES
-                graphite/colour.hpp
-                graphite/glyphs.hpp
-                graphite/look.hpp
-                graphite/palette.hpp
-                graphite/style.hpp
-)
-target_link_libraries(openmw-graphite PUBLIC Qt::Widgets PRIVATE Qt::Svg)
+add_subdirectory(graphite)
 
 # The settings store the ray tracer's choices as its own types, whose two libraries stand below this one.
 include("${PROJECT_SOURCE_DIR}/cmake/RtxLibraries.cmake")
@@ -1824,5 +1773,8 @@ openmw_rtx_record_library(
     openmw-rtx-shaders
 )
 
+# The fork's folders over this one, but for `dlss`, which is over the file reads alone.
+add_subdirectory(dlss)
+add_subdirectory(sky)
 add_subdirectory(rtx)
 add_subdirectory(myguirtx)

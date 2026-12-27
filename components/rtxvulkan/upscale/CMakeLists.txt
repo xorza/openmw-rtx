@@ -2,6 +2,7 @@ openmw_rtx_library(
     openmw-rtx-vulkan-upscale
     DEPENDS
         openmw-components
+        openmw-dlss
         openmw-rtx-shaders
         openmw-rtx-common
         openmw-rtx-options

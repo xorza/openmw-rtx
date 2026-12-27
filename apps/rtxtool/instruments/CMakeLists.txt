@@ -10,6 +10,8 @@ openmw_rtx_library(
     PRIVATE_DEPENDS
         openmw-rtx-image
         openmw-rtx-scene
+    PRIVATE_LINKS
+        ZLIB::ZLIB
     SOURCES
         amdgpu.cpp
         cardwatch.cpp

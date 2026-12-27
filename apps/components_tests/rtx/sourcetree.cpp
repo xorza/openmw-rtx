@@ -39,6 +39,8 @@ namespace Rtx
         const std::filesystem::path sRoot{ OPENMW_PROJECT_SOURCE_DIR };
         const std::filesystem::path sCore = sRoot / "components" / "rtx";
         const std::filesystem::path sBackend = sRoot / "components" / "rtxvulkan";
+        const std::filesystem::path sSky = sRoot / "components" / "sky";
+        const std::filesystem::path sDlss = sRoot / "components" / "dlss";
         const std::filesystem::path sTests = sRoot / "apps" / "components_tests";
         const std::filesystem::path sGameSide = sRoot / "apps" / "openmw" / "mwrender" / "rtx";
         const std::filesystem::path sHarness = sRoot / "apps" / "rtxtool";
@@ -671,8 +673,8 @@ namespace Rtx
 
             std::vector<std::string> found;
             std::map<const Library*, std::set<std::string, std::less<>>> used;
-            for (const std::filesystem::path& root :
-                { sCore, sBackend, sRoot / "components" / "myguirtx", sRoot / "apps" / "openmw", sHarness })
+            for (const std::filesystem::path& root : { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss,
+                     sRoot / "apps" / "openmw", sHarness })
                 for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
                     const std::string relative = genericName(file.lexically_relative(sRoot));
@@ -886,7 +888,7 @@ namespace Rtx
 
             std::vector<std::string> found;
             for (const std::filesystem::path& root :
-                { sCore, sBackend, sRoot / "components" / "myguirtx", sGameSide, sHarness })
+                { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sGameSide, sHarness })
             {
                 ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
                 for (const std::filesystem::path& file : sTree->filesUnder(root))
@@ -950,7 +952,7 @@ namespace Rtx
 
             const std::vector<std::filesystem::path> host = listedIn(*sTree, "components-tests");
             ASSERT_FALSE(host.empty()) << "tests.cmake lists no files of components-tests: the target was renamed";
-            for (const std::string_view list : { "components-tests", "RTX_TEST_SUPPORT", "RTX_TEST_SUPPORT_HEADERS" })
+            for (const std::string_view list : { "components-tests", "openmw-test-support" })
                 for (const std::filesystem::path& file : listedIn(*sTree, list))
                     if (reachesDevice(file))
                         found.push_back(Files::pathToUnicodeString(file.filename())

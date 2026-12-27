@@ -9,6 +9,8 @@ openmw_rtx_library(
         openmw-rtx-world
         openmw-rtx-preprocess
         openmw-rtx-mirror-reading
+    PRIVATE_DEPENDS
+        openmw-sky
     SOURCES
         atmospheremesh.cpp
         cloudmesh.cpp

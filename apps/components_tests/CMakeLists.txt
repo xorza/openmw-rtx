@@ -113,7 +113,6 @@ target_sources(
         resource/testmultiobjectcache.cpp
         resource/testobjectcache.cpp
         resource/testresourcesystem.cpp
-        rtx/support/allocations.cpp
         sceneutil/attach.cpp
         sceneutil/glowupdater.cpp
         sceneutil/osgacontroller.cpp
@@ -151,23 +150,14 @@ target_sources(
             FILES
                 fg/writer.hpp
                 nif/node.hpp
-                rtx/support/allocations.hpp
 )
-# The system's half of the test support, one file a system (`rtx/support/testplatform.hpp`), for every test
-# binary that reads it.
-add_library(openmw-test-platform OBJECT)
-if(WIN32)
-    target_sources(openmw-test-platform PRIVATE rtx/support/testplatformwin32.cpp)
-else()
-    target_sources(openmw-test-platform PRIVATE rtx/support/testplatformposix.cpp)
-endif()
 # SDL ahead of Qt: each static library defines Wayland's colour management tables, the linker keeps the first, and SDL
 # binds at the version 2 of its own, where Qt's are version 1.
 target_link_libraries(
     components-tests
     PRIVATE
         SDL3::SDL3
-        openmw-test-platform
+        openmw-test-support
         openmw-test-options
 )
 target_sources(
@@ -210,8 +200,12 @@ target_link_libraries(
         GTest::gtest
         GTest::gmock
         openmw-components
+        openmw-dlss
+        openmw-sky
         openmw-myguirtx
         openmw-rtx-tablemakers
+        Base64
+        ZLIB::ZLIB
 )
 
 set(OPENMW_TEMPLATE_OMWGAME_URL

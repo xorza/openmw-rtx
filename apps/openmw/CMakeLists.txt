@@ -1007,6 +1007,7 @@ target_link_libraries(
         osg-ffmpeg-videoplayer
         oics
         openmw-components
+        openmw-sky
         openmw-rtx-options
         Threads::Threads
 )
@@ -1015,6 +1016,7 @@ openmw_rtx_record_library(
     openmw-lib
     apps/openmw
     openmw-components
+    openmw-sky
     openmw-rtx-options
 )
 

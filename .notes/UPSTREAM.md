@@ -396,6 +396,9 @@ or the install, which the merge places in this layout:
 - `openmw-components` and `openmw-components-qt`, every app, test and benchmark naming its files in `target_sources`
   lists, in place of the stem macros (`add_component_dir`, `add_openmw_dir`, `opencs_units`, `openmw_add_test`),
   `file(GLOB)` and the hand-made unity build. `openmw-lib` is an object library.
+- `openmw-components` links privately what none of its headers includes (lz4, Boost.Iostreams, zlib, Base64, `dxgi`,
+  `shlwapi`), so a program that includes one names it. The fork's `components/sky` and `components/dlss` are libraries
+  of their own, held by the ray tracer's graph, and `openmw-lib` and the launcher name the one each reads.
 - `components-tests` links SDL ahead of Qt (`apps/components_tests/CMakeLists.txt`): each static library defines
   Wayland's colour management tables, and with Qt's version 1 linked SDL's Wayland driver crashed at its start under a
   compositor that sends version 2's event.
@@ -411,7 +414,7 @@ or the install, which the merge places in this layout:
   (`Version::getDocumentationUrl`) name upstream's `latest` documentation, as upstream publishes none for a release of
   the fork's.
 - `extern/`'s vendored projects as the tree's own targets, their warnings off from the directory's flags.
-- The test binaries' `-Og` an interface target; the system's test support one object library; CTest runs each
+- The test binaries' `-Og` an interface target; the test binaries' shared support one object library; CTest runs each
   benchmark's dry run in place of CI's step.
 - `omw translations [--purge]` in place of the `translations` and `purge-obsolete-translations` targets.
 - The install in `cmake/Install.cmake`: a portable folder of the programs, the licences and what they read at run time,

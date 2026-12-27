@@ -2,6 +2,7 @@ openmw_rtx_library(
     openmw-rtx-world
     DEPENDS
         openmw-components
+        openmw-sky
         openmw-rtx-shaders
         openmw-rtx-common
         openmw-rtx-options

@@ -1,6 +1,6 @@
 # The ray tracer's tests, included once `components-tests` exists. `rtx-gpu-tests` holds what opens a
 # device and fails where there is none, so a box without a driver cannot pass by skipping.
-# `RTX_TEST_SUPPORT` and its headers go into both binaries.
+# `openmw-test-support` goes into both binaries.
 target_sources(
     components-tests
     PRIVATE
@@ -253,50 +253,76 @@ target_sources(
                 rtx/mirror/walk/extractor/fixture.hpp
 )
 
-set(RTX_TEST_SUPPORT
-    rtx/support/fallbackseed.cpp
-    rtx/support/firsttexel.cpp
-    rtx/support/guiinstance.cpp
-    rtx/support/nullfeed.cpp
-    rtx/support/ownedtexture.cpp
-    rtx/support/spritelightbake.cpp
-    rtxvulkan/support/testinstance.cpp
+# What the test binaries share, `openmw-tests` too, compiled once: the support of the tests, and the half of it one
+# system answers, one file a system (`rtx/support/testplatform.hpp`). Out of `all`, as the binaries are.
+add_library(openmw-test-support OBJECT EXCLUDE_FROM_ALL)
+target_sources(
+    openmw-test-support
+    PRIVATE
+        rtx/support/allocations.cpp
+        rtx/support/fallbackseed.cpp
+        rtx/support/firsttexel.cpp
+        rtx/support/guiinstance.cpp
+        rtx/support/nullfeed.cpp
+        rtx/support/ownedtexture.cpp
+        rtx/support/spritelightbake.cpp
+        rtxvulkan/support/testinstance.cpp
+    PRIVATE
+        FILE_SET HEADERS
+            BASE_DIRS
+                "${PROJECT_SOURCE_DIR}"
+            FILES
+                rtx/support/allocations.hpp
+                rtx/support/bound.hpp
+                rtx/support/cardmemory.hpp
+                rtx/support/countingrenderer.hpp
+                rtx/support/death.hpp
+                rtx/support/derivedheaders.hpp
+                rtx/support/displaycurve.hpp
+                rtx/support/emptyscenes.hpp
+                rtx/support/fakeland.hpp
+                rtx/support/firsttexel.hpp
+                rtx/support/geometry.hpp
+                rtx/support/graph.hpp
+                rtx/support/graphlight.hpp
+                rtx/support/guiinstance.hpp
+                rtx/support/guiquad.hpp
+                rtx/support/halfstep.hpp
+                rtx/support/heldimages.hpp
+                rtx/support/image.hpp
+                rtx/support/layers.hpp
+                rtx/support/lobeintegrals.hpp
+                rtx/support/nullfeed.hpp
+                rtx/support/ownedtexture.hpp
+                rtx/support/pngtext.hpp
+                rtx/support/refusal.hpp
+                rtx/support/sceneholds.hpp
+                rtx/support/spritelightbake.hpp
+                rtx/support/statistics.hpp
+                rtx/support/testcamera.hpp
+                rtx/support/testplatform.hpp
+                rtx/support/testtexture.hpp
+                rtx/support/wavemoments.hpp
+                rtx/support/worldwalk.hpp
+                rtxvulkan/support/testinstance.hpp
 )
-set(RTX_TEST_SUPPORT_HEADERS
-    rtx/support/bound.hpp
-    rtx/support/cardmemory.hpp
-    rtx/support/countingrenderer.hpp
-    rtx/support/death.hpp
-    rtx/support/derivedheaders.hpp
-    rtx/support/displaycurve.hpp
-    rtx/support/emptyscenes.hpp
-    rtx/support/fakeland.hpp
-    rtx/support/firsttexel.hpp
-    rtx/support/geometry.hpp
-    rtx/support/graph.hpp
-    rtx/support/graphlight.hpp
-    rtx/support/guiinstance.hpp
-    rtx/support/guiquad.hpp
-    rtx/support/halfstep.hpp
-    rtx/support/heldimages.hpp
-    rtx/support/image.hpp
-    rtx/support/layers.hpp
-    rtx/support/lobeintegrals.hpp
-    rtx/support/nullfeed.hpp
-    rtx/support/ownedtexture.hpp
-    rtx/support/pngtext.hpp
-    rtx/support/refusal.hpp
-    rtx/support/sceneholds.hpp
-    rtx/support/spritelightbake.hpp
-    rtx/support/statistics.hpp
-    rtx/support/testcamera.hpp
-    rtx/support/testplatform.hpp
-    rtx/support/testtexture.hpp
-    rtx/support/wavemoments.hpp
-    rtx/support/worldwalk.hpp
-    rtxvulkan/support/testinstance.hpp
+if(WIN32)
+    target_sources(openmw-test-support PRIVATE rtx/support/testplatformwin32.cpp)
+else()
+    target_sources(openmw-test-support PRIVATE rtx/support/testplatformposix.cpp)
+endif()
+target_link_libraries(
+    openmw-test-support
+    PRIVATE
+        openmw-test-options
+        GTest::gtest
+        openmw-components
+        openmw-myguirtx
+        openmw-rtx
+        openmw-rtx-vulkan
+        openmw-rtx-vulkan-api
 )
-target_sources(components-tests PRIVATE ${RTX_TEST_SUPPORT} PRIVATE FILE_SET HEADERS FILES ${RTX_TEST_SUPPORT_HEADERS})
+target_compile_definitions(openmw-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
 
 # One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
 # card's folder in sysfs is a name Windows does not allow.
@@ -355,7 +381,6 @@ target_sources(
     rtx-gpu-tests
     PRIVATE
         main.cpp
-        rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
         rtxvulkan/device/bringup/logicaldevice.cpp
         rtxvulkan/device/lifetime/readstamp.cpp
@@ -433,7 +458,6 @@ target_sources(
         rtxvulkan/trace/visibility/water.cpp
         rtxvulkan/trace/wavefield.cpp
         rtxvulkan/trace/wavepass.cpp
-        ${RTX_TEST_SUPPORT}
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
@@ -449,20 +473,17 @@ target_sources(
                 rtxvulkan/support/device/rendererprobe.hpp
                 rtxvulkan/support/device/scenestander.hpp
                 rtxvulkan/trace/visibility/fixture.hpp
-                ${RTX_TEST_SUPPORT_HEADERS}
 )
 target_link_libraries(
     rtx-gpu-tests
     PRIVATE
-        openmw-test-platform
+        openmw-test-support
         openmw-test-options
-)
-target_link_libraries(
-    rtx-gpu-tests
-    PRIVATE
         GTest::gtest
         GTest::gmock
         openmw-components
+        openmw-dlss
+        openmw-sky
         openmw-myguirtx
         openmw-rtx-vulkan
         openmw-rtx

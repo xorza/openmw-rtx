@@ -76,10 +76,6 @@ target_sources(
         mwworld/testtimestamp.cpp
         mwworld/testweather.cpp
         options.cpp
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/allocations.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/fallbackseed.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/firsttexel.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/guiinstance.cpp"
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
@@ -94,13 +90,8 @@ target_sources(
 target_link_libraries(
     openmw-tests
     PRIVATE
-        openmw-test-platform
+        openmw-test-support
         openmw-test-options
-)
-
-target_link_libraries(
-    openmw-tests
-    PRIVATE
         GTest::gtest
         GTest::gmock
         openmw-lib
