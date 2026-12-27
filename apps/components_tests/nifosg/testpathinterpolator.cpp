@@ -1,12 +1,14 @@
-#include <components/nif/controller.hpp>
-#include <components/nif/data.hpp>
-#include <components/nifosg/pathinterpolator.hpp>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <numbers>
+#include <vector>
 
 #include <gtest/gtest.h>
 
-#include <cmath>
-#include <numbers>
-#include <vector>
+#include <components/nif/controller.hpp>
+#include <components/nif/data.hpp>
+#include <components/nifosg/pathinterpolator.hpp>
 
 namespace
 {
@@ -39,11 +41,11 @@ namespace
 
         void setLeftHandCircle(float radius)
         {
-            constexpr int segments = 8;
+            constexpr std::int32_t segments = 8;
             const float step = std::numbers::pi_v<float> * 2 / segments;
             mPath.mKeyList->mInterpolationType = Nif::InterpolationType_Quadratic;
             mPath.mKeyList->mKeys.clear();
-            for (int i = 0; i <= segments; ++i)
+            for (std::int32_t i = 0; i <= segments; ++i)
             {
                 const osg::Vec3f out(std::cos(i * step), std::sin(i * step), 0);
                 const osg::Vec3f tangent = osg::Vec3f(-out.y(), out.x(), 0) * (radius * step);
@@ -57,13 +59,13 @@ namespace
             mPercent.mKeyList->mKeys = { { 0.f, { start, 0.f, 0.f } }, { 1.f, { stop, 0.f, 0.f } } };
         }
 
-        osg::Vec3f getTranslation(int flags, float time)
+        osg::Vec3f getTranslation(std::int32_t flags, float time)
         {
             mInterpolator.mFlags = static_cast<std::uint16_t>(flags);
             return NifOsg::PathInterpolator(mInterpolator).getTranslation(time);
         }
 
-        osg::Quat getRotation(int flags, std::uint16_t axis, float time = 0.5f)
+        osg::Quat getRotation(std::int32_t flags, std::uint16_t axis, float time = 0.5f)
         {
             mInterpolator.mFlags = static_cast<std::uint16_t>(flags);
             mInterpolator.mFollowAxis = axis;
@@ -87,7 +89,7 @@ namespace
     TEST_F(NifOsgPathInterpolatorTest, shouldUsePartOfLengthWithConstantVelocity)
     {
         setPath({ { 0, 0, 0 }, { 10, 0, 0 }, { 100, 0, 0 } });
-        const int flags = Flags::Flag_OpenCurve | Flags::Flag_ConstVelocity;
+        const std::int32_t flags = Flags::Flag_OpenCurve | Flags::Flag_ConstVelocity;
         for (float time : { 0.f, 0.05f, 0.25f, 0.5f, 1.f })
             expectNear(getTranslation(flags, time), { 100 * time, 0, 0 }, 0.05f);
     }
@@ -121,7 +123,7 @@ namespace
         const osg::Vec3f up(-0.8f, 0, 0.6f);
         const osg::Vec3f left(0, 1, 0);
         setPath({ { 0, 0, 0 }, forward * 10 });
-        const int flags = Flags::Flag_OpenCurve | Flags::Flag_Follow;
+        const std::int32_t flags = Flags::Flag_OpenCurve | Flags::Flag_Follow;
 
         const osg::Quat xFollows = getRotation(flags, 0);
         expectNear(xFollows * osg::Vec3f(1, 0, 0), forward);

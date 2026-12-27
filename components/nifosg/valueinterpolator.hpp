@@ -1,5 +1,4 @@
-#ifndef OPENMW_COMPONENTS_NIFOSG_VALUEINTERPOLATOR_HPP
-#define OPENMW_COMPONENTS_NIFOSG_VALUEINTERPOLATOR_HPP
+#pragma once
 
 #include <algorithm>
 #include <cstdint>
@@ -179,5 +178,3 @@ namespace NifOsg
     using Vec4Interpolator = ValueInterpolator<Nif::Vector4KeyMap>;
     using BoolInterpolator = ValueInterpolator<Nif::BoolKeyMap>;
 }
-
-#endif

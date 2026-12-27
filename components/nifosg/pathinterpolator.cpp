@@ -43,13 +43,13 @@ namespace NifOsg
 
     PathInterpolator::PathInterpolator(const Nif::NiPathController& controller)
         : PathInterpolator(controller.mPathData, controller.mPercentData, controller.mPathFlags, controller.mFollowAxis,
-            controller.mMaxBankAngle * controller.mBankDirection)
+              controller.mMaxBankAngle * controller.mBankDirection)
     {
     }
 
     PathInterpolator::PathInterpolator(const Nif::NiPathInterpolator& interpolator)
         : PathInterpolator(interpolator.mPathData, interpolator.mPercentData, interpolator.mFlags,
-            interpolator.mFollowAxis, interpolator.mMaxBankAngle * interpolator.mBankDirection)
+              interpolator.mFollowAxis, interpolator.mMaxBankAngle * interpolator.mBankDirection)
     {
     }
 

@@ -1,5 +1,4 @@
-#ifndef OPENMW_COMPONENTS_NIFOSG_PATHINTERPOLATOR_HPP
-#define OPENMW_COMPONENTS_NIFOSG_PATHINTERPOLATOR_HPP
+#pragma once
 
 #include <cstdint>
 #include <memory>
@@ -63,5 +62,3 @@ namespace NifOsg
         std::shared_ptr<const std::vector<float>> mTravelledLengths;
     };
 }
-
-#endif
