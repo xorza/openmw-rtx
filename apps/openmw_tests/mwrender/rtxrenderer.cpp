@@ -22,6 +22,7 @@
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/objectcache.hpp>

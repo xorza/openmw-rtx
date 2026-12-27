@@ -16,6 +16,7 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>

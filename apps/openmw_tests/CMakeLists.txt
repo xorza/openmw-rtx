@@ -35,7 +35,7 @@ target_sources(
         mwrender/renderer.cpp
         mwrender/ripples.cpp
         mwrender/rtxrenderer.cpp
-        mwrender/rtxrun.cpp
+        mwrender/runsetup.cpp
         mwrender/rtxsettings.cpp
         mwrender/framereader.cpp
         mwrender/standwait.cpp

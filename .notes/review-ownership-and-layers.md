@@ -675,8 +675,6 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
 
 `apps/openmw/mwrender/rtx/`.
 
-- [ ] `rtxrun.hpp`: `RunSetup` and what describes it to `run/runsetup.*`; `FrameContext` from `framereport.hpp` to
-      `rtxrun.hpp`.
 - [ ] `WalkContext` from `WorldMirror` to `RtxRenderer`; `getWalkContext` goes.
 - [ ] `FrameSettings`, `SessionTimes`, `EyeReader` out of `RtxRenderer`, tested without a device, the first over the
       null backend.

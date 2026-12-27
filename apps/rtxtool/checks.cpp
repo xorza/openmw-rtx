@@ -21,6 +21,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/camera.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
+#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwworld/cell.hpp>

@@ -13,7 +13,7 @@
 #include <osg/Math>
 #include <osg/Vec3f>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>

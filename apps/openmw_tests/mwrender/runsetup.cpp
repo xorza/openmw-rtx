@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>

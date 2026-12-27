@@ -12,7 +12,7 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>

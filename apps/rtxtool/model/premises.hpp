@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/options/frameextents.hpp>

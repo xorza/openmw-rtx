@@ -690,7 +690,7 @@ target_sources(
         mwrender/rtx/frame/frametimer.cpp
         mwrender/rtx/run/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
-        mwrender/rtx/rtxrun.cpp
+        mwrender/rtx/run/runsetup.cpp
         mwrender/rtx/frame/standwait.cpp
         mwrender/rtx/run/rtxsettings.cpp
         mwrender/rtx/rtxstart.cpp
@@ -798,6 +798,7 @@ target_sources(
                 mwrender/rtx/run/mirrorknobs.hpp
                 mwrender/rtx/view/pendingpaints.hpp
                 mwrender/rtx/run/rtxbackend.hpp
+                mwrender/rtx/run/runsetup.hpp
                 mwrender/rtx/rtxrenderer.hpp
                 mwrender/rtx/rtxrun.hpp
                 mwrender/rtx/frame/standwait.hpp

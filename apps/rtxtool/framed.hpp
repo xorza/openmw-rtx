@@ -5,8 +5,8 @@
 #include <filesystem>
 #include <optional>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/settings/categories.hpp>

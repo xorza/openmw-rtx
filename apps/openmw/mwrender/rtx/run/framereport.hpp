@@ -21,21 +21,8 @@
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
 
-namespace Rtx
-{
-    class SceneDesc;
-}
-
-namespace Resource
-{
-    class ResourceSystem;
-}
-
 namespace MWRender
 {
-    class RtxRenderer;
-    class WorldMirror;
-
     /// What a frame's walk found, and what a second walk over the same graph added where a run
     /// asked for one.
     ///
@@ -122,28 +109,5 @@ namespace MWRender
                 .mDeferred = mUpload.mLack.mDeferredTextures,
                 .mArriving = mUpload.mKind != Rtx::SceneUpload::Kind::Placed };
         }
-    };
-
-    /// What a measured stop may reach beyond the frame's own report. Borrowed and valid for one stop:
-    /// everything here is the renderer's own.
-    struct FrameContext
-    {
-        /// The seam a picture inside the interface is made through, and what draws those pictures
-        /// for a stop that wants one before the next frame: its phase machine is the renderer's.
-        RtxRenderer& mRenderer;
-
-        /// The world as the last walk left it: the scene it handed over, the reach and the eye it
-        /// stood, the grid that disc is counted in, the ring, and what the content holds on the
-        /// host. Not const, because the ring's reader is asked under its lock.
-        WorldMirror& mMirror;
-
-        /// The backend the frames and the pictures are traced into: the profile, and the reads.
-        Rtx::Renderer& mBackend;
-
-        /// What residency's frames issued so far, the frames the game stood covered for among them.
-        const Rtx::ResidencyTotals& mResidencyTotals;
-
-        /// The world's, because a frame is reported only while there is a world.
-        Resource::ResourceSystem& mResources;
     };
 }
