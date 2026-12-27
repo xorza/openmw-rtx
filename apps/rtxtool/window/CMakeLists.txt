@@ -1,0 +1,19 @@
+openmw_rtx_library(
+    openmw-rtxtool-window
+    DEPENDS
+        openmw-components
+    PRIVATE_DEPENDS
+        openmw-rtx-renderer
+        openmw-rtx-run
+        openmw-rtxtool-instruments
+        openmw-rtxtool-model
+    PRIVATE_LINKS
+        SDL3::SDL3
+    SOURCES
+        homekey.cpp
+        skykeys.cpp
+    HEADERS
+        homekey.hpp
+        keyedge.hpp
+        skykeys.hpp
+)

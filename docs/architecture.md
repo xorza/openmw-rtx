@@ -275,8 +275,8 @@ interface is traced from a scene of its own, with no history.
 ## The core
 
 `components/rtx/`. What is true of Morrowind's content, of light transport and of what the scene is, written once for
-every backend. A folder is a library and names the libraries it includes from (`components/rtx/CMakeLists.txt`), a
-folder inside another one of its own.
+every backend. A folder is a library and names the libraries it includes from in its `CMakeLists.txt`, a folder
+inside another one of its own.
 
 | folder              | holds                                                                   |
 |---------------------|-------------------------------------------------------------------------|

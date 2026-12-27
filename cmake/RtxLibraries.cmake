@@ -37,8 +37,9 @@ function(openmw_rtx_write_libraries)
 endfunction()
 cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL openmw_rtx_write_libraries)
 
-# One library: its folder from the tree's root, its sources and its headers as a file set, or its headers alone. An
-# archive, or with `OBJECTS` objects, for a library over the game's own, which is one of objects too.
+# The library of the folder whose `CMakeLists.txt` calls this, the one it may hold: its sources and its headers as a
+# file set, or its headers alone. An archive, or with `OBJECTS` objects, for a library over the game's own, which is one
+# of objects too.
 # `DEPENDS` are the libraries its headers include from too and `PRIVATE_DEPENDS` those its sources alone do, both held
 # by the checks; `LINKS` and `PRIVATE_LINKS` are the libraries outside the graph.
 function(openmw_rtx_library target)
@@ -46,12 +47,23 @@ function(openmw_rtx_library target)
         PARSE_ARGV 1
         library
         "OBJECTS"
-        "FOLDER"
+        ""
         "DEPENDS;PRIVATE_DEPENDS;LINKS;PRIVATE_LINKS;SOURCES;HEADERS"
     )
-    if(library_UNPARSED_ARGUMENTS OR NOT library_FOLDER)
-        message(FATAL_ERROR "${target}: a library names its folder, and nothing past the keywords")
+    if(library_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "${target}: a library names nothing past the keywords")
     endif()
+    cmake_path(RELATIVE_PATH CMAKE_CURRENT_SOURCE_DIR BASE_DIRECTORY "${PROJECT_SOURCE_DIR}" OUTPUT_VARIABLE folder)
+    get_property(taken DIRECTORY PROPERTY OPENMW_RTX_LIBRARY)
+    if(taken)
+        message(FATAL_ERROR "${target}: ${folder} is the folder of ${taken}, and a library has one of its own")
+    endif()
+    set_property(
+        DIRECTORY
+        PROPERTY
+            OPENMW_RTX_LIBRARY
+                ${target}
+    )
     if(library_SOURCES)
         set(scope PUBLIC)
         if(library_OBJECTS)
@@ -89,7 +101,7 @@ function(openmw_rtx_library target)
     endif()
     openmw_rtx_record_library(
         ${target}
-        "${library_FOLDER}"
+        "${folder}"
         ${library_DEPENDS}
         ${library_PRIVATE_DEPENDS}
     )

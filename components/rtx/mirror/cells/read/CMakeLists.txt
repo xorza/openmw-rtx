@@ -1,0 +1,28 @@
+openmw_rtx_library(
+    openmw-rtx-mirror-cells-read
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+    SOURCES
+        cellgrid.cpp
+        cellreader.cpp
+        cellworld.cpp
+        groundreader.cpp
+    HEADERS
+        cellgrid.hpp
+        cellreader.hpp
+        cellworld.hpp
+        groundcoversource.hpp
+        groundreader.hpp
+        preparedcell.hpp
+        preparedgrass.hpp
+        preparedground.hpp
+        readermemory.hpp
+)

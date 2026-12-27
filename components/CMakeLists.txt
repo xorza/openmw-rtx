@@ -1825,33 +1825,4 @@ openmw_rtx_record_library(
 )
 
 add_subdirectory(rtx)
-
-# MyGUI's backend on the ray tracer's renderer: above the core, which it draws through, where
-# `openmw-components` is below it.
-openmw_rtx_library(
-    openmw-myguirtx
-    FOLDER components/myguirtx
-    DEPENDS
-        openmw-components
-        openmw-rtx-common
-        openmw-rtx-options
-        openmw-rtx-image
-        openmw-rtx-scene
-        openmw-rtx-renderer
-    SOURCES
-        myguirtx/additivelayer.cpp
-        myguirtx/mirrortexture.cpp
-        myguirtx/paintedmirror.cpp
-        myguirtx/rendermanager.cpp
-        myguirtx/sharedtexture.cpp
-        myguirtx/slottexture.cpp
-        myguirtx/texture.cpp
-    HEADERS
-        myguirtx/additivelayer.hpp
-        myguirtx/mirrortexture.hpp
-        myguirtx/paintedmirror.hpp
-        myguirtx/rendermanager.hpp
-        myguirtx/sharedtexture.hpp
-        myguirtx/slottexture.hpp
-        myguirtx/texture.hpp
-)
+add_subdirectory(myguirtx)

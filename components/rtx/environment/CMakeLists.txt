@@ -1,0 +1,30 @@
+openmw_rtx_library(
+    openmw-rtx-environment
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-world
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+    SOURCES
+        atmospheremesh.cpp
+        cloudmesh.cpp
+        moonfaces.cpp
+        sheetfit.cpp
+        skybuilder.cpp
+        skymesh.cpp
+        skysheet.cpp
+        starmesh.cpp
+    HEADERS
+        atmospheremesh.hpp
+        cloudmesh.hpp
+        moonfaces.hpp
+        sheetfit.hpp
+        skybuilder.hpp
+        skymesh.hpp
+        skysheet.hpp
+        starmesh.hpp
+)

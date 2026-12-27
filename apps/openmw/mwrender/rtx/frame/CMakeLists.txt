@@ -1,0 +1,35 @@
+openmw_rtx_library(
+    openmw-rtx-game-frame
+    OBJECTS
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells-read
+    PRIVATE_DEPENDS
+        openmw-myguirtx
+        openmw-rtx-run
+    SOURCES
+        eyereader.cpp
+        frameledger.cpp
+        framereader.cpp
+        framesettings.cpp
+        frametimer.cpp
+        screenwait.cpp
+        sessiontimes.cpp
+        standwait.cpp
+        traceclocks.cpp
+    HEADERS
+        eyereader.hpp
+        frameledger.hpp
+        framereader.hpp
+        framesettings.hpp
+        frametimer.hpp
+        screenwait.hpp
+        sessiontimes.hpp
+        standwait.hpp
+        traceclocks.hpp
+)

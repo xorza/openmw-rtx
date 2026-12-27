@@ -862,35 +862,45 @@ namespace Rtx
 
         /// **Every file of the ray tracer's libraries is named in its folder's CMake file**: an entry shader left out
         /// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
-        /// layer's file set is one no IDE lists and no install carries. Named from the folder, which is how every
-        /// list there spells it; the CMake file, the linter's and a document are files of no list.
+        /// layer's file set is one no IDE lists and no install carries. A folder with no CMake file of its own is the
+        /// nearest one's above it, and a file is named from there, which is how every list spells it; the CMake file,
+        /// the linter's and a document are files of no list.
         TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile)
         {
-            std::vector<std::string> found;
-            for (const std::filesystem::path& folder : { sCore, sBackend, sGameSide, sHarness })
-            {
-                std::set<std::string, std::less<>> named;
-                for (const std::string& line : sTree->linesOf(folder / "CMakeLists.txt"))
-                {
-                    constexpr std::string_view between = " \t()\"";
-                    for (std::size_t at = line.find_first_not_of(between); at != std::string::npos;)
+            std::map<std::filesystem::path, std::set<std::string, std::less<>>> lists;
+            const auto namedIn = [&](const std::filesystem::path& list) -> const std::set<std::string, std::less<>>& {
+                const auto [at, added] = lists.try_emplace(list);
+                if (added)
+                    for (const std::string& line : sTree->linesOf(list))
                     {
-                        const std::size_t end = line.find_first_of(between, at);
-                        named.insert(line.substr(at, end == std::string::npos ? std::string::npos : end - at));
-                        at = end == std::string::npos ? end : line.find_first_not_of(between, end);
+                        constexpr std::string_view between = " \t()\"";
+                        for (std::size_t from = line.find_first_not_of(between); from != std::string::npos;)
+                        {
+                            const std::size_t end = line.find_first_of(between, from);
+                            at->second.insert(line.substr(from, end == std::string::npos ? end : end - from));
+                            from = end == std::string::npos ? end : line.find_first_not_of(between, end);
+                        }
                     }
-                }
+                return at->second;
+            };
 
-                const std::string list = genericName((folder / "CMakeLists.txt").lexically_relative(sRoot));
-                ASSERT_FALSE(named.empty()) << list << " names no file";
-                for (const std::filesystem::path& file : sTree->filesUnder(folder))
+            std::vector<std::string> found;
+            for (const std::filesystem::path& root :
+                { sCore, sBackend, sRoot / "components" / "myguirtx", sGameSide, sHarness })
+            {
+                ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
+                for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
                     const std::string name = genericName(file.filename());
                     if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md")
                         continue;
+                    std::filesystem::path folder = file.parent_path();
+                    while (!std::filesystem::exists(folder / "CMakeLists.txt"))
+                        folder = folder.parent_path();
                     const std::string relative = genericName(file.lexically_relative(folder));
-                    if (!named.contains(relative))
-                        found.push_back(std::format("{} is named in no list of {}", relative, list));
+                    if (!namedIn(folder / "CMakeLists.txt").contains(relative))
+                        found.push_back(std::format("{} is named in no list of {}", relative,
+                            genericName((folder / "CMakeLists.txt").lexically_relative(sRoot))));
                 }
             }
 

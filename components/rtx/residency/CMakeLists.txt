@@ -1,0 +1,22 @@
+openmw_rtx_library(
+    openmw-rtx-residency
+    DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-preprocess-texture
+    SOURCES
+        residency.cpp
+        residencyblocks.cpp
+        residencyplan.cpp
+    HEADERS
+        missingresidents.hpp
+        residency.hpp
+        residencyblocks.hpp
+        residencydevice.hpp
+        residencyop.hpp
+        residencyplan.hpp
+        texturefeed.hpp
+)

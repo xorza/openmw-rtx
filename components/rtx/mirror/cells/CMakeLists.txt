@@ -1,0 +1,47 @@
+add_subdirectory(read)
+add_subdirectory(supply)
+
+openmw_rtx_library(
+    openmw-rtx-mirror-cells
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+        openmw-rtx-mirror-walk
+        openmw-rtx-mirror-cells-read
+        openmw-rtx-mirror-cells-supply
+    SOURCES
+        cellholds.cpp
+        cellplacer.cpp
+        cellstreamer.cpp
+        groundadopter.cpp
+        materialsahead.cpp
+        predictedbands.cpp
+        referenceword.cpp
+        ringasks.cpp
+    HEADERS
+        adoptionbacklog.hpp
+        cellholds.hpp
+        cellplacer.hpp
+        cellrows.hpp
+        cellstreamer.hpp
+        contentmemory.hpp
+        groundadopter.hpp
+        heldcell.hpp
+        heldgrass.hpp
+        materialsahead.hpp
+        predictedbands.hpp
+        referenceword.hpp
+        ringasks.hpp
+        ringstanding.hpp
+        stood.hpp
+        worldaround.hpp
+)

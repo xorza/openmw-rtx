@@ -1,0 +1,17 @@
+openmw_rtx_library(
+    openmw-rtx-mirror-cells-supply
+    DEPENDS
+        openmw-components
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-mirror-templates
+        openmw-rtx-mirror-cells-read
+    SOURCES
+        cellreturns.cpp
+        cellsupply.cpp
+        celltable.cpp
+    HEADERS
+        cellreturns.hpp
+        cellsupply.hpp
+        celltable.hpp
+)

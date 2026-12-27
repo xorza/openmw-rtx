@@ -1,0 +1,19 @@
+openmw_rtx_library(
+    openmw-rtx-view
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-residency
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-walk
+    SOURCES
+        offscreentrace.cpp
+        viewscene.cpp
+    HEADERS
+        offscreentrace.hpp
+        viewscene.hpp
+)

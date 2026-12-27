@@ -1,0 +1,26 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-gui
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-scene
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-pipeline
+        openmw-rtx-vulkan-present
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device
+    SOURCES
+        guidrawer.cpp
+        guipass.cpp
+        guitextures.cpp
+    HEADERS
+        guidrawer.hpp
+        guipass.hpp
+        guitextures.hpp
+)

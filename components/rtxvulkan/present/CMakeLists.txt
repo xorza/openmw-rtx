@@ -1,0 +1,29 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-present
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device
+    LINKS
+        SDL3::SDL3
+    SOURCES
+        presenter.cpp
+        presentfence.cpp
+        presenttarget.cpp
+        surface.cpp
+        swapchain.cpp
+    HEADERS
+        presenter.hpp
+        presentfence.hpp
+        presentids.hpp
+        presenttarget.hpp
+        surface.hpp
+        swapchain.hpp
+)

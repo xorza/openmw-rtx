@@ -1,0 +1,37 @@
+openmw_rtx_library(
+    openmw-rtx-mirror-walk
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+    SOURCES
+        drawableposer.cpp
+        emitterresolver.cpp
+        frozenroots.cpp
+        materialresolver.cpp
+        meshresolver.cpp
+        pastroom.cpp
+        posecull.cpp
+        sceneextractor.cpp
+        statesetanimator.cpp
+    HEADERS
+        drawableposer.hpp
+        emitterresolver.hpp
+        frozenroots.hpp
+        materialresolver.hpp
+        meshresolver.hpp
+        mirroridentity.hpp
+        pastroom.hpp
+        posecull.hpp
+        poseupdate.hpp
+        sceneadopter.hpp
+        sceneextractor.hpp
+        statesetanimator.hpp
+)

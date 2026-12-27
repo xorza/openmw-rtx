@@ -1,0 +1,23 @@
+openmw_rtx_library(
+    openmw-rtx-shaders
+    LINKS
+        OpenSceneGraph::headers
+    HEADERS
+        brdf.h
+        camera.h
+        colour.h
+        digest.h
+        gbuffer.h
+        halving.h
+        hosttypes.h
+        look.h
+        octahedral.h
+        portable.h
+        scene.h
+        skinning.h
+        sky.h
+        storageformat.h
+        tangent.h
+        visibility.h
+        wave.h
+)

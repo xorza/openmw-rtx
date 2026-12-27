@@ -1,0 +1,18 @@
+openmw_rtx_library(
+    openmw-rtx-mirror-templates
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-scene
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+    SOURCES
+        templatewalk.cpp
+    HEADERS
+        contentsource.hpp
+        modelmaterials.hpp
+        nightday.hpp
+        preparedmodel.hpp
+        templatewalk.hpp
+)

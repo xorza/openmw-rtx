@@ -1,0 +1,30 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-frame
+    DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-pipeline
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
+    SOURCES
+        digestimages.cpp
+        digestpass.cpp
+        gbuffer.cpp
+        notfinitekeep.cpp
+    HEADERS
+        digestimages.hpp
+        digestpass.hpp
+        framestep.hpp
+        gbuffer.hpp
+        notfinitekeep.hpp
+        rendererfilter.hpp
+        tracepast.hpp
+)

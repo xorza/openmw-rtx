@@ -1,0 +1,27 @@
+openmw_rtx_library(
+    openmw-rtx-game-view
+    OBJECTS
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-scene
+        openmw-rtx-mirror-reading
+        openmw-rtx-view
+        openmw-myguirtx
+    PRIVATE_DEPENDS
+        openmw-rtx-options
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells
+        openmw-rtx-game-world
+    SOURCES
+        tracedoverlay.cpp
+        tracedview.cpp
+        viewqueue.cpp
+    HEADERS
+        pendingpaints.hpp
+        tracedoverlay.hpp
+        tracedview.hpp
+        viewqueue.hpp
+        viewregister.hpp
+        viewschedule.hpp
+)

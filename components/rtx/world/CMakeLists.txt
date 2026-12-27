@@ -1,0 +1,36 @@
+openmw_rtx_library(
+    openmw-rtx-world
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-image
+        openmw-rtx-scene
+    SOURCES
+        atmosphere.cpp
+        fogbuilder.cpp
+        frameworld.cpp
+        moon.cpp
+        skycontent.cpp
+        skylight.cpp
+        sunglare.cpp
+        wavecascade.cpp
+        wavespectrum.cpp
+        weather.cpp
+    HEADERS
+        atmosphere.hpp
+        cloudshell.hpp
+        fogbuilder.hpp
+        fognoise.hpp
+        frameworld.hpp
+        moon.hpp
+        nightsky.hpp
+        skycontent.hpp
+        skylight.hpp
+        sunglare.hpp
+        wavecascade.hpp
+        wavespectrum.hpp
+        weather.hpp
+)
+openmw_rtx_table(fog-noise rtxfognoise.cpp openmw-rtx-world)

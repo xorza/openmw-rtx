@@ -1,0 +1,24 @@
+openmw_rtx_library(
+    openmw-rtx-containers
+    DEPENDS
+        openmw-rtx-common
+    SOURCES
+        bufferpool.cpp
+        runs.cpp
+        slotledger.cpp
+    HEADERS
+        bufferpool.hpp
+        classanswers.hpp
+        emptying.hpp
+        leasedpool.hpp
+        namehash.hpp
+        pointhash.hpp
+        retiring.hpp
+        rowspan.hpp
+        rowvector.hpp
+        runs.hpp
+        scratch.hpp
+        slotledger.hpp
+        slots.hpp
+        steadymap.hpp
+)

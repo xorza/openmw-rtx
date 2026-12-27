@@ -1,0 +1,27 @@
+openmw_rtx_library(
+    openmw-rtx-run
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-residency
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-cells-read
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan
+    SOURCES
+        rtxbackend.cpp
+        rtxsettings.cpp
+        runsetup.cpp
+    HEADERS
+        framereport.hpp
+        mirrorknobs.hpp
+        rtxbackend.hpp
+        rtxsettings.hpp
+        runsetup.hpp
+)

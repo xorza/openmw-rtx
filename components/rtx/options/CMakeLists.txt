@@ -1,0 +1,12 @@
+openmw_rtx_library(
+    openmw-rtx-options
+    DEPENDS
+        openmw-rtx-common
+    SOURCES
+        upscale.cpp
+    HEADERS
+        frameextents.hpp
+        menu.hpp
+        namedenum.hpp
+        upscale.hpp
+)
