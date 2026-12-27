@@ -115,6 +115,8 @@ and `frame/` (a frame's own bookkeeping).
   rebuild inside the settings window's call, whose failure ended the process.
 - **`Residency` and `ContentPipeline` are the renderer's own members.** Refused: an owner over the two, which would hand
   both out again, as the mirror, the pictures and the loading screen each need one.
+- **The harness is handed the backend whole** (`FrameContext`): it takes the frames still in the ring and the pixels of
+  both pictures, calls that change it. Refused: a `const` reference, cast or widened at once.
 - **A view writes itself in a register that calls no view** (`ViewRegister`), and the queue over it makes the calls.
   Refused: an interface each for a view and an overlay, two virtual types with one implementation each.
 - **Jumps are told by stable identity** (`SceneUtil::StableIdentity`). Refused: the node's address, which a new node can
