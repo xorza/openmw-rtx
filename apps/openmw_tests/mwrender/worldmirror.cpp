@@ -112,7 +112,8 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const osg::Matrixd view = osg::Matrixd::identity();
 
             const Rtx::ExtractionStats both = mirror.mirror(world.frame(1), view);
@@ -146,7 +147,8 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const auto eyeAt = [](const double east) { return osg::Matrixd::translate(-east, 0.0, 0.0); };
 
             mirror.mirror(world.frame(1), eyeAt(5000.0));
@@ -171,11 +173,12 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const osg::Matrixd view = osg::Matrixd::identity();
 
             osg::ref_ptr<osg::Image> sheet = Rtx::Testing::makeImage("textures/sheet.dds", 2, 2);
-            std::ignore = mirror.getWalkContext().mContent.factsOf(*sheet);
+            std::ignore = walk.mContent.factsOf(*sheet);
 
             const Rtx::ExtractionStats first = mirror.mirror(world.frame(1), view);
             EXPECT_EQ(first.mPreprocessed.mOnFrame.at(Rtx::ContentPassId::FileFacts).mAsked, 1u)
@@ -205,7 +208,8 @@ namespace MWRender
             ContentStore::Store store(folder, Rtx::sContentStorePolicy);
             store.flush();
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, &store, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, &store, identities, walk);
             world.mWorld.mWater.mEnabled = true;
             const Rtx::PassStats frame
                 = mirror.mirror(world.frame(1), view).mPreprocessed.mOnFrame.at(Rtx::ContentPassId::Shape);
@@ -230,7 +234,8 @@ namespace MWRender
         TEST(RtxWorldMirrorTest, thePlayerAndTheActorsAreWalkedWhereTheViewMaskKeepsThem)
         {
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
 
             const osg::Node::NodeMask playing = mirror.getTraversalMask();
             EXPECT_NE(playing & Mask_Player, 0u) << "a game somebody is playing draws them";
@@ -269,8 +274,10 @@ namespace MWRender
             NifOsg::Loader::setHiddenNodeMask(0);
 
             Rtx::SceneIdentities identities;
+
+            Rtx::WalkContext walk;
             const osg::Node::NodeMask mask
-                = WorldMirror(MWRender::MirrorKnobs{}, nullptr, identities).getTraversalMask();
+                = WorldMirror(MWRender::MirrorKnobs{}, nullptr, identities, walk).getTraversalMask();
 
             NifOsg::Loader::setHiddenNodeMask(told);
 

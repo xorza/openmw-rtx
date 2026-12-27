@@ -12,11 +12,11 @@
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/sceneutil/paintedtexture.hpp>
 
-#include "viewqueue.hpp"
+#include "viewregister.hpp"
 
 namespace MWRender
 {
-    TracedOverlay::TracedOverlay(const MapOverlaySpec& spec, ViewQueue& views, MyGUIRtx::RenderManager& gui)
+    TracedOverlay::TracedOverlay(const MapOverlaySpec& spec, ViewRegister& views, MyGUIRtx::RenderManager& gui)
         : mViews(views)
         , mLandAlpha(spec.mLandAlpha)
     {

@@ -24,7 +24,7 @@
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/sceneutil/offscreenframing.hpp>
 
-#include "viewqueue.hpp"
+#include "viewregister.hpp"
 
 namespace MWRender
 {
@@ -62,8 +62,8 @@ namespace MWRender
         }
     }
 
-    TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewQueue& views,
-        MyGUIRtx::RenderManager& gui)
+    TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host,
+        ViewRegister& views, MyGUIRtx::RenderManager& gui)
         : mViews(views)
         , mTrace(host, requestFor(spec, kind))
         , mTexture(gui.takeTexture(views.nameView()))

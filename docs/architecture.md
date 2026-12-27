@@ -91,12 +91,16 @@ content's own numbers, and pictures away from the eye (the local map, the doll, 
 `apps/openmw/mwrender/rtx/`. `RtxRenderer` drives each frame itself, with no viewer and no cull, through a phase state
 machine every entry point asserts. `WorldMirror` mirrors the scene graph into the core's scene and runs the cell ring;
 `SkyReader` turns the game's sky into the core's `WorldReading`; `ViewQueue` makes the pictures in the interface.
+Its folders are `run/` (what a run is made with and reports), `world/` (the mirror and the sky), `content/`, `view/`
+and `frame/` (a frame's own bookkeeping).
 
 - **Two hosts, one renderer**: a played session and a harness run reach it through one record (`RtxSetup`), the host
   answering per frame what to sample, keep and report. The settings are derived once (`RtxSettings::derive`); the core
   reads none.
-- **Settings apply at the next frame** (`PendingSettings`), so a rebuild that fails is reported there. Refused: a
+- **Settings apply at the next frame** (`FrameSettings`), so a rebuild that fails is reported there. Refused: a
   rebuild inside the settings window's call, whose failure ended the process.
+- **A view writes itself in a register that calls no view** (`ViewRegister`), and the queue over it makes the calls.
+  Refused: an interface each for a view and an overlay, two virtual types with one implementation each.
 - **Jumps are told by stable identity** (`SceneUtil::StableIdentity`). Refused: the node's address, which a new node can
   reuse.
 

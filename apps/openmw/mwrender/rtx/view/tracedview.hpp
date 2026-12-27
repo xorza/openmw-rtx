@@ -29,7 +29,7 @@ namespace Rtx
 
 namespace MWRender
 {
-    class ViewQueue;
+    class ViewRegister;
 
     /// Which of the seam's two pictures a view is: `Rtx::ViewRequest::mSubject`'s own word.
     enum class ViewKind
@@ -50,9 +50,9 @@ namespace MWRender
     {
     public:
         /// @param host what the trace is made within, the renderer's own (`Rtx::PictureHost`).
-        /// @param views the list this joins and asks to be drawn on, which outlives it.
+        /// @param views the register this joins and asks to be drawn in, which outlives it.
         /// @param gui whose texture the trace writes into, and which draws it.
-        TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewQueue& views,
+        TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewRegister& views,
             MyGUIRtx::RenderManager& gui);
         ~TracedView() override;
 
@@ -127,7 +127,7 @@ namespace MWRender
             Taken,
         };
 
-        ViewQueue& mViews;
+        ViewRegister& mViews;
         Rtx::OffscreenTrace mTrace;
 
         /// The interface's own texture, taken from the manager under a name of this view's own: its slot in

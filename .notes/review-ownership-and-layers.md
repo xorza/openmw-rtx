@@ -486,8 +486,6 @@ the views do: `WorldMirror(const MirrorKnobs&, ContentStore::Store*, Rtx::SceneI
 
 ### Smaller types
 
-- **`FrameContext`** (`rtxrun.hpp`): `mBackend` becomes `const Rtx::Renderer&`, whose `const` calls are what the harness
-  reads, and beside it stands `Rtx::PictureRenderer& mPictures`, for `finishGuiTraces`. The other members stay.
 - **`alignUp(value, alignment)`** (`common/align.hpp`, unsigned integers, 64-bit): replaces `roundUp` in
   `slotledger.cpp:16` and `nulldevice.cpp:15` and `alignUp` in `memory.hpp:30`.
 
@@ -644,8 +642,6 @@ calls the harness through `RtxRun`.
   three files that include each other, today's.
 - **`Residency` and `ContentPipeline` stay `RtxRenderer`'s own members.** Refused: an owner over the two, which would
   hand both out again, as the mirror, the pictures and the loading screen each need one of them.
-- **The harness reads the backend through `const Rtx::Renderer&`.** Refused: a base of the queries alone, which is what
-  `const` already says.
 - **The world's walk is a scope the mirror's owner opens and closes.** The decision "The ring is collected inside the
   world's walk, the walk told its frame at the call" stands. Refused: an interface for the walk's guest, a second
   virtual type for one caller.
@@ -670,16 +666,6 @@ calls the harness through `RtxRun`.
 
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
-
-## Batch 7. Give the game-side renderer one job
-
-`apps/openmw/mwrender/rtx/`.
-
-- [ ] `WalkContext` from `WorldMirror` to `RtxRenderer`; `getWalkContext` goes.
-- [ ] `FrameSettings`, `SessionTimes`, `EyeReader` out of `RtxRenderer`, tested without a device, the first over the
-      null backend.
-- [ ] `ViewRegister` under `TracedView` and `TracedOverlay`; `ViewQueue` over all three.
-- [ ] `FrameContext`: `const Rtx::Renderer&` and `Rtx::PictureRenderer&` in place of the whole backend.
 
 ## Batch 8. The game's side as a library
 
@@ -726,3 +712,14 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
   them.
 - **Batch 6, the device with no video memory**: the test that the allocator refuses one went, as the allocator now reads
   the device's own heaps and cannot be handed others. `contentTypesOf`, which refuses, keeps its own test.
+- **Batch 7, `FrameSettings::take`**: takes the derived `RtxSettings` and not the registry, so it is tested by value.
+- **Batch 7, `SessionTimes`**: hands back what a stretch and the session came to, and the renderer logs them, in place of
+  logging itself; a test reads the summary.
+- **Batch 7, `EyeReader::read`**: takes the `EyeState`, all it reads of the frame.
+- **Batch 7, `FrameReader`**: stands in `frame/`, which so depends on `components/myguirtx` too.
+
+## Declined
+
+- **Batch 7, `FrameContext`'s `const Rtx::Renderer&` beside a `PictureRenderer&`**: the harness does not only read. It
+  takes the frames still in the ring (`finishFrame`), the frame that was not finite, and the pixels of both pictures,
+  each a call that changes the backend, so a `const` one would be cast or widened at once. It keeps the whole backend.

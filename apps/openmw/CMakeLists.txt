@@ -688,6 +688,9 @@ target_sources(
         mwrender/rtx/content/keptsources.cpp
         mwrender/rtx/frame/frameledger.cpp
         mwrender/rtx/frame/frametimer.cpp
+        mwrender/rtx/frame/framesettings.cpp
+        mwrender/rtx/frame/sessiontimes.cpp
+        mwrender/rtx/frame/eyereader.cpp
         mwrender/rtx/run/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
         mwrender/rtx/run/runsetup.cpp
@@ -793,6 +796,9 @@ target_sources(
                 mwrender/rtx/run/framereport.hpp
                 mwrender/rtx/frame/frameledger.hpp
                 mwrender/rtx/frame/frametimer.hpp
+                mwrender/rtx/frame/framesettings.hpp
+                mwrender/rtx/frame/sessiontimes.hpp
+                mwrender/rtx/frame/eyereader.hpp
                 mwrender/rtx/content/headersources.hpp
                 mwrender/rtx/content/keptsources.hpp
                 mwrender/rtx/run/mirrorknobs.hpp
@@ -818,6 +824,7 @@ target_sources(
                 mwrender/rtx/content/storepreparation.hpp
                 mwrender/rtx/content/vfsstamps.hpp
                 mwrender/rtx/view/viewqueue.hpp
+                mwrender/rtx/view/viewregister.hpp
                 mwrender/rtx/view/viewschedule.hpp
                 mwrender/rtx/world/worldmirror.hpp
                 mwrender/sceneframe.hpp

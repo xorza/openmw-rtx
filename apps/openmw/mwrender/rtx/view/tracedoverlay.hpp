@@ -33,7 +33,7 @@ namespace MyGUIRtx
 
 namespace MWRender
 {
-    class ViewQueue;
+    class ViewRegister;
 
     /// The world map's overlay as the ray tracer draws it: composited in main memory, in the image
     /// the save is written from, and mirrored into the interface through a `PaintedTexture` that
@@ -45,8 +45,8 @@ namespace MWRender
     class TracedOverlay final : public MapOverlay
     {
     public:
-        /// @param views the list this joins, whose `finishOverlays` finishes its paints.
-        TracedOverlay(const MapOverlaySpec& spec, ViewQueue& views, MyGUIRtx::RenderManager& gui);
+        /// @param views the register this joins, off which `ViewQueue::finishOverlays` finishes its paints.
+        TracedOverlay(const MapOverlaySpec& spec, ViewRegister& views, MyGUIRtx::RenderManager& gui);
         ~TracedOverlay() override;
 
         void paintTile(const SceneUtil::ImageRegion& destination, std::shared_ptr<OffscreenView> tile) override;
@@ -66,7 +66,7 @@ namespace MWRender
         /// `compositeTile` into the image, and the texture told where it changed.
         void composite(const SceneUtil::ImageRegion& destination, const osg::Image& tile);
 
-        ViewQueue& mViews;
+        ViewRegister& mViews;
 
         /// Where the land is above water: what stops an explored tile painting its cell's sea over
         /// the map's own.

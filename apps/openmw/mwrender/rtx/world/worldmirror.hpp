@@ -69,8 +69,10 @@ namespace MWRender
     public:
         /// @param store the process's content store, or null for none: the frame's walks reach its
         ///        memory alone, and the cell reader its files too.
-        /// @param identities the renderer's, which the world's scene takes its identity from, and which outlives it.
-        WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* store, Rtx::SceneIdentities& identities);
+        /// @param identities,walk the renderer's, which outlive it: what the world's scene takes its identity from, and
+        ///        what every walk on the frame's thread shares.
+        WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* store, Rtx::SceneIdentities& identities,
+            Rtx::WalkContext& walk);
 
         /// Asserts the scene empty, so a row a detached world did not give back is named here. Not while an
         /// exception unwinds, where the frame's own message is the one to read.
@@ -158,10 +160,6 @@ namespace MWRender
             return past;
         }
 
-        /// What every walk on the frame thread shares: the world's, the sky's and every traced view's
-        /// (`Rtx::WalkContext`).
-        Rtx::WalkContext& getWalkContext() { return mWalk; }
-
         /// What the world's walk may see. Read by the tests and by nothing else.
         osg::Node::NodeMask getTraversalMask() const { return mTraversal; }
 
@@ -178,8 +176,7 @@ namespace MWRender
         /// The process's content store, or null: what the cell reader is handed (`CellWorld::mStore`).
         ContentStore::Store* mStore;
 
-        /// Shared by every walk on the frame thread: the world's and every traced view's.
-        Rtx::WalkContext mWalk;
+        Rtx::WalkContext& mWalk;
 
         Rtx::SceneDesc mScene;
 

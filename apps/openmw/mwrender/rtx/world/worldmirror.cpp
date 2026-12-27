@@ -108,10 +108,10 @@ namespace MWRender
         }
     }
 
-    WorldMirror::WorldMirror(
-        const MirrorKnobs& knobs, ContentStore::Store* const store, Rtx::SceneIdentities& identities)
+    WorldMirror::WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* const store,
+        Rtx::SceneIdentities& identities, Rtx::WalkContext& walk)
         : mStore(store)
-        , mWalk{ .mContent{} }
+        , mWalk(walk)
         , mScene(identities, Rtx::sWorldRoom)
         , mKnobs(knobs)
         , mExtractor(mScene, mWalk, Rtx::sWorldExtractorRoom, Rtx::HoldTier::Near)

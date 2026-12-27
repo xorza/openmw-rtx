@@ -27,6 +27,9 @@ target_sources(
         mwrender/framesaside.cpp
         mwrender/frameledger.cpp
         mwrender/frametimer.cpp
+        mwrender/framesettings.cpp
+        mwrender/sessiontimes.cpp
+        mwrender/eyereader.cpp
         mwrender/localmap.cpp
         mwrender/pendingpaints.cpp
         mwrender/pixels.cpp
