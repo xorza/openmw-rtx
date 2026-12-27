@@ -1,13 +1,20 @@
-# The harness: a library the tests reach into, and one executable that links the game.
+# The harness: a library a folder (`cmake/RtxLibraries.cmake`), which knows no engine, so `components-tests` links them
+# without one, and one executable that links the game.
 
-add_library(openmw-rtxtool-lib STATIC)
-target_sources(
-    openmw-rtxtool-lib
-    PRIVATE
-        pictures/compare.cpp
-        line/framed.cpp
-        line/harnessfolder.cpp
-        window/homekey.cpp
+openmw_rtx_library(
+    openmw-rtxtool-instruments
+    FOLDER apps/rtxtool/instruments
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-containers
+        openmw-rtx-renderer
+    PRIVATE_DEPENDS
+        openmw-rtx-image
+        openmw-rtx-scene
+    SOURCES
         instruments/amdgpu.cpp
         instruments/cardwatch.cpp
         instruments/digest.cpp
@@ -24,6 +31,57 @@ target_sources(
         instruments/resourcecaches.cpp
         instruments/scenedigest.cpp
         instruments/threadcounters.cpp
+    HEADERS
+        instruments/amdgpu.hpp
+        instruments/cardsample.hpp
+        instruments/cardwatch.hpp
+        instruments/digest.hpp
+        instruments/drivercache.hpp
+        instruments/filewriter.hpp
+        instruments/framehashes.hpp
+        instruments/frametimes.hpp
+        instruments/gpuclock.hpp
+        instruments/jsontext.hpp
+        instruments/numberof.hpp
+        instruments/nvml.hpp
+        instruments/perfcontrol.hpp
+        instruments/png.hpp
+        instruments/reportfile.hpp
+        instruments/resourcecaches.hpp
+        instruments/scenedigest.hpp
+        instruments/threadcounters.hpp
+)
+
+# The processor's counters of a thread are Linux's `perf_event_open`; no other system gives a
+# process its own, and reads none.
+if(LINUX)
+    target_sources(openmw-rtxtool-instruments PRIVATE instruments/threadcounterslinux.cpp)
+else()
+    target_sources(openmw-rtxtool-instruments PRIVATE instruments/threadcountersnone.cpp)
+endif()
+
+openmw_rtx_library(
+    openmw-rtxtool-model
+    FOLDER apps/rtxtool/model
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-options
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-residency
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells
+        openmw-rtx-run
+        openmw-rtxtool-instruments
+    PRIVATE_DEPENDS
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-cells-read
+    SOURCES
         model/benchrun.cpp
         model/benchspec.cpp
         model/blockfile.cpp
@@ -31,14 +89,14 @@ target_sources(
         model/cameratrack.cpp
         model/counters.cpp
         model/cruise.cpp
-        model/film.cpp
         model/expectations.cpp
+        model/film.cpp
         model/finding.cpp
         model/findingkind.cpp
         model/heapdescription.cpp
         model/hourdescription.cpp
-        model/logtally.cpp
         model/legselection.cpp
+        model/logtally.cpp
         model/longestframes.cpp
         model/measurewindow.cpp
         model/pictureshelf.cpp
@@ -55,105 +113,126 @@ target_sources(
         model/tour.cpp
         model/tourwatch.cpp
         model/viewfile.cpp
-        pictures/noise.cpp
-        line/options.cpp
-        pictures/picturemean.cpp
-        line/plans.cpp
-        line/runfolder.cpp
-        window/skykeys.cpp
-        line/verbs.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            BASE_DIRS
-                "${PROJECT_SOURCE_DIR}"
-            FILES
-                pictures/compare.hpp
-                line/framed.hpp
-                line/harnessfolder.hpp
-                window/homekey.hpp
-                window/keyedge.hpp
-                model/linerefused.hpp
-                instruments/amdgpu.hpp
-                instruments/cardsample.hpp
-                instruments/cardwatch.hpp
-                instruments/digest.hpp
-                instruments/drivercache.hpp
-                instruments/filewriter.hpp
-                instruments/framehashes.hpp
-                instruments/frametimes.hpp
-                instruments/gpuclock.hpp
-                instruments/jsontext.hpp
-                instruments/nvml.hpp
-                instruments/perfcontrol.hpp
-                instruments/png.hpp
-                instruments/reportfile.hpp
-                instruments/scenedigest.hpp
-                instruments/threadcounters.hpp
-                instruments/numberof.hpp
-                model/residencymost.hpp
-                model/runidentity.hpp
-                model/benchrun.hpp
-                model/benchspec.hpp
-                model/blockfile.hpp
-                model/camerapath.hpp
-                model/cameratrack.hpp
-                model/counters.hpp
-                model/cruise.hpp
-                model/exitstatus.hpp
-                model/film.hpp
-                model/expectations.hpp
-                model/finding.hpp
-                model/heapdescription.hpp
-                model/hourdescription.hpp
-                model/findingkind.hpp
-                model/frameuse.hpp
-                model/logtally.hpp
-                model/legselection.hpp
-                model/longestframes.hpp
-                model/longestkept.hpp
-                model/measurewindow.hpp
-                model/pictureshelf.hpp
-                model/place.hpp
-                model/placefigures.hpp
-                model/placereport.hpp
-                model/premises.hpp
-                model/recordline.hpp
-                model/runphase.hpp
-                model/runrecord.hpp
-                model/scenereport.hpp
-                model/skycrossing.hpp
-                model/stopdescription.hpp
-                model/tour.hpp
-                model/tourwatch.hpp
-                model/viewfile.hpp
-                pictures/noise.hpp
-                line/numbervalue.hpp
-                line/options.hpp
-                pictures/picturemean.hpp
-                line/plans.hpp
-                line/runfolder.hpp
-                window/skykeys.hpp
-                line/verbs.hpp
+    HEADERS
+        model/benchrun.hpp
+        model/benchspec.hpp
+        model/blockfile.hpp
+        model/camerapath.hpp
+        model/cameratrack.hpp
+        model/counters.hpp
+        model/cruise.hpp
+        model/exitstatus.hpp
+        model/expectations.hpp
+        model/film.hpp
+        model/finding.hpp
+        model/findingkind.hpp
+        model/frameuse.hpp
+        model/heapdescription.hpp
+        model/hourdescription.hpp
+        model/legselection.hpp
+        model/linerefused.hpp
+        model/logtally.hpp
+        model/longestframes.hpp
+        model/longestkept.hpp
+        model/measurewindow.hpp
+        model/pictureshelf.hpp
+        model/place.hpp
+        model/placefigures.hpp
+        model/placereport.hpp
+        model/premises.hpp
+        model/recordline.hpp
+        model/residencymost.hpp
+        model/runidentity.hpp
+        model/runphase.hpp
+        model/runpurpose.hpp
+        model/runrecord.hpp
+        model/scenereport.hpp
+        model/skycrossing.hpp
+        model/stopdescription.hpp
+        model/tour.hpp
+        model/tourwatch.hpp
+        model/viewfile.hpp
 )
 
-# The processor's counters of a thread are Linux's `perf_event_open`; no other system gives a
-# process its own, and reads none.
-if(LINUX)
-    target_sources(openmw-rtxtool-lib PRIVATE instruments/threadcounterslinux.cpp)
-else()
-    target_sources(openmw-rtxtool-lib PRIVATE instruments/threadcountersnone.cpp)
-endif()
-
-# `PUBLIC`: the interface names Boost's option maps, an `SDLUtil` mode and the ray tracer's types.
-target_link_libraries(
-    openmw-rtxtool-lib
-    PUBLIC
-        Boost::program_options
-        SDL3::SDL3
-        openmw-rtx
-        openmw-rtx-vulkan
-        openmw-rtx-spirv
+openmw_rtx_library(
+    openmw-rtxtool-pictures
+    FOLDER apps/rtxtool/pictures
+    DEPENDS
         openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-frame
+        openmw-rtxtool-instruments
+        openmw-rtxtool-model
+    PRIVATE_DEPENDS
+        openmw-rtx-image
+    SOURCES
+        pictures/compare.cpp
+        pictures/noise.cpp
+        pictures/picturemean.cpp
+    HEADERS
+        pictures/compare.hpp
+        pictures/noise.hpp
+        pictures/picturemean.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtxtool-line
+    FOLDER apps/rtxtool/line
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-renderer
+        openmw-rtx-spirv
+        openmw-rtx-run
+        openmw-rtxtool-instruments
+        openmw-rtxtool-model
+        openmw-rtxtool-pictures
+    PRIVATE_DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-mirror-cells-read
+        openmw-rtx-vulkan
+    LINKS
+        Boost::program_options
+    SOURCES
+        line/framed.cpp
+        line/harnessfolder.cpp
+        line/options.cpp
+        line/plans.cpp
+        line/runfolder.cpp
+        line/verbs.cpp
+    HEADERS
+        line/framed.hpp
+        line/harnessfolder.hpp
+        line/numbervalue.hpp
+        line/options.hpp
+        line/plans.hpp
+        line/runfolder.hpp
+        line/toolline.hpp
+        line/verbs.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtxtool-window
+    FOLDER apps/rtxtool/window
+    DEPENDS
+        openmw-components
+    PRIVATE_DEPENDS
+        openmw-rtx-renderer
+        openmw-rtx-run
+        openmw-rtxtool-instruments
+        openmw-rtxtool-model
+    PRIVATE_LINKS
+        SDL3::SDL3
+    SOURCES
+        window/homekey.cpp
+        window/skykeys.cpp
+    HEADERS
+        window/homekey.hpp
+        window/keyedge.hpp
+        window/skykeys.hpp
 )
 
 # Named viewpoints and the suites that visit them, in the harness's folder (`RTX_HARNESS_DIR`).
@@ -185,7 +264,7 @@ foreach(file IN ITEMS rtxtool.omwscripts scripts/rtx/hour.lua scripts/rtx/keys.l
 endforeach()
 
 target_compile_definitions(
-    openmw-rtxtool-lib
+    openmw-rtxtool-line
     PRIVATE
         OPENMW_RTX_HARNESS_DIR="${RTX_HARNESS_DIR}"
         OPENMW_RTX_VIEWS_FILE="${RTX_HARNESS_DIR}/${RTX_VIEWS_FILE}"
@@ -199,8 +278,7 @@ target_compile_definitions(
 )
 
 # The harness links the game, so a picture taken here is the picture played. Only the executable
-# links it: `openmw-rtxtool-lib` stays engine-free for `components-tests`, so the hosted files are
-# built here.
+# links it, so the hosted files are built here.
 add_executable(openmw-rtxtool main.cpp)
 target_sources(
     openmw-rtxtool
@@ -234,12 +312,34 @@ target_sources(
                 hosted/worldwatch.hpp
 )
 
-target_link_libraries(
-    openmw-rtxtool
-    PRIVATE
-        openmw-rtxtool-lib
-        openmw-lib
+set(hosted_depends
+    openmw-lib
+    openmw-components
+    openmw-rtx-common
+    openmw-rtx-options
+    openmw-rtx-containers
+    openmw-rtx-scene
+    openmw-rtx-frame
+    openmw-rtx-world
+    openmw-rtx-preprocess-passkit
+    openmw-rtx-residency
+    openmw-rtx-renderer
+    openmw-rtx-mirror-reading
+    openmw-rtx-mirror-cells-read
+    openmw-rtx-mirror-cells
+    openmw-rtx-vulkan
+    openmw-rtx-run
+    openmw-rtx-game-world
+    openmw-rtx-game-view
+    openmw-rtx-game
+    openmw-rtxtool-instruments
+    openmw-rtxtool-model
+    openmw-rtxtool-pictures
+    openmw-rtxtool-line
+    openmw-rtxtool-window
 )
+target_link_libraries(openmw-rtxtool PRIVATE ${hosted_depends})
+openmw_rtx_record_library(openmw-rtxtool apps/rtxtool ${hosted_depends})
 
 if(WIN32)
     target_sources(openmw-rtxtool PRIVATE openmw-rtxtool.manifest)

@@ -17,7 +17,7 @@ _OWNED = frozenset("TDRBSGA")
 
 @dataclass(frozen=True)
 class Library:
-    archive: str  # empty for headers alone
+    archive: str  # empty for headers alone, objects and a program
     depends: tuple[str, ...]
 
 

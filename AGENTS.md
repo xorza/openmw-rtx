@@ -49,11 +49,11 @@ layers, who owns whom, the order a frame is computed in — and the headers hold
 - `components/contentstore/` — what is derived from the content, kept on disk across sessions.
 - `apps/openmw/mwrender/` — the seam `MWRender::Renderer`, `GlRenderer` beside upstream's files, and the game-side
   owner in `rtx/`.
-- `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, and in `instruments/` what a
-  measured run is taken with, none of which knows a world.
-- The core and the backend stand in folders by responsibility, a library each, which names the libraries it includes
-  from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names, so a dependency that would
-  close a cycle is a file in the wrong folder or a file to split.
+- `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a
+  measured run is taken with, none of which knows a world, and in `hosted/` what drives the game, the program's alone.
+- The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
+  names the libraries it includes from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
+  so a dependency that would close a cycle is a file in the wrong folder or a file to split.
 - `docs/` — the fork's design documents (`architecture.md`, `build.md`, `settings.md`, `look.md`), and dated
   measurements in `docs/research/`.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its

@@ -1,0 +1,225 @@
+# The ray tracer's game side, a library a folder, as the core's are (`cmake/RtxLibraries.cmake`). `run` reads nothing of
+# the game's, so the harness's own libraries and their tests link it with no engine. Every other folder reads the
+# game's headers and is linked only where the game is: objects, as the game's own library is, which a program links as
+# one, `openmw-rtx-game`, beside `openmw-lib`.
+
+openmw_rtx_library(
+    openmw-rtx-run
+    FOLDER apps/openmw/mwrender/rtx/run
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-residency
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-cells-read
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan
+    SOURCES
+        run/rtxbackend.cpp
+        run/rtxsettings.cpp
+        run/runsetup.cpp
+    HEADERS
+        run/framereport.hpp
+        run/mirrorknobs.hpp
+        run/rtxbackend.hpp
+        run/rtxsettings.hpp
+        run/runsetup.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-game-world
+    OBJECTS
+    FOLDER apps/openmw/mwrender/rtx/world
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-image
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-residency
+        openmw-rtx-preprocess
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+        openmw-rtx-mirror-walk
+        openmw-rtx-mirror-cells-read
+        openmw-rtx-mirror-cells
+        openmw-rtx-environment
+        openmw-rtx-run
+    PRIVATE_DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-prepare
+    SOURCES
+        world/classmasks.cpp
+        world/debugwalk.cpp
+        world/scenecontent.cpp
+        world/skyreader.cpp
+        world/tracedground.cpp
+        world/tracedgroundcover.cpp
+        world/tracedterrain.cpp
+        world/worldmirror.cpp
+    HEADERS
+        world/classmasks.hpp
+        world/debugwalk.hpp
+        world/scenecontent.hpp
+        world/skyreader.hpp
+        world/tracedground.hpp
+        world/tracedgroundcover.hpp
+        world/tracedterrain.hpp
+        world/worldmirror.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-game-content
+    OBJECTS
+    FOLDER apps/openmw/mwrender/rtx/content
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-prepare
+        openmw-rtx-game-world
+    PRIVATE_DEPENDS
+        openmw-lib
+    SOURCES
+        content/contentmodels.cpp
+        content/contentpipeline.cpp
+        content/headersources.cpp
+        content/keptsources.cpp
+        content/storepreparation.cpp
+        content/vfsstamps.cpp
+    HEADERS
+        content/contentmodels.hpp
+        content/contentpipeline.hpp
+        content/headersources.hpp
+        content/keptsources.hpp
+        content/storepreparation.hpp
+        content/vfsstamps.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-game-view
+    OBJECTS
+    FOLDER apps/openmw/mwrender/rtx/view
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-scene
+        openmw-rtx-mirror-reading
+        openmw-rtx-view
+        openmw-myguirtx
+    PRIVATE_DEPENDS
+        openmw-rtx-options
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells
+        openmw-rtx-game-world
+    SOURCES
+        view/tracedoverlay.cpp
+        view/tracedview.cpp
+        view/viewqueue.cpp
+    HEADERS
+        view/pendingpaints.hpp
+        view/tracedoverlay.hpp
+        view/tracedview.hpp
+        view/viewqueue.hpp
+        view/viewregister.hpp
+        view/viewschedule.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-game-frame
+    OBJECTS
+    FOLDER apps/openmw/mwrender/rtx/frame
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-frame
+        openmw-rtx-renderer
+        openmw-rtx-mirror-cells-read
+    PRIVATE_DEPENDS
+        openmw-myguirtx
+        openmw-rtx-run
+    SOURCES
+        frame/eyereader.cpp
+        frame/frameledger.cpp
+        frame/framereader.cpp
+        frame/framesettings.cpp
+        frame/frametimer.cpp
+        frame/screenwait.cpp
+        frame/sessiontimes.cpp
+        frame/standwait.cpp
+        frame/traceclocks.cpp
+    HEADERS
+        frame/eyereader.hpp
+        frame/frameledger.hpp
+        frame/framereader.hpp
+        frame/framesettings.hpp
+        frame/frametimer.hpp
+        frame/screenwait.hpp
+        frame/sessiontimes.hpp
+        frame/standwait.hpp
+        frame/traceclocks.hpp
+)
+
+openmw_rtx_library(
+    openmw-rtx-game
+    OBJECTS
+    FOLDER apps/openmw/mwrender/rtx
+    DEPENDS
+        openmw-lib
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-threads
+        openmw-rtx-scene
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-renderer
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-walk
+        openmw-rtx-run
+        openmw-rtx-game-world
+        openmw-rtx-game-content
+        openmw-rtx-game-view
+        openmw-rtx-game-frame
+    PRIVATE_DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-preprocess
+        openmw-myguirtx
+    SOURCES
+        playedhost.cpp
+        rtxrenderer.cpp
+        rtxstart.cpp
+        rtxsupport.cpp
+        rtxwindow.cpp
+    HEADERS
+        playedhost.hpp
+        rtxrenderer.hpp
+        rtxrun.hpp
+        rtxstart.hpp
+        rtxsupport.hpp
+        rtxwindow.hpp
+)
+# A program links no object of a library its own library links, only that library's (CMake, "Linking Object Libraries"),
+# so the folders' are handed on here.
+target_sources(
+    openmw-rtx-game
+    INTERFACE
+        $<TARGET_OBJECTS:openmw-rtx-game-world>
+        $<TARGET_OBJECTS:openmw-rtx-game-content>
+        $<TARGET_OBJECTS:openmw-rtx-game-view>
+        $<TARGET_OBJECTS:openmw-rtx-game-frame>
+)

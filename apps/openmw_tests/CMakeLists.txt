@@ -104,6 +104,7 @@ target_link_libraries(
         GTest::gtest
         GTest::gmock
         openmw-lib
+        openmw-rtx-game
 )
 target_compile_definitions(
     openmw-tests

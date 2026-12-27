@@ -17,7 +17,9 @@ conflict here resolves by keeping the seam:
   `files/shaders/compatibility/logo.frag`, kept deleted).
 - `OMW::Engine` always has a host, which makes the renderer (`EngineHost::createRenderer`), and `runApplication` hands
   it the played game's, `MWRender::PlayedHost`: the engine names no renderer, so the ray tracer's game side is a library
-  over the game's. Cost: about ten lines of `engine.cpp` and three of `main.cpp`.
+  over the game's (`openmw-rtx-game`, `apps/openmw/mwrender/rtx/CMakeLists.txt`), and `openmw-lib` links the settings'
+  ray tracing names alone (`apps/openmw/CMakeLists.txt`). Cost: about ten lines of `engine.cpp`, three of `main.cpp`
+  and four of the CMake list.
 - `MWWorld::World::init`, `RenderingManager` and `MWGui::WindowManager` take the `Renderer`; `SDLUtil::InputWrapper`
   takes a `SDLUtil::GraphicsListener` (`MWInput::RendererKeys`), so a key whose request the renderer declines (F3, F4)
   is told to the player.

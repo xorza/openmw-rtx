@@ -38,6 +38,10 @@ Beside the stack:
   apps/rtxtool                   the harness: drives a real game headless
 ```
 
+The game's library, `openmw-lib`, holds the seam and names no renderer behind it. The ray tracer's game side stands over
+it as `openmw-rtx-game`, and each program links the two and hands the engine its host, which makes the renderer:
+`PlayedHost` in the game, `Session` in the harness.
+
 A Vulkan fact in `components/rtx` or `apps/openmw` is a bug: the backend keeps Vulkan's headers to itself, so a file that
 names one fails to compile on Windows, which has none of its own. The loader is opened at the first instance, so the
 game starts on a machine without one and says what is missing. Two places create a backend: `RtxRenderer` and the
@@ -63,6 +67,12 @@ harness. OpenSceneGraph stays the content loader whatever draws.
   `RtxSourceTreeTest` an include from a library not named, `omw build` a symbol only such a library defines. Refused:
   lld's [`--warn-backrefs`](https://lld.llvm.org/ELF/warn_backrefs.html), which misses a call whose archive the program
   already pulled in; Clang's `-fmodules-decluse`, which says nothing under MSVC.
+- **What reads the game's headers is linked as objects, a folder a library still**: the game's own library is one of
+  objects, and an archive over it would leave its calls down to the link's order. `run/`, what a run is made with, reads
+  none of them, so the harness's libraries and `components-tests` link it with no engine.
+- **The played game is a host too** *(user)* (`PlayedHost`), so the engine always has one and names no renderer.
+  Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
+  engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
 - **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`), which it stores as the
   ray tracer's own types, and below the rest of the core.
 
@@ -966,8 +976,10 @@ where it was found, so the report shows it.
 
 `openmw-rtxtool` drives a real game headless. `RtxTool::Session` is both the engine's host and the renderer's run: it
 places the world at a stop, moves the camera a frame at a time, holds the clock and the weather, and measures each
-frame. The instruments (`instruments/`) know nothing of a world; the model (`model/`) is what a run visits and records,
-and includes the instruments, never the reverse. `AGENTS.md` lists the commands.
+frame. The instruments (`instruments/`) know nothing of a world; the model (`model/`) is what a run visits and records;
+over it stand what a picture is held against (`pictures/`), what the command line says (`line/`) and a watched run's
+keys (`window/`), each a library that knows no engine. What drives the game (`hosted/`) is the program's alone.
+`AGENTS.md` lists the commands.
 
 | binary             | holds                                                    |
 |--------------------|----------------------------------------------------------|

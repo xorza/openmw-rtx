@@ -3,15 +3,15 @@
 # cycle of targets (`cmake/Links.cmake`), `RtxSourceTreeTest` an include from a library not named and a library named
 # that nothing includes from, and `omw build` a symbol only such a library defines (`tools/omw/libraries.py`), which
 # lld links without a word. The two read the graph from `rtxlibraries.txt` in the build tree, a line a library:
-# its target, its folder, its archive or nothing where it is headers alone, and what it depends on, apart by `;`.
+# its target, its folder, its archive or nothing where it has none, and what it depends on, apart by `;`.
 
 # A line of the graph. `folder` is empty for a library whose includes the test does not hold, as upstream's.
 function(openmw_rtx_record_library target folder)
     get_target_property(type ${target} TYPE)
-    if(type STREQUAL "INTERFACE_LIBRARY")
-        set(archive "")
-    else()
+    if(type STREQUAL "STATIC_LIBRARY")
         set(archive "$<TARGET_FILE:${target}>")
+    else()
+        set(archive "")
     endif()
     string(
         JOIN ";"
@@ -37,14 +37,15 @@ function(openmw_rtx_write_libraries)
 endfunction()
 cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL openmw_rtx_write_libraries)
 
-# One library: its folder from the tree's root, its sources and its headers as a file set, or its headers alone.
+# One library: its folder from the tree's root, its sources and its headers as a file set, or its headers alone. An
+# archive, or with `OBJECTS` objects, for a library over the game's own, which is one of objects too.
 # `DEPENDS` are the libraries its headers include from too and `PRIVATE_DEPENDS` those its sources alone do, both held
 # by the checks; `LINKS` and `PRIVATE_LINKS` are the libraries outside the graph.
 function(openmw_rtx_library target)
     cmake_parse_arguments(
         PARSE_ARGV 1
         library
-        ""
+        "OBJECTS"
         "FOLDER"
         "DEPENDS;PRIVATE_DEPENDS;LINKS;PRIVATE_LINKS;SOURCES;HEADERS"
     )
@@ -53,7 +54,11 @@ function(openmw_rtx_library target)
     endif()
     if(library_SOURCES)
         set(scope PUBLIC)
-        add_library(${target} STATIC)
+        if(library_OBJECTS)
+            add_library(${target} OBJECT)
+        else()
+            add_library(${target} STATIC)
+        endif()
         target_sources(${target} PRIVATE ${library_SOURCES})
     else()
         set(scope INTERFACE)

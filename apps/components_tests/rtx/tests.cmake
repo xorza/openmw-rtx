@@ -330,7 +330,9 @@ target_link_libraries(
     components-tests
     PRIVATE
         openmw-rtx-vulkan
-        openmw-rtxtool-lib
+        openmw-rtx
+        openmw-rtxtool-line
+        openmw-rtxtool-window
         openmw-rtx-spirv
         openmw-rtx-vulkan-api
         openmw-rtx-buildverbs
@@ -463,7 +465,8 @@ target_link_libraries(
         openmw-components
         openmw-myguirtx
         openmw-rtx-vulkan
-        openmw-rtxtool-lib
+        openmw-rtx
+        openmw-rtxtool-instruments
         openmw-rtx-spirv
         openmw-rtx-vulkan-api
 )

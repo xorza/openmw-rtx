@@ -40,12 +40,13 @@ namespace Rtx
         const std::filesystem::path sCore = sRoot / "components" / "rtx";
         const std::filesystem::path sBackend = sRoot / "components" / "rtxvulkan";
         const std::filesystem::path sTests = sRoot / "apps" / "components_tests";
+        const std::filesystem::path sGameSide = sRoot / "apps" / "openmw" / "mwrender" / "rtx";
+        const std::filesystem::path sHarness = sRoot / "apps" / "rtxtool";
 
         /// The fork's own code, which the conventions the rules hold are written for: upstream's is not
         /// brought in line with them.
         const std::vector<std::filesystem::path> sForkCode{ sCore, sBackend, sRoot / "components" / "myguirtx",
-            sRoot / "components" / "contentstore", sRoot / "apps" / "openmw" / "mwrender" / "rtx",
-            sRoot / "apps" / "rtxtool", sRoot / "apps" / "rtxbuild" };
+            sRoot / "components" / "contentstore", sGameSide, sHarness, sRoot / "apps" / "rtxbuild" };
 
         bool isWordChar(const char c)
         {
@@ -670,12 +671,14 @@ namespace Rtx
 
             std::vector<std::string> found;
             std::map<const Library*, std::set<std::string, std::less<>>> used;
-            for (const std::filesystem::path& root : { sCore, sBackend, sRoot / "components" / "myguirtx" })
+            for (const std::filesystem::path& root :
+                { sCore, sBackend, sRoot / "components" / "myguirtx", sRoot / "apps" / "openmw", sHarness })
                 for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
-                    if (!isCpp(file))
-                        continue;
                     const std::string relative = genericName(file.lexically_relative(sRoot));
+                    // The game's `main` is of its program, which ties the libraries, and not of the library beside it.
+                    if (!isCpp(file) || relative == "apps/openmw/main.cpp")
+                        continue;
                     const Library* const from = libraryOf(libraries, relative);
                     if (from == nullptr)
                     {
@@ -743,26 +746,6 @@ namespace Rtx
                     }
                 }
 
-            EXPECT_GT(includes, 0u);
-            EXPECT_TRUE(found.empty()) << joined(found);
-        }
-
-        /// **An instrument of the harness's knows no world**: it includes nothing of the game's, and of the harness
-        /// its own folder alone. The harness's folders are no libraries yet, so this is asked of its includes.
-        TEST_F(RtxSourceTreeTest, anInstrumentKnowsNoWorld)
-        {
-            std::vector<std::string> found;
-            std::size_t includes = 0;
-            for (const std::filesystem::path& file : sTree->filesUnder(sRoot / "apps" / "rtxtool" / "instruments"))
-                for (const std::string& line : sTree->linesOf(file))
-                {
-                    const std::optional<Included> included = includedBy(line);
-                    if (!included.has_value())
-                        continue;
-                    ++includes;
-                    if (!included->mQuoted && included->mPath.starts_with("apps/"))
-                        found.push_back(genericName(file.lexically_relative(sRoot)) + ": <" + included->mPath + '>');
-                }
             EXPECT_GT(includes, 0u);
             EXPECT_TRUE(found.empty()) << joined(found);
         }
@@ -877,14 +860,14 @@ namespace Rtx
             return files;
         }
 
-        /// **Every file of the core and of the backend is named in its folder's CMake file**: an entry shader left out
+        /// **Every file of the ray tracer's libraries is named in its folder's CMake file**: an entry shader left out
         /// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
         /// layer's file set is one no IDE lists and no install carries. Named from the folder, which is how every
         /// list there spells it; the CMake file, the linter's and a document are files of no list.
         TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile)
         {
             std::vector<std::string> found;
-            for (const std::filesystem::path& folder : { sCore, sBackend })
+            for (const std::filesystem::path& folder : { sCore, sBackend, sGameSide, sHarness })
             {
                 std::set<std::string, std::less<>> named;
                 for (const std::string& line : sTree->linesOf(folder / "CMakeLists.txt"))

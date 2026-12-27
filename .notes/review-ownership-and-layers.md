@@ -667,21 +667,6 @@ calls the harness through `RtxRun`.
 Each batch leaves the build and the tests green. Whoever addresses an item deletes it. Items on upstream's files are
 marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it lands.
 
-## Batch 8. The game's side as a library
-
-`apps/openmw`, `apps/rtxtool`.
-
-- [ ] **[upstream]** `PlayedHost` in `mwrender/rtx/`, set at `main.cpp:201`; `engine.cpp:207,238,482,617,710,718` ask
-      the host without testing for one, and `go` asserts it was set; `createrenderer.cpp`, `createRenderer` go;
-      `GlRenderer` stays built and unstarted.
-- [ ] **[upstream]** `apps/openmw/CMakeLists.txt`: the files of `mwrender/rtx/` leave `openmw-lib`, which links
-      `openmw-rtx-options` alone of the ray tracer; `openmw`, `openmw-tests` and `openmw-rtxtool` link
-      `openmw-rtx-game`.
-- [ ] `openmw-rtx-run` (static) and `openmw-rtx-game` (objects, over `openmw-lib`'s compile requirements alone, since
-      the game's library is one of objects and each program links both).
-- [ ] `apps/rtxtool`: `pictures/`, `line/`, `window/`, `hosted/`; `linerefused.hpp` to `model/`. The library links
-      `openmw-rtx-run`, and its includes of `mwrender/rtx` end at `run/`.
-
 ## Last. Measure
 
 - [ ] `./omw release bench` of `streaming` and `default` against the commit before the device's split (`f7dd600d8d`),
@@ -717,6 +702,14 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
   logging itself; a test reads the summary.
 - **Batch 7, `EyeReader::read`**: takes the `EyeState`, all it reads of the frame.
 - **Batch 7, `FrameReader`**: stands in `frame/`, which so depends on `components/myguirtx` too.
+- **Batch 8, `openmw-rtx-game`**: a library of objects a folder, handed on as one, in place of one library whose folders
+  only the include table holds apart: so CMake refuses a cycle between them too.
+- **Batch 8, `openmw-lib`'s compile requirements alone**: linked plainly, as CMake hands on no objects of a library's
+  library.
+- **Batch 8, the harness's library**: five, one a folder, in place of one, for the same reason. The executable's own
+  folder and the game's stand in the graph as well, so an instrument that includes the game fails the include test, and
+  `anInstrumentKnowsNoWorld` went.
+- **Batch 8, `RendererKind`**: went with the factory, its last reader; the log's word is `sRayTracerName`.
 
 ## Declined
 
