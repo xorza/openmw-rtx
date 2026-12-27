@@ -164,6 +164,7 @@ namespace MWMechanics
         bool isCastingSpell(const MWWorld::Ptr& ptr) const;
         bool isReadyToBlock(const MWWorld::Ptr& ptr) const;
         bool isAttackingOrSpell(const MWWorld::Ptr& ptr) const;
+        bool isKnockedOut(const MWWorld::Ptr& ptr) const;
 
         std::int32_t getGreetingTimer(const MWWorld::Ptr& ptr) const;
         float getAngleToPlayer(const MWWorld::Ptr& ptr) const;

@@ -277,7 +277,11 @@ two Lua storage tests writing there.
   `ContentModel::setContentList` stands such a name as a missing file.
 - **A murder no one saw was charged, and a killing blow was an assault besides** (upstream #8818), where Morrowind.exe
   charges neither ([UESP](https://en.uesp.net/wiki/Morrowind:Crime)): `commitCrime` wants a witness who sees it, and
-  `Npc::onHit` has the victim react once it has taken the blow. The integration suite holds both.
+  `Npc::onHit` has the victim react once it has taken the blow. The integration suite holds both. Upstream's own fix
+  (a `lethalHit` the victim does not report) stands beside it: `commitCrime` still charges no assault for a blow that
+  killed, a witness's included, and gives the victim the crime ID upstream gives an assaulted one. Its `lethalHit` is
+  kept as upstream wrote it, though it never arrives true: a blow that kills leaves the victim dead before
+  `actorAttacked` runs, and `commitCrime` returns before reading it.
 - **A digit typed on the keypad also moved the slider under the pointer** (upstream #8552): `SDLUtil::typesText` says
   what key types text in `KeyboardManager::keyPressed`, the keypad's digits and characters past ASCII included.
 - **A key's `symbol` in Lua was a stray byte past ASCII, and nothing past Latin-1**: `SDLUtil::keySymbol` spells the

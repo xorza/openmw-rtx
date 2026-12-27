@@ -89,6 +89,7 @@ target_sources(
         nifosg/testcontroller.cpp
         nifosg/testnifloader.cpp
         nifosg/testparticle.cpp
+        nifosg/testpathinterpolator.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp

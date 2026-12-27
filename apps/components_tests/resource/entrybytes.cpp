@@ -228,6 +228,24 @@ namespace Resource
             const osg::ref_ptr<NifOsg::PathController> follows = new NifOsg::PathController(&path);
             EXPECT_EQ(held(*follows), vectorList + 2 * 40 + floatList + 5 * 16);
 
+            // A path walked at a constant speed holds its travelled length besides: at 32 points a key, and its start.
+            along.mKeyList->mKeys = { { 0.f, { osg::Vec3f(), {}, {} } }, { 1.f, { osg::Vec3f(10, 0, 0), {}, {} } } };
+            ASSERT_EQ(along.mKeyList->mKeys.capacity(), 2u);
+            path.mPathFlags = Nif::NiPathController::Flag_ConstVelocity;
+            const osg::ref_ptr<NifOsg::PathController> walks = new NifOsg::PathController(&path);
+            EXPECT_EQ(held(*walks),
+                vectorList + 2 * 40 + floatList + 5 * 16 + sizeof(std::vector<float>) + (2 * 32 + 1) * sizeof(float));
+
+            // A keyframe controller driven along a path holds the path's lists.
+            Nif::NiPathInterpolator pathing;
+            pathing.mRecordType = Nif::RC_NiPathInterpolator;
+            pathing.mPathData = Nif::NiPosDataPtr(&along);
+            pathing.mPercentData = Nif::NiFloatDataPtr(&percent);
+            Nif::NiKeyframeController keyed;
+            keyed.mInterpolator = Nif::NiInterpolatorPtr(&pathing);
+            const osg::ref_ptr<NifOsg::KeyframeController> travels = new NifOsg::KeyframeController(&keyed);
+            EXPECT_EQ(held(*travels), vectorList + 2 * 40 + floatList + 5 * 16);
+
             // A visibility controller holds its record's own list, or its interpolator's keys.
             Nif::NiVisData showing;
             showing.mKeys = std::make_shared<std::vector<std::pair<float, bool>>>();

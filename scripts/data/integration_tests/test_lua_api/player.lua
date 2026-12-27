@@ -8,6 +8,7 @@ local nearby = require('openmw.nearby')
 local camera = require('openmw.camera')
 local matchers = require('matchers')
 local ui = require('openmw.ui')
+local I = require('openmw.interfaces')
 
 testing.registerLocalTest('PLAYER layouts use MENU cursors', function()
     local previousMode = ui.getCursorMode()
@@ -206,6 +207,33 @@ testing.registerLocalTest('player diagonal walking',
         testing.expectGreaterThan(distance, 0, 'Walk diagonally, distance')
         testing.expectEqualWithDelta(direction.x, -0.707, 0.1, 'Walk diagonally, X coord')
         testing.expectEqualWithDelta(direction.y, -0.707, 0.1, 'Walk diagonally, Y coord')
+    end)
+
+testing.registerLocalTest('self.owner should be writable',
+    function()
+        self.owner.recordId = 'player'
+        testing.expectEqual(self.owner.recordId, 'player')
+        self.owner.recordId = nil
+        testing.expectEqual(self.owner.recordId, nil)
+        self.owner.factionId = nil
+        testing.expectEqual(self.owner.factionId, nil)
+        self.owner.factionRank = 2
+        testing.expectEqual(self.owner.factionRank, 2)
+        self.owner.factionRank = nil
+        testing.expectEqual(self.owner.factionRank, nil)
+    end)
+
+testing.registerLocalTestStep('owner of other objects should be read-only for local scripts',
+    function(item)
+        local ok, err = pcall(function() item.owner.recordId = 'player' end)
+        testing.expectEqual(ok, false)
+        testing.expectEqual(err, 'Local scripts can set an owner only on self')
+        ok, err = pcall(function() item.owner.factionId = nil end)
+        testing.expectEqual(ok, false)
+        testing.expectEqual(err, 'Local scripts can set an owner faction only on self')
+        ok, err = pcall(function() item.owner.factionRank = 2 end)
+        testing.expectEqual(ok, false)
+        testing.expectEqual(err, 'Local scripts can set an owner faction rank only on self')
     end)
 
 testing.registerLocalTest('findPath',
@@ -510,6 +538,32 @@ testing.registerLocalTestStep('equipped weapon damages a stationary target',
         self.controls.use = self.ATTACK_TYPE.NoAttack
         attributes.strength(self).base = strength
         attributes.agility(self).base = agility
+    end)
+
+testing.registerLocalTest('player should attack with the type set in controls.use',
+    function()
+        camera.setMode(camera.MODE.ThirdPerson)
+
+        local started = nil
+        I.AnimationController.addPlayBlendedAnimationHandler(function(_, options)
+            started = string.match(options.stopKey, '^(%a+) max attack$') or started
+        end)
+
+        types.Actor.setStance(self, types.Actor.STANCE.Weapon)
+
+        for _, name in ipairs({'Chop', 'Slash', 'Thrust'}) do
+            started = nil
+            local endTime = core.getSimulationTime() + 10
+            local pressed = false
+            while started == nil do
+                testing.expectLessOrEqual(core.getSimulationTime(), endTime, name .. ' attack timed out')
+                -- The previous attack has to be released before the next one can start
+                pressed = not pressed
+                self.controls.use = pressed and self.ATTACK_TYPE[name] or self.ATTACK_TYPE.NoAttack
+                coroutine.yield()
+            end
+            testing.expectEqual(started, string.lower(name), 'Wrong attack type')
+        end
     end)
 
 return {
