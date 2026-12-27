@@ -1155,6 +1155,7 @@ target_sources(
         nifosg/matrixtransform.cpp
         nifosg/nifloader.cpp
         nifosg/particle.cpp
+        nifosg/pathinterpolator.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
@@ -1163,6 +1164,8 @@ target_sources(
                 nifosg/matrixtransform.hpp
                 nifosg/nifloader.hpp
                 nifosg/particle.hpp
+                nifosg/pathinterpolator.hpp
+                nifosg/valueinterpolator.hpp
 )
 
 target_sources(openmw-components PRIVATE sptosg/sptloader.cpp PUBLIC FILE_SET HEADERS FILES sptosg/sptloader.hpp)

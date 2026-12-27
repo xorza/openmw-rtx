@@ -16,6 +16,7 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
+#include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadsoun.hpp>
@@ -119,7 +120,9 @@ namespace MWMechanics
         blockerTerm *= blockerStats.getFatigueTerm();
 
         float attackerSkill = 0;
-        if (weapon.isEmpty())
+        if (!attacker.getClass().isNpc())
+            attackerSkill = static_cast<float>(attacker.get<ESM::Creature>()->mBase->mData.mCombat);
+        else if (weapon.isEmpty())
             attackerSkill = attacker.getClass().getSkill(attacker, ESM::Skill::HandToHand);
         else
             attackerSkill = attacker.getClass().getSkill(attacker, weapon.getClass().getEquipmentSkill(weapon));

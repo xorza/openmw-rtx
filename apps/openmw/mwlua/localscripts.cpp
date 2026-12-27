@@ -9,6 +9,7 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
+#include <apps/openmw/mwmechanics/aibreathe.hpp>
 #include <apps/openmw/mwmechanics/aicombat.hpp>
 #include <apps/openmw/mwmechanics/aiescort.hpp>
 #include <apps/openmw/mwmechanics/aifollow.hpp>
@@ -243,6 +244,11 @@ namespace MWLua
             const MWWorld::Ptr& ptr = self.ptr();
             MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
             ai.stack(MWMechanics::AiTravel(target.x, target.y, target.z, repeat), ptr, cancelOther);
+        };
+        selfAPI["_startAiBreathe"] = [](SelfObject& self) {
+            const MWWorld::Ptr& ptr = self.ptr();
+            MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
+            ai.stack(MWMechanics::AiBreathe(), ptr);
         };
         selfAPI["_enableLuaAnimations"] = [](SelfObject& self, bool enable) {
             const MWWorld::Ptr& ptr = self.ptr();
