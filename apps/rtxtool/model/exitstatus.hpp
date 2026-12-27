@@ -4,7 +4,7 @@
 
 namespace RtxTool
 {
-    /// What a run of the harness ends with, which `tools/omw/exitstatus.py` mirrors: a driver tells "the run
+    /// What a run of the harness ends with, which `driver/exitstatus.py` mirrors: a driver tells "the run
     /// broke" from "the run found a difference" by this number and not by the report's wording, which a reworded
     /// sentence would swap.
     ///

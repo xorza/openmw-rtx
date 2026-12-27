@@ -1,7 +1,7 @@
 # The build
 
 How the tree is configured, built, formatted and shipped, as decisions. The CMake files, `CMakePresets.json` and
-`tools/omw` hold how; `.notes/UPSTREAM.md` holds what changed of upstream's.
+`driver` hold how; `.notes/UPSTREAM.md` holds what changed of upstream's.
 
 ## CMake
 

@@ -222,12 +222,12 @@ jobs:
                     exit 1
                   fi
                   sed -i -E "s/^EXAMPLE_SUITE_REVISION = \"[0-9a-f]{40}\"$/EXAMPLE_SUITE_REVISION = \"$revision\"/" \
-                    tools/omw/integration.py
-                  if ! grep -qxF "EXAMPLE_SUITE_REVISION = \"$revision\"" tools/omw/integration.py; then
-                    echo "::error::tools/omw/integration.py holds no EXAMPLE_SUITE_REVISION line to move"
+                    driver/integration.py
+                  if ! grep -qxF "EXAMPLE_SUITE_REVISION = \"$revision\"" driver/integration.py; then
+                    echo "::error::driver/integration.py holds no EXAMPLE_SUITE_REVISION line to move"
                     exit 1
                   fi
-                  git add -- tools/omw/integration.py
+                  git add -- driver/integration.py
 
                   # The agent reads none of these, but a merge that changes one changes what an agent here
                   # runs, and a human reads that first.

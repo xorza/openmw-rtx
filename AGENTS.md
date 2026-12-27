@@ -82,7 +82,7 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   from the root, since `build.ninja` names sources by absolute path, and a header through one or two of its includers.
   Then build the targets you touched and run the covering binary with a filter: `./omw test <binary>
   --gtest_filter=...`. `./omw tidy --changed` lints what the working tree changed; `./omw lint driver` before a push
-  that touches `tools/omw`.
+  that touches `driver/`.
 - `./omw test` once before saying it works mid-round. The GPU binary fails without a device rather than skipping, so a
   green run means a device ran it. A shader change is checked against the validation layers by `check`, not by a test.
 - `./omw gate` once at the end. It runs every suite, the whole clang-tidy and `check` itself, so none of them runs

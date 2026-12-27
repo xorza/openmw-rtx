@@ -10,7 +10,7 @@ row says otherwise:
 
 On the AMD machine, the gate's first test run after a shader change ran its suites at 42 to 84 s. The run after it,
 with nothing changed, ran them at 23 to 32 s: the first run compiled every pipeline. The suite bound now counts a
-suite's fastest of up to three runs of the test step (`tools/omw/testing.py`).
+suite's fastest of up to three runs of the test step (`driver/testing.py`).
 
 ## Where the time goes
 
