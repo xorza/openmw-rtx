@@ -21,14 +21,14 @@
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/refusal.hpp>
-#include <apps/rtxtool/framed.hpp>
-#include <apps/rtxtool/linerefused.hpp>
+#include <apps/rtxtool/line/framed.hpp>
+#include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/runfolder.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
+#include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/frameuse.hpp>
-#include <apps/rtxtool/options.hpp>
-#include <apps/rtxtool/runfolder.hpp>
-#include <apps/rtxtool/toolline.hpp>
-#include <apps/rtxtool/verbs.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/platform/process.hpp>

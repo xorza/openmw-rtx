@@ -3,10 +3,9 @@
 #include <string>
 #include <string_view>
 
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <components/files/conversion.hpp>
 #include <components/rtxvulkan/createrenderer.hpp>
-
-#include "linerefused.hpp"
 
 namespace RtxTool
 {

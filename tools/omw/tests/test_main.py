@@ -142,7 +142,7 @@ class ParseTest(unittest.TestCase):
             self.assertEqual(errors.getvalue().splitlines(), ["omw: `git fetch` exited with 128", *said])
 
     def test_the_harness_verbs_are_the_harness_own(self):
-        text = read_text(ROOT / "apps" / "rtxtool" / "verbs.cpp")
+        text = read_text(ROOT / "apps" / "rtxtool" / "line" / "verbs.cpp")
         named = re.findall(r'\{ Verb::\w+, "(\w+)",\s+VerbPolicy', text)
         self.assertEqual(tuple(named), HARNESS_VERBS)
 

@@ -13,7 +13,7 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/rtxtool/instruments/numberof.hpp>
-#include <apps/rtxtool/numbervalue.hpp>
+#include <apps/rtxtool/line/numbervalue.hpp>
 
 namespace RtxTool
 {

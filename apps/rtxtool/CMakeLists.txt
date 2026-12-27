@@ -4,10 +4,10 @@ add_library(openmw-rtxtool-lib STATIC)
 target_sources(
     openmw-rtxtool-lib
     PRIVATE
-        compare.cpp
-        framed.cpp
-        harnessfolder.cpp
-        homekey.cpp
+        pictures/compare.cpp
+        line/framed.cpp
+        line/harnessfolder.cpp
+        window/homekey.cpp
         instruments/amdgpu.cpp
         instruments/cardwatch.cpp
         instruments/digest.cpp
@@ -55,24 +55,24 @@ target_sources(
         model/tour.cpp
         model/tourwatch.cpp
         model/viewfile.cpp
-        noise.cpp
-        options.cpp
-        picturemean.cpp
-        plans.cpp
-        runfolder.cpp
-        skykeys.cpp
-        verbs.cpp
+        pictures/noise.cpp
+        line/options.cpp
+        pictures/picturemean.cpp
+        line/plans.cpp
+        line/runfolder.cpp
+        window/skykeys.cpp
+        line/verbs.cpp
     PUBLIC
         FILE_SET HEADERS
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
-                compare.hpp
-                framed.hpp
-                harnessfolder.hpp
-                homekey.hpp
-                keyedge.hpp
-                linerefused.hpp
+                pictures/compare.hpp
+                line/framed.hpp
+                line/harnessfolder.hpp
+                window/homekey.hpp
+                window/keyedge.hpp
+                model/linerefused.hpp
                 instruments/amdgpu.hpp
                 instruments/cardsample.hpp
                 instruments/cardwatch.hpp
@@ -126,14 +126,14 @@ target_sources(
                 model/tour.hpp
                 model/tourwatch.hpp
                 model/viewfile.hpp
-                noise.hpp
-                numbervalue.hpp
-                options.hpp
-                picturemean.hpp
-                plans.hpp
-                runfolder.hpp
-                skykeys.hpp
-                verbs.hpp
+                pictures/noise.hpp
+                line/numbervalue.hpp
+                line/options.hpp
+                pictures/picturemean.hpp
+                line/plans.hpp
+                line/runfolder.hpp
+                window/skykeys.hpp
+                line/verbs.hpp
 )
 
 # The processor's counters of a thread are Linux's `perf_event_open`; no other system gives a
@@ -205,33 +205,33 @@ add_executable(openmw-rtxtool main.cpp)
 target_sources(
     openmw-rtxtool
     PRIVATE
-        cameradriver.cpp
-        checks.cpp
-        hosted.cpp
-        measurer.cpp
-        memorykey.cpp
-        session.cpp
-        stager.cpp
-        standingnote.cpp
-        stopwriter.cpp
-        worldmap.cpp
-        worldwatch.cpp
+        hosted/cameradriver.cpp
+        hosted/checks.cpp
+        hosted/hosted.cpp
+        hosted/measurer.cpp
+        hosted/memorykey.cpp
+        hosted/session.cpp
+        hosted/stager.cpp
+        hosted/standingnote.cpp
+        hosted/stopwriter.cpp
+        hosted/worldmap.cpp
+        hosted/worldwatch.cpp
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
-                cameradriver.hpp
-                checks.hpp
-                hosted.hpp
-                measurer.hpp
-                memorykey.hpp
-                session.hpp
-                stager.hpp
-                standingnote.hpp
-                stopwriter.hpp
-                worldmap.hpp
-                worldwatch.hpp
+                hosted/cameradriver.hpp
+                hosted/checks.hpp
+                hosted/hosted.hpp
+                hosted/measurer.hpp
+                hosted/memorykey.hpp
+                hosted/session.hpp
+                hosted/stager.hpp
+                hosted/standingnote.hpp
+                hosted/stopwriter.hpp
+                hosted/worldmap.hpp
+                hosted/worldwatch.hpp
 )
 
 target_link_libraries(

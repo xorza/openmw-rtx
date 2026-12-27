@@ -24,7 +24,9 @@
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/skycrossing.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/fallback/validate.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/misc/constants.hpp>
@@ -43,8 +45,6 @@
 
 #include "framed.hpp"
 #include "harnessfolder.hpp"
-#include "linerefused.hpp"
-#include "noise.hpp"
 #include "numbervalue.hpp"
 #include "verbs.hpp"
 

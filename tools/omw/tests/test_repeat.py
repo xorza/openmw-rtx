@@ -116,7 +116,7 @@ class RepeatTest(unittest.TestCase):
         self.assertFalse((harness.dir / "repeat").exists())
 
     def test_the_frame_is_the_harness_check_s_own(self):
-        text = read_text(ROOT / "apps" / "rtxtool" / "framed.hpp")
+        text = read_text(ROOT / "apps" / "rtxtool" / "line" / "framed.hpp")
         stated = re.search(r"inline constexpr FrameSize sCheckFrame\{ \.mWidth = (\d+), \.mHeight = (\d+) \};", text)
         self.assertIsNotNone(stated)
         self.assertEqual(f"{stated.group(1)}x{stated.group(2)}", FRAME)

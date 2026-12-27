@@ -11,11 +11,11 @@
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/pictures/picturemean.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/world/weather.hpp>
 
 #include "checks.hpp"
-#include "picturemean.hpp"
 
 namespace osg
 {

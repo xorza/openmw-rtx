@@ -12,11 +12,11 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <apps/rtxtool/pictures/compare.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/rtx/common/shaderset.hpp>
 
-#include "compare.hpp"
 #include "framed.hpp"
-#include "noise.hpp"
 #include "toolline.hpp"
 #include "verbs.hpp"
 

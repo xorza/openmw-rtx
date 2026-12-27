@@ -23,13 +23,25 @@
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/rtxtool/hosted/hosted.hpp>
+#include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
+#include <apps/rtxtool/line/framed.hpp>
+#include <apps/rtxtool/line/harnessfolder.hpp>
+#include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/plans.hpp>
+#include <apps/rtxtool/line/runfolder.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
+#include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <apps/rtxtool/pictures/compare.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
@@ -51,19 +63,6 @@
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 #include <components/version/version.hpp>
-
-#include "compare.hpp"
-#include "framed.hpp"
-#include "harnessfolder.hpp"
-#include "hosted.hpp"
-#include "linerefused.hpp"
-#include "noise.hpp"
-#include "options.hpp"
-#include "plans.hpp"
-#include "runfolder.hpp"
-#include "toolline.hpp"
-#include "verbs.hpp"
-#include "worldmap.hpp"
 
 namespace RtxTool
 {

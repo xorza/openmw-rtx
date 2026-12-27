@@ -20,17 +20,17 @@
 #include <osg/Vec2i>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
-#include <apps/rtxtool/compare.hpp>
-#include <apps/rtxtool/framed.hpp>
-#include <apps/rtxtool/linerefused.hpp>
+#include <apps/rtxtool/line/framed.hpp>
+#include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/plans.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
+#include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/frameuse.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
-#include <apps/rtxtool/options.hpp>
-#include <apps/rtxtool/plans.hpp>
-#include <apps/rtxtool/toolline.hpp>
-#include <apps/rtxtool/verbs.hpp>
+#include <apps/rtxtool/pictures/compare.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>

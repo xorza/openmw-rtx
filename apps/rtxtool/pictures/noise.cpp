@@ -20,13 +20,12 @@
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/instruments/reportfile.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
-
-#include "linerefused.hpp"
 
 namespace RtxTool
 {

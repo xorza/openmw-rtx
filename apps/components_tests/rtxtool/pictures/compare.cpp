@@ -12,11 +12,11 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/rtxtool/compare.hpp>
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
-#include <apps/rtxtool/noise.hpp>
+#include <apps/rtxtool/pictures/compare.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
 #include <components/testing/util.hpp>

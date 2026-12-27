@@ -10,8 +10,8 @@
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
-#include <apps/rtxtool/framed.hpp>
-#include <apps/rtxtool/toolline.hpp>
+#include <apps/rtxtool/line/framed.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/vsyncmode.hpp>

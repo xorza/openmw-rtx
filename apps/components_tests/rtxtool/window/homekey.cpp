@@ -14,11 +14,11 @@
 
 #include <apps/components_tests/rtx/support/pngtext.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
-#include <apps/rtxtool/homekey.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
-#include <apps/rtxtool/keyedge.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
+#include <apps/rtxtool/window/homekey.hpp>
+#include <apps/rtxtool/window/keyedge.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/options/frameextents.hpp>

@@ -20,6 +20,7 @@
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
@@ -32,7 +33,6 @@
 #include <components/version/version.hpp>
 
 #include "harnessfolder.hpp"
-#include "linerefused.hpp"
 
 namespace RtxTool
 {

@@ -10,7 +10,7 @@
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
-#include <apps/rtxtool/noise.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>

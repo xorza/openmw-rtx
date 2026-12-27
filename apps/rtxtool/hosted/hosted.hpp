@@ -1,8 +1,7 @@
 #pragma once
 
+#include <apps/rtxtool/line/plans.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
-
-#include "plans.hpp"
 
 namespace RtxTool
 {

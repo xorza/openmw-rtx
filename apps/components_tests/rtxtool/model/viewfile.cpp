@@ -12,12 +12,12 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
-#include <apps/rtxtool/harnessfolder.hpp>
+#include <apps/rtxtool/line/harnessfolder.hpp>
+#include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
-#include <apps/rtxtool/verbs.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/common/shaderset.hpp>

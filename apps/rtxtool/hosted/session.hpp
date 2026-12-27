@@ -16,6 +16,8 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <apps/rtxtool/window/homekey.hpp>
+#include <apps/rtxtool/window/skykeys.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/options/frameextents.hpp>
@@ -23,10 +25,8 @@
 #include <components/rtx/world/frameworld.hpp>
 
 #include "cameradriver.hpp"
-#include "homekey.hpp"
 #include "measurer.hpp"
 #include "memorykey.hpp"
-#include "skykeys.hpp"
 #include "stager.hpp"
 #include "standingnote.hpp"
 #include "stopwriter.hpp"

@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/rtxtool/picturemean.hpp>
+#include <apps/rtxtool/pictures/picturemean.hpp>
 
 namespace RtxTool
 {

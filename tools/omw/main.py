@@ -137,7 +137,7 @@ USAGE = USAGE.replace("{gate}", textwrap.fill(gate.SUMMARY + " — stops at the 
                                               break_on_hyphens=False).lstrip())
 
 
-# The harness's own verbs, `sNames` in `apps/rtxtool/verbs.cpp`, which a test holds this to: a word
+# The harness's own verbs, `sNames` in `apps/rtxtool/line/verbs.cpp`, which a test holds this to: a word
 # that is none of these and none of the driver's is refused before anything is configured or built.
 HARNESS_VERBS = ("info", "scene", "shot", "view", "bench", "check", "film", "noise", "tour")
 

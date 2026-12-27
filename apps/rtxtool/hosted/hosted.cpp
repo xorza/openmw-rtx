@@ -12,6 +12,9 @@
 #include <vector>
 
 #include <apps/openmw/engine.hpp>
+#include <apps/rtxtool/line/harnessfolder.hpp>
+#include <apps/rtxtool/line/runfolder.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -23,10 +26,7 @@
 #include <components/settings/values.hpp>
 #include <components/toutf8/toutf8.hpp>
 
-#include "harnessfolder.hpp"
-#include "runfolder.hpp"
 #include "session.hpp"
-#include "toolline.hpp"
 
 namespace RtxTool
 {

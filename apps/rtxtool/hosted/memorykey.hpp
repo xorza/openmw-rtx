@@ -1,6 +1,6 @@
 #pragma once
 
-#include "keyedge.hpp"
+#include <apps/rtxtool/window/keyedge.hpp>
 
 namespace MWRender
 {

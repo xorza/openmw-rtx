@@ -147,9 +147,9 @@ target_sources(
         rtx/world/moon.cpp
         rtx/world/skylight.cpp
         rtx/world/sun.cpp
-        rtxtool/compare.cpp
-        rtxtool/framed.cpp
-        rtxtool/homekey.cpp
+        rtxtool/pictures/compare.cpp
+        rtxtool/line/framed.cpp
+        rtxtool/window/homekey.cpp
         rtxtool/instruments/cardwatch.cpp
         rtxtool/instruments/drivercache.cpp
         rtxtool/instruments/filewriter.cpp
@@ -187,11 +187,11 @@ target_sources(
         rtxtool/model/tour.cpp
         rtxtool/model/tourwatch.cpp
         rtxtool/model/viewfile.cpp
-        rtxtool/noise.cpp
-        rtxtool/numbervalue.cpp
-        rtxtool/options.cpp
-        rtxtool/picturemean.cpp
-        rtxtool/plans.cpp
+        rtxtool/pictures/noise.cpp
+        rtxtool/line/numbervalue.cpp
+        rtxtool/line/options.cpp
+        rtxtool/pictures/picturemean.cpp
+        rtxtool/line/plans.cpp
         rtxvulkan/denoise/temporalturns.cpp
         rtxvulkan/device/bringup/extensionfilter.cpp
         rtxvulkan/device/bringup/formats.cpp
