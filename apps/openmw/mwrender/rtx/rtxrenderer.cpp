@@ -34,6 +34,17 @@
 #include <apps/openmw/mwrender/ground.hpp>
 #include <apps/openmw/mwrender/mapoverlay.hpp>
 #include <apps/openmw/mwrender/offscreenview.hpp>
+#include <apps/openmw/mwrender/rtx/content/contentmodels.hpp>
+#include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
+#include <apps/openmw/mwrender/rtx/content/storepreparation.hpp>
+#include <apps/openmw/mwrender/rtx/frame/screenwait.hpp>
+#include <apps/openmw/mwrender/rtx/frame/standwait.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/view/tracedoverlay.hpp>
+#include <apps/openmw/mwrender/rtx/view/tracedview.hpp>
+#include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedground.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
@@ -87,18 +98,7 @@
 #include <components/shader/automaps.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "classmasks.hpp"
-#include "contentmodels.hpp"
-#include "keptsources.hpp"
-#include "rtxsettings.hpp"
 #include "rtxsupport.hpp"
-#include "screenwait.hpp"
-#include "standwait.hpp"
-#include "storepreparation.hpp"
-#include "tracedground.hpp"
-#include "tracedoverlay.hpp"
-#include "tracedview.hpp"
-#include "worldmirror.hpp"
 
 namespace MWRender
 {

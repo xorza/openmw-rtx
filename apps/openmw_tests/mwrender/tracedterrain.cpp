@@ -21,8 +21,8 @@
 
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwrender/objectpaging.hpp>
-#include <apps/openmw/mwrender/rtx/debugwalk.hpp>
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>

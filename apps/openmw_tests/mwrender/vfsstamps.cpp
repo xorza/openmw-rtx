@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/vfsstamps.hpp>
+#include <apps/openmw/mwrender/rtx/content/vfsstamps.hpp>
 #include <components/rtx/prepare/filestamps.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/filesystemarchive.hpp>

@@ -17,6 +17,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/searules.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
@@ -62,7 +63,6 @@
 #include <components/vfs/recursivedirectoryiterator.hpp> // IWYU pragma: keep: the range whole, which a call returns by value
 
 #include "classmasks.hpp"
-#include "mirrorknobs.hpp"
 #include "scenecontent.hpp"
 #include "tracedgroundcover.hpp"
 

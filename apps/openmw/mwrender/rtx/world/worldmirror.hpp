@@ -12,6 +12,7 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/esm3/refnum.hpp>
@@ -37,8 +38,6 @@
 #include <components/rtx/scene/ripple.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/terrain/pagedcellref.hpp>
-
-#include "mirrorknobs.hpp"
 
 namespace Resource
 {

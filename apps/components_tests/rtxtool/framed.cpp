@@ -9,7 +9,7 @@
 #include <Base64.h>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
-#include <apps/openmw/mwrender/rtx/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/rtxtool/framed.hpp>
 #include <apps/rtxtool/toolline.hpp>
 #include <components/rtx/frame/reconstruction.hpp>

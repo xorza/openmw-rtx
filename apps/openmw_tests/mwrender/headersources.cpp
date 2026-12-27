@@ -13,8 +13,8 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/image.hpp>
-#include <apps/openmw/mwrender/rtx/headersources.hpp>
-#include <apps/openmw/mwrender/rtx/keptsources.hpp>
+#include <apps/openmw/mwrender/rtx/content/headersources.hpp>
+#include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>

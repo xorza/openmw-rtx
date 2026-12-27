@@ -12,9 +12,9 @@
 #include <variant>
 #include <vector>
 
-#include <apps/openmw/mwrender/rtx/mirrorknobs.hpp>
-#include <apps/openmw/mwrender/rtx/rtxbackend.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/rtxtool/instruments/jsontext.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>

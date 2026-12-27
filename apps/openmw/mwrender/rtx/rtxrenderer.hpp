@@ -16,6 +16,16 @@
 
 #include <apps/openmw/mwrender/ground.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
+#include <apps/openmw/mwrender/rtx/content/contentpipeline.hpp>
+#include <apps/openmw/mwrender/rtx/frame/frameledger.hpp>
+#include <apps/openmw/mwrender/rtx/frame/framereader.hpp>
+#include <apps/openmw/mwrender/rtx/frame/frametimer.hpp>
+#include <apps/openmw/mwrender/rtx/frame/traceclocks.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/view/viewqueue.hpp>
+#include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
+#include <apps/openmw/mwrender/rtx/world/skyreader.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <components/esm/refid.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/frame/framepast.hpp>
@@ -34,18 +44,8 @@
 #include <components/settings/categories.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "contentpipeline.hpp"
-#include "debugwalk.hpp"
-#include "frameledger.hpp"
-#include "framereader.hpp"
-#include "framereport.hpp"
-#include "frametimer.hpp"
 #include "rtxrun.hpp"
 #include "rtxwindow.hpp"
-#include "skyreader.hpp"
-#include "traceclocks.hpp"
-#include "viewqueue.hpp"
-#include "worldmirror.hpp"
 
 namespace Resource
 {

@@ -679,36 +679,36 @@ target_sources(
         mwrender/ripples.cpp
         mwrender/ripplesimulation.cpp
         mwrender/rotatecontroller.cpp
-        mwrender/rtx/classmasks.cpp
-        mwrender/rtx/contentmodels.cpp
-        mwrender/rtx/contentpipeline.cpp
-        mwrender/rtx/debugwalk.cpp
-        mwrender/rtx/framereader.cpp
-        mwrender/rtx/headersources.cpp
-        mwrender/rtx/keptsources.cpp
-        mwrender/rtx/frameledger.cpp
-        mwrender/rtx/frametimer.cpp
-        mwrender/rtx/rtxbackend.cpp
+        mwrender/rtx/world/classmasks.cpp
+        mwrender/rtx/content/contentmodels.cpp
+        mwrender/rtx/content/contentpipeline.cpp
+        mwrender/rtx/world/debugwalk.cpp
+        mwrender/rtx/frame/framereader.cpp
+        mwrender/rtx/content/headersources.cpp
+        mwrender/rtx/content/keptsources.cpp
+        mwrender/rtx/frame/frameledger.cpp
+        mwrender/rtx/frame/frametimer.cpp
+        mwrender/rtx/run/rtxbackend.cpp
         mwrender/rtx/rtxrenderer.cpp
         mwrender/rtx/rtxrun.cpp
-        mwrender/rtx/standwait.cpp
-        mwrender/rtx/rtxsettings.cpp
+        mwrender/rtx/frame/standwait.cpp
+        mwrender/rtx/run/rtxsettings.cpp
         mwrender/rtx/rtxstart.cpp
         mwrender/rtx/rtxsupport.cpp
         mwrender/rtx/rtxwindow.cpp
-        mwrender/rtx/screenwait.cpp
-        mwrender/rtx/skyreader.cpp
-        mwrender/rtx/tracedground.cpp
-        mwrender/rtx/tracedgroundcover.cpp
-        mwrender/rtx/tracedoverlay.cpp
-        mwrender/rtx/tracedterrain.cpp
-        mwrender/rtx/traceclocks.cpp
-        mwrender/rtx/tracedview.cpp
-        mwrender/rtx/scenecontent.cpp
-        mwrender/rtx/storepreparation.cpp
-        mwrender/rtx/vfsstamps.cpp
-        mwrender/rtx/viewqueue.cpp
-        mwrender/rtx/worldmirror.cpp
+        mwrender/rtx/frame/screenwait.cpp
+        mwrender/rtx/world/skyreader.cpp
+        mwrender/rtx/world/tracedground.cpp
+        mwrender/rtx/world/tracedgroundcover.cpp
+        mwrender/rtx/view/tracedoverlay.cpp
+        mwrender/rtx/world/tracedterrain.cpp
+        mwrender/rtx/frame/traceclocks.cpp
+        mwrender/rtx/view/tracedview.cpp
+        mwrender/rtx/world/scenecontent.cpp
+        mwrender/rtx/content/storepreparation.cpp
+        mwrender/rtx/content/vfsstamps.cpp
+        mwrender/rtx/view/viewqueue.cpp
+        mwrender/rtx/world/worldmirror.cpp
         mwrender/sceneframe.cpp
         mwrender/screenshotmanager.cpp
         mwrender/simulationfacts.cpp
@@ -785,40 +785,40 @@ target_sources(
                 mwrender/ripples.hpp
                 mwrender/ripplesimulation.hpp
                 mwrender/rotatecontroller.hpp
-                mwrender/rtx/classmasks.hpp
-                mwrender/rtx/contentmodels.hpp
-                mwrender/rtx/contentpipeline.hpp
-                mwrender/rtx/debugwalk.hpp
-                mwrender/rtx/framereader.hpp
-                mwrender/rtx/framereport.hpp
-                mwrender/rtx/frameledger.hpp
-                mwrender/rtx/frametimer.hpp
-                mwrender/rtx/headersources.hpp
-                mwrender/rtx/keptsources.hpp
-                mwrender/rtx/mirrorknobs.hpp
-                mwrender/rtx/pendingpaints.hpp
-                mwrender/rtx/rtxbackend.hpp
+                mwrender/rtx/world/classmasks.hpp
+                mwrender/rtx/content/contentmodels.hpp
+                mwrender/rtx/content/contentpipeline.hpp
+                mwrender/rtx/world/debugwalk.hpp
+                mwrender/rtx/frame/framereader.hpp
+                mwrender/rtx/run/framereport.hpp
+                mwrender/rtx/frame/frameledger.hpp
+                mwrender/rtx/frame/frametimer.hpp
+                mwrender/rtx/content/headersources.hpp
+                mwrender/rtx/content/keptsources.hpp
+                mwrender/rtx/run/mirrorknobs.hpp
+                mwrender/rtx/view/pendingpaints.hpp
+                mwrender/rtx/run/rtxbackend.hpp
                 mwrender/rtx/rtxrenderer.hpp
                 mwrender/rtx/rtxrun.hpp
-                mwrender/rtx/standwait.hpp
-                mwrender/rtx/rtxsettings.hpp
+                mwrender/rtx/frame/standwait.hpp
+                mwrender/rtx/run/rtxsettings.hpp
                 mwrender/rtx/rtxstart.hpp
                 mwrender/rtx/rtxsupport.hpp
                 mwrender/rtx/rtxwindow.hpp
-                mwrender/rtx/screenwait.hpp
-                mwrender/rtx/skyreader.hpp
-                mwrender/rtx/tracedground.hpp
-                mwrender/rtx/tracedgroundcover.hpp
-                mwrender/rtx/tracedoverlay.hpp
-                mwrender/rtx/tracedterrain.hpp
-                mwrender/rtx/traceclocks.hpp
-                mwrender/rtx/tracedview.hpp
-                mwrender/rtx/scenecontent.hpp
-                mwrender/rtx/storepreparation.hpp
-                mwrender/rtx/vfsstamps.hpp
-                mwrender/rtx/viewqueue.hpp
-                mwrender/rtx/viewschedule.hpp
-                mwrender/rtx/worldmirror.hpp
+                mwrender/rtx/frame/screenwait.hpp
+                mwrender/rtx/world/skyreader.hpp
+                mwrender/rtx/world/tracedground.hpp
+                mwrender/rtx/world/tracedgroundcover.hpp
+                mwrender/rtx/view/tracedoverlay.hpp
+                mwrender/rtx/world/tracedterrain.hpp
+                mwrender/rtx/frame/traceclocks.hpp
+                mwrender/rtx/view/tracedview.hpp
+                mwrender/rtx/world/scenecontent.hpp
+                mwrender/rtx/content/storepreparation.hpp
+                mwrender/rtx/content/vfsstamps.hpp
+                mwrender/rtx/view/viewqueue.hpp
+                mwrender/rtx/view/viewschedule.hpp
+                mwrender/rtx/world/worldmirror.hpp
                 mwrender/sceneframe.hpp
                 mwrender/screenshotmanager.hpp
                 mwrender/searules.hpp

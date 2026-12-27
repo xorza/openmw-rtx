@@ -4,11 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 
+#include <apps/openmw/mwrender/rtx/world/scenecontent.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
 
-#include "scenecontent.hpp"
 #include "vfsstamps.hpp"
 
 namespace ContentStore

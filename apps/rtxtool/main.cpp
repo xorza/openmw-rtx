@@ -22,7 +22,7 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/openmw/mwrender/rtx/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>

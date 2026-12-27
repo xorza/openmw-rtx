@@ -12,7 +12,7 @@
 #include <SDL3/SDL_keyboard.h>
 #include <SDL3/SDL_scancode.h>
 
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/stopdescription.hpp>

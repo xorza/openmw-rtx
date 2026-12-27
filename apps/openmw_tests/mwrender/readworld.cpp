@@ -12,7 +12,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/components_tests/rtx/support/emptyscenes.hpp>
-#include <apps/openmw/mwrender/rtx/skyreader.hpp>
+#include <apps/openmw/mwrender/rtx/world/skyreader.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>

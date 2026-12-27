@@ -7,6 +7,7 @@
 #include <optional>
 #include <utility>
 
+#include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -16,8 +17,6 @@
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/preprocess/passkit/contentstats.hpp>
-
-#include "classmasks.hpp"
 
 namespace MWRender
 {

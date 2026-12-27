@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/classmasks.hpp>
+#include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/scene.h>

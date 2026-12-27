@@ -8,6 +8,8 @@
 
 #include <osg/Vec2i>
 
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
@@ -17,9 +19,6 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/world/frameworld.hpp>
-
-#include "mirrorknobs.hpp"
-#include "rtxbackend.hpp"
 
 namespace MWRender
 {

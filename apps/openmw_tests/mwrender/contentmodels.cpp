@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/contentmodels.hpp>
+#include <apps/openmw/mwrender/rtx/content/contentmodels.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw_tests/settingscope.hpp>
 #include <components/esm/refid.hpp>

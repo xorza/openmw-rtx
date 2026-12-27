@@ -9,8 +9,8 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
-#include <apps/openmw/mwrender/rtx/worldmirror.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>

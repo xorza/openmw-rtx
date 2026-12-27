@@ -20,7 +20,7 @@
 #include <apps/openmw/mwrender/offscreenview.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
-#include <apps/openmw/mwrender/rtx/tracedview.hpp>
+#include <apps/openmw/mwrender/rtx/view/tracedview.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>

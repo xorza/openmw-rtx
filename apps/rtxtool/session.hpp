@@ -11,8 +11,8 @@
 #include <vector>
 
 #include <apps/openmw/engine.hpp>
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>

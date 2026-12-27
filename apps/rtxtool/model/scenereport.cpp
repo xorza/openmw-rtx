@@ -9,7 +9,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/instruments/digest.hpp>
 #include <apps/rtxtool/instruments/scenedigest.hpp>
 #include <components/contentstore/store.hpp>

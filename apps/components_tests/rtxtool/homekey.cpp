@@ -13,7 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/pngtext.hpp>
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/homekey.hpp>
 #include <apps/rtxtool/instruments/png.hpp>
 #include <apps/rtxtool/keyedge.hpp>

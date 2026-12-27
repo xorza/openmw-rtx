@@ -2,7 +2,7 @@
 
 #include <osg/Vec2i>
 
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 
 namespace MWRender::Testing

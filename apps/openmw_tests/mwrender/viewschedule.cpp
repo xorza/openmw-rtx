@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/viewschedule.hpp>
+#include <apps/openmw/mwrender/rtx/view/viewschedule.hpp>
 
 namespace MWRender
 {

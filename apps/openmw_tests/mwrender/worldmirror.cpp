@@ -23,9 +23,9 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/objectstorage.hpp>
-#include <apps/openmw/mwrender/rtx/mirrorknobs.hpp>
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
-#include <apps/openmw/mwrender/rtx/worldmirror.hpp>
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>

@@ -23,7 +23,7 @@
 #include <apps/openmw/mwrender/fogmanager.hpp>
 #include <apps/openmw/mwrender/framedescriber.hpp>
 #include <apps/openmw/mwrender/objectstorage.hpp>
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/simulationfacts.hpp>
 #include <apps/openmw/mwrender/sky.hpp>

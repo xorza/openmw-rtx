@@ -16,6 +16,7 @@
 #include <osg/Image>
 #include <osg/Vec3f>
 
+#include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
 #include <components/myguirtx/rendermanager.hpp>
 #include <components/myguirtx/texture.hpp>
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
@@ -23,7 +24,6 @@
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/sceneutil/offscreenframing.hpp>
 
-#include "classmasks.hpp"
 #include "viewqueue.hpp"
 
 namespace MWRender

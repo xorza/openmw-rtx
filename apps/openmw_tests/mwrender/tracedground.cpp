@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/tracedground.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedground.hpp>
 #include <components/esm/defs.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm3/loadcell.hpp>

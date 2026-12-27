@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include <apps/openmw/mwrender/rtx/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <components/rtx/renderer/renderer.hpp>

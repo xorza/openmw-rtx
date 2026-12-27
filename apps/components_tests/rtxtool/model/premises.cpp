@@ -9,8 +9,8 @@
 
 #include <osg/Vec2i>
 
-#include <apps/openmw/mwrender/rtx/mirrorknobs.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
 #include <apps/rtxtool/model/frameuse.hpp>
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/runidentity.hpp>

@@ -675,8 +675,6 @@ marked **[upstream]**: approved, and each recorded in `.notes/UPSTREAM.md` as it
 
 `apps/openmw/mwrender/rtx/`.
 
-- [ ] Folders first, on their own: `run/`, `world/`, `content/`, `view/`, `frame/`. `classmasks` and `scenecontent`
-      stand in `world/`, which `content/` reads.
 - [ ] `rtxrun.hpp`: `RunSetup` and what describes it to `run/runsetup.*`; `FrameContext` from `framereport.hpp` to
       `rtxrun.hpp`.
 - [ ] `WalkContext` from `WorldMirror` to `RtxRenderer`; `getWalkContext` goes.

@@ -9,6 +9,8 @@
 #include <optional>
 #include <string>
 
+#include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
@@ -16,9 +18,6 @@
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-
-#include "rtxbackend.hpp"
-#include "rtxsettings.hpp"
 
 namespace MWRender
 {

@@ -11,7 +11,7 @@
 #include <osg/Vec2i>
 #include <osg/Vec3f>
 
-#include <apps/openmw/mwrender/rtx/tracedgroundcover.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedgroundcover.hpp>
 #include <apps/openmw/mwworld/groundcoverstore.hpp>
 #include <apps/openmw/mwworld/store.hpp>
 #include <components/esm/refid.hpp>
