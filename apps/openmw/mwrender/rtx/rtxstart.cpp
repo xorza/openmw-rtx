@@ -31,8 +31,8 @@ namespace MWRender
 
     std::unique_ptr<Renderer> startRenderer(const RendererFactory& create, const std::filesystem::path& logFolder)
     {
-        Log(Debug::Info) << "Renderer: " << nameOf(RendererKind::RayTraced);
-        Crash::annotate("renderer", nameOf(RendererKind::RayTraced));
+        Log(Debug::Info) << "Renderer: " << sRayTracerName;
+        Crash::annotate("renderer", sRayTracerName);
         try
         {
             return create();

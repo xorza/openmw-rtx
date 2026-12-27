@@ -286,18 +286,6 @@ namespace MWRender
         adoptTraversalRoot(root);
     }
 
-    std::string_view nameOf(const RendererKind kind)
-    {
-        switch (kind)
-        {
-            case RendererKind::OpenGl:
-                return "opengl";
-            case RendererKind::RayTraced:
-                return "raytrace";
-        }
-        Crash::fatal("a renderer kind past the two");
-    }
-
     SDL_Window* openWindow(const SDL_WindowFlags surfaceFlag, const std::optional<osg::Vec2i> pixels)
     {
         // Read inside `SDL_CreateWindow`.

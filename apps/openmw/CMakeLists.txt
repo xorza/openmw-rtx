@@ -639,7 +639,6 @@ target_sources(
         mwrender/bulletdebugdraw.cpp
         mwrender/camera.cpp
         mwrender/characterpreview.cpp
-        mwrender/createrenderer.cpp
         mwrender/creatureanimation.cpp
         mwrender/distortion.cpp
         mwrender/effectmanager.cpp
@@ -696,6 +695,7 @@ target_sources(
         mwrender/rtx/run/runsetup.cpp
         mwrender/rtx/frame/standwait.cpp
         mwrender/rtx/run/rtxsettings.cpp
+        mwrender/rtx/playedhost.cpp
         mwrender/rtx/rtxstart.cpp
         mwrender/rtx/rtxsupport.cpp
         mwrender/rtx/rtxwindow.cpp
@@ -809,6 +809,7 @@ target_sources(
                 mwrender/rtx/rtxrun.hpp
                 mwrender/rtx/frame/standwait.hpp
                 mwrender/rtx/run/rtxsettings.hpp
+                mwrender/rtx/playedhost.hpp
                 mwrender/rtx/rtxstart.hpp
                 mwrender/rtx/rtxsupport.hpp
                 mwrender/rtx/rtxwindow.hpp

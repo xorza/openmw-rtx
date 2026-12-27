@@ -366,13 +366,6 @@ namespace MWRender
             EXPECT_EQ(osg::DisplaySettings::instance()->getMaxNumberOfGraphicsContexts(), 1u);
         }
 
-        /// The two kinds by the words the log and a crash report have always named them by.
-        TEST(RendererTest, eachKindIsNamedByTheWordTheLogPrints)
-        {
-            EXPECT_EQ(nameOf(RendererKind::OpenGl), "opengl");
-            EXPECT_EQ(nameOf(RendererKind::RayTraced), "raytrace");
-        }
-
         /// **A ray tracer that cannot start says what failed and where the log is**, and the hardware
         /// the build needs where the machine cannot run it: the game starts no other renderer, so the
         /// box is all a player has. A fault of the renderer's own does not send the player to the card.

@@ -43,7 +43,6 @@
 #include <apps/openmw/mwmechanics/mechanicsmanagerimp.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <apps/openmw/mwrender/renderingmanager.hpp>
-#include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwscript/compilercontext.hpp>
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwscript/scriptmanagerimp.hpp>
@@ -204,8 +203,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
             mStateManager->update(frametime);
         }
 
-        if (mHost != nullptr)
-            mHost->beforeFrame();
+        mHost->beforeFrame();
 
         bool paused = mWorld->getTimeManager()->isPaused();
 
@@ -235,7 +233,7 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime)
 
                 if (!paused)
                 {
-                    const bool held = mHost != nullptr && mHost->holdsGameClock();
+                    const bool held = mHost->holdsGameClock();
                     double hours = held
                         ? 0.0
                         : static_cast<double>(frametime * mWorld->getTimeManager()->getGameTimeScale()) / 3600.0;
@@ -478,8 +476,7 @@ void OMW::Engine::setWindowIcon()
 
 void OMW::Engine::prepareEngine()
 {
-    const std::optional<std::filesystem::path> hostSaves
-        = mHost != nullptr ? mHost->getSavesFolder() : std::optional<std::filesystem::path>();
+    const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
         hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles);
     mEnvironment.setStateManager(*mStateManager);
@@ -614,8 +611,7 @@ void OMW::Engine::prepareEngine()
     mWindowManager = std::make_unique<MWGui::WindowManager>(*mRenderer, mResourceSystem.get(), mWorkQueue,
         mCfgMgr.getLogPath(), mScriptConsoleMode, mTranslationDataStorage, mEncoding, mExportFonts,
         Version::getOpenmwVersionDescription(), mCfgMgr);
-    if (mHost != nullptr)
-        mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
+    mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
     mEnvironment.setWindowManager(*mWindowManager);
 
     mRendererKeys = std::make_unique<MWInput::RendererKeys>(*mRenderer);
@@ -689,6 +685,7 @@ void OMW::Engine::prepareEngine()
 void OMW::Engine::go()
 {
     assert(!mContentFiles.empty());
+    assert(mHost != nullptr);
 
     Log(Debug::Info) << "OSG version: " << osgGetVersion();
     const std::int32_t sdlVersion = SDL_GetVersion();
@@ -707,7 +704,7 @@ void OMW::Engine::go()
     // The clock every frame is measured by, made once here and read by the renderer from now on:
     // a host that states a step makes a run that repeats itself, and the played game follows the
     // wall.
-    mClock = Misc::LoopClock(mHost != nullptr ? mHost->getFrameStep() : std::nullopt);
+    mClock = Misc::LoopClock(mHost->getFrameStep());
 
     // Decided once, before the window exists
     const MWRender::RendererSpec spec{ .mClock = mClock,
@@ -715,12 +712,7 @@ void OMW::Engine::go()
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),
         .mGameFiles = mCfgMgr.getLocalPath() };
-    if (mHost != nullptr)
-        mRenderer = mHost->createRenderer(spec);
-    else
-        mRenderer = MWRender::startRenderer(
-            [&spec] { return MWRender::createRenderer(MWRender::RendererKind::RayTraced, spec); },
-            mCfgMgr.getLogPath());
+    mRenderer = mHost->createRenderer(spec);
 
     setWindowIcon();
 

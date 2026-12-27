@@ -6,6 +6,7 @@
 #include <osg/Notify>
 
 #include <apps/openmw/mwgui/debugwindow.hpp>
+#include <apps/openmw/mwrender/rtx/playedhost.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/fallback/fallback.hpp>
@@ -198,7 +199,9 @@ namespace
 
         osg::setNotifyHandler(new OSGLogHandler());
         Files::ConfigurationManager cfgMgr;
+        MWRender::PlayedHost host(cfgMgr);
         std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
+        engine->setHost(host);
 
         engine->setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
 

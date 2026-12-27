@@ -19,6 +19,7 @@
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
+#include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
@@ -64,8 +65,8 @@ namespace RtxTool
 
     std::unique_ptr<MWRender::Renderer> Session::createRenderer(const MWRender::RendererSpec& spec)
     {
-        // The engine names the renderer it chose itself, and it chose none here.
-        Crash::annotate("renderer", MWRender::nameOf(MWRender::RendererKind::RayTraced));
+        // As `startRenderer` names it for the played game, which this run does not start through.
+        Crash::annotate("renderer", MWRender::sRayTracerName);
         auto renderer = std::make_unique<MWRender::RtxRenderer>(spec, &mInstalled);
         mTraced = TracedUnder{ .mExtents = renderer->getExtents(), .mInput = renderer->getUpscalerInput() };
         mRecord.noteTraced(mTraced->mExtents);

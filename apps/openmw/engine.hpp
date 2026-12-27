@@ -115,9 +115,9 @@ struct SDL_Window;
 
 namespace OMW
 {
-    /// Who runs the engine, where it is not the played game: a harness with a renderer of its own,
-    /// a clock of its own and a schedule to run against the world. Everything the run decides is
-    /// the host's, and the renderer only draws.
+    /// Who runs the engine, one in every run: the played game (`MWRender::PlayedHost`), which makes the
+    /// renderer and leaves the rest at the defaults, or a harness with a clock of its own and a schedule
+    /// to run against the world. Everything the run decides is the host's, and the renderer only draws.
     class EngineHost
     {
     public:
@@ -265,8 +265,7 @@ namespace OMW
 
         void setGrabMouse(bool grab) { mGrab = grab; }
 
-        /// Who runs this engine, before `go`. The played game installs none: its renderer is
-        /// the ray tracer `MWRender::startRenderer` makes, its clock the wall, its frames unwatched.
+        /// Who runs this engine: set before `go`, and outliving it.
         void setHost(EngineHost& host) { mHost = &host; }
 
         /// Initialise and enter main loop.

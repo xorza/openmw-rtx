@@ -15,6 +15,9 @@ conflict here resolves by keeping the seam:
   `OPENMW_OSG_STATS_FILE`: the renderer owns the window and its frame. Upstream's `StartupScreen` goes with the viewer,
   and its files with it (`files/logo/`, `files/shaders/compatibility/logo.vert` and
   `files/shaders/compatibility/logo.frag`, kept deleted).
+- `OMW::Engine` always has a host, which makes the renderer (`EngineHost::createRenderer`), and `runApplication` hands
+  it the played game's, `MWRender::PlayedHost`: the engine names no renderer, so the ray tracer's game side is a library
+  over the game's. Cost: about ten lines of `engine.cpp` and three of `main.cpp`.
 - `MWWorld::World::init`, `RenderingManager` and `MWGui::WindowManager` take the `Renderer`; `SDLUtil::InputWrapper`
   takes a `SDLUtil::GraphicsListener` (`MWInput::RendererKeys`), so a key whose request the renderer declines (F3, F4)
   is told to the player.
@@ -218,7 +221,7 @@ that touches `components/resource`, `bsa`, `files` or `platform/file*` resolves 
 - The hang watch's limit is a setting, `crash hang seconds` (`settings-default.cfg`, `Settings::GeneralCategory`,
   `apps/openmw/main.cpp`), for a machine whose loads outlast the default.
 
-**What the harness holds of the game** (`OMW::EngineHost`, which the game alone asks nothing of): a sky between two
+**What the harness holds of the game** (`OMW::EngineHost`): a sky between two
 weathers for one update (`WeatherManager::holdWeather`), a stated game hour (`holdsGameClock`), a script's message box
 logged rather than shown (`showsScriptMessageBoxes`), and a saves folder of the run's own (`getSavesFolder`). And the
 test support (`components/testing/util.hpp`, `apps/components_tests/main.cpp`): death tests in the `threadsafe` style
