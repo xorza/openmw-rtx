@@ -21,7 +21,6 @@ namespace Rtx
 {
     GuiDrawer::GuiDrawer(const Device& device)
         : mDevice(device)
-        , mPass(device)
         , mTextures(device)
         // Lent once and recorded into again.
         , mSlots([&](FrameSlot) {
@@ -30,6 +29,12 @@ namespace Rtx
                     device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices") };
         })
     {
+    }
+
+    void GuiDrawer::drawInto(const VkFormat format)
+    {
+        if (!mPass.has_value() || mPass->getTargetFormat() != format)
+            mPass.emplace(mDevice, format);
     }
 
     void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches)
@@ -91,6 +96,7 @@ namespace Rtx
         const VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter)
     {
         assert(mPrepared && "an interface recorded that was never prepared");
+        assert(mPass.has_value() && "an interface drawn into nobody said what");
         const Slot& slot = mSlots.at(mSlot);
 
         mDraws.front().mTexture = picture.getView();
@@ -98,7 +104,7 @@ namespace Rtx
         picture.addTransition(drawing, PresentTarget::sResting, Use::sFragmentGeneralSample);
         shown.addTransition(drawing, Use::sUndefined, Use::sColourAttachment);
         drawing.flush();
-        mPass.record(commands, shown, slot.mVertices.get(), mDraws);
+        mPass->record(commands, shown, slot.mVertices.get(), mDraws);
 
         Barriers rested(commands);
         picture.addTransition(rested, Use::sFragmentGeneralSample, PresentTarget::sResting);
@@ -110,9 +116,10 @@ namespace Rtx
 
     void GuiDrawer::present(Presenter& presenter, const Image& picture, const Image& shown)
     {
-        // **Left where the blit reads it**, so the draw's last barrier is the one the blit needs.
-        const bool presented = presenter.present(shown, Use::sBlitRead,
-            [&](const VkCommandBuffer commands) { record(commands, picture, shown, Use::sBlitRead); });
+        // **Left where the present reads it**, so the draw's last barrier is the one the present needs.
+        const ImageUse& read = presenter.getFrameUse();
+        const bool presented = presenter.present(
+            shown, read, [&](const VkCommandBuffer commands) { record(commands, picture, shown, read); });
         if (!presented)
             submit(picture, shown);
     }

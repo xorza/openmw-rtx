@@ -40,7 +40,7 @@ namespace MWRender
         const MirrorKnobs& mirror = setup.mMirror;
         return std::format(
             "backend {}, window {}, validation {}{}, breadcrumbs {}, upscale {} by {}, {}, {}, "
-            "distant statics {}, groundcover {}, {}, {}, environment maps {}, "
+            "distant statics {}, groundcover {}, {}, {}, {}, environment maps {}, "
             "kernels {}, content store {}, video memory {}, resource caches {}, a build that {}validates by default",
             sRtxBackendNames.name(setup.mBackend), setup.mHeadless ? "hidden" : "shown",
             Rtx::sValidationNames.name(validation.mLevel), validation.mWatchSubmits ? " with every submit watched" : "",
@@ -53,7 +53,7 @@ namespace MWRender
                       mirror.mGroundcoverLampLit ? "lamp-lit" : "not lamp-lit")
                 : std::string("off"),
             describeAnisotropy(run.mProfile.mAnisotropy), describeGamma(run.mProfile.mGamma),
-            run.mProfile.mLitEnvironmentMaps ? "lit" : "unlit",
+            describeHdr(run.mProfile.mHdr), run.mProfile.mLitEnvironmentMaps ? "lit" : "unlit",
             setup.mKernels == Rtx::KernelSet::Drawing ? "drawing" : "every",
             setup.mContentStore.has_value() ? "on" : "off",
             run.mMemoryBudget.has_value() ? std::format("held to {} bytes", *run.mMemoryBudget)
@@ -85,6 +85,11 @@ namespace MWRender
     std::string describeGamma(const float gamma)
     {
         return std::format("gamma {}", gamma);
+    }
+
+    std::string describeHdr(const bool hdr)
+    {
+        return hdr ? "HDR where the display takes it" : "HDR off";
     }
 
     Rtx::ValidationOptions askedValidation(Rtx::ValidationOptions validation)

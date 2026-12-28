@@ -1,8 +1,11 @@
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -10,12 +13,26 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_video.h>
+#include <osg/Vec3f>
 #include <volk.h>
 
 #include <apps/components_tests/rtx/support/death.hpp>
+#include <apps/components_tests/rtx/support/geometry.hpp>
+#include <apps/components_tests/rtx/support/testcamera.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
+#include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
+#include <apps/components_tests/rtxvulkan/support/device/rendererprobe.hpp>
+#include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
 #include <components/platform/process.hpp>
+#include <components/rtx/frame/frameoptions.hpp>
+#include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
+#include <components/rtx/scene/material.hpp>
+#include <components/rtx/scene/mesh.hpp>
+#include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
+#include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
@@ -24,9 +41,55 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/gui/guidrawer.hpp>
+#include <components/rtxvulkan/present/hdrdisplay.hpp>
 #include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/present/surface.hpp>
+#include <components/rtxvulkan/present/swapchain.hpp>
+#include <components/rtxvulkan/vulkanrenderer.hpp>
+
+namespace Rtx::Testing
+{
+    /// A surface that offers no HDR10 while this stands.
+    class SurfaceProbe
+    {
+    public:
+        explicit SurfaceProbe(Surface& surface)
+            : mSurface(surface)
+        {
+            sOffered = std::exchange(surface.mGetFormats, &SurfaceProbe::offeredWithoutHdr10);
+        }
+
+        ~SurfaceProbe() { mSurface.mGetFormats = std::exchange(sOffered, nullptr); }
+
+        SurfaceProbe(const SurfaceProbe&) = delete;
+        SurfaceProbe& operator=(const SurfaceProbe&) = delete;
+
+    private:
+        static VKAPI_ATTR VkResult VKAPI_CALL offeredWithoutHdr10(
+            VkPhysicalDevice device, VkSurfaceKHR surface, std::uint32_t* count, VkSurfaceFormatKHR* into)
+        {
+            std::uint32_t offered = 0;
+            if (const VkResult asked = sOffered(device, surface, &offered, nullptr); asked != VK_SUCCESS)
+                return asked;
+            std::vector<VkSurfaceFormatKHR> formats(offered);
+            if (const VkResult asked = sOffered(device, surface, &offered, formats.data()); asked != VK_SUCCESS)
+                return asked;
+            std::erase_if(formats,
+                [](const VkSurfaceFormatKHR& format) { return format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT; });
+
+            if (into != nullptr)
+                std::copy_n(formats.begin(), std::min<std::size_t>(*count, formats.size()), into);
+            *count = static_cast<std::uint32_t>(formats.size());
+            return VK_SUCCESS;
+        }
+
+        /// The driver's own, which a Vulkan function pointer has nowhere else to carry.
+        static inline PFN_vkGetPhysicalDeviceSurfaceFormatsKHR sOffered = nullptr;
+
+        Surface& mSurface;
+    };
+}
 
 namespace Rtx
 {
@@ -145,9 +208,9 @@ namespace Rtx
         {
             const VkExtent2D extent{ 64, 32 };
             PresentTarget target;
-            target.resize(*mPresenting->mDevice, extent.width, extent.height);
+            target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
             Presenter presenter(
-                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
+                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
             const auto show
                 = [&] { return presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {}); };
 
@@ -188,9 +251,10 @@ namespace Rtx
             const VkExtent2D extent{ 64, 32 };
             const Device& device = *mPresenting->mDevice;
             PresentTarget target;
-            target.resize(device, extent.width, extent.height);
-            Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
+            target.resize(device, extent, PictureRange::Sdr);
+            Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
             GuiDrawer gui(device);
+            gui.drawInto(PresentTarget::formatOf(PictureRange::Sdr));
             const CommandPool& pool = device.getPool();
             const auto frame = [&] {
                 gui.prepare({}, {});
@@ -219,7 +283,7 @@ namespace Rtx
                 [&] {
                     PresentingDevice presenting(mVideo.mWindow);
                     Presenter presenter(
-                        *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off);
+                        *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off, false);
                     presenter.surfaceLost();
                     presenter.rebuild(VkExtent2D{ 64, 32 });
                     presenter.surfaceLost();
@@ -235,9 +299,9 @@ namespace Rtx
             const VkExtent2D extent{ 64, 32 };
             const VkExtent2D wider{ 96, 32 };
             PresentTarget target;
-            target.resize(*mPresenting->mDevice, extent.width, extent.height);
+            target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
             Presenter presenter(
-                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off);
+                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
             std::ignore = presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {});
             EXPECT_FALSE(presenter.wantsResize(extent));
 
@@ -264,9 +328,9 @@ namespace Rtx
         {
             const VkExtent2D extent{ 64, 32 };
             PresentTarget target;
-            target.resize(*mPresenting->mDevice, extent.width, extent.height);
+            target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
             Presenter presenter(
-                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On);
+                *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On, false);
 
             constexpr std::int32_t frames = 4;
             // Every other frame left where the blit reads it, as the interface leaves it, which the
@@ -283,6 +347,141 @@ namespace Rtx
                     });
             }
             presenter.awaitLatency();
+        }
+
+        /// **HDR is asked for and followed on the display the window stands on**, whichever that is here: presented in
+        /// HDR10 only where it is asked and offered, a change of it rebuilding once and draining first, and the same
+        /// ask after it nothing. A frame goes out either way, in the range the presenter says, under validation.
+        TEST_F(RtxPresenterTest, hdrIsFollowedWhereItIsAskedAndOffered)
+        {
+            const VkExtent2D extent{ 64, 32 };
+            const Device& device = *mPresenting->mDevice;
+            Presenter presenter(device, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
+            EXPECT_FALSE(presenter.getHdr().has_value()) << "HDR nobody asked for";
+
+            GuiDrawer gui(device);
+            PresentTarget target;
+            for (const bool asked : { true, false, true })
+            {
+                std::uint32_t drains = 0;
+                const auto follow = [&] {
+                    presenter.followDisplay(asked, [&] {
+                        ++drains;
+                        device.getPool().waitIdle();
+                    });
+                };
+                follow();
+                const bool shown = asked && presenter.offersHdr();
+                EXPECT_EQ(presenter.getHdr().has_value(), shown);
+                EXPECT_EQ(drains, presenter.offersHdr() ? 1u : 0u);
+                follow();
+                EXPECT_EQ(drains, presenter.offersHdr() ? 1u : 0u) << "the same ask rebuilt again";
+
+                const PictureRange range = shown ? PictureRange::Hdr : PictureRange::Sdr;
+                device.getPool().waitIdle();
+                target.resize(device, extent, range);
+                gui.drawInto(PresentTarget::formatOf(range));
+                for (std::int32_t frame = 0; frame < 3; ++frame)
+                {
+                    gui.prepare({}, {});
+                    gui.present(presenter, target.getPicture(), target.getShown());
+                }
+            }
+            device.getPool().waitIdle();
+        }
+
+        /// **A rebuild takes what the surface offers then**: HDR10 gone from it, as a system's HDR switch turned off
+        /// takes it away, the swapchain made again is sRGB's and says so, where one made in the format it had would be
+        /// refused.
+        TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers)
+        {
+            const VkExtent2D extent{ 64, 32 };
+            Surface& surface = *mPresenting->mSurface;
+            const HdrDisplay display{ .mWhiteNits = 203.0f, .mHeadroom = 2.0f };
+            Swapchain swapchain(*mPresenting->mDevice, surface, extent, VerticalSync::Off, display);
+            if (!swapchain.offersHdr())
+                GTEST_SKIP() << "the window's surface takes no HDR10";
+            ASSERT_EQ(swapchain.getHdr(), display);
+
+            {
+                const Testing::SurfaceProbe withheld(surface);
+                ASSERT_TRUE(swapchain.recreate(extent));
+                EXPECT_FALSE(swapchain.offersHdr());
+                EXPECT_FALSE(swapchain.getHdr().has_value()) << "made again in a format the surface takes no more";
+            }
+
+            ASSERT_TRUE(swapchain.recreate(extent));
+            EXPECT_TRUE(swapchain.offersHdr());
+            EXPECT_FALSE(swapchain.getHdr().has_value()) << "HDR come back unasked";
+            EXPECT_TRUE(swapchain.setHdr(display));
+        }
+
+        /// **HDR switched while the frames run makes the renderer's targets again in its range**, where the display
+        /// offers it, and leaves them where it does not. A lamp's glow then stands over white in the picture, and
+        /// what the host reads is SDR's picture either way, to a byte. Asked from the start, the first targets are
+        /// already made in it.
+        TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns)
+        {
+            const VkExtent2D extent{ 64, 32 };
+            RendererOptions options
+                = Testing::describeRenderer(extent.width, extent.height, Testing::Validation::Validated);
+            options.mWindow = mVideo.mWindow;
+            options.mRun.mProfile.mHdr = true;
+            options.mRun.mProfile.mSpecializeKernels = false;
+            VulkanRenderer renderer(options);
+            Testing::awaitKernels(renderer);
+            Testing::RendererProbe probe(renderer);
+            Testing::SceneStander stander(renderer);
+
+            const auto owed = [&](const bool hdr) {
+                return PresentTarget::formatOf(hdr && renderer.offersHdr() ? PictureRange::Hdr : PictureRange::Sdr);
+            };
+            EXPECT_EQ(probe.getPicture().getFormat(), owed(true));
+
+            // A half decodes to 0.214, which `EMISSIVE_INTENSITY`, 8, makes a glow of 1.7 over the whole view.
+            SceneIdentities identities;
+            SceneDesc scene(identities);
+            const MeshIndex wall = Testing::addMesh(
+                scene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices });
+            scene.addInstance(MeshInstance{ .mMesh = wall,
+                .mMaterial
+                = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true }) });
+            stander.setScene(renderer, SceneSlot::world(), scene, {});
+            const Shaders::VisibilityConstants camera = Testing::makeCamera(
+                osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f);
+
+            std::vector<std::vector<std::uint8_t>> read;
+            for (const bool hdr : { false, true })
+            {
+                renderer.setHdr(hdr);
+                EXPECT_EQ(probe.getPicture().getFormat(), owed(hdr)) << "HDR " << hdr;
+                for (std::int32_t frame = 0; frame < 3; ++frame)
+                {
+                    renderer.showIn(extent.width, extent.height);
+                    probe.traceFrame(camera, FrameOptions{});
+                    renderer.drawGui({}, {});
+                    renderer.presentFrame();
+                    EXPECT_TRUE(renderer.finishFrame().has_value());
+                }
+                EXPECT_EQ(probe.getPicture().getFormat(), owed(hdr)) << "a settled frame moved the range";
+
+                renderer.readPixels(read.emplace_back());
+                if (owed(hdr) == PresentTarget::formatOf(PictureRange::Hdr))
+                    EXPECT_GT(Testing::readHalves(probe.getDevice(), probe.getPicture())[0], 1.05f)
+                        << "a glow held under white";
+            }
+
+            ASSERT_EQ(read[0].size(), std::size_t{ extent.width } * extent.height * 4);
+            ASSERT_EQ(read[1].size(), read[0].size());
+            EXPECT_GT(read[0][0], 230);
+            EXPECT_LT(read[0][0], 255);
+            for (std::size_t at = 0; at < read[0].size(); ++at)
+                ASSERT_NEAR(read[1][at], read[0][at], 1) << "byte " << at;
+
+            std::vector<std::string> errors;
+            probe.takeValidationErrors(errors);
+            for (const std::string& error : errors)
+                ADD_FAILURE() << "validation error: " << error;
         }
     }
 }

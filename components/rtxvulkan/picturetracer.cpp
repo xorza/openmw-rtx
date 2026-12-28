@@ -50,7 +50,7 @@ namespace Rtx
         {
             return ImageDescription{ .mWidth = room.width,
                 .mHeight = room.height,
-                .mFormat = PresentTarget::sShownFormat,
+                .mFormat = PresentTarget::formatOf(PictureRange::Sdr),
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT };
         }
 

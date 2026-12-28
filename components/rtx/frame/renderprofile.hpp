@@ -60,6 +60,10 @@ namespace Rtx
         /// player chose.
         float mGamma = 1.0f;
 
+        /// Whether the frame is shown in HDR where the window's display takes it, the player's `[RTX] hdr`. Off for
+        /// a profile that says nothing, so what a measured run draws never depends on the desktop it ran on.
+        bool mHdr = false;
+
         /// Whether the display curve dithers the frame before its eight-bit store
         /// (`ToneConstants::mDitherStep`), which a player's frame does. Off where a test reads the
         /// curve's bytes exactly, as it fixes the exposure: a dithered byte is the curve's only to

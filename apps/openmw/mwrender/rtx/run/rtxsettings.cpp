@@ -35,6 +35,7 @@ namespace MWRender
             .mGroundcoverPointLighting = Settings::groundcover().mPointLighting,
             .mAnisotropy = Settings::general().mAnisotropy,
             .mGamma = Settings::video().mGamma,
+            .mHdr = Settings::rtx().mHdr,
             .mLitEnvironmentMaps = Settings::shaders().mApplyLightingToEnvironmentMaps,
         };
     }
@@ -67,6 +68,7 @@ namespace MWRender
             },
             .mAnisotropy = static_cast<std::uint32_t>(std::max(values.mAnisotropy, 1)),
             .mGamma = values.mGamma,
+            .mHdr = values.mHdr,
             .mLitEnvironmentMaps = values.mLitEnvironmentMaps,
         };
     }
@@ -79,6 +81,7 @@ namespace MWRender
         profile.mReconstruction.mSampling.mBounceRays = mBounceRays;
         profile.mAnisotropy = mAnisotropy;
         profile.mGamma = mGamma;
+        profile.mHdr = mHdr;
         profile.mLitEnvironmentMaps = mLitEnvironmentMaps;
     }
 }

@@ -26,7 +26,7 @@ namespace Rtx::Testing
     inline float displayedLevel(float linear)
     {
         const float graded = linear * Shaders::contrastScale(linear, Shaders::TONE_CONTRAST);
-        return std::clamp(Shaders::encodeSrgb(Shaders::toneMapGrey(graded)), 0.0f, 1.0f) * 255.0f;
+        return std::clamp(Shaders::encodeSrgb(Shaders::toneMapGrey(graded, 1.0f)), 0.0f, 1.0f) * 255.0f;
     }
 
     /// The grey whose `displayedLevel` is `level`, by bisection over the straight stretch: what a

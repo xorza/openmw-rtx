@@ -316,7 +316,7 @@
                                 <Property key="AddItem" value="#{OMWEngine:VSyncAdaptive}"/>
                             </Widget>
                         </Widget>
-                        <Widget type="HBox" position="207 108 300 28">
+                        <Widget type="HBox" position="207 101 300 24">
                             <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top" name="WindowBorderButton">
                                 <UserString key="SettingCategory" value="Video"/>
                                 <UserString key="SettingName" value="window border"/>
@@ -326,10 +326,20 @@
                                 <Property key="Caption" value="#{OMWEngine:WindowBorder}"/>
                             </Widget>
                         </Widget>
-                        <Widget type="TextBox" skin="NormalText" position="207 150 200 18" align="Left Top" name="InterfaceScaleText">
+                        <Widget type="HBox" position="207 126 300 24">
+                            <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top" name="HdrButton">
+                                <UserString key="SettingCategory" value="RTX"/>
+                                <UserString key="SettingName" value="hdr"/>
+                                <UserString key="SettingType" value="CheckButton"/>
+                            </Widget>
+                            <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 48 16" align="Left Top" name="HdrText">
+                                <Property key="Caption" value="#{OMWEngine:Hdr}"/>
+                            </Widget>
+                        </Widget>
+                        <Widget type="TextBox" skin="NormalText" position="207 150 352 18" align="Left Top" name="InterfaceScaleText">
                         </Widget>
                         <Widget type="SettlingScrollBar" skin="MW_HScroll" position="207 172 200 18" align="Left Top">
-                            <Property key="Range" value="51"/>
+                            <Property key="Range" value="31"/>
                             <Property key="Page" value="1"/>
                             <Property key="WheelPage" value="1"/>
                             <UserString key="SettingType" value="Slider"/>
@@ -337,11 +347,11 @@
                             <UserString key="SettingName" value="scaling factor"/>
                             <UserString key="SettingValueType" value="Float"/>
                             <UserString key="SettingMin" value="0.5"/>
-                            <UserString key="SettingMax" value="3.0"/>
+                            <UserString key="SettingMax" value="2.0"/>
                             <UserString key="SettingLabelWidget" value="InterfaceScaleText"/>
                             <UserString key="SettingLabelCaption" value="InterfaceScaleValue"/>
                         </Widget>
-                        <Widget type="TextBox" skin="NormalText" position="207 194 200 18" align="Left Top" name="FontSizeText">
+                        <Widget type="TextBox" skin="NormalText" position="207 194 352 18" align="Left Top" name="FontSizeText">
                         </Widget>
                         <Widget type="SettlingScrollBar" skin="MW_HScroll" position="207 216 200 18" align="Left Top">
                             <Property key="Range" value="7"/>

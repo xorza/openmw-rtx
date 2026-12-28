@@ -135,6 +135,14 @@ namespace Rtx
         /// it from a file or a command line refuses anything else first.
         virtual void setGamma(float gamma) = 0;
 
+        /// `RenderProfile::mHdr`, changed while the frames run: a box ticked in the menu. The device is
+        /// drained and the frame's targets are made again where the display takes HDR.
+        virtual void setHdr(bool hdr) = 0;
+
+        /// Whether HDR would show on the display the window stands on now, as `showIn` last found it: false
+        /// where the system has it off, the display lacks it, or there is no window.
+        virtual bool offersHdr() const = 0;
+
         /// `SamplingSwitches::mIndirect` of `RenderProfile::mReconstruction`, changed while the frames
         /// run: a box ticked in the menu, and the next frame traces its bounces or stops.
         virtual void setIndirectLighting(bool traced) = 0;

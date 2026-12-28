@@ -235,6 +235,9 @@ two Lua storage tests writing there.
 - The `[RTX]` settings pages and their translations; the settings window and the launcher offer only what the ray tracer
   honours (`RtxSupportTest`), the rasterizer's pages removed and Distant Land made Distant Objects. The keys stay in
   `settings-default.cfg`, which the rasterizer reads.
+- The HDR box in the settings window's Video tab, greyed where the window's display shows none, its row made by moving
+  the window border's up seven pixels, and `Hdr` in the six translations. The window takes the renderer whole
+  (`MWRender::Renderer::offersHdr`), as the answer changes while it is open.
 - The fork's name, OpenMW RTX, in the launcher's and the wizard's titles, their translations and the menu entry.
 - The port to SDL3, for the pixel density and display scale a fractionally scaled Wayland desktop sets:
   - `[Video] gamma` is the renderers' own, as SDL3 has no gamma ramp, and `[Video] contrast` goes with it;
@@ -254,6 +257,8 @@ two Lua storage tests writing there.
   `Gui::TrackedText`, `Gui::ListBox`) in MyGUI's factories; a book page drops its book on a refit and its owner typesets
   it again; `Gui::InterfaceFonts` owns them all and refits at every layout. The cursor, the windows, the local map and
   the inventory follow the scale, and `[GUI] scaling factor` applies live from a slider (`Gui::SettlingScrollBar`).
+- A no-break space is drawn as a space in the game's bitmap fonts (`Gui::FontLoader::loadBitmapFont`): the Russian game's
+  font holds a letter in its slot, so a number with its percent sign read "120á".
 - `[GUI] font size` read from the fonts' owner alone, held by a source scan: `FontWrapper` goes, a book is typeset at a
   stated size, a window with rows sized by it lays them out again (`WindowBase::refitText`), and `omw/mwui` follows.
 - The launcher's look (`docs/look.md`): `Platform::Application` takes a `Platform::Look`, and `Graphite` dresses the

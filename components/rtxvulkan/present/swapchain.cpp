@@ -50,19 +50,37 @@ namespace Rtx
             return VK_PRESENT_MODE_FIFO_KHR;
         }
 
-        /// A surface format as the log says it: the two this renderer asks for by name, and any
+        bool sameFormat(const VkSurfaceFormatKHR& left, const VkSurfaceFormatKHR& right)
+        {
+            return left.format == right.format && left.colorSpace == right.colorSpace;
+        }
+
+        std::string describeSpace(const VkColorSpaceKHR space)
+        {
+            switch (space)
+            {
+                case VK_COLOR_SPACE_SRGB_NONLINEAR_KHR:
+                    return "sRGB";
+                case VK_COLOR_SPACE_HDR10_ST2084_EXT:
+                    return "HDR10";
+                default:
+                    return "colour space " + std::to_string(static_cast<std::int32_t>(space));
+            }
+        }
+
+        /// A surface format as the log says it: the three this renderer asks for by name, and any
         /// other by its numbers.
         std::string describeFormat(const VkSurfaceFormatKHR format)
         {
-            const std::string space = format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
-                ? std::string("sRGB")
-                : "colour space " + std::to_string(static_cast<std::int32_t>(format.colorSpace));
+            const std::string space = describeSpace(format.colorSpace);
             switch (format.format)
             {
                 case VK_FORMAT_B8G8R8A8_UNORM:
                     return "B8G8R8A8_UNORM in " + space;
                 case VK_FORMAT_R8G8B8A8_UNORM:
                     return "R8G8B8A8_UNORM in " + space;
+                case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+                    return "A2B10G10R10_UNORM in " + space;
                 default:
                     return "format " + std::to_string(static_cast<std::int32_t>(format.format)) + " in " + space;
             }
@@ -102,6 +120,29 @@ namespace Rtx
         return formats.front();
     }
 
+    bool offersHdr10(const std::span<const VkSurfaceFormatKHR> formats)
+    {
+        return std::ranges::any_of(
+            formats, [](const VkSurfaceFormatKHR& format) { return sameFormat(format, sHdr10Format); });
+    }
+
+    VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display)
+    {
+        return VkHdrMetadataEXT{
+            .sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT,
+            .pNext = nullptr,
+            .displayPrimaryRed = { 0.640f, 0.330f },
+            .displayPrimaryGreen = { 0.300f, 0.600f },
+            .displayPrimaryBlue = { 0.150f, 0.060f },
+            .whitePoint = { 0.3127f, 0.3290f },
+            .maxLuminance = display.getPeakNits(),
+            .minLuminance = 0.0f,
+            .maxContentLightLevel = display.getPeakNits(),
+            // A frame filled with white, a menu's page, is the brightest whole frame there is.
+            .maxFrameAverageLightLevel = display.mWhiteNits,
+        };
+    }
+
     VkPresentModeKHR presentModeFor(const std::span<const VkPresentModeKHR> modes, const VerticalSync mode)
     {
         switch (mode)
@@ -117,10 +158,11 @@ namespace Rtx
         return VK_PRESENT_MODE_FIFO_KHR;
     }
 
-    Swapchain::Swapchain(
-        const Device& device, const Surface& surface, VkExtent2D extent, const VerticalSync verticalSync)
+    Swapchain::Swapchain(const Device& device, const Surface& surface, VkExtent2D extent,
+        const VerticalSync verticalSync, const std::optional<HdrDisplay>& hdr)
         : mDevice(device)
         , mSurface(surface)
+        , mHdr(hdr)
         , mVerticalSync(verticalSync)
     {
         const VkPhysicalDevice physical = device.getLogical().getPhysicalDevice().getHandle();
@@ -207,6 +249,7 @@ namespace Rtx
         checkVk(mDevice.getLogical(), result, "vkCreateSwapchainKHR");
         mHandle = Immediate<VkSwapchainKHR, vkDestroySwapchainKHR>(mDevice.getLogical().getHandle(), made);
         mIds = PresentIds();
+        describeHdr();
 
         mImages = enumerateVk<VkImage>(
             mDevice.getLogical(), "vkGetSwapchainImagesKHR", [&](std::uint32_t* count, VkImage* into) {
@@ -223,15 +266,53 @@ namespace Rtx
 
     bool Swapchain::choose()
     {
-        const VkPhysicalDevice physical = mDevice.getLogical().getPhysicalDevice().getHandle();
-        const std::optional<std::vector<VkSurfaceFormatKHR>> formats = mSurface.getFormats(physical);
-        std::optional<std::vector<VkPresentModeKHR>> modes = mSurface.getPresentModes(physical);
-        if (!formats.has_value() || !modes.has_value())
+        std::optional<std::vector<VkPresentModeKHR>> modes
+            = mSurface.getPresentModes(mDevice.getLogical().getPhysicalDevice().getHandle());
+        if (!modes.has_value() || !refreshFormats())
             return false;
-        mFormat = chooseSurfaceFormat(*formats);
+        chooseFormat();
         mPresentModes = std::move(*modes);
         mPresentMode = presentModeFor(mPresentModes, mVerticalSync);
         return true;
+    }
+
+    void Swapchain::chooseFormat()
+    {
+        if (!offersHdr())
+            mHdr.reset();
+        mFormat = mHdr.has_value() ? sHdr10Format : chooseSurfaceFormat(mFormats);
+    }
+
+    void Swapchain::describeHdr() const
+    {
+        if (!mHdr.has_value() || mHandle.get() == VK_NULL_HANDLE
+            || !mDevice.getLogical().has(DeviceOption::HdrMetadata))
+            return;
+        const VkSwapchainKHR told = mHandle.get();
+        const VkHdrMetadataEXT metadata = hdrMetadataOf(*mHdr);
+        vkSetHdrMetadataEXT(mDevice.getLogical().getHandle(), 1, &told, &metadata);
+    }
+
+    bool Swapchain::refreshFormats()
+    {
+        std::optional<std::vector<VkSurfaceFormatKHR>> formats
+            = mSurface.getFormats(mDevice.getLogical().getPhysicalDevice().getHandle());
+        if (!formats.has_value())
+            return false;
+        mFormats = std::move(*formats);
+        return true;
+    }
+
+    bool Swapchain::setHdr(const std::optional<HdrDisplay>& display)
+    {
+        const VkSurfaceFormatKHR before = mFormat;
+        mHdr = display;
+        chooseFormat();
+        if (!sameFormat(mFormat, before))
+            return true;
+
+        describeHdr();
+        return false;
     }
 
     void Swapchain::release()
@@ -244,13 +325,7 @@ namespace Rtx
     bool Swapchain::recreate(VkExtent2D extent)
     {
         release();
-        return create(extent, "made again");
-    }
-
-    bool Swapchain::renew(VkExtent2D extent)
-    {
-        assert(!isMade() && "a swapchain renewed before the old one was let go");
-        return choose() && create(extent, "on a surface made again");
+        return choose() && create(extent, "made again");
     }
 
     bool Swapchain::setVerticalSync(VerticalSync mode)

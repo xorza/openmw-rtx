@@ -138,8 +138,14 @@ namespace Rtx
                 extensions.push_back(name.c_str());
 
         if (!surfaceExtensions.empty())
+        {
             for (const char* const name : surfaceMaintenanceAmong(offered))
                 extensions.push_back(name);
+
+            // What names the colour spaces past sRGB, an HDR display's among them: without it a surface lists none.
+            if (offers(offered, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME))
+                extensions.push_back(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME);
+        }
 
         // Asked for wherever the loader offers it, which is every build: command-buffer labels are
         // what make a profile readable, and the release build is the one a profiler reads. Object

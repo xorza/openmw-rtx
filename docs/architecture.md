@@ -258,6 +258,26 @@ interface is traced from a scene of its own, with no history.
   (`FrameReader::freeze`). Refused: an image under a shared texture, which stood in main memory for the session; a
   handle the renderer keeps, which outlived the interface.
 
+### HDR
+
+- **A picture over white is held in SDR's own display values, carried on past one** (`PictureRange::Hdr`), and is
+  written as PQ once, after the interface (`HdrEncodePass`). A menu then blends as it does in SDR and stands at the
+  desktop's white. Refused: the frame made in PQ, where the interface's edges and glass blend wrong and every pass would
+  know of nits; scRGB, which NVIDIA's Linux driver does not offer.
+- **SDR is HDR at a headroom of one**: one curve whose end is the display's peak over white (`toneMap`), so what stands
+  under the compression is one picture on both, and SDR's is what it was to the bit. Refused: a curve of HDR's own.
+- **White is the system's**: its SDR white in nits on Windows, and 203 on Wayland, whose compositor scales the picture
+  to where the player's slider puts it ([KWin's scaling](https://bugs.kde.org/show_bug.cgi?id=494134)). Refused: a paper
+  white and a peak of the game's own, which repeat the system's settings and disagree with them.
+- **The display is the one the window stands on, asked each settled frame** (`Presenter::followDisplay`), so a window
+  moved, a slider and the system's switch are followed as the game's own box is. On Windows SDL 3.4 answers for neither a
+  move to another display nor the slider, which it does from
+  [c0044f8b19](https://github.com/libsdl-org/SDL/commit/c0044f8b1987edfab54eb7ae97f27e8168a5732d) on; a patch of it was
+  refused, so the game is started again there. Refused: the first display that has HDR, read at the start.
+- **What leaves the device as a picture is SDR**: a screenshot, a save's thumbnail and a frozen frame are brought the
+  rest of the way under white in closed form (`sdrHeadroomOf`). A measured run is SDR unless `--hdr` asks, whatever the
+  shipped setting says.
+
 ### A live scale and font size
 
 `[GUI] scaling factor` and `[GUI] font size` apply while the game runs (`research/2026-10-31-mygui-font-lifetimes.md`,

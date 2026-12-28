@@ -108,6 +108,8 @@ namespace Rtx
         void setVerticalSync(VerticalSync mode) override;
         void setAnisotropy(std::uint32_t anisotropy) override;
         void setGamma(float gamma) override;
+        void setHdr(bool hdr) override;
+        bool offersHdr() const override;
         void setIndirectLighting(bool traced) override;
         void setBounceRays(std::uint32_t rays) override;
         void skipFrame() override;
@@ -160,6 +162,16 @@ namespace Rtx
         /// @param width, height what the frame is presented at. What it is traced at is the
         ///        upscaler's answer for the mode, `Upscaler::extentsFor`.
         void createTargets(std::uint32_t width, std::uint32_t height);
+
+        /// Presents for the display the window stands on now, in HDR where the profile asks it, and makes the
+        /// targets again where that is another range.
+        void followDisplay();
+
+        /// What the frame is made in: HDR where the swapchain shows it.
+        PictureRange rangeShown() const;
+
+        /// The brightest the display shows over white: one in SDR.
+        float headroomShown() const;
 
         /// Reserves what the frame's targets take of the video heap at `output`, traced at `render` into an arena of
         /// `declared`: room for what the upscaler's runtime allocates before it allocates, each mode the run moves

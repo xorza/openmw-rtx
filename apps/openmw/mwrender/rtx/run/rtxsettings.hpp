@@ -30,6 +30,7 @@ namespace MWRender
         bool mGroundcoverPointLighting = true;
         std::int32_t mAnisotropy = 0;
         float mGamma = 1.0f;
+        bool mHdr = false;
         bool mLitEnvironmentMaps = false;
 
         /// `[RTX]`, `[Camera] viewing distance`, `[Terrain]`'s paging, `[Groundcover]`, `[General] anisotropy`,
@@ -61,6 +62,9 @@ namespace MWRender
 
         /// `RenderProfile::mGamma`: the setting, a finite number greater than nought.
         float mGamma = 1.0f;
+
+        /// `RenderProfile::mHdr`: the setting.
+        bool mHdr = false;
 
         /// `RenderProfile::mLitEnvironmentMaps`: the setting.
         bool mLitEnvironmentMaps = false;

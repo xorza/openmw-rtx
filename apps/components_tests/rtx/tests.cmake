@@ -5,6 +5,7 @@ target_sources(
     components-tests
     PRIVATE
         dlss/dlss.cpp
+        fontloader/bitmapfont.cpp
         fontloader/fontfit.cpp
         myguirtx/guiinstance.cpp
         myguirtx/paintedmirror.cpp
@@ -218,6 +219,7 @@ target_sources(
         rtxvulkan/frametracer.cpp
         rtxvulkan/pipeline/dispatch.cpp
         rtxvulkan/pipeline/passbindings.cpp
+        rtxvulkan/present/hdrdisplay.cpp
         rtxvulkan/present/presentids.cpp
         rtxvulkan/present/swapchain.cpp
         rtxvulkan/scene/backlog.cpp
@@ -402,6 +404,7 @@ target_sources(
         rtxvulkan/device/unormround.cpp
         rtxvulkan/display/bloompass.cpp
         rtxvulkan/display/exposurepass.cpp
+        rtxvulkan/display/tonepass.cpp
         rtxvulkan/frame/digestpass.cpp
         rtxvulkan/frame/notfinitekeep.cpp
         rtxvulkan/framering.cpp
@@ -413,7 +416,9 @@ target_sources(
         rtxvulkan/pipeline/computepipeline.cpp
         rtxvulkan/pipeline/shadercode.cpp
         rtxvulkan/pipeline/tracepipeline.cpp
+        rtxvulkan/present/hdrencodepass.cpp
         rtxvulkan/present/presenter.cpp
+        rtxvulkan/present/presenttarget.cpp
         rtxvulkan/present/presentfence.cpp
         rtxvulkan/scene/bottomlevelstore.cpp
         rtxvulkan/scene/skinpass.cpp

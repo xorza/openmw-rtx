@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <format>
 #include <memory>
 #include <optional>
@@ -82,17 +83,17 @@ namespace Rtx
 {
     namespace
     {
-        /// What the frame's targets take under `profile` at an output `width` by `height` with the
-        /// pictures' chain at `pictures`: what `createTargets` makes, including the arena of `declared`
+        /// What the frame's targets take under `profile` at an output `width` by `height`, shown in `range`, with
+        /// the pictures' chain at `pictures`: what `createTargets` makes, including the arena of `declared`
         /// and, where the run sums, the running sum and the deep picture.
         VkDeviceSize frameAt(const Device& device, const std::uint32_t width, const std::uint32_t height,
-            const VkExtent2D pictures, const RenderProfile& profile, const Upscaler& upscaler,
+            const PictureRange range, const VkExtent2D pictures, const RenderProfile& profile, const Upscaler& upscaler,
             const std::span<const ArenaImage> declared)
         {
             const VkExtent2D output{ width, height };
             const FrameExtents extents = upscaler.extentsFor(width, height, profile.mUpscale);
             const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
-            VkDeviceSize bytes = PresentTarget::bytesAt(device, width, height)
+            VkDeviceSize bytes = PresentTarget::bytesAt(device, output, range)
                 + DisplayChain::bytesAt(device, width, height)
                 + FrameTracer::bytesAt(
                     device, FrameTracer::shapeOf(render, output, profile, upscaler), upscaler, declared);
@@ -104,7 +105,7 @@ namespace Rtx
             // player's textures would stand smaller for, 251 MB at 7680 by 2160 in the quality mode.
             if (profile.mRadianceWidth == RadianceWidth::Summed)
                 bytes += TraceChain::sumBytesAt(device, render.width, render.height)
-                    + PresentTarget::deepBytesAt(device, width, height);
+                    + PresentTarget::deepBytesAt(device, output);
             return bytes;
         }
 
@@ -158,7 +159,7 @@ namespace Rtx
         , mStress(mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs)
                                                   : nullptr)
         , mRing(mDevice, options.mReporting)
-        , mReadBack(mDevice.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
+        , mReadBack(mDevice.getMakers(), BufferKind::ReadBack, PresentTarget::sReadUsage, "picture read back",
               GrowableBuffer::Exact{})
         , mScenePasses(mDevice)
         , mArrival(mDevice)
@@ -186,8 +187,8 @@ namespace Rtx
                 log->disown(std::string(*runtime));
 
         if (options.mWindow != nullptr)
-            mPresenter
-                = std::make_unique<Presenter>(mDevice, std::move(mSurface), options.mWindow, options.mVerticalSync);
+            mPresenter = std::make_unique<Presenter>(
+                mDevice, std::move(mSurface), options.mWindow, options.mVerticalSync, mProfile.mHdr);
 
         createTargets(options.mWidth, options.mHeight);
     }
@@ -268,7 +269,8 @@ namespace Rtx
         // **The targets a mode does not keep go before the new are made**, so a change of mode holds one
         // set and never two: content stops where one set fits (`MemoryUse::Frame`), leaving no room for a
         // second.
-        const bool shownMoves = mTarget.isOpen() && moves.mOutputExtent;
+        const PictureRange range = rangeShown();
+        const bool shownMoves = mTarget.isOpen() && !mTarget.isAt(output, range);
         const bool picturesMove = mPictures.isBuilt() && !mPictures.isAt(mPictureRoom);
         if (mFrame.releases(moves) || shownMoves || picturesMove)
         {
@@ -277,7 +279,9 @@ namespace Rtx
             if (shownMoves)
             {
                 mTarget.release();
-                mDisplay.release();
+                // Which holds nothing of the range, and keeps the eye's exposure over a change of it.
+                if (moves.mOutputExtent)
+                    mDisplay.release();
             }
             if (picturesMove)
                 mPictures.release();
@@ -290,10 +294,11 @@ namespace Rtx
         // **Placed again only where the arena moved**, which the device was drained for.
         mFrame.resize(moves, shape, std::move(declared), mUpscaler);
 
-        mTarget.resize(mDevice, width, height);
+        mTarget.resize(mDevice, output, range);
+        mGui.drawInto(PresentTarget::formatOf(range));
 
         // Over the output extent: the upscaler's output where one runs, the trace itself where none does.
-        mDisplay.resize(width, height);
+        mDisplay.resize(width, height, PresentTarget::formatOf(range));
 
         if (mPictureRoom.width > 0)
             mPictures.resize(mPictureRoom);
@@ -304,6 +309,7 @@ namespace Rtx
     {
         const std::uint32_t width = output.width;
         const std::uint32_t height = output.height;
+        const PictureRange range = rangeShown();
 
         // **The world stays whatever the reserve does**: a reserve that moves moves the arena's cap, which residency's
         // plan follows over the next frames.
@@ -320,7 +326,8 @@ namespace Rtx
         // mode on a full card was refused by the driver, where FSR's targets, the allocator's, found the room made.
         memory.holdOutside(mUpscaler.getHeldOutside());
         if (upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output))
-            if (const VkDeviceSize ahead = frameAt(mDevice, width, height, mPictureRoom, mProfile, mUpscaler, declared);
+            if (const VkDeviceSize ahead
+                = frameAt(mDevice, width, height, range, mPictureRoom, mProfile, mUpscaler, declared);
                 ahead > reserved)
                 reserve(ahead);
 
@@ -339,7 +346,7 @@ namespace Rtx
         // **Room for the running mode's targets, not for the most any mode would take**: native's are about
         // twice the quality mode's, room an 8 GB card's textures stood smaller for at a 4K output. A run
         // that names its modes reserves for the most of them (`RunProfile::mReservedUpscales`).
-        VkDeviceSize most = frameAt(mDevice, width, height, mPictureRoom, mProfile, mUpscaler, declared);
+        VkDeviceSize most = frameAt(mDevice, width, height, range, mPictureRoom, mProfile, mUpscaler, declared);
         for (const Upscale mode : mReservedUpscales)
         {
             RenderProfile itsProfile = mProfile;
@@ -349,7 +356,8 @@ namespace Rtx
             FrameTracer::declare(
                 FrameTracer::shapeOf(VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output, itsProfile, mUpscaler),
                 mUpscaler, itsDeclared);
-            most = std::max(most, frameAt(mDevice, width, height, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
+            most = std::max(
+                most, frameAt(mDevice, width, height, range, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
         }
 
         reserve(most);
@@ -670,6 +678,39 @@ namespace Rtx
         mInverseGamma = 1.0f / gamma;
     }
 
+    void VulkanRenderer::setHdr(const bool hdr)
+    {
+        mProfile.mHdr = hdr;
+        followDisplay();
+    }
+
+    bool VulkanRenderer::offersHdr() const
+    {
+        return mPresenter != nullptr && mPresenter->offersHdr();
+    }
+
+    void VulkanRenderer::followDisplay()
+    {
+        if (mPresenter == nullptr)
+            return;
+
+        mPresenter->followDisplay(mProfile.mHdr, [this] { drain(); });
+
+        // Whichever moved it: the display, or a surface made again that takes another format than the lost one.
+        if (const VkExtent2D output = mTarget.getExtent(); mTarget.isOpen() && !mTarget.isAt(output, rangeShown()))
+            createTargets(output.width, output.height);
+    }
+
+    PictureRange VulkanRenderer::rangeShown() const
+    {
+        return mPresenter != nullptr && mPresenter->getHdr().has_value() ? PictureRange::Hdr : PictureRange::Sdr;
+    }
+
+    float VulkanRenderer::headroomShown() const
+    {
+        return rangeShown() == PictureRange::Hdr ? mPresenter->getHdr()->mHeadroom : 1.0f;
+    }
+
     void VulkanRenderer::setIndirectLighting(const bool traced)
     {
         mProfile.mReconstruction.mSampling.mIndirect = traced;
@@ -733,6 +774,7 @@ namespace Rtx
             drain();
             mPresenter->rebuild(VkExtent2D{ width, height });
         }
+        followDisplay();
     }
 
     GuiSlot VulkanRenderer::addGuiTexture(std::uint32_t width, std::uint32_t height)
@@ -934,7 +976,8 @@ namespace Rtx
         const ExposureRule exposure = options.mExposure.value_or(mProfile.mExposure);
         mDisplay.recordFixedExposure(commands, exposure, &timer);
 
-        Image* const deep = mTarget.beginPicture(mDevice, options.mAccumulate > 0);
+        Image* const deep = mTarget.beginPicture(mDevice, options.mAccumulate > 0,
+            PictureCurve{ .mHeadroom = headroomShown(), .mInverseGamma = mInverseGamma });
         Image& target = mTarget.getPicture();
 
         const TraceResult traced = chain.record(commands,
@@ -1027,6 +1070,7 @@ namespace Rtx
                     .mSeconds = options.mWorldSinceLast,
                     .mGlare = described.mGlare,
                     .mInverseGamma = mInverseGamma,
+                    .mHeadroom = headroomShown(),
                     .mDither = options.mDither.value_or(mProfile.mDither),
                     .mDeep = deep,
                     .mDebug = options.mDebug,
@@ -1038,7 +1082,7 @@ namespace Rtx
 
         // The picture as the curve left it and before the interface.
         if (options.mReadBack)
-            mRing.readPicture(frame, commands, target);
+            mRing.readPicture(frame, commands, mTarget);
 
         // After the picture and inside the frame's trace, so the hold is the last thing the frame did.
         if (mStress != nullptr)
@@ -1118,10 +1162,12 @@ namespace Rtx
     {
         assert(mTarget.isOpen());
 
-        const Image& picture = mTarget.getPicture();
-        pixels.resize(picture.getReadBytes());
-        readImage(
-            mDevice.getPool(), picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
+        CommandPool& pool = mDevice.getPool();
+        pixels.resize(mTarget.getReadBytes());
+        mReadBack.ensure(pixels.size());
+        pool.submitAndWait(
+            [&](const VkCommandBuffer commands) { mTarget.recordRead(pool, commands, mReadBack.get()); });
+        std::memcpy(pixels.data(), mReadBack.get().map(), pixels.size());
     }
 
     std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame()

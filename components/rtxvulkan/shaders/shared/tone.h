@@ -36,6 +36,9 @@ namespace Rtx::Shaders
 /// image in it.
 #define TONE_TARGET_FORMAT STORAGE_RGBA8
 
+/// The same for an HDR display: the same values, with what stands over white held past one.
+#define TONE_HDR_FORMAT STORAGE_RGBA16F
+
 /// What a summed frame's picture is written as beside it (`PresentTarget::beginPicture`): a mean of many
 /// frames falls between the levels a byte holds, and rounded to one it carries half a level of
 /// error into every measure taken against it.
@@ -150,7 +153,8 @@ namespace Rtx::Shaders
         uint mFrame;
 
         /// How far the dither reaches either way: `TONE_DITHER_STEP`, or nought for no dither — a
-        /// picture inside the interface, a profile that asks for none (`RenderProfile::mDither`),
+        /// picture inside the interface, a profile that asks for none (`RenderProfile::mDither`), an
+        /// HDR picture, which is dithered where it is written for the display (`hdrencode.comp`),
         /// and the sixteen-bit picture, whose rounding is under anything measured against it and
         /// which a dither would only add noise to. A factor and not a switch, so every lane takes
         /// the one path.
@@ -161,9 +165,8 @@ namespace Rtx::Shaders
         /// pixel reads as one let through, which is what the composite would have written.
         uint mPuffs;
 
-        /// Nothing: what rounds the block up to the eight its addresses align it to, named so that both
-        /// compilers see the same size.
-        uint mPadding RTX_ZERO;
+        /// The brightest the display shows over white, `toneMap`'s: one for a picture that is to be bytes.
+        float mHeadroom;
     };
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that

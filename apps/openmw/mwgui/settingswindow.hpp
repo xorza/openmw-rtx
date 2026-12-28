@@ -10,14 +10,18 @@
 
 #include "windowbase.hpp"
 
+namespace MWRender
+{
+    class Renderer;
+}
+
 namespace MWGui
 {
     class SettingsWindow : public WindowBase
     {
     public:
-        /// @param upscalers what the renderer offers (`MWRender::Renderer::getUpscalers`), which
-        ///        outlives the window.
-        SettingsWindow(Files::ConfigurationManager& cfgMgr, std::span<const Rtx::UpscalerChoice> upscalers);
+        /// @param renderer asked what it offers the player, and outlives the window.
+        SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer);
 
         void onOpen() override;
 
@@ -31,6 +35,7 @@ namespace MWGui
         void updateRayTracingSettings();
         void updateUpscaleList();
         void updateBounceRaysSlider();
+        void updateHdrButton();
 
         void updateWindowModeSettings();
 
@@ -49,6 +54,8 @@ namespace MWGui
         MyGUI::ComboBox* mWindowModeList{};
         MyGUI::ComboBox* mVSyncModeList{};
         MyGUI::Button* mWindowBorderButton{};
+        MyGUI::Button* mHdrButton{};
+        MyGUI::Widget* mHdrText{};
         MyGUI::ComboBox* mAnisotropy{};
 
         MyGUI::ComboBox* mPrimaryLanguage{};
@@ -58,7 +65,11 @@ namespace MWGui
         MyGUI::ComboBox* mRayTracingUpscale{};
         MyGUI::ComboBox* mRayTracingUpscaler{};
         MyGUI::ScrollBar* mRayTracingBounceRays{};
+        const MWRender::Renderer& mRenderer;
         std::span<const Rtx::UpscalerChoice> mUpscalers;
+
+        /// `MWRender::Renderer::offersHdr` as the box last showed it.
+        bool mHdrOffered = false;
 
         // controls
         MyGUI::ScrollView* mControlsBox{};

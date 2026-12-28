@@ -326,6 +326,9 @@ namespace Rtx
             // the most a kernel traces are a reader's to refuse.
             renderer.setGamma(2.2f);
             EXPECT_EQ(renderer.getProfile().mGamma, 2.2f);
+            renderer.setHdr(true);
+            EXPECT_TRUE(renderer.getProfile().mHdr);
+            EXPECT_FALSE(renderer.offersHdr()) << "a display found without a window";
             Testing::expectAssertDies([&] { renderer.setGamma(0.0f); }, "a gamma its reader should have refused");
             Testing::expectAssertDies([&] { renderer.setBounceRays(Shaders::MAX_BOUNCE_RAYS + 1); },
                 "a count its reader should have refused");

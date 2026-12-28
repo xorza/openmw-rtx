@@ -199,6 +199,7 @@ namespace MWRender
         std::string_view reloadShaders() noexcept override;
         std::string_view setLiveShaderReload(bool enabled) noexcept override;
         std::span<const Rtx::UpscalerChoice> getUpscalers() const noexcept override;
+        bool offersHdr() const noexcept override;
 
         std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(float scalingFactor,
             VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) noexcept override;

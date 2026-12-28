@@ -35,16 +35,18 @@ namespace Rtx
         }
     }
 
-    Presenter::Presenter(
-        const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window, const VerticalSync verticalSync)
+    Presenter::Presenter(const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window,
+        const VerticalSync verticalSync, const bool hdr)
         : mDevice(device)
+        , mWindow(window)
+        , mDisplay(readHdrDisplay(window))
         , mAsked(drawableSize(window))
         , mSurface(std::move(surface))
-        , mSwapchain(device, *mSurface, mAsked, verticalSync)
+        , mSwapchain(device, *mSurface, mAsked, verticalSync, hdr ? mDisplay : std::nullopt)
     {
         try
         {
-            makeImageSync();
+            readySwapchain();
         }
         catch (...)
         {
@@ -113,6 +115,23 @@ namespace Rtx
             if (mDevice.getLogical().hasPresentFences())
                 image.mPresented.emplace(mDevice);
         }
+    }
+
+    void Presenter::readySwapchain()
+    {
+        makeImageSync();
+        if (getHdr().has_value() && !mHdrEncode.has_value())
+            mHdrEncode.emplace(mDevice);
+    }
+
+    void Presenter::readDisplay()
+    {
+        const std::optional<HdrDisplay> now = readHdrDisplay(mWindow);
+        if (now == mDisplay)
+            return;
+        mDisplay = now;
+        if (mFit != Fit::Lost && !mSwapchain.refreshFormats())
+            surfaceLost();
     }
 
     bool Presenter::wantsResize(const VkExtent2D extent)
@@ -199,9 +218,9 @@ namespace Rtx
 
         mFit = Fit::Matches;
         mRemade = true;
-        if (!mSwapchain.renew(extent))
+        if (!mSwapchain.recreate(extent))
             surfaceLost();
-        makeImageSync();
+        readySwapchain();
     }
 
     void Presenter::remake(const VkExtent2D extent)
@@ -213,7 +232,7 @@ namespace Rtx
         releaseImageSync();
         if (!mSwapchain.recreate(extent))
             surfaceLost();
-        makeImageSync();
+        readySwapchain();
     }
 
     std::optional<Presenter::Taken> Presenter::take()
@@ -297,9 +316,16 @@ namespace Rtx
         Barriers taken(commands);
         taken.add(imageBarrier(presented, 0, 1,
             ImageUse{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, 0 }, firstWrite));
-        if (frameAt != Use::sBlitRead)
-            frame.addTransition(taken, frameAt, Use::sBlitRead);
+        if (frameAt != getFrameUse())
+            frame.addTransition(taken, frameAt, getFrameUse());
         taken.flush();
+
+        // Before the blit, which places and scales the frame in the display's own values either way.
+        if (const std::optional<HdrDisplay>& display = getHdr(); display.has_value())
+        {
+            mHdrEncode->record(commands, frame, *display, mEncoded++);
+            frame.transition(commands, Use::sComputeReadWrite, Use::sBlitRead);
+        }
 
         if (letterboxed)
         {

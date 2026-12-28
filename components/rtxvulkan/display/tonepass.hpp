@@ -48,8 +48,8 @@ namespace Rtx
         /// The scene's texture descriptor set, bound at `SET_TEXTURES`.
         VkDescriptorSet mTextures = VK_NULL_HANDLE;
 
-        /// The displayable image, in `VK_IMAGE_LAYOUT_GENERAL`: `PresentTarget::sShownFormat`, or
-        /// `PresentTarget::sDeepFormat`.
+        /// The displayable image, in `VK_IMAGE_LAYOUT_GENERAL`: `PresentTarget::formatOf` its
+        /// range, or `PresentTarget::sDeepFormat`.
         const Image& mTarget;
 
         /// How much of the target to encode from its top-left corner — a corner of it for a

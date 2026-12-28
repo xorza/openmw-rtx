@@ -39,6 +39,11 @@ namespace Rtx::Testing
         return mRenderer.mDevice;
     }
 
+    const Image& RendererProbe::getPicture() const
+    {
+        return mRenderer.mTarget.getPicture();
+    }
+
     VkExtent2D RendererProbe::getPictureRoom() const
     {
         return mRenderer.mPictureRoom;

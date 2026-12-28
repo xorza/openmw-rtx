@@ -39,6 +39,7 @@
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwrender/renderer.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/l10n/manager.hpp>
@@ -246,6 +247,10 @@ namespace MWGui
             if (mScriptView->getCanvasSize() != scriptsSize)
                 mScriptView->setCanvasSize(scriptsSize);
         }
+
+        // The window can be dragged to another display, and the system's HDR switched, with this open.
+        if (mRenderer.offersHdr() != mHdrOffered)
+            updateHdrButton();
     }
 
     MyGUI::TextBox* SettingsWindow::getSliderLabel(MyGUI::ScrollBar* scroller) const
@@ -260,10 +265,10 @@ namespace MWGui
         return nullptr;
     }
 
-    SettingsWindow::SettingsWindow(
-        Files::ConfigurationManager& cfgMgr, const std::span<const Rtx::UpscalerChoice> upscalers)
+    SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRender::Renderer& renderer)
         : WindowBase("openmw_settings_window.layout")
-        , mUpscalers(upscalers)
+        , mRenderer(renderer)
+        , mUpscalers(renderer.getUpscalers())
         , mKeyboardMode(true)
         , mCurrentPage(static_cast<std::size_t>(-1))
         , mCfgMgr(cfgMgr)
@@ -294,6 +299,8 @@ namespace MWGui
         getWidget(mWindowModeList, "WindowModeList");
         getWidget(mVSyncModeList, "VSyncModeList");
         getWidget(mWindowBorderButton, "WindowBorderButton");
+        getWidget(mHdrButton, "HdrButton");
+        getWidget(mHdrText, "HdrText");
         getWidget(mAnisotropy, "Anisotropy");
         getWidget(mControlsBox, "ControlsBox");
         getWidget(mResetControlsButton, "ResetControlsButton");
@@ -821,6 +828,17 @@ namespace MWGui
         getSliderLabel(mRayTracingBounceRays)->setAlpha(traced ? 1.0f : 0.5f);
     }
 
+    void SettingsWindow::updateHdrButton()
+    {
+        // Off to the eye where nothing shows it. Its value stays as it is, for a display that does.
+        mHdrOffered = mRenderer.offersHdr();
+        const bool shown = mHdrOffered && Settings::rtx().mHdr;
+        mHdrButton->setCaptionWithReplacing(shown ? "#{Interface:On}" : "#{Interface:Off}");
+        mHdrButton->setEnabled(mHdrOffered);
+        mHdrButton->setAlpha(mHdrOffered ? 1.0f : 0.5f);
+        mHdrText->setAlpha(mHdrOffered ? 1.0f : 0.5f);
+    }
+
     void SettingsWindow::layoutControlsBox()
     {
         const std::int32_t h = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
@@ -953,6 +971,7 @@ namespace MWGui
         updateWindowModeSettings();
         updateVSyncModeSettings();
         updateRayTracingSettings();
+        updateHdrButton();
         resetScrollbars();
         renderScriptSettings();
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mOkButton);

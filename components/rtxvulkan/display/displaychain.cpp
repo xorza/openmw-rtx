@@ -61,27 +61,33 @@ namespace Rtx
                 .mGlareAmount = fader.amountFor(frame),
                 .mInverseGamma = look != nullptr ? look->mInverseGamma : 1.0f,
                 .mFrame = frame.mFrame,
-                .mDitherStep = look != nullptr && look->mDither ? Shaders::TONE_DITHER_STEP : 0.0f,
+                // An HDR picture is dithered where it is written for the display, to whose ten bits its own
+                // store's rounding is nothing.
+                .mDitherStep
+                = look != nullptr && look->mDither && look->mHeadroom <= 1.0f ? Shaders::TONE_DITHER_STEP : 0.0f,
                 .mPuffs = sprites.mPuffs ? 1u : 0u,
+                .mHeadroom = look != nullptr ? look->mHeadroom : 1.0f,
             };
         }
     }
 
     DisplayChain::DisplayChain(
         const Device& device, const TraceKernels& kernels, const TraceInputs& inputs, const SetLayout& textureLayout)
-        : mKernels(kernels)
+        : mDevice(device)
+        , mKernels(kernels)
         , mInputs(inputs)
         , mBloom(device)
         , mExposure(device)
         , mSunGlare(device)
         , mTone(device, textureLayout)
-        , mLines(device)
     {
     }
 
-    void DisplayChain::resize(const std::uint32_t width, const std::uint32_t height)
+    void DisplayChain::resize(const std::uint32_t width, const std::uint32_t height, const VkFormat target)
     {
         mBloom.resize(width, height);
+        if (!mLines.has_value() || mLines->getTargetFormat() != target)
+            mLines.emplace(mDevice, target);
     }
 
     void DisplayChain::beginGlare(const VkCommandBuffer commands) const
@@ -226,11 +232,12 @@ namespace Rtx
         // **The curve run a second time, because a copy of the picture would carry its byte**, and
         // the byte is what the second store is there to escape: a summed frame's mean falls between
         // the byte's levels. Undithered, since sixteen bits round under anything measured against
-        // them.
+        // them, and under white, which is all sixteen bits hold.
         if (look != nullptr && look->mDeep != nullptr)
         {
             Shaders::ToneConstants deep = constants;
             deep.mDitherStep = 0.0f;
+            deep.mHeadroom = 1.0f;
             look->mDeep->transition(commands, Use::sUndefined, Use::sComputeWrite);
             toneInto(*look->mDeep, deep);
             look->mDeep->transition(commands, Use::sComputeWrite, what.mLeftAs);
@@ -269,7 +276,8 @@ namespace Rtx
 
         // `screenOf` divides by the distance ahead, which is the perspective divide.
         assert(what.mSampled.mEyes.mWorld.mOrthographic == 0 && "debug lines through a parallel projection");
-        mLines.record(commands,
+        assert(mLines.has_value() && "debug lines before `resize` said what over");
+        mLines->record(commands,
             Lines{
                 .mTarget = target,
                 .mSurface = channels.get(Channel::Surface),

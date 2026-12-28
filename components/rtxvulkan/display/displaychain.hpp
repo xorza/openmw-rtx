@@ -54,6 +54,9 @@ namespace Rtx
         /// One over the player's gamma, `ToneConstants::mInverseGamma`.
         float mInverseGamma;
 
+        /// The brightest the display shows over white, `ToneConstants::mHeadroom`: one for an SDR target.
+        float mHeadroom;
+
         /// Whether the curve dithers its store, `RenderProfile::mDither`.
         bool mDither;
 
@@ -122,8 +125,9 @@ namespace Rtx
 
         /// The lens over `width` by `height`, which is what the frame is by the time the curve
         /// maps it: the upscaler's output where one runs and the trace's own extent where none
-        /// does. A pyramid built at the other extent is a bloom at the wrong scale.
-        void resize(std::uint32_t width, std::uint32_t height);
+        /// does. A pyramid built at the other extent is a bloom at the wrong scale. And the lines over
+        /// targets made in `target`, with no frame in flight where that is another format than before.
+        void resize(std::uint32_t width, std::uint32_t height, VkFormat target);
 
         /// Lets what `resize` built go, until the next one.
         void release() { mBloom.release(); }
@@ -170,6 +174,7 @@ namespace Rtx
         /// which is nearly every frame.
         void recordDebugLines(VkCommandBuffer commands, const Display& what, const FrameLook& look);
 
+        const Device& mDevice;
         const TraceKernels& mKernels;
         const TraceInputs& mInputs;
 
@@ -181,8 +186,9 @@ namespace Rtx
         SunGlarePass mSunGlare;
         TonePass mTone;
 
-        /// The debug modes' lines and triangles, over the picture and under the interface.
-        LinePass mLines;
+        /// The debug modes' lines and triangles, over the picture and under the interface, made
+        /// for the target `resize` was last told.
+        std::optional<LinePass> mLines;
 
         /// Set by `loseEye` and each spent by the next record that eases its history.
         bool mExposureStale = false;

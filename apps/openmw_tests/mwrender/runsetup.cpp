@@ -112,7 +112,8 @@ namespace MWRender
             EXPECT_EQ(describe(played),
                 "backend vulkan, window shown, validation off, breadcrumbs off, upscale off by fsr, "
                 "indirect light by 1 bounce ray, the world built to the viewing distance, 0 units, distant statics "
-                "on, min size 0.025, groundcover off, anisotropy 1, gamma 1, environment maps unlit, kernels drawing, "
+                "on, min size 0.025, groundcover off, anisotropy 1, gamma 1, HDR off, environment maps unlit, kernels "
+                "drawing, "
                 "content store off, video memory as the device states it, resource caches as the system's memory "
                 "leaves them, a build that "
                     + build + "validates by default");
@@ -128,6 +129,7 @@ namespace MWRender
             measured.mRun.mProfile.mReconstruction.mSampling.mIndirect = false;
             measured.mRun.mProfile.mAnisotropy = 8;
             measured.mRun.mProfile.mGamma = 1.5f;
+            measured.mRun.mProfile.mHdr = true;
             measured.mRun.mProfile.mLitEnvironmentMaps = true;
             measured.mMirror.mReach = Rtx::LandReach{ .mCells = 6.0f, .mViewingDistance = 7168.0f };
             measured.mMirror.mDistantStatics = false;
@@ -141,7 +143,8 @@ namespace MWRender
             EXPECT_EQ(describe(measured),
                 "backend null, window hidden, validation sync with every submit watched, breadcrumbs "
                 "on, upscale quality by dlss, indirect light off, the world built 6 cells out, distant statics off, "
-                "groundcover to 3072 units at density 0.5, not lamp-lit, anisotropy 8, gamma 1.5, environment maps "
+                "groundcover to 3072 units at density 0.5, not lamp-lit, anisotropy 8, gamma 1.5, HDR where the "
+                "display takes it, environment maps "
                 "lit, kernels every, content store on, video memory held to 4294967296 bytes, resource caches held to "
                 "536870912 bytes, a build that "
                     + build + "validates by default");

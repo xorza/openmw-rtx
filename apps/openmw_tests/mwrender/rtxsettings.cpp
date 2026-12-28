@@ -34,6 +34,7 @@ namespace MWRender
                 .mGroundcoverPointLighting = false,
                 .mAnisotropy = 8,
                 .mGamma = 1.5f,
+                .mHdr = true,
                 .mLitEnvironmentMaps = true,
             };
         }
@@ -58,6 +59,7 @@ namespace MWRender
             EXPECT_FALSE(derived.mMirror.mGroundcoverLampLit);
             EXPECT_EQ(derived.mAnisotropy, 8u);
             EXPECT_EQ(derived.mGamma, 1.5f);
+            EXPECT_TRUE(derived.mHdr);
             EXPECT_TRUE(derived.mLitEnvironmentMaps);
 
             // **And the profile both hosts trace under**, each field the setting's and nothing
@@ -71,6 +73,7 @@ namespace MWRender
             EXPECT_EQ(profile.mReconstruction.mSampling.mBounceRays, 3u);
             EXPECT_EQ(profile.mAnisotropy, 8u);
             EXPECT_EQ(profile.mGamma, 1.5f);
+            EXPECT_TRUE(profile.mHdr);
             EXPECT_TRUE(profile.mLitEnvironmentMaps);
             EXPECT_FALSE(profile.mReconstruction.mDenoise);
             EXPECT_EQ(profile.mRadianceWidth, Rtx::RadianceWidth::Shown);

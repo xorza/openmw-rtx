@@ -1,0 +1,44 @@
+#version 460
+
+#extension GL_GOOGLE_include_directive : require
+
+// The shown frame rewritten in place as an HDR10 display takes it: Rec. 2020 primaries under the PQ curve.
+//
+// After the interface, so a menu blends in the display's own values as it does in SDR and lands at the
+// desktop's white.
+
+#include "colour.h"
+#include "scene.h"
+#include "shared/hdr.h"
+#include "shared/sets.h"
+#include "shared/tone.h"
+
+#include "lib/census.glsl"
+#include "lib/dither.glsl"
+#include "lib/halfround.glsl"
+#include "lib/pixels.glsl"
+
+layout(local_size_x = HDR_WORKGROUP, local_size_y = HDR_WORKGROUP) in;
+
+layout(set = SET_PASS, binding = HDR_ENCODE_BIND_SHOWN, TONE_HDR_FORMAT) uniform image2D shown;
+
+layout(push_constant, scalar) uniform Push
+{
+    HdrEncodeConstants frame;
+};
+
+void main()
+{
+    const uvec2 pixel = gl_GlobalInvocationID.xy;
+    if (outsideOf(pixel, uvec2(frame.mWidth, frame.mHeight)))
+        return;
+
+    const ivec2 at = ivec2(pixel);
+    const vec3 linear = decodeSrgb(max(imageLoad(shown, at).rgb, vec3(0.0)));
+    const vec3 wide = rec2020Of(min(linear, vec3(frame.mHeadroom))) * frame.mWhite;
+    const float dither = triangularAt(DitherTile(frame.mBlueNoise), pixel, frame.mFrame) * HDR_DITHER_STEP;
+
+    // To the nearest by the shader, since a device may truncate the store, which takes up to a quarter of the
+    // display's step off every pixel alike.
+    RTX_STORE_COUNTED(shown, at, nearestHalf(vec4(encodePq(wide) + dither, 1.0)))
+}

@@ -8,7 +8,6 @@
 #include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
-#include <components/rtxvulkan/present/presenttarget.hpp>
 
 namespace Rtx
 {
@@ -43,8 +42,10 @@ namespace Rtx
     class GuiPass
     {
     public:
-        /// Draws over the curve's picture, in `PresentTarget::sShownFormat`.
-        explicit GuiPass(const Device& device);
+        /// @param target what is drawn into is made in, `PresentTarget::formatOf` its range.
+        GuiPass(const Device& device, VkFormat target);
+
+        VkFormat getTargetFormat() const { return mTarget; }
 
         /// @param target what to draw, in `VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL` and made with
         ///        `VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT`, which is asserted. Not loaded: the first
@@ -57,9 +58,11 @@ namespace Rtx
 
     private:
         /// The pipelines made of one read of their two files, which `code` holds until they are.
-        GuiPass(const Device& device, ShaderCode&& code);
+        GuiPass(const Device& device, VkFormat target, ShaderCode&& code);
 
         const GraphicsPipeline<NoConstants>& pipelineFor(const GuiDraw& draw) const;
+
+        VkFormat mTarget;
 
         /// Five, because a blend mode is baked into a pipeline: over or added, of a straight texture
         /// or a premultiplied one, and the picture under all of them, which replaces. The

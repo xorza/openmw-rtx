@@ -15,7 +15,6 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
-#include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/gui.h>
 
 namespace Rtx
@@ -60,14 +59,15 @@ namespace Rtx
         constexpr std::array<std::uint32_t, Shaders::GUI_SPEC_COUNT> sPremultiplied = specializationFor(true);
 
         /// The pipeline that draws into the shown frame by `blend`, of a texture whose alpha stands as `source`.
-        GraphicsPipelineSpec describePipeline(const PipelineLayout& layout, Blend blend, AlphaForm source)
+        GraphicsPipelineSpec describePipeline(
+            const PipelineLayout& layout, VkFormat target, Blend blend, AlphaForm source)
         {
             const bool premultiplied = source == AlphaForm::Premultiplied;
             return GraphicsPipelineSpec{
                 .mLayout = layout,
                 .mVertexBindings = sVertexBindings,
                 .mVertexAttributes = sVertexAttributes,
-                .mColourFormat = PresentTarget::sShownFormat,
+                .mColourFormat = target,
                 .mBlend = blend,
                 .mSource = source,
                 .mSpecialization = premultiplied ? sPremultiplied : sStraight,
@@ -80,18 +80,20 @@ namespace Rtx
         }
     }
 
-    GuiPass::GuiPass(const Device& device)
-        : GuiPass(device, ShaderCode(device, sModules))
+    GuiPass::GuiPass(const Device& device, const VkFormat target)
+        : GuiPass(device, target, ShaderCode(device, sModules))
     {
     }
 
-    GuiPass::GuiPass(const Device& device, ShaderCode&& code)
-        : mLayout(graphicsLayout<NoConstants>(device, sBindings))
-        , mReplace(device, code, describePipeline(mLayout, Blend::None, AlphaForm::Straight))
-        , mOver(device, code, describePipeline(mLayout, Blend::Over, AlphaForm::Straight))
-        , mAdditive(device, code, describePipeline(mLayout, Blend::Additive, AlphaForm::Straight))
-        , mOverPremultiplied(device, code, describePipeline(mLayout, Blend::Over, AlphaForm::Premultiplied))
-        , mAdditivePremultiplied(device, code, describePipeline(mLayout, Blend::Additive, AlphaForm::Premultiplied))
+    GuiPass::GuiPass(const Device& device, const VkFormat target, ShaderCode&& code)
+        : mTarget(target)
+        , mLayout(graphicsLayout<NoConstants>(device, sBindings))
+        , mReplace(device, code, describePipeline(mLayout, target, Blend::None, AlphaForm::Straight))
+        , mOver(device, code, describePipeline(mLayout, target, Blend::Over, AlphaForm::Straight))
+        , mAdditive(device, code, describePipeline(mLayout, target, Blend::Additive, AlphaForm::Straight))
+        , mOverPremultiplied(device, code, describePipeline(mLayout, target, Blend::Over, AlphaForm::Premultiplied))
+        , mAdditivePremultiplied(
+              device, code, describePipeline(mLayout, target, Blend::Additive, AlphaForm::Premultiplied))
         , mSampler(makeTargetSampler(device.getGraveyard(), "gui"))
     {
     }

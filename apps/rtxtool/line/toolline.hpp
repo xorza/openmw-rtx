@@ -101,6 +101,7 @@ namespace RtxTool
             std::optional<float> mDistantCells;
             std::optional<bool> mDistantStatics;
             std::optional<float> mGamma;
+            std::optional<bool> mHdr;
 
             /// `--memory-budget`, in bytes.
             std::optional<std::uint64_t> mMemoryBudget;

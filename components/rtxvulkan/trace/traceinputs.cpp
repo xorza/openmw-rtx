@@ -130,16 +130,6 @@ namespace Rtx
             return declared;
         }();
 
-        /// A table made once on the host — the sampler's tile, the lobe's integrals — for the life
-        /// of the trace's inputs, in a submit of its own.
-        Buffer uploadOnce(const Device& device, std::span<const float> values, std::string_view name)
-        {
-            Batch batch(device.getPool());
-            Buffer table = uploadBuffer(batch, values, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name);
-            batch.flush();
-            return table;
-        }
-
         /// Writes set 0 of a trace of `inputs` whose block is `constants`, in the table's order, short of the
         /// composite's shown frame.
         void writeInputs(DescriptorWrites& writes, const VkWriteDescriptorSetAccelerationStructureKHR& scene,
@@ -174,8 +164,8 @@ namespace Rtx
 
     TraceInputs::TraceInputs(
         const Device& device, const SetLayout& textures, const SetLayout& channels, const SetLayout& volume)
-        : mBlueNoise(uploadOnce(device, sBlueNoise, "blue noise"))
-        , mSpecularAlbedo(uploadOnce(device, std::span<const float>(sSpecularAlbedo), "specular albedo"))
+        : mBlueNoise(uploadTable(device.getPool(), sBlueNoise, "blue noise"))
+        , mSpecularAlbedo(uploadTable(device.getPool(), std::span<const float>(sSpecularAlbedo), "specular albedo"))
         , mConstants(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::VisibilityConstants),
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame constants"))
         , mStages(computeLayout<Shaders::StageConstants>(device, sBindings,

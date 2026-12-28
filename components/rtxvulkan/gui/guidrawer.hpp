@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -29,6 +30,10 @@ namespace Rtx
     {
     public:
         explicit GuiDrawer(const Device& device);
+
+        /// Draws into images made in `format` from here on, which it makes its pipelines for: before the first draw,
+        /// and again where the target is made in another format, with no draw in flight.
+        void drawInto(VkFormat format);
 
         GuiTextures& getTextures() { return mTextures; }
         const GuiTextures& getTextures() const { return mTextures; }
@@ -69,7 +74,9 @@ namespace Rtx
         };
 
         const Device& mDevice;
-        GuiPass mPass;
+
+        /// Made for what `drawInto` was last told.
+        std::optional<GuiPass> mPass;
         GuiTextures mTextures;
 
         /// The batches, resolved from slots to what the pass wants. Kept so that a draw allocates

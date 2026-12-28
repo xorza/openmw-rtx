@@ -5,13 +5,19 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <span>
 #include <string_view>
 #include <vector>
 
-#include <vulkan/vulkan_core.h>
+#include <volk.h>
 
+#include <components/rtx/common/halffloat.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
+#include <components/rtxvulkan/device/memory/buffer.hpp>
+#include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 
 namespace Rtx::Testing
@@ -61,6 +67,26 @@ namespace Rtx::Testing
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
                     | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
             name);
+    }
+
+    void paintHalves(const Device& device, const Image& image, const std::span<const float> values)
+    {
+        std::vector<std::uint16_t> halves;
+        halves.reserve(values.size());
+        for (const float value : values)
+            halves.push_back(toHalf(value));
+        const std::span<const std::uint16_t> texels(halves);
+        const Buffer staging
+            = Buffer::staging(device.getMakers(), texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test halves");
+        staging.writeAt(0, texels);
+
+        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+            image.transition(commands, Use::sUndefined, Use::sCopyWrite);
+            const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ image.getWidth(), image.getHeight(), 1 });
+            vkCmdCopyBufferToImage(
+                commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+            image.transition(commands, Use::sCopyWrite, Use::sAnyGeneral);
+        });
     }
 
     std::vector<float> readHalves(const Device& device, const Image& image, const std::uint32_t level)

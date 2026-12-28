@@ -50,6 +50,7 @@ namespace MWRender
         {
             std::optional<std::uint32_t> mAnisotropy;
             std::optional<float> mGamma;
+            std::optional<bool> mHdr;
             std::optional<bool> mIndirectLighting;
             std::optional<std::uint32_t> mBounceRays;
             std::optional<Rtx::VerticalSync> mVerticalSync;

@@ -17,7 +17,6 @@
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguiplatform/scalinglayer.hpp>
 #include <components/myguirtx/rendermanager.hpp>
-#include <components/toutf8/toutf8.hpp>
 #include <components/vfs/archive.hpp>
 #include <components/vfs/file.hpp>
 #include <components/vfs/filemap.hpp>
@@ -112,7 +111,7 @@ namespace Rtx::Testing
 
         MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &GuiInstance::onRetrieveTag);
 
-        mFonts = std::make_unique<Gui::InterfaceFonts>(ToUTF8::WINDOWS_1252, &mVfs, *mPlatform->getDataManagerPtr(),
+        mFonts = std::make_unique<Gui::InterfaceFonts>(setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
             Gui::FontFit{ .mRaster = setup.mScale,
                 .mView = MyGUI::RenderManager::getInstance().getViewSize(),
                 .mFontSize = setup.mFontSize },

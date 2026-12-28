@@ -25,6 +25,7 @@ openmw_rtx_library(
         shared/gui.h
         shared/halfmean.h
         shared/halfstore.h
+        shared/hdr.h
         shared/historyclamp.h
         shared/line.h
         shared/medium.h
@@ -88,9 +89,11 @@ set(RTX_SHADERS
     display/bloomdown.comp
     display/bloomup.comp
     display/exposure.comp
+    display/hdrencode.comp
     display/histogram.comp
     display/line.frag
     display/line.vert
+    display/sdrread.comp
     display/sunglare.comp
     display/tone.comp
     gui/gui.frag
@@ -297,6 +300,7 @@ set(RTX_SHADER_LIB
     lib/bounced.glsl
     lib/census.glsl
     lib/counts.glsl
+    lib/dither.glsl
     lib/finite.glsl
     lib/fog.glsl
     lib/fogfield.glsl

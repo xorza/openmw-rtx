@@ -104,6 +104,7 @@ namespace RtxTool
             run.mProfile.mUpscaler = Rtx::UpscalerChoice::Dlss;
             run.mProfile.mAnisotropy = 16;
             run.mProfile.mGamma = 2.2f;
+            run.mProfile.mHdr = true;
             run.mProfile.mDither = false;
             run.mProfile.mLitEnvironmentMaps = true;
             run.mProfile.mShow = Rtx::SurfaceView::Albedo;
@@ -155,7 +156,7 @@ namespace RtxTool
                   R"("dualMotion": false, "antiFirefly": false, "lampMotion": false, "shadowFloor": 0.0625, )"
                   R"("lampCandidates": 4, "indirect": false, "bounceRays": 3, "relief": false, )"
                   R"("softEdgeDither": true, "waterInterleave": false, "upscaler": "dlss", "anisotropy": 16, )"
-                  R"("gamma": 2.200, "dither": false, "litEnvironmentMaps": true, "show": "albedo", )"
+                  R"("gamma": 2.200, "hdr": true, "dither": false, "litEnvironmentMaps": true, "show": "albedo", )"
                   R"("exposure": 1.5000, "variants": false, "holdMs": 8.000, "radiance": "shown", "landCells": 4.0, )"
                   R"("viewingDistance": 7168.0, "distantStatics": false, "minSize": 0.0125, "grassReach": 6144.0, )"
                   R"("grassDensity": 0.500, "grassLampLit": false, "digests": true, "validatesShaders": false, )"
@@ -200,9 +201,10 @@ namespace RtxTool
                 "filter renderer, jitter on, noise white-hash, level bias -1.000, antilag off, history 0.5 s, layer "
                 "history 0.125 s, history fix off, dual motion off, anti-firefly off, lamp motion off, shadow floor "
                 "0.0625, lamp candidates 4, indirect off, bounce rays 3, relief off, soft edge dither on, water "
-                "interleave off, upscaler dlss, anisotropy 16, gamma 2.20, show albedo, exposure fixed at 1.500, "
-                "variants off, hold 8.0 ms, land 4.0 cells, viewing distance 7168, distant statics off, grass to 6144 "
-                "at density 0.5, every submit watched, walks streamed, memory budget 512.0 MiB, cache budget 256.0 "
+                "interleave off, upscaler dlss, anisotropy 16, gamma 2.20, HDR on, show albedo, exposure fixed at "
+                "1.500, variants off, hold 8.0 ms, land 4.0 cells, viewing distance 7168, distant statics off, grass "
+                "to 6144 at density 0.5, every submit watched, walks streamed, memory budget 512.0 MiB, cache budget "
+                "256.0 "
                 "MiB, content store on, the pipelines' code written, counters read, step 0.0625 s, maps player, host "
                 "pages 25% huge");
 

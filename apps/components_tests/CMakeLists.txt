@@ -54,6 +54,7 @@ target_sources(
         files/hash.cpp
         fx/lexer.cpp
         fx/technique.cpp
+        l10n/shippedmessages.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp
