@@ -2,21 +2,13 @@
 
 #include <array>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 
-#include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/halffloat.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 #include "barriers.hpp"
 #include "buffer.hpp"
-#include "formats.hpp"
-#include "growablebuffer.hpp"
 
 namespace Rtx
 {
@@ -82,27 +74,27 @@ namespace Rtx
         };
     }
 
-    Image::Image(
-        const MemoryUse use, const Device& device, const ImageDescription& description, const std::string_view name)
-        : Image(Unbound{}, device, description, name)
+    Image::Image(const MemoryUse use, const DeviceMakers makers, const ImageDescription& description,
+        const std::string_view name)
+        : Image(Unbound{}, makers.getGraveyard(), description, name)
     {
-        mMemory = device.getMemory().take(mHandle.get(), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use, name);
-        bind(mMemory.getHandle(), mMemory.getOffset(), name);
+        mMemory = makers.getMemory().take(mHandle.get(), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use, name);
+        bind(makers.getGraveyard(), mMemory.getHandle(), mMemory.getOffset(), name);
     }
 
-    Image::Image(const Device& device, const ImageDescription& description, const DeviceMemory& memory,
+    Image::Image(Graveyard& graveyard, const ImageDescription& description, const DeviceMemory& memory,
         const VkDeviceSize offset, const std::string_view name)
-        : Image(Unbound{}, device, description, name)
+        : Image(Unbound{}, graveyard, description, name)
     {
-        bind(memory.getHandle(), memory.getOffset() + offset, name);
+        bind(graveyard, memory.getHandle(), memory.getOffset() + offset, name);
     }
 
-    VkDeviceSize Image::bytesFor(const Device& device, const ImageDescription& description)
+    VkDeviceSize Image::bytesFor(const LogicalDevice& device, const ImageDescription& description)
     {
         return requirementsFor(device, description).size;
     }
 
-    VkMemoryRequirements Image::requirementsFor(const Device& device, const ImageDescription& description)
+    VkMemoryRequirements Image::requirementsFor(const LogicalDevice& device, const ImageDescription& description)
     {
         const ImageCreate create(description);
         const VkDeviceImageMemoryRequirements asked{
@@ -118,18 +110,18 @@ namespace Rtx
         return requirements.memoryRequirements;
     }
 
-    Image::Image(Unbound, const Device& device, const ImageDescription& description, std::string_view name)
-        : mDevice(&device)
-        , mDescription(description)
+    Image::Image(Unbound, Graveyard& graveyard, const ImageDescription& description, std::string_view name)
+        : mDescription(description)
     {
         const ImageCreate create(description);
-        mHandle = Owned<VkImage, vkDestroyImage>::make(device, vkCreateImage, create.get(), "vkCreateImage");
-        device.setName(mHandle.get(), name);
+        mHandle = Owned<VkImage, vkDestroyImage>::make(graveyard, vkCreateImage, create.get(), "vkCreateImage");
+        graveyard.getDevice().setName(mHandle.get(), name);
     }
 
-    void Image::bind(const VkDeviceMemory memory, const VkDeviceSize offset, std::string_view name)
+    void Image::bind(
+        Graveyard& graveyard, const VkDeviceMemory memory, const VkDeviceSize offset, std::string_view name)
     {
-        const Device& device = *mDevice;
+        const LogicalDevice& device = graveyard.getDevice();
         const bool volume = mDescription->mDepth > 1;
         const bool twoFormats = mDescription->mStorageFormat != VK_FORMAT_UNDEFINED
             && mDescription->mStorageFormat != mDescription->mFormat;
@@ -151,7 +143,7 @@ namespace Rtx
             .components = {},
             .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 },
         };
-        mView = Owned<VkImageView, vkDestroyImageView>::make(device, vkCreateImageView, view, "vkCreateImageView");
+        mView = Owned<VkImageView, vkDestroyImageView>::make(graveyard, vkCreateImageView, view, "vkCreateImageView");
 
         // Only where something will write through them. A storage descriptor is what these views
         // exist for, and an image without the usage bit can have none — a chain that is only ever
@@ -166,8 +158,8 @@ namespace Rtx
                 one.format = twoFormats ? mDescription->mStorageFormat : mDescription->mFormat;
                 one.subresourceRange.baseMipLevel = level;
                 one.subresourceRange.levelCount = 1;
-                mLevelViews[level]
-                    = Owned<VkImageView, vkDestroyImageView>::make(device, vkCreateImageView, one, "vkCreateImageView");
+                mLevelViews[level] = Owned<VkImageView, vkDestroyImageView>::make(
+                    graveyard, vkCreateImageView, one, "vkCreateImageView");
                 device.setName(mLevelViews[level].get(), name);
                 mLevelViewCount = level + 1;
             }
@@ -265,123 +257,6 @@ namespace Rtx
         assert(level < mDescription->mMipLevels && "a level this image does not hold");
         assert(mDescription->mDepth == 1 && "a read hands back one slice, and a volume has more than one");
         return VkDeviceSize{ getWidthAt(level) } * getHeightAt(level) * formatInfoOf(mDescription->mFormat).mTexelBytes;
-    }
-
-    void Image::recordRead(const VkCommandBuffer commands, const ImageUse& before, const ImageUse& after,
-        const Buffer& into, const std::uint32_t level) const
-    {
-        assert(!isEmpty() && "a read of an image nobody made");
-
-        assert(into.getSize() >= getReadBytes(level) && "a read into a buffer too short for the level");
-
-        transition(commands, before, Use::sCopyRead);
-        into.nameForNext();
-
-        const VkBufferImageCopy region = wholeLevel(0, level, VkExtent3D{ getWidthAt(level), getHeightAt(level), 1 });
-        vkCmdCopyImageToBuffer(
-            commands, mHandle.get(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, into.getHandle(), 1, &region);
-
-        into.orderForHostRead(commands);
-        transition(commands, Use::sCopyRead, after);
-        mDevice->getPool().getTraffic().mReadBackBytes += getReadBytes(level);
-    }
-
-    void Image::read(const VkImageLayout layout, GrowableBuffer& landing, const std::span<std::byte> pixels,
-        const std::uint32_t level) const
-    {
-        const VkDeviceSize bytes = getReadBytes(level);
-        assert(pixels.size() == bytes && "a read into room of another size than the level");
-        landing.ensure(bytes);
-
-        // Back where it was found. Reading an image is not a change to it, and a caller that
-        // has to know a read moved it is one that will forget: the GUI's own table is sampled
-        // straight after the global map takes a copy of a tile out of it.
-        mDevice->getPool().submitAndWait([&](VkCommandBuffer commands) {
-            recordRead(commands, ImageUse{ layout, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, VK_ACCESS_2_MEMORY_WRITE_BIT },
-                ImageUse{ layout, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT,
-                    VK_ACCESS_2_MEMORY_READ_BIT | VK_ACCESS_2_MEMORY_WRITE_BIT },
-                landing.get(), level);
-        });
-
-        std::memcpy(pixels.data(), landing.get().map(), pixels.size());
-    }
-
-    void Image::read(const VkImageLayout layout, std::vector<std::uint8_t>& pixels, const std::uint32_t level) const
-    {
-        GrowableBuffer landing(
-            *mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "read back", GrowableBuffer::Exact{});
-        pixels.resize(getReadBytes(level));
-        read(layout, landing, std::as_writable_bytes(std::span(pixels)), level);
-    }
-
-    void Image::readFloats(VkImageLayout layout, std::vector<float>& values) const
-    {
-        std::vector<std::uint8_t> bytes;
-        read(layout, bytes);
-
-        // Every format read back this way is named in `formatInfoOf`, and one decoded as bytes is an end
-        // rather than a `memcpy`, which would return motion channels as pairs of halves.
-        switch (formatInfoOf(mDescription->mFormat).mDecode)
-        {
-            case TexelDecode::Half:
-                values.resize(bytes.size() / sizeof(std::uint16_t));
-                for (std::size_t at = 0; at < values.size(); ++at)
-                {
-                    std::uint16_t half = 0;
-                    std::memcpy(&half, bytes.data() + at * sizeof(half), sizeof(half));
-                    values[at] = fromHalf(half);
-                }
-
-                return;
-
-            case TexelDecode::Unorm8:
-                values.resize(bytes.size());
-                for (std::size_t at = 0; at < values.size(); ++at)
-                    values[at] = static_cast<float>(bytes[at]) / 255.0f;
-
-                return;
-
-            case TexelDecode::Unorm16:
-                values.resize(bytes.size() / sizeof(std::uint16_t));
-                for (std::size_t at = 0; at < values.size(); ++at)
-                {
-                    std::uint16_t unorm = 0;
-                    std::memcpy(&unorm, bytes.data() + at * sizeof(unorm), sizeof(unorm));
-                    values[at] = static_cast<float>(unorm) / 65535.0f;
-                }
-
-                return;
-
-            case TexelDecode::Float:
-                values.resize(bytes.size() / sizeof(float));
-                std::memcpy(values.data(), bytes.data(), bytes.size());
-
-                return;
-
-            case TexelDecode::Bytes:
-                break;
-        }
-
-        Crash::fatal("no float decode is recorded for this image format");
-    }
-
-    Image makeStandIn(
-        const Device& device, const VkFormat format, const VkImageUsageFlags usage, const std::string_view name)
-    {
-        assert((usage == VK_IMAGE_USAGE_STORAGE_BIT || usage == VK_IMAGE_USAGE_SAMPLED_BIT)
-            && "a stand-in is read one way or the other, never both");
-
-        Image made(MemoryUse::Essential, device,
-            ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = format, .mUsage = usage }, name);
-
-        const VkAccessFlags2 read = usage == VK_IMAGE_USAGE_STORAGE_BIT ? VK_ACCESS_2_SHADER_STORAGE_READ_BIT
-                                                                        : VK_ACCESS_2_SHADER_SAMPLED_READ_BIT;
-        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
-            made.transition(commands, Use::sUndefined,
-                ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, read });
-        });
-
-        return made;
     }
 
     VkBufferImageCopy wholeLevel(const VkDeviceSize offset, const std::uint32_t level, const VkExtent3D& extent)

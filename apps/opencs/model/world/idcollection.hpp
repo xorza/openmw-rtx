@@ -72,6 +72,8 @@ namespace CSMWorld
 
         void appendBlankRecord(const ESM::RefId& id, UniversalId::Type type) override;
 
+        void appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type = UniversalId::Type_None) override;
+
         void removeRows(std::int32_t index, std::int32_t count) override;
 
         void replace(std::int32_t index, std::unique_ptr<RecordBase> record) override;

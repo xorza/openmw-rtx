@@ -11,11 +11,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/image/alphaimage.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/texture/spritelightpass.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
@@ -37,7 +37,7 @@ namespace Rtx
                 const TexturePasses passes(device);
 
                 const auto levels = static_cast<std::uint32_t>(sprite.mLevels.size());
-                const Image bake(MemoryUse::Essential, device,
+                const Image bake(MemoryUse::Essential, device.getMakers(),
                     ImageDescription{ .mWidth = sprite.mWidth,
                         .mHeight = sprite.mHeight,
                         .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
@@ -57,7 +57,8 @@ namespace Rtx
 
                 std::vector<std::vector<std::uint8_t>> read(levels);
                 for (std::uint32_t level = 0; level < levels; ++level)
-                    bake.read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, read[level], level);
+                    readImage(
+                        getDevice().getPool(), bake, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, read[level], level);
                 return read;
             }
         };

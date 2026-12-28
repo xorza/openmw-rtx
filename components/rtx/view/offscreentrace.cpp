@@ -16,12 +16,12 @@
 
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/image/colour.hpp>
-#include <components/rtx/mirror/posecull.hpp>
-#include <components/rtx/mirror/poseupdate.hpp>
-#include <components/rtx/mirror/released.hpp>
-#include <components/rtx/mirror/sceneextractor.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/mirror/reading/released.hpp>
+#include <components/rtx/mirror/walk/posecull.hpp>
+#include <components/rtx/mirror/walk/poseupdate.hpp>
+#include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/camera.h>
 
 namespace Rtx
@@ -112,7 +112,7 @@ namespace Rtx
         // What residency still owes the picture's scene, a texture still arriving, which a redraw stands once it has;
         // and for a picture of the world, what the world's shown content still waits on.
         if (mSubject == nullptr)
-            return !mHost.mResidency.isSettled(HoldTier::Shown);
+            return !mHost.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown);
         return mHost.mResidency.owes(mSubject->mSlot.get());
     }
 

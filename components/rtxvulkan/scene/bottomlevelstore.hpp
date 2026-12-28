@@ -8,17 +8,17 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slotledger.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slotledger.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/renderer/structuretightness.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/scene/slot.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 #include "structurebuild.hpp"
 
@@ -69,13 +69,6 @@ namespace Rtx
     /// How much scratch one run of builds works in, past what one mesh needs alone: a cell's meshes in a run or two.
     inline constexpr VkDeviceSize sStructureBuildRoom = 64 * 1024 * 1024;
 
-    /// Whether a bottom level is built once or refit as its mesh deforms, which its build flags say.
-    enum class StructureMotion : std::uint8_t
-    {
-        Still,
-        Refit,
-    };
-
     /// **One bottom-level acceleration structure per mesh, in the slot residency hands it** (`BuildStructure`,
     /// `CopyStructure`, `DropStructure`): a structure is built loose into its slot, the driver is asked what a tight
     /// copy would come to, which residency is told as an event (`TightSize`), and the copy residency then asks for is
@@ -84,10 +77,6 @@ namespace Rtx
     class BottomLevelStore
     {
     public:
-        /// What a bottom level of `motion` is built with, its first build and every refit or rebuild alike: an
-        /// update is asked of the flags of the build that allowed one.
-        static VkBuildAccelerationStructureFlagsKHR buildFlagsOf(StructureMotion motion);
-
         /// What a structure of `shape` takes as built, the driver's answer for its counts, at the offset alignment
         /// a structure's range starts at (`ResidencyDevice::priceStructure`).
         static ContentPrice price(const Device& device, const StructureShape& shape);
@@ -148,7 +137,7 @@ namespace Rtx
         VkDeviceAddress getAddress(const MeshIndex mesh) const { return mRows[mesh].mStructure.getAddress(); }
 
         /// Whether `mesh`'s structure was built with `ALLOW_UPDATE`, which is whether the scene's mesh deformed at
-        /// the time it was built — `MeshRange::deforms`. False where no structure stands.
+        /// the time it was built — `MeshRange::mDeformed`. False where no structure stands.
         bool isUpdatable(const MeshIndex mesh) const { return mRows[mesh].mUpdatable; }
 
         /// What a refit of every structure that can be refit works in at once, each at the aligned end of the one

@@ -10,29 +10,30 @@
 
 #include <osg/Vec3f>
 
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/shaders/skinning.h>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 
 namespace Rtx
 {
     SkinTables::SkinTables(const Device& device, Batch& batch, const SceneDesc& scene,
         const std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const SceneRoom& room)
-        : mBindPositions(device, BufferKind::DeviceLocal, sTableKeptUsage, "bind positions")
-        , mBindNormals(device, BufferKind::DeviceLocal, sTableKeptUsage, "bind normals")
-        , mBindTangents(device, BufferKind::DeviceLocal, sTableKeptUsage, "bind tangents")
-        , mRuns(device, BufferKind::DeviceLocal, sTableKeptUsage, "rig runs")
-        , mInfluences(device, BufferKind::DeviceLocal, sTableKeptUsage, "rig influences")
-        , mMorphOffsets(device, BufferKind::DeviceLocal, sTableKeptUsage, "morph offsets")
-        , mPoses(slots,
-              [&](FrameSlot) { return GrowableBuffer(device, BufferKind::HostWritten, sTableFilledUsage, "poses"); })
+        : mBindPositions(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind positions")
+        , mBindNormals(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind normals")
+        , mBindTangents(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind tangents")
+        , mRuns(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "rig runs")
+        , mInfluences(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "rig influences")
+        , mMorphOffsets(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "morph offsets")
+        , mPoses(slots, [&](FrameSlot) {
+            return GrowableBuffer(device.getMakers(), BufferKind::HostWritten, sTableFilledUsage, "poses");
+        })
     {
         // Every table exists from here, whether or not anything is written to it: a table made
         // empty is a byte, so a scene with no actor in it still has a buffer at every address a
@@ -135,9 +136,9 @@ namespace Rtx
         }
     }
 
-    void SkinTables::finishReads(const FrameSlot slot) const
+    void SkinTables::finishReads(CommandPool& pool, const FrameSlot slot) const
     {
-        mPoses.at(slot).get().waitIdle("an arrival's pose over the poses a placement writes");
+        pool.awaitRead(mPoses.at(slot).get().getReadStamp(), "an arrival's pose over the poses a placement writes");
     }
 
     void SkinTables::writePoses(

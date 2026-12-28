@@ -13,15 +13,16 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
 #include <components/rtx/common/halffloat.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
@@ -103,7 +104,7 @@ namespace Rtx
         void paint(CommandPool& pool, const Device& device, const Image& image, std::span<const Texel> texels)
         {
             const Buffer staging
-                = Buffer::staging(device, texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+                = Buffer::staging(device.getMakers(), texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             staging.writeAt(0, texels);
             pool.submitAndWait([&](VkCommandBuffer commands) {
                 image.transition(commands, Use::sUndefined, Use::sCopyWrite);
@@ -180,7 +181,8 @@ namespace Rtx
                 .mInputs = { .mEyes = camera.mEyes, .mNear = sUpscaleNear, .mFrame = sFrame },
                 .mLobed = 1u,
             };
-            const Buffer block = Buffer::staging(device, sizeof(constants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "test");
+            const Buffer block
+                = Buffer::staging(device.getMakers(), sizeof(constants), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, "test");
 
             const PipelineLayout layout = computeLayout<NoConstants>(device, sBindings);
             const ComputePipeline<NoConstants> guides(
@@ -211,11 +213,11 @@ namespace Rtx
             dispatchGuides();
 
             std::vector<float> depths;
-            depth.readFloats(VK_IMAGE_LAYOUT_GENERAL, depths);
-            const std::vector<float> motions = Testing::readHalves(motionOut);
-            const std::vector<float> diffuses = Testing::readHalves(diffuseOut);
-            const std::vector<float> speculars = Testing::readHalves(specularOut);
-            const std::vector<float> normals = Testing::readHalves(normalOut);
+            readImageFloats(getDevice().getPool(), depth, VK_IMAGE_LAYOUT_GENERAL, depths);
+            const std::vector<float> motions = Testing::readHalves(getDevice(), motionOut);
+            const std::vector<float> diffuses = Testing::readHalves(getDevice(), diffuseOut);
+            const std::vector<float> speculars = Testing::readHalves(getDevice(), specularOut);
+            const std::vector<float> normals = Testing::readHalves(getDevice(), normalOut);
             ASSERT_EQ(depths.size(), sWidth);
             ASSERT_EQ(motions.size(), 2 * sWidth);
             ASSERT_EQ(diffuses.size(), 4 * sWidth);
@@ -278,16 +280,16 @@ namespace Rtx
             // unread, and the sky at its defaults.
             constants.mLobed = 0u;
             dispatchGuides();
-            const std::vector<float> plainSpeculars = Testing::readHalves(specularOut);
-            const std::vector<float> plainNormals = Testing::readHalves(normalOut);
+            const std::vector<float> plainSpeculars = Testing::readHalves(getDevice(), specularOut);
+            const std::vector<float> plainNormals = Testing::readHalves(getDevice(), normalOut);
             for (std::uint32_t x = 0; x < sWidth; ++x)
             {
                 EXPECT_EQ(rgb(plainSpeculars, x), osg::Vec3f()) << x;
                 EXPECT_EQ(plainNormals[4 * x + 3], x == 0 ? 0.0f : 1.0f) << x;
             }
 
-            device.waitIdle();
-            device.collectIdle();
+            device.getPool().waitIdle();
+            device.getPool().collectIdle();
         }
     }
 }

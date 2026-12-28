@@ -1,0 +1,25 @@
+openmw_rtx_library(
+    openmw-rtx-preprocess-passkit
+    DEPENDS
+        openmw-components
+        openmw-rtx-options
+        openmw-rtx-containers
+        openmw-rtx-image
+    SOURCES
+        contentstats.cpp
+        filekeys.cpp
+        imagefactcache.cpp
+        stampedrecords.cpp
+        texelreads.cpp
+    HEADERS
+        contentbytes.hpp
+        contentcache.hpp
+        contentcodec.hpp
+        contentpass.hpp
+        contentstats.hpp
+        filekeys.hpp
+        headerderived.hpp
+        imagefactcache.hpp
+        stampedrecords.hpp
+        texelreads.hpp
+)

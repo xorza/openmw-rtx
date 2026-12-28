@@ -12,6 +12,10 @@ namespace RtxTool
     {
         std::size_t mNext = 0;
 
+        /// Whether the stop before it measured its place, which a stop that goes on from it needs: nothing stands
+        /// where one that failed or was passed over would have left the world.
+        bool mAfterMeasured = false;
+
         bool operator==(const AwaitingStop&) const = default;
     };
 
@@ -66,6 +70,9 @@ namespace RtxTool
 
         bool isAdopted() const { return mCount.has_value(); }
 
+        /// `AwaitingStop::mAfterMeasured` of the stop about to begin; false while one stands and once the run is over.
+        bool followsMeasured() const;
+
         /// The run's stops are known, `stops` of them: once, before the first begins. None ends the run.
         void adopted(std::size_t stops);
 
@@ -88,8 +95,8 @@ namespace RtxTool
         void abandoned() { mPhase = Done{}; }
 
     private:
-        /// On to the stop after `stop`, or done after the last.
-        void advancePast(std::size_t stop);
+        /// On to the stop after `stop`, which `measured` its place or did not, or done after the last.
+        void advancePast(std::size_t stop, bool measured);
 
         RunPhase mPhase = AwaitingStop{};
         std::optional<std::size_t> mCount;

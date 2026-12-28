@@ -6,9 +6,9 @@
 
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/shaders/skinning.h>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/skin.h>

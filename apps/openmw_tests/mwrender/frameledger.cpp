@@ -4,7 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwrender/framesaside.hpp>
-#include <apps/openmw/mwrender/rtx/frameledger.hpp>
+#include <apps/openmw/mwrender/rtx/frame/frameledger.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
 namespace MWRender

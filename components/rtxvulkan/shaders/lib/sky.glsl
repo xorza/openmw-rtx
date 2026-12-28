@@ -168,7 +168,11 @@ vec3 cloudDeck(vec3 origin, vec3 direction, float blur, out float covered)
     // **Thick where it is lit and thin where it is not.** A cloud's own body is what keeps the sun
     // and the moons off its base, so the dense parts of the sheet show them and the wisps show only
     // the sky — which is the difference between the two colours `Rtx::deckLight` handed over.
-    const vec3 radiance = mix(frame.mClouds.mShadowed, frame.mClouds.mLit, thickness);
+    //
+    // **And at night the sheet's own paint over that**, hue and all, because no sun lights a shape into
+    // the deck then and the night is what the sheet was painted for.
+    const vec3 radiance
+        = mix(frame.mClouds.mShadowed, frame.mClouds.mLit, thickness) + frame.mClouds.mGlow * cloud.rgb;
 
     // **And the colour crosses to the air over the same stretch**, which is the second thing the
     // engine does with that vertex alpha: `paintClouds` mixes the deck toward the fog by it, so the
@@ -176,23 +180,21 @@ vec3 cloudDeck(vec3 origin, vec3 direction, float blur, out float covered)
     return mix(frame.mSkyHorizon, radiance, reaches) * covered;
 }
 
-/// Where a direction lands across a disc laid on the sky, in units of the disc's own radius.
-///
-/// **One mapping for a moon and for a painted patch**, which are the same kind of thing: a sheet laid once
-/// across a piece of sky, named by a direction, two axes and a limb.
-vec2 discAt(vec3 direction, vec3 right, vec3 up, float limb)
-{
-    return vec2(dot(direction, right), dot(direction, up)) / limb;
-}
-
 /// What the nebulae and the constellations send back along a ray.
 ///
-/// **The same disc a moon is, and drawn by the same arithmetic.** Each is a sheet laid once across a patch of
-/// the sky, so a direction, a size and two axes are the whole of it. They are additive over the sky because
-/// that is the material the engine gives them: unlit, alpha-tracking, nothing behind them to be occluded.
+/// **Laid by the mesh's own unwrap** (`skyPatchAt`), within the piece of it the mesh covers. Additive over
+/// the sky because that is the material the engine gives them: unlit, alpha-tracking, nothing behind them
+/// to be occluded.
 vec3 skyPatches(vec3 direction)
 {
     vec3 painted = vec3(0.0);
+
+    // Both planes a patch may be laid in, made once for the six.
+    const float elevation = asin(clamp(direction.z, -1.0, 1.0));
+    const float outward = length(direction.xy);
+    const vec2 bearing = outward > 0.0 ? direction.xy / outward : vec2(1.0, 0.0);
+    const vec2 overhead = bearing * (0.25 * TAU - elevation);
+    const float azimuth = atan(bearing.y, bearing.x);
 
     // `patch` is a reserved word in GLSL, which is why this is not called one.
     //
@@ -202,18 +204,15 @@ vec3 skyPatches(vec3 direction)
     for (uint layer = 0u; layer < SKY_PATCH_COUNT; ++layer)
     {
         const SkyPatch sheet = frame.mSkyPatches[layer];
-
-        // The hemisphere test is not optional: the offsets below are the same for a direction and
-        // its opposite, so without it every ray pointing away lands in the middle of the face.
-        if (!holdsTexture(sheet.mTexture) || dot(direction, sheet.mDirection) <= 0.0)
+        if (!holdsTexture(sheet.mTexture) || dot(direction, sheet.mDirection) < sheet.mCosine)
             continue;
 
-        const vec2 at = discAt(direction, sheet.mRight, sheet.mUp, max(sheet.mLimb, 1.0e-4));
-        if (dot(at, at) >= 1.0)
+        const vec2 at = skyPatchAt(sheet, overhead, azimuth, elevation);
+        if (any(lessThan(at, sheet.mLow)) || any(greaterThan(at, sheet.mHigh)))
             continue;
 
-        const vec4 texel = textureLod(TEXTURE(sceneTexels(), sheet.mTexture), 0.5 + 0.5 * at, 0.0);
-        painted += texel.rgb * (texel.a * NEBULA_RADIANCE);
+        const vec4 texel = textureLod(TEXTURE(sceneTexels(), sheet.mTexture), at, 0.0);
+        painted += texel.rgb * (texel.a * sheet.mRadiance);
     }
 
     return painted;
@@ -241,7 +240,8 @@ vec3 moonFace(MoonDisc moon, vec3 direction, float blur, out float covered)
     if (moon.mAlpha <= 0.0 || dot(direction, moon.mSource.mDirection) <= 0.0)
         return vec3(0.0);
 
-    const vec2 at = discAt(direction, moon.mRight, moon.mUp, moon.mSource.mLimb);
+    // In units of the disc's own radius.
+    const vec2 at = vec2(dot(direction, moon.mRight), dot(direction, moon.mUp)) / moon.mSource.mLimb;
     const float across = length(at);
 
     // The pixel's own spread in the same units, so the silhouette is antialiased rather than

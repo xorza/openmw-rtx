@@ -8,8 +8,9 @@
 #include <string>
 #include <string_view>
 
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -293,7 +294,7 @@ namespace Rtx
         VkDeviceSize bytes = 0;
         for (const Declared& declared : sDeclared)
             if (!isScratch(declared))
-                bytes += Image::bytesFor(device, descriptionOf(declared, width, height))
+                bytes += Image::bytesFor(device.getLogical(), descriptionOf(declared, width, height))
                     * (declared.mPair && past == TracePast::Kept ? 2 : 1);
         return bytes;
     }
@@ -336,13 +337,13 @@ namespace Rtx
             std::array<Image, 2>& images = mImages[static_cast<std::size_t>(declared.mImage)];
             if (!declared.mPair || mPast == TracePast::Dropped)
             {
-                images[0] = Image(MemoryUse::Frame, mDevice, description, declared.mName);
+                images[0] = Image(MemoryUse::Frame, mDevice.getMakers(), description, declared.mName);
                 continue;
             }
 
             for (std::size_t half = 0; half < images.size(); ++half)
-                images[half] = Image(
-                    MemoryUse::Frame, mDevice, description, std::string(declared.mName) + "-" + std::to_string(half));
+                images[half] = Image(MemoryUse::Frame, mDevice.getMakers(), description,
+                    std::string(declared.mName) + "-" + std::to_string(half));
         }
 
         mTurns = TemporalTurns{};

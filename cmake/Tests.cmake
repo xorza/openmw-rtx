@@ -43,6 +43,18 @@ function(openmw_add_test name target)
             ENVIRONMENT
                 "GTEST_OUTPUT=json:${RTX_TEST_OUTPUT_DIR}/times/${name}.json"
     )
+    # **The leak check, for every test that opens no device**: the preset turns it off, as a driver and what it loads
+    # hold heaps for the life of the process.
+    if(OPENMW_SANITIZER STREQUAL "address" AND NOT "device" IN_LIST TEST_LABELS)
+        set_property(
+            TEST
+                ${name}
+            PROPERTY
+                ENVIRONMENT_MODIFICATION
+                    "ASAN_OPTIONS=path_list_append:detect_leaks=1"
+                    "LSAN_OPTIONS=path_list_append:suppressions=${PROJECT_SOURCE_DIR}/cmake/leaks.supp"
+        )
+    endif()
     # The property and not `--timeout`, which sets only the limit of a test that states none.
     if(DEFINED TEST_TIMEOUT)
         set_property(

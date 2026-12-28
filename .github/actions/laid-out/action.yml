@@ -1,0 +1,68 @@
+# **An agent's branch laid out as the tree is, in a job of its own**: every file the branch changes against master
+# goes through `omw format`, not the agent's alone, as what git merged by itself and what upstream adds arrive in
+# upstream's layout, spellings and header guards, and CI's `checks` job refuses each. Then onto master as it stands:
+# GitHub refuses an app's push where the branch's workflows differ from master's.
+#
+# `omw` runs from the tree here, and so does git's merge driver, and an agent edited that tree. So the job that uses
+# this holds no secret and a token that reads, and the agent's own job runs neither (`omw lint workflows`).
+name: An agent's branch, laid out
+description: Formats every file a branch changes, merges master into it, and hands the branch on.
+
+inputs:
+  artifact:
+    description: The artifact that holds the branch as `branch.bundle`; what else it holds is handed on as it is.
+    required: true
+  branch:
+    description: The branch's name.
+    required: true
+  pushed:
+    description: The commit the branch stands at on the repository, which the bundle builds on; empty for a branch not pushed yet, whose bundle builds on master.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.artifact }}
+        path: ${{ runner.temp }}/laid-out
+
+    - id: lay-out
+      shell: bash
+      env:
+        BRANCH: ${{ inputs.branch }}
+        PUSHED: ${{ inputs.pushed }}
+      run: |
+        bundle="$RUNNER_TEMP/laid-out/branch.bundle"
+        git fetch --quiet --no-tags origin master ${PUSHED:+"$PUSHED"}
+        git bundle verify --quiet "$bundle"
+        git fetch --quiet "$bundle" "refs/heads/$BRANCH"
+        git checkout --quiet -B "$BRANCH" FETCH_HEAD
+
+        # Not a file with a marker, whose markers a format would reflow. `omw format` leaves alone what is not a C++
+        # source or a CMake file of the tree's own. A failure holds up nothing: CI's `checks` job names what it left,
+        # and the merge's fix answers it.
+        formatted=()
+        while IFS= read -r -d '' path; do
+          if [ -f "$path" ] && ! grep -qE '^(<<<<<<<|>>>>>>>) ' -- "$path"; then
+            formatted+=("$path")
+          fi
+        done < <(git diff -z --name-only --diff-filter=d origin/master...HEAD)
+        if [ "${#formatted[@]}" -gt 0 ] && ! python3 omw format "${formatted[@]}"; then
+          echo "::warning::omw format failed; CI's checks job names what it left"
+        fi
+        if ! git diff --quiet; then
+          git commit --quiet --all -m "Lay out the upstream merge"
+        fi
+
+        if ! git merge --quiet --no-edit origin/master; then
+          git merge --abort
+        fi
+        git bundle create "$bundle" "refs/heads/$BRANCH" "^${PUSHED:-origin/master}"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: laid-out
+        path: ${{ runner.temp }}/laid-out
+        if-no-files-found: error
+        retention-days: 3

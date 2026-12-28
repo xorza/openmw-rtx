@@ -1,0 +1,35 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-display
+    DEPENDS
+        openmw-rtx-shaders
+        openmw-rtx-frame
+        openmw-rtx-world
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-pipeline
+        openmw-rtx-vulkan-frame
+        openmw-rtx-vulkan-scene
+        openmw-rtx-vulkan-trace
+        openmw-rtx-vulkan-present
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
+    SOURCES
+        bloompass.cpp
+        displaychain.cpp
+        exposurepass.cpp
+        linepass.cpp
+        sunglarepass.cpp
+        tonepass.cpp
+    HEADERS
+        bloompass.hpp
+        displaychain.hpp
+        exposurepass.hpp
+        linepass.hpp
+        sunglarepass.hpp
+        tonepass.hpp
+)

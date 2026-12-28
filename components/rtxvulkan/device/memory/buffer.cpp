@@ -4,11 +4,8 @@
 #include <cassert>
 #include <utility>
 
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/graveyard.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/result.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 
 #include "barriers.hpp"
 #include "bufferusage.hpp"
@@ -50,7 +47,7 @@ namespace Rtx
         /// own accord, and AMD's Windows driver put a pose buffer on less than the sixteen its bone
         /// references claim. The allocator this fork had placed every range on a kilobyte,
         /// which covered all three by accident; the library places at what it is asked.
-        VkDeviceSize alignmentOwedBy(const Device& device, const VkBufferUsageFlags usage)
+        VkDeviceSize alignmentOwedBy(const LogicalDevice& device, const VkBufferUsageFlags usage)
         {
             VkDeviceSize owed = 1;
             if ((usage & sScratchUsage) == sScratchUsage)
@@ -88,23 +85,23 @@ namespace Rtx
         };
     }
 
-    Buffer::Buffer(const Device& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
+    Buffer::Buffer(DeviceMakers makers, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
         const std::string_view name)
-        : mDevice(&device)
+        : mTimeline(&makers.getTimeline())
         , mSize(std::max(size, VkDeviceSize{ 1 }))
         , mKind(kind)
         , mAddressable((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
     {
         const VkBufferCreateInfo create = createInfoOf(mSize, usageOf(kind, usage));
-        mHandle = Owned<VkBuffer, vkDestroyBuffer>::make(device, vkCreateBuffer, create, "vkCreateBuffer");
-        device.setName(mHandle.get(), name);
+        mHandle
+            = Owned<VkBuffer, vkDestroyBuffer>::make(makers.getGraveyard(), vkCreateBuffer, create, "vkCreateBuffer");
+        makers.getDevice().setName(mHandle.get(), name);
     }
 
-    void Buffer::bind(DeviceMemory&& memory)
+    void Buffer::bind(const LogicalDevice& device, DeviceMemory&& memory)
     {
         mMemory = std::move(memory);
-        checkVk(*mDevice,
-            vkBindBufferMemory(mDevice->getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
+        checkVk(device, vkBindBufferMemory(device.getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
             "vkBindBufferMemory");
 
         if (mAddressable)
@@ -114,18 +111,18 @@ namespace Rtx
                 .pNext = nullptr,
                 .buffer = mHandle.get(),
             };
-            mAddress = vkGetBufferDeviceAddress(mDevice->getHandle(), &info);
+            mAddress = vkGetBufferDeviceAddress(device.getHandle(), &info);
         }
     }
 
     VkDeviceSize Buffer::bytesFor(
-        const Device& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage)
+        const LogicalDevice& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage)
     {
         return requirementsFor(device, size, usageOf(kind, usage)).size;
     }
 
     VkMemoryRequirements Buffer::requirementsFor(
-        const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage)
+        const LogicalDevice& device, const VkDeviceSize size, const VkBufferUsageFlags usage)
     {
         const VkBufferCreateInfo create = createInfoOf(std::max(size, VkDeviceSize{ 1 }), usage);
         const VkDeviceBufferMemoryRequirements asked{
@@ -140,48 +137,43 @@ namespace Rtx
         return requirements.memoryRequirements;
     }
 
-    Buffer Buffer::make(const MemoryUse use, const Device& device, const BufferKind kind, const VkDeviceSize size,
+    Buffer Buffer::make(const MemoryUse use, DeviceMakers makers, const BufferKind kind, const VkDeviceSize size,
         const VkBufferUsageFlags usage, const std::string_view name)
     {
-        Buffer made(device, kind, size, usage, name);
-        made.bind(
-            device.getMemory().take(made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(device, usage), use, name));
+        Buffer made(makers, kind, size, usage, name);
+        made.bind(makers.getDevice(),
+            makers.getMemory().take(
+                made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(makers.getDevice(), usage), use, name));
         return made;
     }
 
     Buffer Buffer::deviceLocal(
-        const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
+        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
     {
-        return make(MemoryUse::Essential, device, BufferKind::DeviceLocal, size, usage, name);
+        return make(MemoryUse::Essential, makers, BufferKind::DeviceLocal, size, usage, name);
     }
 
     Buffer Buffer::hostWritten(
-        const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
+        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
     {
-        return make(MemoryUse::Essential, device, BufferKind::HostWritten, size, usage, name);
+        return make(MemoryUse::Essential, makers, BufferKind::HostWritten, size, usage, name);
     }
 
     Buffer Buffer::staging(
-        const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
+        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
     {
-        return make(MemoryUse::Essential, device, BufferKind::Staging, size, usage, name);
+        return make(MemoryUse::Essential, makers, BufferKind::Staging, size, usage, name);
     }
 
     Buffer Buffer::readBack(
-        const Device& device, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
+        DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name)
     {
-        return make(MemoryUse::Essential, device, BufferKind::ReadBack, size, usage, name);
+        return make(MemoryUse::Essential, makers, BufferKind::ReadBack, size, usage, name);
     }
 
     bool Buffer::isIdle() const
     {
-        return mDevice == nullptr || mRead->isIdle(*mDevice);
-    }
-
-    void Buffer::waitIdle(const char* const what) const
-    {
-        if (mDevice != nullptr)
-            mRead->waitIdle(*mDevice, what);
+        return mTimeline == nullptr || mRead->isIdle(*mTimeline);
     }
 
     VkDeviceAddress Buffer::addressFor() const

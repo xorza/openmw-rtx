@@ -27,8 +27,10 @@
 #include <util/file/file_io.h>
 #include <util/linux/direct_ptrace_connection.h>
 
+#include <components/platform/linuxtext.hpp>
 #include <components/platform/wholefile.hpp>
 
+#include "crashmonitorarguments.hpp"
 #include "crashpadmonitorsystem.hpp"
 #include "crashsummary.hpp"
 
@@ -102,14 +104,6 @@ namespace Crash::Monitor
             crashpad::ExceptionHandlerServer::Delegate& mHandler;
             const HandlerParts& mParts;
         };
-
-        /// The value of `--name=value` in `argument`, where it is that option.
-        std::optional<std::string_view> valueOf(std::string_view argument, std::string_view name)
-        {
-            if (!argument.starts_with(name) || argument.size() <= name.size() || argument[name.size()] != '=')
-                return std::nullopt;
-            return argument.substr(name.size() + 1);
-        }
     }
 
     std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts& parts)
@@ -124,9 +118,9 @@ namespace Crash::Monitor
         for (std::size_t at = 1; at < arguments.size(); ++at)
         {
             const std::string_view argument = arguments[at];
-            if (const auto path = valueOf(argument, "--database"))
+            if (const auto path = optionValue(argument, "--database"))
                 database = base::FilePath(std::string(*path));
-            else if (const auto annotation = valueOf(argument, "--annotation"))
+            else if (const auto annotation = optionValue(argument, "--annotation"))
             {
                 const std::size_t equals = annotation->find('=');
                 if (equals == std::string_view::npos)
@@ -136,7 +130,7 @@ namespace Crash::Monitor
                 }
                 annotations.emplace(annotation->substr(0, equals), annotation->substr(equals + 1));
             }
-            else if (const auto descriptor = valueOf(argument, "--initial-client-fd"))
+            else if (const auto descriptor = optionValue(argument, "--initial-client-fd"))
             {
                 const std::from_chars_result parsed
                     = std::from_chars(descriptor->data(), descriptor->data() + descriptor->size(), socket);
@@ -184,24 +178,20 @@ namespace Crash::Monitor
 
     bool isHeld(const Platform::ProcessHold& game)
     {
-        // The state follows the name in parentheses, which may hold anything, so after the last of
-        // them: `T` stopped, `t` stopped by a tracer.
         const std::string folder = "/proc/" + std::to_string(game.id());
         std::string text;
         if (Platform::readWhole(folder + "/stat", text, Platform::sUnbounded).isOk())
         {
-            const std::size_t named = text.rfind(')');
-            if (named != std::string::npos && named + 2 < text.size()
-                && (text[named + 2] == 'T' || text[named + 2] == 't'))
+            // `T` stopped, `t` stopped by a tracer.
+            const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(text);
+            if (stat.has_value() && (stat->mState == 'T' || stat->mState == 't'))
                 return true;
         }
 
         // A tracer that lets the game run stands at a breakpoint as often as not.
         if (!Platform::readWhole(folder + "/status", text, Platform::sUnbounded).isOk())
             return false;
-        constexpr std::string_view tracer = "\nTracerPid:";
-        const std::size_t at = text.find(tracer);
-        return at != std::string::npos && std::strtol(text.c_str() + at + tracer.size(), nullptr, 10) != 0;
+        return Platform::LinuxText::tracerPid(text).value_or(0) != 0;
     }
 
     std::string describeExitCode(std::uint32_t code)

@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstddef>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 

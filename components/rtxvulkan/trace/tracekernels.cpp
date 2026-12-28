@@ -11,9 +11,9 @@
 #include <thread>
 
 #include <components/crashcatcher/crash.hpp>
-#include <components/rtx/common/parallel.hpp>
+#include <components/rtx/threads/parallel.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
 #include <components/rtxvulkan/spirv/spirvinterface.hpp>
 
 #include "tracesubject.hpp"
@@ -191,7 +191,7 @@ namespace Rtx
         // collects.
         runInParallel(
             "compile hand", slots.size(), Hands::Every, stop,
-            [caller = mCaller, log = mDevice.getValidationLog()] { return AdoptedThread(log, caller); },
+            [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
             [&](const std::size_t at) {
                 make(slots[at]);
                 job.advance();
@@ -282,7 +282,7 @@ namespace Rtx
         // waits for one compile and not a tuple's, and a tuple is made when the last kernel it names lands.
         runInParallel(
             "tuple hand", slots.size(), Hands::Half, stop,
-            [caller = mCaller, log = mDevice.getValidationLog()] { return AdoptedThread(log, caller); },
+            [caller = mCaller, log = mDevice.getLogical().getValidationLog()] { return AdoptedThread(log, caller); },
             [&](std::size_t) {
                 const std::size_t at = claim();
                 make(slots[at]);

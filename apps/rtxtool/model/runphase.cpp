@@ -28,6 +28,12 @@ namespace RtxTool
         return getCount();
     }
 
+    bool RunSequence::followsMeasured() const
+    {
+        const auto* awaiting = std::get_if<AwaitingStop>(&mPhase);
+        return awaiting != nullptr && awaiting->mAfterMeasured;
+    }
+
     void RunSequence::adopted(const std::size_t stops)
     {
         assert(!mCount.has_value() && "a run's stops adopted twice");
@@ -42,7 +48,7 @@ namespace RtxTool
         const auto* awaiting = std::get_if<AwaitingStop>(&mPhase);
         assert(awaiting != nullptr && "a stop passed over that began, or after the run's last");
         assert(mCount.has_value() && "a stop passed over before the run's stops were adopted");
-        advancePast(awaiting->mNext);
+        advancePast(awaiting->mNext, false);
     }
 
     void RunSequence::began()
@@ -60,27 +66,27 @@ namespace RtxTool
         if (probe.has_value())
             mPhase = Probing{ .mStop = running->mStop, .mSample = *probe };
         else
-            advancePast(running->mStop);
+            advancePast(running->mStop, true);
     }
 
     void RunSequence::failed()
     {
         const auto* running = std::get_if<Running>(&mPhase);
         assert(running != nullptr && "a stop failed that was not running");
-        advancePast(running->mStop);
+        advancePast(running->mStop, false);
     }
 
     void RunSequence::probed()
     {
         const auto* probing = std::get_if<Probing>(&mPhase);
         assert(probing != nullptr && "a probe came back that none was due of");
-        advancePast(probing->mStop);
+        advancePast(probing->mStop, true);
     }
 
-    void RunSequence::advancePast(const std::size_t stop)
+    void RunSequence::advancePast(const std::size_t stop, const bool measured)
     {
         if (stop + 1 < getCount())
-            mPhase = AwaitingStop{ .mNext = stop + 1 };
+            mPhase = AwaitingStop{ .mNext = stop + 1, .mAfterMeasured = measured };
         else
             mPhase = Done{};
     }

@@ -7,13 +7,13 @@
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtx/support/residencyconformance.hpp>
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/nulldevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx
 {

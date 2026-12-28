@@ -3,11 +3,12 @@
 #include <cstdint>
 #include <optional>
 
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
+
 #include "exposurerule.hpp"
-#include "frameextents.hpp"
 #include "reconstruction.hpp"
 #include "surfaceview.hpp"
-#include "upscale.hpp"
 
 namespace Rtx
 {

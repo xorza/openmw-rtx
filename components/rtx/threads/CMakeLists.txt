@@ -1,0 +1,11 @@
+openmw_rtx_library(
+    openmw-rtx-threads
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+    HEADERS
+        job.hpp
+        ownedby.hpp
+        parallel.hpp
+        stepped.hpp
+)

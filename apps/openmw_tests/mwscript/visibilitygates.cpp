@@ -97,6 +97,8 @@ End
             using Misc::StringUtils::ciEqual;
             if (ciEqual(name, "gamehour"))
                 return 'f';
+            if (ciEqual(name, "tally"))
+                return 'l';
             return ciEqual(name, "stronghold") || ciEqual(name, "flag") ? 's' : ' ';
         }
 
@@ -111,11 +113,17 @@ End
     public:
         char getGlobalType(std::string_view name) const override
         {
-            return mFloats.contains(name) ? 'f' : mGlobals.contains(name) ? 's' : ' ';
+            if (mFloats.contains(name))
+                return 'f';
+            if (mLongs.contains(name))
+                return 'l';
+            return mGlobals.contains(name) ? 's' : ' ';
         }
 
         std::int32_t getGlobalInt(std::string_view name) const override
         {
+            if (const auto found = mLongs.find(name); found != mLongs.end())
+                return found->second;
             const auto found = mGlobals.find(name);
             return found != mGlobals.end() ? found->second : 0;
         }
@@ -135,6 +143,7 @@ End
         /// Both as the game compares them, without regard to case: a name a script spells in its own
         /// case reads the entry a test wrote in lower case, whatever spelling the process interned first.
         std::map<std::string, std::int32_t, Misc::StringUtils::CiComp> mGlobals;
+        std::map<std::string, std::int32_t, Misc::StringUtils::CiComp> mLongs;
         std::map<std::string, float, Misc::StringUtils::CiComp> mFloats;
         std::map<ESM::RefId, std::int32_t> mJournal;
     };
@@ -226,6 +235,28 @@ End
         FakeReads mReads;
         std::vector<MWScript::VisibilityNamed> mNamed;
     };
+
+    /// **A long global is read whole**: a float holds no integer past 2^24 = 16777216 exactly, so 16777217 read
+    /// through one is 16777216, and 2147483647 is 2147483648, which no long holds.
+    TEST_F(VisibilityGatesTest, aLongGlobalIsReadWhole)
+    {
+        std::vector<MWScript::VisibilityInput> inputs;
+        const auto closedAt = [&](std::string_view literal) {
+            return run("begin s\nif ( tally == " + std::string(literal) + " )\ndisable\nendif\nend s\n", inputs);
+        };
+
+        mReads.mLongs["tally"] = 16777216;
+        EXPECT_EQ(closedAt("16777217"), GateState::Open);
+        mReads.mLongs["tally"] = 16777217;
+        EXPECT_EQ(closedAt("16777217"), GateState::Closed);
+        ASSERT_EQ(inputs.size(), 1u);
+        EXPECT_EQ(inputs[0].mValue, 16777217.0);
+
+        mReads.mLongs["tally"] = 2147483647;
+        EXPECT_EQ(closedAt("2147483647"), GateState::Closed);
+        ASSERT_EQ(inputs.size(), 1u);
+        EXPECT_EQ(inputs[0].mValue, 2147483647.0);
+    }
 
     /// **A run answers what a reference's frames in an active cell would leave it as.** A
     /// stronghold's stage is up where the global names its stage and down everywhere else, and

@@ -13,6 +13,9 @@
 
 namespace RtxTool
 {
+    class BlockFile;
+    struct BlockField;
+
     struct Approach;
 
     /// A cell as Morrowind addresses one, read once from its spelling: a pair of integers is an exterior, anything
@@ -166,4 +169,14 @@ namespace RtxTool
         Stand mStand{};
         PlaceSky mSky{};
     };
+
+    /// `place` with nothing in it that a frame says of where a run stands, its eye, its look and its sky, and all the
+    /// rest: what a note of a run begins from (`StandingNote`), whose eye before a frame stood would be a place no
+    /// frame was at.
+    Place unstood(Place place);
+
+    /// Reads `field` of `file` into `place` where it is one of the fields every place states — `cell`,
+    /// `pos`, `look`, `note`, `hour`, `weather`, `air`, `lamps` and `arms` — and says whether it
+    /// was: what a view and a film's key have in common.
+    bool readPlace(const BlockFile& file, const BlockField& field, Place& place);
 }

@@ -2,8 +2,8 @@
 
 #include <memory>
 
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx
 {

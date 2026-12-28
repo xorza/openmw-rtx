@@ -10,8 +10,8 @@
 #include <osg/Vec4f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -21,10 +21,10 @@
 #include <components/rtx/scene/surface.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 
 namespace Rtx
 {
@@ -181,22 +181,23 @@ namespace Rtx
     SceneBuffers::SceneBuffers(const Device& device, Batch& batch, const SceneDesc& scene,
         std::span<const MeshIndex> everyMesh, RowSpan<const InstanceRecord, PlacementIndex> records,
         const std::uint32_t slots, const SceneRoom& room)
-        : mTexCoords(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "uvs")
-        , mExtraTexCoords(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "extra uvs")
-        , mColours(device, Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour), sTableUsage, "vertex colours")
-        , mPositions(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
-        , mLayers(device, BufferKind::DeviceLocal, sTableKeptUsage, "layers")
-        , mMasks(device, BufferKind::DeviceLocal, sTableKeptUsage, "masks")
-        , mMeshTable(device, BufferKind::DeviceLocal, sTableFilledUsage, "meshes")
+        : mTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "uvs")
+        , mExtraTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "extra uvs")
+        , mColours(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour), sTableUsage,
+              "vertex colours")
+        , mPositions(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+        , mLayers(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "layers")
+        , mMasks(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "masks")
+        , mMeshTable(device.getMakers(), BufferKind::DeviceLocal, sTableFilledUsage, "meshes")
         , mTables(slots, [&](FrameSlot) { return Tables(device); })
-        , mInstanceTable(device, slots, sTableUsage, "instance rows")
-        , mMaterialTable(device, slots, sTableUsage, "materials")
-        , mMaterialMapTable(device, slots, sTableUsage, "material maps")
-        , mUnitTransformTable(device, slots, sTableUsage, "unit transforms")
-        , mNormals(device, 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK, sTableUsage,
-              "normals")
-        , mTangents(device, 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK, sTableUsage,
-              "tangents")
+        , mInstanceTable(device.getMakers(), slots, sTableUsage, "instance rows")
+        , mMaterialTable(device.getMakers(), slots, sTableUsage, "materials")
+        , mMaterialMapTable(device.getMakers(), slots, sTableUsage, "material maps")
+        , mUnitTransformTable(device.getMakers(), slots, sTableUsage, "unit transforms")
+        , mNormals(device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK,
+              sTableUsage, "normals")
+        , mTangents(device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK,
+              sTableUsage, "tangents")
     {
         mInstanceTable.reserve(room.mPlacements);
         mMeshTable.ensure(VkDeviceSize{ room.mMeshes } * sizeof(Shaders::GpuMesh));
@@ -566,20 +567,20 @@ namespace Rtx
         // frame to the next, and a body's are what `SkinPass` computed into this copy ahead of this.
     }
 
-    void SceneBuffers::finishReads(const FrameSlot slot) const
+    void SceneBuffers::finishReads(CommandPool& pool, const FrameSlot slot) const
     {
-        mInstanceTable.finishReads(slot);
-        mMaterialTable.finishReads(slot);
-        mMaterialMapTable.finishReads(slot);
-        mUnitTransformTable.finishReads(slot);
+        mInstanceTable.finishReads(pool, slot);
+        mMaterialTable.finishReads(pool, slot);
+        mMaterialMapTable.finishReads(pool, slot);
+        mUnitTransformTable.finishReads(pool, slot);
 
         const Tables& tables = mTables.at(slot);
-        tables.mLights.get().waitIdle("a trace still reading a copy's lights");
-        tables.mLightCells.get().waitIdle("a trace still reading a copy's light cells");
-        tables.mLightList.get().waitIdle("a trace still reading a copy's light list");
-        tables.mEmitters.get().waitIdle("a trace still reading a copy's emitters");
-        tables.mSprites.get().waitIdle("a trace's bin still copying a copy's sprites");
-        tables.mPresences.get().waitIdle("a trace's bin still reading a copy's presences");
+        pool.awaitRead(tables.mLights.get().getReadStamp(), "a trace still reading a copy's lights");
+        pool.awaitRead(tables.mLightCells.get().getReadStamp(), "a trace still reading a copy's light cells");
+        pool.awaitRead(tables.mLightList.get().getReadStamp(), "a trace still reading a copy's light list");
+        pool.awaitRead(tables.mEmitters.get().getReadStamp(), "a trace still reading a copy's emitters");
+        pool.awaitRead(tables.mSprites.get().getReadStamp(), "a trace's bin still copying a copy's sprites");
+        pool.awaitRead(tables.mPresences.get().getReadStamp(), "a trace's bin still reading a copy's presences");
     }
 
     void SceneBuffers::describeTables(const FrameSlot slot, Shaders::GpuTables& into) const
@@ -610,12 +611,12 @@ namespace Rtx
     }
 
     SceneBuffers::Tables::Tables(const Device& device)
-        : mLights(device, BufferKind::HostWritten, sTableUsage, "lights")
-        , mLightCells(device, BufferKind::HostWritten, sTableUsage, "light cells")
-        , mLightList(device, BufferKind::HostWritten, sTableUsage, "light list")
-        , mSprites(device, BufferKind::HostWritten, sTableCopiedFromUsage, "sprites")
-        , mEmitters(device, BufferKind::HostWritten, sTableUsage, "emitters")
-        , mPresences(device, BufferKind::HostWritten, sTableUsage, "presences")
+        : mLights(device.getMakers(), BufferKind::HostWritten, sTableUsage, "lights")
+        , mLightCells(device.getMakers(), BufferKind::HostWritten, sTableUsage, "light cells")
+        , mLightList(device.getMakers(), BufferKind::HostWritten, sTableUsage, "light list")
+        , mSprites(device.getMakers(), BufferKind::HostWritten, sTableCopiedFromUsage, "sprites")
+        , mEmitters(device.getMakers(), BufferKind::HostWritten, sTableUsage, "emitters")
+        , mPresences(device.getMakers(), BufferKind::HostWritten, sTableUsage, "presences")
     {
     }
 

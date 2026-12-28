@@ -8,7 +8,7 @@
 #include <volk.h>
 
 #include <components/rtx/renderer/verticalsync.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
 
 #include "presentids.hpp"
 

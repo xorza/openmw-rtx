@@ -15,7 +15,7 @@
 #include <osg/Matrixf>
 
 #include <components/misc/hashstate.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/foldedshape.hpp>
@@ -425,7 +425,7 @@ namespace RtxTool
 
     /// The tables `digestParts` reads whole, held to having nothing between their fields: the bytes a record pads
     /// with are whatever the allocator left, so two identical runs would differ once, unrepeatably.
-    static_assert(sizeof(Rtx::Light) == 40, "Rtx::Light is read whole and must have no padding");
+    static_assert(sizeof(Rtx::Light) == 44, "Rtx::Light is read whole and must have no padding");
     static_assert(sizeof(Rtx::Sprite) == 56, "Rtx::Sprite is read whole and must have no padding");
     static_assert(sizeof(Rtx::SpriteEmitter) == 40, "Rtx::SpriteEmitter is read whole and must have no padding");
     static_assert(sizeof(Rtx::Shaders::GpuBone) == 48, "GpuBone is read whole and must have no padding");

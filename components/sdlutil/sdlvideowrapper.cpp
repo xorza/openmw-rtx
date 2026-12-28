@@ -74,6 +74,8 @@ namespace SDLUtil
         SDL_Window* window, std::int32_t width, std::int32_t height, Settings::WindowMode windowMode, bool windowBorder)
     {
         SDL_SetWindowFullscreen(window, false);
+        // The flags and the display are read below, and window systems leave fullscreen asynchronously.
+        SDL_SyncWindow(window);
 
         if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)
             SDL_RestoreWindow(window);
@@ -89,7 +91,11 @@ namespace SDLUtil
                 || !SDL_GetClosestFullscreenDisplayMode(
                     display, desktop->w, desktop->h, desktop->refresh_rate, true, &mode)
                 || !SDL_SetWindowFullscreenMode(window, &mode))
+            {
                 Log(Debug::Warning) << "No exclusive fullscreen mode at the desktop's: " << SDL_GetError();
+                // The window may still hold a mode of another display.
+                SDL_SetWindowFullscreenMode(window, nullptr);
+            }
             SDL_SetWindowFullscreen(window, true);
         }
         else if (windowMode == Settings::WindowMode::WindowedFullscreen)
@@ -101,6 +107,10 @@ namespace SDLUtil
         {
             SDL_SetWindowSize(window, width, height);
             SDL_SetWindowBordered(window, windowBorder);
+            // The window manager can make the window fullscreen by itself, which must not switch the display mode.
+            // If leaving fullscreen timed out above, a new mode would enter it again on X11.
+            if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == 0)
+                SDL_SetWindowFullscreenMode(window, nullptr);
 
             centerWindow(window);
         }

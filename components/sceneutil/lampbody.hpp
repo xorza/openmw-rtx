@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <typeinfo>
 
 #include <osg/CopyOp>
@@ -8,7 +9,9 @@
 #include <osg/Object>
 #include <osg/UserDataContainer>
 #include <osg/observer_ptr>
+#include <osg/ref_ptr>
 
+#include "lampglow.hpp"
 #include "lightmanager.hpp"
 
 namespace SceneUtil
@@ -26,14 +29,16 @@ namespace SceneUtil
     public:
         LampBody() = default;
 
-        explicit LampBody(LightSource& light)
+        LampBody(LightSource& light, const std::optional<float> glowRadius)
             : mLight(&light)
+            , mGlowRadius(glowRadius)
         {
         }
 
         LampBody(const LampBody& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
             : osg::Object(copy, copyop)
             , mLight(copy.mLight)
+            , mGlowRadius(copy.mGlowRadius)
         {
         }
         ~LampBody() override = default;
@@ -44,12 +49,13 @@ namespace SceneUtil
         /// Marks `group` as the model of `light`, in place of the marker of a light hung there before.
         static void mark(osg::Node& group, LightSource& light)
         {
+            const osg::ref_ptr<LampBody> marker = new LampBody(light, glowRadiusOf(group, anchorUnder(group, light)));
             osg::UserDataContainer& held = *group.getOrCreateUserDataContainer();
             const std::uint32_t at = indexIn(held);
             if (at < held.getNumUserObjects())
-                held.setUserObject(at, new LampBody(light));
+                held.setUserObject(at, marker);
             else
-                held.addUserObject(new LampBody(light));
+                held.addUserObject(marker);
         }
 
         /// The marker `node` carries, or null where it carries none.
@@ -69,6 +75,9 @@ namespace SceneUtil
         /// before its model leaves a marker naming nothing.
         const LightSource* getLight() const { return mLight.get(); }
 
+        /// `glowRadiusOf` the model, measured where the light was hung.
+        std::optional<float> getGlowRadius() const { return mGlowRadius; }
+
     private:
         /// Where among `held`'s user objects the marker is, or their count where it is none of them.
         /// An exact type test, as `StableIdentity::find` makes for the same reason.
@@ -85,5 +94,6 @@ namespace SceneUtil
         }
 
         osg::observer_ptr<LightSource> mLight;
+        std::optional<float> mGlowRadius;
     };
 }

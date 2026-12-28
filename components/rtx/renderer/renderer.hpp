@@ -15,7 +15,8 @@
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
@@ -29,7 +30,6 @@
 #include "picturerenderer.hpp"
 #include "rendereroptions.hpp"
 #include "scenestats.hpp"
-#include "slot.hpp"
 #include "verticalsync.hpp"
 
 namespace Rtx
@@ -199,6 +199,9 @@ namespace Rtx
         /// Multi-line report, a newline between lines and none after the last: the device and what it can
         /// trace with.
         virtual std::string describeDevice() const = 0;
+
+        /// The card and its driver on one line, which a record of the renderer's figures is told apart by.
+        virtual std::string describeCard() const = 0;
 
         /// Which card the renderer runs on, for an instrument that reads that card's clock.
         virtual CardAddress getCardAddress() const = 0;

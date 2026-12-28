@@ -39,13 +39,16 @@ namespace Rtx
         const std::filesystem::path sRoot{ OPENMW_PROJECT_SOURCE_DIR };
         const std::filesystem::path sCore = sRoot / "components" / "rtx";
         const std::filesystem::path sBackend = sRoot / "components" / "rtxvulkan";
+        const std::filesystem::path sSky = sRoot / "components" / "sky";
+        const std::filesystem::path sDlss = sRoot / "components" / "dlss";
         const std::filesystem::path sTests = sRoot / "apps" / "components_tests";
+        const std::filesystem::path sGameSide = sRoot / "apps" / "openmw" / "mwrender" / "rtx";
+        const std::filesystem::path sHarness = sRoot / "apps" / "rtxtool";
 
         /// The fork's own code, which the conventions the rules hold are written for: upstream's is not
         /// brought in line with them.
         const std::vector<std::filesystem::path> sForkCode{ sCore, sBackend, sRoot / "components" / "myguirtx",
-            sRoot / "components" / "contentstore", sRoot / "apps" / "openmw" / "mwrender" / "rtx",
-            sRoot / "apps" / "rtxtool", sRoot / "apps" / "rtxbuild" };
+            sRoot / "components" / "contentstore", sGameSide, sHarness, sRoot / "apps" / "rtxbuild" };
 
         bool isWordChar(const char c)
         {
@@ -301,15 +304,15 @@ namespace Rtx
         }
 
         const std::array sLineRules{
-            /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `owned.hpp` is "the one place
-            /// `vkDestroyX(device, handle, allocator)` is spelled"; a class that spells it itself pays a destructor,
+            /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `handled.hpp` is the one place
+            /// `vkDestroyX(device, handle, allocator)` is spelled; a class that spells it itself pays a destructor,
             /// a null check and a `const Device&` member. A loaded destroyer (`mDestroyX`) is matched too. The
             /// surface takes the instance, which `Owned` has no parent of, and ends through a loaded entry point.
             LineRule{ .mName = "everyDeviceParentedVulkanHandleIsHeldByOwned",
                 .mPlaces = { sBackend },
                 .mMatch = destroyCallOn,
                 .mExample = "vkDestroyBuffer(device, buffer, nullptr);",
-                .mAllowedFiles = { "owned.hpp" },
+                .mAllowedFiles = { "handled.hpp" },
                 .mAllowedNames = { "mDestroySurface" },
                 .mFix = "hold it as Owned<Handle, vkDestroyX> and delete the destructor" },
             /// **A handle ended at once is held by `Rtx::Immediate` only where the graveyard cannot outlive it.**
@@ -330,8 +333,8 @@ namespace Rtx
                 .mPlaces = { sBackend },
                 .mMatch = [](std::string_view code) { return spelled(code, "checkVkWithoutDevice("); },
                 .mExample = "checkVkWithoutDevice(vkQueueWaitIdle(queue), \"wait\");",
-                .mAllowedFiles = { "result.hpp", "result.cpp", "owned.hpp", "instance.cpp", "physicaldevice.cpp",
-                    "device.cpp", "surface.cpp", "zonecounters.cpp" },
+                .mAllowedFiles = { "result.hpp", "result.cpp", "handled.hpp", "instance.cpp", "physicaldevice.cpp",
+                    "logicaldevice.cpp", "surface.cpp", "zonecounters.cpp" },
                 .mFix = "hand `checkVk` the device, whose loss it would otherwise throw rather than report" },
             /// **A scene slot a renderer hands out is held by `Rtx::ViewScene`**, which gives it back. A take in a
             /// constructor and a drop in a destructor are two classes and a throw apart: a constructor that unwinds
@@ -612,116 +615,123 @@ namespace Rtx
             EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
         }
 
-        /// One library's or program's folders in the order they may include each other, or those of one of its
-        /// folders: a folder includes only the folders before it, and a folder inside one of them is a part of it,
-        /// which the two may both reach into unless an order of its own says otherwise. `""` is a file straight
-        /// under the root, which the tree spells from the source root.
-        struct FolderOrder
+        /// A library of the ray tracer: its target, its folder from the tree's root, and the targets it depends on.
+        struct Library
         {
-            std::string_view mRoot;
-            std::vector<std::string_view> mOrder;
+            std::string mTarget;
+            std::string mFolder;
+            std::vector<std::string> mDepends;
         };
 
-        const std::array<FolderOrder, 8> sFolderOrders{
-            FolderOrder{ "components/rtx",
-                { "shaders", "common", "image", "scene", "preprocess", "frame", "world", "renderer", "mirror",
-                    "prepare", "environment", "view", "tables" } },
-            FolderOrder{ "components/rtxvulkan",
-                { "shaders", "spirv", "device", "pipeline", "frame", "texture", "scene", "denoise", "trace", "upscale",
-                    "present", "display", "gui", "" } },
-            FolderOrder{ "components/myguirtx", { "" } },
-            FolderOrder{ "components/contentstore", { "" } },
-            FolderOrder{ "apps/openmw/mwrender/rtx", { "" } },
-            FolderOrder{ "apps/rtxtool", { "instruments", "model", "" } },
-            FolderOrder{ "apps/rtxbuild", { "" } },
-            // The cell ring by the thread that owns a file: the reader's, the hand-over, the frame's.
-            FolderOrder{ "components/rtx/mirror/cells", { "read", "supply", "" } },
-        };
-
-        /// A folder and one it includes nothing of, where no order says so: the two stand in one layer, or the
-        /// second is another program's.
-        struct Fence
+        /// The graph as CMake wrote it (`cmake/RtxLibraries.cmake`), a line a library: its target, its folder, its
+        /// archive, and what it depends on. Without the ones that name no folder, whose includes nothing here holds.
+        std::vector<Library> readLibraries()
         {
-            std::string_view mFolder;
-            std::string_view mNever;
-            std::string_view mWhy;
-        };
-
-        constexpr std::array<Fence, 3> sFences{
-            Fence{ "components/rtx/mirror/templates", "components/rtx/mirror/cells/",
-                "a model's template is read with no world around it" },
-            Fence{ "components/rtx/prepare", "components/rtx/mirror/cells/",
-                "the loading screen's walk reads templates and no cell" },
-            Fence{ "apps/rtxtool/instruments", "apps/openmw/", "an instrument knows no world" },
-        };
-
-        /// **The backend reaches into the core up to the renderer and no further**: what the core makes after
-        /// it — the walk of the game's graph, the content's preparation, the sky read from the content, the
-        /// pictures away from the eye — is the game side's, and a backend is handed what they made.
-        constexpr std::string_view sBackendReachesUpTo = "renderer";
-
-        /// The folder under an order's root that a path stands in: the first of its names, or
-        /// `""` for a file straight under the root.
-        std::string topFolderOf(const std::filesystem::path& relative)
-        {
-            const auto first = relative.begin();
-            return std::next(first) == relative.end() ? std::string() : first->string();
+            std::vector<Library> libraries;
+            std::ifstream in{ std::filesystem::path(OPENMW_RTX_LIBRARIES) };
+            for (std::string line; std::getline(in, line);)
+            {
+                std::vector<std::string> fields;
+                std::istringstream split(line);
+                for (std::string field; std::getline(split, field, ';');)
+                    fields.push_back(field);
+                if (fields.size() < 2 || fields[1].empty())
+                    continue;
+                libraries.push_back(Library{ .mTarget = fields[0],
+                    .mFolder = fields[1],
+                    .mDepends = std::vector<std::string>(
+                        fields.begin() + std::min<std::ptrdiff_t>(3, std::ssize(fields)), fields.end()) });
+            }
+            return libraries;
         }
 
-        const FolderOrder& orderOf(const std::string_view root)
+        /// The library a file or header at `path`, from the tree's root, is of: the one of the innermost folder
+        /// around it. Null in no library's.
+        const Library* libraryOf(const std::vector<Library>& libraries, const std::string_view path)
         {
-            const auto found = std::ranges::find(sFolderOrders, root, &FolderOrder::mRoot);
-            EXPECT_NE(found, sFolderOrders.end()) << root;
-            return *found;
+            const Library* innermost = nullptr;
+            for (const Library& library : libraries)
+                if (path.starts_with(library.mFolder + '/')
+                    && (innermost == nullptr || library.mFolder.size() > innermost->mFolder.size()))
+                    innermost = &library;
+            return innermost;
         }
 
-        std::optional<std::size_t> rankIn(const FolderOrder& order, const std::string_view folder)
+        bool isCpp(const std::filesystem::path& file)
         {
-            const auto at = std::ranges::find(order.mOrder, folder);
-            if (at == order.mOrder.end())
-                return std::nullopt;
-            return static_cast<std::size_t>(at - order.mOrder.begin());
+            // The headers GLSL reads as well are `.h`, and include across folders as any header does.
+            return file.extension() == ".cpp" || file.extension() == ".hpp" || file.extension() == ".h";
         }
 
-        /// **A folder includes only the folders before it**, which is what the folders are: a layer
-        /// each, so that what a file may reach is read off where it stands. A quoted include names a
-        /// header of the file's own folder, and any other is spelled from the root, so the direction
-        /// is read off every line that crosses a folder. Every folder an order names stands in its
-        /// root, and the backend reaches into the core no further than `sBackendReachesUpTo`.
-        TEST_F(RtxSourceTreeTest, everyFolderIncludesOnlyTheFoldersBeforeIt)
+        /// **A library includes only from the libraries it names, and names only those it includes from**, so what a
+        /// file may reach is read off the one list of its folder, and the list says what is so. As `gn check` holds a
+        /// target to its `deps`; the linker holds none of it (`cmake/RtxLibraries.cmake`).
+        TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse)
         {
-            const FolderOrder& core = orderOf("components/rtx");
-            const std::optional<std::size_t> coreReach = rankIn(core, sBackendReachesUpTo);
-            ASSERT_TRUE(coreReach.has_value());
+            const std::vector<Library> libraries = readLibraries();
+            ASSERT_FALSE(libraries.empty()) << "the build wrote no `rtxlibraries.txt`";
 
             std::vector<std::string> found;
-            for (const FolderOrder& order : sFolderOrders)
-            {
-                const std::filesystem::path root = sRoot / order.mRoot;
-                const std::string rooted = std::string(order.mRoot) + '/';
-
-                std::set<std::string, std::less<>> met;
+            std::map<const Library*, std::set<std::string, std::less<>>> used;
+            for (const std::filesystem::path& root : { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss,
+                     sRoot / "apps" / "openmw", sHarness })
                 for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
-                    const std::string folder = topFolderOf(file.lexically_relative(root));
-                    met.insert(folder);
-                    // The headers GLSL reads as well are `.h`, and include across folders as any header does.
-                    if (file.extension() != ".cpp" && file.extension() != ".hpp" && file.extension() != ".h")
-                        continue;
-
                     const std::string relative = genericName(file.lexically_relative(sRoot));
-                    const std::optional<std::size_t> from = rankIn(order, folder);
-                    if (!from.has_value())
+                    // The game's `main` is of its program, which ties the libraries, and not of the library beside it.
+                    if (!isCpp(file) || relative == "apps/openmw/main.cpp")
+                        continue;
+                    const Library* const from = libraryOf(libraries, relative);
+                    if (from == nullptr)
                     {
-                        found.push_back(relative + ": its folder is in no order — name it in `sFolderOrders`");
+                        found.push_back(relative + ": its folder is no library's");
                         continue;
                     }
 
                     for (const std::string& line : sTree->linesOf(file))
                     {
                         const std::optional<Included> included = includedBy(line);
+                        if (!included.has_value() || included->mQuoted)
+                            continue;
+                        const Library* const to = libraryOf(libraries, included->mPath);
+                        if (to == nullptr || to == from)
+                            continue;
+                        used[from].insert(to->mTarget);
+                        if (std::ranges::find(from->mDepends, to->mTarget) == from->mDepends.end())
+                            found.push_back(std::format("{}: <{}> is of {}, which {} does not depend on", relative,
+                                included->mPath, to->mTarget, from->mTarget));
+                    }
+                }
+
+            for (const Library& library : libraries)
+                for (const std::string& named : library.mDepends)
+                    if (std::ranges::find(libraries, named, &Library::mTarget) != libraries.end()
+                        && !used[&library].contains(named))
+                        found.push_back(library.mTarget + ": depends on " + named + ", which it includes nothing from");
+
+            EXPECT_TRUE(found.empty()) << joined(found);
+        }
+
+        /// **A quoted include names a header of the file's own folder and any other is spelled from the root**, so
+        /// the direction is read off every line that crosses a folder. And nothing under `components/` includes a
+        /// program's header.
+        TEST_F(RtxSourceTreeTest, anIncludeIsQuotedInItsOwnFolderAndSpelledFromTheRootOutsideIt)
+        {
+            std::vector<std::string> found;
+            std::size_t includes = 0;
+            for (const std::filesystem::path& root : sForkCode)
+                for (const std::filesystem::path& file : sTree->filesUnder(root))
+                {
+                    if (!isCpp(file))
+                        continue;
+                    const std::string relative = genericName(file.lexically_relative(sRoot));
+                    const std::string folder = genericName(file.parent_path().lexically_relative(sRoot));
+                    for (const std::string& line : sTree->linesOf(file))
+                    {
+                        const std::optional<Included> included = includedBy(line);
                         if (!included.has_value())
                             continue;
+                        ++includes;
 
                         if (included->mQuoted)
                         {
@@ -729,129 +739,17 @@ namespace Rtx
                                 || !std::filesystem::exists(file.parent_path() / included->mPath))
                                 found.push_back(relative + ": \"" + included->mPath
                                     + "\" is not in its own folder — spell it from the root");
-                            continue;
                         }
-
-                        if (order.mRoot.starts_with("components/") && included->mPath.starts_with("apps/"))
-                        {
+                        else if (relative.starts_with("components/") && included->mPath.starts_with("apps/"))
                             found.push_back(relative + ": <" + included->mPath + "> is the game's or a program's");
-                            continue;
-                        }
-
-                        if (order.mRoot == "components/rtxvulkan" && included->mPath.starts_with("components/rtx/"))
-                        {
-                            const std::string target = topFolderOf(included->mPath.substr(core.mRoot.size() + 1));
-                            const std::optional<std::size_t> to = rankIn(core, target);
-                            if (!to.has_value() || *to > *coreReach)
-                                found.push_back(relative + ": <" + included->mPath + "> is past the core's `"
-                                    + std::string(sBackendReachesUpTo) + "/`, which the backend reaches no further");
-                            continue;
-                        }
-
-                        if (!included->mPath.starts_with(rooted))
-                            continue;
-
-                        if (std::filesystem::path(included->mPath).parent_path()
-                            == file.parent_path().lexically_relative(sRoot))
+                        else if (genericName(std::filesystem::path(included->mPath).parent_path()) == folder)
                             found.push_back(relative + ": <" + included->mPath
                                 + "> is in its own folder — quote it among the folder's own");
-
-                        const std::string target = topFolderOf(included->mPath.substr(rooted.size()));
-                        const std::optional<std::size_t> to = rankIn(order, target);
-                        if (!to.has_value())
-                            found.push_back(relative + ": <" + included->mPath + "> is in no folder of the order");
-                        else if (target != folder && *to > *from)
-                            found.push_back(std::format(
-                                "{}: <{}> comes after `{}/` — move the file where what it includes allows, or split it",
-                                relative, included->mPath, folder));
                     }
                 }
 
-                for (const std::string_view folder : order.mOrder)
-                    if (!met.contains(folder))
-                        found.push_back(std::string(order.mRoot) + ": `" + std::string(folder)
-                            + "` is in the order and holds no file — drop it");
-            }
-
-            // A folder under an order of its own is walked by its library's too, and a line both refuse is said once.
-            std::ranges::sort(found);
-            found.erase(std::ranges::unique(found).begin(), found.end());
+            EXPECT_GT(includes, 0u);
             EXPECT_TRUE(found.empty()) << joined(found);
-        }
-
-        /// **A fenced folder includes nothing past its fence** (`sFences`): what the folders' order cannot say,
-        /// since a folder beside another in one layer may include it. Read off the lines of the folder's own
-        /// files, as the order is.
-        TEST_F(RtxSourceTreeTest, aFencedFolderIncludesNothingPastItsFence)
-        {
-            std::vector<std::string> found;
-            for (const Fence& fence : sFences)
-            {
-                std::size_t includes = 0;
-                for (const std::filesystem::path& file : sTree->filesUnder(sRoot / fence.mFolder))
-                    for (const std::string& line : sTree->linesOf(file))
-                    {
-                        const std::optional<Included> included = includedBy(line);
-                        if (!included.has_value())
-                            continue;
-                        ++includes;
-                        if (!included->mQuoted && included->mPath.starts_with(fence.mNever))
-                            found.push_back(std::format("{}: <{}> — {}", genericName(file.lexically_relative(sRoot)),
-                                included->mPath, fence.mWhy));
-                    }
-                EXPECT_GT(includes, 0u) << fence.mFolder << " includes nothing, so its fence matches nothing";
-            }
-
-            EXPECT_TRUE(found.empty()) << joined(found);
-        }
-
-        /// The folders a `docs/architecture.md` table names, in its order: the first column of each row of the
-        /// `table`th table whose header's first cell is `folder`, each name's backticks and trailing slash off.
-        std::vector<std::string> documentedFolders(SourceTree& tree, const std::size_t table)
-        {
-            std::vector<std::string> folders;
-            std::size_t met = 0;
-            bool inside = false;
-            for (const std::string& line : tree.linesOf(sRoot / "docs" / "architecture.md"))
-            {
-                if (!line.starts_with('|'))
-                {
-                    inside = false;
-                    continue;
-                }
-                const std::size_t cellEnd = line.find('|', 1);
-                std::string cell = line.substr(1, cellEnd == std::string::npos ? std::string::npos : cellEnd - 1);
-                cell.erase(0, skipSpace(cell, 0));
-                while (!cell.empty() && std::isspace(static_cast<std::uint8_t>(cell.back())))
-                    cell.pop_back();
-                if (cell == "folder")
-                {
-                    inside = met++ == table;
-                    continue;
-                }
-                if (!inside || cell.size() < 3 || cell.front() != '`')
-                    continue;
-                std::string name = cell.substr(1, cell.find('`', 1) - 1);
-                if (name.ends_with('/'))
-                    name.pop_back();
-                folders.push_back(name);
-            }
-            return folders;
-        }
-
-        /// **`docs/architecture.md` lists the core's and the backend's folders in the order this test holds**, its
-        /// first two folder tables, every folder but the backend's root: a reader meets the layers there first.
-        TEST_F(RtxSourceTreeTest, theArchitectureListsTheFoldersInTheirOrder)
-        {
-            for (std::size_t table = 0; table < 2; ++table)
-            {
-                const FolderOrder& order = sFolderOrders[table];
-                std::vector<std::string> owed;
-                for (const std::string_view folder : order.mOrder)
-                    if (!folder.empty())
-                        owed.emplace_back(folder);
-                EXPECT_EQ(documentedFolders(*sTree, table), owed) << order.mRoot;
-            }
         }
 
         /// **A header both languages read stands with the C++ that reads it.** The core's shader
@@ -964,37 +862,47 @@ namespace Rtx
             return files;
         }
 
-        /// **Every file of the core and of the backend is named in its folder's CMake file**: an entry shader left out
+        /// **Every file of the ray tracer's libraries is named in its folder's CMake file**: an entry shader left out
         /// of `RTX_SHADERS` is never built and fails only when a pass asks for it, and a header left out of its
-        /// layer's file set is one no IDE lists and no install carries. Named from the folder, which is how every
-        /// list there spells it; the CMake file, the linter's and a document are files of no list.
+        /// layer's file set is one no IDE lists and no install carries. A folder with no CMake file of its own is the
+        /// nearest one's above it, and a file is named from there, which is how every list spells it; the CMake file,
+        /// the linter's and a document are files of no list.
         TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile)
         {
-            std::vector<std::string> found;
-            for (const std::filesystem::path& folder : { sCore, sBackend })
-            {
-                std::set<std::string, std::less<>> named;
-                for (const std::string& line : sTree->linesOf(folder / "CMakeLists.txt"))
-                {
-                    constexpr std::string_view between = " \t()\"";
-                    for (std::size_t at = line.find_first_not_of(between); at != std::string::npos;)
+            std::map<std::filesystem::path, std::set<std::string, std::less<>>> lists;
+            const auto namedIn = [&](const std::filesystem::path& list) -> const std::set<std::string, std::less<>>& {
+                const auto [at, added] = lists.try_emplace(list);
+                if (added)
+                    for (const std::string& line : sTree->linesOf(list))
                     {
-                        const std::size_t end = line.find_first_of(between, at);
-                        named.insert(line.substr(at, end == std::string::npos ? std::string::npos : end - at));
-                        at = end == std::string::npos ? end : line.find_first_not_of(between, end);
+                        constexpr std::string_view between = " \t()\"";
+                        for (std::size_t from = line.find_first_not_of(between); from != std::string::npos;)
+                        {
+                            const std::size_t end = line.find_first_of(between, from);
+                            at->second.insert(line.substr(from, end == std::string::npos ? end : end - from));
+                            from = end == std::string::npos ? end : line.find_first_not_of(between, end);
+                        }
                     }
-                }
+                return at->second;
+            };
 
-                const std::string list = genericName((folder / "CMakeLists.txt").lexically_relative(sRoot));
-                ASSERT_FALSE(named.empty()) << list << " names no file";
-                for (const std::filesystem::path& file : sTree->filesUnder(folder))
+            std::vector<std::string> found;
+            for (const std::filesystem::path& root :
+                { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sGameSide, sHarness })
+            {
+                ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
+                for (const std::filesystem::path& file : sTree->filesUnder(root))
                 {
                     const std::string name = genericName(file.filename());
                     if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md")
                         continue;
+                    std::filesystem::path folder = file.parent_path();
+                    while (!std::filesystem::exists(folder / "CMakeLists.txt"))
+                        folder = folder.parent_path();
                     const std::string relative = genericName(file.lexically_relative(folder));
-                    if (!named.contains(relative))
-                        found.push_back(std::format("{} is named in no list of {}", relative, list));
+                    if (!namedIn(folder / "CMakeLists.txt").contains(relative))
+                        found.push_back(std::format("{} is named in no list of {}", relative,
+                            genericName((folder / "CMakeLists.txt").lexically_relative(sRoot))));
                 }
             }
 
@@ -1044,7 +952,7 @@ namespace Rtx
 
             const std::vector<std::filesystem::path> host = listedIn(*sTree, "components-tests");
             ASSERT_FALSE(host.empty()) << "tests.cmake lists no files of components-tests: the target was renamed";
-            for (const std::string_view list : { "components-tests", "RTX_TEST_SUPPORT", "RTX_TEST_SUPPORT_HEADERS" })
+            for (const std::string_view list : { "components-tests", "openmw-test-support" })
                 for (const std::filesystem::path& file : listedIn(*sTree, list))
                     if (reachesDevice(file))
                         found.push_back(Files::pathToUnicodeString(file.filename())

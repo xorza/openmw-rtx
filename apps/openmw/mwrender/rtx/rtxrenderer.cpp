@@ -34,6 +34,17 @@
 #include <apps/openmw/mwrender/ground.hpp>
 #include <apps/openmw/mwrender/mapoverlay.hpp>
 #include <apps/openmw/mwrender/offscreenview.hpp>
+#include <apps/openmw/mwrender/rtx/content/contentmodels.hpp>
+#include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
+#include <apps/openmw/mwrender/rtx/content/storepreparation.hpp>
+#include <apps/openmw/mwrender/rtx/frame/screenwait.hpp>
+#include <apps/openmw/mwrender/rtx/frame/standwait.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/view/tracedoverlay.hpp>
+#include <apps/openmw/mwrender/rtx/view/tracedview.hpp>
+#include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedground.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
@@ -59,12 +70,13 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/common/clock.hpp>
 #include <components/rtx/common/jobprogress.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
-#include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/mirror/modelderivation.hpp>
-#include <components/rtx/mirror/poseupdate.hpp>
+#include <components/rtx/mirror/reading/modelderivation.hpp>
+#include <components/rtx/mirror/walk/poseupdate.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
 #include <components/rtx/preprocess/texturehands.hpp>
@@ -75,7 +87,6 @@
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/renderer/sceneuploader.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
@@ -87,18 +98,7 @@
 #include <components/shader/automaps.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "classmasks.hpp"
-#include "contentmodels.hpp"
-#include "keptsources.hpp"
-#include "rtxsettings.hpp"
 #include "rtxsupport.hpp"
-#include "screenwait.hpp"
-#include "standwait.hpp"
-#include "storepreparation.hpp"
-#include "tracedground.hpp"
-#include "tracedoverlay.hpp"
-#include "tracedview.hpp"
-#include "worldmirror.hpp"
 
 namespace MWRender
 {
@@ -134,7 +134,8 @@ namespace MWRender
         , mUpdateVisitor(new Rtx::PoseUpdate)
         , mStartTick(osg::Timer::instance()->tick())
         , mContent(setup.mContentStore, std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2))
-        , mMirror(setup.mMirror, mContent.getStore(), mSceneIdentities)
+        , mSettings(setup.mRun.mProfile.mUpscale)
+        , mMirror(setup.mMirror, mContent.getStore(), mSceneIdentities, mWalkContext)
     {
         // **Made here, because there is no viewer to make them.** Every renderer needs the four and
         // one built on `osgViewer` gets them already wired together.
@@ -203,7 +204,6 @@ namespace MWRender
 
         mRenderer = createBackend(setup.mBackend, options);
         mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
-        mUpscale = setup.mRun.mProfile.mUpscale;
 
         Log(Debug::Info) << "Ray tracing device\n" << mRenderer->describeDevice();
 
@@ -245,7 +245,7 @@ namespace MWRender
 
         // Failures are counted and said once here, not each logged: a drop is a store that missed what it
         // would have kept.
-        Log(Debug::Info) << "Frame times of the session: " << Rtx::describe(mSessionTimes.summarise());
+        Log(Debug::Info) << "Frame times of the session: " << Rtx::describe(mTimes.summariseSession());
 
         // What the session came to, where the log otherwise holds the scene only as the first world built it.
         const Rtx::SceneStats scene = mRenderer->getSceneStats();
@@ -418,7 +418,7 @@ namespace MWRender
 
         // The sky's sheets into the mirror's scene, once: they are drawn by rays that reach
         // nothing, so nothing the walk finds would keep their slots.
-        mSky.attach(mMirror.getScene(), *getResources().getSceneManager(), mMirror.getWalkContext().mContent);
+        mSky.attach(mMirror.getScene(), *getResources().getSceneManager(), mWalkContext.mContent);
     }
 
     void RtxRenderer::adoptTraversalRoot(osg::Group& root) noexcept
@@ -502,6 +502,21 @@ namespace MWRender
         return Rtx::since(began, std::chrono::steady_clock::now());
     }
 
+    RtxRenderer::Arrivals RtxRenderer::arrivalsOfRun() const
+    {
+        return mMirror.getRing().isSettled() ? Arrivals::Awaited : Arrivals::AsTheyCome;
+    }
+
+    void RtxRenderer::openResidency(const Arrivals arrivals, const std::chrono::duration<double> step)
+    {
+        if (arrivals == Arrivals::Awaited)
+        {
+            mContent.getHands().flush();
+            mRenderer->awaitBlocks();
+        }
+        mResidency->openFrame(*mRenderer, mContent.getHands(), step);
+    }
+
     void RtxRenderer::drawViewsAtStop()
     {
         mPhase.expect(Phase::Run);
@@ -511,10 +526,8 @@ namespace MWRender
         // arrives and stands before the redraw that reads it, as a frame would bring it.
         for (std::uint32_t drawn = 0; drawn < sStopDrawsMost && mViews.hasDeferred(); ++drawn)
         {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
             // No step: a stop holds the clock, and what a picture's readers stopped asking is not taken under it.
-            mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>::zero());
+            openResidency(Arrivals::Awaited, std::chrono::duration<double>::zero());
             mViews.draw(sWorldViewsPerFrame, getFrameStamp(), mMirror.getRing(), mPictureReleases);
             mMirror.release(mPictureReleases);
             mResidency->closeFrame(*mRenderer);
@@ -527,7 +540,7 @@ namespace MWRender
         // through its own exits, and a hook that presented from inside one presented it twice.
         mPhase.step(Phase::Gui, Phase::Between);
         fitWindow();
-        mLedger.addInterfacePresent(present(PresentOf::Interface).mTook);
+        mTimes.addInterfacePresent(present(PresentOf::Interface).mTook);
     }
 
     void RtxRenderer::fitWindow()
@@ -565,7 +578,7 @@ namespace MWRender
     void RtxRenderer::leaveWorldFrame(const Rtx::FrameSpend& spent)
     {
         const Presented presented = present(PresentOf::World);
-        mLedger.leave(presented.mEnded, presented.mTook, spent);
+        mTimes.leave(presented.mEnded, presented.mTook, spent);
     }
 
     void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listener& listener)
@@ -670,7 +683,7 @@ namespace MWRender
         // behind it extends every one, which it would wait out.
         const bool near = mSetup.mStandsAtChange == Rtx::HoldTier::Near;
         FrameReport report;
-        const auto missingOf = [&] { return near ? report.mResidency.mMissingNear : report.mResidency.mMissingShown; };
+        const auto missingOf = [&] { return near ? report.mUpload.mLack.mNear : report.mUpload.mLack.mShown; };
         const auto cover = [&] {
             advance(getFrameStamp().getSimulationTime());
             report = FrameReport{};
@@ -681,7 +694,7 @@ namespace MWRender
                     .mArriving = !near && report.mUpload.mKind != Rtx::SceneUpload::Kind::Placed },
                 .mNearLack
                 = { .mCellsToStand = near ? report.mCellsToShow : mMirror.getRing().getCellsToShow(Rtx::HoldTier::Near),
-                    .mMissing = report.mResidency.mMissingNear },
+                    .mMissing = report.mUpload.mLack.mNear },
             };
         };
 
@@ -741,13 +754,7 @@ namespace MWRender
     {
         mPhase.step(Phase::Walking, Phase::Between);
 
-        // As a frame opens residency's: a settled run waits for every texel and block asked.
-        if (mMirror.getRing().isSettled())
-        {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
-        }
-        mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>(getLoopClock().getStep()));
+        openResidency(arrivalsOfRun(), std::chrono::duration<double>(getLoopClock().getStep()));
         mWalked.mFound = mMirror.mirror(frame, view);
 
         mPhase.step(Phase::Placing, Phase::Walking);
@@ -804,8 +811,8 @@ namespace MWRender
                 .mResidency = *mResidency,
                 .mFeed = mContent.getHands(),
                 .mIdentities = mSceneIdentities,
-                .mWalks = mMirror.getWalkContext() },
-            mViews, *mGui);
+                .mWalks = mWalkContext },
+            mViews.getRegister(), *mGui);
     }
 
     std::unique_ptr<OffscreenView> RtxRenderer::createWorldView(const OffscreenViewSpec& spec) noexcept
@@ -824,13 +831,13 @@ namespace MWRender
     {
         expectGameCall();
         assert(mGui != nullptr && "an overlay before the interface was made");
-        return std::make_unique<TracedOverlay>(spec, mViews, *mGui);
+        return std::make_unique<TracedOverlay>(spec, mViews.getRegister(), *mGui);
     }
 
     void RtxRenderer::setVSync(SDLUtil::VSyncMode mode) noexcept
     {
         expectGameCall();
-        mPending.mVerticalSync = verticalSyncOf(mode);
+        mSettings.setVerticalSync(verticalSyncOf(mode));
     }
 
     void RtxRenderer::awaitPresented() noexcept
@@ -868,54 +875,17 @@ namespace MWRender
     void RtxRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed) noexcept
     {
         expectGameCall();
-        const bool upscale = changed.contains({ "RTX", "upscale" });
-        const bool indirect = changed.contains({ "RTX", "indirect lighting" });
-        const bool bounceRays = changed.contains({ "RTX", "bounce rays" });
-        const bool reach
-            = changed.contains({ "RTX", "distant land cells" }) || changed.contains({ "Camera", "viewing distance" });
-        const bool anisotropy = changed.contains({ "General", "anisotropy" });
-        const bool gamma = changed.contains({ "Video", "gamma" });
-        if (!upscale && !indirect && !bounceRays && !reach && !anisotropy && !gamma)
-            return;
         const Crash::NoteScope noted("applying the settings the menu changed");
 
         // **The registry's sanitizers hold every value the derivation refuses**, a harness's line's to break
         // (`RtxSettingsTest`), so a refusal here is a broken contract and ends the process through `noexcept`.
         const RtxSettings settings = RtxSettings::derive(RtxSettingValues::fromRegistry());
 
-        // **A mode moves under the upscaler the renderer was made with**, and waits under none: the upscaler
-        // the menu now names is the next start's.
-        if (upscale && mRenderer->getProfile().mUpscaler != Rtx::UpscalerChoice::Off)
-            mUpscale = settings.mUpscale;
-
         // The ring, the air and the map follow the reach while the game runs. Handed over here and never
         // read by a frame, so every part of a frame stands in one world.
-        if (reach)
-            mMirror.setReach(settings.mMirror.mReach);
-
-        if (anisotropy)
-            mPending.mAnisotropy = settings.mAnisotropy;
-        if (gamma)
-            mPending.mGamma = settings.mGamma;
-        if (indirect)
-            mPending.mIndirectLighting = settings.mIndirectLighting;
-        if (bounceRays)
-            mPending.mBounceRays = settings.mBounceRays;
-
-        // **Said as the run line says them**, so the frame times after it read against what drew them. The light
-        // whole where either of its settings moved: a count of bounce rays traces nothing with the light off.
-        std::string changes;
-        const auto add = [&changes](const std::string& change) { changes += (changes.empty() ? "" : ", ") + change; };
-        if (indirect || bounceRays)
-            add(describeIndirectLight(settings.mIndirectLighting, settings.mBounceRays));
-        if (reach)
-            add(describeReach(settings.mMirror.mReach));
-        if (anisotropy)
-            add(describeAnisotropy(settings.mAnisotropy));
-        if (gamma)
-            add(describeGamma(settings.mGamma));
-        if (!changes.empty())
-            Log(Debug::Info) << "Ray tracing settings changed: " << changes;
+        if (const std::optional<Rtx::LandReach> reach
+            = mSettings.take(changed, settings, mRenderer->getProfile().mUpscaler))
+            mMirror.setReach(*reach);
     }
 
     MyGUI::ITexture& RtxRenderer::freezeFrame() noexcept
@@ -941,14 +911,9 @@ namespace MWRender
 
     void RtxRenderer::closeStretch()
     {
-        // How the stretch the cut ends ran, which a player's report reads beside where it went. **A stretch that
-        // tells nothing of itself is not said** (`Summary::tellsOfItself`): a cut with no frame since the last, as a
-        // rest is told as the clock's skip and again as the hour's jump, and a run of cuts a few frames apart, whose
-        // lines filled a log with medians. Its frames are the session's all the same.
-        const Rtx::FrameTimeHistogram::Summary stretch = mStretchTimes.summarise();
-        mStretchTimes.clear();
-        if (stretch.tellsOfItself())
-            Log(Debug::Info) << "Frame times since the last cut: " << Rtx::describe(stretch);
+        // Which a player's report reads beside where it went.
+        if (const std::optional<Rtx::FrameTimeHistogram::Summary> stretch = mTimes.closeStretch())
+            Log(Debug::Info) << "Frame times since the last cut: " << Rtx::describe(*stretch);
     }
 
     void RtxRenderer::notifyCut() noexcept
@@ -984,16 +949,8 @@ namespace MWRender
         // of the first traced frame after it reporting the whole gap.
         const std::chrono::steady_clock::time_point arrived = std::chrono::steady_clock::now();
         report.mArrived = arrived;
-        const FrameLedger::Arrival arrival = mLedger.arrive(arrived, aside, getLastHold());
+        const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), frame.mPaused);
         report.mSpend = arrival.mSpend;
-
-        // The span the arrival closes is the frame before's work with this frame's update, which is where a
-        // hitch is read: a cell's placement shows in the frame that placed it, not in the one after.
-        if (arrival.mClosed.has_value() && !frame.mPaused)
-        {
-            mStretchTimes.add(*arrival.mClosed);
-            mSessionTimes.add(*arrival.mClosed);
-        }
 
         // The sky's own clock, stepped where the game stepped the dome's: every unpaused frame the
         // sky is on, whether or not this one is drawn.
@@ -1010,22 +967,8 @@ namespace MWRender
         // Ahead of the trace, so the frame drawn is the one the window's extent asked for and not the one behind.
         fitWindow();
 
-        // The stop's upscaling, else the run's: beside the fit because both rebuild the targets, and the
-        // camera below is built for the extent they leave.
-        if (const Rtx::Upscale wanted = mRun.getUpscale().value_or(mUpscale);
-            wanted != mRenderer->getProfile().mUpscale)
-            mRenderer->setUpscale(wanted);
-        const PendingSettings pending = std::exchange(mPending, PendingSettings{});
-        if (pending.mVerticalSync.has_value())
-            mRenderer->setVerticalSync(*pending.mVerticalSync);
-        if (pending.mAnisotropy.has_value())
-            mRenderer->setAnisotropy(*pending.mAnisotropy);
-        if (pending.mGamma.has_value())
-            mRenderer->setGamma(*pending.mGamma);
-        if (pending.mIndirectLighting.has_value())
-            mRenderer->setIndirectLighting(*pending.mIndirectLighting);
-        if (pending.mBounceRays.has_value())
-            mRenderer->setBounceRays(*pending.mBounceRays);
+        // Beside the fit because both rebuild the targets, and the camera below is built for the extent they leave.
+        mSettings.apply(*mRenderer, mRun.getUpscale());
 
         // A frame under a cover is the interface alone: no walk, as the update traversal did not run, and no
         // trace, as the interface covers every pixel. The sweep goes with the walk, which marked nothing and
@@ -1033,14 +976,8 @@ namespace MWRender
         // the trace. The emitter clock stops too, so a plume resumes where it left off. A picture of a subject
         // is drawn all the same, on a scene no walk of the world feeds.
         // **Residency opens the frame before any scene is handed over and closes it after the last**: what the device
-        // finished and found, the cap and what the feed made in, blocks asked and given back out. A settled run waits
-        // for every texel and block asked, so two processes stand one image on one frame.
-        if (mMirror.getRing().isSettled())
-        {
-            mContent.getHands().flush();
-            mRenderer->awaitBlocks();
-        }
-        mResidency->openFrame(*mRenderer, mContent.getHands(), std::chrono::duration<double>(getLoopClock().getStep()));
+        // finished and found, the cap and what the feed made in, blocks asked and given back out.
+        openResidency(arrivalsOfRun(), std::chrono::duration<double>(getLoopClock().getStep()));
 
         if (!isWorldShown())
         {
@@ -1098,10 +1035,10 @@ namespace MWRender
             mPhase.step(Phase::Run, Phase::Tracing);
             mRun.frame(describeContext(), report);
 
-            // Once a second, which is how often `FrameTimer::addFrame` closes one — and the window is
+            // Once a second, which is how often `SessionTimes::addToTitle` closes one — and the window is
             // asked then whether anybody can see it, rather than a copy of that being kept here.
-            if (arrival.mClosed.has_value() && mTimer.addFrame(report.mSpend.at(Rtx::Timing::Frame)))
-                mWindow.setTitle(mTimer.writeTitle(mRun.describeTitle()));
+            if (arrival.mClosed.has_value() && mTimes.addToTitle(report.mSpend.at(Rtx::Timing::Frame)))
+                mWindow.setTitle(mTimes.writeTitle(mRun.describeTitle()));
         }
 
         // The one exit that stamps the frame as left, reached from a walk that placed nothing, a refused eye
@@ -1192,52 +1129,11 @@ namespace MWRender
                              << mWalked.mFound.mSkippedUnknown << " it has no reader for";
     }
 
-    void RtxRenderer::refuseEye(const std::string_view why)
-    {
-        // Once, because a camera nobody filled in and a real defect look identical from here until
-        // it is said how often it happens.
-        if (mComplained)
-            return;
-
-        mComplained = true;
-        Log(Debug::Warning) << "Ray tracing skipped a frame: " << why;
-    }
-
     std::optional<Rtx::FrameRequest> RtxRenderer::describeTrace(const SceneFrame& frame, const osg::Matrixd& view)
     {
-        const Rtx::FrameExtents extents = mRenderer->getExtents();
-
-        // The matrix and not a look-at: `getViewMatrixAsLookAt` hands back a point one unit ahead of the eye,
-        // where a float ulp is a hundredth of a unit far out in Morrowind's cells, so differencing two such
-        // points names a direction a fifth of a degree wide. A direction also carries no roll and borrows the
-        // world's up, which has no answer for an eye looking straight up or down. A view matrix carries its own
-        // basis. The frame's field of view and not the setting's: `WorldState` holds any override (zoom,
-        // cutscene, script).
-        std::optional<Rtx::Viewpoint> camera = Rtx::makeCameraFromView(view, frame.mEye.mFieldOfView,
-            extents.mRenderWidth, extents.mRenderHeight, Rtx::sNearPlane, Rtx::sFarPlane);
-
-        // Asked of the builder rather than tested for here, which would copy the builder's contract.
+        const std::optional<Rtx::Viewpoint> camera = mEyeReader.read(frame.mEye, view, mRenderer->getExtents());
         if (!camera.has_value())
-        {
-            refuseEye(Rtx::isFieldOfView(frame.mEye.mFieldOfView) ? "the view matrix has no basis to look along"
-                                                                  : "its field of view is outside 0 to 180 degrees");
             return std::nullopt;
-        }
-
-        // A script's projection offset: the same fraction of the picture at the traced extent as at
-        // the frame's. The arms' eye is built after it and keeps it, as the rasterizer shifts the
-        // arms' projection too.
-        Rtx::shiftPicture(camera->mEyes.mWorld, frame.mEye.mProjectionShift);
-
-        // The arms' own eye, at the field of view the game draws them through.
-        const std::optional<Rtx::Shaders::Camera> arms
-            = Rtx::cameraAtFieldOfView(camera->mEyes.mWorld, frame.mEye.mArmsFieldOfView);
-        if (!arms.has_value())
-        {
-            refuseEye("the arms' field of view is outside 0 to 180 degrees");
-            return std::nullopt;
-        }
-        camera->mEyes.mArms = *arms;
 
         // What the game decided the eye sees, read where the rasterizer reads it.
         const ViewDescription described = describeView(worldViewMask());
@@ -1258,8 +1154,7 @@ namespace MWRender
 
     void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report)
     {
-        mSky.follow(
-            frame.mSky, mMirror.getScene(), *getResources().getSceneManager(), mMirror.getWalkContext().mContent);
+        mSky.follow(frame.mSky, mMirror.getScene(), *getResources().getSceneManager(), mWalkContext.mContent);
         request.mWorld = mSky.read(frame.mSky, frame.mWorld, frame.mPrecipitation, frame.mWhen.getSimulationTime(),
             frame.mEye.closesAirAt(mMirror.getReach()));
         request.mSky = &mSky.getContent();

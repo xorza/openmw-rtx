@@ -1,0 +1,29 @@
+openmw_rtx_library(
+    openmw-rtx-game-content
+    OBJECTS
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-prepare
+        openmw-rtx-game-world
+    PRIVATE_DEPENDS
+        openmw-lib
+    SOURCES
+        contentmodels.cpp
+        contentpipeline.cpp
+        headersources.cpp
+        keptsources.cpp
+        storepreparation.cpp
+        vfsstamps.cpp
+    HEADERS
+        contentmodels.hpp
+        contentpipeline.hpp
+        headersources.hpp
+        keptsources.hpp
+        storepreparation.hpp
+        vfsstamps.hpp
+)

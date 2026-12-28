@@ -38,7 +38,7 @@ namespace Rtx
         const VkPushConstantRange& push, const SharedSetLayouts& shared)
         : mOwn(bindings)
         , mCensus(device.getCensus())
-        , mSetLayout(makeSetLayout(device, withCensus(bindings, mCensus != nullptr).get(),
+        , mSetLayout(makeSetLayout(device.getGraveyard(), withCensus(bindings, mCensus != nullptr).get(),
               VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT))
         , mPush(push)
     {
@@ -73,7 +73,7 @@ namespace Rtx
             .pPushConstantRanges = pushes ? &push : nullptr,
         };
         mHandle = Owned<VkPipelineLayout, vkDestroyPipelineLayout>::make(
-            device, vkCreatePipelineLayout, pipelineLayout, "vkCreatePipelineLayout");
+            device.getGraveyard(), vkCreatePipelineLayout, pipelineLayout, "vkCreatePipelineLayout");
     }
 
     SetTables PipelineLayout::getSetTables() const

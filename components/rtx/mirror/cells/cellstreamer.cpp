@@ -16,7 +16,7 @@
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
@@ -445,14 +445,15 @@ namespace Rtx
         if (!mAround.mExterior)
         {
             // **Indoors the land rests**: its grounds held `Kept`, which the plan keeps while they fit and gives to the
-            // room where they do not.
+            // room where they do not. Once, by the walk that came in: nothing stands in a room, so the walks after it
+            // read no held cell.
             if (mAsked.has_value())
             {
                 mSupply.withdraw();
                 mPlacer.retierGrounds([](const osg::Vec2i&) { return HoldTier::Kept; });
+                mPlacer.dropSlots();
             }
             standNothing();
-            mPlacer.dropSlots();
             mSupply.publish();
             return;
         }

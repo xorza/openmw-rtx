@@ -53,10 +53,13 @@ else()
     # UndefinedBehaviorSanitizer beside AddressSanitizer, its first finding the end of the process however the
     # program was started, where `UBSAN_OPTIONS=halt_on_error=1` stops it only under the test presets.
     # glibc's checked calls off under either, which no sanitizer supports (the AddressSanitizer FAQ).
+    # **A variable left uninitialised holds a pattern and not a zero by luck** beside AddressSanitizer, which reports
+    # no such read: a pointer that is none and a float that is not a number, so a test that reads one fails. The heap's
+    # pattern is AddressSanitizer's own (`max_malloc_fill_size` in `CMakePresets.json`).
     if(OPENMW_SANITIZER STREQUAL "address")
         string(
             APPEND openmw_flags_common
-            " -fsanitize=address,undefined -fno-sanitize-recover=undefined -U_FORTIFY_SOURCE"
+            " -fsanitize=address,undefined -fno-sanitize-recover=undefined -ftrivial-auto-var-init=pattern -U_FORTIFY_SOURCE"
         )
     elseif(OPENMW_SANITIZER STREQUAL "thread")
         string(APPEND openmw_flags_common " -fsanitize=thread -U_FORTIFY_SOURCE")

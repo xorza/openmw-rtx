@@ -8,8 +8,8 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/memorypricing.hpp>
 
 namespace Rtx
@@ -27,7 +27,7 @@ namespace Rtx
         TEST_F(RtxMemoryPricingTest, theDevicePricesEveryFormatSideAndMeshSize)
         {
             const MemoryPrices prices = priceMemory(getDevice());
-            const std::uint32_t sides = chainLevels(getDevice().getPhysicalDevice().getTextureSide());
+            const std::uint32_t sides = chainLevels(getDevice().getLogical().getPhysicalDevice().getTextureSide());
             ASSERT_EQ(prices.mTextures.size(), sPricedFormats.size() * sides);
             ASSERT_FALSE(prices.mKinds.empty());
             const std::uint32_t every = prices.mKinds.size() >= 32 ? ~0u : (1u << prices.mKinds.size()) - 1;

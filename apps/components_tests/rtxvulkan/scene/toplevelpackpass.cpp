@@ -13,10 +13,10 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/scene/toplevelpackpass.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 
@@ -85,7 +85,7 @@ namespace Rtx
             const Buffer startBuffer
                 = Testing::hostWritten(getPool(), std::span<const std::uint32_t>(starts), addressed);
 
-            const Buffer packed = Buffer::readBack(device, count * rowBytes, addressed, "test packed");
+            const Buffer packed = Buffer::readBack(device.getMakers(), count * rowBytes, addressed, "test packed");
             std::memset(packed.map(), 0xAB, count * rowBytes);
 
             const TopLevelPackPass pass(device);

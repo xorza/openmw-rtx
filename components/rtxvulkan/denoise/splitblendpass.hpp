@@ -2,7 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/splitblend.h>
 

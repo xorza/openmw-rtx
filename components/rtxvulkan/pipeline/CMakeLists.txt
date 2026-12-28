@@ -1,0 +1,30 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-pipeline
+    DEPENDS
+        openmw-rtx-common
+        openmw-rtx-spirv
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    PRIVATE_DEPENDS
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+        openmw-rtx-vulkan-device
+    SOURCES
+        computepipeline.cpp
+        dispatch.cpp
+        graphicspipeline.cpp
+        pipeline.cpp
+        pipelinelayout.cpp
+        shadercode.cpp
+        tracepipeline.cpp
+    HEADERS
+        computepipeline.hpp
+        dispatch.hpp
+        graphicspipeline.hpp
+        pipeline.hpp
+        pipelinelayout.hpp
+        shadercode.hpp
+        tracepipeline.hpp
+)

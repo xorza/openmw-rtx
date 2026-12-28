@@ -71,5 +71,30 @@ namespace Rtx
                 }
             EXPECT_TRUE(std::signbit(Shaders::packShadowAlpha(false, 0.0f))) << "a closed ray at nought";
         }
+
+        /// **The lamps' share through the sixteen-bit unorm that holds it.** Where no surface has a lobe it is held as
+        /// it is. Where one can, over a span of fifteen from minus fourteen to one: nought at `14 / 15`, which is step
+        /// 61166 of 65535, and one at step 65535, so the shadow's black and the open light are the unorm's own; and a
+        /// share a highlight's draw put at minus fourteen, the least it holds, at step nought.
+        TEST(RtxShadowTest, theLampsShareIsHeldWholeAtNoughtAndOneAndBelowNoughtWhereASurfaceHasALobe)
+        {
+            const auto stepOf = [](const float held) { return std::lround(held * 65535.0f); };
+            const auto throughTheUnorm = [&](const float share, const bool lobed) {
+                return Shaders::unpackLampedShare(
+                    static_cast<float>(stepOf(Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed);
+            };
+
+            for (const float share : { 0.0f, 0.25f, 1.0f })
+                EXPECT_EQ(Shaders::packLampedShare(share, false), share);
+
+            EXPECT_EQ(stepOf(Shaders::packLampedShare(0.0f, true)), 61166);
+            EXPECT_EQ(stepOf(Shaders::packLampedShare(1.0f, true)), 65535);
+            EXPECT_EQ(stepOf(Shaders::packLampedShare(-14.0f, true)), 0);
+            EXPECT_EQ(Shaders::packLampedShare(1.0f, true), 1.0f) << "which the mask pass asks an open pixel by";
+
+            EXPECT_EQ(throughTheUnorm(1.0f, true), 1.0f);
+            EXPECT_NEAR(throughTheUnorm(0.0f, true), 0.0f, 0x1p-19f) << "an ulp of 14/15, times the span";
+            EXPECT_NEAR(throughTheUnorm(-3.0f, true), -3.0f, 0.5f * 15.0f / 65535.0f + 0x1p-19f) << "half a step";
+        }
     }
 }

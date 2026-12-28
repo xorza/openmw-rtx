@@ -83,6 +83,9 @@ namespace Rtx
         /// `CloudShell::mCurvature`, which is a shape fit off Morrowind's cap and read as `h / R`
         /// is a world 128 times too small.
         const float sWorldRadius = 6371000.0f * Constants::UnitsPerMeter;
+
+        /// What `SkyManager::setWeather` adds to each channel of the fog for the colour of its clouds.
+        constexpr float sCloudPaintLift = 0.13f;
     }
 
     float exposureBias(const osg::Vec3f& sunIrradiance, const osg::Vec3f& ambient)
@@ -191,6 +194,14 @@ namespace Rtx
         const float offset = dip / descent;
 
         return std::max(sunShareAt(hour - offset, times), sunShareAt(hour + offset, times));
+    }
+
+    osg::Vec3f nightCloudGlow(const osg::Vec4f& fog, const float sunShareAloft)
+    {
+        const auto lifted = [](const float channel) { return std::min(channel + sCloudPaintLift, 1.0f); };
+        const float night = 1.0f - std::clamp(sunShareAloft, 0.0f, 1.0f);
+        return decodeColour(osg::Vec4f(lifted(fog.r()), lifted(fog.g()), lifted(fog.b()), 1.0f))
+            * (Shaders::CLOUD_NIGHT_GLOW * night);
     }
 
     Daylight makeRoomLight(const ESM::Cell::AMBIstruct& room)

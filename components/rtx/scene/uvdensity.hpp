@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <span>
 
@@ -8,6 +9,13 @@
 
 namespace Rtx
 {
+    /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
+    /// after set (`MeshArrays::mExtraTexCoords`): nought for a mesh that carries none.
+    constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t vertices)
+    {
+        return vertices == 0 ? 0u : static_cast<std::uint32_t>(extra / vertices);
+    }
+
     /// **The least texture a mesh lays on a unit of its own surface**, per coordinate set: over its triangles, the
     /// smallest ratio of twice a triangle's area in the set's coordinates to twice its area in the mesh's own units.
     /// It is the `uvArea / cone.mArea` term of `coneBaseOf` (`texturing.glsl`) at its smallest, where the level a ray

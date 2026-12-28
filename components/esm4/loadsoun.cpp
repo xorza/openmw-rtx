@@ -29,6 +29,7 @@
 */
 #include "loadsoun.hpp"
 
+#include <cstdint>
 #include <stdexcept>
 
 #include "reader.hpp"
@@ -89,6 +90,19 @@ void ESM4::Sound::load(ESM4::Reader& reader)
 // void ESM4::Sound::save(ESM4::Writer& writer) const
 //{
 // }
+
+bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const
+{
+    const std::int32_t start = mData.mStartTime;
+    const std::int32_t stop = mData.mStopTime;
+    const auto timeSlot = static_cast<std::int32_t>(hour * 256.f / 24.f);
+
+    if (start == stop)
+        return true;
+    if (start < stop)
+        return timeSlot >= start && timeSlot <= stop;
+    return timeSlot >= start || timeSlot <= stop;
+}
 
 // void ESM4::Sound::blank()
 //{

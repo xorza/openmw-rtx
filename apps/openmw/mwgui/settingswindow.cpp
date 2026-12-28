@@ -46,8 +46,8 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/display.hpp>
 #include <components/resource/resourcesystem.hpp>
-#include <components/rtx/common/menu.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/menu.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/sdldisplay.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>

@@ -1,5 +1,6 @@
 #include "transparentpass.hpp"
 
+#include <cstddef>
 #include <cstdint>
 
 #include <osg/BlendFunc>
@@ -40,6 +41,19 @@ namespace MWRender
         mStateSet->setAttributeAndModes(new osg::BlendFunc, modeOff);
         mStateSet->setAttributeAndModes(shaderManager.getProgram("depthclipped", defines), modeOn);
         mStateSet->setAttributeAndModes(new SceneUtil::AutoDepth, modeOn);
+    }
+
+    void TransparentDepthBinCallback::releaseGLObjects(osg::State* state) const
+    {
+        for (std::size_t frameId = 0; frameId < mFbo.size(); ++frameId)
+        {
+            osg::releaseGLObjects(mFbo[frameId], state);
+            osg::releaseGLObjects(mMsaaFbo[frameId], state);
+            osg::releaseGLObjects(mOpaqueFbo[frameId], state);
+            if (mMultiviewResolve[frameId])
+                mMultiviewResolve[frameId]->releaseGLObjects(state);
+        }
+        osg::releaseGLObjects(mStateSet, state);
     }
 
     void TransparentDepthBinCallback::drawImplementation(

@@ -169,7 +169,7 @@ namespace Rtx::Shaders
         float mDaylightGain;
 
         /// What the sky lights with over and above those two, and is not drawn with: **the one place
-        /// where what the sky sends and what it shows differ**. `Rtx::Skylight::mFill` carries why:
+        /// where what the sky sends and what it shows differ**. `Rtx::SkyBudget::mFill` carries why:
         /// Morrowind states a night's light as an ambient on every surface, an order above the colour
         /// it draws its night sky, and a renderer lighting by that sky is short by the difference.
         vec3 mSkyFill;
@@ -273,10 +273,6 @@ namespace Rtx::Shaders
         /// exposure adapts it away (`liftLightOf`). Nought for a picture inside the interface, which the rasterizer
         /// lights by a light of its own.
         vec3 mNightEye RTX_ZERO;
-
-        /// Nothing: what keeps `mTables` eight-aligned after the three floats above, named for the reason that
-        /// field gives.
-        uint mPadding RTX_ZERO;
 
         /// What the air between the eye and everything else scatters toward it, and how much of it there
         /// is. **The colour is the horizon's**: Morrowind records one colour for the fog and the sky's
@@ -491,11 +487,11 @@ namespace Rtx::Shaders
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that reads
     // them are different compilers.
-    static_assert(offsetof(VisibilityConstants, mTables) == 1544, "GpuTables must land eight-aligned and last");
+    static_assert(offsetof(VisibilityConstants, mTables) == 1720, "GpuTables must land eight-aligned and last");
     static_assert(offsetof(VisibilityConstants, mTables)
             == offsetof(VisibilityConstants, mPreviousJitter) + sizeof(VisibilityConstants::mPreviousJitter),
         "no implicit pad before GpuTables: name one, so a copy carries it and a comparison reads it");
-    static_assert(sizeof(VisibilityConstants) == 1784, "VisibilityConstants must be scalar-packed on every side");
+    static_assert(sizeof(VisibilityConstants) == 1960, "VisibilityConstants must be scalar-packed on every side");
     static_assert(sizeof(PuffConstants) == 152, "PuffConstants must be scalar-packed on every side");
 #endif
 

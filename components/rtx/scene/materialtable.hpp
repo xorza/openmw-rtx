@@ -9,10 +9,10 @@
 #include <boost/unordered/unordered_flat_map.hpp>
 
 #include <components/misc/digestwords.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
 
 #include "material.hpp"
 #include "sceneroom.hpp"

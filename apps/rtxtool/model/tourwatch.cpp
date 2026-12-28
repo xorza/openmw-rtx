@@ -44,7 +44,7 @@ namespace RtxTool
         mLastActive.reserve(sActiveMost);
     }
 
-    void TourWatch::begin(const Stop& stop)
+    void TourWatch::begin(const Stop& stop, const WorldStands stands)
     {
         mLeg = stop.mPlace.mName;
         mFrame = 0;
@@ -62,7 +62,7 @@ namespace RtxTool
         mBelowWantRun = 0;
         mBelowWantLongest = 0;
         mBelowWantAt.reset();
-        mStoodWhole = false;
+        mStoodWhole = stands == WorldStands::Already;
         mPops.reset();
         mLateStands.reset();
         mLevelSteps.reset();

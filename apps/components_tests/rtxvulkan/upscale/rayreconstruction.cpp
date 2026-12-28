@@ -19,15 +19,15 @@
 #include <components/dlss/dlss.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
@@ -253,7 +253,8 @@ namespace Rtx
                 // The output alone, the first of the upscaler's: the guides are the rest.
                 const std::vector<ArenaImage> unguided(
                     declared.begin(), declared.begin() + static_cast<std::ptrdiff_t>(chained) + 1);
-                EXPECT_EQ(ImageArena::bytesFor(device, declared), ImageArena::bytesFor(device, unguided))
+                EXPECT_EQ(ImageArena::bytesFor(device.getLogical(), declared),
+                    ImageArena::bytesFor(device.getLogical(), unguided))
                     << sUpscaleNames.name(mode);
             }
         }

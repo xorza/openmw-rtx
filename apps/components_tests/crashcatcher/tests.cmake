@@ -22,6 +22,7 @@ target_link_libraries(
     crash-tests
     PRIVATE
         openmw-components
+        ZLIB::ZLIB
         openmw-test-options
 )
 

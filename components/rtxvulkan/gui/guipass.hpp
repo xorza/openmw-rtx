@@ -6,7 +6,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>

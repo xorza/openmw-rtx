@@ -30,6 +30,11 @@ The intent is per resolution: state in one sentence what each set out to keep, a
   patch signs are.
 - **Correctness.** Where upstream changed a rule the fork keeps a copy of for its renderer, the copy follows
   (`AGENTS.md` says where the ray tracer's side lives).
+- **clang-tidy.** CI holds each resolved file to `.clang-tidy`, upstream's lines in it too, and one finding costs a
+  round of CI. Read the lines `.merged.diff` adds for the ones merges keep bringing, and fix them: a type named twice
+  where `auto` stands for a cast's or an `as<T>()`'s (`modernize-use-auto`), a variable with no first value, an
+  include the merge left unused, a function of the file alone outside an unnamed namespace, and an implicit
+  conversion that narrows or changes sign.
 - **Tests.** A test you write for a bug you found runs in the pull request's CI, as you cannot run it.
 - **Cleanup**, inside the scope only: dead code the merge left counts among the passes' simplicity.
 

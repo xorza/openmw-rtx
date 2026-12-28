@@ -20,8 +20,8 @@
 #include <components/rtx/renderer/framereport.hpp>
 
 #include "digest.hpp"
+#include "numberof.hpp"
 #include "reportfile.hpp"
-#include "wholenumber.hpp"
 
 namespace RtxTool
 {
@@ -275,7 +275,7 @@ namespace RtxTool
             for (std::int32_t half = 0; half < 2; ++half)
             {
                 const std::optional<std::uint64_t> word
-                    = wholeNumber<std::uint64_t>(field.substr(static_cast<std::size_t>(half) * 16, 16), 16);
+                    = numberOf<std::uint64_t>(field.substr(static_cast<std::size_t>(half) * 16, 16), 16);
                 if (!word.has_value())
                     return false;
                 into[static_cast<std::size_t>(half)] = *word;
@@ -309,7 +309,7 @@ namespace RtxTool
 
             Frame frame;
             frame.mView = std::string(fields[0]);
-            const std::optional<std::uint32_t> number = wholeNumber<std::uint32_t>(fields[1]);
+            const std::optional<std::uint32_t> number = numberOf<std::uint32_t>(fields[1]);
             if (!number.has_value())
                 throw fail(line);
             frame.mFrame = *number;

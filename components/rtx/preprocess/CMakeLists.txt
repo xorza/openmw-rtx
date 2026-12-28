@@ -1,0 +1,27 @@
+add_subdirectory(passkit)
+add_subdirectory(shape)
+add_subdirectory(texture)
+
+openmw_rtx_library(
+    openmw-rtx-preprocess
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess-shape
+        openmw-rtx-preprocess-texture
+        openmw-rtx-residency
+    SOURCES
+        contentpreprocessor.cpp
+        imagederivation.cpp
+        sourceindex.cpp
+        texturehands.cpp
+    HEADERS
+        contentpreprocessor.hpp
+        imagederivation.hpp
+        sourceindex.hpp
+        texturehands.hpp
+        threadcontent.hpp
+)

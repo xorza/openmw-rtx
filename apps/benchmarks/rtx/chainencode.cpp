@@ -41,9 +41,9 @@
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
-#include <components/rtx/preprocess/filekeys.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 #include <components/rtx/preprocess/texture/chainpass.hpp>
 
 // What the loading screen's preparation spends its threads on: a data map's chain made again in BC1 by rgbcx, a

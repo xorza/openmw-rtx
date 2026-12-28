@@ -6,7 +6,7 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
 #include <components/rtxvulkan/pipeline/pipelinelayout.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>

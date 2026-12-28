@@ -8,13 +8,12 @@
 #include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/faultreport.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/display/displaychain.hpp>
 #include <components/rtxvulkan/display/tonepass.hpp>
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
@@ -38,10 +37,10 @@ namespace Rtx
         , mRadiance(radiance)
         , mMasks(passes.mMasks)
         , mCounts(Buffer::deviceLocal(
-              device, sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture counts"))
-        , mGlareCounts(Buffer::deviceLocal(
-              device, sizeof(Shaders::SunGlareCount), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture sun glare counts"))
-        , mZones(device, false)
+              device.getMakers(), sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture counts"))
+        , mGlareCounts(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::SunGlareCount),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture sun glare counts"))
+        , mZones(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false)
     {
     }
 
@@ -77,8 +76,8 @@ namespace Rtx
 
     VkDeviceSize PictureTracer::bytesAt(const Device& device, const ChainShape& shape)
     {
-        return TraceChain::bytesAt(device, shape) + ImageArena::bytesFor(device, sharedOf(shape))
-            + Image::bytesFor(device, targetDescription(shape.mExtent));
+        return TraceChain::bytesAt(device, shape) + ImageArena::bytesFor(device.getLogical(), sharedOf(shape))
+            + Image::bytesFor(device.getLogical(), targetDescription(shape.mExtent));
     }
 
     void PictureTracer::resize(const VkExtent2D room)
@@ -87,9 +86,9 @@ namespace Rtx
             return;
 
         const ChainShape shape = shapeAt(room, mRadiance, mMasks);
-        mArena = ImageArena(mDevice, sharedOf(shape));
+        mArena = ImageArena(mDevice.getMakers(), sharedOf(shape));
         mChain.resize(shape, ArenaRun(mArena, 0, mArena.size()));
-        mTarget = Image(MemoryUse::Frame, mDevice, targetDescription(room), "view target");
+        mTarget = Image(MemoryUse::Frame, mDevice.getMakers(), targetDescription(room), "view target");
     }
 
     void PictureTracer::release()

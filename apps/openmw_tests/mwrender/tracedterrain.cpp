@@ -21,8 +21,8 @@
 
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/openmw/mwrender/objectpaging.hpp>
-#include <apps/openmw/mwrender/rtx/debugwalk.hpp>
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
@@ -33,6 +33,7 @@
 #include <components/resource/scenemanager.hpp>
 #include <components/resource/sptfilemanager.hpp>
 #include <components/rtx/frame/debuglines.hpp>
+#include <components/rtx/mirror/cells/heldcell.hpp>
 #include <components/rtx/mirror/cells/predictedbands.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/sceneutil/morphgeometry.hpp>

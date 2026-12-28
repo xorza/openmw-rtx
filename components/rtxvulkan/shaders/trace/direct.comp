@@ -179,8 +179,9 @@ void main()
     RTX_STORE_COUNTED(shadowed, channelAt(CHANNEL_SHADOWED, ivec2(pixel), width, swap),
         vec4(sky.mLight, packShadowAlpha(sky.mOpen > 0.0, sky.mPenumbra)))
     RTX_STORE_COUNTED(lamped, channelAt(CHANNEL_LAMPED, ivec2(pixel), width, swap),
-        vec4(lamps.mLight, packShadowAlpha(lamps.mOpen > 0.0, lamps.mPenumbra)))
-    RTX_STORE_COUNTED(lampedShare, channelAt(CHANNEL_LAMPED_SHARE, ivec2(pixel), width, swap), vec4(lamps.mOpen))
+        vec4(lamps.mLight, packShadowAlpha(lamps.mOpen != 0.0, lamps.mPenumbra)))
+    RTX_STORE_COUNTED(lampedShare, channelAt(CHANNEL_LAMPED_SHARE, ivec2(pixel), width, swap),
+        vec4(packLampedShare(lamps.mOpen, frame.mLobed != 0u)))
     RTX_STORE_WORDS(stageLampsSeen, stored, uvec4(seenLamps, 0u, 0u))
 
     // **The lobe's light only where a surface can have one**: the channel holds no lobe already where this kernel

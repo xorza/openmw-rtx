@@ -10,9 +10,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/camera.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>

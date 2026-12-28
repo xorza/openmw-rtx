@@ -131,6 +131,7 @@ namespace Rtx
             .mFrame = frame.mSampled.mFrame,
             .mPreviousFrame = frame.mWrittenBefore,
             .mReset = images.mFresh ? 1u : 0u,
+            .mLobed = frame.mSampled.mLobed,
         };
 
         dispatch(commands, tiles, writes, constants,

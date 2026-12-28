@@ -1,0 +1,23 @@
+openmw_rtx_library(
+    openmw-rtx-preprocess-shape
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-containers
+        openmw-rtx-scene
+        openmw-rtx-preprocess-passkit
+    SOURCES
+        creasesplit.cpp
+        pockettree.cpp
+        shapefold.cpp
+        shapepass.cpp
+        slabcover.cpp
+    HEADERS
+        creasesplit.hpp
+        facecross.hpp
+        pockettree.hpp
+        probetable.hpp
+        shapefold.hpp
+        shapepass.hpp
+        slabcover.hpp
+)

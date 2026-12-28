@@ -9,21 +9,21 @@
 #include <vector>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/containers/rowvector.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
 #include <components/rtx/renderer/nullrenderer.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 
 #include "firsttexel.hpp"

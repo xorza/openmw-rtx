@@ -10,7 +10,7 @@
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwrender/offscreenview.hpp>
-#include <apps/openmw/mwrender/rtx/pendingpaints.hpp>
+#include <apps/openmw/mwrender/rtx/view/pendingpaints.hpp>
 #include <components/sceneutil/imageregion.hpp>
 
 namespace MWRender

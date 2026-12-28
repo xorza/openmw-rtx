@@ -7,7 +7,6 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <span>
@@ -30,7 +29,7 @@
 #include <components/rtx/frame/framesampling.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
@@ -39,31 +38,32 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/digest.h>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/frameworld.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
 #include <components/rtxvulkan/device/memory/memorybudget.hpp>
-#include <components/rtxvulkan/device/memory/stagingring.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/pipelinecache.hpp>
-#include <components/rtxvulkan/device/pipelinereport.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
-#include <components/rtxvulkan/device/result.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
+#include <components/rtxvulkan/device/queue/stagingring.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/frame/digestimages.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/present/presenter.hpp>
@@ -74,7 +74,6 @@
 #include <components/rtxvulkan/trace/tracekernels.hpp>
 #include <components/rtxvulkan/trace/tracerecording.hpp>
 #include <components/rtxvulkan/trace/tracesubject.hpp>
-#include <components/rtxvulkan/upscale/dlssapplication.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
 
 #include "memorypricing.hpp"
@@ -119,46 +118,10 @@ namespace Rtx
             return Surface::getInstanceExtensions();
         }
 
-        /// What NGX needs on the instance, where the run may use DLSS.
-        std::vector<std::string> dlssInstanceExtensionsFor(const std::optional<Dlss::Application>& application)
-        {
-            return application.has_value() ? application->requiredInstanceExtensions() : std::vector<std::string>();
-        }
-
         /// Whether the frames report to the host (`RendererOptions::mReporting`).
         bool measured(const RendererOptions& options)
         {
             return options.mReporting == Reporting::Measured;
-        }
-
-        /// Where DLSS's files are among the host's folders: the runtime folder the launcher downloads the feature
-        /// library into, and the game's own.
-        DlssLibrary::Folders dlssFoldersOf(const HostFolders& host)
-        {
-            return DlssLibrary::foldersIn(host.mUserLocalData, host.mGame);
-        }
-
-        /// What NGX is told of the application, where the run uses DLSS: a profile that does not
-        /// makes none, and no folder is made for it.
-        std::optional<Dlss::Application> dlssApplicationFor(const RendererOptions& options)
-        {
-            if (options.mRun.mProfile.mUpscaler != UpscalerChoice::Dlss)
-                return std::nullopt;
-
-            return std::optional<Dlss::Application>(std::in_place, dlssFoldersOf(options.mHostFolders));
-        }
-
-        /// What NGX asks of a device for DLSS, where the run may use DLSS.
-        std::function<std::vector<std::string>(VkInstance, VkPhysicalDevice, const DriverProfile&)> dlssExtensionsFor(
-            const std::optional<Dlss::Application>& application)
-        {
-            if (!application.has_value())
-                return nullptr;
-
-            const Dlss::Application& asked = *application;
-            return [&asked](const VkInstance instance, const VkPhysicalDevice device, const DriverProfile& driver) {
-                return asked.requiredDeviceExtensions(instance, device, driver);
-            };
         }
 
         /// Whether a queue family presents to `surface`, or nothing to ask for no window.
@@ -175,20 +138,19 @@ namespace Rtx
     }
 
     VulkanRenderer::VulkanRenderer(const RendererOptions& options)
-        : mDlss(dlssApplicationFor(options))
-        , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), dlssInstanceExtensionsFor(mDlss))
+        : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
+        , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
         , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
         , mDevice(mInstance, PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())),
               options.mShaders, PipelineCacheSpec{ .mDirectory = options.mCacheDirectory },
               DeviceReport{ .mCodeFolder = options.mRun.mPipelineCode,
                   .mCounters = options.mRun.mZoneCounters,
-                  .mMarkers = options.mRun.mValidation.mMarkers,
-                  .mCheckpoints = options.mRun.mValidation.mCheckpoints,
-                  .mAskedExtensions = dlssExtensionsFor(mDlss) })
-        , mUpscaler(mDevice, options.mRun.mProfile.mUpscaler,
-              DlssUpscaler::availabilityOn(
-                  mDevice.getPhysicalDevice().getDriver(), dlssFoldersOf(options.mHostFolders)),
-              mDlss.has_value() ? &*mDlss : nullptr)
+                  .mBreadcrumbs = options.mRun.mValidation.mBreadcrumbs,
+                  .mAskedExtensions =
+                      [this](const VkInstance instance, const VkPhysicalDevice device, const DriverProfile& driver) {
+                          return mUpscalerHost.deviceExtensions(instance, device, driver);
+                      } })
+        , mUpscaler(mDevice, mUpscalerHost)
         , mUpscalers(offeredUpscalers(offersDlss(mUpscaler.getDlss())))
         , mCounting(measured(options))
         , mProfile(options.mRun.mProfile)
@@ -196,7 +158,7 @@ namespace Rtx
         , mStress(mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs)
                                                   : nullptr)
         , mRing(mDevice, options.mReporting)
-        , mReadBack(mDevice, BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
+        , mReadBack(mDevice.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "picture read back",
               GrowableBuffer::Exact{})
         , mScenePasses(mDevice)
         , mArrival(mDevice)
@@ -237,17 +199,18 @@ namespace Rtx
         // apiece**: a refused submit would otherwise skip the wait and the swapchain would go under a frame.
         tearDown("the interface's last writes were not submitted", [&] { mGui.getTextures().finish(); });
         tearDown("the frames in flight were not finished", [&] { mRing.finishAll(); });
-        tearDown("the device would not finish before the renderer was taken apart", [&] { mDevice.waitIdle(); });
+        tearDown(
+            "the device would not finish before the renderer was taken apart", [&] { mDevice.getPool().waitIdle(); });
     }
 
     void VulkanRenderer::drain()
     {
         mGui.getTextures().finish();
         mRing.finishAll();
-        mDevice.waitIdle();
+        mDevice.getPool().waitIdle();
 
         // Everything buried, the scenes given back included, before what replaces them is made.
-        mDevice.collectIdle();
+        mDevice.getPool().collectIdle();
     }
 
     void VulkanRenderer::setUpscale(Upscale upscale)
@@ -319,7 +282,7 @@ namespace Rtx
             if (picturesMove)
                 mPictures.release();
             mShownRadiance = nullptr;
-            mDevice.collectIdle();
+            mDevice.getPool().collectIdle();
         }
 
         reserveFrame(output, render, declared);
@@ -394,7 +357,7 @@ namespace Rtx
 
     CardAddress VulkanRenderer::getCardAddress() const
     {
-        return mDevice.getPhysicalDevice().getAddress();
+        return mDevice.getLogical().getPhysicalDevice().getAddress();
     }
 
     std::string VulkanRenderer::describeDevice() const
@@ -403,7 +366,7 @@ namespace Rtx
             + "validation:        " + (mInstance.getValidationLog() != nullptr ? "on" : "off") + '\n'
             + "debug utils:       " + (mInstance.hasDebugUtils() ? "on" : "off") + '\n';
 
-        report += mDevice.getPhysicalDevice().describe();
+        report += mDevice.getLogical().getPhysicalDevice().describe();
         report += mInstance.getLayers().describe();
 
         report += "\nupscaler:          " + std::string(mUpscaler.describe()) + '\n';
@@ -588,7 +551,7 @@ namespace Rtx
         // Whatever last read or wrote this copy on the queue is waited for here: usually the frame before
         // last's trace, which `collectFrame` has already waited out, so this is a comparison. Where the
         // device is behind, this is the right place for the CPU to stand still.
-        held.finishReads(into);
+        held.finishReads(mDevice.getPool(), into);
 
         // **The host's rows ride a batch of their own, deferred ahead of the placement**, which the pool
         // submits first: staged copies run before the placement reads them, and mapped rows cost nothing.
@@ -1180,7 +1143,8 @@ namespace Rtx
         if (rawBytes == std::size_t{ extents.mOutputWidth } * extents.mOutputHeight * 8)
         {
             std::vector<std::uint16_t> halfs(rawBytes / sizeof(std::uint16_t));
-            picture.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(halfs)));
+            readImage(mDevice.getPool(), picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack,
+                std::as_writable_bytes(std::span(halfs)));
 
             const auto halfToFloat = [](std::uint16_t h) noexcept -> float {
                 const std::uint32_t sign = (static_cast<std::uint32_t>(h & 0x8000u)) << 16;
@@ -1254,7 +1218,8 @@ namespace Rtx
         }
 
         pixels.resize(rawBytes);
-        picture.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
+        readImage(
+            mDevice.getPool(), picture, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
     }
 
     std::optional<NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame()
@@ -1268,6 +1233,7 @@ namespace Rtx
         const VkDeviceSize bytes = deep.getReadBytes();
         assert(bytes % sizeof(std::uint16_t) == 0 && "a deep picture of a texel no whole number of samples");
         samples.resize(bytes / sizeof(std::uint16_t));
-        deep.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
+        readImage(
+            mDevice.getPool(), deep, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(samples)));
     }
 }

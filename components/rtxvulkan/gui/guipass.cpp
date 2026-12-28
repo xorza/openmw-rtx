@@ -10,6 +10,7 @@
 #include <volk.h>
 
 #include <components/rtx/renderer/guirenderer.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -99,7 +100,7 @@ namespace Rtx
             ShaderCode code(device, sModules);
             return PipelineSet(device, code, mLayout, false, 203.0f);
         }())
-        , mSampler(makeTargetSampler(device, "gui"))
+        , mSampler(makeTargetSampler(device.getGraveyard(), "gui"))
     {
         ShaderCode code(device, sModules);
         mHdr.emplace(device, code, mLayout, true, mHdrPaperWhiteNits);

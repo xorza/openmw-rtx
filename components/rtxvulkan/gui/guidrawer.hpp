@@ -7,10 +7,10 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/renderer/guirenderer.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 #include "guipass.hpp"
 #include "guitextures.hpp"

@@ -12,10 +12,10 @@
 #include <thread>
 #include <vector>
 
-#include <components/rtx/common/job.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
+#include <components/rtx/threads/job.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
@@ -24,7 +24,7 @@
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
 
 #include "stage.hpp"
-#include "traceinputs.hpp"
+#include "tracelayouts.hpp"
 #include "tracetuple.hpp"
 
 namespace Rtx::Testing

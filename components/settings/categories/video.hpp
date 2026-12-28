@@ -4,10 +4,6 @@
 #include <string>
 #include <string_view>
 
-#include <osg/Math>
-#include <osg/Vec2f>
-#include <osg/Vec3f>
-
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>

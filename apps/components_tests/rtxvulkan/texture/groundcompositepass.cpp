@@ -16,8 +16,8 @@
 #include <apps/components_tests/rtx/support/testtexture.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -26,15 +26,15 @@
 #include <components/rtx/scene/sceneroom.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/scene/scenebuffers.hpp>
 #include <components/rtxvulkan/shaders/shared/ground.h>
 #include <components/rtxvulkan/texture/groundcompositepass.hpp>
@@ -140,9 +140,9 @@ namespace Rtx
 
                 Baked baked;
                 if (albedo.has_value())
-                    albedo->read(VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
+                    readImage(getDevice().getPool(), *albedo, VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
                 if (gloss.has_value())
-                    gloss->read(VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
+                    readImage(getDevice().getPool(), *gloss, VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
                 return baked;
             }
 

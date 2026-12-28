@@ -9,9 +9,9 @@
 
 #include <volk.h>
 
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
@@ -25,8 +25,9 @@ namespace Rtx
 {
     TextureArrival::TextureArrival(const Device& device, const VkDeviceSize meansRoom)
         : mMeansRoom(meansRoom)
-        , mMeans(device, BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-              "normal spread means", GrowableBuffer::Within{ meansRoom })
+        , mMeans(device.getMakers(), BufferKind::DeviceLocal,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "normal spread means",
+              GrowableBuffer::Within{ meansRoom })
     {
     }
 

@@ -11,7 +11,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/slotledger.hpp>
 
 #include "memory.hpp"
 

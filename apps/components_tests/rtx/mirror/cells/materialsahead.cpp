@@ -1,7 +1,9 @@
 #include <cstddef>
 #include <cstdint>
+#include <semaphore>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -10,11 +12,14 @@
 #include <osg/Group>
 #include <osg/MatrixTransform>
 #include <osg/Node>
+#include <osg/NodeVisitor>
 #include <osg/Texture2D>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/bound.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
+#include <apps/components_tests/rtx/support/worldwalk.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/rtx/common/holdtier.hpp>
@@ -22,8 +27,8 @@
 #include <components/rtx/mirror/cells/cellstreamer.hpp>
 #include <components/rtx/mirror/cells/materialsahead.hpp>
 #include <components/rtx/mirror/cells/worldaround.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/mirror/sceneextractor.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
+#include <components/rtx/mirror/walk/sceneextractor.hpp>
 #include <components/rtx/scene/materialtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
@@ -46,8 +51,7 @@ namespace Rtx::Testing
             /// As a world detached: everything held ahead given back, and the scene then empty.
             void TearDown() override
             {
-                mRing.follow(WorldAround{});
-                mExtractor.detach(mRing);
+                detachWorld(mExtractor, mRing);
                 EXPECT_TRUE(mScene.isEmpty()) << "a world detached and still standing rows";
             }
 
@@ -73,7 +77,7 @@ namespace Rtx::Testing
             {
                 mScene.clearPlacement();
                 mRing.follow(around());
-                const ExtractionStats stats = mExtractor.extractWorld(*mRoot, 0, WalkTold{ .mFrame = mFrame++ }, mRing);
+                const ExtractionStats stats = walkWorld(mExtractor, *mRoot, WalkTold{ .mFrame = mFrame++ }, mRing);
                 // As a frame sweeps what its walk did not reach.
                 mExtractor.retire();
                 mScene.placements().advance();
@@ -308,6 +312,57 @@ namespace Rtx::Testing
             EXPECT_EQ(ahead().count().mModelsWaiting, 3u) << "the three told longest ago, read anew";
             walk();
             EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1024, .mMaterialsHeld = 1024 }));
+        }
+
+        /// **A read in flight holds no walk up, and one the world moved on under holds nothing**: the preload worker is
+        /// held inside a model while the frame walks and adopts another told before it. Let go under the same world,
+        /// the model waits and the next walk adopts it. Held again inside a second while the world moves to another
+        /// state above, what it read is keyed under a state that is gone, and none of it waits.
+        TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorldMovedOn)
+        {
+            struct HeldModel final : osg::Group
+            {
+                void accept(osg::NodeVisitor& visitor) override
+                {
+                    mEntered.release();
+                    EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
+                    osg::Group::accept(visitor);
+                }
+                std::binary_semaphore mEntered{ 0 };
+                std::binary_semaphore mLetGo{ 0 };
+            };
+            const auto heldModel = [] {
+                osg::ref_ptr<HeldModel> model = new HeldModel;
+                paint(*model->getOrCreateStateSet(), "textures/held.dds");
+                model->addChild(makeQuad());
+                return model;
+            };
+
+            follow(*mRoot);
+            const osg::ref_ptr<osg::Group> before = modelOf("textures/one.dds");
+            const osg::ref_ptr<HeldModel> stays = heldModel();
+            ahead().read(*before);
+            {
+                const std::jthread worker([&] { ahead().read(*stays); });
+                ASSERT_TRUE(stays->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+                walk();
+                EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1 }));
+                stays->mLetGo.release();
+            }
+            EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1, .mModelsWaiting = 1 }));
+            walk();
+            EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 2, .mMaterialsHeld = 2 }));
+
+            osg::ref_ptr<osg::Group> other = new osg::Group;
+            other->getOrCreateStateSet();
+            const osg::ref_ptr<HeldModel> gone = heldModel();
+            {
+                const std::jthread worker([&] { ahead().read(*gone); });
+                ASSERT_TRUE(gone->mEntered.try_acquire_for(sHandOverPatience)) << "the worker never read";
+                follow(*other);
+                gone->mLetGo.release();
+            }
+            EXPECT_EQ(ahead().count(), Counts{}) << "read under a world that moved on";
         }
 
         /// **What is told past what waits is dropped and counted, a world that moves lets go of every model, and one

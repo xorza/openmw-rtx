@@ -15,8 +15,8 @@
 #include <components/misc/hashstate.hpp>
 #include <components/rtx/common/finite.hpp>
 #include <components/rtx/common/halffloat.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/scratch.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/tangent.h>
 

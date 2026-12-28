@@ -23,11 +23,11 @@
 #include <components/misc/constants.hpp>
 #include <components/nifosg/autotransform.hpp>
 #include <components/rtx/common/finite.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/mirror/flipbook.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
-#include <components/rtx/mirror/shading.hpp>
-#include <components/rtx/mirror/worlddescent.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
+#include <components/rtx/mirror/reading/shading.hpp>
+#include <components/rtx/mirror/reading/worlddescent.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 
 #include "modelmaterials.hpp"
@@ -113,7 +113,7 @@ namespace Rtx
             return;
 
         const auto chained = static_cast<std::uint32_t>(into.mChains.size());
-        MaterialResolver::chainOf(mShading, into.mChains);
+        chainOf(mShading, into.mChains);
         const Run chain{ .mOffset = chained, .mCount = static_cast<std::uint32_t>(into.mChains.size()) - chained };
         // A drawable under no state set is keyed by nothing, and the frame adopts no material for it.
         if (chain.mCount == 0)
@@ -128,7 +128,7 @@ namespace Rtx
                 return;
             }
         into.mChainOf.push_back(chain);
-        const MaterialReading& reading = into.mReadings.emplace_back(MaterialResolver::read(mShading, *mContent));
+        const MaterialReading& reading = into.mReadings.emplace_back(readShading(mShading, *mContent));
         into.mFlippedOf.push_back(takeFlipped(reading, into.mFlipped));
     }
 
@@ -273,9 +273,9 @@ namespace Rtx
 
         PreparedPart part;
         part.mDrawable = &drawable;
-        part.mMaterial = MaterialResolver::read(mShading, *mContent);
+        part.mMaterial = readShading(mShading, *mContent);
         const auto chained = static_cast<std::uint32_t>(into.mChains.size());
-        MaterialResolver::chainOf(mShading, into.mChains);
+        chainOf(mShading, into.mChains);
         part.mChain = Run{ .mOffset = chained, .mCount = static_cast<std::uint32_t>(into.mChains.size()) - chained };
         part.mFlipped = takeFlipped(part.mMaterial, into.mFlipped);
         part.mLocal = osg::Matrixf(mHere);

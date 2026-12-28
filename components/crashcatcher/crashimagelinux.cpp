@@ -22,6 +22,7 @@
 #include <components/files/conversion.hpp>
 #include <components/platform/folder.hpp>
 #include <components/platform/kernelfilelinux.hpp>
+#include <components/platform/linuxtext.hpp>
 #include <components/platform/process.hpp>
 
 #include "crashinstall.hpp"
@@ -199,16 +200,10 @@ namespace Crash
             return ProcessStat{ .mOutcome
                 = read.mError == ESRCH ? ProcessStat::Outcome::Gone : ProcessStat::Outcome::Unknown };
 
-        // After the name, which may hold any character but ends at the last parenthesis: the state,
-        // then the parent.
-        const std::string_view stat = read.mText;
-        const std::size_t named = stat.rfind(')');
-        if (named == std::string_view::npos || named + 4 >= stat.size())
+        const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(read.mText);
+        if (!stat.has_value())
             return ProcessStat{};
-        pid_t parent = 0;
-        if (std::from_chars(stat.data() + named + 4, stat.data() + stat.size(), parent).ec != std::errc{})
-            return ProcessStat{};
-        return ProcessStat{ .mOutcome = ProcessStat::Outcome::Parented, .mParent = parent };
+        return ProcessStat{ .mOutcome = ProcessStat::Outcome::Parented, .mParent = static_cast<pid_t>(stat->mParent) };
     }
 
     std::string_view keepImageMounted()

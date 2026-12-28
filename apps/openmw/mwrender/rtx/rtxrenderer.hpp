@@ -16,36 +16,35 @@
 
 #include <apps/openmw/mwrender/ground.hpp>
 #include <apps/openmw/mwrender/renderer.hpp>
+#include <apps/openmw/mwrender/rtx/content/contentpipeline.hpp>
+#include <apps/openmw/mwrender/rtx/frame/eyereader.hpp>
+#include <apps/openmw/mwrender/rtx/frame/framereader.hpp>
+#include <apps/openmw/mwrender/rtx/frame/framesettings.hpp>
+#include <apps/openmw/mwrender/rtx/frame/sessiontimes.hpp>
+#include <apps/openmw/mwrender/rtx/frame/traceclocks.hpp>
+#include <apps/openmw/mwrender/rtx/run/framereport.hpp>
+#include <apps/openmw/mwrender/rtx/view/viewqueue.hpp>
+#include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
+#include <apps/openmw/mwrender/rtx/world/skyreader.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <components/esm/refid.hpp>
 #include <components/rtx/common/cardaddress.hpp>
-#include <components/rtx/common/stepped.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/framepast.hpp>
-#include <components/rtx/frame/upscale.hpp>
-#include <components/rtx/mirror/drawableposer.hpp>
-#include <components/rtx/mirror/released.hpp>
+#include <components/rtx/mirror/reading/released.hpp>
+#include <components/rtx/mirror/reading/walkcontext.hpp>
+#include <components/rtx/mirror/walk/drawableposer.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/frameimage.hpp>
 #include <components/rtx/renderer/framespend.hpp>
-#include <components/rtx/renderer/frametimehistogram.hpp>
 #include <components/rtx/renderer/renderer.hpp>
-#include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
+#include <components/rtx/threads/stepped.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
 #include <components/vfs/pathutil.hpp>
 
-#include "contentpipeline.hpp"
-#include "debugwalk.hpp"
-#include "frameledger.hpp"
-#include "framereader.hpp"
-#include "framereport.hpp"
-#include "frametimer.hpp"
 #include "rtxrun.hpp"
 #include "rtxwindow.hpp"
-#include "skyreader.hpp"
-#include "traceclocks.hpp"
-#include "viewqueue.hpp"
-#include "worldmirror.hpp"
 
 namespace Resource
 {
@@ -328,6 +327,19 @@ namespace MWRender
         /// adopts on every one.
         void coverFrame(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report);
 
+        /// Whether a frame takes what the feed and the device have ready, or waits for every texel and block asked.
+        enum class Arrivals : std::uint8_t
+        {
+            AsTheyCome,
+            Awaited,
+        };
+
+        /// How the run's own frames take them: a settled run waits, so two processes stand one image on one frame.
+        Arrivals arrivalsOfRun() const;
+
+        /// **Opens residency's frame**, `step` on from the last, once what `arrivals` waits for is in.
+        void openResidency(Arrivals arrivals, std::chrono::duration<double> step);
+
         /// Waits the frame behind out and reads what the device answered for it, into the report.
         void finishBehind(FrameReport& report);
 
@@ -336,11 +348,8 @@ namespace MWRender
         void handOver(const SceneFrame& frame, FrameReport& report);
 
         /// The eye's half of the frame, which is the host's to say; the world's half is `trace`'s. Nothing for
-        /// a camera the builder refused, which is reported once.
+        /// a camera refused (`EyeReader`).
         std::optional<Rtx::FrameRequest> describeTrace(const SceneFrame& frame, const osg::Matrixd& view);
-
-        /// Says in the log why the camera builder refused this frame's eye, the first time it does.
-        void refuseEye(std::string_view why);
 
         /// Traces one frame from `request`, with the world the frame stands in read into it, and
         /// closes the report with what it came to.
@@ -408,7 +417,7 @@ namespace MWRender
         RtxRun& mRun;
 
         /// What the run was set up with, as it was handed: the harness's, or a played session's own
-        /// (`playedRunSetup`). What a menu moves afterwards is kept apart (`mUpscale`, `mPending`).
+        /// (`playedRunSetup`). What a menu moves afterwards is kept apart (`mSettings`).
         const RunSetup mSetup;
 
         /// Before the backend, whose surface is on it: the members below die first.
@@ -432,23 +441,8 @@ namespace MWRender
         /// told of each frame's start and end around every hand-over.
         std::optional<Rtx::Residency> mResidency;
 
-        /// What the settings or the command line upscale by, which a stop may set aside (`RtxRun::getUpscale`)
-        /// and a menu moves. Taken at the next frame's start, so one place changes the targets, ahead of the
-        /// camera built for them.
-        Rtx::Upscale mUpscale = Rtx::Upscale::Off;
-
-        /// What the menu changed since the last frame, set at the next frame's start as `mUpscale` is: each can
-        /// rebuild the targets or the swapchain and fail, and a failure inside a `noexcept` call ends the
-        /// process unexplained.
-        struct PendingSettings
-        {
-            std::optional<std::uint32_t> mAnisotropy;
-            std::optional<float> mGamma;
-            std::optional<bool> mIndirectLighting;
-            std::optional<std::uint32_t> mBounceRays;
-            std::optional<Rtx::VerticalSync> mVerticalSync;
-        };
-        PendingSettings mPending;
+        /// What a menu moves, set at the next frame's start, ahead of the camera built for the targets it leaves.
+        FrameSettings mSettings;
 
         /// The frame a loading screen holds up, and what a screenshot reads. After the backend, because the
         /// frozen frame's slot is in the backend's table and goes back before the table does.
@@ -458,12 +452,16 @@ namespace MWRender
         /// Before the mirror, whose scene takes one, and every view.
         Rtx::SceneIdentities mSceneIdentities;
 
+        /// What every walk on the frame's thread shares: the world's, the sky's and every traced view's. Before the
+        /// mirror and every view.
+        Rtx::WalkContext mWalkContext;
+
         /// The engine's scene graph mirrored into what a ray can meet, and the hand-over that
         /// puts it on the device.
         WorldMirror mMirror;
 
         /// What poses a deforming drawable a ray cast on the CPU reaches, at the mirror's numbers.
-        Rtx::DrawablePoser mPoser{ mMirror.getWalkContext().mTraversals };
+        Rtx::DrawablePoser mPoser{ mWalkContext.mTraversals };
 
         /// What the game says about the sky, turned into what the trace is handed. Attached where
         /// the mirror is, because the sheets it holds are the mirror's scene's.
@@ -496,21 +494,12 @@ namespace MWRender
         /// at the end of a stop and the walks are over by then.
         WalkReport mWalked;
 
-        /// Where each frame of the world arrived and left, what was presented between, and the frame behind.
-        FrameLedger mLedger;
-
-        /// The frame rate the window's title says.
-        FrameTimer mTimer;
-
-        /// The frames the game drew unpaused, whole as `mLedger` closes them, since the last cut and
-        /// over the session: what the log says of how the session ran, at each cut and at its end.
-        Rtx::FrameTimeHistogram mStretchTimes;
-        Rtx::FrameTimeHistogram mSessionTimes;
+        /// How the frames of the world ran, and the frame rate the window's title says.
+        SessionTimes mTimes;
 
         /// What `Rtx::FrameOptions::mSinceLast` and `Rtx::FrameOptions::mWorldSinceLast` are measured from.
         TraceClocks mTraceClocks;
 
-        /// Whether a camera the builder refused has already been reported (`refuseEye`).
-        bool mComplained = false;
+        EyeReader mEyeReader;
     };
 }

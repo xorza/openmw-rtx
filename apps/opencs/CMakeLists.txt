@@ -330,7 +330,9 @@ target_sources(
         view/widget/scenetoolvertexpaintbrush.cpp
         view/world/bodypartcreator.cpp
         view/world/cellcreator.cpp
+        view/world/checkableheaderview.cpp
         view/world/colordelegate.cpp
+        view/world/columnselectordialog.cpp
         view/world/creator.cpp
         view/world/datadisplaydelegate.cpp
         view/world/dialoguecreator.cpp
@@ -372,6 +374,7 @@ target_sources(
         view/world/tableheadermouseeventhandler.cpp
         view/world/tablesubview.cpp
         view/world/tablesubviewbase.cpp
+        view/world/tabletoolbar.cpp
         view/world/util.cpp
         view/world/vartypedelegate.cpp
     PUBLIC
@@ -461,7 +464,9 @@ target_sources(
                 view/widget/scenetoolvertexpaintbrush.hpp
                 view/world/bodypartcreator.hpp
                 view/world/cellcreator.hpp
+                view/world/checkableheaderview.hpp
                 view/world/colordelegate.hpp
+                view/world/columnselectordialog.hpp
                 view/world/creator.hpp
                 view/world/datadisplaydelegate.hpp
                 view/world/dialoguecreator.hpp
@@ -504,6 +509,7 @@ target_sources(
                 view/world/tableheadermouseeventhandler.hpp
                 view/world/tablesubview.hpp
                 view/world/tablesubviewbase.hpp
+                view/world/tabletoolbar.hpp
                 view/world/util.hpp
                 view/world/vartypedelegate.hpp
 )

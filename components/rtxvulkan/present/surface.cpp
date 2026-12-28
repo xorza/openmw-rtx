@@ -13,8 +13,8 @@
 #include <volk.h>
 
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/result.hpp>
 
 namespace Rtx
 {

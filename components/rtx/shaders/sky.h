@@ -3,6 +3,7 @@
 
 #include "hosttypes.h"
 #include "portable.h"
+#include "scene.h"
 
 // What the game says is over the world: the weather it is, the deck and the sheets that are drawn,
 // the discs that are drawn and light, and the gradient behind all of them. **Apart from
@@ -37,6 +38,10 @@ namespace Rtx::Shaders
         /// itself from. The sheet's paint picks between this and `mLit`; at night, with no sun, the two
         /// differ only by the moons.
         vec3 mShadowed RTX_ZERO;
+
+        /// What a white texel of the sheet adds, linear: the night's own paint
+        /// (`Rtx::nightCloudGlow`), nought by day. Drawn and lighting nothing, as the deck itself.
+        vec3 mGlow RTX_ZERO;
 
         /// The mean luminance of what the sheets being sampled paint, linear: **what a texel is read as
         /// a ratio to, so the sheet gives shape and `mLit` and `mShadowed` the level**
@@ -89,26 +94,54 @@ namespace Rtx::Shaders
     /// How many patches the night sky is painted with, over and above the star field.
     const uint SKY_PATCH_COUNT = 6u;
 
-    /// One of the night sky's patches, as a ray that reached nothing finds it: **the same thing a
-    /// moon is**, a direction, an angular size and a sheet laid across the face. `describePatches`
-    /// (`skycontent.hpp`) says where the six are and how big, measured off the mesh the rasterizer
-    /// hangs them on.
+    /// One of the night sky's patches, as a ray that reached nothing finds it: a sheet laid over a piece
+    /// of the sky by the mesh's own unwrap (`Rtx::readNightSky`), turned with the star sphere
+    /// (`Rtx::describePatches`).
+    ///
+    /// **Laid in one of two planes, whichever the mesh's unwrap is straight in.** Morrowind's sheets are
+    /// laid straight over the azimuth and the elevation, but the one at the zenith, where an azimuth means
+    /// nothing and the sheet lies straight over the bearing scaled by the angle down from overhead.
     struct SkyPatch
     {
+        /// The middle of the patch, unit, and the cosine of the angle to its furthest corner: past it
+        /// there is no mesh.
         vec3 mDirection;
+        float mCosine;
 
-        /// The face's own axes, unit and square to `mDirection` and to each other.
-        vec3 mRight;
-        vec3 mUp;
+        /// The sheet's `u` and `v` as straight functions of the plane: a unit along each of its axes, and
+        /// the value at its origin.
+        vec3 mAcross;
+        vec3 mDown;
 
-        /// The sine of half the angle it subtends: how far off the centre line a direction at the limb
-        /// stands. The nebulae reach past a radian, so they read as a tint over the sky. **The sine
-        /// and not the angle**, as `CloudDeck::mBearing` does: every reader wants it through `sin` and
-        /// a ray is no place to take the sine of a frame-constant.
-        float mLimb;
+        /// How far the mesh's coordinates run, which past one tile repeat the sheet as the mesh does.
+        vec2 mLow;
+        vec2 mHigh;
+
+        /// The azimuth the first axis is measured from, and whether the plane is the one about the zenith.
+        float mAzimuth;
+        uint mOverhead;
+
+        /// What a texel of the sheet is worth as radiance: `STAR_RADIANCE` or `NEBULA_RADIANCE`.
+        float mRadiance;
 
         uint mTexture;
     };
+
+    /// Where a unit direction lands on a patch's sheet, in texture coordinates.
+    ///
+    /// @param overhead the direction's bearing, scaled by its angle down from the zenith.
+    /// @param azimuth,elevation the direction's two angles, in radians.
+    RTX_SHADER vec2 skyPatchAt(SkyPatch sheet, vec2 overhead, float azimuth, float elevation)
+    {
+        // Round the short way, so a sheet across the seam at a half turn is one sheet.
+        const float turns = (azimuth - sheet.mAzimuth) / TAU;
+        const float turned = (turns - floor(turns + 0.5f)) * TAU;
+
+        const float x = sheet.mOverhead != 0u ? overhead[0] : turned;
+        const float y = sheet.mOverhead != 0u ? overhead[1] : elevation;
+        return vec2(sheet.mAcross[0] * x + sheet.mAcross[1] * y + sheet.mAcross[2],
+            sheet.mDown[0] * x + sheet.mDown[1] * y + sheet.mDown[2]);
+    }
 
     /// The star field. **Stars are on a sphere and clouds are on a plane**: a cloud layer converges
     /// at the horizon and a star does not move as the eye does. The sheet is laid on that sphere at
@@ -186,7 +219,7 @@ namespace Rtx::Shaders
     struct MoonDisc
     {
         /// The moon as a light: unit toward it, what it delivers to a surface facing it, and the sine
-        /// of half the angle its disc subtends (the sine for the reason `SkyPatch::mLimb` gives).
+        /// of half the angle its disc subtends (the sine and not the angle, as every reader wants it through `sin`).
         /// **The record itself and not its three fields**, so `skySourceAt` and the fog read one field.
         /// The direction is the disc's too: the face turns against the horizon as the moon crosses, as
         /// a tidally locked moon does and a billboard does not. **A light and the disc are two numbers
@@ -292,9 +325,9 @@ namespace Rtx::Shaders
     // reads them are different compilers.
 #ifdef RTX_HOST
     static_assert(sizeof(MoonDisc) == 112, "MoonDisc must be scalar-packed on every side");
-    static_assert(sizeof(CloudDeck) == 100, "CloudDeck must be scalar-packed on every side");
+    static_assert(sizeof(CloudDeck) == 112, "CloudDeck must be scalar-packed on every side");
     static_assert(sizeof(StarField) == 40, "StarField must be scalar-packed on every side");
-    static_assert(sizeof(SkyPatch) == 44, "SkyPatch must be scalar-packed on every side");
+    static_assert(sizeof(SkyPatch) == 72, "SkyPatch must be scalar-packed on every side");
     static_assert(sizeof(SkyRamp) == 24, "SkyRamp must be scalar-packed on every side");
 #endif
 

@@ -514,8 +514,11 @@ namespace ContentStore
             opened.mFile = Platform::File::open(opened.mPath);
             fileBytes = Platform::File::size(opened.mFile);
         }
-        catch (const std::system_error&)
+        catch (const std::system_error& failed)
         {
+            // Gone since it was found is the miss it reads as; any other failure leaves the entry unread every session.
+            if (failed.code() != std::errc::no_such_file_or_directory)
+                noteReadFailure(opened.mPath, failed.code());
             opened.mFile = Platform::File::ScopedHandle();
             return false;
         }

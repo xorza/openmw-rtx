@@ -14,10 +14,10 @@
 
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/mirror/templates/modelmaterials.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>
+#include <components/rtx/mirror/walk/materialresolver.hpp>
+#include <components/rtx/mirror/walk/sceneadopter.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/textureasks.hpp>

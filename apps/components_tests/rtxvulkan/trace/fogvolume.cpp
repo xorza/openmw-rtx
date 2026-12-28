@@ -7,7 +7,7 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 #include <components/rtxvulkan/trace/fogvolume.hpp>
 

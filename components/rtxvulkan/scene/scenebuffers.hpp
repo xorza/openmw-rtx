@@ -10,22 +10,22 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/lightgrid.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/sceneroom.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
-#include <components/rtxvulkan/device/memory/joinedblocks.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/joinedblocks.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 
 #include "spritesource.hpp"
 
@@ -34,6 +34,7 @@ namespace Rtx
     /// A row of the device's table of the units' transforms (`Shaders::GpuUnitTransforms`).
     using UnitTransformIndex = RowIndex<struct UnitTransformRows>;
 
+    class CommandPool;
     class Device;
     class GpuTimer;
     class SceneDesc;
@@ -75,7 +76,7 @@ namespace Rtx
         /// Waits until nothing on the queue reads `slot`'s copy of any table `place` writes, ahead
         /// of the placement that writes it. Each copy carries its own stamp, so this waits for the
         /// submit that last read the copy whatever carried it — a frame's trace or a picture's.
-        void finishReads(FrameSlot slot) const;
+        void finishReads(CommandPool& pool, FrameSlot slot) const;
 
         /// The sprites `slot`'s copy holds and the emitters that placed them, for the bin a trace
         /// records against them (`SpriteBin::record`).

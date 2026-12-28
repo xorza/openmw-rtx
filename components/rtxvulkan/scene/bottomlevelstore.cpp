@@ -9,19 +9,19 @@
 #include <volk.h>
 
 #include <components/crashcatcher/crashnote.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/common/align.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/meshtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/result.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
 
 namespace Rtx
 {
@@ -54,53 +54,19 @@ namespace Rtx
         }
     }
 
-    VkBuildAccelerationStructureFlagsKHR BottomLevelStore::buildFlagsOf(const StructureMotion motion)
-    {
-        // ALLOW_DATA_ACCESS is what lets a candidate's corners be fetched off the structure
-        // (`GL_EXT_ray_tracing_position_fetch`), for the test that takes or passes it.
-        constexpr VkBuildAccelerationStructureFlagsKHR every = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
-            | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_DATA_ACCESS_BIT_KHR;
-
-        // A mesh that deforms is refit, and an update has to be asked of the build that allows it. One that does
-        // not may be asked what it would come to tight, for a fraction of a per cent against the half it gives
-        // back; a refit writes back into the slack, so never both.
-        return every
-            | (motion == StructureMotion::Refit ? VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR
-                                                : VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
-    }
-
     ContentPrice BottomLevelStore::price(const Device& device, const StructureShape& shape)
     {
         assert(shape.mTriangles > 0 && "a structure priced over no triangles, which no structure is made of");
         const VkAccelerationStructureGeometryKHR geometry = describeCounts(shape.mVertices);
-        const VkAccelerationStructureBuildGeometryInfoKHR build{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-            .pNext = nullptr,
-            .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-            .flags = buildFlagsOf(shape.mRefits ? StructureMotion::Refit : StructureMotion::Still),
-            .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-            .srcAccelerationStructure = VK_NULL_HANDLE,
-            .dstAccelerationStructure = VK_NULL_HANDLE,
-            .geometryCount = 1,
-            .pGeometries = &geometry,
-            .ppGeometries = nullptr,
-            .scratchData = {},
-        };
-        VkAccelerationStructureBuildSizesInfoKHR sizes{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-            .pNext = nullptr,
-            .accelerationStructureSize = 0,
-            .updateScratchSize = 0,
-            .buildScratchSize = 0,
-        };
-        vkGetAccelerationStructureBuildSizesKHR(
-            device.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &shape.mTriangles, &sizes);
-        return ContentPrice{ .mBytes = sizes.accelerationStructureSize, .mAlignment = sStructureOffsetAlignment };
+        const VkAccelerationStructureBuildGeometryInfoKHR build
+            = describeBottomLevelBuild(geometry, shape.mRefits ? StructureMotion::Refit : StructureMotion::Still);
+        return ContentPrice{ .mBytes = sizesOf(device, build, shape.mTriangles).mStructure,
+            .mAlignment = sStructureOffsetAlignment };
     }
 
     VkDeviceSize BottomLevelStore::getRefitScratchBytes() const
     {
-        const VkDeviceSize alignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize alignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
 
         VkDeviceSize updates = 0;
         VkDeviceSize rebuild = 0;
@@ -133,7 +99,8 @@ namespace Rtx
     BottomLevelStore::BottomLevelStore(const Device& device, const VkDeviceSize buildRoom)
         : mDevice(device)
         , mBuildRoom(buildRoom)
-        , mScratch(device, BufferKind::DeviceLocal, sScratchUsage, "build scratch", GrowableBuffer::Within{ buildRoom })
+        , mScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "build scratch",
+              GrowableBuffer::Within{ buildRoom })
     {
     }
 
@@ -226,8 +193,8 @@ namespace Rtx
         assert((!compact || row.mCompaction == Compaction::Answered) && "made tight before its size was answered");
         const VkDeviceSize size = compact && row.mTightSize > 0 ? row.mTightSize : row.mSize;
         assert(size <= op.mBytes && "a structure copied past the room its slot gives");
-        AccelerationStructure made
-            = AccelerationStructure::bottomLevel(mDevice, arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size);
+        AccelerationStructure made = AccelerationStructure::bottomLevel(
+            mDevice.getGraveyard(), arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size);
         const VkCopyAccelerationStructureInfoKHR info{
             .sType = VK_STRUCTURE_TYPE_COPY_ACCELERATION_STRUCTURE_INFO_KHR,
             .pNext = nullptr,
@@ -259,7 +226,7 @@ namespace Rtx
     void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
     {
         const GpuZone timed(executing.mTimer, executing.mBatch.getCommands(), FrameZone::Blas);
-        const VkDeviceSize scratchAlignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize scratchAlignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
         mBuild.sizeTo(mBuilds.size());
         mBuilding.assign(mBuilds.size(), BuildRow{});
 
@@ -281,32 +248,13 @@ namespace Rtx
                 : executing.mPositions.addressOf(mesh.mVertices.mOffset);
             mBuild.mGeometries[at]
                 = describeTriangles(mesh, vertices, executing.mIndices.addressOf(mesh.mIndices.mOffset));
-            mBuild.mBuilds[at] = VkAccelerationStructureBuildGeometryInfoKHR{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = buildFlagsOf(mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still),
-                .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-                .srcAccelerationStructure = VK_NULL_HANDLE,
-                .dstAccelerationStructure = VK_NULL_HANDLE,
-                .geometryCount = 1,
-                .pGeometries = &mBuild.mGeometries[at],
-                .ppGeometries = nullptr,
-                .scratchData = {},
-            };
+            mBuild.mBuilds[at] = describeBottomLevelBuild(
+                mBuild.mGeometries[at], mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still);
             const std::uint32_t triangles = mesh.getTriangleCount();
-            VkAccelerationStructureBuildSizesInfoKHR sizes{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-                .pNext = nullptr,
-                .accelerationStructureSize = 0,
-                .updateScratchSize = 0,
-                .buildScratchSize = 0,
-            };
-            vkGetAccelerationStructureBuildSizesKHR(mDevice.getHandle(),
-                VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &mBuild.mBuilds[at], &triangles, &sizes);
-            assert(sizes.accelerationStructureSize <= op.mBytes && "a structure larger than residency priced it at");
-            mBuilding[at].mSize = sizes.accelerationStructureSize;
-            mBuilding[at].mScratch = alignUp(sizes.buildScratchSize, scratchAlignment);
+            const StructureSizes sizes = sizesOf(mDevice, mBuild.mBuilds[at], triangles);
+            assert(sizes.mStructure <= op.mBytes && "a structure larger than residency priced it at");
+            mBuilding[at].mSize = sizes.mStructure;
+            mBuilding[at].mScratch = alignUp(sizes.mBuildScratch, scratchAlignment);
             mBuild.mRanges[at] = VkAccelerationStructureBuildRangeInfoKHR{
                 .primitiveCount = triangles, .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0
             };
@@ -315,8 +263,8 @@ namespace Rtx
             // build's own scratch beside it, for the rota that builds a refitted structure whole again.
             Row& row = mRows[op.mMesh];
             row.mUpdatable = mesh.mDeformed.has_value();
-            row.mUpdateScratch = row.mUpdatable ? sizes.updateScratchSize : 0;
-            row.mBuildScratch = sizes.buildScratchSize;
+            row.mUpdateScratch = row.mUpdatable ? sizes.mUpdateScratch : 0;
+            row.mBuildScratch = sizes.mBuildScratch;
             row.mRebuiltAt = executing.mPlacement;
         }
 
@@ -338,8 +286,8 @@ namespace Rtx
             {
                 const BuildStructure& op = mBuilds[at];
                 Row& row = mRows[op.mMesh];
-                row.mStructure = AccelerationStructure::bottomLevel(
-                    mDevice, executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset, mBuilding[at].mSize);
+                row.mStructure = AccelerationStructure::bottomLevel(mDevice.getGraveyard(),
+                    executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset, mBuilding[at].mSize);
                 row.mSlot = op.mLoose.mSlot;
                 row.mGeneration = op.mGeneration;
                 row.mSize = mBuilding[at].mSize;
@@ -394,7 +342,7 @@ namespace Rtx
                 .queryCount = wanted,
                 .pipelineStatistics = 0,
             };
-            mCompactable = QueryPool::make(mDevice, vkCreateQueryPool, create, "vkCreateQueryPool");
+            mCompactable = QueryPool::make(mDevice.getGraveyard(), vkCreateQueryPool, create, "vkCreateQueryPool");
             mCompactablePool = wanted;
 
             for (std::size_t at = 0; at < mAsked.size(); ++at)
@@ -472,15 +420,15 @@ namespace Rtx
                 ++count;
 
             mReadScratch.resize(count);
-            const VkResult read = vkGetQueryPoolResults(mDevice.getHandle(), mCompactable.get(), oldest.mSlot.at(),
-                static_cast<std::uint32_t>(count), count * sizeof(VkDeviceSize), mReadScratch.data(),
+            const VkResult read = vkGetQueryPoolResults(mDevice.getLogical().getHandle(), mCompactable.get(),
+                oldest.mSlot.at(), static_cast<std::uint32_t>(count), count * sizeof(VkDeviceSize), mReadScratch.data(),
                 sizeof(VkDeviceSize), VK_QUERY_RESULT_64_BIT);
 
             // Asked again next frame where the answers are simply not there yet. Anything else is a fault, and a
             // lost device shows up here first.
             if (read == VK_NOT_READY)
                 break;
-            checkVk(mDevice, read, "vkGetQueryPoolResults");
+            checkVk(mDevice.getLogical(), read, "vkGetQueryPoolResults");
 
             for (std::size_t at = 0; at < count; ++at)
             {

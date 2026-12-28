@@ -12,7 +12,6 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/probekernel.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/shaders/shared/sharedexponent.h>
@@ -36,15 +35,15 @@ namespace Rtx
                 const auto count = static_cast<std::uint32_t>(colours.size());
 
                 const Buffer in = Testing::hostWritten(getPool(), colours, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-                const Buffer words = Buffer::readBack(
-                    device, count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent words");
-                const Buffer out = Buffer::readBack(
-                    device, colours.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent unpacked");
+                const Buffer words = Buffer::readBack(device.getMakers(), count * sizeof(std::uint32_t),
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent words");
+                const Buffer out = Buffer::readBack(device.getMakers(), colours.size_bytes(),
+                    VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent unpacked");
 
                 const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_COLOURS, &in },
                     Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_PACKED, &words },
                     Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_UNPACKED, &out } };
-                Testing::runProbe(getPool(), "sharedexponent.comp.spv", buffers,
+                Testing::runProbe(getDevice(), "sharedexponent.comp.spv", buffers,
                     Shaders::SharedExponentConstants{ .mCount = count }, count, Shaders::SHARED_EXPONENT_WORKGROUP);
 
                 const auto* wordsOut = static_cast<const std::uint32_t*>(words.map());

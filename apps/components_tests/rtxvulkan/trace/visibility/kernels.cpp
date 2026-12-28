@@ -17,12 +17,12 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/common/jobprogress.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/pipelinecache.hpp>
-#include <components/rtxvulkan/device/pipelinereport.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinecache.hpp>
+#include <components/rtxvulkan/device/diagnostics/pipelinereport.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
@@ -170,7 +170,9 @@ namespace Rtx
         /// - A launch's stack at what each holds, every driver answering it: the most any driver reports, one
         ///   ceiling for every card. RADV's, measured on the integrated GPU, where NVIDIA's driver reported
         ///   none for three of the four launches and 48 bytes for the sprites' composite. AMD's driver reports
-        ///   a launch's registers as a stub of three; its spills show in the stack.
+        ///   a launch's registers as a stub of three; its spills show in the stack. The sprites' composite is the
+        ///   handheld's, under Mesa 26.2.0-devel: 608 bytes of its two ray queries and 17 registers spilled past
+        ///   the 128 a launch has, 676 rounded up to a multiple of 32. The drm-shim's Mesa 26.2.3 holds it at 672.
         TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling)
         {
             /// The tuples a row holds: those that agree with each constant it names, every tuple where it names
@@ -340,11 +342,11 @@ namespace Rtx
             constexpr std::array<std::pair<std::string_view, std::uint64_t>, 4> sStacks{ {
                 { "fog scatter", 320 },
                 { "fog depth", 320 },
-                { "sprite composite", 672 },
+                { "sprite composite", 704 },
                 { "sprite shelter", 320 },
             } };
 
-            const VkDriverId driver = getDevice().getPhysicalDevice().getProperties().mVulkan12.driverID;
+            const VkDriverId driver = getDevice().getLogical().getPhysicalDevice().getProperties().mVulkan12.driverID;
             const auto measured = std::ranges::find(sDrivers, driver, &DriverCeilings::mDriver);
             ASSERT_NE(measured, sDrivers.end()) << "no ceilings measured for driver " << driver;
 
@@ -421,7 +423,8 @@ namespace Rtx
 
             // **No ceiling lets a lane hold scratch the device would warn of** at a start
             // (`StatisticNames::mScratchFreeBytes`): what the gate passes, a player's log is quiet about.
-            const std::uint64_t scratchFree = getDevice().getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes;
+            const std::uint64_t scratchFree
+                = getDevice().getLogical().getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes;
             EXPECT_LE(measured->mRule.mScratch, scratchFree) << "the rule's scratch";
             for (const Row& row : measured->mRows)
             {

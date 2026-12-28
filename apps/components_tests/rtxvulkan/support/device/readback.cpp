@@ -12,6 +12,7 @@
 
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 
 namespace Rtx::Testing
 {
@@ -53,7 +54,7 @@ namespace Rtx::Testing
         // `SAMPLED` because an upscaler samples its inputs and an image it cannot sample reads as
         // zero — no error, no validation message, a black frame. Both transfer bits so a clear can
         // fill it and the result can be read back.
-        return Image(MemoryUse::Essential, device,
+        return Image(MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = extent.width,
                 .mHeight = extent.height,
                 .mFormat = format,
@@ -62,10 +63,10 @@ namespace Rtx::Testing
             name);
     }
 
-    std::vector<float> readHalves(const Image& image, std::uint32_t level)
+    std::vector<float> readHalves(const Device& device, const Image& image, const std::uint32_t level)
     {
         std::vector<std::uint8_t> bytes;
-        image.read(VK_IMAGE_LAYOUT_GENERAL, bytes, level);
+        readImage(device.getPool(), image, VK_IMAGE_LAYOUT_GENERAL, bytes, level);
 
         std::vector<float> values(bytes.size() / sizeof(std::uint16_t));
         for (std::size_t at = 0; at < values.size(); ++at)

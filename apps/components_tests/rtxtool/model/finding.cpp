@@ -38,10 +38,27 @@ namespace RtxTool
                 EXPECT_EQ(findingNamed(findingName(kind)), kind) << findingName(kind);
             }
             EXPECT_EQ(findingNamed("nonesuch"), std::nullopt);
-            EXPECT_TRUE(isFault(FindingKind::NotFinite));
-            EXPECT_TRUE(isFault(FindingKind::Outrun));
-            EXPECT_FALSE(isFault(FindingKind::Hitch));
-            EXPECT_FALSE(isFault(FindingKind::Mark));
+            EXPECT_EQ(verdictOf(FindingKind::Pop), FindingVerdict::Fault);
+            EXPECT_EQ(verdictOf(FindingKind::Hitch), FindingVerdict::Cost);
+            EXPECT_EQ(verdictOf(FindingKind::Mark), FindingVerdict::Mark);
+
+            // **Every kind is listed once, under its own verdict**, by the name `--fail-on` reads.
+            std::size_t listed = 0;
+            for (const FindingVerdict verdict : { FindingVerdict::Fault, FindingVerdict::Cost, FindingVerdict::Mark })
+            {
+                const std::string list = listFindingKinds(verdict);
+                for (std::size_t at = 0; at <= list.size();)
+                {
+                    const std::size_t end = std::min(list.find(", ", at), list.size());
+                    const std::optional<FindingKind> kind = findingNamed(list.substr(at, end - at));
+                    ASSERT_TRUE(kind.has_value()) << list;
+                    EXPECT_EQ(verdictOf(*kind), verdict) << findingName(*kind);
+                    ++listed;
+                    at = end + 2;
+                }
+            }
+            EXPECT_EQ(listed, static_cast<std::size_t>(FindingKind::Count));
+            EXPECT_EQ(listFindingKinds(FindingVerdict::Mark), "mark");
         }
 
         /// **The same kind and detail is counted once, with its first place and its worst figure**, and two details

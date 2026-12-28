@@ -8,7 +8,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowvector.hpp>
+#include <components/rtx/containers/rowvector.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
@@ -20,7 +20,7 @@
 #include <components/rtx/scene/structurerevision.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 
 #include "sceneacceleration.hpp"
@@ -30,6 +30,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class ContentArena;
     class Device;
@@ -91,7 +92,7 @@ namespace Rtx
 
         /// Waits until nothing on the queue reads or writes `slot`'s copy of any table a placement
         /// writes from the host. Asked of each table, which carries the value itself.
-        void finishReads(FrameSlot slot) const;
+        void finishReads(CommandPool& pool, FrameSlot slot) const;
 
         /// Which copy of the tables the last placement wrote — what a trace of this scene reads,
         /// and the copy the next placement leaves alone. A placement's parity and not a frame's,

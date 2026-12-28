@@ -5,6 +5,7 @@
 #include <set>
 
 #include <QDragEnterEvent>
+#include <QDragLeaveEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
 #include <QGuiApplication>
@@ -534,6 +535,11 @@ void CSVRender::WorldspaceWidget::dropEvent(QDropEvent* event)
         else
             dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dropEvent(event);
     }
+}
+
+void CSVRender::WorldspaceWidget::dragLeaveEvent(QDragLeaveEvent* event)
+{
+    dynamic_cast<EditMode&>(*mEditMode->getCurrent()).dragLeaveEvent(event);
 }
 
 void CSVRender::WorldspaceWidget::runRequest(const std::string& profile)

@@ -4,7 +4,7 @@
 
 namespace RtxTool
 {
-    /// What a run of the harness ends with, which `tools/omw/exitstatus.py` mirrors: a driver tells "the run
+    /// What a run of the harness ends with, which `driver/exitstatus.py` mirrors: a driver tells "the run
     /// broke" from "the run found a difference" by this number and not by the report's wording, which a reworded
     /// sentence would swap.
     ///
@@ -20,8 +20,9 @@ namespace RtxTool
         /// Could not do what it was asked, or a check it asked failed.
         Failed = 1,
 
-        /// The line named what the tool does not have: a command nobody is called, an option nobody declared or
-        /// one the command does not read. 2, as POSIX's utilities and Python's argparse answer a usage error.
+        /// The line named what the tool does not have: a command nobody is called, an option nobody declared, one the
+        /// command does not read, or a value it does not take (`LineRefused`). 2, as POSIX's utilities and Python's
+        /// argparse answer a usage error.
         Refused = 2,
     };
 

@@ -1232,7 +1232,7 @@ namespace Rtx::Testing
 
         /// A streak hangs on the axis its own particle carries, and the trace draws it leaning. The axis is the
         /// sprite's and not the emitter's: `osgParticle` turns a quad by the angle the particle holds and
-        /// `Weather::RainShooter` leans every drop it fires into the wind that way, so a march that read the
+        /// `MWRender::RainShooter` leans every drop it fires into the wind that way, so a march that read the
         /// emitter's authored axis would draw a storm the rasterizer leans as falling straight down.
         ///
         /// A streak 120 long and a quarter of that wide, seen face-on from 400 units off through sixty degrees,

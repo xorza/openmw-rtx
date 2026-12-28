@@ -5,7 +5,7 @@
 #include <cmath>
 #include <cstddef>
 
-#include <components/rtx/common/pointhash.hpp>
+#include <components/rtx/containers/pointhash.hpp>
 
 #include "facecross.hpp"
 

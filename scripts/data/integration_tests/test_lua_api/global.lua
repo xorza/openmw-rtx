@@ -414,11 +414,13 @@ end
 
 -- A murder needs a witness who sees it, as every crime does: Morrowind.exe charges none for a kill no one detected
 -- (upstream #8818). The victim dead, a witness blind to everything reports nothing; the same witness seeing again
--- reports it.
+-- reports it. The victim is blind too: one still in its death animation sees its murder, though it reports nothing.
 testing.registerGlobalTest('a murder needs a witness who sees it', function()
     local player = initPlayer()
     local victim = placeStruck(player, util.vector3(0, 300, 0))
     local witness = placeStruck(player, util.vector3(300, 0, 0))
+    waitFrames(2)
+    victim:sendEvent('Blind', 10000)
     waitFrames(2)
     victim:sendEvent('Die')
     waitFrames(3)
@@ -489,6 +491,15 @@ testing.registerGlobalTest('equipped weapon damages a stationary target', functi
     world.createObject('basic_dagger1h', 1):moveInto(player)
     testing.runLocalTest(player, 'equipped weapon damages a stationary target', target)
     target:remove()
+end)
+
+testing.registerGlobalTest('owner of other objects should be read-only for local scripts', function()
+    local player = initPlayer()
+    local item = world.createObject('basic_dagger1h')
+    item:teleport(player.cell, player.position + util.vector3(0, 70, 0))
+    coroutine.yield()
+    testing.runLocalTest(player, 'owner of other objects should be read-only for local scripts', item)
+    item:remove()
 end)
 
 testing.registerGlobalTest('camera.getFocusRay should report the object under the crosshair', function()

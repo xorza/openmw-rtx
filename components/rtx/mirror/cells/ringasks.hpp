@@ -7,7 +7,8 @@
 
 #include <components/rtx/common/index.hpp>
 
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "worldaround.hpp"
 
 namespace Rtx

@@ -43,7 +43,7 @@ namespace Crash
 
         static_assert(std::is_trivially_copyable_v<Table>);
 
-        // The layout `omw crash` reads the table's annotation by (`tools/omw/crash.py`).
+        // The layout `omw crash` reads the table's annotation by (`driver/crash.py`).
         static_assert(offsetof(Table, mRefused) == sNoteCapacity);
         static_assert(offsetof(Table, mSlots) == 264);
         static_assert(sizeof(NoteSlot) == 272);

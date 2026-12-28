@@ -1,0 +1,24 @@
+add_subdirectory(bringup)
+add_subdirectory(lifetime)
+add_subdirectory(memory)
+add_subdirectory(queue)
+add_subdirectory(diagnostics)
+
+openmw_rtx_library(
+    openmw-rtx-vulkan-device
+    DEPENDS
+        openmw-rtx-common
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+        openmw-rtx-vulkan-device-queue
+        openmw-rtx-vulkan-device-diagnostics
+    PRIVATE_DEPENDS
+        openmw-components
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        device.cpp
+    HEADERS
+        device.hpp
+)

@@ -15,14 +15,14 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/wave.h>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/ripple.h>
@@ -68,13 +68,14 @@ namespace Rtx
         , mComposePipeline(
               device, { .mLayout = mComposeLayout, .mModule = "ripplecompose.comp.spv", .mName = "ripple compose" })
         , mMips(device)
-        , mSampler(makeBorderSampler(device, "ripples"))
+        , mSampler(makeBorderSampler(device.getGraveyard(), "ripples"))
         , mImpulses([&](const FrameSlot) {
-            return Buffer::hostWritten(device, Shaders::RIPPLE_IMPULSES_MOST * sizeof(Shaders::GpuRippleImpulse),
-                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "ripple impulses");
+            return Buffer::hostWritten(device.getMakers(),
+                Shaders::RIPPLE_IMPULSES_MOST * sizeof(Shaders::GpuRippleImpulse), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+                "ripple impulses");
         })
         , mMoving([&](const FrameSlot) {
-            return Buffer::readBack(device, sizeof(std::uint32_t),
+            return Buffer::readBack(device.getMakers(), sizeof(std::uint32_t),
                 VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "ripple moving");
         })
         , mReportedAt([](const FrameSlot) { return std::optional<std::uint64_t>(); })
@@ -92,10 +93,10 @@ namespace Rtx
             .mUsage = tileUsage,
             .mMipLevels = levelsTo1x1(sGrid, sGrid) };
 
-        mFields[0] = Image(MemoryUse::Essential, device, fieldImage, "ripple field 0");
-        mFields[1] = Image(MemoryUse::Essential, device, fieldImage, "ripple field 1");
-        mSurface = Image(MemoryUse::Essential, device, tileImage, "ripple surface");
-        mCurvature = Image(MemoryUse::Essential, device, tileImage, "ripple curvature");
+        mFields[0] = Image(MemoryUse::Essential, device.getMakers(), fieldImage, "ripple field 0");
+        mFields[1] = Image(MemoryUse::Essential, device.getMakers(), fieldImage, "ripple field 1");
+        mSurface = Image(MemoryUse::Essential, device.getMakers(), tileImage, "ripple surface");
+        mCurvature = Image(MemoryUse::Essential, device.getMakers(), tileImage, "ripple curvature");
 
         mImpulseScratch.reserve(Shaders::RIPPLE_IMPULSES_MOST);
         mCandidates.reserve(Shaders::RIPPLE_IMPULSES_MOST);

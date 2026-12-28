@@ -23,6 +23,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include <QStyleOptionViewItem>
+#include <QStyledItemDelegate>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -43,6 +44,7 @@
 #include "refidtypeproxymodel.hpp"
 #include "table.hpp"
 #include "tablebottombox.hpp"
+#include "tabletoolbar.hpp"
 
 namespace
 {
@@ -50,6 +52,35 @@ namespace
     constexpr const char* sStatusBarStyle = "QStatusBar::item { border: 0px }";
 
     constexpr std::int32_t sTypeRole = Qt::UserRole;
+
+    class ObjectsSplitter final : public QSplitter
+    {
+        const QWidget& mTablePanel;
+        std::int32_t mNavigationWidth = 0;
+
+    public:
+        explicit ObjectsSplitter(const QWidget& tablePanel)
+            : QSplitter(Qt::Horizontal)
+            , mTablePanel(tablePanel)
+        {
+        }
+
+        void reserveNavigationWidth(std::int32_t width)
+        {
+            mNavigationWidth = width;
+            updateGeometry();
+        }
+
+        QSize minimumSizeHint() const override
+        {
+            // Reserve room to reopen the tree without limiting the divider's travel.
+            QSize size = QSplitter::minimumSizeHint();
+            auto tableWidth = mTablePanel.minimumSizeHint().width();
+            const std::int32_t width = mNavigationWidth + handleWidth() + tableWidth + 2 * frameWidth();
+            size.setWidth(std::max(size.width(), width));
+            return size;
+        }
+    };
 
     struct NavigationEntry
     {
@@ -140,6 +171,51 @@ namespace
         return QIcon(pixmap);
     }
 
+    class NavigationItemDelegate final : public QStyledItemDelegate
+    {
+    public:
+        using QStyledItemDelegate::QStyledItemDelegate;
+
+        QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+        {
+            QSize size = QStyledItemDelegate::sizeHint(option, index);
+            size.setHeight(CSVWorld::Table::sRowHeight);
+            return size;
+        }
+    };
+
+    class WholeRowNavigationTree final : public QTreeWidget
+    {
+        QWidget* mRowRemainder;
+
+    protected:
+        void resizeEvent(QResizeEvent* event) override
+        {
+            QTreeWidget::resizeEvent(event);
+            QMargins margins = viewportMargins();
+            const std::int32_t availableHeight = viewport()->height() + margins.bottom();
+            const std::int32_t remainder = availableHeight % CSVWorld::Table::sRowHeight;
+            if (margins.bottom() != remainder)
+            {
+                margins.setBottom(remainder);
+                setViewportMargins(margins);
+            }
+
+            // Match the viewport background in the space below the last complete row.
+            mRowRemainder->setGeometry(
+                viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder);
+            mRowRemainder->setVisible(remainder > 0);
+        }
+
+    public:
+        WholeRowNavigationTree()
+            : mRowRemainder(new QWidget(this))
+        {
+            mRowRemainder->setBackgroundRole(QPalette::Base);
+            mRowRemainder->setAutoFillBackground(true);
+        }
+    };
+
     /// \brief Makes creators which only add records of a single referenceable type
     class FixedTypeCreatorFactory : public CSVWorld::CreatorFactoryBase
     {
@@ -214,6 +290,7 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     mNavigationPanel = new QWidget;
     auto* navigationLayout = new QVBoxLayout(mNavigationPanel);
     navigationLayout->setContentsMargins(0, 0, 0, 0);
+    navigationLayout->setSpacing(0);
 
     auto* idFilterLayout = new QHBoxLayout;
     auto* idFilterLabel = new QLabel(tr("Filter"));
@@ -221,19 +298,33 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     mIdFilter->setPlaceholderText(tr("ID"));
     mIdFilter->setToolTip(tr("Show only records whose ID contains this text (case-insensitive)."));
     mIdFilter->setClearButtonEnabled(true);
+    mIdFilter->setFixedHeight(Table::sRowHeight);
     idFilterLabel->setBuddy(mIdFilter);
+
+    // Match the height and spacing of the toolbar opposite the ID filter.
+    const std::int32_t verticalPadding = TableToolbar::sButtonSize - Table::sRowHeight;
+    const std::int32_t topPadding = verticalPadding / 2;
+    const std::int32_t bottomPadding = verticalPadding - topPadding;
     idFilterLayout->addWidget(idFilterLabel);
     idFilterLayout->addWidget(mIdFilter);
+    idFilterLayout->setContentsMargins(0, topPadding, 0, getToolbarSpacing() + bottomPadding);
     navigationLayout->addLayout(idFilterLayout);
 
-    mNavigation = new QTreeWidget;
+    mNavigation = new WholeRowNavigationTree;
+    mNavigation->setItemDelegate(new NavigationItemDelegate(mNavigation));
+    mNavigation->setUniformRowHeights(true);
     mNavigation->setHeaderHidden(true);
     mNavigation->setSelectionMode(QAbstractItemView::SingleSelection);
-    navigationLayout->addWidget(mNavigation);
+    mNavigation->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    mNavigation->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    mNavigation->setVerticalScrollMode(QAbstractItemView::ScrollPerItem);
+    navigationLayout->addWidget(mNavigation, 1);
+    navigationLayout->addStretch();
 
     mPageStack = new QStackedWidget;
 
-    mSplitter = new QSplitter(Qt::Horizontal);
+    auto* splitter = new ObjectsSplitter(*mPageStack);
+    mSplitter = splitter;
     mSplitter->addWidget(mNavigationPanel);
     mSplitter->addWidget(mPageStack);
     mSplitter->setStretchFactor(0, 0);
@@ -248,15 +339,19 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     bottomLayout->setSpacing(0);
     mStatus = new ElidedLabel;
     mStatusBar = new QStatusBar;
+    mStatusBar->setFixedHeight(TableBottomBox::sCompactHeight);
     mStatusBar->addWidget(mStatus, 1);
     mStatusBar->setStyleSheet(sStatusBarStyle);
     bottomLayout->addWidget(mStatusBar, 1);
 
     getLayout()->addWidget(mSplitter, 1);
     getLayout()->addWidget(mBottomRow);
+    getLayout()->addWidget(getFilterBox());
 
     // The page with all records uses the creator of the regular table
     Page& allPage = createPage(CSMWorld::UniversalId::Type_None, creatorFactory);
+    const std::int32_t sectionSide = allPage.mTable->verticalHeader()->defaultSectionSize();
+    getFilterBox()->setFixedHeight(sectionSide);
 
     connect(mNavigation, &QTreeWidget::currentItemChanged, this, &ObjectsWindowSubView::navigationChanged);
     connect(mNavigation, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem* item) {
@@ -273,6 +368,8 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     const std::int32_t treeWidth = navigationView->sizeHintForColumn(0) + 2 * mNavigation->frameWidth()
         + mNavigation->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, mNavigation);
     const std::int32_t navigationWidth = std::max(treeWidth, mNavigationPanel->minimumSizeHint().width());
+    mNavigationPanel->setMaximumWidth(navigationWidth);
+    splitter->reserveNavigationWidth(navigationWidth);
     const std::int32_t tableWidth = allPage.mTable->horizontalHeader()->length();
     mSplitter->setSizes({ navigationWidth, tableWidth });
 
@@ -334,6 +431,12 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     page.mBottom = new TableBottomBox(creatorFactory, mDocument, getUniversalId(), mBottomRow);
     page.mProxy = new RefIdTypeProxyModel(type);
     page.mTable = new Table(getUniversalId(), page.mBottom->canCreateAndDelete(), mSorting, mDocument, page.mProxy);
+    page.mWidget = new QWidget(mPageStack);
+    auto* pageLayout = new QVBoxLayout(page.mWidget);
+    pageLayout->setContentsMargins(0, 0, 0, 0);
+    pageLayout->setSpacing(getToolbarSpacing());
+    pageLayout->addWidget(new TableToolbar(*page.mTable, getSettingsActions(), page.mWidget));
+    pageLayout->addWidget(new WholeRowTableContainer(page.mTable, page.mWidget), 1);
 
     mBottomRow->layout()->addWidget(page.mBottom);
 
@@ -344,7 +447,7 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
 
     connect(bottom, &TableBottomBox::statusChanged, this, [this, &page](const QString& status) {
         page.mStatus = status;
-        if (mPageStack->currentWidget() == page.mTable)
+        if (mPageStack->currentWidget() == page.mWidget)
             mStatus->setFullText(status);
     });
 
@@ -361,7 +464,8 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     table->tableSizeUpdate();
     table->selectionSizeUpdate();
 
-    mPageStack->addWidget(table);
+    mPageStack->addWidget(page.mWidget);
+    table->installEventFilter(this);
 
     return page;
 }
@@ -381,7 +485,7 @@ CSVWorld::ObjectsWindowSubView::Page* CSVWorld::ObjectsWindowSubView::getCurrent
     QWidget* current = mPageStack->currentWidget();
 
     for (auto& [type, page] : mPages)
-        if (page.mTable == current)
+        if (page.mWidget == current)
             return &page;
 
     return nullptr;
@@ -434,7 +538,15 @@ void CSVWorld::ObjectsWindowSubView::setEditLock(bool locked)
 
 void CSVWorld::ObjectsWindowSubView::setStatusBar(bool show)
 {
+    if (mShowStatusBar == show)
+        return;
+
     mShowStatusBar = show;
+
+    // Keep Record Filter below the temporary creator row when there is no status bar.
+    QVBoxLayout* layout = getLayout();
+    layout->removeWidget(getFilterBox());
+    layout->insertWidget(layout->indexOf(mBottomRow) + (show ? 0 : 1), getFilterBox());
     updateBottomRow();
 }
 
@@ -449,6 +561,12 @@ bool CSVWorld::ObjectsWindowSubView::event(QEvent* event)
 
 bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 {
+    if (event->type() == QEvent::Resize)
+    {
+        if (const Page* page = getCurrentPage(); page != nullptr && object == page->mTable)
+            updateTableAlignment();
+    }
+
     if (object == mNavigation && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange))
     {
         for (std::int32_t i = 0; i < mNavigation->topLevelItemCount(); ++i)
@@ -493,13 +611,29 @@ void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current,
 
     Page& page = getPage(type);
     syncFilters(page);
-    mPageStack->setCurrentWidget(page.mTable);
+    mPageStack->setCurrentWidget(page.mWidget);
+    updateTableAlignment();
 
     if (page.mBottomShown)
         page.mBottom->show();
 
     mStatus->setFullText(page.mStatus);
     updateBottomRow();
+}
+
+void CSVWorld::ObjectsWindowSubView::updateTableAlignment()
+{
+    const Page* page = getCurrentPage();
+    if (page == nullptr)
+        return;
+
+    // Follow the table's actual geometry rather than its container's pending resize.
+    const std::int32_t tableHeight = page->mTable->height();
+    if (mNavigation->maximumHeight() != tableHeight)
+    {
+        mNavigation->setMaximumHeight(tableHeight);
+        mNavigationPanel->layout()->activate();
+    }
 }
 
 void CSVWorld::ObjectsWindowSubView::updateBottomRow()

@@ -809,7 +809,9 @@ namespace MWWorld
     {
         MWWorld::ConstPtr player = MWMechanics::getPlayer();
 
-        if (!std::exchange(mHeld, false) && (!paused || mFastForward))
+        const bool skippingTime = paused && mFastForward;
+
+        if (!std::exchange(mHeld, false) && (!paused || skippingTime))
         {
             // Add new transitions when either the player's current external region changes.
             if (updateWeatherTime() || updateWeatherRegion(player.getCell()->getCell()->getRegion()))
@@ -926,6 +928,10 @@ namespace MWWorld
             result.mFogDepth, underwaterFog, result.mDLFogFactor, result.mDLFogOffset / 100.0f, result.mFogColor);
         mRendering.setAmbientColour(result.mAmbientColor);
         mRendering.setSunColour(result.mSunColor, result.mSunColor, result.mGlareView * glareFade);
+
+        // Skipping time might change the weather every frame, let the loops catch up once it's over
+        if (skippingTime)
+            return;
 
         // Play sounds
         if (mPlayingAmbientSoundID != result.getAmbientLoopSoundID())

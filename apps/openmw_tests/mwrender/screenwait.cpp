@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/screenwait.hpp>
+#include <apps/openmw/mwrender/rtx/frame/screenwait.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 

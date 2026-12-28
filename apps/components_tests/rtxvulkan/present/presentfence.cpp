@@ -17,7 +17,7 @@ namespace Rtx
         /// once the queue ran everything before it.
         void signal(const Device& device, VkFence fence)
         {
-            ASSERT_EQ(vkQueueSubmit2(device.getQueue(), 0, nullptr, fence), VK_SUCCESS);
+            ASSERT_EQ(vkQueueSubmit2(device.getLogical().getQueue(), 0, nullptr, fence), VK_SUCCESS);
         }
 
         /// **A fence is waited only where a present the presentation engine took owes it.** The
@@ -54,12 +54,12 @@ namespace Rtx
                 fence.answered(enqueued);
                 signal(device, handle);
                 fence.settle(device, "a fence a queued present was handed");
-                EXPECT_EQ(vkGetFenceStatus(device.getHandle(), handle), VK_SUCCESS);
+                EXPECT_EQ(vkGetFenceStatus(device.getLogical().getHandle(), handle), VK_SUCCESS);
 
                 // Unsignalled again by the next present's `arm`, which a debug build refuses while
                 // a wait is still owed.
                 EXPECT_EQ(fence.arm(device), handle);
-                EXPECT_EQ(vkGetFenceStatus(device.getHandle(), handle), VK_NOT_READY);
+                EXPECT_EQ(vkGetFenceStatus(device.getLogical().getHandle(), handle), VK_NOT_READY);
             }
 
             // And the owed wait is a real one: with nothing to signal it, it ends the process.

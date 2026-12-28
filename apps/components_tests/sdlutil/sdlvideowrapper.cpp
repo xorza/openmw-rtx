@@ -2,7 +2,13 @@
 
 #include <gtest/gtest.h>
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_video.h>
+
 #include <components/sdlutil/sdlvideowrapper.hpp>
+#include <components/settings/windowmode.hpp>
+
+#include "offscreenvideo.hpp"
 
 namespace SDLUtil
 {
@@ -64,6 +70,33 @@ namespace SDLUtil
             EXPECT_FALSE(isRestoredSize(SDL_WINDOW_MINIMIZED));
             EXPECT_FALSE(isRestoredSize(SDL_WINDOW_FULLSCREEN));
             EXPECT_FALSE(isRestoredSize(SDL_WINDOW_MAXIMIZED | SDL_WINDOW_RESIZABLE | SDL_WINDOW_INPUT_FOCUS));
+        }
+
+        /// **Exclusive fullscreen on a display that lists no mode is borderless fullscreen**, as SDL's offscreen
+        /// display is: the window fills it and holds no mode. From there a window takes the size it is given.
+        TEST(SDLUtilVideoWrapperTest, exclusiveFullscreenWithNoModeToTakeIsBorderless)
+        {
+            OffscreenVideo video;
+            ASSERT_TRUE(video.mStarted) << SDL_GetError();
+            video.mWindow = SDL_CreateWindow("video", 64, 32, 0);
+            ASSERT_NE(video.mWindow, nullptr) << SDL_GetError();
+
+            for (const Settings::WindowMode mode :
+                { Settings::WindowMode::Fullscreen, Settings::WindowMode::WindowedFullscreen })
+            {
+                SCOPED_TRACE(static_cast<std::int32_t>(mode));
+                setVideoMode(video.mWindow, 100, 50, mode, true);
+                EXPECT_EQ(SDL_GetWindowFullscreenMode(video.mWindow), nullptr);
+                EXPECT_NE(SDL_GetWindowFlags(video.mWindow) & SDL_WINDOW_FULLSCREEN, 0u);
+
+                setVideoMode(video.mWindow, 100, 50, Settings::WindowMode::Windowed, true);
+                EXPECT_EQ(SDL_GetWindowFlags(video.mWindow) & SDL_WINDOW_FULLSCREEN, 0u);
+                std::int32_t width = 0;
+                std::int32_t height = 0;
+                ASSERT_TRUE(SDL_GetWindowSize(video.mWindow, &width, &height)) << SDL_GetError();
+                EXPECT_EQ(width, 100);
+                EXPECT_EQ(height, 50);
+            }
         }
     }
 }

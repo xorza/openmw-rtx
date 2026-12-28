@@ -15,6 +15,7 @@
 #include <components/lua/inputactions.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/sdlutil/events.hpp>
+#include <components/sdlutil/sdlmappings.hpp>
 #include <components/settings/values.hpp>
 
 #include "context.hpp"
@@ -50,12 +51,8 @@ namespace MWLua
 
         context.cachePackage("openmw_input_keyevent", [&lua]() {
             sol::usertype<SDL_KeyboardEvent> keyEvent = lua.new_usertype<SDL_KeyboardEvent>("KeyEvent");
-            keyEvent["symbol"] = sol::readonly_property([](const SDL_KeyboardEvent& e) {
-                if (e.key > 0 && e.key <= 255)
-                    return std::string(1, static_cast<char>(e.key));
-                else
-                    return std::string();
-            });
+            keyEvent["symbol"]
+                = sol::readonly_property([](const SDL_KeyboardEvent& e) { return SDLUtil::keySymbol(e.key); });
             keyEvent["code"]
                 = sol::readonly_property([](const SDL_KeyboardEvent& e) -> std::int32_t { return e.scancode; });
             keyEvent["withShift"]

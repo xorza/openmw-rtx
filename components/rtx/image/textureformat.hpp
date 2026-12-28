@@ -127,6 +127,15 @@ namespace Rtx
         {
             return std::size_t{ (width + mSide - 1) / mSide } * ((height + mSide - 1) / mSide) * mBytes;
         }
+
+        /// How many bytes the first `count` levels of a `width` by `height` chain take, back to back.
+        std::size_t chainBytes(std::uint32_t width, std::uint32_t height, std::uint32_t count) const
+        {
+            std::size_t bytes = 0;
+            for (std::uint32_t level = 0; level < count; ++level)
+                bytes += levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
+            return bytes;
+        }
     };
 
     /// How `describeImage` lays a format on the way in.

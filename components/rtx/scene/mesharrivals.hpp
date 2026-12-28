@@ -8,9 +8,9 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/shaders/scene.h>
 
 namespace Rtx

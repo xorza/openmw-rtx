@@ -172,10 +172,11 @@ namespace Platform::Process
         // device is two files of one client, which read the process's memory twice.
         std::optional<DriverMemory> summed;
         std::vector<std::uint64_t> counted;
-        std::error_code error;
+        const std::optional<std::vector<std::filesystem::directory_entry>> files = listFolder("/proc/self/fdinfo");
+        if (!files.has_value())
+            return std::nullopt;
         std::array<char, 8192> buffer{};
-        for (const std::filesystem::directory_entry& entry :
-            std::filesystem::directory_iterator("/proc/self/fdinfo", error))
+        for (const std::filesystem::directory_entry& entry : *files)
         {
             const std::optional<std::string_view> text = KernelFile::read(entry.path().c_str(), buffer);
             if (!text.has_value())

@@ -7,10 +7,10 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/frame/camera.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 
 #include "sceneholder.hpp"
-#include "slot.hpp"
 
 namespace Rtx
 {

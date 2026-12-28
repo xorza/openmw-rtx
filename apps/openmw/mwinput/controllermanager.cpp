@@ -528,13 +528,7 @@ namespace MWInput
             || controllerType == SDL_GAMEPAD_TYPE_PS5;
         bool isSwitch = controllerType == SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO;
 
-        // SDL3 names a face button by where it sits, and a pad prints its own letter there: the south
-        // button of a Nintendo pad is its B.
-        SDL_Gamepad* cntrl = mBindingsManager->getControllerOrNull();
-        const SDL_GamepadButtonLabel label = cntrl != nullptr
-            ? SDL_GetGamepadButtonLabel(cntrl, static_cast<SDL_GamepadButton>(button))
-            : SDL_GetGamepadButtonLabelForType(SDL_GAMEPAD_TYPE_STANDARD, static_cast<SDL_GamepadButton>(button));
-        switch (label)
+        switch (SDLUtil::gamepadButtonLabel(mBindingsManager->getControllerOrNull(), button))
         {
             case SDL_GAMEPAD_BUTTON_LABEL_A:
                 return "textures/omw_steam_button_a.dds";

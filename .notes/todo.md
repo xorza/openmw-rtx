@@ -2,19 +2,6 @@
 
 refractive crystals
 
-## Code
-
-- `components/rtxvulkan/device/` in four ordered folders, `bringup → memory → queue → diagnostics`, held by
-  `RtxSourceTreeTest`, when the backend is next opened for other work (decided 2026-12-06). `device/` and
-  `device/memory/` include each other until then. `Graveyard` takes the two allocation handle types by forward
-  declaration.
-  - `bringup/`: instance, loaderlayers, validation, physicaldevice, requirements, extensionfilter, driverprofile,
-    result, handles, owned, device
-  - `memory/`: as today, less batch, uploads, stagingring
-  - `queue/`: timeline, graveyard, readstamp, commands, batch, uploads, stagingring
-  - `diagnostics/`: gputimer, zonecounters, faultreport, buffermarkers, markerring, notfinitecensus, pipelinecode,
-    pipelinetally, pipelinereport, pipelinecache
-
 ## Prompts
 
 ```text

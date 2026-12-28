@@ -1,0 +1,34 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-diagnostics
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-renderer
+        openmw-rtx-vulkan-shared
+        openmw-rtx-vulkan-device-bringup
+        openmw-rtx-vulkan-device-lifetime
+        openmw-rtx-vulkan-device-memory
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        buffermarkers.cpp
+        faultreport.cpp
+        gputimer.cpp
+        notfinitecensus.cpp
+        pipelinecache.cpp
+        pipelinecode.cpp
+        pipelinereport.cpp
+        pipelinetally.cpp
+        zonecounters.cpp
+    HEADERS
+        buffermarkers.hpp
+        faultreport.hpp
+        gputimer.hpp
+        markerring.hpp
+        notfinitecensus.hpp
+        pipelinecache.hpp
+        pipelinecode.hpp
+        pipelinereport.hpp
+        pipelinetally.hpp
+        zonecounters.hpp
+)

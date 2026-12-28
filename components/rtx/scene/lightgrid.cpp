@@ -11,7 +11,7 @@
 #include <osg/BoundingBox>
 #include <osg/Vec3d>
 
-#include <components/rtx/common/scratch.hpp>
+#include <components/rtx/containers/scratch.hpp>
 
 namespace
 {

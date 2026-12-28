@@ -7,11 +7,13 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/digest.h>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
 namespace Rtx
@@ -46,11 +48,12 @@ namespace Rtx
     DigestPass::DigestPass(const Device& device)
         : mLayout(computeLayout<Shaders::DigestConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "digest.comp.spv", .mName = "digest" })
-        , mLanes(Buffer::deviceLocal(device, sBytes,
+        , mLanes(Buffer::deviceLocal(device.getMakers(), sBytes,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
               "digest lanes"))
-        , mNoFloats(makeStandIn(device, VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no floats"))
-        , mNoWords(makeStandIn(device, VK_FORMAT_R32_UINT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no words"))
+        , mNoFloats(makeStandIn(
+              device.getPool(), VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no floats"))
+        , mNoWords(makeStandIn(device.getPool(), VK_FORMAT_R32_UINT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no words"))
     {
     }
 

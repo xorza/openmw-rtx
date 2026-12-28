@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <osg/Vec3f>
+#include <osg/Vec4f>
 
 #include <components/esm3/loadcell.hpp>
 #include <components/rtx/image/colour.hpp>
@@ -19,6 +20,21 @@ namespace Rtx
 {
     namespace
     {
+        /// A night's deck is painted with the weather's fog and the content's flat lift over it, decoded, and
+        /// a day's with nothing. A fog of 0.12 is lifted to 0.25, which decodes to
+        /// `((0.25 + 0.055) / 1.055)^2.4` = 0.050876, and one past white is held at it.
+        TEST(RtxSkylightTest, aNightsDeckIsPaintedAndADaysIsNot)
+        {
+            const osg::Vec4f fog(0.12f, 0.95f, 0.12f, 1.0f);
+            const osg::Vec3f night = nightCloudGlow(fog, 0.0f);
+            EXPECT_NEAR(night.x(), 0.050876f * Shaders::CLOUD_NIGHT_GLOW, 1.0e-5f);
+            EXPECT_FLOAT_EQ(night.y(), Shaders::CLOUD_NIGHT_GLOW);
+            EXPECT_EQ(night.z(), night.x());
+
+            EXPECT_EQ(nightCloudGlow(fog, 0.75f), night * 0.25f) << "a dusk's fades as the sun comes to the layer";
+            EXPECT_EQ(nightCloudGlow(fog, 1.0f), osg::Vec3f()) << "a day's deck was painted over its light";
+        }
+
         /// A sun below the horizon is not a sun, in either term.
         ///
         /// **This is the one rule, and it is here so that a renderer cannot be written without it.**

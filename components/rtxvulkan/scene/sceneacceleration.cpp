@@ -8,20 +8,20 @@
 #include <utility>
 
 #include <components/crashcatcher/crash.hpp>
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
+#include <components/rtx/containers/rowspan.hpp>
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/placementtable.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/toplevelpack.h>
 #include <components/rtxvulkan/shaders/shared/traceconstants.h>
@@ -73,20 +73,22 @@ namespace Rtx
         std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const std::uint32_t placementRoom)
         : mDevice(device)
         , mPlacementRoom(placementRoom)
-        , mPoses(device, slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
-        , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
-        , mTopLevelStorage(
-              device, BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage", GrowableBuffer::Exact{})
-        , mRowTable(device, slots, sBuildInputUsage, "instances")
+        , mPoses(device.getMakers(), slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+        , mIndices(device.getMakers(), Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+        , mTopLevelStorage(device.getMakers(), BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage",
+              GrowableBuffer::Exact{})
+        , mRowTable(device.getMakers(), slots, sBuildInputUsage, "instances")
         , mStarts(slots,
               [&](FrameSlot) {
-                  return GrowableBuffer(device, BufferKind::HostWritten, sTableUsage, "instance block starts");
+                  return GrowableBuffer(
+                      device.getMakers(), BufferKind::HostWritten, sTableUsage, "instance block starts");
               })
-        , mPacked(device, BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
+        , mPacked(device.getMakers(), BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
         , mBottomLevel(device)
-        , mRefitScratch(device, BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
+        , mRefitScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
               GrowableBuffer::Within{ sStructureBuildRoom })
-        , mTopLevelScratch(device, BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{})
+        , mTopLevelScratch(
+              device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{})
     {
         mRowTable.reserve(placementRoom);
 
@@ -217,7 +219,7 @@ namespace Rtx
 
         const auto count = static_cast<std::uint32_t>(deformed.size());
 
-        const VkDeviceSize scratchAlignment = mDevice.getPhysicalDevice().getStructureScratchAlignment();
+        const VkDeviceSize scratchAlignment = mDevice.getLogical().getPhysicalDevice().getStructureScratchAlignment();
 
         // One of them is built whole again (`BottomLevelStore::pickRebuild`), into the same room and handle,
         // with the flags the first build used, so later refits stay allowed.
@@ -262,20 +264,15 @@ namespace Rtx
             // points at. An update, with the flags of the build that allowed one, or for the rota's
             // pick a build from nothing into the same handle.
             const bool whole = index == mRebuilt;
-            mRefit.mBuilds[i] = VkAccelerationStructureBuildGeometryInfoKHR{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = BottomLevelStore::buildFlagsOf(StructureMotion::Refit),
-                .mode = whole ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
-                              : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR,
-                .srcAccelerationStructure = whole ? VK_NULL_HANDLE : mBottomLevel.getStructure(index),
-                .dstAccelerationStructure = mBottomLevel.getStructure(index),
-                .geometryCount = 1,
-                .pGeometries = &mRefit.mGeometries[i],
-                .ppGeometries = nullptr,
-                .scratchData = { .deviceAddress = scratchAddress + scratchAt },
-            };
+            VkAccelerationStructureBuildGeometryInfoKHR& build = mRefit.mBuilds[i];
+            build = describeBottomLevelBuild(mRefit.mGeometries[i], StructureMotion::Refit);
+            if (!whole)
+            {
+                build.mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR;
+                build.srcAccelerationStructure = mBottomLevel.getStructure(index);
+            }
+            build.dstAccelerationStructure = mBottomLevel.getStructure(index);
+            build.scratchData.deviceAddress = scratchAddress + scratchAt;
 
             scratchAt = alignUp(scratchAt + refitScratchOf(index), scratchAlignment);
         }
@@ -497,31 +494,23 @@ namespace Rtx
             .scratchData = {},
         };
 
-        VkAccelerationStructureBuildSizesInfoKHR sizes{
-            .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-            .pNext = nullptr,
-            .accelerationStructureSize = 0,
-            .updateScratchSize = 0,
-            .buildScratchSize = 0,
-        };
-        vkGetAccelerationStructureBuildSizesKHR(
-            mDevice.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &mTopLevelBuild, &slots, &sizes);
+        const StructureSizes sizes = sizesOf(mDevice, mTopLevelBuild, slots);
 
         // The old structure goes before its storage grows, so the graveyard ends the handle before
         // the buffer it stands in.
         mTopLevel = AccelerationStructure();
 
-        mTopLevelBytes = sizes.accelerationStructureSize;
+        mTopLevelBytes = sizes.mStructure;
         mTopLevelSlots = slots;
 
         // Grown to the high-water mark and kept, both of them. A structure is created at offset zero
         // of whatever this holds and asks only that it be large enough.
-        mTopLevelStorage.ensure(sizes.accelerationStructureSize);
-        mTopLevelScratch.ensure(std::max(sizes.buildScratchSize, sizes.updateScratchSize));
+        mTopLevelStorage.ensure(sizes.mStructure);
+        mTopLevelScratch.ensure(std::max(sizes.mBuildScratch, sizes.mUpdateScratch));
         mPlan.madeAnew();
 
         mTopLevel = AccelerationStructure::topLevel(
-            mDevice, mTopLevelStorage.get(), sizes.accelerationStructureSize, "scene");
+            mDevice.getGraveyard(), mTopLevelStorage.get(), sizes.mStructure, "scene");
 
         mTopLevelBuild.dstAccelerationStructure = mTopLevel.getHandle();
         mTopLevelBuild.scratchData.deviceAddress = mTopLevelScratch.get().addressFor();

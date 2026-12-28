@@ -10,18 +10,17 @@
 #include <components/rtx/image/textureformat.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/scene/mesh.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 #include <components/rtxvulkan/scene/structurebuild.hpp>
 
@@ -30,7 +29,7 @@ namespace Rtx
     MemoryPrices priceMemory(const Device& device)
     {
         // What the card states of itself was asked once, where it was chosen (`PhysicalDevice`).
-        const DeviceProperties& card = device.getPhysicalDevice().getProperties();
+        const DeviceProperties& card = device.getLogical().getPhysicalDevice().getProperties();
         MemoryPrices prices;
 
         const VkPhysicalDeviceMemoryProperties& memory = card.mMemory;
@@ -49,13 +48,13 @@ namespace Rtx
         prices.mAllocationsMost = limits.maxMemoryAllocationCount;
         prices.mGranularity = limits.bufferImageGranularity;
         prices.mStructureKinds
-            = Buffer::requirementsFor(device, sContentBlockBytes, sStructureStorageUsage).memoryTypeBits;
+            = Buffer::requirementsFor(device.getLogical(), sContentBlockBytes, sStructureStorageUsage).memoryTypeBits;
 
-        const std::uint32_t sideMost = device.getPhysicalDevice().getTextureSide();
+        const std::uint32_t sideMost = device.getLogical().getPhysicalDevice().getTextureSide();
         for (const TextureFormat format : sPricedFormats)
             for (std::uint32_t side = 1; side <= sideMost; side *= 2)
             {
-                const VkMemoryRequirements asked = Image::requirementsFor(device,
+                const VkMemoryRequirements asked = Image::requirementsFor(device.getLogical(),
                     ImageDescription{ .mWidth = side,
                         .mHeight = side,
                         .mFormat = toVulkanFormat(format),
@@ -78,31 +77,10 @@ namespace Rtx
             mesh.mVertices.mCount = triangles + 2;
             mesh.mIndices.mCount = 3 * triangles;
             const VkAccelerationStructureGeometryKHR geometry = describeTriangles(mesh, 0, 0);
-            const VkAccelerationStructureBuildGeometryInfoKHR build{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR,
-                .pNext = nullptr,
-                .type = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR,
-                .flags = BottomLevelStore::buildFlagsOf(StructureMotion::Still),
-                .mode = VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR,
-                .srcAccelerationStructure = VK_NULL_HANDLE,
-                .dstAccelerationStructure = VK_NULL_HANDLE,
-                .geometryCount = 1,
-                .pGeometries = &geometry,
-                .ppGeometries = nullptr,
-                .scratchData = {},
-            };
-            VkAccelerationStructureBuildSizesInfoKHR sizes{
-                .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
-                .pNext = nullptr,
-                .accelerationStructureSize = 0,
-                .updateScratchSize = 0,
-                .buildScratchSize = 0,
-            };
-            vkGetAccelerationStructureBuildSizesKHR(
-                device.getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &triangles, &sizes);
-            prices.mStructures.push_back(StructurePrice{ .mTriangles = triangles,
-                .mBytes = sizes.accelerationStructureSize,
-                .mScratchBytes = sizes.buildScratchSize });
+            const StructureSizes sizes
+                = sizesOf(device, describeBottomLevelBuild(geometry, StructureMotion::Still), triangles);
+            prices.mStructures.push_back(StructurePrice{
+                .mTriangles = triangles, .mBytes = sizes.mStructure, .mScratchBytes = sizes.mBuildScratch });
         }
         return prices;
     }
@@ -110,8 +88,8 @@ namespace Rtx
     std::vector<CopyRate> measureCopies(Device& device)
     {
         const VkPhysicalDeviceLimits& limits
-            = device.getPhysicalDevice().getProperties().mProperties2.properties.limits;
-        const std::uint32_t bits = device.getPhysicalDevice().getTimestampBits();
+            = device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.limits;
+        const std::uint32_t bits = device.getLogical().getPhysicalDevice().getTimestampBits();
         std::vector<CopyRate> rates;
         if (bits == 0 || limits.timestampPeriod <= 0.0f)
             return rates;
@@ -125,7 +103,7 @@ namespace Rtx
             .queryCount = 2,
             .pipelineStatistics = 0,
         };
-        const QueryPool clock = QueryPool::make(device, vkCreateQueryPool, timed, "vkCreateQueryPool");
+        const QueryPool clock = QueryPool::make(device.getGraveyard(), vkCreateQueryPool, timed, "vkCreateQueryPool");
 
         for (const std::uint32_t side : sCopiedSides)
         {
@@ -140,11 +118,11 @@ namespace Rtx
             const auto copies
                 = static_cast<std::uint32_t>(std::clamp<std::uint64_t>(sCopiedBytes / chainBytes, 4, 2048));
 
-            const Image source(MemoryUse::Essential, device, chain, "copied chain");
+            const Image source(MemoryUse::Essential, device.getMakers(), chain, "copied chain");
             std::vector<Image> into;
             into.reserve(copies);
             for (std::uint32_t at = 0; at < copies; ++at)
-                into.emplace_back(MemoryUse::Essential, device, chain, "copy of a chain");
+                into.emplace_back(MemoryUse::Essential, device.getMakers(), chain, "copy of a chain");
 
             std::vector<VkImageCopy> regions;
             regions.reserve(levels);
@@ -176,8 +154,8 @@ namespace Rtx
             });
 
             std::array<std::uint64_t, 2> stamps{};
-            checkVk(device,
-                vkGetQueryPoolResults(device.getHandle(), clock.get(), 0, 2, sizeof(stamps), stamps.data(),
+            checkVk(device.getLogical(),
+                vkGetQueryPoolResults(device.getLogical().getHandle(), clock.get(), 0, 2, sizeof(stamps), stamps.data(),
                     sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT),
                 "vkGetQueryPoolResults");
             const std::uint64_t ticks = ((stamps[1] & mask) - (stamps[0] & mask)) & mask;

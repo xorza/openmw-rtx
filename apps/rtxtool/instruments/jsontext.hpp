@@ -1,8 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <format>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace RtxTool
 {
@@ -17,4 +20,16 @@ namespace RtxTool
     /// `value` as a JSON number to `digits` significant digits, or `null` where it is not finite: a figure whose
     /// scale nobody knows ahead, as a card's counter.
     std::string jsonSignificant(double value, std::int32_t digits);
+
+    /// Null where there is no value, and a fraction through `jsonNumber` like every other.
+    template <class T>
+    std::string jsonOptional(const std::optional<T>& value)
+    {
+        if (!value.has_value())
+            return "null";
+        if constexpr (std::is_floating_point_v<T>)
+            return jsonNumber(*value, 4);
+        else
+            return std::format("{}", *value);
+    }
 }

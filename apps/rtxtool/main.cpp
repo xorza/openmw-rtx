@@ -22,14 +22,26 @@
 #include <boost/program_options/parsers.hpp>
 #include <boost/program_options/variables_map.hpp>
 
-#include <apps/openmw/mwrender/rtx/rtxsettings.hpp>
+#include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
+#include <apps/rtxtool/hosted/hosted.hpp>
+#include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
+#include <apps/rtxtool/line/framed.hpp>
+#include <apps/rtxtool/line/harnessfolder.hpp>
+#include <apps/rtxtool/line/options.hpp>
+#include <apps/rtxtool/line/plans.hpp>
+#include <apps/rtxtool/line/runfolder.hpp>
+#include <apps/rtxtool/line/toolline.hpp>
+#include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/hourdescription.hpp>
+#include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <apps/rtxtool/pictures/compare.hpp>
+#include <apps/rtxtool/pictures/noise.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
@@ -42,7 +54,7 @@
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
 #include <components/rtx/renderer/memoryprices.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
@@ -51,18 +63,6 @@
 #include <components/settings/settings.hpp>
 #include <components/settings/values.hpp>
 #include <components/version/version.hpp>
-
-#include "compare.hpp"
-#include "framed.hpp"
-#include "harnessfolder.hpp"
-#include "hosted.hpp"
-#include "noise.hpp"
-#include "options.hpp"
-#include "plans.hpp"
-#include "runfolder.hpp"
-#include "toolline.hpp"
-#include "verbs.hpp"
-#include "worldmap.hpp"
 
 namespace RtxTool
 {
@@ -134,7 +134,7 @@ namespace RtxTool
             // **The layers the command's row says, unless the line names some**: `VerbPolicy`.
             const Rtx::ValidationOptions& validation = command.mLine.mValidation;
             framed.mSetup.mRun.mValidation
-                = policyOf(command.mVerb).mMeasures ? validationForMeasuring(validation) : validation;
+                = policyOf(command.mVerb).mUse != FrameUse::Looked ? validationForMeasuring(validation) : validation;
             framed.mSetup.mShaders = command.mShaders;
             framed.mSetup.mKernels = Rtx::KernelSet::Every;
             framed.mSetup.mRun.mMemoryBudget = line.mMemoryBudget;
@@ -550,7 +550,7 @@ namespace RtxTool
             // Read once for the run, which every framed verb asks three or more of.
             const ShippedDefaults shipped(config);
             return sCommands[static_cast<std::size_t>(*chosen)].mRun(
-                Command{ read, config, own, shaders.getSet(), *chosen, shipped });
+                Command{ read, config, own, shaders.getSet(), shaders.getName(), *chosen, shipped });
         }
 
         std::int32_t run(std::int32_t argc, char* argv[])
@@ -563,6 +563,11 @@ namespace RtxTool
                 return codeOf(dispatch(argc, argv));
             }
             catch (const bpo::error& e)
+            {
+                Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
+                return codeOf(ExitStatus::Refused);
+            }
+            catch (const LineRefused& e)
             {
                 Debug::getRawStderr() << "openmw-rtxtool: " << e.what() << '\n';
                 return codeOf(ExitStatus::Refused);

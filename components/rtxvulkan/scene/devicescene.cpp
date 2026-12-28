@@ -7,8 +7,8 @@
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 
 #include "placing.hpp"
 #include "scenepasses.hpp"
@@ -183,12 +183,12 @@ namespace Rtx
                                                               : mTextures.getExtent(TextureIndex(stars.mTexture));
     }
 
-    void DeviceScene::finishReads(const FrameSlot slot) const
+    void DeviceScene::finishReads(CommandPool& pool, const FrameSlot slot) const
     {
-        mBuffers.finishReads(slot);
-        mAcceleration.finishReads(slot);
-        mSkinTables.finishReads(slot);
-        mTextures.finishReads(slot);
+        mBuffers.finishReads(pool, slot);
+        mAcceleration.finishReads(pool, slot);
+        mSkinTables.finishReads(pool, slot);
+        mTextures.finishReads(pool, slot);
     }
 
     SceneHeld DeviceScene::describe() const

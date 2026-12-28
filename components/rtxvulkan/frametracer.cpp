@@ -5,6 +5,7 @@
 #include <utility>
 
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/frame/rendererfilter.hpp>
 #include <components/rtxvulkan/frame/tracepast.hpp>
 
@@ -41,7 +42,8 @@ namespace Rtx
     VkDeviceSize FrameTracer::bytesAt(
         const Device& device, const Shape& shape, const Upscaler& upscaler, const std::span<const ArenaImage> declared)
     {
-        VkDeviceSize bytes = TraceChain::bytesAt(device, shape.mChain) + ImageArena::bytesFor(device, declared);
+        VkDeviceSize bytes
+            = TraceChain::bytesAt(device, shape.mChain) + ImageArena::bytesFor(device.getLogical(), declared);
         if (upscales(shape.mUpscale))
             bytes += upscaler.bytesAt(shape.mChain.mExtent, shape.mOutput);
         return bytes;
@@ -85,7 +87,7 @@ namespace Rtx
             return;
         }
 
-        mArena = ImageArena(mDevice, declared);
+        mArena = ImageArena(mDevice.getMakers(), declared);
         mDeclared = std::move(declared);
         const std::size_t chained = TraceChain::getSharedCount(shape.mChain.mFilter);
         mChain.resize(shape.mChain, ArenaRun(mArena, 0, chained));

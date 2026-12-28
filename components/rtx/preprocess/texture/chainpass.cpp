@@ -54,6 +54,9 @@ namespace Rtx
             std::uint32_t mLevels;
             bool mBuilt;
 
+            /// Whether its largest side is within `sLargestBc7ChainSide`.
+            bool isSmall() const { return std::max(mWidth, mHeight) <= sLargestBc7ChainSide; }
+
             static ChainPlan of(const std::uint32_t width, const std::uint32_t height, const std::uint32_t fileLevels,
                 const TextureEncoding encoding)
             {
@@ -95,8 +98,7 @@ namespace Rtx
                 mChain.build(file, plan.mLevels);
 
             const bool cut = built && mChain.holdsCut(file);
-            const bool small = std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide;
-            output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, small, cut);
+            output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, plan.isSmall(), cut);
             // **Room for one byte past the chain**, the form's, which its stored payload ends with
             // (`ContentCodec<MadeChain>`): a chain reserved exactly was reallocated and copied whole to append it.
             if (const std::optional<MadeLayout> made = madeLayout(input, output.mForm))
@@ -146,6 +148,13 @@ namespace Rtx
         return built && !cut ? ChainForm::Own : ChainForm::Stands;
     }
 
+    ChainForm ChainPass::formOfHeader(const Input& input)
+    {
+        const ChainPlan plan = ChainPlan::of(input.mImage, input.mEncoding);
+        return formOf(
+            readFormat(input.mImage, input.mEncoding), input.mEncoding, plan.mChainless, plan.isSmall(), false);
+    }
+
     bool fillsLayout(const std::optional<MadeLayout>& layout, const ChainForm form, const std::size_t bytes)
     {
         if (!layout.has_value())
@@ -190,14 +199,9 @@ namespace Rtx
     {
         if (!layout.has_value() || chain.mBytes.size() != layout->bytes())
             return;
-        const TexelLayout laid = layoutOf(layout->mFormat);
-        std::uint64_t end = 0;
-        for (std::uint32_t level = 0; level < layout->mCount; ++level)
-        {
-            end += laid.levelBytes(std::max(layout->mWidth >> level, 1u), std::max(layout->mHeight >> level, 1u));
-            ends.push_back(end);
-        }
-        ends.push_back(end + 1);
+        for (std::uint32_t level = 1; level <= layout->mCount; ++level)
+            ends.push_back(layout->offsetOf(level));
+        ends.push_back(ends.back() + 1);
     }
 
     void ChainPass::segmentEndsOf(const Input& input, const Output& output, std::vector<std::uint64_t>& ends)
@@ -229,18 +233,11 @@ namespace Rtx
 
         // Whole in BC7, or whole in the file's own block format, the larger: a loose file is made in BC7
         // alone.
-        const TexelLayout bc7 = layoutOf(bc7FormatOf(input.mEncoding));
+        const std::uint32_t levels = plan.mBuilt ? plan.mLevels : plan.mFileLevels;
         const TexelLayout own = layoutOf(format);
-        std::size_t asBc7 = 0;
-        std::size_t asOwn = 0;
-        for (std::uint32_t level = 0; level < (plan.mBuilt ? plan.mLevels : plan.mFileLevels); ++level)
-        {
-            const std::uint32_t across = std::max(width >> level, 1u);
-            const std::uint32_t down = std::max(height >> level, 1u);
-            asBc7 += bc7.levelBytes(across, down);
-            asOwn += own.levelBytes(across, down);
-        }
-        scratch[ChainBuffer::Made] = (own.isBlocked() ? std::max(asBc7, asOwn) : asBc7) + 1;
+        const std::size_t asBc7 = layoutOf(bc7FormatOf(input.mEncoding)).chainBytes(width, height, levels);
+        scratch[ChainBuffer::Made]
+            = (own.isBlocked() ? std::max(asBc7, own.chainBytes(width, height, levels)) : asBc7) + 1;
         return scratch;
     }
 

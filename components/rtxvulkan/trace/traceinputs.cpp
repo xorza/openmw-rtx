@@ -18,10 +18,10 @@
 #include <components/rtx/shaders/sky.h>
 #include <components/rtx/shaders/wave.h>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -176,7 +176,7 @@ namespace Rtx
         const Device& device, const SetLayout& textures, const SetLayout& channels, const SetLayout& volume)
         : mBlueNoise(uploadOnce(device, sBlueNoise, "blue noise"))
         , mSpecularAlbedo(uploadOnce(device, std::span<const float>(sSpecularAlbedo), "specular albedo"))
-        , mConstants(Buffer::deviceLocal(device, sizeof(Shaders::VisibilityConstants),
+        , mConstants(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::VisibilityConstants),
               VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame constants"))
         , mStages(computeLayout<Shaders::StageConstants>(device, sBindings,
               SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }))

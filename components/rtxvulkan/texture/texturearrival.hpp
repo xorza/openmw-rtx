@@ -7,9 +7,9 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 
 namespace Rtx
 {
@@ -47,7 +47,7 @@ namespace Rtx
 
         /// Copies `from`'s levels past its first `dropped` into `to`, every level `to` holds, on the device, nothing
         /// read from the host: a texture moved to a smaller side (`Texture::standMovedDown`), or at its own, `dropped`
-        /// nought, out of a block given back (`Texture::standMovedOut`). `from` is met as a texture the trace samples
+        /// nought, out of a block given back. `from` is met as a texture the trace samples
         /// and left as one, since a frame in flight may still sample it; `to` is met undefined.
         void copyLevels(const Image& from, std::uint32_t dropped, const Image& to);
 
@@ -61,9 +61,8 @@ namespace Rtx
         /// where `timer` is given. Every image the run names is left as a texture the trace samples.
         void record(Batch& batch, const TexturePasses& passes, GpuTimer* timer);
 
-        /// How many bytes of means the spreads are carried through now, which an arrival that needs
-        /// more is priced the rest of (`TextureArray::costAt`): at most the room between two runs, means grown past it
-        /// for one map being given back as the run that grew them is recorded.
+        /// How many bytes of means the spreads are carried through now: at most the room between two runs, means grown
+        /// past it for one map being given back as the run that grew them is recorded.
         VkDeviceSize getMeansBytes() const { return mMeans.get().getSize(); }
 
         /// The bytes of means an arrival needs whose spreads come to `total` together, the largest of

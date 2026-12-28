@@ -306,8 +306,7 @@ namespace MWMechanics
             }
         }
 
-        if (ptr.getClass().hasInventoryStore(ptr)
-            && !(creatureStats.isDead() && creatureStats.isDeathAnimationFinished()))
+        if (ptr.getClass().hasInventoryStore(ptr) && !creatureStats.isDeadAndDeathAnimationFinished())
         {
             auto& store = ptr.getClass().getInventoryStore(ptr);
             if (store.getInvListener() != nullptr)

@@ -10,7 +10,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "foldedshape.hpp"

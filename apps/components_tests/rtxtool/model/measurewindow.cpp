@@ -78,10 +78,12 @@ namespace RtxTool
 
         /// **A flight that goes on from the stop before is measured from its second frame**, whole or not: its world
         /// is the one that stop flew through (`WorldStands::Already`), and its first frame's wall time holds what ran
-        /// between the two stops. Awaited, the same frames open nothing until one stands whole.
+        /// between the two stops. A cut's warm-up is dropped. Awaited, the same frames open nothing until one stands
+        /// whole.
         TEST(RtxMeasureWindowTest, aWorldStandingAlreadyIsMeasuredFromItsSecondFrame)
         {
-            MeasureWindow going(0, 30, false, WorldStands::Already);
+            MeasureWindow going(24, 30, false, WorldStands::Already);
+            EXPECT_EQ(going.getStands(), WorldStands::Already);
             EXPECT_EQ(going.getSinceWhole(), 0u) << "a world that stood stood from before the first frame";
             EXPECT_EQ(going.getMeasuredIndex(), std::nullopt) << "the frame the stops change on is ahead";
             EXPECT_EQ(going.getWarmup(), 1u);
@@ -97,6 +99,7 @@ namespace RtxTool
             EXPECT_EQ(going.take(standing(3)).mOutcome, Outcome::Measured);
 
             MeasureWindow awaited(0, 30, false);
+            EXPECT_EQ(awaited.getStands(), WorldStands::Awaited);
             EXPECT_EQ(takeAll(awaited, { standing(5), standing(3) }), std::vector<Outcome>(2, Outcome::Ahead));
             EXPECT_EQ(awaited.getSinceWhole(), std::nullopt);
         }

@@ -13,6 +13,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
+#include <components/misc/convert.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/nifosg/particle.hpp>
 #include <components/resource/imagemanager.hpp>
@@ -256,7 +257,7 @@ namespace MWRender
 
         if (enableSkyRTT)
         {
-            mSkyRTT = new SkyRTT(Settings::fog().mSkyRttResolution, mEarlyRenderBinRoot);
+            mSkyRTT = new SkyRTT(Misc::Convert::toOsg(Settings::fog().mSkyRttResolution.get()), mEarlyRenderBinRoot);
             mSkyRootNode->addChild(mSkyRTT);
         }
 
@@ -338,7 +339,7 @@ namespace MWRender
         mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(depth);
         mEarlyRenderBinRoot->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
 
-        mMoonScriptColor = Fallback::Map::getColour("Moons_Script_Color");
+        mMoonScriptColor = Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color"));
 
         mCreated = true;
     }

@@ -46,14 +46,13 @@ namespace Crash
         {
             return std::string(name) + "=" + std::string(value);
         }
+    }
 
-        /// The value of `--name=value` in `argument`, where it is that option.
-        std::optional<std::string_view> valueOf(std::string_view argument, std::string_view name)
-        {
-            if (!argument.starts_with(name) || argument.size() <= name.size() || argument[name.size()] != '=')
-                return std::nullopt;
-            return argument.substr(name.size() + 1);
-        }
+    std::optional<std::string_view> optionValue(std::string_view argument, std::string_view name)
+    {
+        if (!argument.starts_with(name) || argument.size() <= name.size() || argument[name.size()] != '=')
+            return std::nullopt;
+        return argument.substr(name.size() + 1);
     }
 
     std::vector<std::string> MonitorArguments::write() const
@@ -77,7 +76,7 @@ namespace Crash
             if (argument == sMonitorSwitch)
                 continue;
 
-            if (const auto client = valueOf(argument, sClient))
+            if (const auto client = optionValue(argument, sClient))
             {
                 // An id that does not read as a number to its end is no process at all, and not the
                 // number its first digits make.
@@ -86,15 +85,15 @@ namespace Crash
                     = std::from_chars(client->data(), client->data() + client->size(), id);
                 read.mClient = parsed.ec == std::errc() && parsed.ptr == client->data() + client->size() ? id : 0;
             }
-            else if (const auto issues = valueOf(argument, sIssues))
+            else if (const auto issues = optionValue(argument, sIssues))
                 read.mIssues = *issues;
-            else if (const auto answering = valueOf(argument, sAnswering))
+            else if (const auto answering = optionValue(argument, sAnswering))
                 read.mAnswering = answeringOf(*answering);
             else
             {
-                if (const auto database = valueOf(argument, sDatabase))
+                if (const auto database = optionValue(argument, sDatabase))
                     read.mDatabase = Files::pathFromUnicodeString(*database);
-                else if (const auto annotation = valueOf(argument, sAnnotation);
+                else if (const auto annotation = optionValue(argument, sAnnotation);
                     annotation && annotation->starts_with(sProduct))
                     read.mApplication = annotation->substr(sProduct.size());
                 handler.push_back(argument);

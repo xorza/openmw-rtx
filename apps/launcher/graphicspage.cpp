@@ -34,8 +34,8 @@
 #include <components/misc/display.hpp>
 #include <components/misc/presentation.hpp>
 #include <components/platform/gpu.hpp>
-#include <components/rtx/common/menu.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/menu.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/sdldisplay.hpp>
 #include <components/settings/values.hpp>
 

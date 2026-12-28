@@ -11,14 +11,14 @@
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/index.hpp>
 #include <components/rtx/common/jobprogress.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/framepast.hpp>
 #include <components/rtx/frame/lampchanges.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
 #include <components/rtx/image/texturedata.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framedescriber.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/guirenderer.hpp>
@@ -26,17 +26,17 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/renderer/rendereroptions.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
-#include <components/rtx/renderer/slot.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtx/scene/refusal.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/shaders/visibility.h>
 #include <components/rtx/world/frameworld.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imagearena.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
 #include <components/rtxvulkan/display/displaychain.hpp>
 #include <components/rtxvulkan/gui/guidrawer.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
@@ -48,8 +48,8 @@
 #include <components/rtxvulkan/trace/tracechain.hpp>
 #include <components/rtxvulkan/trace/tracemedia.hpp>
 #include <components/rtxvulkan/trace/tracepasses.hpp>
-#include <components/rtxvulkan/upscale/dlssapplication.hpp>
 #include <components/rtxvulkan/upscale/upscaler.hpp>
+#include <components/rtxvulkan/upscale/upscalerhost.hpp>
 
 #include "framering.hpp"
 #include "frametracer.hpp"
@@ -79,6 +79,7 @@ namespace Rtx
         VulkanRenderer& operator=(const VulkanRenderer&) = delete;
 
         std::string describeDevice() const override;
+        std::string describeCard() const override { return mDevice.getLogical().getPhysicalDevice().describeCard(); }
         CardAddress getCardAddress() const override;
         bool isValidating() const override;
 
@@ -189,9 +190,8 @@ namespace Rtx
         // Declaration order is destruction order reversed, and everything below the device is built
         // on it.
 
-        /// What NGX is told of the application, where the run may use DLSS: ahead of the instance,
-        /// whose extensions it is asked for, and outliving everything NGX is handed it with.
-        std::optional<Dlss::Application> mDlss;
+        /// Ahead of the instance, whose extensions it is asked for, and outliving the device.
+        UpscalerHost mUpscalerHost;
 
         Instance mInstance;
 

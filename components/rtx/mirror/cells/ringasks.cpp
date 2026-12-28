@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <utility>
 
-#include <components/rtx/common/rowspan.hpp>
+#include <components/rtx/containers/rowspan.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/rowhold.hpp>

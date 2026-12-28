@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 
 namespace Rtx
 {

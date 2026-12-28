@@ -9,15 +9,14 @@
 #include <volk.h>
 
 #include <components/platform/thread.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/result.hpp>
-#include <components/rtxvulkan/device/timeline.hpp>
+#include <components/rtxvulkan/device/lifetime/timeline.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 
 namespace Rtx::Testing
 {
     HeldSubmit::HeldSubmit(const Device& device)
         : mDevice(device)
-        , mGate(makeTimelineSemaphore(device, "test hold"))
+        , mGate(makeTimelineSemaphore(device.getLogical(), "test hold"))
     {
     }
 
@@ -61,6 +60,7 @@ namespace Rtx::Testing
             .semaphore = mGate.get(),
             .value = 1,
         };
-        checkVk(mDevice, vkSignalSemaphore(mDevice.getHandle(), &signal), "vkSignalSemaphore");
+        checkVk(
+            mDevice.getLogical(), vkSignalSemaphore(mDevice.getLogical().getHandle(), &signal), "vkSignalSemaphore");
     }
 }

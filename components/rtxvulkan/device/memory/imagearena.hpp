@@ -10,7 +10,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/emptying.hpp>
+#include <components/rtx/containers/emptying.hpp>
 
 #include "image.hpp"
 #include "imageuse.hpp"
@@ -18,7 +18,7 @@
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
 
     /// Where in a frame's fixed order an image is in use: its first step to its last, both included.
     /// Two images whose spans do not meet are never in use at once, so they may share memory.
@@ -69,7 +69,7 @@ namespace Rtx
 
         /// Lays `declared` out, takes one allocation for all of it as the frame's targets, and makes
         /// every image placed in it, each at its index in `declared`.
-        ImageArena(const Device& device, std::span<const ArenaImage> declared);
+        ImageArena(DeviceMakers makers, std::span<const ArenaImage> declared);
 
         ImageArena(const ImageArena&) = delete;
         ImageArena& operator=(const ImageArena&) = delete;
@@ -85,7 +85,7 @@ namespace Rtx
         ~ImageArena() = default;
 
         /// What an arena of `declared` takes of the device's memory: the allocation's size.
-        static VkDeviceSize bytesFor(const Device& device, std::span<const ArenaImage> declared);
+        static VkDeviceSize bytesFor(const LogicalDevice& device, std::span<const ArenaImage> declared);
 
         /// Places each of `needs` at the lowest offset its alignment allows where it overlaps no
         /// image whose span meets its own, the largest first, writing each offset at its index; and

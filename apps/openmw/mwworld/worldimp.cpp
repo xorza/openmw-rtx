@@ -62,6 +62,7 @@
 #include <components/esm3/loadstat.hpp>
 #include <components/esm4/loadcell.hpp>
 #include <components/esm4/loaddoor.hpp>
+#include <components/esm4/loadregn.hpp>
 #include <components/esm4/loadstat.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/esmloader/load.hpp>
@@ -598,21 +599,23 @@ namespace MWWorld
         if (!cell.isExterior() || !cell.getDisplayName().empty())
             return cell.getDisplayName();
 
-        if (!cell.getRegion().empty())
-        {
-            std::string_view regionName
-                = ESM::visit(ESM::VisitOverload{
-                                 [&](const ESM::Cell& cellIn) -> std::string_view {
-                                     if (const ESM::Region* region = mStore.get<ESM::Region>().search(cell.getRegion()))
-                                         return !region->mName.empty() ? region->mName : region->mId.getRefIdString();
-                                     return {};
-                                 },
-                                 [&](const ESM4::Cell& cellIn) -> std::string_view { return {}; },
+        const std::string_view regionName
+            = ESM::visit(ESM::VisitOverload{
+                             [&](const ESM::Cell&) -> std::string_view {
+                                 if (const ESM::Region* region = mStore.get<ESM::Region>().search(cell.getRegion()))
+                                     return !region->mName.empty() ? region->mName : region->mId.getRefIdString();
+                                 return {};
                              },
-                    cell);
-            if (!regionName.empty())
-                return regionName;
-        }
+                             [&](const ESM4::Cell&) -> std::string_view {
+                                 if (const ESM4::Region* region
+                                     = mStore.get<ESM4::Region>().search(cell.getRegion(ESM::RegionDataType::Map)))
+                                     return region->mMapName;
+                                 return {};
+                             },
+                         },
+                cell);
+        if (!regionName.empty())
+            return regionName;
 
         if (!cell.getWorldSpace().empty() && ESM::isEsm4Ext(cell.getWorldSpace()))
         {
@@ -2812,9 +2815,9 @@ namespace MWWorld
 
         std::int32_t x = ext->getGridX();
         std::int32_t y = ext->getGridY();
-        const osg::Vec2f posFromIndex = indexToPosition(ESM::ExteriorCellLocation(x, y, ext->getWorldSpace()), true);
-        pos.pos[0] = posFromIndex.x();
-        pos.pos[1] = posFromIndex.y();
+        const glm::vec2 posFromIndex = indexToPosition(ESM::ExteriorCellLocation(x, y, ext->getWorldSpace()), true);
+        pos.pos[0] = posFromIndex.x;
+        pos.pos[1] = posFromIndex.y;
 
         // Note: Z pos will be adjusted by adjustPosition later
         pos.pos[2] = 0;
@@ -3872,7 +3875,7 @@ namespace MWWorld
         const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
         if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior())
             return DetourNavigator::AgentBounds{ Settings::game().mActorCollisionShapeType,
-                Settings::game().mDefaultActorPathfindHalfExtents };
+                Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
         else
             return DetourNavigator::AgentBounds{ physicsActor->getCollisionShapeType(),
                 physicsActor->getHalfExtents() };

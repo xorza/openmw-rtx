@@ -465,7 +465,7 @@ void storeLampListWord(uint tile, uint at, uint word)
     LampListTarget(frame.mTables.mLampListsOut).at[tile * LAMP_LIST_WORDS + at] = word;
 }
 
-/// The blue-noise tile, `RANDOM_STREAMS` channels interleaved per pixel. See `Rtx::BlueNoise`.
+/// The blue-noise tile, `RANDOM_STREAMS` channels interleaved per pixel. See `Rtx::sBlueNoise`.
 float blueNoiseAt(uint index)
 {
     return BlueNoiseTable(frame.mTables.mBlueNoise).at[index];

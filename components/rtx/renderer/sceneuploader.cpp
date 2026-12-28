@@ -10,11 +10,11 @@
 #include <components/rtx/scene/refusal.hpp>
 #include <components/rtx/scene/refusals.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
+#include <components/rtx/scene/slot.hpp>
 #include <components/rtx/scene/texturetable.hpp>
 
 #include "framespend.hpp"
 #include "sceneholder.hpp"
-#include "slot.hpp"
 
 namespace Rtx
 {
@@ -106,6 +106,7 @@ namespace Rtx
         // **What arrived appended, residency's operations done, and the scene placed: one submit.**
         const Residency::HandedOver handed = residency.handOver(Residency::HandOver{
             .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares });
+        done.mLack = handed.mLack;
         scene.refusals().refuse(handed.mRefused);
         for (const Residency::StandingChange& change : handed.mTextures)
             scene.standTexture(change.mTexture, change.mStands);

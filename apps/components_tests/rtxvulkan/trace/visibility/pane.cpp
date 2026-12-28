@@ -59,18 +59,8 @@ namespace Rtx::Testing
         /// The four lamps of four colours a hundred units in front of a pane `away` units ahead.
         void addLampsBefore(SceneDesc& scene, float away)
         {
-            const std::array<std::pair<osg::Vec2f, osg::Vec3f>, 4> lamps{ {
-                { osg::Vec2f(-100.0f, -100.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f) },
-                { osg::Vec2f(100.0f, -100.0f), osg::Vec3f(0.0f, 4000.0f, 0.0f) },
-                { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
-                { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
-            } };
-            for (const auto& [place, intensity] : lamps)
-                scene.addLight(Light{
-                    .mPosition = osg::Vec3f(place.x(), away - 100.0f, place.y()),
-                    .mIntensity = intensity,
-                    .mReach = 500.0f,
-                });
+            addFourLamps(
+                scene, [&](const osg::Vec2f& across) { return osg::Vec3f(across.x(), away - 100.0f, across.y()); });
         }
 
         PaneUnderLamps paneUnderLamps(SceneIdentities& identities)

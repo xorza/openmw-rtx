@@ -14,11 +14,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/readback.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/display/bloompass.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
 
@@ -36,7 +36,7 @@ namespace Rtx
         void paint(CommandPool& pool, const Device& device, const Image& image, std::span<const float> pixels)
         {
             const Buffer staging
-                = Buffer::staging(device, pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
+                = Buffer::staging(device.getMakers(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
             staging.writeAt(0, pixels);
 
             pool.submitAndWait([&](VkCommandBuffer commands) {
@@ -87,7 +87,7 @@ namespace Rtx
                     [&](VkCommandBuffer commands) { mBloom.record(commands, mFrame, mExposure, nullptr); });
 
                 const Image* pyramid = mBloom.getPyramid();
-                return pyramid != nullptr ? Testing::readHalves(*pyramid) : std::vector<float>();
+                return pyramid != nullptr ? Testing::readHalves(device, *pyramid) : std::vector<float>();
             }
         };
 
@@ -344,7 +344,7 @@ namespace Rtx
             // **And a frame with no pyramid closes its zone**, so the zone after it opens and both
             // come back: the pass returned before its close, and the next open was an assert.
             Bloomed small(device, 6, 6);
-            GpuTimer timer(device, true);
+            GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
             timer.beginFrame();
             device.getPool().submitAndWait([&](VkCommandBuffer commands) {
                 small.mBloom.record(commands, small.mFrame, small.mExposure, &timer);

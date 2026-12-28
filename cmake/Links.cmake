@@ -30,6 +30,15 @@ message(STATUS "Links at once: ${openmw_links}, of ${openmw_memory_mib} MiB at $
 set(CMAKE_JOB_POOLS "link=${openmw_links}")
 set(CMAKE_JOB_POOL_LINK link)
 
+# **No library links itself through others**: CMake lets static libraries link in a circle, and then nothing says which
+# of them a file may reach.
+set_property(
+    GLOBAL
+    PROPERTY
+        GLOBAL_DEPENDS_NO_CYCLES
+            ON
+)
+
 # **A Qt target's moc and uic wait on nothing its target links** (`AUTOGEN_ORIGIN_DEPENDS`), where by default they
 # wait on every library of the game: what they read is the target's own headers and forms, and no library writes a
 # header one of them includes (Ninja's graph names none but SDL's own Wayland protocols). Its objects still wait on

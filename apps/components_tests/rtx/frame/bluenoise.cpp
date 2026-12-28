@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/frame/bluenoise.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/tables/bluenoisemaker.hpp>

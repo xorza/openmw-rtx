@@ -74,16 +74,13 @@ vec3 fogMoonTerm(SkySource moon, vec3 direction)
     return moonsUp() ? moon.mIrradiance * fogPhase(min(dot(direction, moon.mDirection), limb)) : vec3(0.0);
 }
 
-/// What one froxel is to do about the sky's own lights: whether the sun is up, what the moons put into the
-/// air, and which of the pair the one ray goes to.
+/// What one froxel is to do about the sky's own lights: what the moons put into the air, and which
+/// of the pair the one ray goes to.
 ///
 /// Hoisted because a directional source holds its angle to the ray, so its phase function is one
 /// evaluation for the whole of it.
 struct FogSources
 {
-    /// Whether there is a sun at all, which an interior and a night both answer no to.
-    bool mSunlit;
-
     /// The moons light the air too: at night the only other light is `mFogColour`, the dome's own colour,
     /// which would make the air around a red moon blue-grey. The pair whole, because a `vec3[2]`
     /// subscripted by the draw is a function-scope array on this hardware and so a read of scratch memory.
@@ -173,7 +170,7 @@ FogSources fogSourcesFrom(MoonTerms terms, float draw)
 
     // **Each flag carries the moons' own test and not only the terms behind it**: the block it guards is
     // taken on no lane where neither moon is up, a uniform's answer.
-    return FogSources(sunUp(), terms, moonsUp() && brightest(terms.mMasser + terms.mSecunda) > worthARay,
+    return FogSources(terms, moonsUp() && brightest(terms.mMasser + terms.mSecunda) > worthARay,
         drewMasser ? terms.mMasser : terms.mSecunda, pick.mChance,
         drewMasser ? skySourceAt(SKY_SOURCE_MASSER) : skySourceAt(SKY_SOURCE_SECUNDA));
 }

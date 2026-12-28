@@ -41,7 +41,7 @@ namespace RtxTool
             EXPECT_EQ(run.getAt(), 0u);
 
             run.probed();
-            EXPECT_EQ(run.getPhase(), RunPhase(AwaitingStop{ .mNext = 1 }));
+            EXPECT_EQ(run.getPhase(), RunPhase(AwaitingStop{ .mNext = 1, .mAfterMeasured = true }));
             EXPECT_EQ(run.standing(), std::nullopt);
             EXPECT_EQ(run.getAt(), 1u);
 
@@ -68,7 +68,7 @@ namespace RtxTool
             two.adopted(2);
             two.began();
             two.measured(std::nullopt);
-            EXPECT_EQ(two.getPhase(), RunPhase(AwaitingStop{ .mNext = 1 }));
+            EXPECT_EQ(two.getPhase(), RunPhase(AwaitingStop{ .mNext = 1, .mAfterMeasured = true }));
             two.began();
             two.measured(std::nullopt);
             EXPECT_TRUE(two.isDone());
@@ -83,6 +83,35 @@ namespace RtxTool
                 abandoned.abandoned();
                 EXPECT_TRUE(abandoned.isDone()) << steps;
             }
+        }
+
+        /// **A stop follows a measured one only where the stop before it measured its place**, with a probe or without:
+        /// not the run's first, not after one that failed or was passed over, and not while a stop stands.
+        TEST(RtxRunSequenceTest, aStopFollowsAMeasuredOneOnlyWhereTheOneBeforeMeasured)
+        {
+            RunSequence run;
+            EXPECT_FALSE(run.followsMeasured()) << "before the stops are known";
+            run.adopted(6);
+            EXPECT_FALSE(run.followsMeasured()) << "the run's first";
+            run.began();
+            EXPECT_FALSE(run.followsMeasured()) << "while one stands";
+            run.measured(std::nullopt);
+            EXPECT_TRUE(run.followsMeasured()) << "measured";
+            run.began();
+            run.failed();
+            EXPECT_FALSE(run.followsMeasured()) << "failed";
+            run.began();
+            run.measured(7);
+            EXPECT_FALSE(run.followsMeasured()) << "held for its probe";
+            run.probed();
+            EXPECT_TRUE(run.followsMeasured()) << "probed";
+            run.passedOver();
+            EXPECT_FALSE(run.followsMeasured()) << "passed over, whatever stood before it";
+            run.began();
+            run.measured(std::nullopt);
+            EXPECT_TRUE(run.followsMeasured());
+            run.abandoned();
+            EXPECT_FALSE(run.followsMeasured()) << "over";
         }
 
         /// **A step from a phase that has none ends the process where asserts are on**: a stop begun before the

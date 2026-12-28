@@ -17,10 +17,10 @@
 #include <osg/ref_ptr>
 
 #include <components/rtx/common/letgo.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/mirror/flipbook.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
 #include <components/rtx/scene/packedstreams.hpp>
 
 #include "nightday.hpp"
@@ -63,7 +63,7 @@ namespace Rtx
         MaterialReading mMaterial;
 
         /// What the frame keys `mMaterial` on, into `PreparedModel::mChains`
-        /// (`MaterialResolver::chainOf`).
+        /// (`Rtx::chainOf`).
         Run mChain;
 
         /// The maps of `mMaterial` the model's flipbooks turn, into `PreparedModel::mFlipped` (`flippedMaps`).

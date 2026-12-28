@@ -8,12 +8,11 @@
 #include <string_view>
 #include <utility>
 
-#include <components/rtx/common/namedenum.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/namedenum.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/look.h>
-
-#include "frameextents.hpp"
-#include "upscale.hpp"
 
 namespace Rtx
 {

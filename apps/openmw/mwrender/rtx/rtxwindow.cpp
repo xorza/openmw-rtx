@@ -11,7 +11,7 @@
 #include <apps/openmw/mwrender/renderer.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/frame/frameextents.hpp>
+#include <components/rtx/options/frameextents.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/sdlutil/sdlvideowrapper.hpp>
 

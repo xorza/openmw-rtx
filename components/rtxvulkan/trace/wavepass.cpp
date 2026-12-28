@@ -12,14 +12,14 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/wave.h>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/requirements.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/requirements.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
 namespace Rtx
@@ -81,18 +81,18 @@ namespace Rtx
         , mColumnsPipeline(
               device, { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "wave columns" })
         , mMips(device)
-        , mSampler(makeContentSampler(device, "wave"))
+        , mSampler(makeContentSampler(device.getGraveyard(), "wave"))
         , mTwiddles(uploadTwiddles(device))
     {
-        constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
-            | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+        constexpr VkImageUsageFlags usage
+            = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
 
         for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index)
         {
             Tile& tile = mTiles[index];
             const std::uint32_t grid = gridOf(index);
 
-            tile.mField = Buffer::deviceLocal(mDevice, fieldOf(sWaveTiles[index].mGrid) * 2 * sizeof(float),
+            tile.mField = Buffer::deviceLocal(mDevice.getMakers(), fieldOf(sWaveTiles[index].mGrid) * 2 * sizeof(float),
                 VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("field", index));
 
             const ImageDescription image{ .mWidth = grid,
@@ -100,8 +100,8 @@ namespace Rtx
                 .mFormat = toVulkanFormat(WAVE_TILE_FORMAT),
                 .mUsage = usage,
                 .mMipLevels = sWaveTiles[index].levels() };
-            tile.mSurface = Image(MemoryUse::Essential, mDevice, image, tileName("surface", index));
-            tile.mCurvature = Image(MemoryUse::Essential, mDevice, image, tileName("curvature", index));
+            tile.mSurface = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("surface", index));
+            tile.mCurvature = Image(MemoryUse::Essential, mDevice.getMakers(), image, tileName("curvature", index));
         }
 
         describe(mSea);

@@ -3,7 +3,7 @@
 
 #include <gtest/gtest.h>
 
-#include <apps/openmw/mwrender/rtx/standwait.hpp>
+#include <apps/openmw/mwrender/rtx/frame/standwait.hpp>
 #include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>

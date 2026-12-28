@@ -11,13 +11,13 @@
 #include <string_view>
 #include <vector>
 
-#include <components/rtx/common/namedenum.hpp>
-#include <components/rtx/frame/frameextents.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
+#include <components/rtx/options/frameextents.hpp>
+#include <components/rtx/options/namedenum.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 
-#include "blockfile.hpp"
+#include "placereport.hpp"
 
 namespace RtxTool
 {
@@ -76,7 +76,7 @@ namespace RtxTool
         ///
         /// The one list, so a check renamed here is renamed on the command line and in the report at once, and a
         /// check added here reaches the runner and says what it may be asked of. What a check answers is
-        /// `StopWriter::checkHolds`, which needs the game and so stays in the harness.
+        /// `checkHolds` (`checks.cpp`), which needs the game and so stays in the harness.
         constexpr std::array sChecks{
             CheckRow{ Check::WalkTwice, "walk-twice", always },
             CheckRow{ Check::SurfacesDescribed, "surfaces-described", always },
@@ -103,7 +103,7 @@ namespace RtxTool
             return every;
         }();
 
-        // With `StopWriter::checkHolds`'s switch, which names every enumerator and no default, a
+        // With `checkHolds`'s switch, which names every enumerator and no default, a
         // check added to the enum stops the build until it has a row here and an answer there.
         static_assert(
             Rtx::coversFromNought(sEvery), "every Check has one row in sChecks, and the rows are the enumerators");

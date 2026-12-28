@@ -14,25 +14,27 @@
 
 #include <components/esm3/refnum.hpp>
 #include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/worldtransform.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
+#include "cellholds.hpp"
 #include "cellrows.hpp"
 #include "groundadopter.hpp"
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "referenceword.hpp"
 #include "ringasks.hpp"
 #include "ringstanding.hpp"
+#include "stood.hpp"
 #include "worldaround.hpp"
 
 namespace Rtx
@@ -270,7 +272,7 @@ namespace Rtx
         /// where `wanted` is false.
         bool standsAs(const Stood& stood, bool wanted) const;
 
-        /// Whether the top level holds exactly `getPlaced() + getGroundPlaced()` slots under the
+        /// Whether the top level holds exactly `getPlaced() + getGroundPlaced() + getGrassPlaced()` slots under the
         /// ring's name: a slot the ring stood and lost track of would stand for ever, and only a
         /// count of the table can see one.
         bool standsNoMore() const;

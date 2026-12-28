@@ -10,11 +10,11 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/platform/gpu.hpp>
 #include <components/rtx/renderer/framereport.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
 #include <components/rtxvulkan/trace/stresspass.hpp>
 
@@ -61,8 +61,8 @@ namespace Rtx
         TEST_F(RtxStressPassTest, theHoldIsTheTimeAskedOnEveryFrameWhateverTheCardsClock)
         {
             Device& device = getDevice();
-            const PhysicalDevice& card = device.getPhysicalDevice();
-            GpuTimer timer(device, true);
+            const PhysicalDevice& card = device.getLogical().getPhysicalDevice();
+            GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
 
             StressPass four(device, 4.0);
             StressPass twentyFour(device, 24.0);
@@ -75,7 +75,7 @@ namespace Rtx
 
             // Where the loop leaves its reading, as the ring's frame slot holds it.
             Buffer counts = Buffer::readBack(
-                device, sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "frame counts");
+                device.getMakers(), sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "frame counts");
 
             std::array<double, 2> shortestZoneMs{};
             std::array<double, 2> heldThenMs{};

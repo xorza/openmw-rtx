@@ -52,20 +52,26 @@ jobs:
         with:
           python-version: "3.11"
 
-      # Through the driver, which the gate runs too, so a tree the gate passes passes here.
-      - name: File names and header guards
-        run: python omw lint names pragmas
+      # Through the driver, which the gate runs too, so a tree the gate passes passes here. Each step whatever the one
+      # before it found, as `omw lint` itself goes on: a guard that failed first kept a file's format out of the log,
+      # and a merge's fix learned of it a round of CI later.
+      - name: File names, header guards and the names comments cite
+        run: python omw lint names pragmas doc-names
 
       - name: clang-format and gersemi
+        if: ${{ !cancelled() }}
         run: python omw format --check
 
       - name: The driver, linted and type-checked
+        if: ${{ !cancelled() }}
         run: python omw lint driver
 
       - name: The driver's own tests
+        if: ${{ !cancelled() }}
         run: python omw lint driver-tests
 
       - name: The workflows, audited
+        if: ${{ !cancelled() }}
         run: python omw lint workflows
 
   # The tree held to `.clang-tidy`, as the gate holds it (`omw tidy`), on each system CI builds: Windows compiles files
@@ -235,14 +241,14 @@ jobs:
         run: python omw debug exec cmake --install . --prefix "$RUNNER_TEMP/install"
 
       - name: Integration tests
-        # Over the null backend in SDL's offscreen window: no device and no display. A pass takes a
-        # minute.
-        if: matrix.flavour == 'debug' && runner.os == 'Linux'
-        timeout-minutes: 10
+        # Over the null backend in SDL's offscreen window: no device and no display. The game itself runs under
+        # AddressSanitizer here alone, as in upstream's pipeline. A pass takes a minute, and a few under the sanitizer.
+        if: runner.os == 'Linux' && (matrix.flavour == 'debug' || matrix.flavour == 'asan')
+        timeout-minutes: 20
         env:
           OPENMW_RTX_BACKEND: "null"
           SDL_VIDEO_DRIVER: offscreen
-        run: python omw debug integration
+        run: python omw "$FLAVOUR" integration
 
       - name: Logs
         if: failure()

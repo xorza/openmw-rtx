@@ -9,12 +9,11 @@
 #include <vector>
 
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/result.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 #include "buffer.hpp"
 #include "bufferusage.hpp"
-#include "formats.hpp"
 #include "image.hpp"
 
 namespace Rtx
@@ -35,21 +34,22 @@ namespace Rtx
         }
     }
 
-    ContentArena::ContentArena(const Device& device, MemoryAllocator& allocator)
-        : mDevice(device)
-        , mSupply(allocator)
+    ContentArena::ContentArena(const DeviceMakers makers)
+        : mGraveyard(makers.getGraveyard())
+        , mSupply(makers.getMemory())
     {
         // **Every colour image of one tiling asks the same types**, as Vulkan states of `memoryTypeBits`; one
         // texture's image stands for every one. A description the device takes: a compressed image asking for storage
         // with no second format is no valid image, which AMD's Windows driver answered with no types at all.
-        const std::uint32_t content = allocator.getContentTypes();
-        const VkMemoryRequirements image = Image::requirementsFor(device,
+        const std::uint32_t content = makers.getMemory().getContentTypes();
+        const VkMemoryRequirements image = Image::requirementsFor(makers.getDevice(),
             ImageDescription{ .mWidth = 256,
                 .mHeight = 256,
                 .mFormat = toVulkanFormat(TextureFormat::Bc7Srgb),
                 .mUsage = sUploadedTextureUsage,
                 .mMipLevels = 9 });
-        const VkMemoryRequirements buffer = Buffer::requirementsFor(device, sContentBlockBytes, sStructureStorageUsage);
+        const VkMemoryRequirements buffer
+            = Buffer::requirementsFor(makers.getDevice(), sContentBlockBytes, sStructureStorageUsage);
         mArenaOf[static_cast<std::size_t>(SlotKind::Image)] = arenaAmong(image.memoryTypeBits, content);
         mArenaOf[static_cast<std::size_t>(SlotKind::Buffer)] = arenaAmong(buffer.memoryTypeBits, content);
         mMade.reserve(ChunkSupply::sInFlightMost);
@@ -60,6 +60,11 @@ namespace Rtx
         for (std::optional<Block>& block : mBlocks)
             if (block.has_value())
                 mSupply.give(std::move(block->mMemory));
+
+        // What a `collect` that raised had taken and not yet stood.
+        for (BlockMade& made : mMade)
+            if (made.mMemory.has_value())
+                mSupply.give(std::move(*made.mMemory));
     }
 
     void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes)
@@ -89,6 +94,7 @@ namespace Rtx
     void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIndex>& refused)
     {
         mThread.check();
+        const LogicalDevice& device = mGraveyard.getDevice();
         mSupply.take(mMade);
         for (BlockMade& made : mMade)
         {
@@ -98,6 +104,7 @@ namespace Rtx
                 continue;
             }
             Block& stood = mBlocks[made.mBlock].emplace(Block{ .mMemory = std::move(*made.mMemory), .mBuffer = {} });
+            made.mMemory.reset();
             // **A buffer over the whole block where structures stand in its arena**, a structure's slot a range of
             // it: making a buffer allocates nothing, so one a block costs a handle. Every block of the arena, since a
             // chunk's slabs may be of either kind where images and buffers share the arena.
@@ -105,12 +112,12 @@ namespace Rtx
             {
                 const VkBufferCreateInfo create = Buffer::createInfoOf(stood.mMemory.getSize(), sStructureStorageUsage);
                 stood.mBuffer
-                    = Owned<VkBuffer, vkDestroyBuffer>::make(mDevice, vkCreateBuffer, create, "vkCreateBuffer");
-                checkVk(mDevice,
+                    = Owned<VkBuffer, vkDestroyBuffer>::make(mGraveyard, vkCreateBuffer, create, "vkCreateBuffer");
+                checkVk(device,
                     vkBindBufferMemory(
-                        mDevice.getHandle(), stood.mBuffer.get(), stood.mMemory.getHandle(), stood.mMemory.getOffset()),
+                        device.getHandle(), stood.mBuffer.get(), stood.mMemory.getHandle(), stood.mMemory.getOffset()),
                     "vkBindBufferMemory");
-                mDevice.setName(stood.mBuffer.get(), "content structures");
+                device.setName(stood.mBuffer.get(), "content structures");
             }
             arrived.push_back(made.mBlock);
         }

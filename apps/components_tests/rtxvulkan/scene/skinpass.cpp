@@ -19,8 +19,8 @@
 #include <apps/components_tests/rtxvulkan/support/device/heldsubmit.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/scene/deformertable.hpp>
 #include <components/rtx/scene/instancerecord.hpp>
 #include <components/rtx/scene/mesh.hpp>
@@ -30,14 +30,14 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/skinning.h>
 #include <components/rtx/shaders/tangent.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 #include <components/rtxvulkan/scene/skinpass.hpp>
 #include <components/rtxvulkan/scene/skintables.hpp>
 
@@ -181,9 +181,11 @@ namespace Rtx
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
             SlotBlocks<MeshIndex> poses(
-                device, 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
-            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
-            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
+                device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
             // Its own scope, because the blocks are device memory: the fills have to reach the
             // queue before the dispatch below reads what they left.
             {
@@ -205,11 +207,13 @@ namespace Rtx
 
             const VkDeviceSize poseBytes = VkDeviceSize{ posedVertices } * sizeof(osg::Vec3f);
             const VkDeviceSize normalBytes = VkDeviceSize{ posedVertices } * sizeof(std::uint32_t);
-            const Buffer readPositions = Buffer::readBack(device, poseBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
-            const Buffer readNormals = Buffer::readBack(device, normalBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer readPositions
+                = Buffer::readBack(device.getMakers(), poseBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer readNormals
+                = Buffer::readBack(device.getMakers(), normalBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             const VkDeviceSize tangentBytes = VkDeviceSize{ posedVertices } * sizeof(std::uint32_t);
             const Buffer readTangents
-                = Buffer::readBack(device, tangentBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+                = Buffer::readBack(device.getMakers(), tangentBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
 
             /// Poses what `slot` owes and copies its whole first block back.
             const auto poseAndRead = [&](FrameSlot slot) {
@@ -416,9 +420,11 @@ namespace Rtx
             constexpr VkBufferUsageFlags readable
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
             SlotBlocks<MeshIndex> poses(
-                device, 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
-            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
-            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
+                device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
             {
                 Batch setup(pool);
                 poses.reserve(setup, posedVertices);
@@ -437,8 +443,10 @@ namespace Rtx
 
             const VkDeviceSize bytes = VkDeviceSize{ posedVertices } * sizeof(osg::Vec3f);
             const VkDeviceSize normalBytes = VkDeviceSize{ posedVertices } * sizeof(std::uint32_t);
-            const Buffer readPositions = Buffer::readBack(device, bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
-            const Buffer readNormals = Buffer::readBack(device, normalBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer readPositions
+                = Buffer::readBack(device.getMakers(), bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer readNormals
+                = Buffer::readBack(device.getMakers(), normalBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
                 ASSERT_TRUE(pass.record(commands,
                     Skinning{ .mScene = scene,
@@ -508,9 +516,11 @@ namespace Rtx
                 = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
             SlotBlocks<MeshIndex> poses(
-                device, 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
-            BlockRun normals(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
-            BlockRun tangents(device, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
+                device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+            BlockRun normals(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
+            BlockRun tangents(
+                device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
 
             const SkinPass pass(device);
 
@@ -566,7 +576,7 @@ namespace Rtx
             const auto asked = std::chrono::steady_clock::now();
             hold.releaseAfter(held);
 
-            tables.finishReads(FrameSlot{ 0 });
+            tables.finishReads(getPool(), FrameSlot{ 0 });
             EXPECT_GE(std::chrono::steady_clock::now() - asked, held)
                 << "the placement did not wait for the arrival's submit";
 
@@ -580,7 +590,8 @@ namespace Rtx
             Testing::poseRig(scene, second, atThree, anywhere);
 
             const VkDeviceSize poseBytes = 8 * sizeof(osg::Vec3f);
-            const Buffer read = Buffer::readBack(device, poseBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+            const Buffer read
+                = Buffer::readBack(device.getMakers(), poseBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
             Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
                 EXPECT_TRUE(pass.record(commands,
                     Skinning{ .mScene = scene,

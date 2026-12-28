@@ -17,11 +17,12 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/brdf.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/shaders/shared/normalspread.h>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
@@ -70,7 +71,7 @@ namespace Rtx
                 {
                     const std::uint32_t across = std::max(map.mWidth / 2, 1u);
                     const std::uint32_t down = std::max(map.mHeight / 2, 1u);
-                    const Image& spread = spreads.emplace_back(MemoryUse::Essential, device,
+                    const Image& spread = spreads.emplace_back(MemoryUse::Essential, device.getMakers(),
                         ImageDescription{ .mWidth = across,
                             .mHeight = down,
                             .mFormat = VK_FORMAT_R8_UNORM,
@@ -78,7 +79,7 @@ namespace Rtx
                             = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                             .mMipLevels = levelsTo1x1(across, down) },
                         "normal spread test spread");
-                    const Image& image = images.emplace_back(MemoryUse::Essential, device,
+                    const Image& image = images.emplace_back(MemoryUse::Essential, device.getMakers(),
                         ImageDescription{ .mWidth = map.mWidth,
                             .mHeight = map.mHeight,
                             .mFormat = map.mFormat,
@@ -96,11 +97,13 @@ namespace Rtx
                 {
                     std::vector<std::vector<std::uint8_t>>& levels = read.mLevels.emplace_back(spread.getMipLevels());
                     for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level)
-                        spread.read(VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                        readImage(getDevice().getPool(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                            levels[level], level);
                 }
 
                 const Buffer& means = arrival.getMeans();
-                const Buffer copy = Buffer::readBack(device, means.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+                const Buffer copy
+                    = Buffer::readBack(device.getMakers(), means.getSize(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
                 getPool().submitAndWait([&](VkCommandBuffer commands) {
                     const VkBufferCopy whole{ .srcOffset = 0, .dstOffset = 0, .size = means.getSize() };
                     vkCmdCopyBuffer(commands, means.getHandle(), copy.getHandle(), 1, &whole);

@@ -373,7 +373,7 @@ namespace Rtx::Shaders
 
     /// Ground with no composite: the albedo is the sum over `mLayerOffset`'s run and the diffuse is
     /// the neutral slot. A multi-layer chunk names its composite as the diffuse once baked and drops
-    /// this bit (`CellPlacer::flatteningOf` asks for one).
+    /// this bit (`GroundAdopter::flatteningOf` asks for one).
     const uint MATERIAL_STACKED = 0x10u;
 
     /// Ground whose composite stands in only where no picture is drawn from the hit (a bounce's far
@@ -643,11 +643,16 @@ namespace Rtx::Shaders
         /// to light the place.
         float mReach RTX_ZERO;
 
-        /// How big the glowing part is, in world units: the flame, which a shadow ray opens to for a
-        /// penumbra as wide as it is. Zero, which a hand-built light carries, is a point. **It makes
-        /// the falloff a sphere's rather than a point's**: an inverse square runs away where the air
-        /// beside a lamp is sampled, and a source with an extent flattens inside its own surface.
+        /// How big the glowing part is, in world units: the flame. Zero, which a hand-built light
+        /// carries, is a point. **It makes the falloff a sphere's rather than a point's**: an inverse
+        /// square runs away where the air beside a lamp is sampled, and a source with an extent
+        /// flattens inside its own surface.
         float mSourceRadius RTX_ZERO;
+
+        /// How wide a source the shadow rays open to, for a penumbra as wide as it is: the flame's own
+        /// `mSourceRadius`, but no wider than what glows (`Rtx::capShadow`): a lantern's paper, or a Light
+        /// spell's bearer. The falloff stays as flat as the light's radius asks. Zero casts an edge.
+        float mShadowRadius RTX_ZERO;
 
         /// How far short of the centre a shadow ray stops: nought for a record's lamp, whose ray
         /// runs to the flame (`Rtx::makeLight` says why), and a fill's whole ball, inside which
@@ -683,6 +688,13 @@ namespace Rtx::Shaders
     RTX_SHADER float lightSeenInAir(uint traits)
     {
         return 1.0f - float((traits & LIGHT_BODILESS) / LIGHT_BODILESS);
+    }
+
+    /// One for a lamp with a model of its own, which stands about its flame, and nought for a fill and a lamp with no
+    /// body: a factor on how near a flame a lamp's model stands (`lampHeld`).
+    RTX_SHADER float lightBodied(uint traits)
+    {
+        return (traits & (LIGHT_FILL | LIGHT_BODILESS)) == 0u ? 1.0f : 0.0f;
     }
 
     /// One where a view with the ray mask `rayMask` shows a class the light answers to, and nought
@@ -1216,7 +1228,7 @@ namespace Rtx::Shaders
 
         /// The heights the normal map's relief spans, where `MATERIAL_PARALLAX` says its alpha is one
         /// (`Rtx::Material::mRelief`): the lowest alpha in the low byte and the highest in the byte over
-        /// it, which bound the march (`reliefOf`). The row's last word: it stands on sixteen at 112 bytes
+        /// it, which bound the march (`reliefBoundsOf`). The row's last word: it stands on sixteen at 112 bytes
         /// and the candidate's fields above share one 32-byte sector.
         uint mRelief RTX_ZERO;
     };
@@ -1273,7 +1285,7 @@ namespace Rtx::Shaders
         "the lamp body's bit stands above every ray mask's");
     static_assert((INSTANCE_KEY_BITS & (INSTANCE_LAMP_BODY | MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM)) == 0,
         "the key's half stands above the lamp body's bit and every ray mask's");
-    static_assert(sizeof(GpuLight) == 40, "GpuLight must be scalar-packed on every side");
+    static_assert(sizeof(GpuLight) == 44, "GpuLight must be scalar-packed on every side");
     static_assert(sizeof(GpuLampSphere) == 20, "GpuLampSphere must be scalar-packed on every side");
     static_assert(sizeof(GpuLampChange) == 40, "GpuLampChange must be scalar-packed on every side");
     static_assert(sizeof(GpuLightGrid) == 32, "GpuLightGrid must be scalar-packed on every side");

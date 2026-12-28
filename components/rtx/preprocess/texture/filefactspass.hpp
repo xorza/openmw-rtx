@@ -15,9 +15,9 @@
 #include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/image/texels.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/preprocess/contentbytes.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/contentcodec.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
 
 namespace osg
 {

@@ -1,9 +1,9 @@
 #pragma once
 
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtxvulkan/denoise/compositepass.hpp>
 #include <components/rtxvulkan/denoise/denoisepasses.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 
 #include "spritepasses.hpp"
 #include "traceinputs.hpp"

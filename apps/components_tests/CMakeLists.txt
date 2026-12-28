@@ -25,6 +25,7 @@ target_sources(
         detournavigator/recastmeshobject.cpp
         detournavigator/settingsutils.cpp
         detournavigator/tilecachedrecastmeshmanager.cpp
+        esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp
         esm/testrefid.cpp
@@ -34,12 +35,14 @@ target_sources(
         esm3/testesmreader.cpp
         esm3/testesmwriter.cpp
         esm3/testinfoorder.cpp
+        esm3/testmagiceffect.cpp
         esm3/testsaveload.cpp
         esm4/includes.cpp
         esmloader/esmdata.cpp
         esmloader/load.cpp
         esmloader/record.cpp
         esmterrain/testgridsampling.cpp
+        fallback/testfallback.cpp
         fallback/validate.cpp
         fg/testfgctl.cpp
         fg/testfgegm.cpp
@@ -77,6 +80,7 @@ target_sources(
         misc/testglmexperimental.cpp
         misc/testglmio.cpp
         misc/testmathutil.cpp
+        misc/testosgglmequivalence.cpp
         misc/testresourcehelpers.cpp
         misc/teststringops.cpp
         misc/worldposition.cpp
@@ -85,6 +89,7 @@ target_sources(
         nifosg/testcontroller.cpp
         nifosg/testnifloader.cpp
         nifosg/testparticle.cpp
+        nifosg/testpathinterpolator.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp
@@ -108,7 +113,6 @@ target_sources(
         resource/testmultiobjectcache.cpp
         resource/testobjectcache.cpp
         resource/testresourcesystem.cpp
-        rtx/support/allocations.cpp
         sceneutil/attach.cpp
         sceneutil/glowupdater.cpp
         sceneutil/osgacontroller.cpp
@@ -128,6 +132,7 @@ target_sources(
         settings/parser.cpp
         settings/shadermanager.cpp
         settings/testvalues.cpp
+        settings/testvectors.cpp
         shader/automaps.cpp
         shader/parsedefines.cpp
         shader/parsefors.cpp
@@ -145,20 +150,14 @@ target_sources(
             FILES
                 fg/writer.hpp
                 nif/node.hpp
-                rtx/support/allocations.hpp
 )
-# The system's half of the test support, one file a system (`rtx/support/testplatform.hpp`), for every test
-# binary that reads it.
-add_library(openmw-test-platform OBJECT)
-if(WIN32)
-    target_sources(openmw-test-platform PRIVATE rtx/support/testplatformwin32.cpp)
-else()
-    target_sources(openmw-test-platform PRIVATE rtx/support/testplatformposix.cpp)
-endif()
+# SDL ahead of Qt: each static library defines Wayland's colour management tables, the linker keeps the first, and SDL
+# binds at the version 2 of its own, where Qt's are version 1.
 target_link_libraries(
     components-tests
     PRIVATE
-        openmw-test-platform
+        SDL3::SDL3
+        openmw-test-support
         openmw-test-options
 )
 target_sources(
@@ -201,8 +200,12 @@ target_link_libraries(
         GTest::gtest
         GTest::gmock
         openmw-components
+        openmw-dlss
+        openmw-sky
         openmw-myguirtx
         openmw-rtx-tablemakers
+        Base64
+        ZLIB::ZLIB
 )
 
 set(OPENMW_TEMPLATE_OMWGAME_URL

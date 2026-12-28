@@ -20,18 +20,16 @@
 
 #include <osg/Matrixd>
 #include <osg/Matrixf>
-#include <osg/Vec3d>
 
 #include <components/misc/result.hpp>
-#include <components/misc/worldposition.hpp>
 #include <components/rtx/common/finite.hpp>
-#include <components/rtx/common/rowspan.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/mirror/billboardfacing.hpp>
+#include <components/rtx/containers/rowspan.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/mirror/cells/read/cellgrid.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
-#include <components/rtx/mirror/lightbuilder.hpp>
+#include <components/rtx/mirror/reading/billboardfacing.hpp>
+#include <components/rtx/mirror/reading/lightbuilder.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/scene/light.hpp>
 #include <components/rtx/scene/material.hpp>
@@ -45,7 +43,10 @@
 #include <components/rtx/shaders/scene.h>
 #include <components/terrain/pagedcellref.hpp>
 
-#include "held.hpp"
+#include "cellholds.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
+#include "stood.hpp"
 
 namespace Rtx
 {
@@ -72,6 +73,17 @@ namespace Rtx
 
         /// What the game says of a plant, which is nothing: no script names a reference of a groundcover file.
         constexpr ReferenceState sUnspoken{};
+
+        /// Notes that the placement `held`, a cell or its grass, holds next turns to the eye, where its part does.
+        template <class Held>
+        void noteTurn(Held& held, const PreparedModel& model, const PreparedPart& part, const PreparedRef& ref)
+        {
+            if (part.mTurns.has_value())
+                held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
+                    .mModel = &model,
+                    .mPart = &part,
+                    .mReference = ref.mTransform });
+        }
     }
 
     void CellPlacer::setReferenceEnabled(const ESM::RefNum refnum, const bool enabled)
@@ -357,11 +369,7 @@ namespace Rtx
             const auto first = static_cast<std::uint32_t>(held.mPlacements.size());
             forEachPartOf(model, holds.knownOf(model), ref, [&](const Stood& stood, const std::size_t at) {
                 const PreparedPart& part = model.mParts[at];
-                if (part.mTurns.has_value())
-                    held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
-                        .mModel = &model,
-                        .mPart = &part,
-                        .mReference = ref.mTransform });
+                noteTurn(held, model, part, ref);
                 assert(at < PreparedModel::sPartsMost && "a model of more parts than a placement names");
                 held.mPlacements.push_back(Placement{ .mStood = stood,
                     .mReference = reference,
@@ -424,13 +432,14 @@ namespace Rtx
             }
             assert(!held.mReferences[reference].mLight.has_value() && "a reference with two lamps");
             held.mReferences[reference].mLight = static_cast<std::uint32_t>(held.mLights.size());
-            held.mLights.push_back(HeldLight{
-                .mPosition = Misc::WorldPosition(osg::Vec3d(lamp.mAnchor) * osg::Matrixd(lamp.mTransform)),
+            HeldLight& stood = held.mLights.emplace_back(HeldLight{
                 .mAnchor = lamp.mAnchor,
                 .mRecord = lamp.mRecord,
                 .mReference = reference,
                 .mBodiless = lamp.mBodiless,
+                .mGlowRadius = lamp.mGlowRadius,
             });
+            stood.standAt(lamp.mTransform);
         }
         if (held.mReferences.size() != modelled)
             index();
@@ -461,7 +470,7 @@ namespace Rtx
             if (reference.mLight.has_value())
             {
                 HeldLight& lamp = cell.mLights[*reference.mLight];
-                lamp.mPosition = Misc::WorldPosition(osg::Vec3d(lamp.mAnchor) * osg::Matrixd(place));
+                lamp.standAt(place);
             }
 
             for (std::uint32_t slot = reference.mFirst; slot < reference.mFirst + reference.mCount; ++slot)
@@ -530,11 +539,7 @@ namespace Rtx
             const PreparedModel& model = *grass.mModels[ref.mModel];
             forEachPartOf(model, holds.knownOf(model), ref, [&](const Stood& stood, const std::size_t at) {
                 const PreparedPart& part = model.mParts[at];
-                if (part.mTurns.has_value())
-                    held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
-                        .mModel = &model,
-                        .mPart = &part,
-                        .mReference = ref.mTransform });
+                noteTurn(held, model, part, ref);
                 held.mPlacements.push_back(GrassPlacement{ .mStood = stood, .mModes = part.mModes });
             });
         }
@@ -554,6 +559,9 @@ namespace Rtx
 
     void CellPlacer::dropSlots(HeldGrass& grass)
     {
+        if (!grass.mShown)
+            return;
+
         for (GrassPlacement& placement : grass.mPlacements)
             drop(placement.mStood, mGrassPlaced);
         grass.mShown = false;
@@ -821,6 +829,8 @@ namespace Rtx
 
             // Of every class, as a light made by hand is: the ring stands under no node whose class a view hides.
             Light stood = *light.value();
+            if (lamp.mGlowRadius.has_value())
+                capShadow(stood, *lamp.mGlowRadius * lamp.mScale);
             stood.mTraits = Shaders::lightTraits(
                 lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
             mScene.addLight(stood);

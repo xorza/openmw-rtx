@@ -6,10 +6,10 @@
 
 #include <volk.h>
 
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 
 namespace Rtx::Testing
 {

@@ -6,10 +6,10 @@
 
 #include <components/rtx/common/holdtier.hpp>
 #include <components/rtx/mirror/cells/read/preparedground.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/scene/material.hpp>
 
-#include "held.hpp"
+#include "heldcell.hpp"
 #include "worldaround.hpp"
 
 namespace Rtx

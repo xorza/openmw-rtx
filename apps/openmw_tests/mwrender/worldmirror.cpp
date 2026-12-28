@@ -17,14 +17,15 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <apps/components_tests/rtx/mirror/extractor/fixture.hpp>
+#include <apps/components_tests/rtx/mirror/walk/extractor/fixture.hpp>
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
 #include <apps/components_tests/rtx/support/fakeland.hpp>
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <apps/openmw/mwrender/objectstorage.hpp>
-#include <apps/openmw/mwrender/rtx/mirrorknobs.hpp>
-#include <apps/openmw/mwrender/rtx/tracedterrain.hpp>
-#include <apps/openmw/mwrender/rtx/worldmirror.hpp>
+#include <apps/openmw/mwrender/rtx/run/mirrorknobs.hpp>
+#include <apps/openmw/mwrender/rtx/world/tracedterrain.hpp>
+#include <apps/openmw/mwrender/rtx/world/worldmirror.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
@@ -32,21 +33,15 @@
 #include <components/contentstore/store.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/nifosg/nifloader.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/resourcesystem.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
-#include <components/rtx/mirror/cells/predictedbands.hpp>
-#include <components/rtx/mirror/extractionstats.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
+#include <components/rtx/mirror/reading/extractionstats.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/testing/util.hpp>
-#include <components/vfs/manager.hpp>
+
+#include "nodistance.hpp"
 
 namespace MWRender
 {
@@ -57,24 +52,9 @@ namespace MWRender
         /// and the eye at the origin. Unstamped, so each is known by its place among its
         /// siblings, which is the one way a body's identity can move while the body stays.
         /// A ring that stands no ground past the loaded cells.
-        struct NoDistance final : StandingGround
-        {
-            bool standsGround(const osg::Vec2i&) const override { return false; }
-            const Rtx::HeldCell* heldCellAt(const osg::Vec2i&) const override { return nullptr; }
-            Rtx::PredictedBands& getPredictedBands() const override { return mBands; }
-
-            mutable Rtx::PredictedBands mBands;
-        };
-
         struct TwoBodyFrame
         {
-            VFS::Manager mVfs;
-            Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-            Resource::ImageManager mImages{ &mVfs, mBudget };
-            Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-            Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-            Resource::SptFileManager mTrees{ &mVfs, 0 };
-            Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+            Rtx::Testing::EmptyScenes mScenes;
 
             osg::ref_ptr<osg::Group> mRoot = new osg::Group;
             osg::ref_ptr<osg::MatrixTransform> mFirst = new osg::MatrixTransform(osg::Matrix::translate(1.0, 0.0, 0.0));
@@ -83,12 +63,12 @@ namespace MWRender
 
             osg::ref_ptr<osg::Group> mSkyRoot = new osg::Group;
             osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
-            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes };
+            Precipitation mPrecipitation{ mSkyRoot, mCamera, &mScenes.get() };
 
             Rtx::Testing::FakeLand mLand;
-            NoDistance mNoDistance;
+            Testing::NoDistance mNoDistance;
             osg::ref_ptr<osg::Group> mGroundRoot = new osg::Group;
-            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes, mNoDistance, Mask_Terrain,
+            TracedTerrain mTerrain{ *mGroundRoot, *mGroundRoot, mLand, mScenes.get(), mNoDistance, Mask_Terrain,
                 ESM::Cell::sDefaultWorldspaceId };
             ObjectStorage mObjects;
 
@@ -132,7 +112,8 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const osg::Matrixd view = osg::Matrixd::identity();
 
             const Rtx::ExtractionStats both = mirror.mirror(world.frame(1), view);
@@ -166,7 +147,8 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const auto eyeAt = [](const double east) { return osg::Matrixd::translate(-east, 0.0, 0.0); };
 
             mirror.mirror(world.frame(1), eyeAt(5000.0));
@@ -191,11 +173,12 @@ namespace MWRender
         {
             TwoBodyFrame world;
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
             const osg::Matrixd view = osg::Matrixd::identity();
 
             osg::ref_ptr<osg::Image> sheet = Rtx::Testing::makeImage("textures/sheet.dds", 2, 2);
-            std::ignore = mirror.getWalkContext().mContent.factsOf(*sheet);
+            std::ignore = walk.mContent.factsOf(*sheet);
 
             const Rtx::ExtractionStats first = mirror.mirror(world.frame(1), view);
             EXPECT_EQ(first.mPreprocessed.mOnFrame.at(Rtx::ContentPassId::FileFacts).mAsked, 1u)
@@ -225,7 +208,8 @@ namespace MWRender
             ContentStore::Store store(folder, Rtx::sContentStorePolicy);
             store.flush();
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, &store, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, &store, identities, walk);
             world.mWorld.mWater.mEnabled = true;
             const Rtx::PassStats frame
                 = mirror.mirror(world.frame(1), view).mPreprocessed.mOnFrame.at(Rtx::ContentPassId::Shape);
@@ -250,7 +234,8 @@ namespace MWRender
         TEST(RtxWorldMirrorTest, thePlayerAndTheActorsAreWalkedWhereTheViewMaskKeepsThem)
         {
             Rtx::SceneIdentities identities;
-            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities);
+            Rtx::WalkContext walk;
+            WorldMirror mirror(MWRender::MirrorKnobs{}, nullptr, identities, walk);
 
             const osg::Node::NodeMask playing = mirror.getTraversalMask();
             EXPECT_NE(playing & Mask_Player, 0u) << "a game somebody is playing draws them";
@@ -289,8 +274,10 @@ namespace MWRender
             NifOsg::Loader::setHiddenNodeMask(0);
 
             Rtx::SceneIdentities identities;
+
+            Rtx::WalkContext walk;
             const osg::Node::NodeMask mask
-                = WorldMirror(MWRender::MirrorKnobs{}, nullptr, identities).getTraversalMask();
+                = WorldMirror(MWRender::MirrorKnobs{}, nullptr, identities, walk).getTraversalMask();
 
             NifOsg::Loader::setHiddenNodeMask(told);
 

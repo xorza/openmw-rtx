@@ -13,16 +13,16 @@
 #include <osg/Math>
 #include <osg/Vec3f>
 
-#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
-#include <apps/rtxtool/model/benchrecord.hpp>
+#include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/camerapath.hpp>
 #include <apps/rtxtool/model/cameratrack.hpp>
+#include <apps/rtxtool/model/placereport.hpp>
 #include <components/misc/result.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/world/weather.hpp>
 

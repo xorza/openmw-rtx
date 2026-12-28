@@ -6,8 +6,6 @@
 #include <cstddef>
 #include <limits>
 
-#include "mesh.hpp"
-
 namespace Rtx
 {
     namespace

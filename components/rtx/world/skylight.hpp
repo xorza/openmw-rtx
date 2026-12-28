@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include <osg/Vec3f>
+#include <osg/Vec4f>
 
 #include <components/esm3/loadcell.hpp>
 #include <components/misc/constants.hpp>
@@ -116,6 +117,15 @@ namespace Rtx
     /// ground's goes out. The colour is untouched, because `Sun_Sunset_Color` is keyed on the hour.
     float sunShareAloft(float hour, const Sky::TimeOfDaySettings& times);
 
+    /// What Morrowind paints a cloud deck with, linear, at the share of it this renderer shows
+    /// (`Shaders::CLOUD_NIGHT_GLOW`): the weather's fog colour and a flat lift over it, by which a night's
+    /// clouds stand out of its sky. **A night's alone**, fading out as the sun reaches the layer: by day
+    /// the deck is lit, and its paint on top would be that light twice.
+    ///
+    /// @param fog the weather's fog colour, display-encoded, as the lift is added to it.
+    /// @param sunShareAloft `sunShareAloft` at this hour.
+    osg::Vec3f nightCloudGlow(const osg::Vec4f& fog, float sunShareAloft);
+
     /// What the sky delivers to a surface facing it, and how much of that it is never drawn with.
     struct SkyBudget
     {
@@ -150,6 +160,9 @@ namespace Rtx
         /// How far the stars have come out: the engine's `Stars` ramp at this hour, before the
         /// weather's glare is taken off it.
         float mStarFade = 0.0f;
+
+        /// What a night's cloud deck is painted with over what lights it, linear: `nightCloudGlow`.
+        osg::Vec3f mCloudGlow{};
 
         /// The weather's own air, coloured `mSkyHorizon`: Morrowind records one colour for the fog
         /// and the sky's lower half, so a ray that reaches nothing and a ray through a mile of air

@@ -148,6 +148,7 @@ namespace Rtx
         if (reading.mOutdoors)
         {
             constants.mClouds = describeClouds(reading.mClouds, deckLight(light.mSunAloft, budget.mMean, moons), sky);
+            constants.mClouds.mGlow = day.mCloudGlow * gain;
             constants.mClouds.mAnchor = osg::Vec2f(partOfTile(from.x() * double{ constants.mClouds.mPerTile.x() }),
                 partOfTile(from.y() * double{ constants.mClouds.mPerTile.y() }));
 

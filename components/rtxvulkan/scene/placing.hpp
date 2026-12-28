@@ -2,7 +2,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 
 namespace Rtx
 {

@@ -196,7 +196,8 @@ namespace MWRender
         void setWaterLevel(float waterLevel);
 
     private:
-        osg::ref_ptr<CameraRelativeTransform> mCameraRelativeTransform;
+        /// Not owned: the callback hangs on that transform's children, so a reference would hold it for good.
+        CameraRelativeTransform* mCameraRelativeTransform;
         bool mEnabled;
         float mWaterLevel;
     };

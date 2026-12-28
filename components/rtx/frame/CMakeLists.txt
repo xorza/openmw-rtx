@@ -1,0 +1,34 @@
+openmw_rtx_library(
+    openmw-rtx-frame
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-options
+        openmw-rtx-scene
+    SOURCES
+        camera.cpp
+        framepast.cpp
+        framesampling.cpp
+        historylength.cpp
+        lampchanges.cpp
+        specularalbedo.cpp
+        spritelistsize.cpp
+    HEADERS
+        bluenoise.hpp
+        camera.hpp
+        debuglines.hpp
+        exposurerule.hpp
+        frameoptions.hpp
+        framepast.hpp
+        framesampling.hpp
+        historylength.hpp
+        lampchanges.hpp
+        reconstruction.hpp
+        renderprofile.hpp
+        specularalbedo.hpp
+        spritelistsize.hpp
+        surfaceview.hpp
+)
+openmw_rtx_table(blue-noise rtxbluenoise.cpp openmw-rtx-frame)
+openmw_rtx_table(specular-albedo rtxspecularalbedo.cpp openmw-rtx-frame)

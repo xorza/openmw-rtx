@@ -10,7 +10,7 @@
 #include <components/rtx/shaders/gbuffer.h>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtx/shaders/sky.h>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>

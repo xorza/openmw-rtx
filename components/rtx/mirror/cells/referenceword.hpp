@@ -12,7 +12,7 @@
 #include <components/rtx/mirror/templates/nightday.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
-#include "held.hpp"
+#include "heldcell.hpp"
 
 namespace Rtx
 {

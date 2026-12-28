@@ -1,6 +1,5 @@
 #include <chrono>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -13,15 +12,16 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
-#include <apps/openmw/mwrender/rtx/headersources.hpp>
-#include <apps/openmw/mwrender/rtx/keptsources.hpp>
+#include <apps/components_tests/rtx/support/image.hpp>
+#include <apps/openmw/mwrender/rtx/content/headersources.hpp>
+#include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/resource/imageheader.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 #include <components/rtx/preprocess/sourceindex.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
 #include <components/testing/util.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -70,9 +70,7 @@ namespace MWRender
             const std::unique_ptr<VFS::Manager> vfs
                 = TestingOpenMW::createTestVFS({ { known, &settled }, { written, &fresh } });
 
-            osg::ref_ptr<osg::Image> texels = new osg::Image;
-            texels->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            std::memset(texels->data(), 200, texels->getTotalSizeInBytes());
+            const osg::ref_ptr<osg::Image> texels = Rtx::Testing::makeFlatImage("", 2, 2, 200);
             const Resource::HeaderShape shape = Resource::shapeOf(*texels);
 
             ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", Rtx::sContentStorePolicy);

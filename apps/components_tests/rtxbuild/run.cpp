@@ -17,7 +17,7 @@
 #include <apps/rtxbuild/run.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/digestwords.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
+#include <components/rtx/common/shaderset.hpp>
 #include <components/testing/util.hpp>
 
 namespace RtxBuild

@@ -40,7 +40,7 @@
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sceneutil/unrefqueue.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
@@ -364,13 +364,6 @@ namespace MWRender
             Misc::LoopClock wall;
             const RecordingRenderer renderer(wall);
             EXPECT_EQ(osg::DisplaySettings::instance()->getMaxNumberOfGraphicsContexts(), 1u);
-        }
-
-        /// The two kinds by the words the log and a crash report have always named them by.
-        TEST(RendererTest, eachKindIsNamedByTheWordTheLogPrints)
-        {
-            EXPECT_EQ(nameOf(RendererKind::OpenGl), "opengl");
-            EXPECT_EQ(nameOf(RendererKind::RayTraced), "raytrace");
         }
 
         /// **A ray tracer that cannot start says what failed and where the log is**, and the hardware

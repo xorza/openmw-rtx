@@ -7,11 +7,13 @@
 
 #include <components/rtx/image/texturedata.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/handles.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
+#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/lifetime/handles.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/shaders/shared/bc7.h>
@@ -37,7 +39,7 @@ namespace Rtx
         , mEncode(device)
         , mMips(device)
         , mNoTarget(makeStandIn(
-              device, toVulkanFormat(TEXTURE_WRITTEN_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no ground target"))
+              device.getPool(), toVulkanFormat(TEXTURE_WRITTEN_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no ground target"))
     {
     }
 
@@ -89,11 +91,11 @@ namespace Rtx
     {
         constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
         constexpr VkFormat stored = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
-        return Image(MemoryUse::Essential, device,
+        return Image(MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = extent,
                 .mHeight = extent,
                 .mFormat = gloss ? stored : withCurve(stored),
-                .mUsage = sWrittenTextureUsage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                 .mMipLevels = levelsTo1x1(extent, extent),
                 .mStorageFormat = stored },
             name);
@@ -102,7 +104,7 @@ namespace Rtx
     Buffer GroundCompositePass::makeBlocks(const Device& device, std::string_view name)
     {
         constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
-        return Buffer::make(MemoryUse::Essential, device, BufferKind::DeviceLocal,
+        return Buffer::make(MemoryUse::Essential, device.getMakers(), BufferKind::DeviceLocal,
             BlockChain::of(extent, extent, levelsTo1x1(extent, extent), Shaders::BC7_BLOCK_BYTES).mBytes,
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, name);
     }

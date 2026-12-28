@@ -49,11 +49,11 @@ layers, who owns whom, the order a frame is computed in — and the headers hold
 - `components/contentstore/` — what is derived from the content, kept on disk across sessions.
 - `apps/openmw/mwrender/` — the seam `MWRender::Renderer`, `GlRenderer` beside upstream's files, and the game-side
   owner in `rtx/`.
-- `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, and in `instruments/` what a
-  measured run is taken with, none of which knows a world.
-- The core and the backend stand in folders by responsibility, in the order `architecture.md` lists: a folder includes
-  only the folders before it, and a folder inside another is a part of it. `RtxSourceTreeTest` holds the order, so a
-  folder that needs a later one is a file in the wrong folder or a file to split.
+- `apps/rtxtool/` — the harness: what a run visits and what a place came to in `model/`, in `instruments/` what a
+  measured run is taken with, none of which knows a world, and in `hosted/` what drives the game, the program's alone.
+- The core, the backend, the game-side owner and the harness stand in folders by responsibility, a library each, which
+  names the libraries it includes from (`cmake/RtxLibraries.cmake`). `RtxSourceTreeTest` and `omw build` hold the names,
+  so a dependency that would close a cycle is a file in the wrong folder or a file to split.
 - `docs/` — the fork's design documents (`architecture.md`, `build.md`, `settings.md`, `look.md`), and dated
   measurements in `docs/research/`.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its
@@ -82,7 +82,7 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   from the root, since `build.ninja` names sources by absolute path, and a header through one or two of its includers.
   Then build the targets you touched and run the covering binary with a filter: `./omw test <binary>
   --gtest_filter=...`. `./omw tidy --changed` lints what the working tree changed; `./omw lint driver` before a push
-  that touches `tools/omw`.
+  that touches `driver/`.
 - `./omw test` once before saying it works mid-round. The GPU binary fails without a device rather than skipping, so a
   green run means a device ran it. A shader change is checked against the validation layers by `check`, not by a test.
 - `./omw gate` once at the end. It runs every suite, the whole clang-tidy and `check` itself, so none of them runs
@@ -91,6 +91,8 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - `./omw release test` before a release, on Linux and on Windows, each on a machine with a card. The gate and CI
   build the release flavour's programs and none of its tests, and CI has no device: a test that reads what the
   flavour changes has passed in the debug flavour and failed here.
+- `./omw asan test` before a release, on Linux on a machine with a card: CI's asan leg has no device, so the backend's
+  host code runs under a sanitizer nowhere else.
 
 **Checking a rendering change** — through the harness at the places in `files/rtx/views.cfg` and the suites in
 `files/rtx/benches.cfg`, never by opening the game window; `view` is for what only a window shows.

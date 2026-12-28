@@ -33,6 +33,7 @@
 #include <components/files/configurationmanager.hpp>
 #include <components/files/conversion.hpp>
 #include <components/files/multidircollection.hpp>
+#include <components/misc/convert.hpp>
 #include <components/platform/file.hpp>
 #include <components/platform/platform.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
@@ -202,7 +203,7 @@ namespace NavMeshTool
 
             const DetourNavigator::AgentBounds agentBounds{
                 Settings::game().mActorCollisionShapeType,
-                Settings::game().mDefaultActorPathfindHalfExtents,
+                Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
             };
             const std::filesystem::path storePath = config.getCachePath() / DetourNavigator::sNavMeshTileStoreFolder;
 

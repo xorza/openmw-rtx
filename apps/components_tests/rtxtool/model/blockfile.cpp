@@ -10,7 +10,7 @@
 #include <osg/Vec2d>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/place.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
@@ -76,10 +76,10 @@ namespace RtxTool
             // Read straight to a float: 1 + 2^-24 is halfway between 1 and the float after it, and
             // this text lies past it by less than a double's step, so read through a double it
             // would land on the halfway point and round to even, to 1.
-            EXPECT_EQ(wholeNumber<float>("1.00000005960464477550"), 1.00000011920928955078125f);
-            EXPECT_EQ(wholeNumber<float>("1e3"), 1000.0f);
+            EXPECT_EQ(numberOf<float>("1.00000005960464477550"), 1.00000011920928955078125f);
+            EXPECT_EQ(numberOf<float>("1e3"), 1000.0f);
             for (const std::string_view text : { " 1", "1 ", "+", "1e" })
-                EXPECT_FALSE(wholeNumber<float>(text).has_value()) << '"' << text << '"';
+                EXPECT_FALSE(numberOf<float>(text).has_value()) << '"' << text << '"';
 
             // An air is four numbers in the ranges its clocks keep, the seconds and the drift read at
             // double precision: 36000.123456789 is no float, whose nearest is 36000.125.

@@ -14,8 +14,8 @@
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/stampedrecords.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/stampedrecords.hpp>
 
 namespace Rtx
 {

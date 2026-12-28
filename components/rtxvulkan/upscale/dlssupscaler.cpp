@@ -16,14 +16,14 @@
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/common/error.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/frame/framestep.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -197,15 +197,15 @@ namespace Rtx
         public:
             Session(const Ngx::Api& api, const Device& device, const Dlss::Application& application)
                 : mApi(api)
-                , mDevice(device.getHandle())
+                , mDevice(device.getLogical().getHandle())
             {
                 const Crash::NoteScope noted("initializing NVIDIA's NGX");
                 const Ngx::Result init = api.InitWithProjectId(Dlss::sProjectId, Ngx::Engine::Custom,
                     // A view of a string the build writes as a literal.
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                    Version::getVersion().data(), application.getDataPath(), device.getInstanceHandle(),
-                    device.getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr, vkGetDeviceProcAddr,
-                    Ngx::sApiVersion, application.getCommonInfo());
+                    Version::getVersion().data(), application.getDataPath(), device.getLogical().getInstanceHandle(),
+                    device.getLogical().getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr,
+                    vkGetDeviceProcAddr, Ngx::sApiVersion, application.getCommonInfo());
                 if (Ngx::failed(init))
                     throw UpscalerRefused(
                         "NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint());
@@ -315,7 +315,7 @@ namespace Rtx
             , mParameters(api, api.AllocateParameters, "parameter map")
             , mGuidesLayout(computeLayout<NoConstants>(device, sGuideBindings))
             , mGuides(device, { .mLayout = mGuidesLayout, .mModule = "rrguides.comp.spv", .mName = "rr guides" })
-            , mBlocks(Buffer::deviceLocal(device, sizeof(Shaders::RrGuideConstants),
+            , mBlocks(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::RrGuideConstants),
                   VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "rr constants"))
         {
             // **The capabilities and the features from maps of their own**, as the programming guide
@@ -385,21 +385,20 @@ namespace Rtx
     };
 
     std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
-        const Device& device, const Dlss::Application* application)
+        const Device& device, const Dlss::Application& application)
     {
         // **An NVIDIA card before NGX is opened**: a core the driver left in its DriverStore after
         // its card was taken out loads on any machine, and another vendor's device is not one to
         // hand it. Both asked before the context's pipeline and buffers are made, so a machine that
         // refuses pays for neither.
-        if (!device.getPhysicalDevice().getDriver().mNgx)
+        if (!device.getLogical().getPhysicalDevice().getDriver().mNgx)
             throw UpscalerRefused(std::format("NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
-                device.getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
-        assert(application != nullptr && "a DLSS candidate in a run that never asked for DLSS");
+                device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
 
         const Ngx::Api* const api = Ngx::api();
         if (api == nullptr)
             throw UpscalerRefused("NVIDIA DLSS needs the driver's NGX core, which this machine does not have");
-        return std::make_unique<Context>(*api, device, *application);
+        return std::make_unique<Context>(*api, device, application);
     }
 
     DlssAvailability DlssUpscaler::availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders)
@@ -411,7 +410,7 @@ namespace Rtx
         return DlssAvailability::Present;
     }
 
-    DlssUpscaler::DlssUpscaler(const Device& device, const Dlss::Application* application)
+    DlssUpscaler::DlssUpscaler(const Device& device, const Dlss::Application& application)
         : mDevice(device)
         , mContext([&] {
             const Crash::NoteScope noted("starting NVIDIA DLSS Ray Reconstruction");

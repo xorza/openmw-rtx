@@ -16,13 +16,13 @@
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/renderer/verticalsync.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/instance.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
+#include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/instance.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
-#include <components/rtxvulkan/device/validation.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/gui/guidrawer.hpp>
 #include <components/rtxvulkan/present/presenter.hpp>
 #include <components/rtxvulkan/present/presenttarget.hpp>
@@ -125,7 +125,7 @@ namespace Rtx
             {
                 if (!mPresenting.has_value())
                     return;
-                mPresenting->mDevice->waitIdle();
+                mPresenting->mDevice->getPool().waitIdle();
                 if (ValidationLog* log = mPresenting->mInstance->getValidationLog(); log != nullptr)
                 {
                     std::vector<std::string> raised;

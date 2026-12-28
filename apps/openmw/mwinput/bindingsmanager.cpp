@@ -594,8 +594,9 @@ namespace MWInput
                 mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE));
         else if (mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
             != ICS_MAX_DEVICE_BUTTONS)
-            return SDLUtil::sdlControllerButtonToString(static_cast<std::int32_t>(
-                mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)));
+            return SDLUtil::sdlControllerButtonToString(getControllerOrNull(),
+                static_cast<std::int32_t>(
+                    mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)));
         else
             return "#{Interface:None}";
     }

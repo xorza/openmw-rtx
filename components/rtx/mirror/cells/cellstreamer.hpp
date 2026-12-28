@@ -12,20 +12,21 @@
 #include <osg/Vec3f>
 
 #include <components/esm3/refnum.hpp>
-#include <components/rtx/common/stepped.hpp>
 #include <components/rtx/frame/camera.hpp>
-#include <components/rtx/image/specularlayout.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
 #include <components/rtx/mirror/cells/supply/cellsupply.hpp>
-#include <components/rtx/mirror/sceneadopter.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
+#include <components/rtx/mirror/walk/sceneadopter.hpp>
+#include <components/rtx/threads/stepped.hpp>
 #include <components/terrain/pagedcellref.hpp>
 
 #include "adoptionbacklog.hpp"
+#include "cellholds.hpp"
 #include "cellplacer.hpp"
-#include "held.hpp"
+#include "heldcell.hpp"
+#include "heldgrass.hpp"
 #include "materialsahead.hpp"
 #include "predictedbands.hpp"
 #include "worldaround.hpp"
@@ -160,9 +161,6 @@ namespace Rtx
         /// `frame`, so a frame walked twice adopts one cell and not two — with every billboard it stands turned to
         /// `eye`, the walk's own (`WalkTold::mEye`).
         void collect(std::size_t frame, const std::optional<ViewBasis>& eye);
-
-        /// Whether this ring adopts through `adopter`, which is what a walk that collects it is.
-        bool adoptsThrough(const SceneAdopter& adopter) const { return &mAdopter == &adopter; }
 
         /// Gives the adopter back every hold `forget` let go of, for a ring the frame will not walk
         /// again — a world detached. `collect` does the same at both ends of a walk. **And everything held ahead**,

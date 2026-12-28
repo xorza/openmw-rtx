@@ -273,7 +273,8 @@ namespace Rtx::Shaders
     /// stops keeping colour: a light read out of it would put a night at a thousandth of a day.
     const float MOON_ALBEDO = 0.30f;
 
-    /// What a texel of the star field is worth as radiance.
+    /// What a texel of the star field is worth as radiance, and of the constellations', whose stars the
+    /// content paints at the same level.
     ///
     /// **Morrowind puts a star at the top of the display range.** `paintAtmosphereNight` hands the
     /// sheet's own texel to a `(SRC_ALPHA, ONE_MINUS_SRC_ALPHA)` blend, so a white texel at full
@@ -286,7 +287,7 @@ namespace Rtx::Shaders
     ///
     /// **It reaches what is drawn and never what lights.** A bounce that escapes takes `skyGlow`,
     /// which carries the sheets as one mean — `NightSky::mGlow` — so raising this raises that too
-    /// and `Skylight::mFill` takes it back out of the weather's own ambient.
+    /// and `SkyBudget::mFill` takes it back out of the weather's own ambient.
     ///
     /// **The level a star was matched to the content at**, 0.45 of a texel through DLSS's fifth off
     /// the brightest star; FSR at `native` left a clear night's star peaks where no upscaler did
@@ -331,6 +332,15 @@ namespace Rtx::Shaders
     /// Thin cloud is not dragged down with it: how much sky a wisp replaces is its own alpha, which
     /// is `cloudDeck`'s coverage and not this.
     const float CLOUD_TRANSMISSION = 0.25f;
+
+    /// How much of the colour Morrowind paints a night's deck with the deck shows, over the light it is
+    /// lit by (`Rtx::nightCloudGlow`).
+    ///
+    /// **A lit deck alone cannot be seen at night** (GitHub #118): with no sun over it, all that reaches it
+    /// is the sky it hides, which gives it a level and no shape. The paint whole is eight times that sky in
+    /// light, and the night's exposure here lifts it further than the rasterizer showed it. Set by eye, over
+    /// Seyda Neen at midnight in clear weather and in cloudy.
+    const float CLOUD_NIGHT_GLOW = 0.5f;
 
     /// What a surface with no diffuse map reads: white, the rasterizer's `vec4(1.0)`, so its colour
     /// is its material's. A map that did not load reads the backend's grey stand-in instead.
@@ -1158,7 +1168,7 @@ namespace Rtx::Shaders
     /// everywhere a lamp lights, and more bias, most where paper lanterns glow: the yurt's glow is
     /// counted by the bounce beside their lamps (`landingLightOf`), and the reference counts it too.
     ///
-    /// **On by default with the exposure's ceiling** (`ReconstructionRequest::mAntiFirefly`,
+    /// **On by default with the exposure's ceiling** (`FilterSwitches::mAntiFirefly`,
     /// `ACCUMULATE_FIREFLY_CEILING`). On vanilla content the ring holds no firefly the count sees, and
     /// in a room lit by what glows in it (`akulakhan-chamber`, its lamps off) it took that light with
     /// it: the still frame's bias 2.60 with it and 1.90 without.

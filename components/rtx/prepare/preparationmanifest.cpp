@@ -13,7 +13,7 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/misc/bytebuffer.hpp>
-#include <components/rtx/preprocess/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
 #include <components/vfs/pathutil.hpp>
 
 #include "filestamps.hpp"
@@ -32,7 +32,9 @@ namespace Rtx
             for (const std::string& name : names)
             {
                 digest.add(std::span<const char>(name));
-                digest.add(stamps.stampOf(VFS::Path::NormalizedView(name.c_str())).mStamp);
+                // Nought for a file that is not there: one a mod adds then moves the digest.
+                const std::optional<FileStamp> stamp = stamps.stampOf(VFS::Path::NormalizedView(name.c_str()));
+                digest.add(stamp.has_value() ? stamp->mStamp : std::uint64_t{ 0 });
             }
             return digest.getKey().mHash[0];
         }

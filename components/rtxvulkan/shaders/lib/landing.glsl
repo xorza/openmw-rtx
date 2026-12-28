@@ -76,8 +76,8 @@ LandingLight landingLightOf(Surface landing, bool lobe, uvec2 pixel, vec3 weight
     landing.mSheetAdded = vec3(0.0);
     landing = lobeAsDiffuse(landing);
 
-    PathEndLight end
-        = pathEndLightOf(landing, pixel, seeds.mLamps, seeds.mIndirect, lobe ? PATH_SEEN : PATH_INDIRECT);
+    PathEndLight end = pathEndLightOf(
+        landing, pixel, seeds.mLamps, seeds.mIndirect, lobe ? PATH_SEEN : PATH_INDIRECT, SUNLIT_WHITE);
     if (skyLights())
         addOccludedFill(end, landing, pixelKey(pixel) + seeds.mAmbient);
     else

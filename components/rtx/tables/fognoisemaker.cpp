@@ -10,8 +10,8 @@
 
 #include <osg/Vec3f>
 
+#include <components/rtx/common/tableshapes.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtx/world/fognoise.hpp>
 
 namespace Rtx
 {

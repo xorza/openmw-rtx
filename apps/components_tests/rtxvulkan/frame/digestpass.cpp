@@ -16,11 +16,10 @@
 #include <components/rtx/renderer/denoiserimage.hpp>
 #include <components/rtx/renderer/framedigest.hpp>
 #include <components/rtx/shaders/digest.h>
-#include <components/rtxvulkan/device/commands.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
 #include <components/rtxvulkan/frame/digestimages.hpp>
 #include <components/rtxvulkan/frame/digestpass.hpp>
 #include <components/rtxvulkan/shaders/shared/fields.h>
@@ -107,7 +106,7 @@ namespace Rtx
                 Device& device = getDevice();
                 const DigestPass pass(device);
                 const Buffer lanes = Buffer::readBack(
-                    device, DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "digest test lanes");
+                    device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "digest test lanes");
 
                 std::array<const Image*, Shaders::DIGEST_IMAGES> digested{};
                 for (std::size_t at = 0; at < digested.size(); ++at)
@@ -165,7 +164,7 @@ namespace Rtx
             {
                 EXPECT_EQ(values.size(), std::size_t{ width } * height * channels);
 
-                Image image(MemoryUse::Essential, getDevice(),
+                Image image(MemoryUse::Essential, getDevice().getMakers(),
                     ImageDescription{ .mWidth = width,
                         .mHeight = height,
                         .mFormat = format,

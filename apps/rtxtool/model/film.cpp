@@ -22,10 +22,10 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
 #include "benchrun.hpp"
 #include "benchspec.hpp"
 #include "blockfile.hpp"
+#include "hourdescription.hpp"
 
 namespace RtxTool
 {
@@ -42,7 +42,7 @@ namespace RtxTool
                     = keys.emplace_back(FilmKey{ .mPlace = Place{ .mName = block.mName }, .mLine = block.mLine });
                 for (const BlockField& field : block.mFields)
                 {
-                    if (file.readPlace(field, key.mPlace))
+                    if (readPlace(file, field, key.mPlace))
                         continue;
 
                     if (field.mName == "day")

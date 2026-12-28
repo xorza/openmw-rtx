@@ -7,12 +7,12 @@
 #include <vector>
 
 #include <components/rtx/common/deviceepoch.hpp>
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/texturedata.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
-#include <components/rtx/renderer/slot.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
+#include <components/rtx/scene/slot.hpp>
 
 namespace Rtx
 {

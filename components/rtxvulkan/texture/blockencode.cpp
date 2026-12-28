@@ -30,7 +30,10 @@ namespace Rtx
 
     std::uint32_t mostGroupsAcross(const Device& device)
     {
-        return device.getPhysicalDevice().getProperties().mProperties2.properties.limits.maxComputeWorkGroupCount[0];
+        return device.getLogical()
+            .getPhysicalDevice()
+            .getProperties()
+            .mProperties2.properties.limits.maxComputeWorkGroupCount[0];
     }
 
     void copyBlocks(const VkCommandBuffer commands, const Buffer& blocks, const Image& target, const BlockChain& chain)

@@ -17,7 +17,7 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/openmw/mwrender/rtx/debugwalk.hpp>
+#include <apps/openmw/mwrender/rtx/world/debugwalk.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/rtx/frame/debuglines.hpp>

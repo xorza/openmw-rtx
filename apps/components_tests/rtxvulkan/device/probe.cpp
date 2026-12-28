@@ -15,12 +15,12 @@
 
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/hostwritten.hpp>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/computepipeline.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/probe.h>
@@ -123,10 +123,10 @@ namespace Rtx
         Readings runProbe(const Device& device, const ComputePipeline<Shaders::ProbeConstants>& pipeline,
             CommandPool& pool, VkBuffer source, VkDeviceAddress address, const Buffer& blocks, const Buffer& addresses)
         {
-            const Buffer readings = Buffer::readBack(device, sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS,
-                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+            const Buffer readings = Buffer::readBack(device.getMakers(),
+                sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
             const Buffer rowReadings = Buffer::readBack(
-                device, sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+                device.getMakers(), sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
 
             DescriptorWrites writes(pipeline);
             writes.buffer(Shaders::PROBE_BIND_SOURCE, VkDescriptorBufferInfo{ source, 0, VK_WHOLE_SIZE });

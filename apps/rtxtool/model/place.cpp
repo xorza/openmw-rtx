@@ -6,7 +6,7 @@
 #include <format>
 #include <string_view>
 
-#include <apps/rtxtool/instruments/wholenumber.hpp>
+#include <apps/rtxtool/instruments/numberof.hpp>
 #include <components/misc/worldposition.hpp>
 
 #include "blockfile.hpp"
@@ -20,8 +20,8 @@ namespace RtxTool
         if (comma == std::string_view::npos)
             return;
 
-        const std::optional<std::int32_t> x = wholeNumber<std::int32_t>(trimmed(spelling.substr(0, comma)));
-        const std::optional<std::int32_t> y = wholeNumber<std::int32_t>(trimmed(spelling.substr(comma + 1)));
+        const std::optional<std::int32_t> x = numberOf<std::int32_t>(trimmed(spelling.substr(0, comma)));
+        const std::optional<std::int32_t> y = numberOf<std::int32_t>(trimmed(spelling.substr(comma + 1)));
         if (x.has_value() && y.has_value())
             *this = exterior(*x, *y);
     }
@@ -105,5 +105,39 @@ namespace RtxTool
                 .mSpeed = std::hypot(left, behind) / (step * static_cast<float>(frames - 1)),
                 .mWorldHeld = true },
         };
+    }
+
+    bool readPlace(const BlockFile& file, const BlockField& field, Place& place)
+    {
+        if (field.mName == "cell")
+            place.mStand.mCell = CellAddress(field.mValue);
+        else if (field.mName == "pos")
+            place.mStand.mEye = file.point(field);
+        else if (field.mName == "look")
+            place.mStand.mLook = file.point(field);
+        else if (field.mName == "note")
+            place.mNote = field.mValue;
+        else if (field.mName == "hour")
+            place.mSky.mHour = file.hour(field);
+        else if (field.mName == "weather")
+            place.mSky.mWeather = file.weather(field);
+        else if (field.mName == "air")
+            place.mSky.mAir = file.air(field);
+        else if (field.mName == "lamps")
+            place.mStand.mLamps = file.boolean(field);
+        else if (field.mName == "arms")
+            place.mStand.mArms = file.weaponId(field);
+        else
+            return false;
+
+        return true;
+    }
+
+    Place unstood(Place place)
+    {
+        place.mStand.mEye.reset();
+        place.mStand.mLook.reset();
+        place.mSky = PlaceSky{};
+        return place;
     }
 }

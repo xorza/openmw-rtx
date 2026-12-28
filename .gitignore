@@ -1,4 +1,4 @@
-# What `omw` writes (`tools/omw/system.py`'s `OUT`).
+# What `omw` writes (`driver/system.py`'s `OUT`).
 /out/
 
 # A desk's own CMake presets, which CMake reads beside the tree's and never shares.

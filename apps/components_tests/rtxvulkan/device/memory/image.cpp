@@ -29,7 +29,7 @@ namespace Rtx
                 .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT,
                 .mMipLevels = 2 };
 
-            Image first(MemoryUse::Essential, device, described, "moved");
+            Image first(MemoryUse::Essential, device.getMakers(), described, "moved");
             const VkImage handle = first.getHandle();
 
             const auto expectHusk = [](const Image& husk, const char* how) {

@@ -1,0 +1,22 @@
+openmw_rtx_library(
+    openmw-rtx-preprocess-texture
+    DEPENDS
+        openmw-components
+        openmw-rtx-shaders
+        openmw-rtx-common
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+    SOURCES
+        chainadmission.cpp
+        chainpass.cpp
+        conversionpass.cpp
+        filechain.cpp
+        filefactspass.cpp
+    HEADERS
+        chainadmission.hpp
+        chainpass.hpp
+        chainscratch.hpp
+        conversionpass.hpp
+        filechain.hpp
+        filefactspass.hpp
+)

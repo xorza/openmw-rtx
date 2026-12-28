@@ -33,6 +33,8 @@
 #include <components/terrain/storage.hpp>
 #include <components/vfs/pathutil.hpp>
 
+#include "image.hpp"
+
 namespace Rtx::Testing
 {
     /// A land of a few cells with records and a default plane everywhere else, filled the way
@@ -200,11 +202,7 @@ namespace Rtx::Testing
             if (found != mImages.end())
                 return found->second;
 
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->setFileName(std::string(path.value()));
-            image->allocateImage(4, 4, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            std::fill_n(image->data(), image->getTotalSizeInBytes(), static_cast<std::uint8_t>(128));
-
+            const osg::ref_ptr<osg::Image> image = makeFlatImage(path.value(), 4, 4, 128);
             mImages.emplace(std::string(path.value()), image);
             return osg::ref_ptr<const osg::Image>(image);
         }

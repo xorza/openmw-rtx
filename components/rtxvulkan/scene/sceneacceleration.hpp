@@ -14,12 +14,12 @@
 #include <components/rtx/scene/sceneorigin.hpp>
 #include <components/rtx/shaders/scene.h>
 #include <components/rtxvulkan/device/memory/accelerationstructure.hpp>
-#include <components/rtxvulkan/device/memory/blockedbuffer.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
-#include <components/rtxvulkan/device/memory/growablebuffer.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
+#include <components/rtxvulkan/device/queue/blockedbuffer.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/growablebuffer.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
 
 #include "bottomlevelstore.hpp"
 #include "structurebuild.hpp"
@@ -28,6 +28,7 @@
 
 namespace Rtx
 {
+    class CommandPool;
     class Batch;
     class GpuTimer;
     class Device;
@@ -84,7 +85,7 @@ namespace Rtx
 
         /// Waits until no build on the queue reads `slot`'s copy of the rows, ahead of the
         /// placement that writes it.
-        void finishReads(FrameSlot slot) const { mRowTable.finishReads(slot); }
+        void finishReads(CommandPool& pool, FrameSlot slot) const { mRowTable.finishReads(pool, slot); }
 
         /// Takes in the geometry of the meshes the scene says arrived. Every structure already built stays where it
         /// is. Safe with frames in flight, because nothing it writes is room one of them holds; `check` under
@@ -147,9 +148,6 @@ namespace Rtx
         /// How many structures the rota has built whole again since the scene was made, for the
         /// scene's report.
         std::uint64_t getRebuildCount() const { return mRebuildCount; }
-
-        /// The bottom levels. Read by the tests and by nothing else.
-        const BottomLevelStore& getBottomLevel() const { return mBottomLevel; }
 
         /// How many instance slots the rows hold, placed or not: every slot the scene ever handed
         /// out, which the top level's packing reads and its build does not.
@@ -305,10 +303,8 @@ namespace Rtx
         /// because one the device had no room for is left out. Refilled per placement.
         std::vector<MeshIndex> mRefitting;
 
-        /// The top level's size, assigned at each build and never added to: the bottom levels are
-        /// counted by their store and made once, and the top level again every frame that moves, so
-        /// one running figure for both reported a scene that grew by its own top level sixty times
-        /// a second.
+        /// The top level's size, assigned as it is sized and never added to: the bottom levels are counted by their
+        /// store.
         VkDeviceSize mTopLevelBytes = 0;
     };
 }

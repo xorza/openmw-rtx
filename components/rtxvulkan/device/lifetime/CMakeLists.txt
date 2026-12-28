@@ -1,0 +1,20 @@
+openmw_rtx_library(
+    openmw-rtx-vulkan-device-lifetime
+    DEPENDS
+        openmw-rtx-containers
+        openmw-rtx-threads
+        openmw-rtx-image
+        openmw-rtx-vulkan-device-bringup
+    LINKS
+        openmw-rtx-vulkan-api
+    SOURCES
+        graveyard.cpp
+        handles.cpp
+        timeline.cpp
+    HEADERS
+        graveyard.hpp
+        handles.hpp
+        owned.hpp
+        readstamp.hpp
+        timeline.hpp
+)

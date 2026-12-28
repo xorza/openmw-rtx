@@ -1,6 +1,6 @@
 # The ray tracer's tests, included once `components-tests` exists. `rtx-gpu-tests` holds what opens a
 # device and fails where there is none, so a box without a driver cannot pass by skipping.
-# `RTX_TEST_SUPPORT` and its headers go into both binaries.
+# `openmw-test-support` goes into both binaries.
 target_sources(
     components-tests
     PRIVATE
@@ -12,28 +12,30 @@ target_sources(
         myguirtx/texture.cpp
         platform/linuxtext.cpp
         platform/process.cpp
-        rtx/common/bufferpool.cpp
+        rtx/common/align.cpp
+        rtx/containers/bufferpool.cpp
         rtx/common/error.cpp
         rtx/common/halffloat.cpp
-        rtx/common/job.cpp
-        rtx/common/leasedpool.cpp
-        rtx/common/steadymap.cpp
-        rtx/common/classanswers.cpp
-        rtx/common/emptying.cpp
-        rtx/common/namedenum.cpp
-        rtx/common/ownedby.cpp
-        rtx/common/parallel.cpp
+        rtx/threads/job.cpp
+        rtx/containers/leasedpool.cpp
+        rtx/containers/steadymap.cpp
+        rtx/containers/classanswers.cpp
+        rtx/containers/emptying.cpp
+        rtx/options/namedenum.cpp
+        rtx/threads/ownedby.cpp
+        rtx/threads/parallel.cpp
         rtx/common/radicalinverse.cpp
-        rtx/common/rows.cpp
-        rtx/common/runs.cpp
-        rtx/common/retiring.cpp
-        rtx/common/slotledger.cpp
-        rtx/common/scratch.cpp
-        rtx/common/slots.cpp
-        rtx/common/stepped.cpp
+        rtx/containers/rows.cpp
+        rtx/containers/runs.cpp
+        rtx/containers/retiring.cpp
+        rtx/containers/slotledger.cpp
+        rtx/containers/scratch.cpp
+        rtx/containers/slots.cpp
+        rtx/threads/stepped.cpp
         rtx/environment/atmospheremesh.cpp
         rtx/environment/cloudmesh.cpp
         rtx/environment/skybuilder.cpp
+        rtx/environment/sheetfit.cpp
         rtx/environment/starmesh.cpp
         rtx/world/wavecascade.cpp
         rtx/world/wavespectrum.cpp
@@ -56,57 +58,66 @@ target_sources(
         rtx/mirror/cells/cellplacer.cpp
         rtx/mirror/cells/cellrows.cpp
         rtx/mirror/cells/cellstreamer.cpp
+        rtx/mirror/cells/heldcell.cpp
         rtx/mirror/cells/materialsahead.cpp
         rtx/mirror/cells/predictedbands.cpp
         rtx/mirror/cells/read/cellgrid.cpp
+        rtx/mirror/cells/read/cellreader.cpp
+        rtx/mirror/cells/read/cellworld.cpp
         rtx/mirror/cells/read/groundreader.cpp
         rtx/mirror/cells/referenceword.cpp
+        rtx/mirror/cells/supply/cellsupply.cpp
         rtx/mirror/cells/supply/celltable.cpp
-        rtx/mirror/drawableposer.cpp
-        rtx/mirror/extractor/frozen.cpp
-        rtx/mirror/extractor/lights.cpp
-        rtx/mirror/extractor/materials.cpp
-        rtx/mirror/extractor/particles.cpp
-        rtx/mirror/extractor/retire.cpp
-        rtx/mirror/extractor/skinning.cpp
-        rtx/mirror/extractor/stats.cpp
-        rtx/mirror/extractor/walk.cpp
-        rtx/mirror/frozenroots.cpp
-        rtx/mirror/lightbuilder.cpp
-        rtx/mirror/meshreader.cpp
-        rtx/mirror/mirroridentity.cpp
-        rtx/mirror/nifsurface.cpp
-        rtx/mirror/nodekind.cpp
-        rtx/mirror/pastroom.cpp
-        rtx/mirror/released.cpp
-        rtx/mirror/shading.cpp
-        rtx/mirror/statereading.cpp
+        rtx/mirror/walk/drawableposer.cpp
+        rtx/mirror/walk/extractor/frozen.cpp
+        rtx/mirror/walk/extractor/lights.cpp
+        rtx/mirror/walk/extractor/materials.cpp
+        rtx/mirror/walk/extractor/particles.cpp
+        rtx/mirror/walk/extractor/retire.cpp
+        rtx/mirror/walk/extractor/skinning.cpp
+        rtx/mirror/walk/extractor/stats.cpp
+        rtx/mirror/walk/extractor/walk.cpp
+        rtx/mirror/walk/frozenroots.cpp
+        rtx/mirror/reading/lightbuilder.cpp
+        rtx/mirror/reading/meshreader.cpp
+        rtx/mirror/walk/mirroridentity.cpp
+        rtx/mirror/reading/nifsurface.cpp
+        rtx/mirror/reading/nodekind.cpp
+        rtx/mirror/walk/pastroom.cpp
+        rtx/mirror/reading/released.cpp
+        rtx/mirror/reading/shading.cpp
+        rtx/mirror/reading/statereading.cpp
+        rtx/mirror/templates/preparedmodel.cpp
         rtx/mirror/templates/templatewalk.cpp
         rtx/prepare/contentpreparation.cpp
         rtx/prepare/preparationdispatcher.cpp
         rtx/prepare/preparationmanifest.cpp
+        rtx/preprocess/passkit/contentcache.cpp
         rtx/preprocess/contentpreprocessor.cpp
         rtx/preprocess/imagederivation.cpp
+        rtx/preprocess/passkit/imagefactcache.cpp
         rtx/preprocess/passversions.cpp
         rtx/preprocess/shape/creasesplit.cpp
         rtx/preprocess/shape/shapefold.cpp
         rtx/preprocess/sourceindex.cpp
-        rtx/preprocess/stampedrecords.cpp
+        rtx/preprocess/passkit/stampedrecords.cpp
+        rtx/preprocess/texture/chainadmission.cpp
+        rtx/preprocess/texture/chainpass.cpp
         rtx/preprocess/texturehands.cpp
         rtx/renderer/framedescriber.cpp
         rtx/renderer/frameimage.cpp
         rtx/renderer/frametimehistogram.cpp
         rtx/renderer/memoryprices.cpp
         rtx/renderer/nulldevice.cpp
-        rtx/renderer/residency.cpp
-        rtx/renderer/residencyplan.cpp
+        rtx/residency/residency.cpp
+        rtx/residency/residencyplan.cpp
         rtx/renderer/memoryreport.cpp
         rtx/renderer/structuretightness.cpp
         rtx/renderer/worldlack.cpp
         rtx/renderer/notfinite.cpp
         rtx/renderer/nullrenderer.cpp
         rtx/renderer/sceneuploader.cpp
-        rtx/renderer/shaderset.cpp
+        rtx/common/shaderset.cpp
         rtx/scene/compositequeue.cpp
         rtx/scene/instancerecord.cpp
         rtx/scene/lightgrid.cpp
@@ -136,9 +147,9 @@ target_sources(
         rtx/world/moon.cpp
         rtx/world/skylight.cpp
         rtx/world/sun.cpp
-        rtxtool/compare.cpp
-        rtxtool/framed.cpp
-        rtxtool/homekey.cpp
+        rtxtool/pictures/compare.cpp
+        rtxtool/line/framed.cpp
+        rtxtool/window/homekey.cpp
         rtxtool/instruments/cardwatch.cpp
         rtxtool/instruments/drivercache.cpp
         rtxtool/instruments/filewriter.cpp
@@ -149,7 +160,6 @@ target_sources(
         rtxtool/instruments/resourcecaches.cpp
         rtxtool/instruments/scenedigest.cpp
         rtxtool/instruments/threadcounters.cpp
-        rtxtool/model/benchrecord.cpp
         rtxtool/model/benchrun.cpp
         rtxtool/model/benchspec.cpp
         rtxtool/model/blockfile.cpp
@@ -163,7 +173,12 @@ target_sources(
         rtxtool/model/logtally.cpp
         rtxtool/model/legselection.cpp
         rtxtool/model/longestframes.cpp
+        rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/placefigures.cpp
+        rtxtool/model/placereport.cpp
+        rtxtool/model/premises.cpp
+        rtxtool/model/recordline.cpp
         rtxtool/model/runphase.cpp
         rtxtool/model/runrecord.cpp
         rtxtool/model/scenereport.cpp
@@ -172,33 +187,33 @@ target_sources(
         rtxtool/model/tour.cpp
         rtxtool/model/tourwatch.cpp
         rtxtool/model/viewfile.cpp
-        rtxtool/noise.cpp
-        rtxtool/numbervalue.cpp
-        rtxtool/options.cpp
-        rtxtool/picturemean.cpp
-        rtxtool/plans.cpp
+        rtxtool/pictures/noise.cpp
+        rtxtool/line/numbervalue.cpp
+        rtxtool/line/options.cpp
+        rtxtool/pictures/picturemean.cpp
+        rtxtool/line/plans.cpp
         rtxvulkan/denoise/temporalturns.cpp
-        rtxvulkan/device/buffermarkers.cpp
-        rtxvulkan/device/extensionfilter.cpp
-        rtxvulkan/device/faultreport.cpp
-        rtxvulkan/device/instance.cpp
+        rtxvulkan/device/bringup/extensionfilter.cpp
+        rtxvulkan/device/bringup/formats.cpp
+        rtxvulkan/device/bringup/instance.cpp
+        rtxvulkan/device/bringup/physicaldevice.cpp
+        rtxvulkan/device/bringup/requirements.cpp
+        rtxvulkan/device/bringup/result.cpp
+        rtxvulkan/device/bringup/validation.cpp
+        rtxvulkan/device/diagnostics/buffermarkers.cpp
+        rtxvulkan/device/diagnostics/faultreport.cpp
+        rtxvulkan/device/diagnostics/pipelinecacheblob.cpp
+        rtxvulkan/device/diagnostics/pipelinecode.cpp
+        rtxvulkan/device/diagnostics/pipelinetally.cpp
+        rtxvulkan/device/diagnostics/zonecounters.cpp
         rtxvulkan/device/memory/contentcap.cpp
-        rtxvulkan/device/memory/formats.cpp
-        rtxvulkan/device/memory/grownwithin.cpp
         rtxvulkan/device/memory/imagearena.cpp
         rtxvulkan/device/memory/largestowed.cpp
         rtxvulkan/device/memory/memorypriority.cpp
         rtxvulkan/device/memory/memorytypes.cpp
-        rtxvulkan/device/memory/uploads.cpp
-        rtxvulkan/device/physicaldevice.cpp
-        rtxvulkan/device/pipelinecacheblob.cpp
-        rtxvulkan/device/pipelinecode.cpp
-        rtxvulkan/device/pipelinetally.cpp
-        rtxvulkan/device/requirements.cpp
-        rtxvulkan/device/result.cpp
-        rtxvulkan/device/stagingfit.cpp
-        rtxvulkan/device/validation.cpp
-        rtxvulkan/device/zonecounters.cpp
+        rtxvulkan/device/queue/grownwithin.cpp
+        rtxvulkan/device/queue/stagingfit.cpp
+        rtxvulkan/device/queue/uploads.cpp
         rtxvulkan/frame/gbufferstages.cpp
         rtxvulkan/frametracer.cpp
         rtxvulkan/pipeline/dispatch.cpp
@@ -235,51 +250,79 @@ target_sources(
     PRIVATE
         FILE_SET HEADERS
             FILES
-                rtx/mirror/extractor/fixture.hpp
+                rtx/mirror/walk/extractor/fixture.hpp
 )
 
-set(RTX_TEST_SUPPORT
-    rtx/support/fallbackseed.cpp
-    rtx/support/firsttexel.cpp
-    rtx/support/guiinstance.cpp
-    rtx/support/nullfeed.cpp
-    rtx/support/ownedtexture.cpp
-    rtx/support/spritelightbake.cpp
-    rtxvulkan/support/testinstance.cpp
+# What the test binaries share, `openmw-tests` too, compiled once: the support of the tests, and the half of it one
+# system answers, one file a system (`rtx/support/testplatform.hpp`). Out of `all`, as the binaries are.
+add_library(openmw-test-support OBJECT EXCLUDE_FROM_ALL)
+target_sources(
+    openmw-test-support
+    PRIVATE
+        rtx/support/allocations.cpp
+        rtx/support/fallbackseed.cpp
+        rtx/support/firsttexel.cpp
+        rtx/support/guiinstance.cpp
+        rtx/support/nullfeed.cpp
+        rtx/support/ownedtexture.cpp
+        rtx/support/spritelightbake.cpp
+        rtxvulkan/support/testinstance.cpp
+    PRIVATE
+        FILE_SET HEADERS
+            BASE_DIRS
+                "${PROJECT_SOURCE_DIR}"
+            FILES
+                rtx/support/allocations.hpp
+                rtx/support/bound.hpp
+                rtx/support/cardmemory.hpp
+                rtx/support/countingrenderer.hpp
+                rtx/support/death.hpp
+                rtx/support/derivedheaders.hpp
+                rtx/support/displaycurve.hpp
+                rtx/support/emptyscenes.hpp
+                rtx/support/fakeland.hpp
+                rtx/support/firsttexel.hpp
+                rtx/support/geometry.hpp
+                rtx/support/graph.hpp
+                rtx/support/graphlight.hpp
+                rtx/support/guiinstance.hpp
+                rtx/support/guiquad.hpp
+                rtx/support/halfstep.hpp
+                rtx/support/heldimages.hpp
+                rtx/support/image.hpp
+                rtx/support/layers.hpp
+                rtx/support/lobeintegrals.hpp
+                rtx/support/nullfeed.hpp
+                rtx/support/ownedtexture.hpp
+                rtx/support/pngtext.hpp
+                rtx/support/refusal.hpp
+                rtx/support/sceneholds.hpp
+                rtx/support/spritelightbake.hpp
+                rtx/support/statistics.hpp
+                rtx/support/testcamera.hpp
+                rtx/support/testplatform.hpp
+                rtx/support/testtexture.hpp
+                rtx/support/wavemoments.hpp
+                rtx/support/worldwalk.hpp
+                rtxvulkan/support/testinstance.hpp
 )
-set(RTX_TEST_SUPPORT_HEADERS
-    rtx/support/bound.hpp
-    rtx/support/cardmemory.hpp
-    rtx/support/countingrenderer.hpp
-    rtx/support/death.hpp
-    rtx/support/derivedheaders.hpp
-    rtx/support/displaycurve.hpp
-    rtx/support/fakeland.hpp
-    rtx/support/firsttexel.hpp
-    rtx/support/geometry.hpp
-    rtx/support/graph.hpp
-    rtx/support/graphlight.hpp
-    rtx/support/guiinstance.hpp
-    rtx/support/guiquad.hpp
-    rtx/support/halfstep.hpp
-    rtx/support/heldimages.hpp
-    rtx/support/image.hpp
-    rtx/support/layers.hpp
-    rtx/support/lobeintegrals.hpp
-    rtx/support/nullfeed.hpp
-    rtx/support/ownedtexture.hpp
-    rtx/support/pngtext.hpp
-    rtx/support/refusal.hpp
-    rtx/support/sceneholds.hpp
-    rtx/support/spritelightbake.hpp
-    rtx/support/statistics.hpp
-    rtx/support/testcamera.hpp
-    rtx/support/testplatform.hpp
-    rtx/support/testtexture.hpp
-    rtx/support/wavemoments.hpp
-    rtxvulkan/support/testinstance.hpp
+if(WIN32)
+    target_sources(openmw-test-support PRIVATE rtx/support/testplatformwin32.cpp)
+else()
+    target_sources(openmw-test-support PRIVATE rtx/support/testplatformposix.cpp)
+endif()
+target_link_libraries(
+    openmw-test-support
+    PRIVATE
+        openmw-test-options
+        GTest::gtest
+        openmw-components
+        openmw-myguirtx
+        openmw-rtx
+        openmw-rtx-vulkan
+        openmw-rtx-vulkan-api
 )
-target_sources(components-tests PRIVATE ${RTX_TEST_SUPPORT} PRIVATE FILE_SET HEADERS FILES ${RTX_TEST_SUPPORT_HEADERS})
+target_compile_definitions(openmw-test-support PRIVATE OPENMW_PROJECT_SOURCE_DIR=u8"${PROJECT_SOURCE_DIR}")
 
 # One `Platform::Process` test per system, and the fifo and sysfs where the system has them: a PCI
 # card's folder in sysfs is a name Windows does not allow.
@@ -313,7 +356,9 @@ target_link_libraries(
     components-tests
     PRIVATE
         openmw-rtx-vulkan
-        openmw-rtxtool-lib
+        openmw-rtx
+        openmw-rtxtool-line
+        openmw-rtxtool-window
         openmw-rtx-spirv
         openmw-rtx-vulkan-api
         openmw-rtx-buildverbs
@@ -326,6 +371,7 @@ target_compile_definitions(
     PRIVATE
         OPENMW_RTX_SHADER_DIR="${RTX_SPIRV_DIR}"
         OPENMW_RTX_CENSUS_SHADER_DIR="${RTX_SPIRV_CENSUS_DIR}"
+        OPENMW_RTX_LIBRARIES=u8"${PROJECT_BINARY_DIR}/rtxlibraries.txt"
         OPENMW_RTX_TEST_PIPELINE_CACHE_DIR="${CMAKE_BINARY_DIR}/rtx-test-pipeline-cache"
 )
 
@@ -335,22 +381,22 @@ target_sources(
     rtx-gpu-tests
     PRIVATE
         main.cpp
-        rtx/support/allocations.cpp
         rtxtool/instruments/cardwatchdevice.cpp
-        rtxvulkan/device/commands.cpp
+        rtxvulkan/device/bringup/logicaldevice.cpp
+        rtxvulkan/device/lifetime/readstamp.cpp
         rtxvulkan/device/device.cpp
-        rtxvulkan/device/gputimer.cpp
-        rtxvulkan/device/graveyard.cpp
+        rtxvulkan/device/diagnostics/gputimer.cpp
+        rtxvulkan/device/diagnostics/pipelinecache.cpp
         rtxvulkan/device/halfstore.cpp
         rtxvulkan/device/memory/barriers.cpp
         rtxvulkan/device/memory/buffer.cpp
         rtxvulkan/device/memory/image.cpp
         rtxvulkan/device/memory/imagearenadevice.cpp
         rtxvulkan/device/memory/memory.cpp
-        rtxvulkan/device/memory/slottable.cpp
-        rtxvulkan/device/pipelinecache.cpp
         rtxvulkan/device/probe.cpp
-        rtxvulkan/device/readstamp.cpp
+        rtxvulkan/device/queue/commands.cpp
+        rtxvulkan/device/lifetime/graveyard.cpp
+        rtxvulkan/device/queue/slottable.cpp
         rtxvulkan/device/share.cpp
         rtxvulkan/device/sharedexponent.cpp
         rtxvulkan/device/unormround.cpp
@@ -412,7 +458,6 @@ target_sources(
         rtxvulkan/trace/visibility/water.cpp
         rtxvulkan/trace/wavefield.cpp
         rtxvulkan/trace/wavepass.cpp
-        ${RTX_TEST_SUPPORT}
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
@@ -428,23 +473,21 @@ target_sources(
                 rtxvulkan/support/device/rendererprobe.hpp
                 rtxvulkan/support/device/scenestander.hpp
                 rtxvulkan/trace/visibility/fixture.hpp
-                ${RTX_TEST_SUPPORT_HEADERS}
 )
 target_link_libraries(
     rtx-gpu-tests
     PRIVATE
-        openmw-test-platform
+        openmw-test-support
         openmw-test-options
-)
-target_link_libraries(
-    rtx-gpu-tests
-    PRIVATE
         GTest::gtest
         GTest::gmock
         openmw-components
+        openmw-dlss
+        openmw-sky
         openmw-myguirtx
         openmw-rtx-vulkan
-        openmw-rtxtool-lib
+        openmw-rtx
+        openmw-rtxtool-instruments
         openmw-rtx-spirv
         openmw-rtx-vulkan-api
 )

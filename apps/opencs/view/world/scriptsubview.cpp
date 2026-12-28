@@ -5,6 +5,7 @@
 #include <istream>
 #include <vector>
 
+#include <QMargins>
 #include <QSplitter>
 #include <QTimer>
 
@@ -37,9 +38,13 @@ void CSVWorld::ScriptSubView::addButtonBar()
     if (mButtons)
         return;
 
+    QMargins margins = mLayout.contentsMargins();
+    margins.setTop(mLayout.spacing() - 1);
+    mLayout.setContentsMargins(margins);
+
     mButtons = new RecordButtonBar(getUniversalId(), *mModel, mBottom, &mCommandDispatcher, this);
 
-    mLayout.insertWidget(1, mButtons);
+    mLayout.insertWidget(0, mButtons);
 
     connect(mButtons, &RecordButtonBar::switchToRow, this, &ScriptSubView::switchToRow);
 

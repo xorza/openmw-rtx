@@ -33,9 +33,7 @@ namespace Rtx
     {
         Shaders::SkyPatch none{};
         none.mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f);
-        none.mRight = osg::Vec3f(1.0f, 0.0f, 0.0f);
-        none.mUp = osg::Vec3f(0.0f, 1.0f, 0.0f);
-        none.mLimb = 0.0f;
+        none.mCosine = 1.0f;
         none.mTexture = Shaders::NO_TEXTURE;
 
         return none;
@@ -184,24 +182,23 @@ namespace Rtx
 
             // Turned with the star sphere, because that is the mesh they are painted on: a rotation
             // about the zenith, which is what the engine gives the whole night node.
-            const osg::Vec3f towards(placed.mDirection.x() * std::cos(turn) - placed.mDirection.y() * std::sin(turn),
-                placed.mDirection.x() * std::sin(turn) + placed.mDirection.y() * std::cos(turn), placed.mDirection.z());
+            const float cosine = std::cos(turn);
+            const float sine = std::sin(turn);
+            const auto turned = [&](const osg::Vec3f& flat) {
+                return osg::Vec3f(flat.x() * cosine - flat.y() * sine, flat.x() * sine + flat.y() * cosine, flat.z());
+            };
 
-            // A canonical orientation, because the mesh's own is not recoverable from a centre and a
-            // radius; keeping `mUp` as near the zenith as the patch allows stops one drifting as the
-            // sphere rolls.
-            osg::Vec3f up = osg::Vec3f(0.0f, 0.0f, 1.0f) - towards * towards.z();
-            if (up.length2() < 1.0e-6f)
-                up = osg::Vec3f(0.0f, 1.0f, 0.0f);
-            up.normalize();
-
-            osg::Vec3f right = up ^ towards;
-            right.normalize();
-
-            patches[patch] = Shaders::SkyPatch{ .mDirection = towards,
-                .mRight = right,
-                .mUp = up,
-                .mLimb = std::sin(placed.mAngularRadius),
+            // **The plane about the zenith turns with the sphere and the one along the horizon slides**: a
+            // turn is a shift of the azimuth, and of a straight function of the bearing it turns the slope.
+            patches[patch] = Shaders::SkyPatch{ .mDirection = turned(placed.mDirection),
+                .mCosine = std::cos(placed.mAngularRadius),
+                .mAcross = placed.mOverhead ? turned(placed.mAcross) : placed.mAcross,
+                .mDown = placed.mOverhead ? turned(placed.mDown) : placed.mDown,
+                .mLow = placed.mLow,
+                .mHigh = placed.mHigh,
+                .mAzimuth = std::atan2(placed.mDirection.y(), placed.mDirection.x()) + turn,
+                .mOverhead = placed.mOverhead ? 1u : 0u,
+                .mRadiance = placed.mRadiance,
                 .mTexture = placed.mTexture.at() };
         }
     }

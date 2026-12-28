@@ -13,12 +13,12 @@
 #include <osg/ref_ptr>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/mirror/flipbook.hpp>
-#include <components/rtx/mirror/materialresolver.hpp>
-#include <components/rtx/mirror/meshreader.hpp>
-#include <components/rtx/mirror/nodekind.hpp>
-#include <components/rtx/mirror/shading.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/mirror/reading/flipbook.hpp>
+#include <components/rtx/mirror/reading/materialreading.hpp>
+#include <components/rtx/mirror/reading/meshreader.hpp>
+#include <components/rtx/mirror/reading/nodekind.hpp>
+#include <components/rtx/mirror/reading/shading.hpp>
 #include <components/rtx/preprocess/threadcontent.hpp>
 
 #include "modelmaterials.hpp"

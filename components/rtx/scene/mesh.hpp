@@ -15,7 +15,7 @@
 
 #include <components/misc/digestwords.hpp>
 #include <components/rtx/common/holdtier.hpp>
-#include <components/rtx/common/runs.hpp>
+#include <components/rtx/containers/runs.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "foldedshape.hpp"
@@ -26,13 +26,6 @@
 
 namespace Rtx
 {
-    /// How many sets of texture coordinates past the first `extra` coordinates hold over `vertices` vertices, laid set
-    /// after set (`MeshArrays::mExtraTexCoords`): nought for a mesh that carries none.
-    constexpr std::uint32_t extraSetsOf(const std::size_t extra, const std::size_t vertices)
-    {
-        return vertices == 0 ? 0u : static_cast<std::uint32_t>(extra / vertices);
-    }
-
     /// One mesh's vertices and its triangles, as everything that hands a mesh over states them.
     /// The attribute arrays are parallel: each is either empty or exactly as long as `mPositions`,
     /// and one vertex id indexes all of them. `mIndices` is mesh-local and a whole number of
@@ -203,8 +196,6 @@ namespace Rtx
         Morph,
     };
 
-    /// Where one mesh's vertices and indices sit in the device's shared streams — shared because a
-    /// cell holds thousands of meshes and the GPU wants one buffer anyway.
     /// **What a static mesh is, as one 128-bit digest of everything it is made of** (`PackedMesh::mKey`): its arrays
     /// and its shape, so a mesh resting on the device is found again by whatever reads the same geometry — the same
     /// model loaded again after its template left the resource cache, or another model shipping it — and the host keeps
@@ -244,6 +235,8 @@ namespace Rtx
         bool mPosed = false;
     };
 
+    /// Where one mesh's vertices and indices sit in the device's shared streams — shared because a
+    /// cell holds thousands of meshes and the GPU wants one buffer anyway.
     struct MeshRange
     {
         /// Where this mesh's vertices sit, which the positions, the normals and the texture

@@ -9,7 +9,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/dlss/dlss.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
 
 #include "ngx.hpp"
 

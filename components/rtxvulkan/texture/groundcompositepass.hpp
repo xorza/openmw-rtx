@@ -19,10 +19,10 @@ namespace Rtx
     class Device;
 
     /// A chunk's layer stack flattened into one texture on the device: `groundcomposite.comp`, which says why it is
-    /// here and not on threads of the host. One dispatch a chunk and the chain blitted after it, in the placement that
-    /// wrote the chunk's material row, since the sum reads the scene's tables and textures as that placement bound
-    /// them. Then encoded into the chunk's BC7 slot (`encode`): a composite loose was nine tenths of a vanilla scene's
-    /// textures.
+    /// here and not on threads of the host. One dispatch a chunk and the chain's after it (`MipChainPass`), in the
+    /// placement that wrote the chunk's material row, since the sum reads the scene's tables and textures as that
+    /// placement bound them. Then encoded into the chunk's BC7 slot (`encode`): a composite loose was nine tenths of a
+    /// vanilla scene's textures.
     class GroundCompositePass
     {
     public:
@@ -31,17 +31,17 @@ namespace Rtx
         GroundCompositePass(const Device& device, const SetLayout& textures);
 
         /// An image `record` bakes into: `GROUND_COMPOSITE_EXTENT` square with a chain to one texel, a
-        /// storage view with no curve and both transfer usages for the chain's blits. The albedo's
-        /// under the curve, so its chain is filtered in light; the gloss's as data. Essential memory, outside the
-        /// content arena: one a scene, made with its first composite.
+        /// storage view with no curve, sampled as the chain and the encoder read it, and copied from by a read back.
+        /// The albedo's under the curve, so its chain is filtered in light; the gloss's as data. Essential memory,
+        /// outside the content arena: one a scene, made with its first composite.
         static Image makeCanvas(const Device& device, bool gloss, std::string_view name);
 
         /// The blocks `encode` writes a canvas's chain through, essential as the canvas is.
         static Buffer makeBlocks(const Device& device, std::string_view name);
 
         /// Records `chunk`'s bake into its albedo and its gloss, every level of each: one sum into both first levels,
-        /// the chains blitted below them in step. Each is met undefined and left as the chain's blits leave it
-        /// (`Image::buildMips`), for `encode`.
+        /// the chains made below them in step. Each is met undefined and left as the chain leaves it
+        /// (`MipChainPass::record`), for `encode`.
         ///
         /// @param textures the scene's texture set for the copy `chunk`'s tables are of.
         /// @param albedo,gloss null where `chunk.mOutputs` does not name it, and only there.

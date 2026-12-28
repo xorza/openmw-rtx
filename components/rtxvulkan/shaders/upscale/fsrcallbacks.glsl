@@ -11,6 +11,9 @@
 // 0.58 of a pixel against the quarter `aStillPictureHoldsStillThroughEveryUpscale` allows. The two pyramids'
 // downsampler shares its lanes' texels through shared memory alone (`FFX_SPD_NO_WAVE_OPERATIONS`), as the mip chains'
 // does (`texture/mipchain.comp`).
+//
+// **The SDK's whole set of callbacks**, one no pass compiles among them (`LoadNewLocks`), so the file can be
+// compared with the next SDK's.
 
 #define FFX_GPU 1
 #define FFX_GLSL 1

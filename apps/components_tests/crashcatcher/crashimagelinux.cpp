@@ -15,6 +15,9 @@ namespace
 {
     using Outcome = Crash::ProcessStat::Outcome;
 
+    /// A `stat`'s fields from the fifth to the twenty-second, `starttime`, as the kernel writes them.
+    constexpr std::string_view sPastParent = "7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99";
+
     /// `text` as a descriptor reads it: the read end of a pipe whose write end is closed.
     std::int32_t descriptorOf(const std::string_view text)
     {
@@ -64,23 +67,25 @@ namespace
     }
 
     /// **The parent follows the last parenthesis**: a name may hold one, and spaces. A text that
-    /// stops before the parent, names none, has no name, fills the buffer, or cannot be read at all
+    /// stops before the start time, names no parent, has no name, fills the buffer, or cannot be read at all
     /// is unknown, which the keeper takes for a process of the image.
     TEST(CrashImageLinuxTest, theParentFollowsTheLastParenthesisAndAnythingElseIsUnknown)
     {
-        const Crash::ProcessStat named = readText("7 (a) b c) S 42 7 7 0\n");
+        const Crash::ProcessStat named = readText("7 (a) b c) S 42 " + std::string(sPastParent) + "\n");
         EXPECT_EQ(named.mOutcome, Outcome::Parented);
         EXPECT_EQ(named.mParent, 42);
 
-        for (const std::string_view text : { "", "7 (x) S", "7 (x) S y 7", "7 x S 42" })
+        for (const std::string_view text :
+            { "", "7 (x) S", "7 (x) S 42 7 7", "7 (x) S y 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99",
+                "7 x S 42 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99" })
         {
             SCOPED_TRACE(text);
             EXPECT_EQ(readText(text).mOutcome, Outcome::Unknown);
         }
 
-        // 4095 bytes are read whole, and 4096 fill the buffer: the padding after the parent is
-        // what the kernel would write as further fields.
-        const std::string head = "7 (x) S 42 ";
+        // 4095 bytes are read whole, and 4096 fill the buffer: the padding after the start time is what the
+        // kernel writes as further fields.
+        const std::string head = "7 (x) S 42 " + std::string(sPastParent) + " ";
         const Crash::ProcessStat longest = readText(head + std::string(4095 - head.size(), '0'));
         EXPECT_EQ(longest.mOutcome, Outcome::Parented);
         EXPECT_EQ(longest.mParent, 42);

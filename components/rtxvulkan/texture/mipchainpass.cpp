@@ -6,12 +6,12 @@
 #include <cassert>
 #include <cstdint>
 
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 
 namespace Rtx
@@ -31,7 +31,7 @@ namespace Rtx
     MipChainPass::MipChainPass(const Device& device)
         : mLayout(computeLayout<Shaders::MipChainConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "mipchain.comp.spv", .mName = "mip chain" })
-        , mCounters(Buffer::deviceLocal(device,
+        , mCounters(Buffer::deviceLocal(device.getMakers(),
               static_cast<VkDeviceSize>(Shaders::MIPCHAIN_CHAINS_MOST) * Shaders::MIPCHAIN_COUNTER_STRIDE,
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "mip chain counters"))
     {

@@ -27,7 +27,7 @@ namespace RtxTool
         /// The card the renderer runs on, as the session hands it to the watch.
         Rtx::CardAddress rendererCard()
         {
-            return Rtx::Testing::getHarness().mDevice->getPhysicalDevice().getAddress();
+            return Rtx::Testing::getHarness().mDevice->getLogical().getPhysicalDevice().getAddress();
         }
 
         /// The renderer's card's address, where it is NVIDIA's.

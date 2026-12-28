@@ -3,8 +3,9 @@
 #include <algorithm>
 #include <numeric>
 
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtxvulkan/device/device.hpp>
+#include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 namespace Rtx
 {
@@ -19,7 +20,7 @@ namespace Rtx
             std::vector<ArenaNeed> mNeeds;
         };
 
-        Laid layOutOn(const Device& device, const std::span<const ArenaImage> declared)
+        Laid layOutOn(const LogicalDevice& device, const std::span<const ArenaImage> declared)
         {
             Laid laid;
             laid.mNeeds.reserve(declared.size());
@@ -46,19 +47,20 @@ namespace Rtx
         }
     }
 
-    ImageArena::ImageArena(const Device& device, const std::span<const ArenaImage> declared)
+    ImageArena::ImageArena(const DeviceMakers makers, const std::span<const ArenaImage> declared)
     {
         if (declared.empty())
             return;
 
-        const Laid laid = layOutOn(device, declared);
-        mMemory = device.getMemory().take(laid.mWhole, MemoryUse::Frame, "the frame's image arena");
+        const Laid laid = layOutOn(makers.getDevice(), declared);
+        mMemory = makers.getMemory().take(laid.mWhole, MemoryUse::Frame, "the frame's image arena");
 
         mImages.reserve(declared.size());
         mFirstUses.reserve(declared.size());
         for (std::size_t at = 0; at < declared.size(); ++at)
         {
-            mImages.emplace_back(device, declared[at].mDescription, mMemory, laid.mOffsets[at], declared[at].mName);
+            mImages.emplace_back(
+                makers.getGraveyard(), declared[at].mDescription, mMemory, laid.mOffsets[at], declared[at].mName);
 
             const VkDeviceSize begin = laid.mOffsets[at];
             const VkDeviceSize end = begin + laid.mNeeds[at].mSize;
@@ -71,7 +73,7 @@ namespace Rtx
         }
     }
 
-    VkDeviceSize ImageArena::bytesFor(const Device& device, const std::span<const ArenaImage> declared)
+    VkDeviceSize ImageArena::bytesFor(const LogicalDevice& device, const std::span<const ArenaImage> declared)
     {
         if (declared.empty())
             return 0;

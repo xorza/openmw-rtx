@@ -4,8 +4,8 @@
 
 #include <vulkan/vulkan_core.h>
 
-#include <components/rtx/common/ownedby.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
+#include <components/rtx/threads/ownedby.hpp>
 
 #include "contentcap.hpp"
 #include "memory.hpp"

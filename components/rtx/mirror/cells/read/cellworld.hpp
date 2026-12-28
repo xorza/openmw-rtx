@@ -52,7 +52,7 @@ namespace Rtx
         /// Which nodes a walk of a template may descend into — the frame walk's own.
         osg::Node::NodeMask mMask = ~0u;
 
-        /// The state set every reference stands under: the world walk's root's, which `SceneExtractor::extractWorld`
+        /// The state set every reference stands under: the world walk's root's, which `SceneExtractor::WorldWalk`
         /// holds a reference root to, or null for none. The first link of every chain the reader reads
         /// (`TemplateWalk`), so a part is described and keyed as the walk finds its clone. Read on the reader's thread:
         /// the game states it once and never writes it after.

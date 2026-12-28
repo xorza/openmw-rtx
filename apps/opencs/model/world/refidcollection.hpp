@@ -4,6 +4,7 @@
 #include <deque>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -56,9 +57,16 @@ namespace CSMWorld
     class RefIdCollection : public CollectionBase, public NestedCollection
     {
     private:
+        struct LinkedSource
+        {
+            UniversalId::Type mType;
+            NestedCell mCell;
+        };
+
         RefIdData mData;
         std::deque<RefIdColumn> mColumns;
         std::map<UniversalId::Type, RefIdAdapter*> mAdapters;
+        std::map<std::int32_t, std::vector<LinkedSource>> mLinkedColumns;
 
         std::vector<std::pair<const ColumnBase*, std::map<UniversalId::Type, NestedRefIdAdapterBase*>>> mNestedAdapters;
 
@@ -67,6 +75,13 @@ namespace CSMWorld
         ///< Throws an exception if no adaptor for \a Type can be found.
 
         const NestedRefIdAdapterBase& getNestedAdapter(const ColumnBase& column, UniversalId::Type type) const;
+
+        std::int32_t addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display);
+
+        void linkColumn(std::int32_t column, UniversalId::Type type, std::int32_t parentColumn, std::int32_t row,
+            Columns::ColumnId nestedId);
+
+        std::optional<NestedCell> findLinkedCell(std::int32_t row, const std::vector<LinkedSource>& sources) const;
 
         template <typename... Args>
         RefIdColumn* addColumn(Args&&... args)
@@ -89,6 +104,8 @@ namespace CSMWorld
         std::int32_t getColumns() const override;
 
         const ColumnBase& getColumn(std::int32_t column) const override;
+
+        const ColumnBase* getCellColumn(std::int32_t row, std::int32_t column) const override;
 
         QVariant getData(std::int32_t index, std::int32_t column) const override;
 
@@ -150,6 +167,10 @@ namespace CSMWorld
         std::int32_t getNestedColumnsCount(std::int32_t row, std::int32_t column) const override;
 
         NestableColumn* getNestableColumn(std::int32_t column) override;
+
+        std::optional<NestedCell> getLinkedCell(std::int32_t row, std::int32_t column) const override;
+
+        std::int32_t findLinkedColumn(std::int32_t row, const NestedCell& cell) const override;
 
         void setNestedData(std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow,
             std::int32_t subColumn) override;

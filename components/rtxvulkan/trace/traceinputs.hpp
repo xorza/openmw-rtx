@@ -9,6 +9,7 @@
 #include <components/rtxvulkan/pipeline/pipelinelayout.hpp>
 
 #include "spritebin.hpp"
+#include "tracelayouts.hpp"
 #include "tracesubject.hpp"
 
 namespace Rtx
@@ -46,30 +47,6 @@ namespace Rtx
         /// Who reads the air this trace and whether the volume holds the trace before's, `Shaders::AIR_*`:
         /// the frame block's (`VisibilityConstants::mAir`), and what the air's passes run for.
         std::uint32_t mAir = 0;
-    };
-
-    /// Which of the trace's layouts a push is made against, and so which bind point it stands at.
-    enum class TraceBind : std::uint8_t
-    {
-        /// The stages', compute.
-        Stages,
-
-        /// The launches', ray tracing.
-        Launches,
-    };
-
-    /// The layouts every kernel of the trace is made against, one a push block.
-    struct TraceLayouts
-    {
-        /// Compute: the stages', pushed `Shaders::StageConstants`.
-        const PipelineLayout& mStages;
-
-        /// Ray tracing: the launches', pushed nothing.
-        const PipelineLayout& mLaunches;
-
-        /// Ray tracing: the sprites' composite's, which binds the shown frame beside the rest and is pushed
-        /// `Shaders::PuffConstants`.
-        const PipelineLayout& mComposite;
     };
 
     /// Set 0 of every kernel of the trace: the frame's block, which outgrew what a push constant may carry, the

@@ -9,11 +9,7 @@ namespace Rtx
     std::size_t MadeLayout::offsetOf(const std::uint32_t level) const
     {
         assert(level <= mCount && "an offset past the chain's end");
-        const TexelLayout laid = layoutOf(mFormat);
-        std::size_t bytes = 0;
-        for (std::uint32_t at = 0; at < level; ++at)
-            bytes += laid.levelBytes(std::max(mWidth >> at, 1u), std::max(mHeight >> at, 1u));
-        return bytes;
+        return layoutOf(mFormat).chainBytes(mWidth, mHeight, level);
     }
 
     std::size_t MadeLayout::bytes() const

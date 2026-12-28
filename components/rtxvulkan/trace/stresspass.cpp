@@ -7,9 +7,9 @@
 #include <limits>
 
 #include <components/rtx/renderer/framezone.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/stress.h>
 
@@ -42,7 +42,7 @@ namespace Rtx
     StressPass::StressPass(const Device& device, const double milliseconds)
         : mLayout(computeLayout<Shaders::StressConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "stress.comp.spv", .mName = "stress" })
-        , mTicks(ticksFor(device.getPhysicalDevice(), milliseconds))
+        , mTicks(ticksFor(device.getLogical().getPhysicalDevice(), milliseconds))
     {
     }
 

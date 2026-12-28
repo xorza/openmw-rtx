@@ -330,8 +330,6 @@ namespace DetourNavigator
 
         void unlockTile(const Job& job);
 
-        inline std::size_t getTotalJobs() const;
-
         inline void cleanupLastUpdates() noexcept;
 
         inline void waitUntilJobsDoneForNotPresentTiles(Loading::Listener* listener);

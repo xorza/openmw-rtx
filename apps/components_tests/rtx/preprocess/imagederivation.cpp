@@ -1,5 +1,4 @@
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 
 #include <gtest/gtest.h>
@@ -8,12 +7,13 @@
 #include <osg/Image>
 #include <osg/ref_ptr>
 
+#include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
 #include <components/rtx/preprocess/contentpreprocessor.hpp>
-#include <components/rtx/preprocess/contentstats.hpp>
-#include <components/rtx/preprocess/headerderived.hpp>
 #include <components/rtx/preprocess/imagederivation.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 #include <components/testing/util.hpp>
 
 namespace Rtx
@@ -23,9 +23,7 @@ namespace Rtx
         /// A 2 by 2 file of four bytes a texel, every byte `value` but the last texel's alpha, 0.
         osg::ref_ptr<osg::Image> texelsOf(const std::uint8_t value)
         {
-            osg::ref_ptr<osg::Image> image = new osg::Image;
-            image->allocateImage(2, 2, 1, GL_RGBA, GL_UNSIGNED_BYTE);
-            std::memset(image->data(), value, image->getTotalSizeInBytes());
+            osg::ref_ptr<osg::Image> image = Testing::makeFlatImage("", 2, 2, value);
             image->data()[15] = 0;
             return image;
         }

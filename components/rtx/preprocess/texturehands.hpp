@@ -11,14 +11,13 @@
 #include <osg/Image>
 
 #include <components/misc/monitor.hpp>
-#include <components/rtx/common/bufferpool.hpp>
+#include <components/rtx/containers/bufferpool.hpp>
 #include <components/rtx/image/imageshape.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
 #include <components/rtx/preprocess/texture/chainadmission.hpp>
-
-#include "contentstats.hpp"
-#include "texturefeed.hpp"
+#include <components/rtx/residency/texturefeed.hpp>
 
 namespace ContentStore
 {
@@ -32,17 +31,6 @@ namespace Resource
 
 namespace Rtx
 {
-    /// Whether `file` read as `encoding` has its chain made: none in a format the scene refuses (`describeImage`) or
-    /// at a side no build lays (`ChainBuild::buildsAt`); a
-    /// normal or data map's, whose replacers' chains use wrong filters; any file's that carries none and is more than a
-    /// texel; and a loose file's, encoded to BC7 (`ChainPass`). A block colour's own chain stands as the file holds it.
-    bool isChainMade(const osg::Image& file, TextureEncoding encoding);
-
-    /// **The shape a file's texels stand as**, from its header alone: its own chain, or the chain made of it in the
-    /// form `ChainPass` makes for the file's kind. A BC1 file of one level with a cut is made in BC7 where this says
-    /// its own format, which only its texels tell: the completion answers the shape it was made in.
-    ImageShape shapeOfFile(const osg::Image& file, const osg::Image* partner, TextureEncoding encoding);
-
     /// **The most of a `BufferPool` a request's texels take**, from its file's header alone: the larger of the chains
     /// any form of it is made in (`ChainForm::Bc7`, `ChainForm::Own`), from the first level asked, read from the store
     /// or made; and for a file whose own texels stand, what they are laid in where they are not uploaded as the file
@@ -138,7 +126,8 @@ namespace Rtx
 
         /// What a hand makes of `request` with the room `credit` reserved. **A chain not admitted is the file as it
         /// stands wherever the trace reads the file so**, and deferred where it does not: a classic `_spec`, a normal
-        /// map of two channels, a file whose laid texels pass the room its chain was asked.
+        /// map of two channels, a file whose laid texels pass the room its chain was asked. A request deferred reads
+        /// nothing of its file, and whatever it came to, the file's texels are let go of.
         FeedOutcome make(Hand& hand, const FeedRequest& request, PoolCredit credit);
 
         Job& jobAt(std::size_t age) { return mJobs[(mFront + age) % mJobs.size()]; }

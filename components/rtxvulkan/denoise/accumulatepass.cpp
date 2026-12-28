@@ -10,6 +10,7 @@
 
 #include <components/rtx/renderer/channel.hpp>
 #include <components/rtx/shaders/camera.h>
+#include <components/rtxvulkan/device/device.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/frame/gbuffer.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
@@ -94,8 +95,9 @@ namespace Rtx
         , mPipelines{ makeAccumulate(device, mLayout, 0), makeAccumulate(device, mLayout, 1) }
         , mClamps{ makeClamp(device, mClampLayout, 0), makeClamp(device, mClampLayout, 1),
             makeClamp(device, mClampLayout, 2), makeClamp(device, mClampLayout, 3) }
-        , mLampChanges(Buffer::deviceLocal(device, sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
-              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "lamp changes"))
+        , mLampChanges(
+              Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
+                  VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "lamp changes"))
     {
     }
 

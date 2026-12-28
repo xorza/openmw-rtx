@@ -11,7 +11,8 @@
 #include <osg/Vec4f>
 #include <osg/ref_ptr>
 
-#include <apps/openmw/mwrender/rtx/skyreader.hpp>
+#include <apps/components_tests/rtx/support/emptyscenes.hpp>
+#include <apps/openmw/mwrender/rtx/world/skyreader.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
 #include <apps/openmw/mwrender/sky.hpp>
 #include <apps/openmw/mwrender/skystate.hpp>
@@ -20,21 +21,17 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/misc/constants.hpp>
-#include <components/resource/bgsmfilemanager.hpp>
-#include <components/resource/imagemanager.hpp>
-#include <components/resource/niffilemanager.hpp>
-#include <components/resource/scenemanager.hpp>
-#include <components/resource/sptfilemanager.hpp>
+#include <components/misc/convert.hpp>
 #include <components/rtx/image/colour.hpp>
 #include <components/rtx/shaders/look.h>
 #include <components/rtx/world/fogbuilder.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/rtx/world/moon.hpp>
 #include <components/rtx/world/skycontent.hpp>
+#include <components/rtx/world/skylight.hpp>
 #include <components/settings/values.hpp>
 #include <components/sky/skyclock.hpp>
 #include <components/sky/sunglarefader.hpp>
-#include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
 
 namespace MWRender
@@ -92,22 +89,10 @@ namespace MWRender
         /// weather that rains.
         struct Falling
         {
-            VFS::Manager mVfs;
-            Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-            Resource::ImageManager mImages{ &mVfs, mBudget };
-            Resource::NifFileManager mNifs{ &mVfs, mBudget, nullptr };
-            Resource::BgsmFileManager mMaterials{ &mVfs, 0 };
-            Resource::SptFileManager mTrees{ &mVfs, 0 };
-            Resource::SceneManager mScenes{ &mVfs, &mImages, &mNifs, &mMaterials, &mTrees, mBudget };
+            Rtx::Testing::EmptyScenes mScenes;
             osg::ref_ptr<osg::Group> mRoot = new osg::Group;
             osg::ref_ptr<osg::Camera> mCamera = new osg::Camera;
-            Precipitation mPrecipitation{ mRoot, mCamera, &mScenes };
-
-            Falling()
-            {
-                // The box's shaders are the rasterizer's, and an empty archive holds none of them.
-                mScenes.setModelPrograms(Resource::ModelPrograms::Omitted);
-            }
+            Precipitation mPrecipitation{ mRoot, mCamera, &mScenes.get() };
         };
 
         /// A reader at the reach the assertions below count on, with the sky and the moons it
@@ -173,6 +158,18 @@ namespace MWRender
             // the ground stops is what it hides, and every wall of a quasi-exterior is built.
             EXPECT_EQ(open.mDaylight.mFog.mEdge, sReach);
             EXPECT_EQ(air.mEdge, 0.0f);
+        }
+
+        /// A night's deck is handed the weather's own fog to be painted with, and noon's none.
+        TEST(RtxReadWorldTest, aNightsDeckIsPaintedWithTheWeathersFog)
+        {
+            Standing standing = standingIn(Location::Exterior);
+            standing.mSky.mWeather.mFogColor = osg::Vec4f(0.12f, 0.14f, 0.16f, 1.0f);
+            EXPECT_EQ(readFrom(standing).mDaylight.mCloudGlow, osg::Vec3f());
+
+            standing.mWorld.mGameHour = 0.0f;
+            EXPECT_EQ(
+                readFrom(standing).mDaylight.mCloudGlow, Rtx::nightCloudGlow(standing.mSky.mWeather.mFogColor, 0.0f));
         }
 
         /// Night-Eye leaves the ambient the world stated, to the bit: it lifts the picture in the tone pass and
@@ -372,7 +369,8 @@ namespace MWRender
         TEST(RtxReadWorldTest, theScriptColourPaintsSecundaAlone)
         {
             const osg::Vec3f white(1.0f, 1.0f, 1.0f);
-            const osg::Vec3f paint = Rtx::decodeColour(Fallback::Map::getColour("Moons_Script_Color"));
+            const osg::Vec3f paint
+                = Rtx::decodeColour(Misc::Convert::toOsg(Fallback::Map::getColour("Moons_Script_Color")));
             ASSERT_NE(paint, white);
 
             Standing standing = standingIn(Location::Exterior);

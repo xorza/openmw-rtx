@@ -45,8 +45,8 @@ if(WIN32)
             WIN32_LEAN_AND_MEAN
             NOMB # name conflict with MWGui::MessageBox
             NOGDI # name conflict with osgAnimation::MorphGeometry::RELATIVE
-            # Win32's UTF-16 API, which Qt 6's targets ask for: one setting for every target, so that each
-            # can reuse another's precompiled headers.
+            # Win32's UTF-16 API, which Qt 6's targets ask for: one setting for every target, so that a header
+            # both read names one function.
             _UNICODE
             UNICODE
     )
@@ -70,6 +70,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
             /wd4996 # Function was declared deprecated
             /wd5054 # Deprecated operations between enumerations of different types caused by Qt headers
             /w14855 # implicit capture of 'this' via '[=]' is deprecated in 'version'
+            # Unreachable code, which under link-time code generation is found at the link, for the one program
+            # linked: a library's function that program never reaches the end of is live in another. The debug
+            # flavour finds it source by source.
+            $<$<BOOL:${CMAKE_INTERPROCEDURAL_OPTIMIZATION}>:/wd4702>
     )
 else()
     target_compile_options(
@@ -93,6 +97,11 @@ else()
             -Wcast-qual
             -Wconversion
             -Wimplicit-fallthrough
+            # A view, a reference or a field that outlives the local it names, followed through the variables between,
+            # which `-Wall`'s `-Wdangling` does not. Rejected: the rest of `-Wlifetime-safety`, which takes every
+            # `push_back` into a parameter for an invalidated reference (243 findings) and warns of a pointer kept to
+            # what a `unique_ptr` then moves (47).
+            $<$<COMPILE_LANGUAGE:CXX>:-Wlifetime-safety-permissive>
             $<$<COMPILE_LANGUAGE:CXX>:-Wsuggest-override>
             $<$<COMPILE_LANGUAGE:CXX>:-Wzero-as-null-pointer-constant>
             -Wno-potentially-evaluated-expression

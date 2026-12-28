@@ -11,10 +11,10 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
+#include <components/rtxvulkan/device/bringup/formats.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/barriers.hpp>
-#include <components/rtxvulkan/device/memory/formats.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/bloom.h>
@@ -53,7 +53,7 @@ namespace Rtx
         , mFramePipeline(makeHalving(device, mHalveLayout, true))
         , mHalvePipeline(makeHalving(device, mHalveLayout, false))
         , mSpreadPipeline(device, { .mLayout = mSpreadLayout, .mModule = "bloomup.comp.spv", .mName = "bloom spread" })
-        , mSampler(makeTargetSampler(device, "bloom"))
+        , mSampler(makeTargetSampler(device.getGraveyard(), "bloom"))
     {
     }
 
@@ -62,7 +62,7 @@ namespace Rtx
         /// Level `level` of the pyramid over a frame `width` by `height`, each half the one before
         /// it, or nothing past the narrowest. `TRANSFER_SRC` because the levels are the whole of
         /// what this pass produces and so the only thing a reader can check it by —
-        /// `GBuffer::sReadable` carries the bit for the same reason, and it costs no memory either.
+        /// the G-buffer's readable channels carry the bit for the same reason, and it costs no memory either.
         std::optional<ImageDescription> levelDescription(
             const std::uint32_t level, const std::uint32_t width, const std::uint32_t height)
         {
@@ -89,7 +89,8 @@ namespace Rtx
             const std::optional<ImageDescription> description = levelDescription(level, width, height);
             if (!description.has_value())
                 break;
-            mLevels.emplace_back(MemoryUse::Frame, mDevice, *description, std::format("bloom level {}", level));
+            mLevels.emplace_back(
+                MemoryUse::Frame, mDevice.getMakers(), *description, std::format("bloom level {}", level));
         }
     }
 
@@ -101,7 +102,7 @@ namespace Rtx
             const std::optional<ImageDescription> description = levelDescription(level, width, height);
             if (!description.has_value())
                 return bytes;
-            bytes += Image::bytesFor(device, *description);
+            bytes += Image::bytesFor(device.getLogical(), *description);
         }
     }
 

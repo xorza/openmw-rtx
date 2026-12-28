@@ -13,12 +13,11 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/renderer/shaderset.hpp>
-#include <components/rtxvulkan/device/bindingtable.hpp>
+#include <components/rtx/common/shaderset.hpp>
+#include <components/rtxvulkan/device/bringup/bindingtable.hpp>
+#include <components/rtxvulkan/device/bringup/driverprofile.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/driverprofile.hpp>
-#include <components/rtxvulkan/device/handles.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
 #include <components/rtxvulkan/pipeline/pipelinelayout.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 #include <components/rtxvulkan/shaders/shared/counts.h>
@@ -37,7 +36,7 @@ namespace Rtx
         const VkShaderModuleCreateInfo& codeOf(const Device& device, const void* stage)
         {
             const auto* head = static_cast<const VkBaseInStructure*>(stage);
-            if (device.namesObjects())
+            if (device.getLogical().namesObjects())
             {
                 EXPECT_EQ(head->sType, VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT);
                 head = head->pNext;
@@ -149,7 +148,7 @@ namespace Rtx
             // **The set's words, not a copy**, but where the driver is handed a ray-query module without its
             // reconvergence (`DriverProfile::mReconvergesRayQueries`): `visibility.comp` loses the one mode, three
             // words, and `fogscatter.rgen`, which declares none, stands as the set holds it.
-            const bool rewritten = !device.getPhysicalDevice().getDriver().mReconvergesRayQueries;
+            const bool rewritten = !device.getLogical().getPhysicalDevice().getDriver().mReconvergesRayQueries;
             for (const auto& [stage, file, copied] : { std::tuple{ scatter, "fogscatter.rgen.spv", false },
                      std::tuple{ visibility, "visibility.comp.spv", rewritten } })
             {
@@ -161,7 +160,7 @@ namespace Rtx
                 EXPECT_EQ(read.pCode[0], 0x07230203u) << file;
             }
 
-            if (device.namesObjects())
+            if (device.getLogical().namesObjects())
             {
                 EXPECT_STREQ(
                     static_cast<const VkDebugUtilsObjectNameInfoEXT*>(scatter)->pObjectName, "fogscatter.rgen.spv");

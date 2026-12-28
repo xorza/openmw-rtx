@@ -7,11 +7,11 @@
 
 #include <components/rtx/renderer/framezone.hpp>
 #include <components/rtx/shaders/look.h>
-#include <components/rtxvulkan/device/commands.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/image.hpp>
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/shaders/shared/exposure.h>
 
@@ -38,16 +38,16 @@ namespace Rtx
               device, { .mLayout = mHistogramLayout, .mModule = "histogram.comp.spv", .mName = "histogram" })
         , mReduceLayout(computeLayout<Shaders::ExposureConstants>(device, sReduceBindings))
         , mReducePipeline(device, { .mLayout = mReduceLayout, .mModule = "exposure.comp.spv", .mName = "exposure" })
-        , mHistogram(Buffer::deviceLocal(device, Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
+        , mHistogram(Buffer::deviceLocal(device.getMakers(), Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "histogram"))
         // `TRANSFER_SRC` because the exposure is the whole of what this pass produces and so the
         // only thing a reader can check it by, as `BloomPass` says of its levels. Addressed, because the
         // trace reads either as `GpuTables::mShownExposure`.
-        , mExposure(Buffer::deviceLocal(device, sizeof(float),
+        , mExposure(Buffer::deviceLocal(device.getMakers(), sizeof(float),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT
                   | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
               "exposure"))
-        , mPicture(Buffer::deviceLocal(device, sizeof(float),
+        , mPicture(Buffer::deviceLocal(device.getMakers(), sizeof(float),
               VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
                   | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
               "picture exposure"))

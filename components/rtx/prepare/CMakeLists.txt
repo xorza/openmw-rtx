@@ -1,0 +1,23 @@
+openmw_rtx_library(
+    openmw-rtx-prepare
+    DEPENDS
+        openmw-components
+        openmw-rtx-common
+        openmw-rtx-containers
+        openmw-rtx-image
+        openmw-rtx-preprocess-passkit
+        openmw-rtx-preprocess-texture
+        openmw-rtx-preprocess
+        openmw-rtx-mirror-reading
+        openmw-rtx-mirror-templates
+    SOURCES
+        contentpreparation.cpp
+        filestamps.cpp
+        preparationdispatcher.cpp
+        preparationmanifest.cpp
+    HEADERS
+        contentpreparation.hpp
+        filestamps.hpp
+        preparationdispatcher.hpp
+        preparationmanifest.hpp
+)

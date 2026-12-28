@@ -1,7 +1,5 @@
 #include "filewriter.hpp"
 
-#include <fstream>
-#include <ios>
 #include <mutex>
 #include <stop_token>
 #include <string>
@@ -10,6 +8,7 @@
 
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/platform/appendfile.hpp>
 #include <components/platform/thread.hpp>
 
 #include "reportfile.hpp"
@@ -20,10 +19,7 @@ namespace RtxTool
     {
         Result<void, std::string> append(const std::filesystem::path& path, const std::string& text)
         {
-            std::ofstream file(path, std::ios::binary | std::ios::app);
-            file.write(text.data(), static_cast<std::streamsize>(text.size()));
-            file.flush();
-            if (!file)
+            if (!Platform::AppendFile::open(path, Platform::AppendStart::Kept).write(text))
                 return Err{ "could not add to " + Files::pathToUnicodeString(path) };
             return {};
         }

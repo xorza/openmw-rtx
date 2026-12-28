@@ -14,6 +14,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMargins>
 #include <QMenu>
 #include <QModelIndex>
 #include <QPlainTextEdit>
@@ -866,9 +867,13 @@ void CSVWorld::DialogueSubView::addButtonBar()
     if (mButtons)
         return;
 
+    QMargins margins = getMainLayout().contentsMargins();
+    margins.setTop(getMainLayout().spacing() - 1);
+    getMainLayout().setContentsMargins(margins);
+
     mButtons = new RecordButtonBar(getUniversalId(), getTable(), mBottom, &getCommandDispatcher(), this);
 
-    getMainLayout().insertWidget(1, mButtons);
+    getMainLayout().insertWidget(0, mButtons);
 
     // connections
     connect(mButtons, &RecordButtonBar::showPreview, this, &DialogueSubView::showPreview);

@@ -19,11 +19,11 @@
 #include <components/rtx/image/madelayout.hpp>
 #include <components/rtx/image/textureencoding.hpp>
 #include <components/rtx/image/textureformat.hpp>
-#include <components/rtx/preprocess/contentbytes.hpp>
-#include <components/rtx/preprocess/contentcodec.hpp>
-#include <components/rtx/preprocess/contentpass.hpp>
-#include <components/rtx/preprocess/filekeys.hpp>
-#include <components/rtx/preprocess/texelreads.hpp>
+#include <components/rtx/preprocess/passkit/contentbytes.hpp>
+#include <components/rtx/preprocess/passkit/contentcodec.hpp>
+#include <components/rtx/preprocess/passkit/contentpass.hpp>
+#include <components/rtx/preprocess/passkit/filekeys.hpp>
+#include <components/rtx/preprocess/passkit/texelreads.hpp>
 
 #include "chainscratch.hpp"
 
@@ -142,10 +142,13 @@ namespace Rtx
         void run(const Input& input, Output& output);
 
         /// **The one rule of the form a run makes** of a file of `format` read as `encoding`, which `run` and
-        /// `shapeOfFile` read: whether it carried one level (`chainless`), whether its largest side is within
+        /// `formOfHeader` read: whether it carried one level (`chainless`), whether its largest side is within
         /// `sLargestBc7ChainSide` (`small`), and whether its finest holds a cut (`ChainBuild::holdsCut`), which only
         /// its texels tell. A format `ChainBuild` does not rebuild makes nothing, whatever this answers.
         static ChainForm formOf(TextureFormat format, TextureEncoding encoding, bool chainless, bool small, bool cut);
+
+        /// The form a run of `input` makes as its file's header tells it, its finest taken to hold no cut.
+        static ChainForm formOfHeader(const Input& input);
 
         /// Where a chain of `form` made of `input`'s file lays its levels, read off the file's header
         /// alone; nothing for `ChainForm::Stands`, and for a form no run of `input` makes in that shape: own

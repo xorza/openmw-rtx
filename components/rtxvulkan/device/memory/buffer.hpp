@@ -11,16 +11,17 @@
 #include <volk.h>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/common/emptying.hpp>
-#include <components/rtxvulkan/device/owned.hpp>
-#include <components/rtxvulkan/device/readstamp.hpp>
+#include <components/rtx/containers/emptying.hpp>
+#include <components/rtxvulkan/device/lifetime/owned.hpp>
+#include <components/rtxvulkan/device/lifetime/readstamp.hpp>
 
+#include "devicemakers.hpp"
 #include "imageuse.hpp"
 #include "memory.hpp"
 
 namespace Rtx
 {
-    class Device;
+    class LogicalDevice;
 
     /// Which memory a buffer is made in — the kinds this renderer uses, named rather than
     /// spelled as a property bitmask at every call site.
@@ -87,18 +88,19 @@ namespace Rtx
         /// @param usage what the device does with it. `TRANSFER_DST` is added for a table the host writes
         ///        (`BufferKind::HostWritten`), which a staged write copies into, and for no other kind.
         /// @param name what a capture and a validation message call it.
-        static Buffer make(MemoryUse use, const Device& device, BufferKind kind, VkDeviceSize size,
+        static Buffer make(MemoryUse use, DeviceMakers makers, BufferKind kind, VkDeviceSize size,
             VkBufferUsageFlags usage, std::string_view name);
 
         /// What a buffer of `kind` and `size` bytes for `usage` takes of the memory it is made in: the size the
         /// driver asks of it as `make` makes it, with the usage its kind adds, which is what the allocator counts it
         /// at.
         static VkDeviceSize bytesFor(
-            const Device& device, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage);
+            const LogicalDevice& device, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage);
 
         /// What the device asks of the memory a buffer of `size` bytes and `usage` is bound to: its size there, its
         /// alignment and the kinds of memory it takes, asked without making one.
-        static VkMemoryRequirements requirementsFor(const Device& device, VkDeviceSize size, VkBufferUsageFlags usage);
+        static VkMemoryRequirements requirementsFor(
+            const LogicalDevice& device, VkDeviceSize size, VkBufferUsageFlags usage);
 
         /// A buffer of `size` bytes for `usage`, as one is made and as its memory is asked about: the one spelling
         /// of it, for a buffer made here and one an arena makes over a block of its own.
@@ -106,12 +108,11 @@ namespace Rtx
 
         /// `make`, as essential memory, for each kind by name.
         static Buffer deviceLocal(
-            const Device& device, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
+            DeviceMakers makers, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
         static Buffer hostWritten(
-            const Device& device, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
-        static Buffer staging(const Device& device, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
-        static Buffer readBack(
-            const Device& device, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
+            DeviceMakers makers, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
+        static Buffer staging(DeviceMakers makers, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
+        static Buffer readBack(DeviceMakers makers, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
 
         /// Leaves `other` as a default-made buffer is — no handle, size, address or stamp — so the
         /// husk answers nothing about the buffer it no longer holds: every member empties as it moves.
@@ -143,7 +144,7 @@ namespace Rtx
         void nameForNext() const
         {
             assert(!isEmpty() && "a submit named on a buffer nobody made");
-            mRead->nameFor(mDevice->getTimeline().getNext());
+            mRead->nameFor(mTimeline->getNext());
         }
 
         /// The last value a submit naming this buffer signals, or nought where nothing has.
@@ -153,9 +154,8 @@ namespace Rtx
         /// `ReadStamp::isIdle` says what a stamp for a submit not yet made means.
         bool isIdle() const;
 
-        /// Blocks until `isIdle`, where a submit naming this buffer is still on the queue. `what`
-        /// names the wait in the error a device that stops answering produces.
-        void waitIdle(const char* what) const;
+        /// The submits that name this buffer, which a wait for it waits out (`CommandPool::awaitRead`).
+        const ReadStamp& getReadStamp() const { return mRead.get(); }
 
         /// The GPU-side address, for a caller that compares or asserts on it and hands it to no recording
         /// — `addressFor` is for the rest. Only valid when the buffer was created with
@@ -255,13 +255,13 @@ namespace Rtx
     private:
         /// The handle alone, named and bound to nothing: what `make` begins with.
         Buffer(
-            const Device& device, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
+            DeviceMakers makers, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage, std::string_view name);
 
-        /// Binds `memory`, and takes the address where the buffer has one.
-        void bind(DeviceMemory&& memory);
+        /// Binds `memory` on `device`, and takes the address where the buffer has one.
+        void bind(const LogicalDevice& device, DeviceMemory&& memory);
 
-        /// Whose timeline the stamp is read against. Null for an empty buffer.
-        Emptying<const Device*> mDevice;
+        /// What the stamp is read against. Null for an empty buffer.
+        Emptying<const Timeline*> mTimeline;
 
         /// Which holds the mapping of a buffer the host reaches: mapping is not free, so the
         /// allocation takes its pointer once and hands it out. Before the handle, so the handle is

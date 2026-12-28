@@ -5,11 +5,11 @@
 
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/leasedpool.hpp>
+#include <components/rtx/containers/leasedpool.hpp>
+#include <components/rtx/preprocess/passkit/contentstats.hpp>
+#include <components/rtx/preprocess/passkit/headerderived.hpp>
 
 #include "contentpreprocessor.hpp"
-#include "contentstats.hpp"
-#include "headerderived.hpp"
 
 namespace ContentStore
 {

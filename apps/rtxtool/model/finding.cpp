@@ -15,57 +15,14 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/world/weather.hpp>
 
-#include "benchrecord.hpp"
+#include "hourdescription.hpp"
+#include "placefigures.hpp"
 #include "stopdescription.hpp"
 
 namespace RtxTool
 {
     namespace
     {
-        struct KindRow
-        {
-            FindingKind mKind;
-            std::string_view mName;
-            bool mFault;
-            FindingPlaced mPlaced;
-        };
-
-        constexpr std::array<KindRow, static_cast<std::size_t>(FindingKind::Count)> sKinds{ {
-            { FindingKind::NotFinite, "not-finite", true, FindingPlaced::First },
-            { FindingKind::Refused, "refused", true, FindingPlaced::First },
-            { FindingKind::CheckFailed, "check", true, FindingPlaced::First },
-            { FindingKind::LogError, "log-error", true, FindingPlaced::First },
-            { FindingKind::Outrun, "outrun", true, FindingPlaced::First },
-            { FindingKind::LegFailed, "leg-failed", true, FindingPlaced::First },
-            { FindingKind::Hitch, "hitch", false, FindingPlaced::Worst },
-            { FindingKind::SlowFrames, "slow-frames", false, FindingPlaced::Worst },
-            { FindingKind::LogWarning, "log-warning", false, FindingPlaced::First },
-            { FindingKind::Growth, "growth", false, FindingPlaced::First },
-            { FindingKind::Starved, "starved", false, FindingPlaced::First },
-            { FindingKind::StandInDrawn, "stand-in", false, FindingPlaced::First },
-            { FindingKind::BelowWant, "below-want", false, FindingPlaced::First },
-            { FindingKind::Pop, "pop", true, FindingPlaced::First },
-            { FindingKind::LateStand, "late-stand", false, FindingPlaced::First },
-            { FindingKind::LevelStep, "level-step", false, FindingPlaced::First },
-            { FindingKind::HeldAtCrossing, "held-at-crossing", false, FindingPlaced::Worst },
-            { FindingKind::Mark, "mark", false, FindingPlaced::First },
-        } };
-
-        static_assert(
-            [] {
-                for (std::size_t at = 0; at < sKinds.size(); ++at)
-                    if (static_cast<std::size_t>(sKinds[at].mKind) != at)
-                        return false;
-                return true;
-            }(),
-            "a finding kind out of the enum's order");
-
-        const KindRow& rowOf(const FindingKind kind)
-        {
-            assert(kind != FindingKind::Count);
-            return sKinds[static_cast<std::size_t>(kind)];
-        }
-
         std::string describeSky(const FindingSky& sky)
         {
             if (sky.mLeft == sky.mArriving)
@@ -86,29 +43,6 @@ namespace RtxTool
         }
     }
 
-    std::string_view findingName(const FindingKind kind)
-    {
-        return rowOf(kind).mName;
-    }
-
-    std::optional<FindingKind> findingNamed(const std::string_view name)
-    {
-        for (const KindRow& row : sKinds)
-            if (row.mName == name)
-                return row.mKind;
-        return std::nullopt;
-    }
-
-    bool isFault(const FindingKind kind)
-    {
-        return rowOf(kind).mFault;
-    }
-
-    FindingPlaced placedOf(const FindingKind kind)
-    {
-        return rowOf(kind).mPlaced;
-    }
-
     const Finding* FindingTable::find(const FindingKind kind, const std::string_view detail) const
     {
         const DetailIndex& index = mIndex[static_cast<std::size_t>(kind)];
@@ -124,7 +58,7 @@ namespace RtxTool
 
     bool FindingTable::hasRoom(const FindingKind kind) const
     {
-        const std::size_t held = isFault(kind) ? mFaults : mFindings.size() - mFaults;
+        const std::size_t held = verdictOf(kind) == FindingVerdict::Fault ? mFaults : mFindings.size() - mFaults;
         return held < sMost;
     }
 
@@ -154,7 +88,7 @@ namespace RtxTool
             mDropped[static_cast<std::size_t>(kind)] += met.mTimes;
             return;
         }
-        mFaults += isFault(kind) ? 1 : 0;
+        mFaults += verdictOf(kind) == FindingVerdict::Fault ? 1 : 0;
         mIndex[static_cast<std::size_t>(kind)].emplace(detail, static_cast<std::uint32_t>(mFindings.size()));
         mFindings.push_back(Finding{ .mKind = kind,
             .mDetail = std::string(detail),
@@ -179,15 +113,15 @@ namespace RtxTool
 
     ExitStatus FindingTable::statusUnder(const std::span<const FindingKind> failOn) const
     {
-        for (const KindRow& row : sKinds)
-        {
-            const bool fails = row.mFault || std::ranges::find(failOn, row.mKind) != failOn.end();
-            const bool met = getDropped(row.mKind) > 0 || std::ranges::any_of(mFindings, [&](const Finding& finding) {
-                return finding.mKind == row.mKind && !finding.mExpected;
-            });
-            if (fails && met)
+        const auto fails = [&](const FindingKind kind) {
+            return verdictOf(kind) == FindingVerdict::Fault || std::ranges::find(failOn, kind) != failOn.end();
+        };
+        for (std::size_t at = 0; at < mDropped.size(); ++at)
+            if (mDropped[at] > 0 && fails(static_cast<FindingKind>(at)))
                 return ExitStatus::Failed;
-        }
+        for (const Finding& finding : mFindings)
+            if (!finding.mExpected && fails(finding.mKind))
+                return ExitStatus::Failed;
         return ExitStatus::Passed;
     }
 
@@ -254,7 +188,7 @@ namespace RtxTool
         {
             if (finding.mExpected)
                 return 2;
-            return isFault(finding.mKind) ? 0 : 1;
+            return verdictOf(finding.mKind) == FindingVerdict::Fault ? 0 : 1;
         }
     }
 
@@ -298,10 +232,13 @@ namespace RtxTool
         const std::vector<const Expectation*> unmet = table.getUnmet();
 
         std::string dropped;
-        for (const KindRow& row : sKinds)
-            if (const std::uint32_t count = table.getDropped(row.mKind); count > 0)
-                dropped
-                    += std::format("{} {} {}", dropped.empty() ? ", past the table's bound:" : ",", count, row.mName);
+        for (std::size_t at = 0; at < static_cast<std::size_t>(FindingKind::Count); ++at)
+        {
+            const auto kind = static_cast<FindingKind>(at);
+            if (const std::uint32_t count = table.getDropped(kind); count > 0)
+                dropped += std::format(
+                    "{} {} {}", dropped.empty() ? ", past the table's bound:" : ",", count, findingName(kind));
+        }
 
         std::string text = std::format("\ntour findings: {} faults, {} costs and marks, {} expected{}\n",
             counts.mFaults, counts.mCosts, counts.mExpected, dropped);

@@ -27,6 +27,9 @@ target_sources(
         mwrender/framesaside.cpp
         mwrender/frameledger.cpp
         mwrender/frametimer.cpp
+        mwrender/framesettings.cpp
+        mwrender/sessiontimes.cpp
+        mwrender/eyereader.cpp
         mwrender/localmap.cpp
         mwrender/pendingpaints.cpp
         mwrender/pixels.cpp
@@ -35,7 +38,7 @@ target_sources(
         mwrender/renderer.cpp
         mwrender/ripples.cpp
         mwrender/rtxrenderer.cpp
-        mwrender/rtxrun.cpp
+        mwrender/runsetup.cpp
         mwrender/rtxsettings.cpp
         mwrender/framereader.cpp
         mwrender/standwait.cpp
@@ -73,16 +76,13 @@ target_sources(
         mwworld/testtimestamp.cpp
         mwworld/testweather.cpp
         options.cpp
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/allocations.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/fallbackseed.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/firsttexel.cpp"
-        "${PROJECT_SOURCE_DIR}/apps/components_tests/rtx/support/guiinstance.cpp"
     PRIVATE
         FILE_SET HEADERS
             BASE_DIRS
                 "${PROJECT_SOURCE_DIR}"
             FILES
                 mwphysics/farroom.hpp
+                mwrender/nodistance.hpp
                 mwrender/shore.hpp
                 mwscript/testutils.hpp
                 settingscope.hpp
@@ -90,16 +90,12 @@ target_sources(
 target_link_libraries(
     openmw-tests
     PRIVATE
-        openmw-test-platform
+        openmw-test-support
         openmw-test-options
-)
-
-target_link_libraries(
-    openmw-tests
-    PRIVATE
         GTest::gtest
         GTest::gmock
         openmw-lib
+        openmw-rtx-game
 )
 target_compile_definitions(
     openmw-tests

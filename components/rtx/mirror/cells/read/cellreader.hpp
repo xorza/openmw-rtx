@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <stop_token>
 #include <string_view>
 #include <utility>
@@ -15,8 +16,8 @@
 #include <osg/Vec3f>
 
 #include <components/esm/refid.hpp>
-#include <components/rtx/common/scratch.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/scratch.hpp>
+#include <components/rtx/containers/slots.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/mirror/templates/preparedmodel.hpp>
 #include <components/rtx/mirror/templates/templatewalk.hpp>
@@ -95,12 +96,13 @@ namespace Rtx
         void fill(PreparedCell& prepared, const osg::Vec2i& cell, const std::stop_token& stop);
 
         /// What a lamp's model says of its light: where the light stands in its reference's own space, the origin
-        /// for a lamp with no model, and whether the model holds nothing drawn (`PreparedLight::mBodiless`), as none
-        /// does.
+        /// for a lamp with no model; whether the model holds nothing drawn (`PreparedLight::mBodiless`), as none
+        /// does; and how wide what glows in it is (`SceneUtil::glowRadiusOf`), in the reference's own space.
         struct LampModel
         {
             osg::Vec3f mAnchor;
             bool mBodiless = true;
+            std::optional<float> mGlowRadius;
         };
 
         /// What `readLamp` carried of a reference.

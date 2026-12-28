@@ -6,6 +6,7 @@
 #include <osg/Notify>
 
 #include <apps/openmw/mwgui/debugwindow.hpp>
+#include <apps/openmw/mwrender/rtx/playedhost.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/fallback/fallback.hpp>
@@ -81,27 +82,24 @@ namespace
         if (!local.empty())
             dataDirs.push_back(std::move(local));
 
-        cfgMgr.filterOutNonExistingPaths(dataDirs);
-
         // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
         engine.setResourceDir(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
-        engine.setDataDirs(dataDirs);
+        engine.setDataDirs(std::move(dataDirs));
 
         // fallback archives
-        StringsVector archives = variables["fallback-archive"].as<StringsVector>();
-        for (const auto& archive : archives)
+        for (const std::string& archive : variables["fallback-archive"].as<StringsVector>())
         {
             engine.addArchive(archive);
         }
 
-        StringsVector content = variables["content"].as<StringsVector>();
+        const auto& content = variables["content"].as<StringsVector>();
         if (content.empty())
         {
             Log(Debug::Error) << "No content file given (esm/esp, nor omwgame/omwaddon). Aborting...";
             return false;
         }
         engine.addContentFile("builtin.omwscripts");
-        std::set<std::string> contentDedupe{ "builtin.omwscripts" };
+        std::set<std::string_view> contentDedupe{ "builtin.omwscripts" };
         for (const auto& contentFile : content)
         {
             if (!contentDedupe.insert(contentFile).second)
@@ -111,13 +109,12 @@ namespace
             }
         }
 
-        for (auto& file : content)
+        for (const std::string& file : content)
         {
             engine.addContentFile(file);
         }
 
-        StringsVector groundcover = variables["groundcover"].as<StringsVector>();
-        for (auto& file : groundcover)
+        for (const std::string& file : variables["groundcover"].as<StringsVector>())
         {
             engine.addGroundcoverFile(file);
         }
@@ -202,7 +199,9 @@ namespace
 
         osg::setNotifyHandler(new OSGLogHandler());
         Files::ConfigurationManager cfgMgr;
+        MWRender::PlayedHost host(cfgMgr);
         std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr);
+        engine->setHost(host);
 
         engine->setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
 

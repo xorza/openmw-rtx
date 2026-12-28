@@ -21,7 +21,7 @@
 #include <components/misc/cstringview.hpp>
 #include <components/misc/presentation.hpp>
 #include <components/misc/worldposition.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/graphicslistener.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/settings/categories.hpp>
@@ -593,24 +593,9 @@ namespace MWRender
         bool mWorldAttached = false;
     };
 
-    /// The two renderers every build holds. The game starts the ray tracer alone (`startRenderer`);
-    /// the OpenGL renderer stays, built and unstarted, so upstream's code merges as it stands.
-    enum class RendererKind
-    {
-        OpenGl,
-        RayTraced,
-    };
-
-    /// The kind as the log and a crash report name it.
-    std::string_view nameOf(RendererKind kind);
-
     /// The game window's title, which the ray tracer's frame timer writes its figures after: the fork's name, apart
     /// from an upstream OpenMW's, as the C string a window takes.
     inline constexpr Misc::CStringView sWindowTitle = "OpenMW RTX";
-
-    /// The game's own choice. A host with a renderer of its own — the harness, with its run —
-    /// makes it itself, as the engine's host (`OMW::EngineHost::createRenderer`).
-    std::unique_ptr<Renderer> createRenderer(RendererKind kind, const RendererSpec& spec);
 
     /// The window a renderer draws into, as the video settings ask for it: hidden, on the display
     /// `[Video] screen` names and in its window mode, or null with SDL's error to read. Windowed, it

@@ -10,10 +10,10 @@
 #include <osg/Vec3f>
 
 #include <components/misc/result.hpp>
-#include <components/rtx/common/rowvector.hpp>
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/slots.hpp>
-#include <components/rtx/common/steadymap.hpp>
+#include <components/rtx/containers/rowvector.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/slots.hpp>
+#include <components/rtx/containers/steadymap.hpp>
 #include <components/rtx/shaders/scene.h>
 
 #include "deformertable.hpp"
@@ -167,12 +167,12 @@ namespace Rtx
 
         /// The runs of indices meshes share (`MeshArrays::mSharedIndices`), by their digest, with how many meshes
         /// name each.
-        struct SharedIndices
+        struct HeldIndices
         {
             Run mRun;
             std::uint32_t mHolders = 0;
         };
-        SteadyMap<MeshKey, SharedIndices, MeshKeyHash> mSharedIndices;
+        SteadyMap<MeshKey, HeldIndices, MeshKeyHash> mSharedIndices;
 
         /// The shared runs a scene made with its room holds before the map grows: a ground's grid and its quad are
         /// the two the content brings, a worldspace's cell size another pair.

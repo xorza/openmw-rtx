@@ -6,7 +6,7 @@
 #include <span>
 
 #include "blockfile.hpp"
-#include "finding.hpp"
+#include "findingkind.hpp"
 
 namespace RtxTool
 {

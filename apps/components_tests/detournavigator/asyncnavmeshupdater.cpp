@@ -308,6 +308,32 @@ namespace
         EXPECT_NE(otherMesh->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
     }
 
+    TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, shouldSetProgressRangeToAbsentTilesCloserThanWaitDistance)
+    {
+        struct RecordProgressRange : UnlockOnLoad
+        {
+            std::size_t mProgressRange = 0;
+
+            void setProgressRange(std::size_t range) override { mProgressRange = range; }
+        };
+
+        mSettings.mWaitUntilMinDistanceToPlayer = 2;
+        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget);
+        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+        const std::map<TilePosition, ChangeType> changedTiles{
+            { TilePosition(0, 0), ChangeType::add },
+            { TilePosition(1, 0), ChangeType::add },
+            { TilePosition(0, 1), ChangeType::add },
+            { TilePosition(2, 0), ChangeType::add },
+            { TilePosition(1, 1), ChangeType::add },
+        };
+        RecordProgressRange listener;
+        listener.mGuard = mRecastMeshManager.makeUpdateGuard();
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
+        updater.wait(WaitConditionType::requiredTilesPresent, &listener);
+        EXPECT_EQ(listener.mProgressRange, 3);
+    }
+
     TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, repeated_post_should_lead_to_cache_hit)
     {
         mRecastMeshManager.setWorldspace(mWorldspace, nullptr);

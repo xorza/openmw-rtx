@@ -7,7 +7,7 @@
 #include <osg/Vec3f>
 
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/slots.hpp>
+#include <components/rtx/containers/slots.hpp>
 
 namespace Rtx
 {

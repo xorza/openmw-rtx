@@ -3,7 +3,7 @@
 #include <cassert>
 #include <vector>
 
-#include <components/rtx/common/scratch.hpp>
+#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/mirror/cells/read/cellreader.hpp>
 #include <components/rtx/mirror/cells/read/preparedcell.hpp>
 #include <components/rtx/mirror/cells/read/preparedgrass.hpp>

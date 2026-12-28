@@ -5,7 +5,7 @@
 
 #include <components/misc/strings/conversion.hpp>
 #include <components/rtx/common/error.hpp>
-#include <components/rtx/frame/upscale.hpp>
+#include <components/rtx/options/upscale.hpp>
 #include <components/settings/parser.hpp>
 #include <components/settings/values.hpp>
 

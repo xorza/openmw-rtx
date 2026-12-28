@@ -11,8 +11,8 @@
 #include <osg/Vec3f>
 #include <osg/ref_ptr>
 
-#include <components/rtx/common/runs.hpp>
-#include <components/rtx/common/scratch.hpp>
+#include <components/rtx/containers/runs.hpp>
+#include <components/rtx/containers/scratch.hpp>
 #include <components/rtx/image/alpharange.hpp>
 #include <components/rtx/scene/material.hpp>
 #include <components/rtx/scene/mesh.hpp>

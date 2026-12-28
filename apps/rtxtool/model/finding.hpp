@@ -22,28 +22,6 @@
 
 namespace RtxTool
 {
-    /// What a kind is called on the line (`--fail-on`) and in the report.
-    std::string_view findingName(FindingKind kind);
-
-    /// The kind called `name`, or nothing.
-    std::optional<FindingKind> findingNamed(std::string_view name);
-
-    /// Whether `kind` fails the run on its own.
-    bool isFault(FindingKind kind);
-
-    /// Which of its meetings a finding of a kind is placed at.
-    enum class FindingPlaced : std::uint8_t
-    {
-        /// The first: a fault or a line of the log, met where it began.
-        First,
-
-        /// The worst, by its figure: a hitch or a leg's slow frames, stood at again where it cost most.
-        Worst,
-    };
-
-    /// Where a finding of `kind` is placed.
-    FindingPlaced placedOf(FindingKind kind);
-
     /// The sky a finding was met under, as it crossed from one weather to the next.
     struct FindingSky
     {

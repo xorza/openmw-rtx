@@ -13,7 +13,7 @@
 #include <components/rtx/world/fognoise.hpp>
 #include <components/rtx/world/wavespectrum.hpp>
 #include <components/rtxvulkan/device/memory/buffer.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
 
 #include "fogvolume.hpp"
 #include "ripplepass.hpp"

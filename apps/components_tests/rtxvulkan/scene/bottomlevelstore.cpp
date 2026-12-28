@@ -14,28 +14,28 @@
 #include <apps/components_tests/rtx/support/geometry.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/harness.hpp>
 #include <apps/components_tests/rtxvulkan/support/device/scenestander.hpp>
+#include <components/rtx/common/align.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/slotledger.hpp>
+#include <components/rtx/containers/slotledger.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/framezone.hpp>
-#include <components/rtx/renderer/residencydevice.hpp>
-#include <components/rtx/renderer/residencyop.hpp>
+#include <components/rtx/residency/residencydevice.hpp>
+#include <components/rtx/residency/residencyop.hpp>
 #include <components/rtx/scene/mesh.hpp>
 #include <components/rtx/scene/scenedesc.hpp>
 #include <components/rtx/scene/sceneidentities.hpp>
 #include <components/rtx/shaders/scene.h>
-#include <components/rtxvulkan/device/commands.hpp>
+#include <components/rtxvulkan/device/bringup/physicaldevice.hpp>
 #include <components/rtxvulkan/device/device.hpp>
-#include <components/rtxvulkan/device/gputimer.hpp>
-#include <components/rtxvulkan/device/memory/batch.hpp>
-#include <components/rtxvulkan/device/memory/blockrun.hpp>
+#include <components/rtxvulkan/device/diagnostics/gputimer.hpp>
 #include <components/rtxvulkan/device/memory/bufferusage.hpp>
-#include <components/rtxvulkan/device/memory/contentarena.hpp>
-#include <components/rtxvulkan/device/memory/frameslots.hpp>
 #include <components/rtxvulkan/device/memory/memory.hpp>
-#include <components/rtxvulkan/device/memory/slottable.hpp>
-#include <components/rtxvulkan/device/memory/uploads.hpp>
-#include <components/rtxvulkan/device/physicaldevice.hpp>
+#include <components/rtxvulkan/device/queue/batch.hpp>
+#include <components/rtxvulkan/device/queue/blockrun.hpp>
+#include <components/rtxvulkan/device/queue/commands.hpp>
+#include <components/rtxvulkan/device/queue/frameslots.hpp>
+#include <components/rtxvulkan/device/queue/slottable.hpp>
+#include <components/rtxvulkan/device/queue/uploads.hpp>
 #include <components/rtxvulkan/scene/bottomlevelstore.hpp>
 
 namespace Rtx
@@ -76,9 +76,12 @@ namespace Rtx
             struct Staged
             {
                 explicit Staged(const Device& device)
-                    : mPoses(device, 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
-                    , mPositions(device, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
-                    , mIndices(device, Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
+                    : mPoses(
+                          device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
+                    , mPositions(
+                          device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
+                    , mIndices(
+                          device.getMakers(), Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
                 {
                 }
 
@@ -103,8 +106,8 @@ namespace Rtx
 
             void TearDown() override
             {
-                getDevice().waitIdle();
-                getDevice().collectIdle();
+                getDevice().getPool().waitIdle();
+                getDevice().getPool().collectIdle();
                 for (const BlockIndex block : mBlocks)
                     mArena->releaseBlock(block);
                 mBlocks.clear();
@@ -211,7 +214,8 @@ namespace Rtx
             /// where the device cannot write timestamps (`timestamps`).
             std::vector<FrameZone> zonesOf(BottomLevelStore& store, std::span<const ResidencyOp> ops)
             {
-                GpuTimer timer(getDevice(), true);
+                GpuTimer timer(
+                    getDevice().getGraveyard(), getDevice().getZoneCounters(), getDevice().getFaults(), true);
                 timer.beginFrame();
                 {
                     Batch batch(getPool());
@@ -227,7 +231,7 @@ namespace Rtx
             }
 
             /// Whether a hand-over's zones are read at all: `zonesOf` answers none where they are not.
-            bool timestamps() { return getDevice().getPhysicalDevice().getTimestampBits() > 0; }
+            bool timestamps() { return getDevice().getLogical().getPhysicalDevice().getTimestampBits() > 0; }
 
             /// Each mesh of `meshes` built.
             std::vector<ResidencyOp> builds(std::span<const MeshIndex> meshes)
@@ -256,10 +260,12 @@ namespace Rtx
             constexpr VkBuildAccelerationStructureFlagsKHR every
                 = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
                 | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_DATA_ACCESS_BIT_KHR;
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Still),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
-            EXPECT_EQ(BottomLevelStore::buildFlagsOf(StructureMotion::Refit),
-                every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
+            const VkAccelerationStructureGeometryKHR geometry = describeTriangles(MeshRange{}, 0, 0);
+            const auto flagsOf
+                = [&](const StructureMotion motion) { return describeBottomLevelBuild(geometry, motion).flags; };
+            EXPECT_EQ(
+                flagsOf(StructureMotion::Still), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_COMPACTION_BIT_KHR);
+            EXPECT_EQ(flagsOf(StructureMotion::Refit), every | VK_BUILD_ACCELERATION_STRUCTURE_ALLOW_UPDATE_BIT_KHR);
         }
 
         /// **A still structure is built loose where it is handed, answered tight, and copied tight where the copy is
@@ -480,7 +486,7 @@ namespace Rtx
             EXPECT_EQ(store.pickRebuild(std::span(bodies.data(), 1), 3), sNoRow) << "a body rebuilt twice at once";
             EXPECT_EQ(store.pickRebuild({}, 4), sNoRow);
 
-            const VkDeviceSize alignment = getDevice().getPhysicalDevice().getStructureScratchAlignment();
+            const VkDeviceSize alignment = getDevice().getLogical().getPhysicalDevice().getStructureScratchAlignment();
             VkDeviceSize updates = 0;
             VkDeviceSize rebuild = 0;
             for (const MeshIndex body : bodies)

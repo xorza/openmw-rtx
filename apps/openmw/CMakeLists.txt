@@ -1,6 +1,6 @@
 # The game: everything but `main` in `openmw-lib`, which the harness and the tests link as the game links
-# it. The renderer seam, `MWRender::Renderer`, sits in `mwrender/`, the rasterizer beside it and the ray
-# tracer in `mwrender/rtx/`.
+# it. The renderer seam, `MWRender::Renderer`, sits in `mwrender/`, the rasterizer beside it; the ray tracer
+# behind it is a library of its own over this one, `mwrender/rtx/`.
 #
 # **Objects, not an archive** (GN's `source_set`): under MSVC's link-time code generation each object carries
 # its intermediate code, and the archive came to 3.6 GB of the 4 GB `lib.exe` writes (LNK1248). Each of the
@@ -639,7 +639,6 @@ target_sources(
         mwrender/bulletdebugdraw.cpp
         mwrender/camera.cpp
         mwrender/characterpreview.cpp
-        mwrender/createrenderer.cpp
         mwrender/creatureanimation.cpp
         mwrender/distortion.cpp
         mwrender/effectmanager.cpp
@@ -679,36 +678,6 @@ target_sources(
         mwrender/ripples.cpp
         mwrender/ripplesimulation.cpp
         mwrender/rotatecontroller.cpp
-        mwrender/rtx/classmasks.cpp
-        mwrender/rtx/contentmodels.cpp
-        mwrender/rtx/contentpipeline.cpp
-        mwrender/rtx/debugwalk.cpp
-        mwrender/rtx/framereader.cpp
-        mwrender/rtx/headersources.cpp
-        mwrender/rtx/keptsources.cpp
-        mwrender/rtx/frameledger.cpp
-        mwrender/rtx/frametimer.cpp
-        mwrender/rtx/rtxbackend.cpp
-        mwrender/rtx/rtxrenderer.cpp
-        mwrender/rtx/rtxrun.cpp
-        mwrender/rtx/standwait.cpp
-        mwrender/rtx/rtxsettings.cpp
-        mwrender/rtx/rtxstart.cpp
-        mwrender/rtx/rtxsupport.cpp
-        mwrender/rtx/rtxwindow.cpp
-        mwrender/rtx/screenwait.cpp
-        mwrender/rtx/skyreader.cpp
-        mwrender/rtx/tracedground.cpp
-        mwrender/rtx/tracedgroundcover.cpp
-        mwrender/rtx/tracedoverlay.cpp
-        mwrender/rtx/tracedterrain.cpp
-        mwrender/rtx/traceclocks.cpp
-        mwrender/rtx/tracedview.cpp
-        mwrender/rtx/scenecontent.cpp
-        mwrender/rtx/storepreparation.cpp
-        mwrender/rtx/vfsstamps.cpp
-        mwrender/rtx/viewqueue.cpp
-        mwrender/rtx/worldmirror.cpp
         mwrender/sceneframe.cpp
         mwrender/screenshotmanager.cpp
         mwrender/simulationfacts.cpp
@@ -785,40 +754,6 @@ target_sources(
                 mwrender/ripples.hpp
                 mwrender/ripplesimulation.hpp
                 mwrender/rotatecontroller.hpp
-                mwrender/rtx/classmasks.hpp
-                mwrender/rtx/contentmodels.hpp
-                mwrender/rtx/contentpipeline.hpp
-                mwrender/rtx/debugwalk.hpp
-                mwrender/rtx/framereader.hpp
-                mwrender/rtx/framereport.hpp
-                mwrender/rtx/frameledger.hpp
-                mwrender/rtx/frametimer.hpp
-                mwrender/rtx/headersources.hpp
-                mwrender/rtx/keptsources.hpp
-                mwrender/rtx/mirrorknobs.hpp
-                mwrender/rtx/pendingpaints.hpp
-                mwrender/rtx/rtxbackend.hpp
-                mwrender/rtx/rtxrenderer.hpp
-                mwrender/rtx/rtxrun.hpp
-                mwrender/rtx/standwait.hpp
-                mwrender/rtx/rtxsettings.hpp
-                mwrender/rtx/rtxstart.hpp
-                mwrender/rtx/rtxsupport.hpp
-                mwrender/rtx/rtxwindow.hpp
-                mwrender/rtx/screenwait.hpp
-                mwrender/rtx/skyreader.hpp
-                mwrender/rtx/tracedground.hpp
-                mwrender/rtx/tracedgroundcover.hpp
-                mwrender/rtx/tracedoverlay.hpp
-                mwrender/rtx/tracedterrain.hpp
-                mwrender/rtx/traceclocks.hpp
-                mwrender/rtx/tracedview.hpp
-                mwrender/rtx/scenecontent.hpp
-                mwrender/rtx/storepreparation.hpp
-                mwrender/rtx/vfsstamps.hpp
-                mwrender/rtx/viewqueue.hpp
-                mwrender/rtx/viewschedule.hpp
-                mwrender/rtx/worldmirror.hpp
                 mwrender/sceneframe.hpp
                 mwrender/screenshotmanager.hpp
                 mwrender/searules.hpp
@@ -1072,10 +1007,21 @@ target_link_libraries(
         osg-ffmpeg-videoplayer
         oics
         openmw-components
-        openmw-rtx-vulkan
-        openmw-myguirtx
+        openmw-sky
+        openmw-rtx-options
         Threads::Threads
 )
+# Nothing of the ray tracer but the choices the settings window offers.
+openmw_rtx_record_library(
+    openmw-lib
+    apps/openmw
+    openmw-components
+    openmw-sky
+    openmw-rtx-options
+)
+
+add_subdirectory(mwrender/rtx)
+
 add_executable(openmw main.cpp)
 target_sources(openmw PRIVATE FILE_SET HEADERS FILES entry.hpp)
 if(WIN32)
@@ -1086,7 +1032,12 @@ if(WIN32)
             "${PROJECT_SOURCE_DIR}/files/windows/openmw.rc"
     )
 endif()
-target_link_libraries(openmw PRIVATE openmw-lib)
+target_link_libraries(
+    openmw
+    PRIVATE
+        openmw-lib
+        openmw-rtx-game
+)
 # `osgAnimation::MatrixLinearSampler`'s dynamic casts work under Clang only with the executable's
 # symbols exported; whether the failure is the standard's behaviour is unclear.
 if(CMAKE_CXX_COMPILER_ID STREQUAL Clang)
