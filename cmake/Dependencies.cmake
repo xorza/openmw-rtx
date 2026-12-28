@@ -41,6 +41,12 @@ block(SCOPE_FOR VARIABLES PROPAGATE CRASHPAD_SOURCE_DIR)
     set(SDL_SHARED OFF)
     set(SDL_STATIC ON)
     FetchContent_MakeAvailable(SDL3)
+    # SDL opens libudev and closes it, and an older one (AlmaLinux 8's) keeps its pools for the life of the process:
+    # unloaded, it leaves the leak check nothing that holds them, and no library to name in `cmake/leaks.supp`. Linked,
+    # it stays.
+    if(OPENMW_SANITIZER STREQUAL "address")
+        add_link_options(-ludev)
+    endif()
 
     # Recast at the commit pinned here on every system, built in, and never a system's: the navigator's
     # tiles are its output, and `NavMeshTileStore::sTileVersion` keys them by it, which a distribution's

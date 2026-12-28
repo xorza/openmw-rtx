@@ -299,6 +299,20 @@ class CompilerEnvironmentTest(unittest.TestCase):
             deps.compiler_environment(windows)
         self.assertEqual(windows, {"PATH": "C:\\Windows"})
 
+    def test_linux_names_the_pinned_symbolizer_to_every_sanitizer_and_windows_names_none(self):
+        pinned = Path("/deps/llvm-0123456789abcdef")
+        with mock.patch.object(deps, "llvm", return_value=pinned):
+            with mock.patch.object(deps, "WINDOWS", False):
+                named = {"PATH": "/usr/bin"}
+                deps.symbolizer_environment(named)
+            with mock.patch.object(deps, "WINDOWS", True):
+                windows = {"PATH": "C:\\Windows"}
+                deps.symbolizer_environment(windows)
+        symbolizer = str(pinned / "bin" / "llvm-symbolizer")
+        self.assertEqual(named, {"PATH": "/usr/bin", "ASAN_SYMBOLIZER_PATH": symbolizer,
+                                 "TSAN_SYMBOLIZER_PATH": symbolizer, "UBSAN_SYMBOLIZER_PATH": symbolizer})
+        self.assertEqual(windows, {"PATH": "C:\\Windows"})
+
 
 class CachedToolsTest(unittest.TestCase):
     def test_ci_keeps_each_pinned_tool_and_windows_loader_on_windows_alone_and_prune_keeps_them_all(self):

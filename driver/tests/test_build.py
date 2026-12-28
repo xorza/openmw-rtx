@@ -361,6 +361,7 @@ class EnvironmentTest(unittest.TestCase):
         with (mock.patch.dict(os.environ, {**flags, "HOME": "/home/desk"}),
               mock.patch.object(build, "WINDOWS", False),
               mock.patch.object(build.deps, "compiler_environment"),
+              mock.patch.object(build.deps, "symbolizer_environment"),
               mock.patch.object(build.deps, "vulkan_environment"),
               mock.patch.object(build.deps, "cmake_environment")):
             env = build.Build("debug").env

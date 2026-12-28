@@ -205,6 +205,7 @@ class Build:
             else:
                 env = dict(os.environ)
                 deps.compiler_environment(env)
+                deps.symbolizer_environment(env)
             deps.vulkan_environment(env)
             deps.cmake_environment(env)
             for name in ENVIRONMENT_FLAGS:

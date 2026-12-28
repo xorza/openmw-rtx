@@ -417,6 +417,19 @@ def compiler_environment(env: dict[str, str]) -> None:
     env["CXX"] = str(clang / "clang++")
 
 
+# What each sanitizer's runtime reads its symbolizer's path from.
+SYMBOLIZER_PATHS = ("ASAN_SYMBOLIZER_PATH", "TSAN_SYMBOLIZER_PATH", "UBSAN_SYMBOLIZER_PATH")
+
+
+def symbolizer_environment(env: dict[str, str]) -> None:
+    """**The sanitizers' symbolizer the pinned Clang's on Linux**: where a system has none, a report names no
+    function, and a suppression of one matches nothing."""
+    if WINDOWS:
+        return
+    for name in SYMBOLIZER_PATHS:
+        env[name] = str(llvm() / "bin" / "llvm-symbolizer")
+
+
 def cmake_environment(env: dict[str, str]) -> None:
     """The pinned CMake first on the PATH, so the bare `cmake` and `ctest` are its own, and the pinned Ninja named
     in `OMW_NINJA`, which the presets hand CMake, so a directory configured with another is configured again."""
