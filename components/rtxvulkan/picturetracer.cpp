@@ -187,7 +187,16 @@ namespace Rtx
 
                     assert(layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
                         && "a texture lent in another layout than a copy takes");
-                    mTarget.copyTo(commands, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, into, layout, extent);
+                    const VkOffset3D bounds{ static_cast<std::int32_t>(extent.width),
+                        static_cast<std::int32_t>(extent.height), 1 };
+                    const VkImageBlit blit{
+                        .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+                        .srcOffsets = { { 0, 0, 0 }, bounds },
+                        .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
+                        .dstOffsets = { { 0, 0, 0 }, bounds },
+                    };
+                    vkCmdBlitImage(commands, mTarget.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                        into.getHandle(), layout, 1, &blit, VK_FILTER_NEAREST);
                 });
 
             if (options.mReadBack)

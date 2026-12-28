@@ -106,6 +106,9 @@ namespace Rtx
         /// Nothing for a picture inside the interface, which is a diagram: measured off nothing,
         /// mapped with no glare, spread by no lens, and not timed.
         std::optional<FrameLook> mFrame{};
+        bool mHdr = false;
+        float mPaperWhiteNits = 203.0f;
+        float mPeakNits = 1000.0f;
     };
 
     /// What comes after the trace and the upscaler: the puffs over the picture, the lens, the eye,

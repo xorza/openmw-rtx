@@ -87,8 +87,8 @@ namespace Rtx
         mPrepared = true;
     }
 
-    void GuiDrawer::record(
-        const VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter)
+    void GuiDrawer::record(const VkCommandBuffer commands, const Image& picture, const Image& shown,
+        const ImageUse& shownAfter, const bool isHdr, const float paperWhiteNits)
     {
         assert(mPrepared && "an interface recorded that was never prepared");
         const Slot& slot = mSlots.at(mSlot);
@@ -98,7 +98,7 @@ namespace Rtx
         picture.addTransition(drawing, PresentTarget::sResting, Use::sFragmentGeneralSample);
         shown.addTransition(drawing, Use::sUndefined, Use::sColourAttachment);
         drawing.flush();
-        mPass.record(commands, shown, slot.mVertices.get(), mDraws);
+        mPass.record(commands, shown, slot.mVertices.get(), mDraws, isHdr, paperWhiteNits);
 
         Barriers rested(commands);
         picture.addTransition(rested, Use::sFragmentGeneralSample, PresentTarget::sResting);
@@ -110,9 +110,11 @@ namespace Rtx
 
     void GuiDrawer::present(Presenter& presenter, const Image& picture, const Image& shown)
     {
-        // **Left where the blit reads it**, so the draw's last barrier is the one the blit needs.
-        const bool presented = presenter.present(shown, Use::sBlitRead,
-            [&](const VkCommandBuffer commands) { record(commands, picture, shown, Use::sBlitRead); });
+        const bool hdr = presenter.isHdr();
+        const float paperWhiteNits = presenter.getPaperWhiteNits();
+        const bool presented = presenter.present(shown, Use::sBlitRead, [&](const VkCommandBuffer commands) {
+            record(commands, picture, shown, Use::sBlitRead, hdr, paperWhiteNits);
+        });
         if (!presented)
             submit(picture, shown);
     }
@@ -120,7 +122,7 @@ namespace Rtx
     void GuiDrawer::submit(const Image& picture, const Image& shown)
     {
         Recording recording = mDevice.getPool().begin(mSlots.at(mSlot).mCommands[0]);
-        record(recording.get(), picture, shown, PresentTarget::sResting);
+        record(recording.get(), picture, shown, PresentTarget::sResting, false);
         std::move(recording).submit();
     }
 }

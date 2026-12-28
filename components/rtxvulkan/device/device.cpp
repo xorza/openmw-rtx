@@ -90,7 +90,12 @@ namespace Rtx
         // headless: one fact, stated where the instance was made, and read here rather than said
         // to the device a second time.
         if (instance.hasExtension(VK_KHR_SURFACE_EXTENSION_NAME))
+        {
             extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+            if (std::ranges::any_of(mPhysicalDevice.getOfferedExtensions(),
+                    [](const std::string& ext) { return ext == VK_EXT_HDR_METADATA_EXTENSION_NAME; }))
+                extensions.push_back(VK_EXT_HDR_METADATA_EXTENSION_NAME);
+        }
 
         // **An option is taken whole or not at all**: where the device offers every extension of it, has
         // the feature it is no use without, and every extension it needs is the instance's. Its feature

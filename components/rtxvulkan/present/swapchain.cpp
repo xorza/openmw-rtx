@@ -10,6 +10,14 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#ifdef _WIN32
+#undef NOGDI
+#include <dxgi1_6.h>
+#include <windows.h>
+#include <wrl/client.h>
+#pragma comment(lib, "dxgi.lib")
+#endif
+#include <volk.h>
 
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashnote.hpp>
@@ -54,11 +62,17 @@ namespace Rtx
         /// other by its numbers.
         std::string describeFormat(const VkSurfaceFormatKHR format)
         {
-            const std::string space = format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR
-                ? std::string("sRGB")
+            const std::string space = format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR ? std::string("sRGB")
+                : format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT ? std::string("HDR10 Rec.2020 PQ")
+                : format.colorSpace == VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT
+                ? std::string("scRGB linear HDR")
                 : "colour space " + std::to_string(static_cast<std::int32_t>(format.colorSpace));
             switch (format.format)
             {
+                case VK_FORMAT_A2B10G10R10_UNORM_PACK32:
+                    return "A2B10G10R10_UNORM_PACK32 in " + space;
+                case VK_FORMAT_R16G16B16A16_SFLOAT:
+                    return "R16G16B16A16_SFLOAT in " + space;
                 case VK_FORMAT_B8G8R8A8_UNORM:
                     return "B8G8R8A8_UNORM in " + space;
                 case VK_FORMAT_R8G8B8A8_UNORM:
@@ -84,22 +98,112 @@ namespace Rtx
         }
     }
 
-    VkSurfaceFormatKHR chooseSurfaceFormat(const std::span<const VkSurfaceFormatKHR> formats)
+    float querySdrWhiteLevelNits(const LUID adapterLuid, const UINT32 sourceId)
+    {
+#ifdef _WIN32
+        DISPLAYCONFIG_SDR_WHITE_LEVEL whiteLevel{};
+        whiteLevel.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
+        whiteLevel.header.size = sizeof(whiteLevel);
+        whiteLevel.header.adapterId = adapterLuid;
+        whiteLevel.header.id = sourceId;
+
+        if (DisplayConfigGetDeviceInfo(&whiteLevel.header) == ERROR_SUCCESS && whiteLevel.SDRWhiteLevel > 0)
+        {
+            const float nits = (static_cast<float>(whiteLevel.SDRWhiteLevel) / 1000.0f) * 80.0f;
+            return std::clamp(nits, 80.0f, 400.0f);
+        }
+#else
+        (void)adapterLuid;
+        (void)sourceId;
+#endif
+        return 203.0f;
+    }
+
+    HdrCapabilities queryWindowsHdr()
+    {
+        HdrCapabilities result{};
+#ifdef _WIN32
+        Microsoft::WRL::ComPtr<IDXGIFactory1> factory;
+        if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(&factory))))
+            return result;
+
+        Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter;
+        for (UINT a = 0; factory->EnumAdapters1(a, &adapter) != DXGI_ERROR_NOT_FOUND; ++a)
+        {
+            Microsoft::WRL::ComPtr<IDXGIOutput> output;
+            for (UINT o = 0; adapter->EnumOutputs(o, &output) != DXGI_ERROR_NOT_FOUND; ++o)
+            {
+                Microsoft::WRL::ComPtr<IDXGIOutput6> output6;
+                if (SUCCEEDED(output.As(&output6)))
+                {
+                    DXGI_OUTPUT_DESC1 desc{};
+                    if (SUCCEEDED(output6->GetDesc1(&desc))
+                        && desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020)
+                    {
+                        result.mSupported = true;
+                        result.mPeakNits = desc.MaxLuminance >= 300.0f ? desc.MaxLuminance : 1000.0f;
+
+                        UINT32 pathCount = 0;
+                        UINT32 modeCount = 0;
+                        if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &pathCount, &modeCount) == ERROR_SUCCESS)
+                        {
+                            std::vector<DISPLAYCONFIG_PATH_INFO> paths(pathCount);
+                            std::vector<DISPLAYCONFIG_MODE_INFO> modes(modeCount);
+                            if (QueryDisplayConfig(
+                                    QDC_ONLY_ACTIVE_PATHS, &pathCount, paths.data(), &modeCount, modes.data(), nullptr)
+                                == ERROR_SUCCESS)
+                            {
+                                for (UINT32 i = 0; i < pathCount; ++i)
+                                {
+                                    DISPLAYCONFIG_SOURCE_DEVICE_NAME sourceName{};
+                                    sourceName.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+                                    sourceName.header.size = sizeof(sourceName);
+                                    sourceName.header.adapterId = paths[i].sourceInfo.adapterId;
+                                    sourceName.header.id = paths[i].sourceInfo.id;
+                                    if (DisplayConfigGetDeviceInfo(&sourceName.header) == ERROR_SUCCESS
+                                        && std::wstring_view(sourceName.viewGdiDeviceName) == desc.DeviceName)
+                                    {
+                                        result.mPaperWhiteNits = querySdrWhiteLevelNits(
+                                            paths[i].sourceInfo.adapterId, paths[i].sourceInfo.id);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        return result;
+                    }
+                }
+            }
+        }
+#endif
+        return result;
+    }
+
+    VkSurfaceFormatKHR chooseSurfaceFormat(const std::span<const VkSurfaceFormatKHR> formats, const bool hdrSupported)
     {
         if (formats.empty())
             throw Unsupported("the surface offers no formats");
 
-        // A plain unsigned-normalised format, because an sRGB target would encode an image `TonePass`
-        // has already encoded. In the sRGB colour space, the one the curve encodes for: the same
-        // format is offered again in HDR10's or a linear one, which would show it as something else.
+        if (hdrSupported)
+        {
+            for (const VkSurfaceFormatKHR& format : formats)
+                if (format.format == VK_FORMAT_A2B10G10R10_UNORM_PACK32
+                    && format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT)
+                    return format;
+        }
+
         for (const VkSurfaceFormatKHR& format : formats)
             if ((format.format == VK_FORMAT_B8G8R8A8_UNORM || format.format == VK_FORMAT_R8G8B8A8_UNORM)
                 && format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
                 return format;
 
-        Log(Debug::Warning) << "This surface offers no unsigned-normalised format in sRGB, so the blit that "
-                               "fills it will encode an image that is already display-referred.";
+        Log(Debug::Warning) << "This surface offers no preferred format, using the first available.";
         return formats.front();
+    }
+
+    VkSurfaceFormatKHR chooseSurfaceFormat(const std::span<const VkSurfaceFormatKHR> formats)
+    {
+        return chooseSurfaceFormat(formats, queryWindowsHdr().mSupported);
     }
 
     VkPresentModeKHR presentModeFor(const std::span<const VkPresentModeKHR> modes, const VerticalSync mode)
@@ -212,10 +316,31 @@ namespace Rtx
             return vkGetSwapchainImagesKHR(mDevice.getHandle(), mHandle.get(), count, into);
         });
 
+        if (mFormat.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT && vkSetHdrMetadataEXT != nullptr)
+        {
+            const VkSwapchainKHR swapchainHandle = mHandle.get();
+            const VkHdrMetadataEXT metadata{
+                .sType = VK_STRUCTURE_TYPE_HDR_METADATA_EXT,
+                .pNext = nullptr,
+                .displayPrimaryRed = { 0.708f, 0.292f },
+                .displayPrimaryGreen = { 0.170f, 0.797f },
+                .displayPrimaryBlue = { 0.131f, 0.046f },
+                .whitePoint = { 0.3127f, 0.3290f },
+                .maxLuminance = mHdr.mPeakNits,
+                .minLuminance = 0.0001f,
+                .maxContentLightLevel = mHdr.mPeakNits,
+                .maxFrameAverageLightLevel = mHdr.mPaperWhiteNits,
+            };
+            vkSetHdrMetadataEXT(mDevice.getHandle(), 1, &swapchainHandle, &metadata);
+        }
+
         // **A line a swapchain**, so a log that ends in a present names the one it was made on.
         Log(Debug::Info) << std::format("Swapchain, {}: {}x{}, {} images, {}, {}, present fences {}, present wait {}",
             why, mExtent.width, mExtent.height, mImages.size(), describeFormat(mFormat), nameOf(mPresentMode),
             mDevice.hasPresentFences() ? "on" : "off", mDevice.hasPresentWait() ? "on" : "off");
+        if (isHdr())
+            Log(Debug::Info) << std::format("Swapchain HDR metadata: paper white {:.0f} nits, peak {:.0f} nits",
+                mHdr.mPaperWhiteNits, mHdr.mPeakNits);
         return true;
     }
 
@@ -226,7 +351,8 @@ namespace Rtx
         std::optional<std::vector<VkPresentModeKHR>> modes = mSurface.getPresentModes(physical);
         if (!formats.has_value() || !modes.has_value())
             return false;
-        mFormat = chooseSurfaceFormat(*formats);
+        mHdr = queryWindowsHdr();
+        mFormat = chooseSurfaceFormat(*formats, mHdr.mSupported);
         mPresentModes = std::move(*modes);
         mPresentMode = presentModeFor(mPresentModes, mVerticalSync);
         return true;

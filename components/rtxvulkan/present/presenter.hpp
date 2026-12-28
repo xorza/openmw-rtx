@@ -74,6 +74,10 @@ namespace Rtx
             if (mFit != Fit::Lost)
                 mSwapchain.awaitLatency();
         }
+        bool isHdr() const { return mSwapchain.isHdr(); }
+
+        float getPaperWhiteNits() const { return mSwapchain.getPaperWhiteNits(); }
+        float getPeakNits() const { return mSwapchain.getPeakNits(); }
 
         /// Whether the swapchain has to be remade to show `extent`, or the surface with it where the
         /// window system lost it. Split from `rebuild` because a rebuild frees the command buffers a

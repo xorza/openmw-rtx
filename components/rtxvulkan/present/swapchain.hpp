@@ -82,6 +82,13 @@ namespace Rtx
     /// The images the window presents, and the two calls that hand them back and forth. The
     /// renderer renders into an image of its own and blits, because the format a surface offers is
     /// not one a compute shader may store to.
+    struct HdrCapabilities
+    {
+        bool mSupported = false;
+        float mPaperWhiteNits = 203.0f;
+        float mPeakNits = 1000.0f;
+    };
+
     class Swapchain
     {
     public:
@@ -132,6 +139,9 @@ namespace Rtx
         VkExtent2D getExtent() const { return mExtent; }
         VkImage getImage(std::uint32_t index) const { return mImages[index]; }
         std::uint32_t getImageCount() const { return static_cast<std::uint32_t>(mImages.size()); }
+        bool isHdr() const { return mFormat.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT; }
+        float getPaperWhiteNits() const { return mHdr.mPaperWhiteNits; }
+        float getPeakNits() const { return mHdr.mPeakNits; }
 
     private:
         /// False where the surface is lost.
@@ -146,6 +156,7 @@ namespace Rtx
         /// surface goes before the device's graveyard does.
         Immediate<VkSwapchainKHR, vkDestroySwapchainKHR> mHandle;
         VkSurfaceFormatKHR mFormat{};
+        HdrCapabilities mHdr{};
         VkPresentModeKHR mPresentMode = VK_PRESENT_MODE_FIFO_KHR;
 
         /// What the surface offers, asked once a surface, so that `setVerticalSync` asks it

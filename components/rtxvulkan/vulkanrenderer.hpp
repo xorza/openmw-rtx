@@ -181,6 +181,10 @@ namespace Rtx
         /// with the renderer whatever the mode, and `createTargets` makes its images where a mode
         /// upscales and lets them go where it does not.
         bool upscaling() const { return upscales(mProfile.mUpscale); }
+        bool isHdr() const;
+
+        float paperWhiteNits() const;
+        float peakNits() const;
 
         // Declaration order is destruction order reversed, and everything below the device is built
         // on it.

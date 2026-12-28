@@ -34,16 +34,16 @@ namespace Rtx::Shaders
 
 /// What the curve writes the picture as: bytes a display understands. `PresentTarget` makes its
 /// image in it.
-#define TONE_TARGET_FORMAT STORAGE_RGBA8
+#define TONE_TARGET_FORMAT STORAGE_RGBA16F
 
 /// What a summed frame's picture is written as beside it (`PresentTarget::beginPicture`): a mean of many
 /// frames falls between the levels a byte holds, and rounded to one it carries half a level of
 /// error into every measure taken against it.
-#define TONE_DEEP_FORMAT STORAGE_RGBA16
+#define TONE_DEEP_FORMAT STORAGE_RGBA16F
 
     /// One step of the store, `TONE_TARGET_FORMAT`'s: what `ToneConstants::mDitherStep` is when the
     /// frame dithers.
-    const float TONE_DITHER_STEP = 1.0f / 255.0f;
+    const float TONE_DITHER_STEP = 0.0f;
 
     /// Threads along each edge of the tone pass's workgroup.
     const uint TONE_WORKGROUP = 8;
@@ -163,13 +163,15 @@ namespace Rtx::Shaders
 
         /// Nothing: what rounds the block up to the eight its addresses align it to, named so that both
         /// compilers see the same size.
-        uint mPadding RTX_ZERO;
+        uint mHdr RTX_ZERO;
+        float mPaperWhiteNits RTX_ZERO;
+        float mPeakNits RTX_ZERO;
     };
 
     // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that
     // reads them are different compilers.
 #ifdef RTX_HOST
-    static_assert(sizeof(ToneConstants) == 208, "ToneConstants must be scalar-packed on every side");
+    static_assert(sizeof(ToneConstants) == 216, "ToneConstants must be scalar-packed on every side");
 #endif
 
 #ifdef RTX_HOST

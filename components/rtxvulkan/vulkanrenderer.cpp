@@ -877,6 +877,21 @@ namespace Rtx
         mDescriber.holdAir(air);
     }
 
+    bool VulkanRenderer::isHdr() const
+    {
+        return mPresenter != nullptr && mPresenter->isHdr();
+    }
+
+    float VulkanRenderer::paperWhiteNits() const
+    {
+        return mPresenter != nullptr ? mPresenter->getPaperWhiteNits() : 203.0f;
+    }
+
+    float VulkanRenderer::peakNits() const
+    {
+        return mPresenter != nullptr ? mPresenter->getPeakNits() : 1000.0f;
+    }
+
     void VulkanRenderer::traceFrame(
         const Shaders::VisibilityConstants& camera, const FrameOptions& options, const WorldOptions& described)
     {
@@ -1071,6 +1086,10 @@ namespace Rtx
                     .mUploads = uploads,
                     .mTimer = timer,
                 },
+                .mHdr = isHdr(),
+                .mPaperWhiteNits = paperWhiteNits(),
+                .mPeakNits = peakNits(),
+
             });
 
         // The picture as the curve left it and before the interface.
@@ -1156,7 +1175,85 @@ namespace Rtx
         assert(mTarget.isOpen());
 
         const Image& picture = mTarget.getPicture();
-        pixels.resize(picture.getReadBytes());
+        const std::size_t rawBytes = picture.getReadBytes();
+        const Rtx::FrameExtents extents = getExtents();
+        if (rawBytes == std::size_t{ extents.mOutputWidth } * extents.mOutputHeight * 8)
+        {
+            std::vector<std::uint16_t> halfs(rawBytes / sizeof(std::uint16_t));
+            picture.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(halfs)));
+
+            const auto halfToFloat = [](std::uint16_t h) noexcept -> float {
+                const std::uint32_t sign = (static_cast<std::uint32_t>(h & 0x8000u)) << 16;
+                std::uint32_t exp = (h >> 10) & 0x1Fu;
+                std::uint32_t mant = h & 0x03FFu;
+                std::uint32_t bits = 0;
+                if (exp == 0)
+                {
+                    if (mant != 0)
+                    {
+                        exp = 1;
+                        while ((mant & 0x0400u) == 0)
+                        {
+                            mant <<= 1;
+                            --exp;
+                        }
+                        mant &= 0x03FFu;
+                        bits = sign | ((exp + 112u) << 23) | (mant << 13);
+                    }
+                    else
+                    {
+                        bits = sign;
+                    }
+                }
+                else if (exp == 31)
+                {
+                    bits = sign | 0x7F800000u | (mant << 13);
+                }
+                else
+                {
+                    bits = sign | ((exp + 112u) << 23) | (mant << 13);
+                }
+                float out = 0.0f;
+                std::memcpy(&out, &bits, sizeof(float));
+                return out;
+            };
+
+            const bool hdr = isHdr();
+            const auto toSrgbByte = [hdr](float c) noexcept -> std::uint8_t {
+                c = std::max(c, 0.0f);
+                if (!hdr)
+                    return static_cast<std::uint8_t>(std::lround(std::clamp(c, 0.0f, 1.0f) * 255.0f));
+                // Smoothly compress HDR highlights (> 0.80) into SDR [0, 1] so save thumbnails & F12 screenshots retain
+                // detail
+                if (c > 0.80f)
+                {
+                    const float over = c - 0.80f;
+                    c = 0.80f + 0.20f * (over / (over + 0.20f));
+                }
+                const float srgb = c <= 0.0031308f ? (12.92f * c) : (1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f);
+                return static_cast<std::uint8_t>(std::lround(std::clamp(srgb, 0.0f, 1.0f) * 255.0f));
+            };
+
+            const float invPaperWhite = isHdr() ? (80.0f / paperWhiteNits()) : 1.0f;
+            const std::size_t pixelCount = halfs.size() / 4;
+            pixels.resize(pixelCount * 4);
+
+            for (std::size_t i = 0; i < pixelCount; ++i)
+            {
+                const float r = halfToFloat(halfs[i * 4 + 0]) * invPaperWhite;
+                const float g = halfToFloat(halfs[i * 4 + 1]) * invPaperWhite;
+                const float b = halfToFloat(halfs[i * 4 + 2]) * invPaperWhite;
+                const float a = std::clamp(halfToFloat(halfs[i * 4 + 3]), 0.0f, 1.0f);
+
+                pixels[i * 4 + 0] = toSrgbByte(r);
+                pixels[i * 4 + 1] = toSrgbByte(g);
+                pixels[i * 4 + 2] = toSrgbByte(b);
+                pixels[i * 4 + 3] = static_cast<std::uint8_t>(std::lround(a * 255.0f));
+            }
+            return;
+        }
+
+        pixels.resize(rawBytes);
         picture.read(VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
     }
 

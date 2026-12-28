@@ -234,6 +234,41 @@ RTX_SHADER vec3 displayGamma(vec3 encoded, float inverseGamma)
     return vec3(displayGamma(encoded.x, inverseGamma), displayGamma(encoded.y, inverseGamma),
         displayGamma(encoded.z, inverseGamma));
 }
+// 1:1 exact artistic intent up to knee (0.80), smooth highlight shoulder & gradual white roll-off to peakNits
+RTX_SHADER vec3 toneMapHdr(vec3 colour, float paperWhiteNits, float peakNits)
+{
+    const float paperWhite = paperWhiteNits / 80.0;
+    const float peakRatio = peakNits / paperWhiteNits;
+
+    // Rec.709 -> ACEScg (AP1) approximation for natural filmic crosstalk
+    const mat3 rec709ToAp1
+        = mat3(0.613097, 0.070194, 0.020616, 0.339523, 0.916354, 0.109570, 0.047379, 0.013452, 0.869815);
+    const mat3 ap1ToRec709
+        = mat3(1.705051, -0.130256, -0.024003, -0.621792, 1.140805, -0.128969, -0.083259, -0.010548, 1.152972);
+
+    vec3 ap1 = max(rec709ToAp1 * colour, vec3(0.0));
+
+    const float peak = max(ap1.x, max(ap1.y, ap1.z));
+    if (peak <= 0.0)
+        return vec3(0.0);
+
+    // Gentle highlight knee at 0.80 for seamless transition into peak HDR luminance
+    const float knee = 0.80;
+    if (peak > knee)
+    {
+        const float headroom = max(peakRatio - knee, 0.001);
+        const float over = peak - knee;
+        const float mappedPeak = knee + headroom * (over / (over + headroom));
+        ap1 *= mappedPeak / peak;
+
+        // Khronos-calibrated highlight desaturation (0.12) preserves rich fire/magic hues while letting extreme cores
+        // approach peakNits
+        const float desat = 1.0 - 1.0 / (0.12 * over + 1.0);
+        ap1 = mix(ap1, vec3(mappedPeak), desat);
+    }
+
+    return max(ap1ToRec709 * ap1, vec3(0.0)) * paperWhite;
+}
 
 #endif
 

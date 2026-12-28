@@ -203,8 +203,11 @@ namespace Rtx
             share = &mSunGlare.getShare();
         }
 
-        const Shaders::ToneConstants constants = toneFor(what.mSampled, look, inputs.mSprites,
+        Shaders::ToneConstants constants = toneFor(what.mSampled, look, inputs.mSprites,
             inputs.mSubject.mScene.getTextureTexels(), mInputs.getBlueNoise(), what.mExtent.width, what.mExtent.height);
+        constants.mHdr = what.mHdr ? 1u : 0u;
+        constants.mPaperWhiteNits = what.mPaperWhiteNits;
+        constants.mPeakNits = what.mPeakNits;
         const auto toneInto = [&](const Image& target, const Shaders::ToneConstants& into) {
             mTone.record(commands,
                 Tone{
