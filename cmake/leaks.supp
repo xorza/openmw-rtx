@@ -1,0 +1,11 @@
+# What the leak check of the asan flavour's tests leaves out (`cmake/Tests.cmake`): what a library keeps for the life
+# of the process, and a leak of the tree's own only while `.notes/ISSUES.md` holds it.
+
+# The patterns the system's fontconfig parses its configuration into.
+leak:libfontconfig.so
+# The messages libdbus keeps to use again, which SDL shuts down only when a hint asks (`SDL_DBus_Quit`).
+leak:libdbus-1.so
+# Qt's font engines and FreeType library, which go with the `QApplication` the tests never take apart
+# (`Graphite::offscreenApplication`).
+leak:QFont
+leak:qt_getFreetypeData

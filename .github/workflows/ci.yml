@@ -241,14 +241,14 @@ jobs:
         run: python omw debug exec cmake --install . --prefix "$RUNNER_TEMP/install"
 
       - name: Integration tests
-        # Over the null backend in SDL's offscreen window: no device and no display. A pass takes a
-        # minute.
-        if: matrix.flavour == 'debug' && runner.os == 'Linux'
-        timeout-minutes: 10
+        # Over the null backend in SDL's offscreen window: no device and no display. The game itself runs under
+        # AddressSanitizer here alone, as in upstream's pipeline. A pass takes a minute, and a few under the sanitizer.
+        if: runner.os == 'Linux' && (matrix.flavour == 'debug' || matrix.flavour == 'asan')
+        timeout-minutes: 20
         env:
           OPENMW_RTX_BACKEND: "null"
           SDL_VIDEO_DRIVER: offscreen
-        run: python omw debug integration
+        run: python omw "$FLAVOUR" integration
 
       - name: Logs
         if: failure()

@@ -17,6 +17,13 @@ block(SCOPE_FOR VARIABLES PROPAGATE CRASHPAD_SOURCE_DIR)
         string(APPEND CMAKE_CXX_FLAGS " -w")
     endif()
     set(CMAKE_COMPILE_WARNING_AS_ERROR OFF)
+    # Its undefined behaviour likewise, which the tree cannot fix: SDL 3.4.20 copies no display modes from a null
+    # pointer, and UndefinedBehaviorSanitizer ended the game there. AddressSanitizer stays on in it. Among the
+    # configuration's flags, which come after the language's own and hold the `-fsanitize` this takes back.
+    if(OPENMW_SANITIZER STREQUAL "address")
+        string(APPEND CMAKE_C_FLAGS_RELWITHDEBINFO " -fno-sanitize=undefined")
+        string(APPEND CMAKE_CXX_FLAGS_RELWITHDEBINFO " -fno-sanitize=undefined")
+    endif()
 
     # SDL3, the pinned release built static, so a package carries it inside the binaries. Ahead of the
     # tree's own definitions, which are not SDL's: Windows's `NOGDI` and `NOMB` take out what SDL's video

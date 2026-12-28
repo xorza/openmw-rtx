@@ -97,6 +97,11 @@ else()
             -Wcast-qual
             -Wconversion
             -Wimplicit-fallthrough
+            # A view, a reference or a field that outlives the local it names, followed through the variables between,
+            # which `-Wall`'s `-Wdangling` does not. Rejected: the rest of `-Wlifetime-safety`, which takes every
+            # `push_back` into a parameter for an invalidated reference (243 findings) and warns of a pointer kept to
+            # what a `unique_ptr` then moves (47).
+            $<$<COMPILE_LANGUAGE:CXX>:-Wlifetime-safety-permissive>
             $<$<COMPILE_LANGUAGE:CXX>:-Wsuggest-override>
             $<$<COMPILE_LANGUAGE:CXX>:-Wzero-as-null-pointer-constant>
             -Wno-potentially-evaluated-expression

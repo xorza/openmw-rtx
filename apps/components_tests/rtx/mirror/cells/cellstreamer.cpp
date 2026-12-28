@@ -298,6 +298,9 @@ namespace Rtx::Testing
 
             WorldAround mAround;
 
+            /// What a test grows, for `mGroundcover` to name.
+            FewPlants mPlants;
+
             /// The world's groundcover, which `start` hands the world: none unless a test grows some.
             GroundcoverSource* mGroundcover = nullptr;
 
@@ -2167,8 +2170,7 @@ namespace Rtx::Testing
                 .mModel = "fern.nif",
                 .mRefNum = ESM::RefNum{ 1, 0 },
                 .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 400.0f) } };
-            FewPlants plants;
-            plants.mGrown = {
+            mPlants.mGrown = {
                 { .mCell = osg::Vec2i(0, 0),
                     .mPosition = osg::Vec3f(0.25f * sCellSize, 0.25f * sCellSize, 100.0f),
                     .mIndex = 1 },
@@ -2182,7 +2184,7 @@ namespace Rtx::Testing
                     .mPosition = osg::Vec3f(6.5f * sCellSize, 0.5f * sCellSize, 500.0f),
                     .mIndex = 4 },
             };
-            mGroundcover = &plants;
+            mGroundcover = &mPlants;
             mAround.mGroundcoverReach = 2.0f * sCellSize;
             start();
 
@@ -2220,7 +2222,7 @@ namespace Rtx::Testing
 
             // A room stands none of it and keeps it held, on the walk that comes in and on the next, and the land's
             // first walk back stands all of it again with nothing read.
-            const std::size_t read = plants.mCollected.load();
+            const std::size_t read = mPlants.mCollected.load();
             const std::size_t grown = mRing.getHeldGrassCount();
             mAround.mExterior = false;
             for (std::int32_t indoors = 0; indoors < 2; ++indoors)
@@ -2234,7 +2236,7 @@ namespace Rtx::Testing
             mAround.mExterior = true;
             EXPECT_EQ(walk(mWalked++).mGroundcover, 3u);
             EXPECT_EQ(lifted(), (std::vector<float>{ 105.0f, 205.0f, 305.0f, 405.0f }));
-            EXPECT_EQ(plants.mCollected.load(), read) << "a cell of grass read again on the way out";
+            EXPECT_EQ(mPlants.mCollected.load(), read) << "a cell of grass read again on the way out";
 
             // Ten cells east, past every plant: the grass goes with its cells, and the band there
             // holds cells of none.
@@ -2262,12 +2264,11 @@ namespace Rtx::Testing
                 .mModel = "fern.nif",
                 .mRefNum = ESM::RefNum{ 1, 0 },
                 .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 400.0f) } };
-            FewPlants plants;
-            plants.mLampLit = false;
-            plants.mGrown = { { .mCell = osg::Vec2i(0, 0),
+            mPlants.mLampLit = false;
+            mPlants.mGrown = { { .mCell = osg::Vec2i(0, 0),
                 .mPosition = osg::Vec3f(0.5f * sCellSize, 0.5f * sCellSize, 100.0f),
                 .mIndex = 1 } };
-            mGroundcover = &plants;
+            mGroundcover = &mPlants;
             mAround.mGroundcoverReach = 2.0f * sCellSize;
             start();
             ASSERT_EQ(fill().mGroundcover, 1u);

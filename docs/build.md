@@ -32,7 +32,17 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
   finds it for the one program it links, so a library's function that another program runs fails the build.
 - **A build is of a Git clone**, which names the dependency set and the version.
 - **A sanitizer over the whole build**, warnings still errors; `address` adds UndefinedBehaviorSanitizer, which recovers
-  from nothing, so a finding ends the run.
+  from nothing, so a finding ends the run. The fetched libraries go without the latter, as without their warnings: what
+  it finds there is theirs, and SDL's copy of nothing from a null pointer ended the game.
+- **Uninitialised memory is filled, not tracked**: the asan flavour gives the stack and the heap a pattern
+  (`-ftrivial-auto-var-init`, `max_malloc_fill_size`), so a read of it fails a test whose result it reaches. Refused:
+  MemorySanitizer, which needs [all of a program's code](https://clang.llvm.org/docs/MemorySanitizer.html)
+  instrumented, so libc++, a second dependency set, and a compiler cache CI has no room for; Valgrind in CI, until a
+  read the pattern hides is met.
+- **The game runs under AddressSanitizer in CI**, through the integration tests on the asan leg, as in upstream's
+  pipeline.
+- **Leaks are checked where no device is opened**, since a driver holds heaps for the life of the process; what a
+  library keeps is listed in `cmake/leaks.supp`, and a leak of the tree's own only while the issue log holds it.
 - **Under ThreadSanitizer a program answers a `pthread_` function asked of the C library by handle**
   (`components/platform/tsanlookuplinux.cpp`): NVIDIA's driver asks for `pthread_create` through `dlvsym`, past the
   interceptor, and its first thread died ([LLVM issue 165104](https://github.com/llvm/llvm-project/issues/165104)).

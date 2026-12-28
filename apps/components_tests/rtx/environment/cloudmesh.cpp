@@ -259,7 +259,8 @@ namespace Rtx
         /// A mesh with nothing in it hangs nothing, rather than dividing by what it did not say.
         TEST(RtxCloudShellTest, aMeshThatSaysNothingHangsNoLayer)
         {
-            EXPECT_EQ(readCloudShell(*new osg::Group).mTiles, osg::Vec2f());
+            const osg::ref_ptr<osg::Group> empty = new osg::Group;
+            EXPECT_EQ(readCloudShell(*empty).mTiles, osg::Vec2f());
 
             osg::ref_ptr<osg::Geometry> bare = new osg::Geometry;
             bare->setVertexArray(new osg::Vec3Array);

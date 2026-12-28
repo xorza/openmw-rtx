@@ -1,5 +1,6 @@
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -10,6 +11,7 @@
 #include <boost/program_options/errors.hpp>
 #include <boost/program_options/options_description.hpp>
 #include <boost/program_options/parsers.hpp>
+#include <boost/program_options/value_semantic.hpp>
 #include <boost/program_options/variables_map.hpp>
 
 #include <apps/rtxtool/instruments/numberof.hpp>
@@ -39,6 +41,12 @@ namespace RtxTool
             {
                 return refused.what();
             }
+        }
+
+        /// What the help prints for `semantic`, which it takes, as an option's description does.
+        std::string nameOf(const bpo::value_semantic* semantic)
+        {
+            return std::unique_ptr<const bpo::value_semantic>(semantic)->name();
         }
 
         /// The whole text or nothing: a value somebody typed for one field is the number and nothing
@@ -79,19 +87,19 @@ namespace RtxTool
             EXPECT_NE(readOne(number(anyNumber<std::uint32_t>()), "-1", count), "");
             EXPECT_NE(readOne(number(anyNumber<std::uint32_t>()), "1.5", count), "");
 
-            EXPECT_EQ(number(between(0.0f, 1.0f))->name(), "0..1");
-            EXPECT_EQ(number(atLeast(0.0f, true))->name(), ">0");
-            EXPECT_EQ(number(atLeast(0.0f))->name(), ">=0");
-            EXPECT_EQ(number(between(0.0f, 24.0f, true))->name(), "0..<24");
-            EXPECT_EQ(number(anyNumber<float>())->name(), "number");
+            EXPECT_EQ(nameOf(number(between(0.0f, 1.0f))), "0..1");
+            EXPECT_EQ(nameOf(number(atLeast(0.0f, true))), ">0");
+            EXPECT_EQ(nameOf(number(atLeast(0.0f))), ">=0");
+            EXPECT_EQ(nameOf(number(between(0.0f, 24.0f, true))), "0..<24");
+            EXPECT_EQ(nameOf(number(anyNumber<float>())), "number");
 
             // An open end at the type's own limit is a bound all the same: `--frames` stops one short
             // of the count that means a window, and said "number" where it refused one.
             const std::uint32_t most = std::numeric_limits<std::uint32_t>::max();
-            EXPECT_EQ(number(between(0u, most, true))->name(), "<4294967295");
+            EXPECT_EQ(nameOf(number(between(0u, most, true))), "<4294967295");
             EXPECT_EQ(readOne(number(between(0u, most, true)), "4294967295", count),
                 "the argument ('4294967295') for option '--x' is not a number <4294967295");
-            EXPECT_EQ(number(between(0.0f, 1.0f))->default_value(0.5f)->name(), "0..1 (=0.5)")
+            EXPECT_EQ(nameOf(number(between(0.0f, 1.0f))->default_value(0.5f)), "0..1 (=0.5)")
                 << "and the default beside it, as Boost prints one";
         }
     }

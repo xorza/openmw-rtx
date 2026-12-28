@@ -40,8 +40,9 @@ namespace MWWorld
         class EmptyTerrain final : public Terrain::World
         {
         public:
-            explicit EmptyTerrain(osg::Group* parent)
-                : World(parent, new Rtx::Testing::FakeLand, 0, ESM::Cell::sDefaultWorldspaceId)
+            /// `land` outlives the terrain, whose base owns none.
+            EmptyTerrain(osg::Group* parent, Rtx::Testing::FakeLand& land)
+                : World(parent, &land, 0, ESM::Cell::sDefaultWorldspaceId)
             {
             }
 
@@ -63,7 +64,8 @@ namespace MWWorld
             const VFS::Manager vfs;
             Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
             const osg::ref_ptr<osg::Group> root = new osg::Group;
-            EmptyTerrain terrain(root);
+            Rtx::Testing::FakeLand land;
+            EmptyTerrain terrain(root, land);
             CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
             preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
 
@@ -128,7 +130,8 @@ namespace MWWorld
             const VFS::Manager vfs;
             Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
             const osg::ref_ptr<osg::Group> root = new osg::Group;
-            EmptyTerrain terrain(root);
+            Rtx::Testing::FakeLand land;
+            EmptyTerrain terrain(root, land);
             CellPreloader preloader(&resources, nullptr, &terrain, nullptr, nullptr);
             preloader.setWorkQueue(std::make_shared<SceneUtil::WorkQueue>(1));
             preloader.setExpiryDelay(5.0);

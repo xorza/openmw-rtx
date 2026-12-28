@@ -91,6 +91,8 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - `./omw release test` before a release, on Linux and on Windows, each on a machine with a card. The gate and CI
   build the release flavour's programs and none of its tests, and CI has no device: a test that reads what the
   flavour changes has passed in the debug flavour and failed here.
+- `./omw asan test` before a release, on Linux on a machine with a card: CI's asan leg has no device, so the backend's
+  host code runs under a sanitizer nowhere else.
 
 **Checking a rendering change** — through the harness at the places in `files/rtx/views.cfg` and the suites in
 `files/rtx/benches.cfg`, never by opening the game window; `view` is for what only a window shows.
