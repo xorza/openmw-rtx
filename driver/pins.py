@@ -28,17 +28,17 @@ class PublishedSet:
 # The clang-format every desk and CI formats with (`deps.clang_format`), by system: the PyPI wheels
 # built from LLVM's release, about 2 MB each, where LLVM's own packages carry it inside 0.9 to 1.9 GB.
 # The digests are PyPI's. Exact, since a point release moves the layout too.
-CLANG_FORMAT_VERSION = "23.1.5"
+CLANG_FORMAT_VERSION = "23.1.8"
 CLANG_FORMAT = {
     "linux": Pin(
-        "https://files.pythonhosted.org/packages/0e/cc/06adcfb7dfaea4d2c1929202021d4afcdc26915dc75fc0c72d63855da553/"
+        "https://files.pythonhosted.org/packages/1f/59/7b2f54f5ea4a46f6b89d9d514070202b5b75a7f7ca4c3da29376c1545bc3/"
         f"clang_format-{CLANG_FORMAT_VERSION}-py2.py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-        "d97ce49911ba8c89ef3f3c0735a9c7818e4780ab4812c67d1c5fcd829d16ae52",
+        "c19d177badee30701cdfc7d943102a806bf8455bd5061efda2082f68752ef843",
     ),
     "windows": Pin(
-        "https://files.pythonhosted.org/packages/7b/67/b91fb3483ca5cdb468fa5e72d836736de5ec29154cc3f58718de6192bc12/"
+        "https://files.pythonhosted.org/packages/8a/e1/810fcf95de967f8c47a9bdbc0f40193da8f18682d330a4f808f9e6d7c177/"
         f"clang_format-{CLANG_FORMAT_VERSION}-py2.py3-none-win_amd64.whl",
-        "18a4a1a698dd52ed4e288c97d99e93910f8f9d0128b266f65021ecf39c85d034",
+        "3d78c191de383c77c5e43d7405e15a2851220a1e2b99fb8626033612556d35f7",
     ),
 }
 
@@ -289,10 +289,10 @@ NINJA = {
 # on Debian 10 so it runs on AlmaLinux 8's glibc 2.28, where LLVM's own Linux release asks a newer one. The digest is
 # the one kernel.org signs in `sha256sums.asc` beside it. The set's clang-tidy port is built from the same release
 # (`vcpkg/ports/clang-tidy`), which a test holds to this version.
-LLVM_VERSION = "23.1.5"
+LLVM_VERSION = "23.1.8"
 LLVM = Pin(
     f"https://www.kernel.org/pub/tools/llvm/files/llvm-{LLVM_VERSION}-x86_64.tar.xz",
-    "b69433120ad62420d789f601c58a5472873c724be088c99a70b72fd30ca4af3c",
+    "ef4a96c6c9efecfd76c628c7a49c2c46190a1f00446520afb6a2fb975059a9fd",
 )
 
 # Breakpad's two tools, by name and system: `dump_syms` turns a release's debug information into the

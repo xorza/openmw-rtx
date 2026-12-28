@@ -1,5 +1,5 @@
-# What the leak check of the asan flavour's tests leaves out (`cmake/Tests.cmake`): what a library keeps for the life
-# of the process, and a leak of the tree's own only while `.notes/ISSUES.md` holds it.
+# What the leak check of the asan flavour's tests leaves out (`cmake/Tests.cmake`, `driver/integration.py`): what a
+# library keeps for the life of the process, and a leak of the tree's own only while `.notes/ISSUES.md` holds it.
 
 # The patterns the system's fontconfig parses its configuration into.
 leak:libfontconfig.so

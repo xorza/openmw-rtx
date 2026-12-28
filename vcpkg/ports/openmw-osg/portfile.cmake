@@ -14,7 +14,11 @@ vcpkg_from_github(
     REF e568aace1e62de021df9955c62429cbe55516fd3
     SHA512 3bac08eec41549e81dca176bf28c796dad488c25ea4c9a005f211db884c78468f3efd1823d716e4b54c4555cc32ff1d621317659edfdaa21c3cb5c4f5e8cca15
     HEAD_REF 3.6
-    PATCHES ${PATCHES}
+    PATCHES
+        # The Collada reader borrows geometry out of a copy it makes of a mesh, for a skin and for each morph target,
+        # and never freed the copy.
+        free-collada-geometry-copies.patch
+        ${PATCHES}
 )
 
 file(
