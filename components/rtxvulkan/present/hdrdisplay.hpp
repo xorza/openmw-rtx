@@ -49,6 +49,6 @@ namespace Rtx
     std::optional<HdrDisplay> hdrDisplayOf(const HdrReport& report, NitScale scale);
 
     /// The display `window` stands on now, or nothing where it takes no HDR. Cheap enough for every frame: the
-    /// answers are properties SDL keeps up to date as the window moves and as the system's settings change.
+    /// answers are properties SDL keeps, on Windows not over a move to another display (`docs/architecture.md`, HDR).
     std::optional<HdrDisplay> readHdrDisplay(SDL_Window* window);
 }

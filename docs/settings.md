@@ -55,7 +55,8 @@ Whether the picture is shown in HDR10 where the window's display takes it. Lamps
 white up to the display's own peak; the interface and everything under white stand as in SDR. It needs HDR switched on in
 the system: Windows' display settings, or a Wayland desktop's. X11 has none. The checkbox under Options > Video is greyed
 out where the display the window stands on shows no HDR, and the setting waits for one that does. Brightness is the
-system's own SDR brightness control. Screenshots are SDR.
+system's own SDR brightness control. Screenshots are SDR. On Windows, start the game again after moving its window to
+another display or changing that brightness: until then it shows the picture for the old one.
 
 ### indirect lighting
 
