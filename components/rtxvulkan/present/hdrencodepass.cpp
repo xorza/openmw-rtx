@@ -1,7 +1,6 @@
 #include "hdrencodepass.hpp"
 
 #include <array>
-#include <span>
 
 #include <volk.h>
 
@@ -20,19 +19,10 @@ namespace Rtx
         constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::HDR_ENCODE_BINDINGS> sBindings{
             computeBinding(Shaders::HDR_ENCODE_BIND_SHOWN, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE),
         };
-
-        Buffer uploadTile(const Device& device)
-        {
-            Batch upload(device.getPool());
-            Buffer tile = uploadBuffer(upload, std::span<const float>(sBlueNoise),
-                VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "hdr dither");
-            upload.flush();
-            return tile;
-        }
     }
 
     HdrEncodePass::HdrEncodePass(const Device& device)
-        : mBlueNoise(uploadTile(device))
+        : mBlueNoise(uploadTable(device.getPool(), sBlueNoise, "hdr dither"))
         , mLayout(computeLayout<Shaders::HdrEncodeConstants>(device, sBindings))
         , mPipeline(device, { .mLayout = mLayout, .mModule = "hdrencode.comp.spv", .mName = "hdr encode" })
     {

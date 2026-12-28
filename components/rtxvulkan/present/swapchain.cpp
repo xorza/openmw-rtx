@@ -50,6 +50,11 @@ namespace Rtx
             return VK_PRESENT_MODE_FIFO_KHR;
         }
 
+        bool sameFormat(const VkSurfaceFormatKHR& left, const VkSurfaceFormatKHR& right)
+        {
+            return left.format == right.format && left.colorSpace == right.colorSpace;
+        }
+
         std::string describeSpace(const VkColorSpaceKHR space)
         {
             switch (space)
@@ -117,9 +122,8 @@ namespace Rtx
 
     bool offersHdr10(const std::span<const VkSurfaceFormatKHR> formats)
     {
-        return std::ranges::any_of(formats, [](const VkSurfaceFormatKHR& format) {
-            return format.format == sHdr10Format.format && format.colorSpace == sHdr10Format.colorSpace;
-        });
+        return std::ranges::any_of(
+            formats, [](const VkSurfaceFormatKHR& format) { return sameFormat(format, sHdr10Format); });
     }
 
     VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display)
@@ -266,18 +270,17 @@ namespace Rtx
             = mSurface.getPresentModes(mDevice.getLogical().getPhysicalDevice().getHandle());
         if (!modes.has_value() || !refreshFormats())
             return false;
-        mFormat = formatForHdr();
+        chooseFormat();
         mPresentModes = std::move(*modes);
         mPresentMode = presentModeFor(mPresentModes, mVerticalSync);
         return true;
     }
 
-    VkSurfaceFormatKHR Swapchain::formatForHdr()
+    void Swapchain::chooseFormat()
     {
-        if (mHdr.has_value() && offersHdr())
-            return sHdr10Format;
-        mHdr.reset();
-        return chooseSurfaceFormat(mFormats);
+        if (!offersHdr())
+            mHdr.reset();
+        mFormat = mHdr.has_value() ? sHdr10Format : chooseSurfaceFormat(mFormats);
     }
 
     void Swapchain::describeHdr() const
@@ -302,16 +305,14 @@ namespace Rtx
 
     bool Swapchain::setHdr(const std::optional<HdrDisplay>& display)
     {
+        const VkSurfaceFormatKHR before = mFormat;
         mHdr = display;
-        const VkSurfaceFormatKHR wanted = formatForHdr();
-        if (wanted.format == mFormat.format && wanted.colorSpace == mFormat.colorSpace)
-        {
-            describeHdr();
-            return false;
-        }
+        chooseFormat();
+        if (!sameFormat(mFormat, before))
+            return true;
 
-        mFormat = wanted;
-        return true;
+        describeHdr();
+        return false;
     }
 
     void Swapchain::release()

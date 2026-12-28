@@ -211,6 +211,14 @@ namespace Rtx
         return result;
     }
 
+    Buffer uploadTable(CommandPool& pool, const std::span<const float> values, const std::string_view name)
+    {
+        Batch batch(pool);
+        Buffer table = uploadBuffer(batch, values, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name);
+        batch.flush();
+        return table;
+    }
+
     void uploadImage(Batch& batch, Image& image, std::span<const std::byte> bytes, std::span<VkBufferImageCopy> regions)
     {
         const StagingRun staged = batch.stage(bytes, StagedFor::Image);

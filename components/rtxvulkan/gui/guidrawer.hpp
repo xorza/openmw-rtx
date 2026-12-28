@@ -75,8 +75,7 @@ namespace Rtx
 
         const Device& mDevice;
 
-        /// What `drawInto` was last told, and the pass made for it.
-        VkFormat mFormat = VK_FORMAT_UNDEFINED;
+        /// Made for what `drawInto` was last told.
         std::optional<GuiPass> mPass;
         GuiTextures mTextures;
 

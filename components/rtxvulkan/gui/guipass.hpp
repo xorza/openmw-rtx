@@ -45,6 +45,8 @@ namespace Rtx
         /// @param target what is drawn into is made in, `PresentTarget::formatOf` its range.
         GuiPass(const Device& device, VkFormat target);
 
+        VkFormat getTargetFormat() const { return mTarget; }
+
         /// @param target what to draw, in `VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL` and made with
         ///        `VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT`, which is asserted. Not loaded: the first
         ///        draw is the picture, `Blend::None` over the whole of it.
@@ -59,6 +61,8 @@ namespace Rtx
         GuiPass(const Device& device, VkFormat target, ShaderCode&& code);
 
         const GraphicsPipeline<NoConstants>& pipelineFor(const GuiDraw& draw) const;
+
+        VkFormat mTarget;
 
         /// Five, because a blend mode is baked into a pipeline: over or added, of a straight texture
         /// or a premultiplied one, and the picture under all of them, which replaces. The

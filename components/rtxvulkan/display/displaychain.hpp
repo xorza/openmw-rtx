@@ -186,9 +186,8 @@ namespace Rtx
         SunGlarePass mSunGlare;
         TonePass mTone;
 
-        /// The debug modes' lines and triangles, over the picture and under the interface, and the
-        /// format of the target they were made for.
-        VkFormat mLinesOver = VK_FORMAT_UNDEFINED;
+        /// The debug modes' lines and triangles, over the picture and under the interface, made
+        /// for the target `resize` was last told.
         std::optional<LinePass> mLines;
 
         /// Set by `loseEye` and each spent by the next record that eases its history.

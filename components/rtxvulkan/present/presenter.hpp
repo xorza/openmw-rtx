@@ -183,9 +183,9 @@ namespace Rtx
         /// Asks SDL for the window's display, and the surface what it takes where that changed.
         void readDisplay();
 
-        /// Makes the rewrite's pass for a swapchain in HDR10, where the device already stands idle, so no frame
-        /// waits for it.
-        void readyHdrEncode();
+        /// Makes what the swapchain as it now stands is presented through: `makeImageSync`'s, and the rewrite's pass
+        /// for the first in HDR10, here where the device stands idle, so no frame waits for it.
+        void readySwapchain();
 
         const Device& mDevice;
         SDL_Window* mWindow;
@@ -193,7 +193,7 @@ namespace Rtx
         /// The display the window stands on where it shows HDR, whatever is asked of it.
         std::optional<HdrDisplay> mDisplay;
 
-        /// Made with the first swapchain in HDR10 (`readyHdrEncode`) and kept.
+        /// Made with the first swapchain in HDR10 (`readySwapchain`) and kept.
         std::optional<HdrEncodePass> mHdrEncode;
 
         /// How many frames were rewritten for the display, which turns their dither.

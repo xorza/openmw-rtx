@@ -47,11 +47,15 @@ namespace Rtx
         /// @param target what the picture drawn over is made in, `PresentTarget::formatOf` its range.
         LinePass(const Device& device, VkFormat target);
 
+        VkFormat getTargetFormat() const { return mTarget; }
+
         void record(VkCommandBuffer commands, const Lines& what, GpuTimer* timer) const;
 
     private:
         /// The pipelines made of one read of their two files, which `code` holds until they are.
         LinePass(const Device& device, VkFormat target, ShaderCode&& code);
+
+        VkFormat mTarget;
 
         /// Two, because a topology is baked into a pipeline: the navmesh is triangles and its
         /// edges, the pathgrid its lines, the collision shapes both.

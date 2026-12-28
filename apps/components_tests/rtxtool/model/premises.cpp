@@ -202,9 +202,9 @@ namespace RtxTool
                 "history 0.125 s, history fix off, dual motion off, anti-firefly off, lamp motion off, shadow floor "
                 "0.0625, lamp candidates 4, indirect off, bounce rays 3, relief off, soft edge dither on, water "
                 "interleave off, upscaler dlss, anisotropy 16, gamma 2.20, HDR on, show albedo, exposure fixed at "
-                "1.500, "
-                "variants off, hold 8.0 ms, land 4.0 cells, viewing distance 7168, distant statics off, grass to 6144 "
-                "at density 0.5, every submit watched, walks streamed, memory budget 512.0 MiB, cache budget 256.0 "
+                "1.500, variants off, hold 8.0 ms, land 4.0 cells, viewing distance 7168, distant statics off, grass "
+                "to 6144 at density 0.5, every submit watched, walks streamed, memory budget 512.0 MiB, cache budget "
+                "256.0 "
                 "MiB, content store on, the pipelines' code written, counters read, step 0.0625 s, maps player, host "
                 "pages 25% huge");
 

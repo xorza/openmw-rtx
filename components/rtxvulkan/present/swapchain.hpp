@@ -172,8 +172,8 @@ namespace Rtx
         /// The format and the present mode, from what the surface offers; false where it is lost.
         [[nodiscard]] bool choose();
 
-        /// The format for `mHdr`, which is dropped where the surface has none for it.
-        VkSurfaceFormatKHR formatForHdr();
+        /// Sets the format `mHdr` asks of what the surface offers, and drops `mHdr` where it offers no HDR10.
+        void chooseFormat();
 
         /// Tells the images what `mHdr` shows, where the device can.
         void describeHdr() const;

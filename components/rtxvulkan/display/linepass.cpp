@@ -68,7 +68,8 @@ namespace Rtx
     }
 
     LinePass::LinePass(const Device& device, const VkFormat target, ShaderCode&& code)
-        : mLayout(graphicsLayout<Shaders::LineConstants>(device, sBindings))
+        : mTarget(target)
+        , mLayout(graphicsLayout<Shaders::LineConstants>(device, sBindings))
         , mLines(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_LINE_LIST))
         , mTriangles(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST))
     {

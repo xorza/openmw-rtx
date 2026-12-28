@@ -86,10 +86,8 @@ namespace Rtx
     void DisplayChain::resize(const std::uint32_t width, const std::uint32_t height, const VkFormat target)
     {
         mBloom.resize(width, height);
-        if (target == mLinesOver)
-            return;
-        mLines.emplace(mDevice, target);
-        mLinesOver = target;
+        if (!mLines.has_value() || mLines->getTargetFormat() != target)
+            mLines.emplace(mDevice, target);
     }
 
     void DisplayChain::beginGlare(const VkCommandBuffer commands) const

@@ -33,10 +33,8 @@ namespace Rtx
 
     void GuiDrawer::drawInto(const VkFormat format)
     {
-        if (format == mFormat)
-            return;
-        mPass.emplace(mDevice, format);
-        mFormat = format;
+        if (!mPass.has_value() || mPass->getTargetFormat() != format)
+            mPass.emplace(mDevice, format);
     }
 
     void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches)

@@ -86,7 +86,8 @@ namespace Rtx
     }
 
     GuiPass::GuiPass(const Device& device, const VkFormat target, ShaderCode&& code)
-        : mLayout(graphicsLayout<NoConstants>(device, sBindings))
+        : mTarget(target)
+        , mLayout(graphicsLayout<NoConstants>(device, sBindings))
         , mReplace(device, code, describePipeline(mLayout, target, Blend::None, AlphaForm::Straight))
         , mOver(device, code, describePipeline(mLayout, target, Blend::Over, AlphaForm::Straight))
         , mAdditive(device, code, describePipeline(mLayout, target, Blend::Additive, AlphaForm::Straight))

@@ -46,8 +46,7 @@ namespace Rtx
     {
         try
         {
-            makeImageSync();
-            readyHdrEncode();
+            readySwapchain();
         }
         catch (...)
         {
@@ -118,8 +117,9 @@ namespace Rtx
         }
     }
 
-    void Presenter::readyHdrEncode()
+    void Presenter::readySwapchain()
     {
+        makeImageSync();
         if (getHdr().has_value() && !mHdrEncode.has_value())
             mHdrEncode.emplace(mDevice);
     }
@@ -220,8 +220,7 @@ namespace Rtx
         mRemade = true;
         if (!mSwapchain.recreate(extent))
             surfaceLost();
-        makeImageSync();
-        readyHdrEncode();
+        readySwapchain();
     }
 
     void Presenter::remake(const VkExtent2D extent)
@@ -233,8 +232,7 @@ namespace Rtx
         releaseImageSync();
         if (!mSwapchain.recreate(extent))
             surfaceLost();
-        makeImageSync();
-        readyHdrEncode();
+        readySwapchain();
     }
 
     std::optional<Presenter::Taken> Presenter::take()
