@@ -231,7 +231,7 @@ namespace Rtx
 
             // **And a file whose digest does not hold**, the bytes as laid under a digest of nought.
             Misc::ByteBuffer unsealed = bytes;
-            unsealed.resize(unsealed.size() + sDigestBytes);
+            unsealed.resize(unsealed.size() + sDigestBytes, std::byte{ 0 });
             write(path, unsealed);
             EXPECT_EQ(PreparationManifest::read(path, sSignature).size(), 0u);
         }
