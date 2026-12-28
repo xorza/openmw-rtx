@@ -50,6 +50,9 @@ namespace Rtx::Testing
 
         VkExtent2D getPictureRoom() const;
 
+        /// The frame's picture as the curve wrote it, whatever its range: where `readPixels` gives SDR's bytes.
+        const Image& getPicture() const;
+
         /// Reserves the frame's room as a renderer made with `modes` as its
         /// `RunProfile::mReservedUpscales` does, from now on: for a test of a run's profile on the
         /// renderer every test shares, which hands it back empty.

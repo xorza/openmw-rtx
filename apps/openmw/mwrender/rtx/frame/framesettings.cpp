@@ -24,6 +24,7 @@ namespace MWRender
             = changed.contains({ "RTX", "distant land cells" }) || changed.contains({ "Camera", "viewing distance" });
         const bool anisotropy = changed.contains({ "General", "anisotropy" });
         const bool gamma = changed.contains({ "Video", "gamma" });
+        const bool hdr = changed.contains({ "RTX", "hdr" });
 
         if (changed.contains({ "RTX", "upscale" }) && standing != Rtx::UpscalerChoice::Off)
             mUpscale = settings.mUpscale;
@@ -31,6 +32,8 @@ namespace MWRender
             mPending.mAnisotropy = settings.mAnisotropy;
         if (gamma)
             mPending.mGamma = settings.mGamma;
+        if (hdr)
+            mPending.mHdr = settings.mHdr;
         if (indirect)
             mPending.mIndirectLighting = settings.mIndirectLighting;
         if (bounceRays)
@@ -48,6 +51,8 @@ namespace MWRender
             add(describeAnisotropy(settings.mAnisotropy));
         if (gamma)
             add(describeGamma(settings.mGamma));
+        if (hdr)
+            add(describeHdr(settings.mHdr));
         if (!changes.empty())
             Log(Debug::Info) << "Ray tracing settings changed: " << changes;
 
@@ -66,6 +71,8 @@ namespace MWRender
             renderer.setAnisotropy(*pending.mAnisotropy);
         if (pending.mGamma.has_value())
             renderer.setGamma(*pending.mGamma);
+        if (pending.mHdr.has_value())
+            renderer.setHdr(*pending.mHdr);
         if (pending.mIndirectLighting.has_value())
             renderer.setIndirectLighting(*pending.mIndirectLighting);
         if (pending.mBounceRays.has_value())

@@ -8,6 +8,11 @@
 
 struct SDL_Window;
 
+namespace Rtx::Testing
+{
+    class SurfaceProbe;
+}
+
 namespace Rtx
 {
     class Instance;
@@ -47,6 +52,8 @@ namespace Rtx
         std::optional<std::vector<VkPresentModeKHR>> getPresentModes(VkPhysicalDevice device) const;
 
     private:
+        friend class Testing::SurfaceProbe;
+
         VkInstance mInstance = VK_NULL_HANDLE;
         SDL_Window* mWindow = nullptr;
         VkSurfaceKHR mHandle = VK_NULL_HANDLE;

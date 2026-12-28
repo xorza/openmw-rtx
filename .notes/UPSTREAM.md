@@ -235,6 +235,9 @@ two Lua storage tests writing there.
 - The `[RTX]` settings pages and their translations; the settings window and the launcher offer only what the ray tracer
   honours (`RtxSupportTest`), the rasterizer's pages removed and Distant Land made Distant Objects. The keys stay in
   `settings-default.cfg`, which the rasterizer reads.
+- The HDR box in the settings window's Video tab, greyed where the window's display shows none, its row made by moving
+  the window border's up seven pixels, and `Hdr` in the six translations. The window takes the renderer whole
+  (`MWRender::Renderer::offersHdr`), as the answer changes while it is open.
 - The fork's name, OpenMW RTX, in the launcher's and the wizard's titles, their translations and the menu entry.
 - The port to SDL3, for the pixel density and display scale a fractionally scaled Wayland desktop sets:
   - `[Video] gamma` is the renderers' own, as SDL3 has no gamma ramp, and `[Video] contrast` goes with it;

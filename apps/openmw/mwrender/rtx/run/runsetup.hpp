@@ -100,6 +100,7 @@ namespace MWRender
     std::string describeReach(const Rtx::LandReach& reach);
     std::string describeAnisotropy(std::uint32_t anisotropy);
     std::string describeGamma(float gamma);
+    std::string describeHdr(bool hdr);
 
     /// `validation` raised to what the environment asks of the layers. The two finer levels are asked for by
     /// name and never on by themselves: each costs far more than the core checks, and the game has no command

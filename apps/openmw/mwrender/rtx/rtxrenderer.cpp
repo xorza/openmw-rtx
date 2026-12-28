@@ -872,6 +872,11 @@ namespace MWRender
         return mRenderer->getUpscalers();
     }
 
+    bool RtxRenderer::offersHdr() const noexcept
+    {
+        return mRenderer->offersHdr();
+    }
+
     void RtxRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed) noexcept
     {
         expectGameCall();

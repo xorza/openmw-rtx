@@ -26,7 +26,7 @@
 namespace Rtx
 {
     class Device;
-    class Image;
+    class PresentTarget;
 
     /// Where a frame's slot stands between one use and the next: nothing recorded, begun by a
     /// placement or a trace and not yet submitted, or submitted and not yet waited for. One
@@ -133,10 +133,10 @@ namespace Rtx
         /// A command buffer for one placement of `frame`, made on the frame that first needs it.
         VkCommandBuffer takePlaceCommands(FrameRecord& frame);
 
-        /// Records a copy of `target`, as the frame's passes left it, into host memory of the
+        /// Records a copy of `target`'s picture, as the frame's passes left it, into host memory of the
         /// ring's for the report that comes back with the frame — `FrameResult::mPixels`. After the
-        /// last pass that writes `target`.
-        void readPicture(FrameRecord& frame, VkCommandBuffer commands, const Image& target);
+        /// last pass that writes it.
+        void readPicture(FrameRecord& frame, VkCommandBuffer commands, const PresentTarget& target);
 
         /// Records the fold of `images` into the frame's digest, and notes `facts` for the report —
         /// `FrameResult::mDigest`, whose words are read once the frame is waited for. `sampleFrame` is the

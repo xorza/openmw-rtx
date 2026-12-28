@@ -316,7 +316,7 @@
                                 <Property key="AddItem" value="#{OMWEngine:VSyncAdaptive}"/>
                             </Widget>
                         </Widget>
-                        <Widget type="HBox" position="207 108 300 28">
+                        <Widget type="HBox" position="207 101 300 24">
                             <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top" name="WindowBorderButton">
                                 <UserString key="SettingCategory" value="Video"/>
                                 <UserString key="SettingName" value="window border"/>
@@ -324,6 +324,16 @@
                             </Widget>
                             <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 48 16" align="Left Top">
                                 <Property key="Caption" value="#{OMWEngine:WindowBorder}"/>
+                            </Widget>
+                        </Widget>
+                        <Widget type="HBox" position="207 126 300 24">
+                            <Widget type="AutoSizedButton" skin="MW_Button" position="0 0 24 24" align="Left Top" name="HdrButton">
+                                <UserString key="SettingCategory" value="RTX"/>
+                                <UserString key="SettingName" value="hdr"/>
+                                <UserString key="SettingType" value="CheckButton"/>
+                            </Widget>
+                            <Widget type="AutoSizedTextBox" skin="SandText" position="28 4 48 16" align="Left Top" name="HdrText">
+                                <Property key="Caption" value="#{OMWEngine:Hdr}"/>
                             </Widget>
                         </Widget>
                         <Widget type="TextBox" skin="NormalText" position="207 150 200 18" align="Left Top" name="InterfaceScaleText">

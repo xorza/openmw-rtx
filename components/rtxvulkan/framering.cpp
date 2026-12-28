@@ -50,8 +50,8 @@ namespace Rtx
         /// A frame's picture read back, sized by the picture.
         GrowableBuffer makePicture(const Device& device)
         {
-            return GrowableBuffer(device.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                "frame readback", GrowableBuffer::Exact{});
+            return GrowableBuffer(device.getMakers(), BufferKind::ReadBack, PresentTarget::sReadUsage, "frame readback",
+                GrowableBuffer::Exact{});
         }
 
         template <std::size_t... I>
@@ -105,7 +105,7 @@ namespace Rtx
         return frame;
     }
 
-    void FrameRing::readPicture(FrameRecord& frame, const VkCommandBuffer commands, const Image& target)
+    void FrameRing::readPicture(FrameRecord& frame, const VkCommandBuffer commands, const PresentTarget& target)
     {
         frame.mState.expect(FrameState::Begun);
         assert(!isPictureOwed(mFrame) && "a picture written over one a report not yet taken spans");
@@ -114,8 +114,7 @@ namespace Rtx
         const VkDeviceSize bytes = target.getReadBytes();
         GrowableBuffer& picture = pictureOf(mFrame);
         picture.ensure(bytes);
-        recordImageRead(
-            mDevice.getPool(), commands, target, PresentTarget::sResting, PresentTarget::sResting, picture.get());
+        target.recordRead(mDevice.getPool(), commands, picture.get());
         frame.mReadBackBytes = bytes;
     }
 

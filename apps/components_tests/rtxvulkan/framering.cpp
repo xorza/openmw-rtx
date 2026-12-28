@@ -22,6 +22,7 @@
 #include <components/rtxvulkan/device/queue/commands.hpp>
 #include <components/rtxvulkan/device/queue/frameslots.hpp>
 #include <components/rtxvulkan/framering.hpp>
+#include <components/rtxvulkan/present/presenttarget.hpp>
 
 namespace Rtx
 {
@@ -179,19 +180,14 @@ namespace Rtx
             // picture. Each channel is cleared to `byte / 255`, which the format rounds back to
             // the byte exactly.
             const auto leave = [&](FrameRecord& frame, const std::span<const std::uint8_t> bytes) {
-                const Image target(MemoryUse::Essential, device.getMakers(),
-                    ImageDescription{ .mWidth = 1,
-                        .mHeight = 1,
-                        .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
-                        .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
-                            | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-                    "test target");
+                PresentTarget target;
+                target.resize(device, VkExtent2D{ 1, 1 }, PictureRange::Sdr);
                 const VkClearColorValue colour{ .float32
                     = { static_cast<float>(bytes[0]) / 255.0f, static_cast<float>(bytes[1]) / 255.0f,
                         static_cast<float>(bytes[2]) / 255.0f, static_cast<float>(bytes[3]) / 255.0f } };
 
                 Recording world = ring.recordWorld(frame);
-                target.clear(world.get(), Use::sUndefined, colour, Use::sComputeWrite);
+                target.getPicture().clear(world.get(), Use::sUndefined, colour, PresentTarget::sResting);
                 ring.readPicture(frame, world.get(), target);
                 ring.submit(frame, std::move(world));
             };
@@ -236,16 +232,11 @@ namespace Rtx
         TEST_F(RtxFrameRingTest, aPictureIsNotWrittenOverOneAReportStillSpans)
         {
             FrameRing ring(getDevice(), Reporting::Measured);
-            const Image target(MemoryUse::Essential, getDevice().getMakers(),
-                ImageDescription{ .mWidth = 1,
-                    .mHeight = 1,
-                    .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
-                    .mUsage
-                    = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-                "test target");
+            PresentTarget target;
+            target.resize(getDevice(), VkExtent2D{ 1, 1 }, PictureRange::Sdr);
             const auto read = [&](FrameRecord& frame) {
                 Recording world = ring.recordWorld(frame);
-                target.clear(world.get(), Use::sUndefined, VkClearColorValue{}, Use::sComputeWrite);
+                target.getPicture().clear(world.get(), Use::sUndefined, VkClearColorValue{}, PresentTarget::sResting);
                 ring.readPicture(frame, world.get(), target);
                 ring.submit(frame, std::move(world));
             };

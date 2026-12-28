@@ -467,6 +467,11 @@ namespace MWRender
         /// system's adapters, which name a card this renderer may not draw on.
         virtual std::span<const Rtx::UpscalerChoice> getUpscalers() const = 0;
 
+        /// Whether `[RTX] hdr` shows anything now, which the settings window greys its box by: this renderer
+        /// presents HDR, and the display the window stands on has it on. The answer follows the window and the
+        /// system's settings from frame to frame.
+        virtual bool offersHdr() const = 0;
+
         /// Settings the player changed in the menu, as `Settings::Manager` reports them, of which
         /// the renderer is handed the ones its `support` honours.
         void processChangedSettings(const Settings::CategorySettingVector& changed);

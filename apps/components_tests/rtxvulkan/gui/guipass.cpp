@@ -26,6 +26,7 @@
 #include <components/rtxvulkan/device/queue/imageread.hpp>
 #include <components/rtxvulkan/gui/guipass.hpp>
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
+#include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/texture/texture.hpp>
 #include <components/rtxvulkan/texture/texturearrival.hpp>
 #include <components/rtxvulkan/texture/texturepasses.hpp>
@@ -48,7 +49,7 @@ namespace Rtx
             void SetUp() override
             {
                 Testing::DeviceTest::SetUp();
-                mPass = std::make_unique<GuiPass>(getDevice());
+                mPass = std::make_unique<GuiPass>(getDevice(), PresentTarget::formatOf(PictureRange::Sdr));
             }
 
             /// The pass before the base reads the layers, so what its teardown does is this test's

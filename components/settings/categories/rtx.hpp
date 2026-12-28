@@ -44,6 +44,10 @@ namespace Settings
         /// the renderer is made, because each brings its own histories and pipelines.
         SettingValue<Rtx::UpscalerChoice> mUpscaler{ mIndex, "RTX", "upscaler" };
 
+        /// Whether the picture is shown in HDR where the window's display takes it (`Rtx::RenderProfile::mHdr`):
+        /// asked, whatever the display, so a window moved to one that does follows.
+        SettingValue<bool> mHdr{ mIndex, "RTX", "hdr" };
+
         /// Whether the eye's surface traces bounces, or the record's ambient stands on it:
         /// `Rtx::SamplingSwitches::mIndirect`, handed to the renderer where it is made and again when
         /// the menu moves it, as the count below is.

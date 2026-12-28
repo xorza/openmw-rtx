@@ -767,6 +767,11 @@ namespace RtxTool
             "and white stay. Not given, `settings-default.cfg`'s `[Video] gamma`, which is one and "
             "leaves the picture as the curve wrote it, or the player's own under `view`");
 
+        option(sFramed, "hdr", bpo::value<bool>()->implicit_value(true),
+            "show the picture in HDR10 where the window's display takes it, the game's `[RTX] hdr`; a "
+            "run with no window draws in SDR whatever this says. Not given, off, so that a measured "
+            "frame is the same whatever the desktop shows, or the player's own under `view`");
+
         option(sFramed, "distant-cells", number(between(0.0f, Rtx::LandReach::sMostCells)),
             "how far out the cell ring stands ground and statics, in cells. Outside the active grid "
             "a cell's layer stack is flattened into one baked texture, so this is also how many "
@@ -1039,6 +1044,8 @@ namespace RtxTool
             frame.mDistantStatics = on("distant-statics");
         if (named("gamma"))
             frame.mGamma = real("gamma");
+        if (named("hdr"))
+            frame.mHdr = on("hdr");
         if (named("memory-budget"))
             frame.mMemoryBudget = variables["memory-budget"].as<std::uint64_t>() * 1024 * 1024;
         if (named("cache-budget"))

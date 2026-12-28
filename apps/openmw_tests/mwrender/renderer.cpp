@@ -115,6 +115,7 @@ namespace MWRender
             osg::Timer_t getStartTick() const override { return 0; }
             const RenderSupport& support() const override { return sSupport; }
             std::span<const Rtx::UpscalerChoice> getUpscalers() const override { return Rtx::offeredUpscalers(false); }
+            bool offersHdr() const override { return false; }
             std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
                 float, VFS::Path::NormalizedView, const std::filesystem::path&) override
             {

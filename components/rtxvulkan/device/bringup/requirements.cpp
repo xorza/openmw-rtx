@@ -58,6 +58,7 @@ namespace Rtx
         constexpr std::array sPresentFencesExt{ VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME };
         constexpr std::array sPresentIds{ VK_KHR_PRESENT_ID_EXTENSION_NAME };
         constexpr std::array sPresentWait{ VK_KHR_PRESENT_WAIT_EXTENSION_NAME };
+        constexpr std::array sHdrMetadata{ VK_EXT_HDR_METADATA_EXTENSION_NAME };
         constexpr std::array sCheckpoints{ VK_NV_DEVICE_DIAGNOSTIC_CHECKPOINTS_EXTENSION_NAME };
         constexpr std::array sBufferMarkers{ VK_AMD_BUFFER_MARKER_EXTENSION_NAME };
         constexpr std::array sCoherentMemory{ VK_AMD_DEVICE_COHERENT_MEMORY_EXTENSION_NAME };
@@ -180,6 +181,9 @@ namespace Rtx
                 .mExtensions = sPresentWait,
                 .mNeeds = sIdentifiedSwapchain,
                 .mFeature = &sPresentWaitFeature },
+            // How bright the pictures of a swapchain get, told to the display so that it maps none of them down
+            // (`hdrMetadataOf`). Without it an HDR display assumes what it likes.
+            OptionalExtensions{ DeviceOption::HdrMetadata, sHdrMetadata, sSwapchain },
             // A marker the queue remembers passing, so a device loss names the last zone each
             // stage reached rather than an address: `GpuTimer::open` sets one per zone where the run
             // asks (`DeviceReport::mBreadcrumbs`), and `FaultReport::describeFault` reads them back.

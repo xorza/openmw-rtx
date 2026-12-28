@@ -94,9 +94,10 @@ namespace Rtx::Shaders
         return bounded > 0.0f ? encodeSrgb(bounded) / (12.92f * bounded) : 1.0f;
     }
 
-    /// `[Video] gamma` over a display-encoded value in [0, 1]: the value to the power of
-    /// `inverseGamma`, one over the setting, so a gamma over one lifts the darks and leaves black
-    /// and white where they are. The curve upstream's hardware ramp applied at scan-out, which SDL3
+    /// `[Video] gamma` over a display-encoded value: the value to the power of `inverseGamma`, one over the
+    /// setting, so a gamma over one lifts the darks and leaves black and white where they are. What stands
+    /// over white, which an HDR picture alone holds, keeps its distance from it: a power would move the
+    /// display's peak with the player's darks. The curve upstream's hardware ramp applied at scan-out, which SDL3
     /// no longer offers.
     ///
     /// **A gamma of one is the value without the power**, for the reason `contrastScale` gives: a
@@ -107,7 +108,7 @@ namespace Rtx::Shaders
         if (inverseGamma == 1.0f)
             return encoded;
 
-        return pow(encoded, inverseGamma);
+        return pow(min(encoded, 1.0f), inverseGamma) + max(encoded - 1.0f, 0.0f);
     }
 
     /// A linear colour as luma and two chroma differences, `(Y, Co, Cg)`: `Y = (R + 2G + B) / 4`,
@@ -136,20 +137,67 @@ namespace Rtx::Shaders
     }
 
     /// Where `toneMap` brings a colour whose brightest channel is `peak`, at or past
-    /// `TONE_COMPRESSION_START`: a hyperbola through the compression point, asymptotic to one, so
+    /// `TONE_COMPRESSION_START`: a hyperbola through the compression point, asymptotic to `headroom`, so
     /// the whole range above it is brought inside the display's without ever reaching the end of it.
-    RTX_SHADER float toneBrought(float peak)
+    ///
+    /// @param headroom the brightest the display shows over white: one in SDR.
+    RTX_SHADER float toneBrought(float peak, float headroom)
     {
-        const float span = 1.0f - TONE_COMPRESSION_START;
-        return 1.0f - span * span / (peak + span - TONE_COMPRESSION_START);
+        // The headroom over one apart, so that at one the span is the constant's own rounding.
+        const float span = (headroom - 1.0f) + (1.0f - TONE_COMPRESSION_START);
+        return headroom - span * span / (peak + span - TONE_COMPRESSION_START);
+    }
+
+    /// The headroom that takes a colour `toneBrought` brought under `headroom`, over one, the rest of the way to
+    /// where it stands in SDR: `toneBrought(toneBrought(p, headroom), sdrHeadroomOf(headroom))` is
+    /// `toneBrought(p, 1)`.
+    ///
+    /// **Exact, because the curves compose.** With `x` past the compression's start and `s` the span,
+    /// `toneBrought` is `s x / (s + x)`, whose reciprocal is `1/s + 1/x`: one curve after another adds the
+    /// reciprocals of their spans, and this span's is SDR's less the display's.
+    RTX_SHADER float sdrHeadroomOf(float headroom)
+    {
+        return TONE_COMPRESSION_START
+            + (1.0f - TONE_COMPRESSION_START) * (headroom - TONE_COMPRESSION_START) / (headroom - 1.0f);
     }
 
     /// `toneMap` of a grey at `level`, whose channels it moves alike and does not desaturate: the
     /// offset ramped off, then the compression past its start.
-    RTX_SHADER float toneMapGrey(float level)
+    RTX_SHADER float toneMapGrey(float level, float headroom)
     {
         const float lifted = level - toneShadowOf(level);
-        return lifted < TONE_COMPRESSION_START ? lifted : toneBrought(lifted);
+        return lifted < TONE_COMPRESSION_START ? lifted : toneBrought(lifted, headroom);
+    }
+
+    /// The most the PQ curve can say, in nits (SMPTE ST 2084).
+    const float PQ_PEAK_NITS = 10000.0f;
+
+    /// The PQ curve of SMPTE ST 2084, light as a share of `PQ_PEAK_NITS` to what an HDR10 image holds.
+    RTX_SHADER float encodePq(float share)
+    {
+        // The standard's own fractions, each of which a float holds exactly.
+        const float m1 = 0.1593017578125f; // 2610 / 16384
+        const float m2 = 78.84375f; // 2523 / 4096 * 128
+        const float c1 = 0.8359375f; // 3424 / 4096
+        const float c2 = 18.8515625f; // 2413 / 4096 * 32
+        const float c3 = 18.6875f; // 2392 / 4096 * 32
+
+        const float raised = pow(max(share, 0.0f), m1);
+        return pow((c1 + c2 * raised) / (1.0f + c3 * raised), m2);
+    }
+
+    /// Each of Rec. 2020's primaries as a weight of Rec. 709's three, which these colours are in: the two
+    /// spaces' matrices to XYZ, one the inverse of the other's (`RtxRec2020Test` derives them from the
+    /// primaries). A row sums to one, so a grey stays the grey it was.
+    const vec3 REC2020_RED = vec3(0.6274039f, 0.3292830f, 0.0433131f);
+    const vec3 REC2020_GREEN = vec3(0.0690973f, 0.9195404f, 0.0113623f);
+    const vec3 REC2020_BLUE = vec3(0.0163914f, 0.0880133f, 0.8955953f);
+
+    RTX_SHADER vec3 rec2020Of(vec3 rgb)
+    {
+        return vec3(REC2020_RED[0] * rgb[0] + REC2020_RED[1] * rgb[1] + REC2020_RED[2] * rgb[2],
+            REC2020_GREEN[0] * rgb[0] + REC2020_GREEN[1] * rgb[1] + REC2020_GREEN[2] * rgb[2],
+            REC2020_BLUE[0] * rgb[0] + REC2020_BLUE[1] * rgb[1] + REC2020_BLUE[2] * rgb[2]);
     }
 
 #ifdef RTX_HOST
@@ -185,7 +233,23 @@ RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation)
         saturatedChannel(spread.z, spreadLuminance, saturation));
 }
 
-/// Radiance to a display range: Khronos PBR Neutral, with its shadow offset ramped.
+/// The part of `toneMap` past `TONE_COMPRESSION_START`: the brightest channel brought under `headroom`, and
+/// the colour carried toward white by how far that moved it.
+RTX_SHADER vec3 toneCompressed(vec3 colour, float headroom)
+{
+    const float peak = max(colour.x, max(colour.y, colour.z));
+    if (peak < TONE_COMPRESSION_START)
+        return colour;
+
+    const float brought = toneBrought(peak, headroom);
+    colour *= brought / peak;
+
+    const float toward = 1.0 - 1.0 / (TONE_DESATURATION * (peak - brought) + 1.0);
+    return mix(colour, vec3(brought), toward);
+}
+
+/// Radiance to a display range: Khronos PBR Neutral, with its shadow offset ramped and its end at
+/// `headroom`, the brightest the display shows over white, where Khronos's is white itself.
 ///
 /// **Chosen for what it does to a flame.** It desaturates toward white as it compresses, so a torch
 /// goes white the way a photograph of one does, rather than clipping channel by channel through
@@ -199,24 +263,25 @@ RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation)
 /// guarantee that does not apply here; removing it outright loses real shadow contrast by day.
 /// Ramping the amount away with the colour keeps that: black stays black, and above three times the
 /// offset this is the published curve bit for bit.
-RTX_SHADER vec3 toneMap(vec3 colour)
+RTX_SHADER vec3 toneMap(vec3 colour, float headroom)
 {
-    colour -= toneShadowOf(min(colour.x, min(colour.y, colour.z)));
-
-    const float peak = max(colour.x, max(colour.y, colour.z));
-    if (peak < TONE_COMPRESSION_START)
-        return colour;
-
-    const float brought = toneBrought(peak);
-    colour *= brought / peak;
-
-    const float toward = 1.0 - 1.0 / (TONE_DESATURATION * (peak - brought) + 1.0);
-    return mix(colour, vec3(brought), toward);
+    return toneCompressed(colour - toneShadowOf(min(colour.x, min(colour.y, colour.z))), headroom);
 }
 
 RTX_SHADER vec3 encodeSrgb(vec3 linear)
 {
     return clamp(vec3(encodeSrgb(linear.x), encodeSrgb(linear.y), encodeSrgb(linear.z)), vec3(0.0), vec3(1.0));
+}
+
+/// The curve carried on past white, for a picture whose store can hold what stands over it.
+RTX_SHADER vec3 encodeSrgbOverWhite(vec3 linear)
+{
+    return vec3(encodeSrgb(linear.x), encodeSrgb(linear.y), encodeSrgb(linear.z));
+}
+
+RTX_SHADER vec3 encodePq(vec3 share)
+{
+    return vec3(encodePq(share.x), encodePq(share.y), encodePq(share.z));
 }
 
 RTX_SHADER vec3 decodeSrgb(vec3 encoded)
@@ -233,41 +298,6 @@ RTX_SHADER vec3 displayGamma(vec3 encoded, float inverseGamma)
 {
     return vec3(displayGamma(encoded.x, inverseGamma), displayGamma(encoded.y, inverseGamma),
         displayGamma(encoded.z, inverseGamma));
-}
-// 1:1 exact artistic intent up to knee (0.80), smooth highlight shoulder & gradual white roll-off to peakNits
-RTX_SHADER vec3 toneMapHdr(vec3 colour, float paperWhiteNits, float peakNits)
-{
-    const float paperWhite = paperWhiteNits / 80.0;
-    const float peakRatio = peakNits / paperWhiteNits;
-
-    // Rec.709 -> ACEScg (AP1) approximation for natural filmic crosstalk
-    const mat3 rec709ToAp1
-        = mat3(0.613097, 0.070194, 0.020616, 0.339523, 0.916354, 0.109570, 0.047379, 0.013452, 0.869815);
-    const mat3 ap1ToRec709
-        = mat3(1.705051, -0.130256, -0.024003, -0.621792, 1.140805, -0.128969, -0.083259, -0.010548, 1.152972);
-
-    vec3 ap1 = max(rec709ToAp1 * colour, vec3(0.0));
-
-    const float peak = max(ap1.x, max(ap1.y, ap1.z));
-    if (peak <= 0.0)
-        return vec3(0.0);
-
-    // Gentle highlight knee at 0.80 for seamless transition into peak HDR luminance
-    const float knee = 0.80;
-    if (peak > knee)
-    {
-        const float headroom = max(peakRatio - knee, 0.001);
-        const float over = peak - knee;
-        const float mappedPeak = knee + headroom * (over / (over + headroom));
-        ap1 *= mappedPeak / peak;
-
-        // Khronos-calibrated highlight desaturation (0.12) preserves rich fire/magic hues while letting extreme cores
-        // approach peakNits
-        const float desat = 1.0 - 1.0 / (0.12 * over + 1.0);
-        ap1 = mix(ap1, vec3(mappedPeak), desat);
-    }
-
-    return max(ap1ToRec709 * ap1, vec3(0.0)) * paperWhite;
 }
 
 #endif

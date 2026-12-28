@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -30,6 +31,10 @@ namespace Rtx
     public:
         explicit GuiDrawer(const Device& device);
 
+        /// Draws into images made in `format` from here on, which it makes its pipelines for: before the first draw,
+        /// and again where the target is made in another format, with no draw in flight.
+        void drawInto(VkFormat format);
+
         GuiTextures& getTextures() { return mTextures; }
         const GuiTextures& getTextures() const { return mTextures; }
 
@@ -55,8 +60,7 @@ namespace Rtx
         /// Records the draw taken into `commands`: `picture` into `shown` whole, and the batches
         /// over it. Both are taken from `PresentTarget::sResting`, `shown` rewritten whole; `picture`
         /// is left there and `shown` in `shownAfter`, the use what comes next reads it in.
-        void record(VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter,
-            bool isHdr, float paperWhiteNits = 203.0f);
+        void record(VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter);
 
         /// What one draw records into and draws out of. The vertices carry the submit that bound
         /// them, which is what says the slot is free again.
@@ -70,7 +74,10 @@ namespace Rtx
         };
 
         const Device& mDevice;
-        GuiPass mPass;
+
+        /// What `drawInto` was last told, and the pass made for it.
+        VkFormat mFormat = VK_FORMAT_UNDEFINED;
+        std::optional<GuiPass> mPass;
         GuiTextures mTextures;
 
         /// The batches, resolved from slots to what the pass wants. Kept so that a draw allocates

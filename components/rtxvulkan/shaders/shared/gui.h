@@ -18,10 +18,7 @@ namespace Rtx::Shaders
     /// The module's specialization constants, by `constant_id`: whether the texture it draws holds
     /// premultiplied colour — `Rtx::AlphaForm`.
     const uint GUI_SPEC_PREMULTIPLIED = 0u;
-    const uint GUI_SPEC_IS_PICTURE = 1u;
-    const uint GUI_SPEC_IS_HDR = 2u;
-    const uint GUI_SPEC_PAPER_WHITE_NITS = 3u;
-    const uint GUI_SPEC_COUNT = 4u;
+    const uint GUI_SPEC_COUNT = 1u;
 
     /// Where the vertex module reads each of a vertex's attributes, and the pass describes them.
     const uint GUI_ATTRIBUTE_POSITION = 0u;

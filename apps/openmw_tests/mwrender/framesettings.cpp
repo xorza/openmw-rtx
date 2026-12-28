@@ -55,6 +55,7 @@ namespace MWRender
             settings.mBounceRays = 3;
             settings.mAnisotropy = 8;
             settings.mGamma = 1.5f;
+            settings.mHdr = true;
             settings.mMirror.mReach = Rtx::LandReach{ .mCells = 6.0f, .mViewingDistance = 7168.0f };
             return settings;
         }
@@ -69,18 +70,20 @@ namespace MWRender
             return backend.getProfile();
         }
 
-        /// **Each setting the menu names moves its own value and no other**: every one of the five taken alone, held
+        /// **Each setting the menu names moves its own value and no other**: every one of the six taken alone, held
         /// against a backend nothing moved.
         TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone)
         {
             const Rtx::RenderProfile fresh = Rtx::NullRenderer(Rtx::RendererOptions{}).getProfile();
             const auto held = [&](const Rtx::RenderProfile& profile, const Rtx::Upscale upscale, const bool indirect,
-                                  const std::uint32_t rays, const std::uint32_t anisotropy, const float gamma) {
+                                  const std::uint32_t rays, const std::uint32_t anisotropy, const float gamma,
+                                  const bool hdr = false) {
                 EXPECT_EQ(profile.mUpscale, upscale);
                 EXPECT_EQ(profile.mReconstruction.mSampling.mIndirect, indirect);
                 EXPECT_EQ(profile.mReconstruction.mSampling.mBounceRays, rays);
                 EXPECT_EQ(profile.mAnisotropy, anisotropy);
                 EXPECT_EQ(profile.mGamma, gamma);
+                EXPECT_EQ(profile.mHdr, hdr);
             };
             const Rtx::Upscale upscale = fresh.mUpscale;
             const bool indirect = fresh.mReconstruction.mSampling.mIndirect;
@@ -90,6 +93,7 @@ namespace MWRender
             ASSERT_NE(rays, 3u);
             ASSERT_NE(fresh.mAnisotropy, 8u);
             ASSERT_NE(fresh.mGamma, 1.5f);
+            ASSERT_FALSE(fresh.mHdr);
 
             const std::uint32_t anisotropy = fresh.mAnisotropy;
             const float gamma = fresh.mGamma;
@@ -98,6 +102,7 @@ namespace MWRender
             held(appliedOf({ { "RTX", "bounce rays" } }), upscale, indirect, 3, anisotropy, gamma);
             held(appliedOf({ { "General", "anisotropy" } }), upscale, indirect, rays, 8, gamma);
             held(appliedOf({ { "Video", "gamma" } }), upscale, indirect, rays, anisotropy, 1.5f);
+            held(appliedOf({ { "RTX", "hdr" } }), upscale, indirect, rays, anisotropy, gamma, true);
             held(appliedOf({ { "RTX", "upscaler" }, { "Video", "field of view" } }), upscale, indirect, rays,
                 anisotropy, gamma);
         }

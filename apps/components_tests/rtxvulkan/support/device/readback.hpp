@@ -36,6 +36,10 @@ namespace Rtx::Testing
     /// decoder rather than one copy per suite.
     std::vector<float> readHalves(const Device& device, const Image& image, std::uint32_t level = 0);
 
+    /// Fills a half-float image with `values`, four a pixel and row major, `readHalves`' other way, and leaves it in
+    /// `VK_IMAGE_LAYOUT_GENERAL` for whatever comes next.
+    void paintHalves(const Device& device, const Image& image, std::span<const float> values);
+
     /// An image a pass can be handed as its frame: written as storage, sampled, and copied both
     /// ways, so a test can fill it and read it back. One level.
     Image makeTestImage(const Device& device, VkExtent2D extent, VkFormat format, std::string_view name);

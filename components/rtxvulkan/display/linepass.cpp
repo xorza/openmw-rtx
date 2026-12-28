@@ -17,7 +17,6 @@
 #include <components/rtxvulkan/pipeline/dispatch.hpp>
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
-#include <components/rtxvulkan/present/presenttarget.hpp>
 
 #include "tonepass.hpp"
 
@@ -46,13 +45,14 @@ namespace Rtx
         };
 
         /// The pipeline that draws `topology` over the shown frame.
-        GraphicsPipelineSpec describePipeline(const PipelineLayout& layout, VkPrimitiveTopology topology)
+        GraphicsPipelineSpec describePipeline(
+            const PipelineLayout& layout, VkFormat target, VkPrimitiveTopology topology)
         {
             return GraphicsPipelineSpec{
                 .mLayout = layout,
                 .mVertexBindings = sVertexBindings,
                 .mVertexAttributes = sVertexAttributes,
-                .mColourFormat = PresentTarget::sShownFormat,
+                .mColourFormat = target,
                 .mBlend = Blend::Over,
                 .mTopology = topology,
                 .mVertexModule = sModules[0],
@@ -62,15 +62,15 @@ namespace Rtx
         }
     }
 
-    LinePass::LinePass(const Device& device)
-        : LinePass(device, ShaderCode(device, sModules))
+    LinePass::LinePass(const Device& device, const VkFormat target)
+        : LinePass(device, target, ShaderCode(device, sModules))
     {
     }
 
-    LinePass::LinePass(const Device& device, ShaderCode&& code)
+    LinePass::LinePass(const Device& device, const VkFormat target, ShaderCode&& code)
         : mLayout(graphicsLayout<Shaders::LineConstants>(device, sBindings))
-        , mLines(device, code, describePipeline(mLayout, VK_PRIMITIVE_TOPOLOGY_LINE_LIST))
-        , mTriangles(device, code, describePipeline(mLayout, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST))
+        , mLines(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_LINE_LIST))
+        , mTriangles(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST))
     {
     }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -10,6 +11,7 @@
 #include <components/rtx/renderer/verticalsync.hpp>
 #include <components/rtxvulkan/device/lifetime/owned.hpp>
 
+#include "hdrdisplay.hpp"
 #include "presentids.hpp"
 
 namespace Rtx
@@ -18,6 +20,20 @@ namespace Rtx
     /// one in the sRGB colour space, or the first where none is. Throws `Unsupported` where the
     /// surface offers none.
     VkSurfaceFormatKHR chooseSurfaceFormat(std::span<const VkSurfaceFormatKHR> formats);
+
+    /// What an HDR10 picture is presented in: ten bits a channel, Rec. 2020 under PQ. **The one layout of the ten
+    /// bits every device can blit into**, by the specification's "Required Format Support"; the other,
+    /// `A2R10G10B10`, a device may present and not blit into, and no surface was seen that offers it alone.
+    inline constexpr VkSurfaceFormatKHR sHdr10Format{ VK_FORMAT_A2B10G10R10_UNORM_PACK32,
+        VK_COLOR_SPACE_HDR10_ST2084_EXT };
+
+    /// Whether `formats` holds `sHdr10Format`, which an instance hears of only with
+    /// `VK_EXT_swapchain_colorspace` enabled.
+    bool offersHdr10(std::span<const VkSurfaceFormatKHR> formats);
+
+    /// What a swapchain tells the display of the pictures it presents: Rec. 709's colours, which is all this renderer
+    /// makes, up to the display's own peak, so that nothing maps the picture down a second time.
+    VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display);
 
     /// The present mode `mode` asks for, of `modes`: `Off` is mailbox and not immediate, because
     /// what a player turning vsync off reaches for is latency and not a torn frame, and immediate
@@ -82,18 +98,13 @@ namespace Rtx
     /// The images the window presents, and the two calls that hand them back and forth. The
     /// renderer renders into an image of its own and blits, because the format a surface offers is
     /// not one a compute shader may store to.
-    struct HdrCapabilities
-    {
-        bool mSupported = false;
-        float mPaperWhiteNits = 203.0f;
-        float mPeakNits = 1000.0f;
-    };
-
     class Swapchain
     {
     public:
         /// @param surface what the images are presented to, which outlives this.
-        Swapchain(const Device& device, const Surface& surface, VkExtent2D extent, VerticalSync verticalSync);
+        /// @param hdr as `setHdr` takes it.
+        Swapchain(const Device& device, const Surface& surface, VkExtent2D extent, VerticalSync verticalSync,
+            const std::optional<HdrDisplay>& hdr);
 
         /// Takes the next image into `index` where the answer is `Image`.
         Acquired acquire(VkSemaphore ready, std::uint32_t& index);
@@ -112,15 +123,14 @@ namespace Rtx
 
         /// Rebuilds at a new size, and answers false where the surface is lost and nothing stands.
         /// The caller must have waited for every frame still in flight.
+        ///
+        /// **The format and the present mode are chosen again of what the surface offers now**: another surface
+        /// offers others, and one the system's HDR switch was turned off under may take HDR10 no more.
         [[nodiscard]] bool recreate(VkExtent2D extent);
 
         /// Lets the swapchain go, which a surface made again needs first. The caller must have
         /// waited for every frame still in flight.
         void release();
-
-        /// Makes the swapchain on a surface made again since `release`: the format and the present
-        /// mode chosen again, since a new surface can offer others. Answers as `recreate` does.
-        [[nodiscard]] bool renew(VkExtent2D extent);
 
         /// Whether the swapchain stands. **A surface with no extent takes none**: a minimised window
         /// on Win32 reports nought as its every bound, and an `imageExtent` outside them is invalid
@@ -136,12 +146,24 @@ namespace Rtx
         /// because two settings collapse onto one mode where a driver is missing the other.
         bool setVerticalSync(VerticalSync mode);
 
+        /// Says what display to present HDR10 for, or nothing for sRGB, and answers whether that changed the format,
+        /// which is what says a rebuild is owed. Nothing where the surface offers no HDR10. A display of another
+        /// white or peak alone is told to the images as they stand.
+        bool setHdr(const std::optional<HdrDisplay>& display);
+
+        /// What the images are presented in HDR10 for, or nothing where they are in sRGB: what a frame is encoded by.
+        const std::optional<HdrDisplay>& getHdr() const { return mHdr; }
+
+        /// Whether the surface takes HDR10, as it said when last asked.
+        bool offersHdr() const { return offersHdr10(mFormats); }
+
+        /// Asks the surface what formats it takes, which a system can change under it with its HDR switch, and
+        /// answers false where it is lost.
+        [[nodiscard]] bool refreshFormats();
+
         VkExtent2D getExtent() const { return mExtent; }
         VkImage getImage(std::uint32_t index) const { return mImages[index]; }
         std::uint32_t getImageCount() const { return static_cast<std::uint32_t>(mImages.size()); }
-        bool isHdr() const { return mFormat.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT; }
-        float getPaperWhiteNits() const { return mHdr.mPaperWhiteNits; }
-        float getPeakNits() const { return mHdr.mPeakNits; }
 
     private:
         /// False where the surface is lost.
@@ -150,18 +172,25 @@ namespace Rtx
         /// The format and the present mode, from what the surface offers; false where it is lost.
         [[nodiscard]] bool choose();
 
+        /// The format for `mHdr`, which is dropped where the surface has none for it.
+        VkSurfaceFormatKHR formatForHdr();
+
+        /// Tells the images what `mHdr` shows, where the device can.
+        void describeHdr() const;
+
         const Device& mDevice;
         const Surface& mSurface;
         /// Immediate, for the reason `Immediate` gives: remade only with the device idle, and its
         /// surface goes before the device's graveyard does.
         Immediate<VkSwapchainKHR, vkDestroySwapchainKHR> mHandle;
         VkSurfaceFormatKHR mFormat{};
-        HdrCapabilities mHdr{};
+        std::optional<HdrDisplay> mHdr;
         VkPresentModeKHR mPresentMode = VK_PRESENT_MODE_FIFO_KHR;
 
-        /// What the surface offers, asked once a surface, so that `setVerticalSync` asks it
+        /// What the surface offers, asked as the swapchain is made, so that `setVerticalSync` asks it
         /// nothing: a setting can change while the surface is lost, which answers no question.
         std::vector<VkPresentModeKHR> mPresentModes;
+        std::vector<VkSurfaceFormatKHR> mFormats;
 
         VerticalSync mVerticalSync;
         VkExtent2D mExtent{};

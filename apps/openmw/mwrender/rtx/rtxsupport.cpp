@@ -97,6 +97,7 @@ namespace MWRender
             { "Post Processing", "", sPostProcessing },
             { "RTX", "bounce rays", {} },
             { "RTX", "distant land cells", {} },
+            { "RTX", "hdr", {} },
             { "RTX", "indirect lighting", {} },
             { "RTX", "upscale", {} },
             { "RTX", "upscaler", {} },

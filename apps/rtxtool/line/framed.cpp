@@ -85,6 +85,8 @@ namespace RtxTool
             .mGroundcoverPointLighting = shipped.get(Settings::groundcover().mPointLighting),
             .mAnisotropy = shipped.get(Settings::general().mAnisotropy),
             .mGamma = shipped.get(Settings::video().mGamma),
+            // Not the shipped file's, which is on: a measured frame would then differ with the desktop's switch.
+            .mHdr = false,
             .mLitEnvironmentMaps = shipped.get(Settings::shaders().mApplyLightingToEnvironmentMaps),
         };
     }
@@ -154,6 +156,7 @@ namespace RtxTool
         take(source.mDistantLandCells, line.mDistantCells);
         take(source.mObjectPaging, line.mDistantStatics);
         take(source.mGamma, line.mGamma);
+        take(source.mHdr, line.mHdr);
         return source;
     }
 

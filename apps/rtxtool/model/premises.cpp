@@ -196,12 +196,13 @@ namespace RtxTool
         void gather(const Rtx::RenderProfile& profile, Gathered& into)
         {
             // `asked` and `reconstruction` are said as a frame resolved them (`BenchHeader::mReconstruction`).
-            const auto& [asked, upscaler, reconstruction, anisotropy, gamma, dither, litEnvironmentMaps, show, exposure,
-                holdMs, variants, radiance] = profile;
+            const auto& [asked, upscaler, reconstruction, anisotropy, gamma, hdr, dither, litEnvironmentMaps, show,
+                exposure, holdMs, variants, radiance] = profile;
             into.line("upscaler", jsonString(Rtx::sUpscalerNames.name(upscaler)),
                 std::format("upscaler {}", Rtx::sUpscalerNames.name(upscaler)));
             into.line("anisotropy", std::format("{}", anisotropy), std::format("anisotropy {}", anisotropy));
             into.line("gamma", jsonNumber(gamma, 3), std::format("gamma {:.2f}", gamma));
+            into.toggle("hdr", "HDR", hdr);
             into.line("dither", std::format("{}", dither));
             into.line("litEnvironmentMaps", std::format("{}", litEnvironmentMaps));
             into.line("show", jsonString(Rtx::sSurfaceViewNames.name(show)),

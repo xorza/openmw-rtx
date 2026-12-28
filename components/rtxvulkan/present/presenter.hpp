@@ -12,6 +12,8 @@
 #include <components/rtxvulkan/device/memory/imageuse.hpp>
 #include <components/rtxvulkan/device/queue/commands.hpp>
 
+#include "hdrdisplay.hpp"
+#include "hdrencodepass.hpp"
 #include "presentfence.hpp"
 #include "surface.hpp"
 #include "swapchain.hpp"
@@ -39,19 +41,21 @@ namespace Rtx
         /// batch names before it ran.
         /// @param surface the window's, which the device was chosen to present to: this one's from
         ///        here on, which a rebuild makes again where it was lost.
-        Presenter(
-            const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window, VerticalSync verticalSync);
+        /// @param hdr as `followDisplay` takes it.
+        Presenter(const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window, VerticalSync verticalSync,
+            bool hdr);
         ~Presenter();
 
         /// Blits `frame` onto the next swapchain image where `Misc::present` places it, black beside
-        /// it, and queues it: taken in `frameAt`, the use `first` leaves it in, and left in
-        /// `PresentTarget::sResting`. A surface that no longer matches the window is not an
-        /// error: the swapchain is marked stale, the one record of it, and `wantsResize` answers yes.
+        /// it, and queues it, rewritten in place for the display first where the swapchain is HDR10's: taken in
+        /// `frameAt`, the use `first` leaves it in, and left in `PresentTarget::sResting`. A surface that no longer
+        /// matches the window is not an error: the swapchain is marked stale, the one record of it, and `wantsResize`
+        /// answers yes.
         ///
         /// `first` records into the blit's own command buffer, ahead of the blit, so what draws
         /// `frame` goes in the one submit with what shows it. It is handed the open buffer, and
-        /// called only where an image was taken. It may leave `frame` where the blit reads it,
-        /// `Use::sBlitRead`, which saves the blit a barrier of its own.
+        /// called only where an image was taken. It may leave `frame` where the present reads it,
+        /// `getFrameUse`, which saves the present a barrier of its own.
         ///
         /// @return whether an image was taken. Where none was, nothing was recorded and **nothing submitted**: what
         ///         the caller deferred for this submit still waits for one, which is the caller's to make.
@@ -67,6 +71,32 @@ namespace Rtx
             return true;
         }
 
+        /// Where a present first meets the frame: the blit's read, or the rewrite's ahead of it.
+        const ImageUse& getFrameUse() const { return getHdr().has_value() ? Use::sComputeReadWrite : Use::sBlitRead; }
+
+        /// The display a frame is encoded for, or nothing for SDR (`Swapchain::getHdr`).
+        const std::optional<HdrDisplay>& getHdr() const { return mSwapchain.getHdr(); }
+
+        /// Whether the window stands on a display that shows HDR, and its surface takes it, as `followDisplay` last
+        /// found them.
+        bool offersHdr() const { return mDisplay.has_value() && mSwapchain.offersHdr(); }
+
+        /// Reads the display the window stands on now, which a move, a brightness slider and the system's HDR switch
+        /// each change, and presents for it where `hdr` asks HDR. Cheap where nothing changed, so asked every frame;
+        /// a change of format rebuilds the swapchain, and `beforeRebuild` runs first as `setVerticalSync` says.
+        template <class BeforeRebuild>
+        void followDisplay(const bool hdr, BeforeRebuild&& beforeRebuild)
+        {
+            readDisplay();
+            const std::optional<HdrDisplay> wanted = hdr && offersHdr() ? mDisplay : std::nullopt;
+            // A lost surface has its format chosen by the rebuild that makes it again, and is followed after it.
+            if (mFit == Fit::Lost || wanted == getHdr() || !mSwapchain.setHdr(wanted))
+                return;
+
+            beforeRebuild();
+            remake(mAsked);
+        }
+
         /// Holds the next frame's input to two presents behind the screen (`Swapchain::awaitLatency`),
         /// on a swapchain that stands.
         void awaitLatency()
@@ -74,10 +104,6 @@ namespace Rtx
             if (mFit != Fit::Lost)
                 mSwapchain.awaitLatency();
         }
-        bool isHdr() const { return mSwapchain.isHdr(); }
-
-        float getPaperWhiteNits() const { return mSwapchain.getPaperWhiteNits(); }
-        float getPeakNits() const { return mSwapchain.getPeakNits(); }
 
         /// Whether the swapchain has to be remade to show `extent`, or the surface with it where the
         /// window system lost it. Split from `rebuild` because a rebuild frees the command buffers a
@@ -154,7 +180,24 @@ namespace Rtx
         /// Waits for everything in flight first.
         void remakeSurface(VkExtent2D extent);
 
+        /// Asks SDL for the window's display, and the surface what it takes where that changed.
+        void readDisplay();
+
+        /// Makes the rewrite's pass for a swapchain in HDR10, where the device already stands idle, so no frame
+        /// waits for it.
+        void readyHdrEncode();
+
         const Device& mDevice;
+        SDL_Window* mWindow;
+
+        /// The display the window stands on where it shows HDR, whatever is asked of it.
+        std::optional<HdrDisplay> mDisplay;
+
+        /// Made with the first swapchain in HDR10 (`readyHdrEncode`) and kept.
+        std::optional<HdrEncodePass> mHdrEncode;
+
+        /// How many frames were rewritten for the display, which turns their dither.
+        std::uint32_t mEncoded = 0;
 
         /// The extent the swapchain was last made for, as the window asked and not as the surface
         /// granted: a surface that fixes or clamps its own extent grants another, and compared with

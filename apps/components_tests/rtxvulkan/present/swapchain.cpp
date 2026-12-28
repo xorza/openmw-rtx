@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <components/rtx/common/error.hpp>
+#include <components/rtxvulkan/present/hdrdisplay.hpp>
 #include <components/rtxvulkan/present/swapchain.hpp>
 
 namespace Rtx
@@ -37,6 +38,32 @@ namespace Rtx
             EXPECT_TRUE(chooseSurfaceFormat(none) == none.front());
 
             EXPECT_THROW(chooseSurfaceFormat({}), Unsupported);
+        }
+
+        /// **HDR10 is one format in one colour space**: ten bits in the order every device blits into, under PQ. The
+        /// same bits in sRGB, eight in HDR10's space, and the order a device may not blit into are none of it.
+        TEST(RtxSwapchainTest, hdr10IsTenBitsUnderPq)
+        {
+            constexpr VkFormat tenBits = VK_FORMAT_A2B10G10R10_UNORM_PACK32;
+            const std::vector<VkSurfaceFormatKHR> without{ { tenBits, sSrgb }, { VK_FORMAT_B8G8R8A8_UNORM, sHdr10 },
+                { VK_FORMAT_A2R10G10B10_UNORM_PACK32, sHdr10 }, { VK_FORMAT_B8G8R8A8_UNORM, sSrgb } };
+            EXPECT_FALSE(offersHdr10(without));
+            EXPECT_FALSE(offersHdr10({}));
+
+            std::vector<VkSurfaceFormatKHR> with = without;
+            with.push_back({ tenBits, sHdr10 });
+            EXPECT_TRUE(offersHdr10(with));
+        }
+
+        /// The metadata is the display's own: 203 nits of white at a headroom of 4 is a peak of 812, which no pixel
+        /// passes, and a whole frame is white at the most.
+        TEST(RtxSwapchainTest, theMetadataSaysTheDisplaysOwnPeak)
+        {
+            const VkHdrMetadataEXT told = hdrMetadataOf(HdrDisplay{ .mWhiteNits = 203.0f, .mHeadroom = 4.0f });
+            EXPECT_EQ(told.maxLuminance, 812.0f);
+            EXPECT_EQ(told.maxContentLightLevel, 812.0f);
+            EXPECT_EQ(told.maxFrameAverageLightLevel, 203.0f);
+            EXPECT_EQ(told.minLuminance, 0.0f);
         }
 
         /// **Each setting asks for its mode and falls back to FIFO**, which every surface has: off is

@@ -70,6 +70,7 @@ namespace MWRender
         static_assert(noexcept(std::declval<RtxRenderer&>().reloadShaders()));
         static_assert(noexcept(std::declval<RtxRenderer&>().setLiveShaderReload(false)));
         static_assert(noexcept(std::declval<const RtxRenderer&>().getUpscalers()));
+        static_assert(noexcept(std::declval<const RtxRenderer&>().offersHdr()));
         static_assert(noexcept(std::declval<RtxRenderer&>().createGuiPlatform(
             1.0f, std::declval<VFS::Path::NormalizedView>(), std::declval<const std::filesystem::path&>())));
         static_assert(noexcept(std::declval<const RtxRenderer&>().support()));

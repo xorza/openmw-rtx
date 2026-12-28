@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -265,6 +266,10 @@ namespace Rtx
                 EXPECT_EQ(Shaders::displayGamma(1.0f, 1.0f / gamma), 1.0f) << "white moved at " << gamma;
             }
 
+            // What an HDR picture holds over white keeps its distance from it.
+            EXPECT_EQ(Shaders::displayGamma(1.5f, 1.0f / 2.0f), 1.5f);
+            EXPECT_EQ(Shaders::displayGamma(1.5f, 1.0f / 0.5f), 1.5f);
+
             EXPECT_FLOAT_EQ(Shaders::displayGamma(0.25f, 1.0f / 2.0f), 0.5f);
             EXPECT_FLOAT_EQ(Shaders::displayGamma(0.5f, 1.0f / 0.5f), 0.25f);
             EXPECT_GT(Shaders::displayGamma(0.25f, 1.0f / 2.0f), Shaders::displayGamma(0.25f, 1.0f / 1.5f))
@@ -307,13 +312,114 @@ namespace Rtx
         /// since 0.04 and 0.76 are not floats.
         TEST(RtxToneMapTest, aGreyLosesTheRampedOffsetAndIsBroughtUnderOnePastTheCompression)
         {
-            EXPECT_EQ(Shaders::toneMapGrey(0.0f), 0.0f);
-            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.06f), 0.04f);
-            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.12f), 0.08f);
-            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.5f), 0.46f);
-            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.8f), 0.76f);
-            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(1.0f), static_cast<float>(1.0 - 0.0576 / 0.44));
-            EXPECT_LT(Shaders::toneMapGrey(1000.0f), 1.0f) << "the compression reached the display's end";
+            EXPECT_EQ(Shaders::toneMapGrey(0.0f, 1.0f), 0.0f);
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.06f, 1.0f), 0.04f);
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.12f, 1.0f), 0.08f);
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.5f, 1.0f), 0.46f);
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(0.8f, 1.0f), 0.76f);
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(1.0f, 1.0f), static_cast<float>(1.0 - 0.0576 / 0.44));
+            EXPECT_LT(Shaders::toneMapGrey(1000.0f, 1.0f), 1.0f) << "the compression reached the display's end";
+        }
+
+        /// **A headroom moves the curve's end and nothing under its start.** At a headroom of 2 the span is
+        /// 2 − 0.76 = 1.24, so a grey of 1.0, 0.96 lifted, comes to 2 − 1.24² / (0.96 + 1.24 − 0.76), where SDR
+        /// brings it to 0.869. What stands under 0.76 is SDR's to the bit.
+        TEST(RtxToneMapTest, aHeadroomMovesTheCurvesEndAlone)
+        {
+            for (const float level : { 0.0f, 0.06f, 0.12f, 0.5f, 0.79f })
+                EXPECT_EQ(Shaders::toneMapGrey(level, 2.0f), Shaders::toneMapGrey(level, 1.0f)) << level;
+
+            EXPECT_FLOAT_EQ(Shaders::toneMapGrey(1.0f, 2.0f), static_cast<float>(2.0 - 1.24 * 1.24 / 1.44));
+            EXPECT_GT(Shaders::toneMapGrey(4.0f, 4.0f), Shaders::toneMapGrey(4.0f, 2.0f));
+            EXPECT_GT(Shaders::toneMapGrey(4.0f, 2.0f), 1.0f) << "a light held under white";
+            EXPECT_LT(Shaders::toneMapGrey(1000.0f, 2.0f), 2.0f) << "the compression reached the display's end";
+        }
+
+        /// **An HDR picture read back stands where SDR's curve puts it**: brought under the display's headroom and then
+        /// under what is left of the way, a peak is where one curve to white brings it, at any headroom.
+        TEST(RtxToneMapTest, theTwoCurvesOfAnHdrReadComposeToSdrs)
+        {
+            for (const float headroom : { 1.1f, 2.0f, 4.9f, 50.0f })
+                for (const float peak : { 0.77f, 1.0f, 2.5f, 40.0f })
+                {
+                    const float held = Shaders::toneBrought(peak, headroom);
+                    EXPECT_NEAR(Shaders::toneBrought(held, Shaders::sdrHeadroomOf(headroom)),
+                        Shaders::toneBrought(peak, 1.0f), 2.0e-5f)
+                        << peak << " at a headroom of " << headroom;
+                }
+        }
+
+        /// **The PQ curve at the figures ITU-R BT.2408 and ST 2084 print**: 100 nits is 50.8% of the signal, 203 nits
+        /// 58.1%, 1000 nits 75.2%, and 10000 nits all of it. Black is under a ten-bit step.
+        TEST(RtxPqTest, theSignalIsTheStandardsOwn)
+        {
+            EXPECT_NEAR(Shaders::encodePq(100.0f / Shaders::PQ_PEAK_NITS), 0.5081f, 5.0e-5f);
+            EXPECT_NEAR(Shaders::encodePq(203.0f / Shaders::PQ_PEAK_NITS), 0.5807f, 5.0e-5f);
+            EXPECT_NEAR(Shaders::encodePq(1000.0f / Shaders::PQ_PEAK_NITS), 0.7518f, 5.0e-5f);
+            EXPECT_FLOAT_EQ(Shaders::encodePq(1.0f), 1.0f);
+            EXPECT_LT(Shaders::encodePq(0.0f), 1.0f / 1023.0f);
+        }
+
+        /// **Rec. 2020 out of Rec. 709, derived from the two standards' primaries**: a space's matrix to XYZ has its
+        /// primaries for columns, each scaled so that they sum to D65, and the conversion is one through the other's
+        /// inverse. Each row sums to one, so a grey stays the grey it was.
+        TEST(RtxRec2020Test, theMatrixIsThePrimariesOwn)
+        {
+            using Row = std::array<double, 3>;
+            using Matrix = std::array<Row, 3>;
+            const auto inverse = [](const Matrix& m) {
+                const auto minor = [&](const std::size_t r, const std::size_t c) {
+                    const std::size_t r1 = (r + 1) % 3, r2 = (r + 2) % 3, c1 = (c + 1) % 3, c2 = (c + 2) % 3;
+                    return m[r1][c1] * m[r2][c2] - m[r1][c2] * m[r2][c1];
+                };
+                const double determinant = m[0][0] * minor(0, 0) + m[0][1] * minor(0, 1) + m[0][2] * minor(0, 2);
+                Matrix out{};
+                for (std::size_t r = 0; r < 3; ++r)
+                    for (std::size_t c = 0; c < 3; ++c)
+                        out[r][c] = minor(c, r) / determinant;
+                return out;
+            };
+            const auto toXyz = [&](const std::array<std::array<double, 2>, 3>& primaries) {
+                Matrix columns{};
+                for (std::size_t c = 0; c < 3; ++c)
+                {
+                    const auto [x, y] = primaries[c];
+                    columns[0][c] = x / y;
+                    columns[1][c] = 1.0;
+                    columns[2][c] = (1.0 - x - y) / y;
+                }
+                const Row white{ 0.3127 / 0.3290, 1.0, (1.0 - 0.3127 - 0.3290) / 0.3290 };
+                const Matrix back = inverse(columns);
+                for (std::size_t c = 0; c < 3; ++c)
+                {
+                    const double scale = back[c][0] * white[0] + back[c][1] * white[1] + back[c][2] * white[2];
+                    for (Row& row : columns)
+                        row[c] *= scale;
+                }
+                return columns;
+            };
+            const Matrix from = toXyz({ { { 0.640, 0.330 }, { 0.300, 0.600 }, { 0.150, 0.060 } } });
+            const Matrix into = inverse(toXyz({ { { 0.708, 0.292 }, { 0.170, 0.797 }, { 0.131, 0.046 } } }));
+
+            const std::array<Shaders::vec3, 3> rows{ Shaders::REC2020_RED, Shaders::REC2020_GREEN,
+                Shaders::REC2020_BLUE };
+            for (std::int32_t r = 0; r < 3; ++r)
+            {
+                const auto row = static_cast<std::size_t>(r);
+                for (std::int32_t c = 0; c < 3; ++c)
+                {
+                    const auto column = static_cast<std::size_t>(c);
+                    const double expected = into[row][0] * from[0][column] + into[row][1] * from[1][column]
+                        + into[row][2] * from[2][column];
+                    EXPECT_NEAR(rows[row][c], expected, 1.0e-7) << r << ", " << c;
+                }
+                EXPECT_NEAR(rows[row][0] + rows[row][1] + rows[row][2], 1.0f, 2.0e-7f);
+            }
+
+            const Shaders::vec3 red = Shaders::rec2020Of(Shaders::vec3(1.0f, 0.0f, 0.0f));
+            EXPECT_EQ(red[0], Shaders::REC2020_RED[0]);
+            EXPECT_EQ(red[1], Shaders::REC2020_GREEN[0]);
+            EXPECT_EQ(red[2], Shaders::REC2020_BLUE[0]);
         }
 
         /// **YCoCg, by hand, and back.** Red `(1, 0, 0)` is `(1/4, 1/2, -1/4)`, green `(0, 1, 0)` is

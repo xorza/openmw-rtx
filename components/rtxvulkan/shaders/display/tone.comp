@@ -13,23 +13,25 @@
 #include "camera.h"
 #include "colour.h"
 #include "gbuffer.h"
-#include "lib/bloom.glsl"
-#include "lib/bluenoise.glsl"
-#include "lib/census.glsl"
-#include "lib/pixels.glsl"
-#include "lib/spritelist.glsl"
-#include "lib/starfield.glsl"
 #include "scene.h"
 #include "shared/sets.h"
 #include "shared/tone.h"
+
+#include "lib/bloom.glsl"
+#include "lib/census.glsl"
+#include "lib/dither.glsl"
+#include "lib/pixels.glsl"
+#include "lib/spritelist.glsl"
+#include "lib/starfield.glsl"
 
 layout(local_size_x = TONE_WORKGROUP, local_size_y = TONE_WORKGROUP) in;
 
 /// The finished frame in linear radiance, at whatever resolution the pass before this produced.
 layout(set = SET_PASS, binding = TONE_BIND_COLOUR) uniform readonly image2D colour;
 
-/// The picture, as bytes a display understands: `TONE_TARGET_FORMAT`, or `TONE_DEEP_FORMAT` for a
-/// summed frame's second run. No format declared, so the one kernel stores into either.
+/// The picture, in values a display understands: `TONE_TARGET_FORMAT`, `TONE_HDR_FORMAT`, or
+/// `TONE_DEEP_FORMAT` for a summed frame's second run. No format declared, so the one kernel stores into
+/// any.
 layout(set = SET_PASS, binding = TONE_BIND_TARGET) uniform writeonly image2D target;
 
 /// What the backdrop is seen through, at the trace's own extent. `bindings.glsl` declares the other
@@ -60,26 +62,6 @@ layout(push_constant, scalar) uniform Push
 {
     ToneConstants frame;
 };
-
-/// The blue-noise tile, `ToneConstants::mBlueNoise`.
-layout(buffer_reference, scalar, buffer_reference_align = TABLE_ALIGN_ROWS) readonly buffer DitherTile
-{
-    float at[];
-};
-
-/// `value` with a triangular dither of up to `ToneConstants::mDitherStep` either way added, before the
-/// store rounds it.
-///
-/// Triangular, because a step of uniform dither leaves the error's power following the signal, and a
-/// triangle twice as wide makes the noise's power one whatever the value (Lipshitz, Wannamaker and
-/// Vanderkooy, 1992).
-vec3 dithered(vec3 value, uvec2 pixel)
-{
-    const float tiled = DitherTile(frame.mBlueNoise).at[tileIndex(pixel, STREAM_DITHER)];
-    const float centred = 2.0 * turnedTile(tiled, frame.mFrame, STREAM_DITHER) - 1.0;
-    const float triangular = sign(centred) * (1.0 - sqrt(1.0 - abs(centred)));
-    return value + triangular * frame.mDitherStep;
-}
 
 void main()
 {
@@ -136,8 +118,7 @@ void main()
         // the trace's), after the veil and so outside it: the pyramid is built before this pass runs.
         if (stars && any(greaterThan(shown, vec3(0.0))))
             lit.rgb += shown
-                * starField(
-                    frame.mStars, texels, rayAt(frame.mCamera, vec2(pixel)).mDirection, pixelBlur(frame.mCamera));
+                * starField(frame.mStars, texels, rayAt(frame.mCamera, vec2(pixel)).mDirection, pixelBlur(frame.mCamera));
 
         // **A picture's alpha is how much of it there is**: the interface shows through it as much as the
         // backdrop does — one channel of three, which `PictureTracer` holds equal by holding such a picture
@@ -145,28 +126,17 @@ void main()
         alpha = picture ? 1.0 - shown.g : 1.0;
     }
 
-    vec3 outLinear;
-    if (frame.mHdr != 0u)
-    {
-        const float PAPER_WHITE_NITS = frame.mPaperWhiteNits > 0.0 ? frame.mPaperWhiteNits : 203.0;
-        const float PEAK_NITS = max(frame.mPeakNits, PAPER_WHITE_NITS + 1.0);
-        const float paperWhiteScale = PAPER_WHITE_NITS / 80.0;
-        const vec3 gradedRgb = graded(lit.rgb * exposure, 1.0, 1.0);
-        outLinear = toneMapHdr(gradedRgb, PAPER_WHITE_NITS, PEAK_NITS);
+    // The glare fader goes over the encoded picture, added and clamped: the rasterizer adds it in the
+    // display's own values and the framebuffer saturates it. So it is added here, after the curve and
+    // the encode, where the meter, which measured the frame before this pass, never sees it. Clamped at
+    // white, which it cannot lift a pixel past nor bring a brighter one down to.
+    const vec3 encoded = encodeSrgbOverWhite(
+        toneMap(graded(lit.rgb * exposure, TONE_CONTRAST, TONE_SATURATION), frame.mHeadroom));
+    const vec3 washed
+        = min(encoded + frame.mGlareColour * (frame.mGlareAmount * sunGlareShare), max(encoded, vec3(1.0)));
 
-        // Sun glare wash scaled to paper white in linear space
-        outLinear += decodeSrgb(frame.mGlareColour) * (frame.mGlareAmount * sunGlareShare * paperWhiteScale);
-
-        // Apply user gamma in normalized paper-white units if != 1.0, then restore scRGB scale
-        if (frame.mInverseGamma != 1.0)
-            outLinear
-                = max(displayGamma(outLinear / paperWhiteScale, frame.mInverseGamma), vec3(0.0)) * paperWhiteScale;
-    }
-    else
-    {
-        const vec3 encoded = encodeSrgb(toneMap(graded(lit.rgb * exposure, TONE_CONTRAST, TONE_SATURATION)));
-        const vec3 washed = min(encoded + frame.mGlareColour * (frame.mGlareAmount * sunGlareShare), vec3(1.0));
-        outLinear = displayGamma(washed, frame.mInverseGamma);
-    }
-    RTX_STORE_COUNTED(target, at, vec4(dithered(outLinear, pixel), alpha));
+    // **The player's gamma over the whole of that**, for the reason `ToneConstants::mInverseGamma`
+    // gives. A push constant, so `displayGamma`'s test of one is taken alike by every lane.
+    const float dither = triangularAt(DitherTile(frame.mBlueNoise), pixel, frame.mFrame) * frame.mDitherStep;
+    RTX_STORE_COUNTED(target, at, vec4(displayGamma(washed, frame.mInverseGamma) + dither, alpha))
 }

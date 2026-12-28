@@ -94,6 +94,7 @@ namespace RtxTool
             EXPECT_FALSE(measured.mGroundcoverPointLighting);
             EXPECT_EQ(measured.mAnisotropy, 8);
             EXPECT_EQ(measured.mGamma, 1.25f);
+            EXPECT_FALSE(measured.mHdr) << "a measured frame follows the desktop's HDR";
             EXPECT_TRUE(measured.mLitEnvironmentMaps);
         }
 
@@ -108,7 +109,8 @@ namespace RtxTool
                 .mDistantLandCells = 4.0f,
                 .mObjectPaging = true,
                 .mGroundcover = false,
-                .mGamma = 1.0f };
+                .mGamma = 1.0f,
+                .mHdr = true };
 
             ToolLine::Frame unnamed;
             unnamed.mUpscale = { Rtx::Upscale::Quality, false };
@@ -124,6 +126,7 @@ namespace RtxTool
             EXPECT_TRUE(kept.mObjectPaging);
             EXPECT_FALSE(kept.mGroundcover);
             EXPECT_EQ(kept.mGamma, 1.0f);
+            EXPECT_TRUE(kept.mHdr);
 
             ToolLine::Frame named = unnamed;
             named.mUpscale.mNamed = true;
@@ -133,6 +136,7 @@ namespace RtxTool
             named.mDistantCells = 2.5f;
             named.mDistantStatics = false;
             named.mGamma = 1.5f;
+            named.mHdr = false;
             const MWRender::RtxSettingValues taken = overLine(named, player);
             EXPECT_EQ(taken.mUpscale, Rtx::Upscale::Quality);
             EXPECT_EQ(taken.mUpscaler, Rtx::UpscalerChoice::Fsr);
@@ -142,6 +146,7 @@ namespace RtxTool
             EXPECT_FALSE(taken.mObjectPaging);
             EXPECT_TRUE(taken.mGroundcover);
             EXPECT_EQ(taken.mGamma, 1.5f);
+            EXPECT_FALSE(taken.mHdr);
         }
 
         TEST(RtxWindowRequestTest, aWatchedWindowKeepsThePlayersLimitAndNoVerticalSync)

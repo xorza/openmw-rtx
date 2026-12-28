@@ -5,7 +5,6 @@
 #include <vulkan/vulkan_core.h>
 
 #include <components/rtxvulkan/pipeline/graphicspipeline.hpp>
-#include <components/rtxvulkan/present/presenttarget.hpp>
 #include <components/rtxvulkan/shaders/shared/line.h>
 
 namespace Rtx
@@ -45,14 +44,14 @@ namespace Rtx
     class LinePass
     {
     public:
-        /// Draws over the curve's picture, in `PresentTarget::sShownFormat`.
-        explicit LinePass(const Device& device);
+        /// @param target what the picture drawn over is made in, `PresentTarget::formatOf` its range.
+        LinePass(const Device& device, VkFormat target);
 
         void record(VkCommandBuffer commands, const Lines& what, GpuTimer* timer) const;
 
     private:
         /// The pipelines made of one read of their two files, which `code` holds until they are.
-        LinePass(const Device& device, ShaderCode&& code);
+        LinePass(const Device& device, VkFormat target, ShaderCode&& code);
 
         /// Two, because a topology is baked into a pipeline: the navmesh is triangles and its
         /// edges, the pathgrid its lines, the collision shapes both.

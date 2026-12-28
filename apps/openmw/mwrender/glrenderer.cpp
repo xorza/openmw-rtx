@@ -768,6 +768,11 @@ namespace MWRender
         return Rtx::offeredUpscalers(false);
     }
 
+    bool GlRenderer::offersHdr() const
+    {
+        return false;
+    }
+
     void GlRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed)
     {
         if (!mWorld)

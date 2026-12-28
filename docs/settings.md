@@ -47,6 +47,16 @@ How far below `[Video] resolution` the frame is traced: a third of each side, a 
 `native` upscales nothing and serves as the anti-aliasing. It says nothing under `upscaler = off`. A name the setting
 does not know is refused.
 
+### hdr
+
+Boolean, default true.
+
+Whether the picture is shown in HDR10 where the window's display takes it. Lamps, fire, the sun and highlights rise over
+white up to the display's own peak; the interface and everything under white stand as in SDR. It needs HDR switched on in
+the system: Windows' display settings, or a Wayland desktop's. X11 has none. The checkbox under Options > Video is greyed
+out where the display the window stands on shows no HDR, and the setting waits for one that does. Brightness is the
+system's own SDR brightness control. Screenshots are SDR.
+
 ### indirect lighting
 
 Boolean, default true.
