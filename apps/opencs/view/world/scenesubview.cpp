@@ -13,7 +13,6 @@
 #include <apps/opencs/model/world/cellcoordinates.hpp>
 #include <apps/opencs/model/world/cellselection.hpp>
 #include <apps/opencs/view/doc/subview.hpp>
-#include <apps/opencs/view/filter/filterbox.hpp>
 #include <apps/opencs/view/render/pagedworldspacewidget.hpp>
 #include <apps/opencs/view/render/unpagedworldspacewidget.hpp>
 #include <apps/opencs/view/render/worldspacewidget.hpp>
@@ -62,10 +61,6 @@ CSVWorld::SceneSubView::SceneSubView(const CSMWorld::UniversalId& id, CSMDoc::Do
     replaceToolbarAndWorldspace(worldspaceWidget, makeToolbar(worldspaceWidget, whatWidget));
 
     layout->insertLayout(0, mLayout, 1);
-
-    auto* filterBox = new CSVFilter::FilterBox(document.getData(), this);
-
-    layout->insertWidget(0, filterBox);
 
     auto* widget = new QWidget;
 
