@@ -346,11 +346,11 @@ VCPKG_TOOL = {
 # for the inputs `deps.set_digest` reads, each system's parts by the SHA-256 its `SHA256SUMS` lists.
 VCPKG_SET = PublishedSet(
     repository="xorza/openmw-rtx",
-    digest="51e66101f687c68e",
+    digest="ffcc9b0668a5ee03",
     sha256={
-        "linux": ("8a21da9d52116ddd4ea88d8988ec533e7c234c7ced0c61a41e25d88df8b75d0e",),
-        "windows": ("0e323bada98143edb66e39bd2ed9f474f0a4254679ece54a2bea2ad56dd9626f",
-                    "0c03057d2d4c6a8470462a3411932ced32463628575f4d72b86d894e6da16e7c"),
+        "linux": ("7796e6078577df8aa531914723f7077116238362ea7888ef499ea6d39d1c360f",),
+        "windows": ("4797f65d2bfaef82c66be85bcded63c9446ddc2e35fab51e76458012c9895100",
+                    "6290bbc5cbac6be29edc4731b1f1afb86281ef39f65f7e6ef70b057d164fec6a"),
     },
 )
 
