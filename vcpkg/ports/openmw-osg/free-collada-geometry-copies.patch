@@ -1,0 +1,31 @@
+--- a/src/osgPlugins/dae/daeRGeometry.cpp
++++ b/src/osgPlugins/dae/daeRGeometry.cpp
+@@ -221,7 +221,7 @@
+ 
+                         if (pDomGeometry)
+                         {
+-                            osg::Geode* targetgeode = getOrCreateGeometry(pDomGeometry, NULL);
++                            osg::ref_ptr<osg::Geode> targetgeode = getOrCreateGeometry(pDomGeometry, NULL);
+ 
+                             // Expects a single geometry inside the geode, should change this
+                             osg::Geometry* geometry = dynamic_cast<osg::Geometry*>(targetgeode->getDrawable(0));
+@@ -245,7 +245,7 @@
+ 
+                         if (pDomGeometry)
+                         {
+-                            osg::Geode* targetgeode = getOrCreateGeometry(pDomGeometry, NULL);
++                            osg::ref_ptr<osg::Geode> targetgeode = getOrCreateGeometry(pDomGeometry, NULL);
+ 
+                             // Expects a single geometry inside the geode, should change this
+                             osg::Geometry* geometry = dynamic_cast<osg::Geometry*>(targetgeode->getDrawable(0));
+--- a/src/osgPlugins/dae/daeRSkinning.cpp
++++ b/src/osgPlugins/dae/daeRSkinning.cpp
+@@ -318,7 +318,7 @@
+ 
+     // Base mesh
+     const osg::Geode* pOriginalGeode = NULL;
+-    osg::Geode* pOsgGeode = getOrCreateGeometry(pDomGeometry, pDomBindMaterial, &pOriginalGeode);
++    osg::ref_ptr<osg::Geode> pOsgGeode = getOrCreateGeometry(pDomGeometry, pDomBindMaterial, &pOriginalGeode);
+     if (!pOsgGeode)
+         return;
+ 

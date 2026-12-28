@@ -859,7 +859,7 @@ bool Wizard::UnshieldWorker::extractCab(const QString& cabFile, const QString& d
     {
         UnshieldFileGroup* group = unshield_file_group_get(unshield, i);
 
-        for (std::size_t j = group->first_file; j <= group->last_file; ++j)
+        for (std::int32_t j = group->first_file; j <= group->last_file; ++j)
         {
             if (mStopped)
             {
@@ -869,13 +869,13 @@ bool Wizard::UnshieldWorker::extractCab(const QString& cabFile, const QString& d
                 return true;
             }
 
-            if (unshield_file_is_valid(unshield, static_cast<std::int32_t>(j)))
+            if (unshield_file_is_valid(unshield, j))
             {
-                success = extractFile(unshield, destination, group->name, static_cast<std::int32_t>(j), counter);
+                success = extractFile(unshield, destination, group->name, j, counter);
 
                 if (!success)
                 {
-                    QString name(QString::fromUtf8(unshield_file_name(unshield, static_cast<std::int32_t>(j))));
+                    QString name(QString::fromUtf8(unshield_file_name(unshield, j)));
 
                     emit error(tr("Failed to extract %1.").arg(name),
                         tr("Complete path: %1").arg(destination + QDir::separator() + name));
@@ -992,12 +992,12 @@ bool Wizard::UnshieldWorker::findInCab(const QString& fileName, const QString& c
     {
         UnshieldFileGroup* group = unshield_file_group_get(unshield, i);
 
-        for (std::size_t j = group->first_file; j <= group->last_file; ++j)
+        for (std::int32_t j = group->first_file; j <= group->last_file; ++j)
         {
 
-            if (unshield_file_is_valid(unshield, static_cast<std::int32_t>(j)))
+            if (unshield_file_is_valid(unshield, j))
             {
-                QString current(QString::fromUtf8(unshield_file_name(unshield, static_cast<std::int32_t>(j))));
+                QString current(QString::fromUtf8(unshield_file_name(unshield, j)));
                 if (current.toLower() == fileName.toLower())
                 {
                     unshield_close(unshield);
@@ -1030,15 +1030,15 @@ std::size_t Wizard::UnshieldWorker::getMorrowindBsaFileSize(const QString& cabFi
     {
         UnshieldFileGroup* group = unshield_file_group_get(unshield, i);
 
-        for (std::size_t j = group->first_file; j <= group->last_file; ++j)
+        for (std::int32_t j = group->first_file; j <= group->last_file; ++j)
         {
 
-            if (unshield_file_is_valid(unshield, static_cast<std::int32_t>(j)))
+            if (unshield_file_is_valid(unshield, j))
             {
-                QString current(QString::fromUtf8(unshield_file_name(unshield, static_cast<std::int32_t>(j))));
+                QString current(QString::fromUtf8(unshield_file_name(unshield, j)));
                 if (current.toLower() == fileName.toLower())
                 {
-                    std::size_t fileSize = unshield_file_size(unshield, static_cast<std::int32_t>(j));
+                    std::size_t fileSize = unshield_file_size(unshield, j);
                     unshield_close(unshield);
                     return fileSize; // File is found!
                 }

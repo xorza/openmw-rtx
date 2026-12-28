@@ -1,6 +1,6 @@
 {
   "name": "uriparser",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "The registry's port, overlaid to build on AlmaLinux 8's glibc 2.28, whose reallocarray needs _GNU_SOURCE.",
   "homepage": "https://uriparser.github.io/",
   "license": "BSD-3-Clause",
