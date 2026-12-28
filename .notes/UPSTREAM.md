@@ -373,6 +373,8 @@ rewrites both sides of a merge first, so a conflict stays where the edits overla
 - Every conditional the pinned set and the compiler floors decide, unwrapped or deleted: older FFmpeg, Bullet, Qt and
   MSVC, 32-bit Windows, GCC's workarounds, and the rasterizer's multiview, GLES and OSG 3.6.5 branches.
   `OPENMW_USE_UNSHIELD` is `0` or `1` on every build, read into `Wizard::sInstallsFromDisc`.
+- `Wizard::UnshieldWorker`'s three loops over a cabinet's files count in `std::int32_t`, as unshield 1.7.0 states a
+  group's first and last file, which were unsigned before.
 - Macros a function or a template does. The vendored OpenAL Soft headers go for the set's, and the GL enum fallbacks for
   Khronos's `<GL/glext.h>`.
 - Includes in AGENTS.md's five blocks, and every quoted path of another folder spelled from the root, written by `omw

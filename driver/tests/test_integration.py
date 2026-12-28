@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from driver.integration import EXAMPLE_SUITE_REVISION, script_line
+from driver.integration import EXAMPLE_SUITE_REVISION, leak_checked, script_line
 from driver.system import ROOT, read_text
 
 
@@ -30,6 +30,19 @@ class ScriptLineTest(unittest.TestCase):
             "--test_filter=findPath",
             ROOT / "scripts" / "data" / "integration_tests",
         ])
+
+
+class LeakCheckTest(unittest.TestCase):
+    def test_leaks_are_checked_under_the_null_backend_of_a_sanitized_run_alone(self):
+        listed = f"suppressions={ROOT / 'cmake' / 'leaks.supp'}"
+        null = {"OPENMW_RTX_BACKEND": "null"}
+        asan = {"ASAN_OPTIONS": "detect_leaks=0"}
+        self.assertEqual(leak_checked({**asan, **null}),
+                         {**null, "ASAN_OPTIONS": "detect_leaks=0:detect_leaks=1", "LSAN_OPTIONS": listed})
+        self.assertEqual(leak_checked({**asan, **null, "LSAN_OPTIONS": "report_objects=1"})["LSAN_OPTIONS"],
+                         f"report_objects=1:{listed}")
+        self.assertEqual(leak_checked(asan), asan)
+        self.assertEqual(leak_checked(null), null)
 
 
 if __name__ == "__main__":

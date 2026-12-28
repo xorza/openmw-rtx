@@ -1,6 +1,6 @@
 {
   "name": "clang-tidy",
-  "version": "23.1.5",
+  "version": "23.1.8",
   "homepage": "https://clang.llvm.org/extra/clang-tidy/",
   "license": "Apache-2.0 WITH LLVM-exception",
   "dependencies": [

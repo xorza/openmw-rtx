@@ -58,11 +58,22 @@ def script_line(openmw: Path, workdir: Path, suite: Path, args: list[str]) -> li
     ]
 
 
+def leak_checked(env: dict[str, str]) -> dict[str, str]:
+    """`env` with AddressSanitizer's leak check on **where the run opens no device**, which the null backend does not,
+    as `cmake/Tests.cmake` has it for the tests: a driver holds heaps for the life of the process. The last word on an
+    option is the one a sanitizer takes."""
+    if "ASAN_OPTIONS" not in env or env.get("OPENMW_RTX_BACKEND") != "null":
+        return env
+    suppressions = f"suppressions={ROOT / 'cmake' / 'leaks.supp'}"
+    return {**env, "ASAN_OPTIONS": f"{env['ASAN_OPTIONS']}:detect_leaks=1",
+            "LSAN_OPTIONS": ":".join(filter(None, (env.get("LSAN_OPTIONS"), suppressions)))}
+
+
 def integration(build: Build, args: list[str]) -> int:
     """Builds `openmw`, fetches the suite, and runs the tests, `args` to the script. **No crash dialog and no fatal
     error box**, which would wait for a click nobody makes."""
     build.build(["openmw"])
     suite = fetch_suite(build, EXAMPLE_SUITE_REVISION)
     command = script_line(build.binary("openmw"), build.dir / "integration_tests_output", suite, args)
-    env = dict(build.env, OPENMW_CRASH_DIALOG="0", SDL_VIDEO_DRIVER="offscreen")
+    env = leak_checked(dict(build.env, OPENMW_CRASH_DIALOG="0", SDL_VIDEO_DRIVER="offscreen"))
     return status(build.run_here(command, env=env).returncode)
