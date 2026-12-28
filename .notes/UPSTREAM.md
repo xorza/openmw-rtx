@@ -351,6 +351,8 @@ two Lua storage tests writing there.
   (`extern/smhasher`), not a misaligned pointer.
 - `CSMWorldUniversalIdTest.shouldFailToConstructFromNoneWithInvalidType` builds its unknown type inside the enum's
   range.
+- **A sky that ended while it rained or snowed was never freed**: `UnderwaterSwitchCallback` (`skyutil.hpp`) names the
+  camera-relative transform by a plain pointer, as it hangs on that transform's children and held it in a cycle.
 - `components/stereo/multiview.cpp`'s `sMultiview`, written and never read, goes, as Clang's warning stopped the build.
 
 **One standard for the tree**, upstream's code held as the fork's. `omw merge-file`, the merge driver, lays out and
