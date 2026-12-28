@@ -7,6 +7,7 @@
 #include <MyGUI_UString.h>
 
 #include <components/resource/imagemanager.hpp>
+#include <components/toutf8/toutf8.hpp>
 #include <components/vfs/filemap.hpp>
 #include <components/vfs/manager.hpp>
 
@@ -54,6 +55,9 @@ namespace Rtx::Testing
 
         /// The size the fonts are set at, in points: `[GUI] font size`'s default.
         std::int32_t mFontSize = 16;
+
+        /// The encoding of the content, which the slots of a bitmap font are read in.
+        ToUTF8::FromType mEncoding = ToUTF8::WINDOWS_1252;
 
         /// Files that stand over `files/data`'s under their paths, which the test owns.
         VFS::FileMap mOverrides = {};

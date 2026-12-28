@@ -7,5 +7,3 @@
 - **The NIF reader reserves room for whatever count a file states** (upstream's): the records and roots of
   `Nif::Reader::parse`, `NIFStream::readVectorOfRecords`, `KeyMapT::read` and `NiTexturingProperty::read`. A damaged
   file asks for more than 2 GB in one allocation.
-- **The settings window shows the interface scale as "1.1%"** where the scale is 1.1, which is 110%:
-  `InterfaceScaleValue` in `files/data/l10n/OMWEngine/*.yaml` formats the factor itself with `::percent`.

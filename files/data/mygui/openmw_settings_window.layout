@@ -336,10 +336,10 @@
                                 <Property key="Caption" value="#{OMWEngine:Hdr}"/>
                             </Widget>
                         </Widget>
-                        <Widget type="TextBox" skin="NormalText" position="207 150 200 18" align="Left Top" name="InterfaceScaleText">
+                        <Widget type="TextBox" skin="NormalText" position="207 150 352 18" align="Left Top" name="InterfaceScaleText">
                         </Widget>
                         <Widget type="SettlingScrollBar" skin="MW_HScroll" position="207 172 200 18" align="Left Top">
-                            <Property key="Range" value="51"/>
+                            <Property key="Range" value="31"/>
                             <Property key="Page" value="1"/>
                             <Property key="WheelPage" value="1"/>
                             <UserString key="SettingType" value="Slider"/>
@@ -347,11 +347,11 @@
                             <UserString key="SettingName" value="scaling factor"/>
                             <UserString key="SettingValueType" value="Float"/>
                             <UserString key="SettingMin" value="0.5"/>
-                            <UserString key="SettingMax" value="3.0"/>
+                            <UserString key="SettingMax" value="2.0"/>
                             <UserString key="SettingLabelWidget" value="InterfaceScaleText"/>
                             <UserString key="SettingLabelCaption" value="InterfaceScaleValue"/>
                         </Widget>
-                        <Widget type="TextBox" skin="NormalText" position="207 194 200 18" align="Left Top" name="FontSizeText">
+                        <Widget type="TextBox" skin="NormalText" position="207 194 352 18" align="Left Top" name="FontSizeText">
                         </Widget>
                         <Widget type="SettlingScrollBar" skin="MW_HScroll" position="207 216 200 18" align="Left Top">
                             <Property key="Range" value="7"/>

@@ -257,6 +257,8 @@ two Lua storage tests writing there.
   `Gui::TrackedText`, `Gui::ListBox`) in MyGUI's factories; a book page drops its book on a refit and its owner typesets
   it again; `Gui::InterfaceFonts` owns them all and refits at every layout. The cursor, the windows, the local map and
   the inventory follow the scale, and `[GUI] scaling factor` applies live from a slider (`Gui::SettlingScrollBar`).
+- A no-break space is drawn as a space in the game's bitmap fonts (`Gui::FontLoader::loadBitmapFont`): the Russian game's
+  font holds a letter in its slot, so a number with its percent sign read "120á".
 - `[GUI] font size` read from the fonts' owner alone, held by a source scan: `FontWrapper` goes, a book is typeset at a
   stated size, a window with rows sized by it lays them out again (`WindowBase::refitText`), and `omw/mwui` follows.
 - The launcher's look (`docs/look.md`): `Platform::Application` takes a `Platform::Look`, and `Graphite` dresses the

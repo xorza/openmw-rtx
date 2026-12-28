@@ -5,6 +5,7 @@ target_sources(
     components-tests
     PRIVATE
         dlss/dlss.cpp
+        fontloader/bitmapfont.cpp
         fontloader/fontfit.cpp
         myguirtx/guiinstance.cpp
         myguirtx/paintedmirror.cpp

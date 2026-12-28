@@ -562,7 +562,8 @@ namespace Gui
         // 0x9D (unused) is replaced with underscore
         additional.emplace(122, 0x017E); // ž (Latin Small Letter Z with Caron, 0x9E) => z (latin small Z)
         additional.emplace(89, 0x0178); // Ÿ (Latin Capital Letter Y with Diaeresis, 0x9F) => Y (latin capital Y)
-        // Nbsp (No-Break Space, 0xA0) is unavailable, not replaced
+        additional.emplace(32, 0x00A0); // Nbsp (No-Break Space, 0xA0) => space
+        additional.emplace(32, 0x202F); // Narrow No-Break Space => space
         // ¡ (Inverted Exclamation Mark, 0xA1) is unavailable, not replaced
         // ¢ (Cent Sign, 0xA2) is unavailable, not replaced
         // £ (Pound Sign, 0xA3) is available but its glyph looks like œ (small oe ligature)
@@ -652,6 +653,9 @@ namespace Gui
 
             ToUTF8::Utf8Encoder encoder(mEncoding);
             std::uint32_t unicodeVal = getUnicode(static_cast<std::uint8_t>(i), encoder, mEncoding);
+            // The Russian game's font keeps a letter in the no-break space's slot: the space's glyph stands for it.
+            if (unicodeVal == 0x00A0)
+                continue;
             const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
                 + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
             float advance = data[i].mWidth + data[i].mKerningRight;
