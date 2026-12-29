@@ -32,3 +32,17 @@ pipeline cache" do not say which: a pipeline out of the driver's own cache count
 - **The tests keep their pipeline cache**: without it the driver's own would hold a wrong compile as long.
 - **The renderer does not check for one**: the file was whole and its digest right, so only a second compile of every
   pipeline would tell.
+
+## A second one — 2026-12-29
+
+`RtxVisibilityTest.aLampBehindTheWallTheEyeMeetsAddsNothingToTheAirASeenLampLights` failed in two gates and one
+`omw test`, and passed alone, in other runs of the same step and in 34 compiles from empty caches. The same driver had
+compiled `fogdepth.comp` wrongly once, again in a gate, and the air's columns ran past the wall.
+
+- **One slot fails.** Six processes at once, each on its own file of the live driver cache and with no pipeline cache:
+  the one that opened the slot `89` failed in three rounds of three, and the other five slots passed in every round.
+- **One entry differs.** Of 472 keys found in two slots or more, one has other content than a time stamp's three bytes:
+  175992 bytes in that slot, 176248 in the seven others that hold it. The variables it names are `fogdepth.comp`'s.
+- **A test run alone proves nothing here**: it opens the first slot, and the wrong compile was in the second. Nor does
+  a copy of a cache file: the driver compiles afresh beside it. The slots of the live cache are read by running as many
+  processes at once, each opening one (`strace -f -e trace=openat`).
